@@ -1,0 +1,17 @@
+export const env = {
+  MONGODB_URL: process.env.MONGODB_URL as string,
+  MONGO_USERNAME: process.env.DATABASE_USER as string,
+  MONGO_PASSWORD: process.env.DATABASE_PASSWORD as string,
+  MONGO_CLUSTER: process.env.CLUSTER_NAME as string,
+  MONGO_DBNAME: process.env.DATABASE_NAME as string,
+  MONGO_APPNAME: process.env.MONGO_APP_NAME as string,
+  BCRYPT_SALT_ROUNDS: process.env.BCRYPT_SALT_ROUNDS,
+  JWT_SECRET: process.env.JWT_SECRET as string,
+  BASE_URL: process.env.BASE_URL as string,
+  AWS_REGION: process.env.AWS_REGION as string,
+  AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME as string,
+  AWS_ACCESS_KEY_ID: process.env.AWS_KEY_ID as string,
+  AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY as string,
+  AWS_S3_BUCKET_URL: process.env.AWS_S3_BUCKET_URL as string,
+  AWS_S3_BUCKET_REGION: process.env.AWS_REGION as string,
+};
