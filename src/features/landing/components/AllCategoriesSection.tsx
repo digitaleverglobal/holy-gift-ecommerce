@@ -44,7 +44,7 @@ export default function CategorySlider() {
   return (
     <section className="py-12 mt-10 bg-white">
       <div className="container mx-auto px-4">
-        <div className="text-center mb-8">
+        {/* <div className="text-center mb-8">
           <h2 className="text-3xl font-bold text-gray-900 mb-4">
             Shop by Category
           </h2>
@@ -52,7 +52,7 @@ export default function CategorySlider() {
             Explore our wide range of art supplies organized by category to find
             exactly what you need
           </p>
-        </div>
+        </div> */}
 
         <div className="relative">
           <div className="overflow-hidden">

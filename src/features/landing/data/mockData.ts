@@ -286,21 +286,21 @@ export const categories: Category[] = [
     ],
     parent_category: null,
     subcategories: [
-      {
-        id: 91,
-        title: "Hardcover Sketchbooks",
-        description: "Sturdy bound sketchbooks with protective covers",
-      },
-      {
-        id: 92,
-        title: "Spiral Sketchbooks",
-        description: "Flexible and easy-to-flip sketchbooks",
-      },
-      {
-        id: 93,
-        title: "Toned Paper Sketchbooks",
-        description: "Sketchbooks with grey or tan toned paper",
-      },
+      // {
+      //   id: 91,
+      //   title: "Hardcover Sketchbooks",
+      //   description: "Sturdy bound sketchbooks with protective covers",
+      // },
+      // {
+      //   id: 92,
+      //   title: "Spiral Sketchbooks",
+      //   description: "Flexible and easy-to-flip sketchbooks",
+      // },
+      // {
+      //   id: 93,
+      //   title: "Toned Paper Sketchbooks",
+      //   description: "Sketchbooks with grey or tan toned paper",
+      // },
     ],
   },
   {

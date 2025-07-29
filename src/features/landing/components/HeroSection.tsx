@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Donut as Button } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button as UIButton } from "@/components/ui/button";
 import { categories, Category } from "../data/mockData";
+import Image from "next/image";
 
 interface HeroSectionProps {
   selectedCategory: Category;
@@ -93,18 +94,27 @@ export default function HeroSection({
                         onClick={() => handleCategoryClick(category)}
                         onMouseEnter={() => handleCategoryHover(category)}
                         onMouseLeave={handleCategoryLeave}
-                        className={`w-full text-left p-4 hover:cursor-pointer hover:bg-emerald-50 transition-colors ${
+                        className={`w-full flex items-center gap-2 text-left px-4 py-2 hover:cursor-pointer hover:bg-emerald-50 transition-colors ${
                           selectedCategory.id === category.id
                             ? "bg-emerald-50 text-emerald-600 font-medium"
                             : ""
                         }`}
                       >
+                        <div className="">
+                          <Image
+                            src={category.banners[0]}
+                            alt={category.title}
+                            width={20}
+                            height={20}
+                            className="w-5 h-5 rounded-full object-cover"
+                          />
+                        </div>
                         <div className="text-sm font-medium">
                           {category.title}
                         </div>
-                        <div className="text-xs text-gray-500 mt-1 line-clamp-2">
+                        {/* <div className="text-xs text-gray-500 mt-1 line-clamp-2">
                           {category.description}
-                        </div>
+                        </div> */}
                       </button>
                     ))}
                   </div>
@@ -116,15 +126,15 @@ export default function HeroSection({
           {/* Main Content */}
           <div className="col-span-3">
             <Card className="h-full rounded-none">
-              <CardContent className="p-6 h-full flex flex-col">
-                <div className="mb-6">
+              <CardContent className="px-6 h-full flex flex-col">
+                {/* <div className="mb-6">
                   <h2 className="text-2xl font-bold text-gray-900 mb-2">
                     {displayCategory.title}
                   </h2>
                   <p className="text-gray-600 text-sm">
                     {displayCategory.fullDescription}
                   </p>
-                </div>
+                </div> */}
 
                 {/* Subcategories or Banners */}
                 <div className="flex-1">
@@ -147,8 +157,8 @@ export default function HeroSection({
                       ))}
                     </div>
                   ) : (
-                    <div className="relative h-full">
-                      <div className="h-full rounded-lg overflow-hidden">
+                    <div className="relative   ">
+                      <div className="max-h-96  rounded-lg overflow-hidden">
                         <img
                           src={displayCategory.banners[currentBannerIndex]}
                           alt={`${displayCategory.title} banner`}
