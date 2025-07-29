@@ -22,7 +22,9 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.className} no-scrollbar antialiased`}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <div className="container mx-auto ">{children}</div>
+        </AuthProvider>
         <GlobalToaster />
       </body>
     </html>

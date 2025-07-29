@@ -29,7 +29,7 @@ export default function Header({
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center">
-            <h1 className="text-2xl font-bold text-emerald-600">ahbab</h1>
+            <h1 className="text-2xl font-bold text-emerald-600">LOGO</h1>
           </div>
 
           {/* Search Bar - Hidden on mobile */}
@@ -51,7 +51,7 @@ export default function Header({
 
           {/* Right side icons */}
           <div className="flex items-center space-x-2">
-            <Button
+            {/* <Button
               variant="ghost"
               size="sm"
               className="relative hidden md:flex"
@@ -60,7 +60,7 @@ export default function Header({
               <Badge className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-emerald-600 text-xs">
                 3
               </Badge>
-            </Button>
+            </Button> */}
 
             {/* Desktop Auth Buttons */}
             <div className="hidden md:flex items-center space-x-2">
@@ -176,7 +176,7 @@ export default function Header({
       <div className="bg-emerald-600 text-white hidden md:block">
         <div className="container mx-auto px-4">
           <div className="flex items-center space-x-8 h-12">
-            <span className="font-medium">Categories</span>
+            {/* <span className="font-medium">Categories</span> */}
             <a href="#" className="hover:text-emerald-200">
               Home
             </a>

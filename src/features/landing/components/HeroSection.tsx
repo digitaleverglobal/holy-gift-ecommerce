@@ -74,18 +74,18 @@ export default function HeroSection({
   };
 
   return (
-    <section className="bg-gray-50 min-h-screen">
-      <div className="container mx-auto px-4 py-8">
+    <section className="bg-amber-50">
+      <div className="container mx-auto px-4 pb-8">
         {/* Desktop View */}
-        <div className="hidden md:grid grid-cols-4 gap-6 h-96">
+        <div className="hidden md:grid grid-cols-4  h-96 ">
           {/* Categories Sidebar */}
           <div className="col-span-1">
-            <Card className="h-full">
-              <CardContent className="p-0 h-full flex flex-col">
-                <div className="bg-emerald-600 text-white p-4 font-semibold">
+            <Card className="h-full rounded-none">
+              <CardContent className="p-0 max-h-96 flex flex-col">
+                <div className="bg-emerald-600 text-white px-4 py-2 font-semibold">
                   All Categories
                 </div>
-                <div className="flex-1 overflow-y-auto scrollbar-hide">
+                <div className="flex-1 overflow-y-auto scrollbar-hide ">
                   <div className="divide-y">
                     {categories.map((category) => (
                       <button
@@ -93,7 +93,7 @@ export default function HeroSection({
                         onClick={() => handleCategoryClick(category)}
                         onMouseEnter={() => handleCategoryHover(category)}
                         onMouseLeave={handleCategoryLeave}
-                        className={`w-full text-left p-4 hover:bg-emerald-50 transition-colors ${
+                        className={`w-full text-left p-4 hover:cursor-pointer hover:bg-emerald-50 transition-colors ${
                           selectedCategory.id === category.id
                             ? "bg-emerald-50 text-emerald-600 font-medium"
                             : ""
@@ -115,7 +115,7 @@ export default function HeroSection({
 
           {/* Main Content */}
           <div className="col-span-3">
-            <Card className="h-full">
+            <Card className="h-full rounded-none">
               <CardContent className="p-6 h-full flex flex-col">
                 <div className="mb-6">
                   <h2 className="text-2xl font-bold text-gray-900 mb-2">

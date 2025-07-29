@@ -273,6 +273,96 @@ export const categories: Category[] = [
       },
     ],
   },
+  {
+    id: 9,
+    title: "SKETCHBOOKS",
+    description: "Premium sketchbooks for drawing and planning",
+    fullDescription:
+      "Durable and high-quality sketchbooks with various paper textures and bindings for artists, designers, and students.",
+    banners: [
+      "https://images.pexels.com/photos/1051077/pexels-photo-1051077.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/1047541/pexels-photo-1047541.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/185576/pexels-photo-185576.jpeg?auto=compress&cs=tinysrgb&w=800",
+    ],
+    parent_category: null,
+    subcategories: [
+      {
+        id: 91,
+        title: "Hardcover Sketchbooks",
+        description: "Sturdy bound sketchbooks with protective covers",
+      },
+      {
+        id: 92,
+        title: "Spiral Sketchbooks",
+        description: "Flexible and easy-to-flip sketchbooks",
+      },
+      {
+        id: 93,
+        title: "Toned Paper Sketchbooks",
+        description: "Sketchbooks with grey or tan toned paper",
+      },
+    ],
+  },
+  {
+    id: 10,
+    title: "MARKERS & PENS",
+    description: "Art markers and pens for detailed work",
+    fullDescription:
+      "Wide range of professional markers and pens including alcohol-based, brush pens, and technical drawing pens for illustrations, calligraphy, and design work.",
+    banners: [
+      "https://images.pexels.com/photos/51343/pexels-photo-51343.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/256541/pexels-photo-256541.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/139764/pexels-photo-139764.jpeg?auto=compress&cs=tinysrgb&w=800",
+    ],
+    parent_category: null,
+    subcategories: [
+      {
+        id: 101,
+        title: "Alcohol Markers",
+        description: "Blendable markers for vibrant illustrations",
+      },
+      {
+        id: 102,
+        title: "Brush Pens",
+        description: "Flexible tips for brush-style strokes",
+      },
+      {
+        id: 103,
+        title: "Fineliners",
+        description: "Precision pens for outlines and details",
+      },
+    ],
+  },
+  {
+    id: 11,
+    title: "CRAFT TOOLS",
+    description: "Essential tools for crafting and precision work",
+    fullDescription:
+      "A range of tools for artists and crafters including cutting tools, adhesives, rulers, and sculpting instruments for enhanced creative control.",
+    banners: [
+      "https://images.pexels.com/photos/716679/pexels-photo-716679.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/1834653/pexels-photo-1834653.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/6365/tools-hammer-construction-iron.jpg?auto=compress&cs=tinysrgb&w=800",
+    ],
+    parent_category: null,
+    subcategories: [
+      {
+        id: 111,
+        title: "Cutting Tools",
+        description: "Precision blades, scissors, and cutters",
+      },
+      {
+        id: 112,
+        title: "Adhesives",
+        description: "Glues, tapes, and bonding agents",
+      },
+      {
+        id: 113,
+        title: "Measuring Tools",
+        description: "Rulers, compasses, and grids",
+      },
+    ],
+  },
 ];
 
 export const products: Product[] = [
