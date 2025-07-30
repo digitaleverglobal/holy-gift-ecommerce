@@ -79,9 +79,7 @@ export const categories: Category[] = [
     fullDescription:
       "Professional grade paints including acrylics, oils, watercolors, and specialty paints for various artistic techniques and surfaces.",
     banners: [
-      "https://images.pexels.com/photos/1570076/pexels-photo-1570076.jpeg?auto=compress&cs=tinysrgb&w=800",
-      "https://images.pexels.com/photos/1545743/pexels-photo-1545743.jpeg?auto=compress&cs=tinysrgb&w=800",
-      "https://images.pexels.com/photos/1143754/pexels-photo-1143754.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/1143262/pexels-photo-1143262.jpeg?auto=compress&cs=tinysrgb&w=800",
     ],
     parent_category: null,
     subcategories: [
@@ -264,7 +262,7 @@ export const categories: Category[] = [
     fullDescription:
       "Beautiful decorative papers, napkins, and materials specifically designed for decoupage and mixed media projects.",
     banners: [
-      "https://images.pexels.com/photos/1570076/pexels-photo-1570076.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/1143262/pexels-photo-1143262.jpeg?auto=compress&cs=tinysrgb&w=800",
       "https://images.pexels.com/photos/1047540/pexels-photo-1047540.jpeg?auto=compress&cs=tinysrgb&w=800",
       "https://images.pexels.com/photos/1143754/pexels-photo-1143754.jpeg?auto=compress&cs=tinysrgb&w=800",
     ],
@@ -338,7 +336,7 @@ export const categories: Category[] = [
     fullDescription:
       "Wide range of professional markers and pens including alcohol-based, brush pens, and technical drawing pens for illustrations, calligraphy, and design work.",
     banners: [
-      "https://images.pexels.com/photos/51343/pexels-photo-51343.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/1143262/pexels-photo-1143262.jpeg?auto=compress&cs=tinysrgb&w=800",
       "https://images.pexels.com/photos/256541/pexels-photo-256541.jpeg?auto=compress&cs=tinysrgb&w=800",
       "https://images.pexels.com/photos/139764/pexels-photo-139764.jpeg?auto=compress&cs=tinysrgb&w=800",
     ],
@@ -368,7 +366,7 @@ export const categories: Category[] = [
     fullDescription:
       "A range of tools for artists and crafters including cutting tools, adhesives, rulers, and sculpting instruments for enhanced creative control.",
     banners: [
-      "https://images.pexels.com/photos/716679/pexels-photo-716679.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://images.pexels.com/photos/1143262/pexels-photo-1143262.jpeg?auto=compress&cs=tinysrgb&w=800",
       "https://images.pexels.com/photos/1834653/pexels-photo-1834653.jpeg?auto=compress&cs=tinysrgb&w=800",
       "https://images.pexels.com/photos/6365/tools-hammer-construction-iron.jpg?auto=compress&cs=tinysrgb&w=800",
     ],
