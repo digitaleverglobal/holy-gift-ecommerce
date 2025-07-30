@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Grid2x2, LayoutGrid } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button as UIButton } from "@/components/ui/button";
 import { categories, Category, heroBanners } from "../data/mockData";
@@ -97,8 +97,8 @@ export default function HeroSection({
           <div className="col-span-1">
             <Card className="h-full rounded-none p-0 ">
               <CardContent className="p-0 max-h-full flex flex-col ">
-                <div className="bg-emerald-600 text-white px-4 py-2 font-semibold">
-                  All Categories
+                <div className="bg-emerald-600 text-white px-4 py-2 font-semibold flex items-center gap-1">
+                  <LayoutGrid size={20} /> All Categories
                 </div>
                 <div className="flex-1 overflow-y-auto scrollbar-hide ">
                   <div className="divide-y">
