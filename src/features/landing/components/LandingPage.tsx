@@ -22,11 +22,11 @@ function LandingPage() {
 
   return (
     <div className="min-h-screen bg-white pb-16 md:pb-0">
-      <Header
+      {/* <Header
         isLoggedIn={isLoggedIn}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-      />
+      /> */}
 
       <HeroSection
         selectedCategory={selectedCategory}
@@ -60,7 +60,7 @@ function LandingPage() {
         );
       })}
 
-      <Footer />
+      {/* <Footer /> */}
 
       <MobileBottomNav
         isLoggedIn={isLoggedIn}

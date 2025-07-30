@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button as UIButton } from "@/components/ui/button";
 import { categories, Category, heroBanners } from "../data/mockData";
@@ -16,11 +16,11 @@ export default function HeroSection({
   setSelectedCategory,
 }: HeroSectionProps) {
   const [hoveredCategory, setHoveredCategory] = useState<Category | null>(null);
+  const [activeCategory, setActiveCategory] = useState<Category | null>(null);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const [mobileCategoryIndex, setMobileCategoryIndex] = useState(0);
   const [showSubcategories, setShowSubcategories] = useState(false);
 
-  // Auto-slide hero banners
   useEffect(() => {
     if (!showSubcategories && heroBanners.length > 1) {
       const interval = setInterval(() => {
@@ -32,17 +32,16 @@ export default function HeroSection({
     }
   }, [showSubcategories]);
 
-  // Reset banner index and show hero banners when no category is hovered/selected
   useEffect(() => {
-    if (!hoveredCategory) {
+    if (!hoveredCategory && !activeCategory) {
       setCurrentBannerIndex(0);
       setShowSubcategories(false);
     } else {
-      setShowSubcategories(hoveredCategory.subcategories.length > 0);
+      const category = hoveredCategory || activeCategory;
+      setShowSubcategories((category?.subcategories?.length ?? 0) > 0);
     }
-  }, [hoveredCategory]);
+  }, [hoveredCategory, activeCategory]);
 
-  // Auto-slide mobile categories
   useEffect(() => {
     const interval = setInterval(() => {
       setMobileCategoryIndex((prev) =>
@@ -66,36 +65,42 @@ export default function HeroSection({
 
   const handleCategoryClick = (category: Category) => {
     setSelectedCategory(category);
-    setHoveredCategory(category);
+    setHoveredCategory(null);
+    setActiveCategory(category);
+    setShowSubcategories(category.subcategories.length > 0);
   };
 
   const handleCategoryHover = (category: Category) => {
     setHoveredCategory(category);
+    setShowSubcategories(category.subcategories.length > 0);
   };
 
   const handleCategoryLeave = () => {
     setHoveredCategory(null);
+    if (activeCategory) {
+      setShowSubcategories(activeCategory.subcategories.length > 0);
+    } else {
+      setShowSubcategories(false);
+    }
   };
 
   const handleBannerClick = (redirectUrl: string) => {
-    // You can implement navigation logic here
     console.log("Navigate to:", redirectUrl);
-    // For example: router.push(redirectUrl);
   };
 
   return (
     <section className="bg-amber-50">
-      <div className="container mx-auto px-4 pb-8">
+      <div className="container mx-auto pb-8">
         {/* Desktop View */}
-        <div className="hidden md:grid grid-cols-4 h-96">
+        <div className="hidden md:grid grid-cols-5 h-[450px] ">
           {/* Categories Sidebar */}
           <div className="col-span-1">
-            <Card className="h-full rounded-none">
-              <CardContent className="p-0 max-h-96 flex flex-col">
+            <Card className="h-full rounded-none p-0 ">
+              <CardContent className="p-0 max-h-full flex flex-col ">
                 <div className="bg-emerald-600 text-white px-4 py-2 font-semibold">
                   All Categories
                 </div>
-                <div className="flex-1 overflow-y-auto scrollbar-hide">
+                <div className="flex-1 overflow-y-auto scrollbar-hide ">
                   <div className="divide-y">
                     {categories.map((category) => (
                       <button
@@ -109,7 +114,7 @@ export default function HeroSection({
                             : ""
                         }`}
                       >
-                        <div className="">
+                        <div>
                           <Image
                             src={category.banners[0]}
                             alt={category.title}
@@ -130,54 +135,58 @@ export default function HeroSection({
           </div>
 
           {/* Main Content */}
-          <div className="col-span-3">
+          <div className="col-span-4">
             <Card className="h-full rounded-none p-0">
               <CardContent className="px-0  h-full flex flex-col">
-                {/* Main Content Area */}
                 <div className="flex-1">
-                  {showSubcategories && hoveredCategory ? (
-                    // Show Subcategories
-                    <div className="h-full p-6">
-                      <div className="mb-4">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                          {hoveredCategory.title}
-                        </h2>
-                        <p className="text-gray-600 text-sm">
-                          {hoveredCategory.fullDescription}
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {hoveredCategory.subcategories.map((subcategory) => (
-                          <Card
-                            key={subcategory.id}
-                            className="hover:shadow-md transition-shadow cursor-pointer group"
-                          >
-                            <CardContent className="p-4 flex justify-center gap-2">
-                              <Image
-                                src={subcategory.image}
-                                alt={subcategory.title}
-                                width={50}
-                                height={50}
-                                className="w-16 h-16 object-cover rounded-full group-hover:scale-105 transition-transform duration-300"
-                              />
-                              <div className="">
-                                <h3 className="font-semibold text-gray-900 my-1 group-hover:text-emerald-600 transition-colors">
-                                  {subcategory.title}
-                                </h3>
-                                <p className="text-sm text-gray-600">
-                                  {subcategory.description}
-                                </p>
-                              </div>
-                            </CardContent>
-                          </Card>
-                        ))}
-                      </div>
-                    </div>
+                  {showSubcategories && (hoveredCategory || activeCategory) ? (
+                    (() => {
+                      const displayCategory = hoveredCategory || activeCategory;
+                      return (
+                        <div className="h-full p-6">
+                          <div className="mb-4">
+                            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                              {displayCategory?.title}
+                            </h2>
+                            <p className="text-gray-600 text-sm">
+                              {displayCategory?.fullDescription}
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {displayCategory?.subcategories.map(
+                              (subcategory) => (
+                                <Card
+                                  key={subcategory.id}
+                                  className="hover:shadow-md transition-shadow cursor-pointer group"
+                                >
+                                  <CardContent className="p-4 flex justify-center gap-2">
+                                    <Image
+                                      src={subcategory.image}
+                                      alt={subcategory.title}
+                                      width={50}
+                                      height={50}
+                                      className="w-16 h-16 object-cover rounded-full group-hover:scale-105 transition-transform duration-300"
+                                    />
+                                    <div>
+                                      <h3 className="font-semibold text-gray-900 my-1 group-hover:text-emerald-600 transition-colors">
+                                        {subcategory.title}
+                                      </h3>
+                                      <p className="text-sm text-gray-600">
+                                        {subcategory.description}
+                                      </p>
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()
                   ) : (
-                    // Show Hero Banners
                     <div className="relative h-full">
                       <div
-                        className="h-[450px]  overflow-hidden cursor-pointer group"
+                        className="h-[450px] overflow-hidden cursor-pointer group"
                         onClick={() =>
                           handleBannerClick(
                             heroBanners[currentBannerIndex].redirectUrl
@@ -196,23 +205,20 @@ export default function HeroSection({
                         />
                       </div>
 
-                      {/* Banner Navigation */}
                       {heroBanners.length > 1 && (
-                        <>
-                          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
-                            {heroBanners.map((_, index) => (
-                              <button
-                                key={index}
-                                className={`w-2 h-2 rounded-full transition-colors ${
-                                  index === currentBannerIndex
-                                    ? "bg-white"
-                                    : "bg-white/50"
-                                }`}
-                                onClick={() => setCurrentBannerIndex(index)}
-                              />
-                            ))}
-                          </div>
-                        </>
+                        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
+                          {heroBanners.map((_, index) => (
+                            <button
+                              key={index}
+                              className={`w-2 h-2 rounded-full transition-colors ${
+                                index === currentBannerIndex
+                                  ? "bg-white"
+                                  : "bg-white/50"
+                              }`}
+                              onClick={() => setCurrentBannerIndex(index)}
+                            />
+                          ))}
+                        </div>
                       )}
                     </div>
                   )}
@@ -222,7 +228,7 @@ export default function HeroSection({
           </div>
         </div>
 
-        {/* Mobile View - Category Slider + Banner */}
+        {/* Mobile View */}
         <div className="md:hidden space-y-4">
           {/* Category Slider */}
           <div className="relative">
@@ -248,6 +254,10 @@ export default function HeroSection({
                           className="mt-3 bg-emerald-600 hover:bg-emerald-700"
                           onClick={() => {
                             setSelectedCategory(category);
+                            setActiveCategory(category);
+                            setShowSubcategories(
+                              category.subcategories.length > 0
+                            );
                             setCurrentBannerIndex(0);
                           }}
                         >
@@ -260,7 +270,6 @@ export default function HeroSection({
               </div>
             </div>
 
-            {/* Category Slider Indicators */}
             <div className="flex justify-center mt-3 space-x-2">
               {categories.map((_, index) => (
                 <button
@@ -291,7 +300,6 @@ export default function HeroSection({
                   className="w-full h-full object-cover rounded-lg"
                 />
 
-                {/* Mobile Banner Overlay */}
                 {heroBanners[currentBannerIndex].title && (
                   <div className="absolute inset-0 bg-black/20 flex items-end p-4 rounded-lg">
                     <div className="text-white">

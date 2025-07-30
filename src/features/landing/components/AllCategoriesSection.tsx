@@ -118,13 +118,13 @@ export default function CategorySlider() {
             <SwiperSlide key={category.id}>
               <Card className="group py-0 mb-4 cursor-pointer h-32 bg-white hover:bg-gradient-to-br hover:from-white hover:to-emerald-50/30 transition-all duration-500 transform hover:-translate-y-3 hover:shadow-2xl border-0 shadow-lg hover:shadow-emerald-200/25 rounded-2xl overflow-hidden">
                 <CardContent className="p-0 h-full">
-                  <div className="relative overflow-hidden flex ">
+                  <div className="relative overflow-hidden flex items-center justify-between h-full group-hover:shadow-lg transition-shadow duration-300">
                     {/* Image Container */}
                     <div className="relative h-56 overflow-hidden">
                       <img
                         src={category.banners[0]}
                         alt={category.title}
-                        className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110 group-hover:rotate-1"
+                        className="w-36 h-full object-cover transition-all duration-700 group-hover:scale-110 group-hover:rotate-1"
                       />
 
                       {/* Gradient Overlays */}
@@ -151,9 +151,7 @@ export default function CategorySlider() {
                           </span> */}
                         </div>
                         <div className="flex items-center gap-2 text-emerald-600 group-hover:text-emerald-700 transition-all duration-300">
-                          <span className="text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            View
-                          </span>
+                          <span className="text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
                           <div className="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center group-hover:bg-emerald-200 group-hover:scale-110 transition-all duration-300">
                             <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform duration-300" />
                           </div>
@@ -166,17 +164,6 @@ export default function CategorySlider() {
             </SwiperSlide>
           ))}
         </Swiper>
-
-        {/* View All Categories Button */}
-        {/* <div className="text-center mt-12">
-          <Button
-            size="lg"
-            className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-8 py-6 rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transition-all duration-300 group"
-          >
-            View All Categories
-            <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform duration-300" />
-          </Button>
-        </div> */}
       </div>
 
       <style jsx>{`

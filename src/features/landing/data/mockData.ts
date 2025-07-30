@@ -396,7 +396,7 @@ export const categories: Category[] = [
   },
   {
     id: 9,
-    title: "SKETCHBOOKS",
+    title: "SKETCH BOOKS",
     description: "Premium sketchbooks for drawing and planning",
     fullDescription:
       "Durable and high-quality sketchbooks with various paper textures and bindings for artists, designers, and students.",

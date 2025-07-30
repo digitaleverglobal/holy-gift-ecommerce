@@ -24,8 +24,8 @@ export default function Header({
   setMobileMenuOpen,
 }: HeaderProps) {
   return (
-    <header className="bg-white shadow-sm sticky top-0 z-50">
-      <div className="container mx-auto px-4">
+    <header className="bg-white shadow-sm sticky top-0 z-50 ">
+      <div className="max-w-7xl  mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center">
@@ -99,10 +99,10 @@ export default function Header({
                 <SheetHeader>
                   <SheetTitle className="text-emerald-600">Menu</SheetTitle>
                 </SheetHeader>
-                <div className="mt-6 space-y-4">
+                <div className="mt-6 space-y-4 px-4">
                   {/* Auth Section */}
                   {!isLoggedIn && (
-                    <div className="space-y-2 pb-4 border-b">
+                    <div className="space-y-2 pb-4 border-b px-3">
                       <Button className="w-full bg-emerald-600 hover:bg-emerald-700">
                         Register
                       </Button>
@@ -174,7 +174,7 @@ export default function Header({
 
       {/* Desktop Secondary Navigation */}
       <div className="bg-emerald-600 text-white hidden md:block">
-        <div className="container mx-auto px-4">
+        <div className="max-w-7xl mx-auto  px-4">
           <div className="flex items-center space-x-8 h-12">
             {/* <span className="font-medium">Categories</span> */}
             <a href="#" className="hover:text-emerald-200">
