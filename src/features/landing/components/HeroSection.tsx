@@ -1,9 +1,9 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Donut as Button } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button as UIButton } from "@/components/ui/button";
-import { categories, Category } from "../data/mockData";
+import { categories, Category, heroBanners } from "../data/mockData";
 import Image from "next/image";
 
 interface HeroSectionProps {
@@ -18,26 +18,29 @@ export default function HeroSection({
   const [hoveredCategory, setHoveredCategory] = useState<Category | null>(null);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const [mobileCategoryIndex, setMobileCategoryIndex] = useState(0);
+  const [showSubcategories, setShowSubcategories] = useState(false);
 
-  // Get the category to display (hovered or selected)
-  const displayCategory = hoveredCategory || selectedCategory;
-
-  // Auto-slide banners
+  // Auto-slide hero banners
   useEffect(() => {
-    if (displayCategory.banners.length > 1) {
+    if (!showSubcategories && heroBanners.length > 1) {
       const interval = setInterval(() => {
         setCurrentBannerIndex((prev) =>
-          prev === displayCategory.banners.length - 1 ? 0 : prev + 1
+          prev === heroBanners.length - 1 ? 0 : prev + 1
         );
       }, 4000);
       return () => clearInterval(interval);
     }
-  }, [displayCategory]);
+  }, [showSubcategories]);
 
-  // Reset banner index when category changes
+  // Reset banner index and show hero banners when no category is hovered/selected
   useEffect(() => {
-    setCurrentBannerIndex(0);
-  }, [displayCategory.id]);
+    if (!hoveredCategory) {
+      setCurrentBannerIndex(0);
+      setShowSubcategories(false);
+    } else {
+      setShowSubcategories(hoveredCategory.subcategories.length > 0);
+    }
+  }, [hoveredCategory]);
 
   // Auto-slide mobile categories
   useEffect(() => {
@@ -51,19 +54,19 @@ export default function HeroSection({
 
   const nextBanner = () => {
     setCurrentBannerIndex((prev) =>
-      prev === displayCategory.banners.length - 1 ? 0 : prev + 1
+      prev === heroBanners.length - 1 ? 0 : prev + 1
     );
   };
 
   const prevBanner = () => {
     setCurrentBannerIndex((prev) =>
-      prev === 0 ? displayCategory.banners.length - 1 : prev - 1
+      prev === 0 ? heroBanners.length - 1 : prev - 1
     );
   };
 
   const handleCategoryClick = (category: Category) => {
     setSelectedCategory(category);
-    setHoveredCategory(null);
+    setHoveredCategory(category);
   };
 
   const handleCategoryHover = (category: Category) => {
@@ -74,11 +77,17 @@ export default function HeroSection({
     setHoveredCategory(null);
   };
 
+  const handleBannerClick = (redirectUrl: string) => {
+    // You can implement navigation logic here
+    console.log("Navigate to:", redirectUrl);
+    // For example: router.push(redirectUrl);
+  };
+
   return (
     <section className="bg-amber-50">
       <div className="container mx-auto px-4 pb-8">
         {/* Desktop View */}
-        <div className="hidden md:grid grid-cols-4  h-96 ">
+        <div className="hidden md:grid grid-cols-4 h-96">
           {/* Categories Sidebar */}
           <div className="col-span-1">
             <Card className="h-full rounded-none">
@@ -86,7 +95,7 @@ export default function HeroSection({
                 <div className="bg-emerald-600 text-white px-4 py-2 font-semibold">
                   All Categories
                 </div>
-                <div className="flex-1 overflow-y-auto scrollbar-hide ">
+                <div className="flex-1 overflow-y-auto scrollbar-hide">
                   <div className="divide-y">
                     {categories.map((category) => (
                       <button
@@ -112,9 +121,6 @@ export default function HeroSection({
                         <div className="text-sm font-medium">
                           {category.title}
                         </div>
-                        {/* <div className="text-xs text-gray-500 mt-1 line-clamp-2">
-                          {category.description}
-                        </div> */}
                       </button>
                     ))}
                   </div>
@@ -125,69 +131,87 @@ export default function HeroSection({
 
           {/* Main Content */}
           <div className="col-span-3">
-            <Card className="h-full rounded-none">
-              <CardContent className="px-6 h-full flex flex-col">
-                {/* <div className="mb-6">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                    {displayCategory.title}
-                  </h2>
-                  <p className="text-gray-600 text-sm">
-                    {displayCategory.fullDescription}
-                  </p>
-                </div> */}
-
-                {/* Subcategories or Banners */}
+            <Card className="h-full rounded-none p-0">
+              <CardContent className="px-0  h-full flex flex-col">
+                {/* Main Content Area */}
                 <div className="flex-1">
-                  {displayCategory.subcategories.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 h-full">
-                      {displayCategory.subcategories.map((subcategory) => (
-                        <Card
-                          key={subcategory.id}
-                          className="hover:shadow-md transition-shadow cursor-pointer"
-                        >
-                          <CardContent className="p-4">
-                            <h3 className="font-semibold text-gray-900 mb-2">
-                              {subcategory.title}
-                            </h3>
-                            <p className="text-sm text-gray-600">
-                              {subcategory.description}
-                            </p>
-                          </CardContent>
-                        </Card>
-                      ))}
+                  {showSubcategories && hoveredCategory ? (
+                    // Show Subcategories
+                    <div className="h-full py-6">
+                      <div className="mb-4">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                          {hoveredCategory.title}
+                        </h2>
+                        <p className="text-gray-600 text-sm">
+                          {hoveredCategory.fullDescription}
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {hoveredCategory.subcategories.map((subcategory) => (
+                          <Card
+                            key={subcategory.id}
+                            className="hover:shadow-md transition-shadow cursor-pointer group"
+                          >
+                            <CardContent className="p-4">
+                              <h3 className="font-semibold text-gray-900 mb-2 group-hover:text-emerald-600 transition-colors">
+                                {subcategory.title}
+                              </h3>
+                              <p className="text-sm text-gray-600">
+                                {subcategory.description}
+                              </p>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
                     </div>
                   ) : (
-                    <div className="relative   ">
-                      <div className="max-h-96  rounded-lg overflow-hidden">
-                        <img
-                          src={displayCategory.banners[currentBannerIndex]}
-                          alt={`${displayCategory.title} banner`}
-                          className="w-full h-full object-cover"
+                    // Show Hero Banners
+                    <div className="relative h-full">
+                      <div
+                        className="h-[450px]  overflow-hidden cursor-pointer group"
+                        onClick={() =>
+                          handleBannerClick(
+                            heroBanners[currentBannerIndex].redirectUrl
+                          )
+                        }
+                      >
+                        <Image
+                          src={heroBanners[currentBannerIndex].image}
+                          alt={
+                            heroBanners[currentBannerIndex].title ||
+                            "Hero banner"
+                          }
+                          width={800}
+                          height={450}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
+
+                        {/* Banner Overlay Content */}
+                        {/* {heroBanners[currentBannerIndex].title && (
+                          <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <div className="text-center text-white p-6">
+                              <h3 className="text-2xl font-bold mb-2">
+                                {heroBanners[currentBannerIndex].title}
+                              </h3>
+                              {heroBanners[currentBannerIndex].description && (
+                                <p className="text-lg mb-4">
+                                  {heroBanners[currentBannerIndex].description}
+                                </p>
+                              )}
+                              <ExternalLink className="w-6 h-6 mx-auto" />
+                            </div>
+                          </div>
+                        )} */}
                       </div>
-                      {displayCategory.banners.length > 1 && (
+
+                      {/* Banner Navigation */}
+                      {heroBanners.length > 1 && (
                         <>
-                          <UIButton
-                            variant="outline"
-                            size="sm"
-                            className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
-                            onClick={prevBanner}
-                          >
-                            <ChevronLeft className="h-4 w-4" />
-                          </UIButton>
-                          <UIButton
-                            variant="outline"
-                            size="sm"
-                            className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
-                            onClick={nextBanner}
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </UIButton>
                           <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
-                            {displayCategory.banners.map((_, index) => (
+                            {heroBanners.map((_, index) => (
                               <button
                                 key={index}
-                                className={`w-2 h-2 rounded-full ${
+                                className={`w-2 h-2 rounded-full transition-colors ${
                                   index === currentBannerIndex
                                     ? "bg-white"
                                     : "bg-white/50"
@@ -260,22 +284,47 @@ export default function HeroSection({
             </div>
           </div>
 
-          {/* Selected Category Banner */}
+          {/* Hero Banner for Mobile */}
           <Card>
             <CardContent className="p-0">
-              <div className="relative aspect-video">
+              <div
+                className="relative aspect-video cursor-pointer"
+                onClick={() =>
+                  handleBannerClick(heroBanners[currentBannerIndex].redirectUrl)
+                }
+              >
                 <img
-                  src={selectedCategory.banners[currentBannerIndex]}
-                  alt={`${selectedCategory.title} banner`}
+                  src={heroBanners[currentBannerIndex].image}
+                  alt={heroBanners[currentBannerIndex].title || "Hero banner"}
                   className="w-full h-full object-cover rounded-lg"
                 />
-                {selectedCategory.banners.length > 1 && (
+
+                {/* Mobile Banner Overlay */}
+                {heroBanners[currentBannerIndex].title && (
+                  <div className="absolute inset-0 bg-black/20 flex items-end p-4 rounded-lg">
+                    <div className="text-white">
+                      <h3 className="text-lg font-bold mb-1">
+                        {heroBanners[currentBannerIndex].title}
+                      </h3>
+                      {heroBanners[currentBannerIndex].description && (
+                        <p className="text-sm opacity-90">
+                          {heroBanners[currentBannerIndex].description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {heroBanners.length > 1 && (
                   <>
                     <UIButton
                       variant="outline"
                       size="sm"
                       className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
-                      onClick={prevBanner}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        prevBanner();
+                      }}
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </UIButton>
@@ -283,12 +332,15 @@ export default function HeroSection({
                       variant="outline"
                       size="sm"
                       className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
-                      onClick={nextBanner}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        nextBanner();
+                      }}
                     >
                       <ChevronRight className="h-4 w-4" />
                     </UIButton>
                     <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
-                      {selectedCategory.banners.map((_, index) => (
+                      {heroBanners.map((_, index) => (
                         <button
                           key={index}
                           className={`w-2 h-2 rounded-full ${
@@ -296,20 +348,15 @@ export default function HeroSection({
                               ? "bg-white"
                               : "bg-white/50"
                           }`}
-                          onClick={() => setCurrentBannerIndex(index)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCurrentBannerIndex(index);
+                          }}
                         />
                       ))}
                     </div>
                   </>
                 )}
-              </div>
-              <div className="p-4">
-                <h2 className="text-xl font-bold text-gray-900 mb-2">
-                  {selectedCategory.title}
-                </h2>
-                <p className="text-gray-600 text-sm">
-                  {selectedCategory.fullDescription}
-                </p>
               </div>
             </CardContent>
           </Card>

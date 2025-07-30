@@ -27,6 +27,50 @@ export interface Product {
   badge?: string;
 }
 
+export interface HeroBanner {
+  id: number;
+  image: string;
+  redirectUrl: string;
+  title?: string;
+  description?: string;
+}
+
+export const heroBanners: HeroBanner[] = [
+  {
+    id: 1,
+    image:
+      "https://images.pexels.com/photos/1047540/pexels-photo-1047540.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    redirectUrl: "/featured/art-supplies",
+    title: "Premium Art Supplies",
+    description:
+      "Discover our exclusive collection of professional art materials",
+  },
+  {
+    id: 2,
+    image:
+      "https://images.pexels.com/photos/1545743/pexels-photo-1545743.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    redirectUrl: "/sale/winter-collection",
+    title: "Winter Sale",
+    description: "Up to 50% off on selected painting supplies",
+  },
+  {
+    id: 3,
+    image:
+      "https://images.pexels.com/photos/1143754/pexels-photo-1143754.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    redirectUrl: "/new-arrivals",
+    title: "New Arrivals",
+    description: "Latest additions to our art supply collection",
+  },
+  {
+    id: 4,
+    image:
+      "https://images.pexels.com/photos/1047540/pexels-photo-1047540.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    redirectUrl: "/workshops",
+    title: "Art Workshops",
+    description: "Join our hands-on painting workshops",
+  },
+];
+
 export const categories: Category[] = [
   {
     id: 1,
@@ -285,23 +329,7 @@ export const categories: Category[] = [
       "https://images.pexels.com/photos/185576/pexels-photo-185576.jpeg?auto=compress&cs=tinysrgb&w=800",
     ],
     parent_category: null,
-    subcategories: [
-      // {
-      //   id: 91,
-      //   title: "Hardcover Sketchbooks",
-      //   description: "Sturdy bound sketchbooks with protective covers",
-      // },
-      // {
-      //   id: 92,
-      //   title: "Spiral Sketchbooks",
-      //   description: "Flexible and easy-to-flip sketchbooks",
-      // },
-      // {
-      //   id: 93,
-      //   title: "Toned Paper Sketchbooks",
-      //   description: "Sketchbooks with grey or tan toned paper",
-      // },
-    ],
+    subcategories: [],
   },
   {
     id: 10,
