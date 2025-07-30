@@ -1,8 +1,17 @@
-import React, { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import React, { useRef } from "react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Navigation, Pagination, Autoplay } from "swiper/modules";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import ProductCard from "./ProductCard";
+import { ChevronLeft, ChevronRight, ArrowRight, Eye } from "lucide-react";
 import { Product } from "../data/mockData";
+
+// Import Swiper styles
+import "swiper/css";
+import "swiper/css/navigation";
+import "swiper/css/pagination";
+import "swiper/css/autoplay";
 
 interface ProductSliderProps {
   products: Product[];
@@ -17,143 +26,190 @@ export default function ProductSlider({
   showViewAll = true,
   autoSlide = false,
 }: ProductSliderProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [itemsPerView, setItemsPerView] = useState(4);
-
-  // Responsive items per view
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 640) setItemsPerView(1);
-      else if (window.innerWidth < 768) setItemsPerView(2);
-      else if (window.innerWidth < 1024) setItemsPerView(3);
-      else setItemsPerView(4);
-    };
-
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  // Auto slide functionality
-  useEffect(() => {
-    if (autoSlide && products.length > itemsPerView) {
-      const interval = setInterval(() => {
-        setCurrentIndex((prev) => {
-          const maxIndex = Math.max(0, products.length - itemsPerView);
-          return prev >= maxIndex ? 0 : prev + 1;
-        });
-      }, 4000);
-      return () => clearInterval(interval);
-    }
-  }, [autoSlide, products.length, itemsPerView]);
-
-  const nextSlide = () => {
-    const maxIndex = Math.max(0, products.length - itemsPerView);
-    setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
-  };
-
-  const prevSlide = () => {
-    const maxIndex = Math.max(0, products.length - itemsPerView);
-    setCurrentIndex((prev) => (prev <= 0 ? maxIndex : prev - 1));
-  };
-
-  const canGoPrev = currentIndex > 0;
-  const canGoNext = currentIndex < Math.max(0, products.length - itemsPerView);
+  const swiperRef = useRef<any>(null);
 
   if (products.length === 0) {
     return null;
   }
 
   return (
-    <section className="py-12">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-bold text-gray-900">{title}</h2>
-          {showViewAll && (
+    <section className="py-16 bg-gradient-to-br from-gray-50 via-white to-gray-50 relative overflow-hidden">
+      {/* Background decorative elements */}
+      <div className="absolute inset-0 opacity-5">
+        <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-emerald-400 to-blue-500 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-purple-400 to-pink-500 rounded-full blur-3xl"></div>
+      </div>
+
+      <div className="container mx-auto px-4 relative z-10">
+        {/* Header Section */}
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 px-4 py-2 rounded-full text-sm font-medium mb-4">
+            <Eye className="w-4 h-4" />
+            Explore Products
+          </div>
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-gray-900 via-emerald-700 to-gray-900 bg-clip-text text-transparent">
+            {title}
+          </h2>
+          <p className="text-gray-600 max-w-2xl mx-auto text-lg leading-relaxed">
+            Discover our curated collection of premium art supplies to fuel your
+            creative journey.
+          </p>
+        </div>
+
+        {/* Custom Navigation */}
+        <div className="flex justify-between items-center mb-8">
+          {/* <div className="flex gap-3">
             <Button
               variant="outline"
-              className="border-emerald-600 text-emerald-600 hover:bg-emerald-50 bg-transparent"
+              size="sm"
+              className="swiper-button-prev-custom group bg-white hover:bg-emerald-50 border-2 hover:border-emerald-200 transition-all duration-300 shadow-lg hover:shadow-xl"
+              onClick={() => swiperRef.current?.slidePrev()}
             >
-              View All
+              <ChevronLeft className="h-4 w-4 group-hover:text-emerald-600 transition-colors" />
             </Button>
-          )}
-        </div>
-
-        <div className="relative">
-          <div className="overflow-hidden">
-            <div
-              className="flex transition-transform duration-500 ease-in-out gap-6"
-              style={{
-                transform: `translateX(-${
-                  currentIndex * (100 / itemsPerView)
-                }%)`,
-                width: `${(products.length / itemsPerView) * 100}%`,
-              }}
+            <Button
+              variant="outline"
+              size="sm"
+              className="swiper-button-next-custom group bg-white hover:bg-emerald-50 border-2 hover:border-emerald-200 transition-all duration-300 shadow-lg hover:shadow-xl"
+              onClick={() => swiperRef.current?.slideNext()}
             >
-              {products.map((product) => (
-                <div
-                  key={product.id}
-                  className="flex-shrink-0"
-                  style={{ width: `${100 / products.length}%` }}
-                >
-                  <ProductCard product={product} />
-                </div>
-              ))}
-            </div>
-          </div>
+              <ChevronRight className="h-4 w-4 group-hover:text-emerald-600 transition-colors" />
+            </Button>
+          </div> */}
 
-          {/* Navigation Buttons */}
-          {products.length > itemsPerView && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                className={`absolute left-4 top-1/2 transform -translate-y-1/2 bg-white shadow-lg z-10 transition-opacity ${
-                  !canGoPrev
-                    ? "opacity-50 cursor-not-allowed"
-                    : "hover:bg-gray-50"
-                }`}
-                onClick={prevSlide}
-                disabled={!canGoPrev}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className={`absolute right-4 top-1/2 transform -translate-y-1/2 bg-white shadow-lg z-10 transition-opacity ${
-                  !canGoNext
-                    ? "opacity-50 cursor-not-allowed"
-                    : "hover:bg-gray-50"
-                }`}
-                onClick={nextSlide}
-                disabled={!canGoNext}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </>
-          )}
-
-          {/* Dots Indicator */}
-          {products.length > itemsPerView && (
-            <div className="flex justify-center mt-6 space-x-2">
-              {Array.from({
-                length: Math.ceil(products.length / itemsPerView),
-              }).map((_, index) => (
-                <button
-                  key={index}
-                  className={`w-2 h-2 rounded-full transition-all ${
-                    Math.floor(currentIndex / itemsPerView) === index
-                      ? "bg-emerald-600 w-6"
-                      : "bg-gray-300"
-                  }`}
-                  onClick={() => setCurrentIndex(index * itemsPerView)}
-                />
-              ))}
-            </div>
-          )}
+          <div className="swiper-pagination-custom flex gap-2"></div>
         </div>
+
+        {/* Swiper Component */}
+        <Swiper
+          ref={swiperRef}
+          modules={[Navigation, Pagination, Autoplay]}
+          spaceBetween={24}
+          slidesPerView={1}
+          centeredSlides={false}
+          autoplay={
+            autoSlide
+              ? {
+                  delay: 4000,
+                  disableOnInteraction: false,
+                  pauseOnMouseEnter: true,
+                }
+              : false
+          }
+          pagination={{
+            el: ".swiper-pagination-custom",
+            clickable: true,
+            bulletClass:
+              "w-2 h-2 bg-gray-300 rounded-full cursor-pointer transition-all duration-300",
+            bulletActiveClass: "!bg-emerald-600 !w-8",
+          }}
+          breakpoints={{
+            640: {
+              slidesPerView: 1.5,
+              spaceBetween: 20,
+            },
+            768: {
+              slidesPerView: 2.5,
+              spaceBetween: 24,
+            },
+            1024: {
+              slidesPerView: 3.5,
+              spaceBetween: 28,
+            },
+            1280: {
+              slidesPerView: 4,
+              spaceBetween: 32,
+            },
+          }}
+          className="product-swiper"
+        >
+          {products.map((product) => (
+            <SwiperSlide key={product.id}>
+              <Card className="group py-0 mb-4 cursor-pointer h-[360px] bg-white hover:bg-gradient-to-br hover:from-white hover:to-emerald-50/30 transition-all duration-500 transform hover:-translate-y-3 hover:shadow-2xl border-0 shadow-lg hover:shadow-emerald-200/25 rounded-2xl overflow-hidden">
+                <CardContent className="p-0 h-full flex flex-col">
+                  <div className="relative overflow-hidden flex-grow">
+                    {/* Image Container */}
+                    <div className="relative h-56 overflow-hidden">
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110 group-hover:rotate-1"
+                      />
+
+                      {/* Gradient Overlays */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-70 group-hover:opacity-60 transition-opacity duration-300" />
+                      <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+
+                      {/* Product Badge */}
+                      {product.badge && (
+                        <Badge className="absolute top-4 right-4 bg-white/95 text-emerald-700 hover:bg-white transition-all duration-300 shadow-lg backdrop-blur-sm border-0 font-semibold">
+                          {product.badge}
+                        </Badge>
+                      )}
+                    </div>
+
+                    {/* Bottom Section */}
+                    <div className="p-6 bg-gradient-to-r from-white to-gray-50/50 group-hover:from-emerald-50/50 group-hover:to-white transition-all duration-500">
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-col">
+                          <span className="text-emerald-600 font-bold text-lg group-hover:text-emerald-700 transition-colors duration-300 line-clamp-1">
+                            {product.name}
+                          </span>
+                          <span className="text-gray-500 text-sm group-hover:text-gray-600 transition-colors duration-300">
+                            ${product.price / 100}{" "}
+                            {product.originalPrice > product.price && (
+                              <span className="line-through text-gray-400">
+                                ${product.originalPrice / 100}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-emerald-600 group-hover:text-emerald-700 transition-all duration-300">
+                          <span className="text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            View
+                          </span>
+                          <div className="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center group-hover:bg-emerald-200 group-hover:scale-110 transition-all duration-300">
+                            <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform duration-300" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+
+        {/* View All Products Button */}
+        {showViewAll && (
+          <div className="text-center mt-12">
+            <Button
+              size="sm"
+              className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white px-6 py-3 rounded-full font-semibold text-sm shadow-md hover:shadow-lg transition-all duration-300 group transform hover:scale-105"
+            >
+              View All Products
+              <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
+            </Button>
+          </div>
+        )}
       </div>
+
+      <style jsx>{`
+        .product-swiper {
+          padding-bottom: 20px;
+        }
+
+        .product-swiper .swiper-slide {
+          height: auto;
+          display: flex;
+          align-items: stretch;
+        }
+
+        .swiper-pagination-custom .swiper-pagination-bullet {
+          margin: 0 4px;
+        }
+      `}</style>
     </section>
   );
 }
