@@ -5,6 +5,8 @@ import AuthProvider from "@/context/AuthProvider";
 
 import { Inter } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
+import Navbar from "@/components/Navbar/Navbar";
+import Footer from "@/components/Footer/Footer";
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
@@ -22,7 +24,11 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.className} no-scrollbar antialiased`}>
-        <AuthProvider>{children}</AuthProvider>
+        {/* <AuthProvider>
+          <Navbar /> */}
+        <div className=" ">{children}</div>
+        {/* <Footer />
+        </AuthProvider> */}
         <GlobalToaster />
       </body>
     </html>
