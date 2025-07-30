@@ -137,7 +137,7 @@ export default function HeroSection({
                 <div className="flex-1">
                   {showSubcategories && hoveredCategory ? (
                     // Show Subcategories
-                    <div className="h-full py-6">
+                    <div className="h-full p-6">
                       <div className="mb-4">
                         <h2 className="text-2xl font-bold text-gray-900 mb-2">
                           {hoveredCategory.title}
@@ -152,13 +152,22 @@ export default function HeroSection({
                             key={subcategory.id}
                             className="hover:shadow-md transition-shadow cursor-pointer group"
                           >
-                            <CardContent className="p-4">
-                              <h3 className="font-semibold text-gray-900 mb-2 group-hover:text-emerald-600 transition-colors">
-                                {subcategory.title}
-                              </h3>
-                              <p className="text-sm text-gray-600">
-                                {subcategory.description}
-                              </p>
+                            <CardContent className="p-4 flex justify-center gap-2">
+                              <Image
+                                src={subcategory.image}
+                                alt={subcategory.title}
+                                width={50}
+                                height={50}
+                                className="w-16 h-16 object-cover rounded-full group-hover:scale-105 transition-transform duration-300"
+                              />
+                              <div className="">
+                                <h3 className="font-semibold text-gray-900 my-1 group-hover:text-emerald-600 transition-colors">
+                                  {subcategory.title}
+                                </h3>
+                                <p className="text-sm text-gray-600">
+                                  {subcategory.description}
+                                </p>
+                              </div>
                             </CardContent>
                           </Card>
                         ))}
@@ -185,23 +194,6 @@ export default function HeroSection({
                           height={450}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
-
-                        {/* Banner Overlay Content */}
-                        {/* {heroBanners[currentBannerIndex].title && (
-                          <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            <div className="text-center text-white p-6">
-                              <h3 className="text-2xl font-bold mb-2">
-                                {heroBanners[currentBannerIndex].title}
-                              </h3>
-                              {heroBanners[currentBannerIndex].description && (
-                                <p className="text-lg mb-4">
-                                  {heroBanners[currentBannerIndex].description}
-                                </p>
-                              )}
-                              <ExternalLink className="w-6 h-6 mx-auto" />
-                            </div>
-                          </div>
-                        )} */}
                       </div>
 
                       {/* Banner Navigation */}

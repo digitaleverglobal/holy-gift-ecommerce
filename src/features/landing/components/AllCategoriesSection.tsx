@@ -116,9 +116,9 @@ export default function CategorySlider() {
         >
           {categories.map((category) => (
             <SwiperSlide key={category.id}>
-              <Card className="group py-0 mb-4 cursor-pointer h-full bg-white hover:bg-gradient-to-br hover:from-white hover:to-emerald-50/30 transition-all duration-500 transform hover:-translate-y-3 hover:shadow-2xl border-0 shadow-lg hover:shadow-emerald-200/25 rounded-2xl overflow-hidden">
+              <Card className="group py-0 mb-4 cursor-pointer h-32 bg-white hover:bg-gradient-to-br hover:from-white hover:to-emerald-50/30 transition-all duration-500 transform hover:-translate-y-3 hover:shadow-2xl border-0 shadow-lg hover:shadow-emerald-200/25 rounded-2xl overflow-hidden">
                 <CardContent className="p-0 h-full">
-                  <div className="relative overflow-hidden">
+                  <div className="relative overflow-hidden flex ">
                     {/* Image Container */}
                     <div className="relative h-56 overflow-hidden">
                       <img
@@ -137,28 +137,18 @@ export default function CategorySlider() {
                           {category.subcategories.length} items
                         </Badge>
                       )}
-
-                      {/* Title and Description Overlay */}
-                      {/* <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-                        <h3 className="font-bold text-xl mb-2 group-hover:text-emerald-100 transition-colors duration-300">
-                          {category.title}
-                        </h3>
-                        <p className="text-sm opacity-90 line-clamp-2 leading-relaxed group-hover:opacity-100 transition-opacity duration-300">
-                          {category.description}
-                        </p>
-                      </div> */}
                     </div>
 
                     {/* Bottom Section */}
                     <div className="p-6 bg-gradient-to-r from-white to-gray-50/50 group-hover:from-emerald-50/50 group-hover:to-white transition-all duration-500">
                       <div className="flex items-center justify-between">
                         <div className="flex flex-col">
-                          <span className="text-emerald-600 font-bold text-lg group-hover:text-emerald-700 transition-colors duration-300">
+                          <span className="text-emerald-600 font-bold text-base group-hover:text-emerald-700 transition-colors duration-300">
                             {category.title}
                           </span>
-                          <span className="text-gray-500 text-sm group-hover:text-gray-600 transition-colors duration-300">
+                          {/* <span className="text-gray-500 text-sm group-hover:text-gray-600 transition-colors duration-300">
                             {category.subcategories.length} subcategories
-                          </span>
+                          </span> */}
                         </div>
                         <div className="flex items-center gap-2 text-emerald-600 group-hover:text-emerald-700 transition-all duration-300">
                           <span className="text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
