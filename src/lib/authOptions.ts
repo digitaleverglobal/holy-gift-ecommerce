@@ -1,8 +1,8 @@
-import dbConnect from "@/database/db";
-import UserModel from "@/features/auth/schema/user.schema";
 import { getServerSession, NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { connectToDatabase } from "@/database/db";
+import { UserModel } from "@/features/auth/schema/user.schema";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -19,7 +19,7 @@ export const authOptions: NextAuthOptions = {
             throw new Error("Email and password required");
           }
           // Connect to the database
-          await dbConnect();
+          await connectToDatabase();
 
           // Find the user by email
           const user = await UserModel.findOne({ email });

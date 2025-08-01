@@ -1,12 +1,12 @@
 "use server";
 
-import dbConnect from "@/database/db";
-import UserModel from "../../schema/user.schema";
+import { connectToDatabase } from "@/database/db";
 import { sendResponse } from "@/utils/sendResponse";
+import { UserModel } from "../../schema/user.schema";
 
 export const getAllUsers = async () => {
   try {
-    await dbConnect();
+    await connectToDatabase();
     let users = await UserModel.find({});
     users = JSON.parse(JSON.stringify(users));
 
