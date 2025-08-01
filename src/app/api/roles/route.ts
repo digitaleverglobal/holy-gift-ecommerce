@@ -1,0 +1,102 @@
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { connectToDatabase } from "@/database/db";
+import { validateRequestBody, validateSearchParams } from "@/utils/validation";
+import {
+  createRoleSchema,
+  paginationSchema,
+} from "@/features/role/validation/role.validation";
+import { RoleModel } from "@/features/role/schema/role.schema";
+import { StatusCodes } from "http-status-codes";
+
+export async function GET(request: NextRequest) {
+  try {
+    // Authenticate user and require admin role
+    const user = await authenticateRequest(request);
+    requireRole(user, "admin");
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Validate query parameters
+    const searchParams = new URL(request.url).searchParams;
+    const { page, limit, sort, order } = validateSearchParams(
+      searchParams,
+      paginationSchema
+    );
+
+    // Calculate skip value for pagination
+    const skip = (page - 1) * limit;
+
+    // Build sort object
+    const sortObj: Record<string, 1 | -1> = sort
+      ? { [sort]: order === "asc" ? 1 : -1 }
+      : { created_at: -1 };
+
+    // Fetch roles with populated permissions and pagination
+    const [roles, total] = await Promise.all([
+      RoleModel.find({})
+        .populate("permissions")
+        .sort(sortObj)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      RoleModel.countDocuments(),
+    ]);
+
+    const response = {
+      roles,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+
+    return createSuccessResponse(response);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    // Authenticate user and require admin role
+    // const user = await authenticateRequest(request);
+    // requireRole(user, "admin");
+
+    // Validate request body
+    const roleData = await validateRequestBody(request, createRoleSchema);
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Check if role name already exists
+    const existingRole = await RoleModel.findOne({
+      role_name: roleData.role_name.toLowerCase(),
+    });
+
+    if (existingRole) {
+      return createSuccessResponse(
+        { message: "Role name already exists" },
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // Create role using Mongoose model
+    const role = new RoleModel(roleData);
+    await role.save();
+
+    // Populate permissions before returning
+    await role.populate("permissions");
+
+    return createSuccessResponse(role.toJSON(), StatusCodes.CREATED);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
