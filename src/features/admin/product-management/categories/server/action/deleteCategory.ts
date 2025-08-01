@@ -1,11 +1,11 @@
 "use server";
-import dbConnect from "@/database/db";
+import { connectToDatabase } from "@/database/db";
 import CategoryModel from "../../schema/categorySchema";
 import { revalidatePath } from "next/cache";
 
 export const deleteCategoryById = async (id: string) => {
   try {
-    await dbConnect();
+    await connectToDatabase();
 
     const deletedCategory = await CategoryModel.findByIdAndDelete(id);
 

@@ -1,0 +1,8 @@
+import RolesListPage from "@/features/role/components/RolesListPage";
+import React from "react";
+
+const page = () => {
+  return <RolesListPage />;
+};
+
+export default page;
