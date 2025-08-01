@@ -10,7 +10,30 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  ...compat.extends("eslint:recommended"),
+  ...compat.extends("plugin:@typescript-eslint/recommended"),
+  ...compat.extends("plugin:react/recommended"),
+  ...compat.extends("plugin:react/jsx-runtime"),
+  ...compat.extends("plugin:import/errors"),
+  ...compat.extends("plugin:import/warnings"),
+  ...compat.extends("plugin:import/typescript"),
+  ...compat.extends("plugin:prettier/recommended"),
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    languageOptions: {
+      parser: "@typescript-eslint/parser",
+    },
+    rules: {
+      "no-console": "warn",
+      "no-unused-vars": "off", // Disable base rule
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;
