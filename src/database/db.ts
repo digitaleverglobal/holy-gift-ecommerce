@@ -1,69 +1,107 @@
 import mongoose from "mongoose";
-
+import { DatabaseError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
 
-function getUpdatedMongoUri(mongoUri: string): string {
-  if (!mongoUri) {
-    throw new Error("MONGO_URI is not defined in environment variables");
-  }
-
-  const replacements: Record<string, string> = {
-    username: env.MONGO_USERNAME,
-
-    password: env.MONGO_PASSWORD,
-
-    cluster: env.MONGO_CLUSTER,
-
-    dbname: env.MONGO_DBNAME,
-
-    appname: env.MONGO_APPNAME,
-  };
-
-  // Replace placeholders in the URI dynamically
-
-  mongoUri = mongoUri
-
-    .replace("username", encodeURIComponent(replacements.username))
-
-    .replace("password", encodeURIComponent(replacements.password))
-
-    .replace("cluster", replacements.cluster)
-
-    .replace("dbname", replacements.dbname)
-
-    .replace("appname", replacements.appname);
-
-  return mongoUri;
+if (!env.MONGODB_URI) {
+  throw new Error('Invalid/Missing environment variable: "MONGODB_URI"');
 }
 
-const dbConnect = async () => {
-  if (typeof window !== "undefined") {
-    throw new Error("Mongoose should not be used in the browser.");
-  }
+const MONGODB_URI = env.MONGODB_URI;
 
-  const MONGODB_URL = env.MONGODB_URL;
+interface MongooseCache {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+}
 
-  if (!MONGODB_URL) {
-    throw new Error("❌ MONGODB_URL is not defined in environment variables.");
-  }
+// Global cache to prevent multiple connections in development
+declare global {
+  var mongooseCache: MongooseCache | undefined;
+}
 
-  // const updatedURI = getUpdatedMongoUri(MONGODB_URL);
+let cached = global.mongooseCache;
 
-  try {
-    if (mongoose.connection.readyState >= 1) {
-      console.log("🌐 Already connected to MongoDB");
+if (!cached) {
+  cached = global.mongooseCache = { conn: null, promise: null };
+}
 
-      return;
-    }
-
-    await mongoose.connect(MONGODB_URL);
-
-    console.log("🚀 Connected to MongoDB");
-  } catch (error) {
-    console.error("❌ Failed to connect to MongoDB", error);
-
-    throw error;
-  }
+const options = {
+  bufferCommands: false,
+  maxPoolSize: 10,
+  serverSelectionTimeoutMS: 5000,
+  socketTimeoutMS: 45000,
+  family: 4, // Use IPv4, skip trying IPv6
 };
 
-export default dbConnect;
+export async function connectToDatabase(): Promise<typeof mongoose> {
+  if (cached!.conn) {
+    // logger.info("Using existing MongoDB connection");
+    return cached!.conn;
+  }
+
+  if (!cached!.promise) {
+    cached!.promise = mongoose
+      .connect(MONGODB_URI, options)
+      .then((mongoose) => {
+        // logger.info("Connected to MongoDB with Mongoose");
+        return mongoose;
+      });
+  }
+
+  try {
+    cached!.conn = await cached!.promise;
+    return cached!.conn;
+  } catch (error) {
+    cached!.promise = null;
+    // logger.error("Failed to connect to MongoDB:", error);
+    throw new DatabaseError("Failed to connect to database");
+  }
+}
+
+export async function closeDatabaseConnection(): Promise<void> {
+  try {
+    if (cached!.conn) {
+      await cached!.conn.disconnect();
+      cached!.conn = null;
+      cached!.promise = null;
+      // logger.info("Disconnected from MongoDB");
+    }
+  } catch (error) {
+    // logger.error("Error closing MongoDB connection:", error);
+  }
+}
+
+// Health check function
+export async function checkDatabaseHealth(): Promise<boolean> {
+  try {
+    await connectToDatabase();
+    // Ping the database
+    const adminDb = mongoose.connection.db?.admin();
+    if (adminDb) {
+      await adminDb.ping();
+      return true;
+    }
+    return false;
+  } catch (error) {
+    // logger.error("Database health check failed:", error);
+    return false;
+  }
+}
+
+// Connection event handlers
+mongoose.connection.on("connected", () => {
+  // logger.info("Mongoose connected to MongoDB");
+});
+
+mongoose.connection.on("error", (error) => {
+  // logger.error("Mongoose connection error:", error);
+});
+
+mongoose.connection.on("disconnected", () => {
+  // logger.info("Mongoose disconnected from MongoDB");
+});
+
+// Graceful shutdown
+process.on("SIGINT", async () => {
+  await closeDatabaseConnection();
+  process.exit(0);
+});

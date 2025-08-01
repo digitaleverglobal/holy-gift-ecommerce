@@ -1,0 +1,81 @@
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+import { AppError, ValidationError } from "./custom-errors";
+import { type ApiResponse, ErrorCodes } from "@/lib/types/api";
+
+export function handleApiError(error: unknown): NextResponse<ApiResponse> {
+  // logger.error("API Error:", error);
+
+  // Handle Zod validation errors
+  if (error instanceof ZodError) {
+    const validationError = new ValidationError(
+      "Validation failed",
+      error.issues.map((err) => ({
+        field: err.path.join("."),
+        message: err.message,
+        code: err.code,
+      }))
+    );
+    return createErrorResponse(validationError);
+  }
+
+  // Handle custom app errors
+  if (error instanceof AppError) {
+    return createErrorResponse(error);
+  }
+
+  // Handle MongoDB errors
+  if (error && typeof error === "object" && "code" in error) {
+    const mongoError = error as any;
+
+    // Duplicate key error
+    if (mongoError.code === 11000) {
+      const field = Object.keys(mongoError.keyPattern || {})[0] || "field";
+      return createErrorResponse(
+        new ValidationError(`${field} already exists`, {
+          field,
+          value: mongoError.keyValue?.[field],
+        })
+      );
+    }
+  }
+
+  // Handle unexpected errors
+  const unexpectedError = new AppError(
+    process.env.NODE_ENV === "production"
+      ? "Internal server error"
+      : (error as Error)?.message || "Unknown error",
+    500,
+    ErrorCodes.INTERNAL_SERVER_ERROR,
+    false
+  );
+
+  return createErrorResponse(unexpectedError);
+}
+
+function createErrorResponse(error: AppError): NextResponse<ApiResponse> {
+  const response: ApiResponse = {
+    success: false,
+    error: {
+      message: error.message,
+      code: error.code,
+      ...(error.details && { details: error.details }),
+    },
+    timestamp: new Date().toISOString(),
+  };
+
+  return NextResponse.json(response, { status: error.statusCode });
+}
+
+export function createSuccessResponse<T>(
+  data: T,
+  statusCode = 200
+): NextResponse<ApiResponse<T>> {
+  const response: ApiResponse<T> = {
+    success: true,
+    data,
+    timestamp: new Date().toISOString(),
+  };
+
+  return NextResponse.json(response, { status: statusCode });
+}
