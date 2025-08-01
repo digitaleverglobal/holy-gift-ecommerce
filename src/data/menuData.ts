@@ -176,6 +176,11 @@ export const menuData: MenuItem[] = [
         href: "/admin/user-management/admins",
       },
       {
+        id: "employees",
+        label: "Employees",
+        href: "/admin/user-management/employees",
+      },
+      {
         id: "roles-permissions",
         label: "Roles & Permissions",
         href: "/admin/user-management/roles-permissions",
