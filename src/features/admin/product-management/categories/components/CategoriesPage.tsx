@@ -25,7 +25,6 @@ import { createCategory } from "../server/action/createCategory";
 import { toast } from "sonner";
 import { ICategory } from "../types/categoryType";
 import { deleteCategoryById } from "../server/action/deleteCategory";
-import { updateCategoryById } from "../server/action/updateCategory";
 
 export default function CategoriesPage({
   initialCategories,
@@ -40,6 +39,7 @@ export default function CategoriesPage({
   const [viewCategory, setViewCategory] = useState<ICategory | null>(null);
   const [editCategory, setEditCategory] = useState<ICategory | null>(null);
   const [deleteCategory, setDeleteCategory] = useState<ICategory | null>(null);
+  const [deleteCategoryLoading, setDeleteCategoryLoading] = useState(false);
 
   // Filter categories based on search term
   useEffect(() => {
@@ -65,33 +65,27 @@ export default function CategoriesPage({
     setIsAddDialogOpen(false);
   };
 
-  const handleEditCategory = async (updatedCategory: any) => {
-    const res = await updateCategoryById(updatedCategory._id, updatedCategory);
-    if (!res.status) {
-      console.error("Failed to update category:", res);
-      return;
-    }
-
-    // setCategories((prev) =>
-    //   prev.map((cat) =>
-    //     cat._id === updatedCategory._id
-    //       ? { ...updatedCategory, updatedAt: new Date().toISOString() }
-    //       : cat
-    //   )
-    // );
-    // setEditCategory(null);
-  };
-
   const handleDeleteCategory = async (categoryId: string) => {
+    setDeleteCategoryLoading(true);
+
     const res = await deleteCategoryById(categoryId);
 
     if (!res.status) {
       console.error("Failed to delete category:", res);
+      toast.error("Failed to delete category");
+      setDeleteCategoryLoading(false);
       return;
     }
-    if (res.status) {
-      toast.success("Category deleted successfully");
-    }
+
+    toast.success("Category deleted successfully");
+
+    // Remove from state
+    setCategories((prev) =>
+      prev.filter((category) => category._id !== categoryId)
+    );
+
+    setDeleteCategory(null); // close the modal
+    setDeleteCategoryLoading(false);
   };
 
   const columns: ColumnDef<ICategory>[] = [
@@ -254,18 +248,24 @@ export default function CategoriesPage({
         category={editCategory}
         open={!!editCategory}
         onOpenChange={(open) => !open && setEditCategory(null)}
-        onSubmit={handleEditCategory}
+        // onSubmit={handleEditCategory}
       />
 
       <DeleteConfirmDialog
         category={deleteCategory}
         open={!!deleteCategory}
-        onOpenChange={(open) => !open && setDeleteCategory(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteCategory(null);
+            setDeleteCategoryLoading(false);
+          }
+        }}
         onConfirm={() =>
           deleteCategory &&
           deleteCategory._id &&
           handleDeleteCategory(deleteCategory._id)
         }
+        isLoading={deleteCategoryLoading}
       />
     </div>
   );

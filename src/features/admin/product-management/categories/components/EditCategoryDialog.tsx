@@ -29,6 +29,8 @@ import { Loader2 } from "lucide-react";
 import { ImageUpload } from "./ImageUpload";
 import { RichTextEditor } from "./RichTextEditor";
 import { ICategory } from "../types/categoryType";
+import { updateCategoryById } from "../server/action/updateCategory";
+import { toast } from "sonner";
 
 // Validation schema
 const categoryValidationSchema = z.object({
@@ -48,14 +50,12 @@ interface EditCategoryDialogProps {
   category: ICategory | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: CategoryInput & { _id: string }) => void;
 }
 
 export function EditCategoryDialog({
   category,
   open,
   onOpenChange,
-  onSubmit,
 }: EditCategoryDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -103,9 +103,20 @@ export function EditCategoryDialog({
 
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      onSubmit({ ...data, _id: category._id ?? "" });
+      const res =
+        data &&
+        (await updateCategoryById(category._id as string, {
+          ...data,
+        }));
+      if (!res.status) {
+        console.error("Failed to update category:", res);
+        return;
+      }
+      if (res.status) {
+        toast.success("Category updated successfully");
+        form.reset();
+        onOpenChange(false);
+      }
     } catch (error) {
       console.error("Error updating category:", error);
     } finally {

@@ -131,9 +131,7 @@ export function AddCategoryDialog({
                     <FormControl>
                       <Input placeholder="category-slug" {...field} />
                     </FormControl>
-                    {/* <FormDescription>
-                      Auto-generated from title, but you can edit it
-                    </FormDescription> */}
+
                     <FormMessage />
                   </FormItem>
                 )}

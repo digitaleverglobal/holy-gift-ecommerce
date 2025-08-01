@@ -11,12 +11,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ICategory } from "../types/categoryType";
-
 interface DeleteConfirmDialogProps {
   category: ICategory | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
+  isLoading?: boolean;
 }
 
 export function DeleteConfirmDialog({
@@ -24,6 +24,7 @@ export function DeleteConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
+  isLoading = false,
 }: DeleteConfirmDialogProps) {
   if (!category) return null;
 
@@ -41,14 +42,18 @@ export function DeleteConfirmDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="hover:cursor-pointer">
+          <AlertDialogCancel
+            className="hover:cursor-pointer"
+            disabled={isLoading}
+          >
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
+            disabled={isLoading}
             className="bg-destructive text-white cursor-pointer hover:bg-destructive/90"
           >
-            Delete Category
+            {isLoading ? "Deleting..." : "Delete Category"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
