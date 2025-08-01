@@ -1,5 +1,5 @@
 export const env = {
-  MONGODB_URL: process.env.MONGODB_URL as string,
+  MONGODB_URI: process.env.MONGODB_URL as string,
   MONGO_USERNAME: process.env.DATABASE_USER as string,
   MONGO_PASSWORD: process.env.DATABASE_PASSWORD as string,
   MONGO_CLUSTER: process.env.CLUSTER_NAME as string,
