@@ -1,11 +1,9 @@
 "use server";
 import dbConnect from "@/database/db";
 import { ZodError } from "zod";
-import {
-  CategoryInput,
-  categoryValidationSchema,
-} from "../../validation/categoryValidation";
+import { categoryValidationSchema } from "../../validation/categoryValidation";
 import CategoryModel from "../../schema/categorySchema";
+import { revalidatePath } from "next/cache";
 
 export const createCategory = async (data: unknown) => {
   try {
@@ -13,14 +11,15 @@ export const createCategory = async (data: unknown) => {
     await dbConnect();
 
     // Validate with Zod
-    const validatedData: CategoryInput = categoryValidationSchema.parse(data);
+    const validatedData = categoryValidationSchema.parse(data);
 
     // Create category
     const category = await CategoryModel.create(validatedData);
 
+    revalidatePath("/admin/product-management/categories");
     return {
       status: true,
-      data: category,
+      data: JSON.parse(JSON.stringify(category)),
     };
   } catch (error) {
     if (error instanceof ZodError) {
