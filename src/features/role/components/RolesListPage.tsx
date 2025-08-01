@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { menuData } from "@/data/menuData";
-import { rolesData, Role } from "@/data/rolesData";
+import { rolesData } from "@/features/role/data/rolesData";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,8 +45,9 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import Link from "next/link";
+import { Role } from "../types/roles";
 
-export default function RolesPage() {
+export default function RolesListPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
 

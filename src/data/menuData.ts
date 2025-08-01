@@ -183,7 +183,7 @@ export const menuData: MenuItem[] = [
       {
         id: "roles-permissions",
         label: "Roles & Permissions",
-        href: "/admin/user-management/roles-permissions",
+        href: "/admin/user-management/roles-permissions/roles-list",
       },
     ],
   },
