@@ -1,0 +1,251 @@
+import { MenuItem } from "@/types/sidebar";
+
+export const menuData: MenuItem[] = [
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: "LayoutDashboard",
+    href: "/admin/dashboard",
+    isActive: true,
+  },
+  {
+    id: "pos",
+    label: "POS",
+    icon: "Printer",
+    href: "/admin/pos",
+  },
+  {
+    id: "order-management",
+    label: "Order Management",
+    icon: "ShoppingCart",
+    children: [
+      {
+        id: "orders",
+        label: "Orders",
+        children: [
+          {
+            id: "all-orders",
+            label: "All Orders",
+            badge: 50,
+            href: "/admin/order-management/orders/all-orders",
+          },
+          {
+            id: "pending",
+            label: "Pending",
+            badge: 5,
+            href: "/admin/order-management/orders/pending",
+          },
+          {
+            id: "confirmed",
+            label: "Confirmed",
+            badge: 12,
+            href: "/admin/order-management/orders/confirmed",
+          },
+          {
+            id: "processing",
+            label: "Processing",
+            badge: 8,
+            href: "/admin/order-management/orders/processing",
+          },
+          {
+            id: "out-for-delivery",
+            label: "Out for Delivery",
+            badge: 4,
+            href: "/admin/order-management/orders/out-for-delivery",
+          },
+          {
+            id: "completed",
+            label: "Completed",
+            badge: 20,
+            href: "/admin/order-management/orders/completed",
+          },
+          {
+            id: "returned",
+            label: "Returned",
+            badge: 2,
+            href: "/admin/order-management/orders/returned",
+          },
+          {
+            id: "failed-to-deliver",
+            label: "Failed to Deliver",
+            badge: 1,
+            href: "/admin/order-management/orders/failed-to-deliver",
+          },
+          {
+            id: "cancelled",
+            label: "Cancelled",
+            badge: 3,
+            href: "/admin/order-management/orders/cancelled",
+          },
+        ],
+      },
+      {
+        id: "refund-requests",
+        label: "Refund Requests",
+        children: [
+          {
+            id: "pending",
+            label: "Pending",
+            badge: 2,
+          },
+          {
+            id: "approved",
+            label: "Approved",
+            badge: 1,
+          },
+          {
+            id: "under-review",
+            label: "Under Review",
+            badge: 3,
+          },
+          {
+            id: "rejected",
+            label: "Rejected",
+            badge: 1,
+          },
+          {
+            id: "refunded",
+            label: "Refunded",
+            badge: 1,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "product-management",
+    label: "Product Management",
+    icon: "Package",
+    children: [
+      {
+        id: "categories",
+        label: "Categories",
+        href: "/admin/product-management/categories",
+      },
+      {
+        id: "brands",
+        label: "Brands",
+        href: "/admin/product-management/brands",
+      },
+      {
+        id: "product-attributes",
+        label: "Product Attributes",
+        href: "/admin/product-management/product-attributes",
+      },
+      {
+        id: "products",
+        label: "Products",
+        children: [
+          {
+            id: "all-products",
+            label: "All Products",
+            href: "/admin/product-management/products/all-products",
+          },
+          {
+            id: "add-product",
+            label: "Add Product",
+            href: "/admin/product-management/products/add-product",
+          },
+          {
+            id: "bulk-upload",
+            label: "Bulk Upload",
+            href: "/admin/product-management/products/bulk-upload",
+          },
+        ],
+      },
+      {
+        id: "sliders",
+        label: "Sliders",
+        href: "/admin/product-management/sliders",
+      },
+    ],
+  },
+  {
+    id: "user-management",
+    label: "User Management",
+    icon: "Users",
+    children: [
+      {
+        id: "customers",
+        label: "Customers",
+        href: "/admin/user-management/customers",
+      },
+      {
+        id: "admins",
+        label: "Admins",
+        href: "/admin/user-management/admins",
+      },
+      {
+        id: "roles-permissions",
+        label: "Roles & Permissions",
+        href: "/admin/user-management/roles-permissions",
+      },
+    ],
+  },
+  {
+    id: "promotion-management",
+    label: "Promotion Management",
+    icon: "Gift",
+    children: [
+      {
+        id: "coupons",
+        label: "Coupons",
+        href: "/admin/promotion-management/coupons",
+      },
+      {
+        id: "discounts",
+        label: "Discounts",
+        href: "/admin/promotion-management/discounts",
+      },
+      {
+        id: "flash-sales",
+        label: "Flash Sales",
+        href: "/admin/promotion-management/flash-sales",
+      },
+    ],
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    icon: "Settings",
+    children: [
+      {
+        id: "general-settings",
+        label: "General Settings",
+        href: "/admin/settings/general",
+      },
+      {
+        id: "payment-settings",
+        label: "Payment Settings",
+        href: "/admin/settings/payment",
+      },
+      {
+        id: "shipping-settings",
+        label: "Shipping Settings",
+        href: "/admin/settings/shipping",
+      },
+      {
+        id: "tax-settings",
+        label: "Tax Settings",
+        href: "/admin/settings/tax",
+      },
+    ],
+  },
+  {
+    id: "others",
+    label: "Others",
+    icon: "MoreHorizontal",
+    children: [
+      {
+        id: "site-map",
+        label: "Site Map",
+        href: "/admin/others/site-map",
+      },
+      {
+        id: "analytics",
+        label: "Analytics",
+        href: "/admin/others/analytics",
+      },
+    ],
+  },
+];

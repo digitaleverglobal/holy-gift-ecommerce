@@ -1,15 +1,8 @@
+import DashboardOverview from "@/features/admin/dashboard/DashboardOverview";
 import React from "react";
 
 const page = () => {
-  return (
-    <div>
-      <h1>Admin Dashboard</h1>
-      <p>
-        Welcome to the admin dashboard. Here you can manage your application.
-      </p>
-      {/* Add more admin functionalities here */}
-    </div>
-  );
+  return <DashboardOverview />;
 };
 
 export default page;
