@@ -31,8 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ImageUpload } from "../../product-management/categories/components/ImageUpload";
-import { RichTextEditor } from "../../product-management/categories/components/RichTextEditor";
+import { ImageUpload } from "../../categories/components/ImageUpload";
+import { RichTextEditor } from "../../categories/components/RichTextEditor";
 
 // Validation schema for brand
 const brandValidationSchema = z.object({
