@@ -51,7 +51,12 @@ const expenseValidationSchema = z.object({
       (val) => Number.parseFloat(val) > 0,
       "Amount must be greater than 0"
     ),
-  purpose: z.number().min(1, "Please select a purpose"),
+  purpose: z
+    .union([z.number(), z.nan()])
+    .refine((val) => !Number.isNaN(val) && val > 0, {
+      message: "Please select a purpose",
+    }),
+
   expense_note: z.string().optional(),
 });
 
@@ -84,7 +89,7 @@ export function AddExpenseDialog({
     defaultValues: {
       expense_date: new Date(),
       amount: "",
-      purpose: 0,
+      purpose: undefined,
       expense_note: "",
     },
   });
@@ -213,7 +218,7 @@ export function AddExpenseDialog({
                     onValueChange={(value) =>
                       field.onChange(Number.parseInt(value))
                     }
-                    value={field.value.toString()}
+                    value={field.value?.toString() ?? ""}
                   >
                     <FormControl>
                       <SelectTrigger className="cursor-pointer">
