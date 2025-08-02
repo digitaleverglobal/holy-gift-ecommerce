@@ -54,7 +54,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
     <Button
       variant="ghost"
       className={cn(
-        "w-full justify-start h-auto py-2.5 px-3 text-left font-normal transition-all duration-200",
+        "w-full cursor-pointer justify-start h-auto py-2.5 px-3 text-left font-normal transition-all duration-200",
         "hover:bg-accent hover:text-accent-foreground",
         isActive && "bg-primary text-primary-foreground hover:bg-primary/90",
         !isCollapsed &&
@@ -72,7 +72,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
           <span
             className={cn(
               "flex-shrink-0 transition-colors duration-200",
-              isActive && "text-primary-foreground"
+              isActive && "text-primary-foreground "
             )}
           >
             {icon}
@@ -93,7 +93,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
             {item.badge && (
               <Badge
                 variant={isActive ? "secondary" : "outline"}
-                className="ml-auto flex-shrink-0 text-xs"
+                className="ml-auto flex-shrink-0 text-xs "
               >
                 {item.badge}
               </Badge>
