@@ -3,20 +3,28 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { authenticateRequest } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
   createPermissionSchema,
   paginationSchema,
-} from "@/features/role/validation/role.validation";
-import { PermissionModel } from "@/features/role/schema/permission.schema";
+} from "@/features/permission/validation/permission.validation";
+import { PermissionModel } from "@/features/permission/schema/permission.schema";
+import { StatusCodes } from "http-status-codes";
 
 export async function GET(request: NextRequest) {
   try {
-    // Authenticate user and require admin role
+    // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-    requireRole(user, "admin");
+
+    // Check if user has either admin or superadmin role
+    if (!["admin", "superadmin"].includes(user.role)) {
+      return createSuccessResponse(
+        { message: "Access denied. Admin or SuperAdmin role required." },
+        StatusCodes.FORBIDDEN
+      );
+    }
 
     // Connect to database
     await connectToDatabase();
@@ -38,11 +46,7 @@ export async function GET(request: NextRequest) {
 
     // Fetch permissions with pagination
     const [permissions, total] = await Promise.all([
-      PermissionModel.find({})
-        .sort(sortObj)
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+      PermissionModel.find({}).sort(sortObj).skip(skip).limit(limit).lean(),
       PermissionModel.countDocuments(),
     ]);
 
@@ -64,21 +68,46 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Authenticate user and require admin role
+    // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-    requireRole(user, "admin");
+
+    // Check if user has either admin or superadmin role
+    if (!["admin", "superadmin"].includes(user.role)) {
+      return createSuccessResponse(
+        { message: "Access denied. Admin or SuperAdmin role required." },
+        StatusCodes.FORBIDDEN
+      );
+    }
 
     // Validate request body
-    const permissionData = await validateRequestBody(request, createPermissionSchema);
+    const permissionData = await validateRequestBody(
+      request,
+      createPermissionSchema
+    );
 
     // Connect to database
     await connectToDatabase();
 
+    // Check if permission code already exists
+    const existingPermission = await PermissionModel.findOne({
+      permission_code: permissionData.permission_code.toUpperCase(),
+    });
+
+    if (existingPermission) {
+      return createSuccessResponse(
+        { message: "Permission code already exists" },
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     // Create permission using Mongoose model
-    const permission = new PermissionModel(permissionData);
+    const permission = new PermissionModel({
+      ...permissionData,
+      permission_code: permissionData.permission_code.toUpperCase(),
+    });
     await permission.save();
 
-    return createSuccessResponse(permission.toJSON());
+    return createSuccessResponse(permission.toJSON(), StatusCodes.CREATED);
   } catch (error) {
     return handleApiError(error);
   }
