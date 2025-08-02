@@ -18,6 +18,7 @@ export async function GET(request: NextRequest) {
     // Authenticate user
     const user = await authenticateRequest(request);
     requireRole(user, "admin");
+    requireRole(user, "superadmin");
 
     // Connect to database
     await connectToDatabase();
