@@ -34,7 +34,11 @@ import { Loader2 } from "lucide-react";
 
 // Validation schema for attribute items
 const attributeItemValidationSchema = z.object({
-  attribute_id: z.number().min(1, "Please select an attribute"),
+  attribute_id: z
+    .union([z.number().min(1, "Please select an attribute"), z.nan()])
+    .refine((val) => !Number.isNaN(val), {
+      message: "Please select an attribute",
+    }),
   items_input: z.string().min(1, "At least one item is required"),
 });
 
@@ -65,7 +69,7 @@ export function AddAttributeItemDialog({
   const form = useForm<AttributeItemInput>({
     resolver: zodResolver(attributeItemValidationSchema),
     defaultValues: {
-      attribute_id: 0,
+      attribute_id: undefined,
       items_input: "",
     },
   });
@@ -137,7 +141,7 @@ export function AddAttributeItemDialog({
                     onValueChange={(value) =>
                       field.onChange(Number.parseInt(value))
                     }
-                    value={field.value.toString()}
+                    value={field.value?.toString() ?? ""}
                   >
                     <FormControl>
                       <SelectTrigger>
