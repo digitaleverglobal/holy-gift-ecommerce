@@ -170,21 +170,21 @@ export const menuData: MenuItem[] = [
     label: "User Management",
     icon: "Users",
     children: [
-      {
-        id: "customers",
-        label: "Customers",
-        href: "/admin/user-management/customers",
-      },
+      // {
+      //   id: "customers",
+      //   label: "Customers",
+      //   href: "/admin/user-management/customers",
+      // },
       {
         id: "admins",
         label: "Admins",
-        href: "/admin/user-management/admins",
+        href: "/admin/user-management/admins/admins-list",
       },
-      {
-        id: "employees",
-        label: "Employees",
-        href: "/admin/user-management/employees",
-      },
+      // {
+      //   id: "employees",
+      //   label: "Employees",
+      //   href: "/admin/user-management/employees",
+      // },
       {
         id: "roles-permissions",
         label: "Roles & Permissions",

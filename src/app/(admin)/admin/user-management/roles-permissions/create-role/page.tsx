@@ -1,4 +1,4 @@
-import CreateRolePage from "@/features/role/components/CreateRolePermissionPage";
+import CreateRolePage from "@/features/admin/role/components/CreateRolePermissionPage";
 import React from "react";
 
 const page = () => {

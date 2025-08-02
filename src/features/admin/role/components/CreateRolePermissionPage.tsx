@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { menuData } from "@/data/menuData";
-import { menuPermissions } from "@/features/role/data/rolesData";
+import { menuPermissions } from "@/features/admin/role/data/rolesData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
