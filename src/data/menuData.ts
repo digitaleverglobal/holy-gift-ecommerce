@@ -130,7 +130,7 @@ export const menuData: MenuItem[] = [
       {
         id: "product-attributes",
         label: "Product Attributes",
-        href: "/admin/product-management/product-attributes",
+        href: "/admin/product-management/attributes",
       },
       {
         id: "products",
