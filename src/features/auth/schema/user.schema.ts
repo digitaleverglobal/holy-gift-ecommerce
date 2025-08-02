@@ -35,7 +35,7 @@ const userSchema = new Schema<IUser>(
     },
     name: {
       type: String,
-      required: [true, "Name is required"],
+      required: false,
       trim: true,
       minlength: [2, "Name must be at least 2 characters long"],
       maxlength: [50, "Name cannot exceed 50 characters"],
@@ -43,17 +43,14 @@ const userSchema = new Schema<IUser>(
     role: {
       type: String,
       enum: {
-        values: ["user", "admin"],
-        message: "Role must be either user or admin",
+        values: ["admin", "superadmin"],
+        message: "Role must be either admin or superadmin",
       },
-      default: "user",
+      default: "admin",
     },
     isActive: {
       type: Boolean,
       default: true,
-    },
-    lastLogin: {
-      type: Date,
     },
   },
   {

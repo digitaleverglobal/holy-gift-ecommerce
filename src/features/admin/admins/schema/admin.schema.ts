@@ -1,0 +1,105 @@
+import mongoose, { type Document, Schema } from "mongoose";
+import bcrypt from "bcryptjs";
+import { IAdmin } from "../types/admin.types";
+
+const adminSchema = new Schema<IAdmin>(
+  {
+    email: {
+      type: String,
+      required: [true, "Email is required"],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      match: [
+        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        "Please enter a valid email",
+      ],
+    },
+    password: {
+      type: String,
+      required: [true, "Password is required"],
+      minlength: [8, "Password must be at least 8 characters long"],
+      select: false, // Don't include password in queries by default
+    },
+    name: {
+      type: String,
+      required: false,
+      trim: true,
+      minlength: [2, "Name must be at least 2 characters long"],
+      maxlength: [50, "Name cannot exceed 50 characters"],
+    },
+    address: {
+      type: String,
+      required: false,
+      trim: true,
+    },
+    role: {
+      type: String,
+      enum: {
+        values: ["admin", "superadmin"],
+        message: "Role must be either admin or superadmin",
+      },
+      default: "admin",
+    },
+    admin_role: {
+      type: String,
+      required: false,
+      trim: true,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      // transform: (doc, ret) => {
+      //   ret.id = ret._id;
+      //   delete ret._id;
+      //   delete ret.__v;
+      //   delete ret.password;
+      //   return ret;
+      // },
+      virtuals: true, // Include virtuals in JSON output
+    },
+  }
+);
+
+// Indexes
+adminSchema.index({ email: 1 });
+adminSchema.index({ role: 1 });
+adminSchema.index({ createdAt: -1 });
+
+// Pre-save middleware to hash password
+adminSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+
+  try {
+    const salt = await bcrypt.genSalt(12);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+  } catch (error) {
+    next(error as Error);
+  }
+});
+
+// Instance method to compare password
+adminSchema.methods.comparePassword = async function (
+  candidatePassword: string
+): Promise<boolean> {
+  return bcrypt.compare(candidatePassword, this.password);
+};
+
+// Static methods
+adminSchema.statics.findByEmail = function (email: string) {
+  return this.findOne({ email: email.toLowerCase() });
+};
+
+adminSchema.statics.findActiveUsers = function () {
+  return this.find({ isActive: true });
+};
+
+// Prevent duplicate model compilation
+export const AdminModel =
+  mongoose.models.Admins || mongoose.model<IAdmin>("Admins", adminSchema);

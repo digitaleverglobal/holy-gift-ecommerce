@@ -30,6 +30,7 @@ export interface PaginatedResponse<T> extends ApiResponse<T[]> {
 // }
 
 export enum ErrorCodes {
+  CONFLICT_ERROR = 409,
   VALIDATION_ERROR = 400, // Bad Request
   DATABASE_ERROR = 500, // Internal Server Error
   AUTHENTICATION_ERROR = 401, // Unauthorized
