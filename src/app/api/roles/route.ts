@@ -15,9 +15,16 @@ import { StatusCodes } from "http-status-codes";
 
 export async function GET(request: NextRequest) {
   try {
-    // Authenticate user and require admin role
+    // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-    requireRole(user, "admin");
+
+    // Check if user has either admin or superadmin role
+    if (!["admin", "superadmin"].includes(user.role)) {
+      return createSuccessResponse(
+        { message: "Access denied. Admin or SuperAdmin role required." },
+        StatusCodes.FORBIDDEN
+      );
+    }
 
     // Connect to database
     await connectToDatabase();
@@ -66,9 +73,16 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Authenticate user and require admin role
-    // const user = await authenticateRequest(request);
-    // requireRole(user, "admin");
+    // Authenticate user and require admin or superadmin role
+    const user = await authenticateRequest(request);
+
+    // Check if user has either admin or superadmin role
+    if (!["admin", "superadmin"].includes(user.role)) {
+      return createSuccessResponse(
+        { message: "Access denied. Admin or SuperAdmin role required." },
+        StatusCodes.FORBIDDEN
+      );
+    }
 
     // Validate request body
     const roleData = await validateRequestBody(request, createRoleSchema);
@@ -76,24 +90,14 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if role name already exists
-    const existingRole = await RoleModel.findOne({
-      role_name: roleData.role_name.toLowerCase(),
-    });
-
-    if (existingRole) {
-      return createSuccessResponse(
-        { message: "Role name already exists" },
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     // Create role using Mongoose model
     const role = new RoleModel(roleData);
     await role.save();
 
-    // Populate permissions before returning
-    await role.populate("permissions");
+    // Only populate permissions if they exist
+    if (role.permissions && role.permissions.length > 0) {
+      await role.populate("permissions");
+    }
 
     return createSuccessResponse(role.toJSON(), StatusCodes.CREATED);
   } catch (error) {

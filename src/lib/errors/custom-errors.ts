@@ -1,4 +1,5 @@
 import { ErrorCodes } from "../types/api";
+import { StatusCodes } from "http-status-codes";
 
 export class AppError extends Error {
   public readonly statusCode: number;
@@ -24,7 +25,13 @@ export class AppError extends Error {
 
 export class ValidationError extends AppError {
   constructor(message: string, details?: any) {
-    super(message, 400, ErrorCodes.VALIDATION_ERROR, true, details);
+    super(
+      message,
+      StatusCodes.CONFLICT,
+      ErrorCodes.CONFLICT_ERROR,
+      true,
+      details
+    );
   }
 }
 

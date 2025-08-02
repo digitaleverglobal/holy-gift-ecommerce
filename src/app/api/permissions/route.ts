@@ -3,20 +3,33 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { authenticateRequest } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
   createPermissionSchema,
   paginationSchema,
+<<<<<<< HEAD
 } from "@/features/admin/role/validation/role.validation";
 import { PermissionModel } from "@/features/admin/role/schema/permission.schema";
+=======
+} from "@/features/permission/validation/permission.validation";
+import { PermissionModel } from "@/features/permission/schema/permission.schema";
+import { StatusCodes } from "http-status-codes";
+>>>>>>> b396f23acb1b68289bf87d278ca8ee1dcbb097df
 
 export async function GET(request: NextRequest) {
   try {
-    // Authenticate user and require admin role
+    // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-    requireRole(user, "admin");
+
+    // Check if user has either admin or superadmin role
+    if (!["admin", "superadmin"].includes(user.role)) {
+      return createSuccessResponse(
+        { message: "Access denied. Admin or SuperAdmin role required." },
+        StatusCodes.FORBIDDEN
+      );
+    }
 
     // Connect to database
     await connectToDatabase();
@@ -60,9 +73,16 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Authenticate user and require admin role
+    // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-    requireRole(user, "admin");
+
+    // Check if user has either admin or superadmin role
+    if (!["admin", "superadmin"].includes(user.role)) {
+      return createSuccessResponse(
+        { message: "Access denied. Admin or SuperAdmin role required." },
+        StatusCodes.FORBIDDEN
+      );
+    }
 
     // Validate request body
     const permissionData = await validateRequestBody(
@@ -73,11 +93,26 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
+    // Check if permission code already exists
+    const existingPermission = await PermissionModel.findOne({
+      permission_code: permissionData.permission_code.toUpperCase(),
+    });
+
+    if (existingPermission) {
+      return createSuccessResponse(
+        { message: "Permission code already exists" },
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
     // Create permission using Mongoose model
-    const permission = new PermissionModel(permissionData);
+    const permission = new PermissionModel({
+      ...permissionData,
+      permission_code: permissionData.permission_code.toUpperCase(),
+    });
     await permission.save();
 
-    return createSuccessResponse(permission.toJSON());
+    return createSuccessResponse(permission.toJSON(), StatusCodes.CREATED);
   } catch (error) {
     return handleApiError(error);
   }
