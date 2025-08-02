@@ -186,7 +186,7 @@ export default function SuppliersPage() {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "USD",
+      currency: "BDT",
     }).format(amount);
   };
 
@@ -246,7 +246,6 @@ export default function SuppliersPage() {
         const amount = row.getValue("previous_due") as number;
         return (
           <div className="flex items-center gap-2 cursor-pointer">
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
             <Badge
               variant={amount > 0 ? "destructive" : "secondary"}
               className="font-mono"
