@@ -55,7 +55,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
       variant="ghost"
       className={cn(
         "w-full cursor-pointer justify-start h-auto py-2.5 px-3 text-left font-normal transition-all duration-200",
-        "hover:bg-accent hover:text-accent-foreground",
+        "hover:bg-accent hover:text-teal-400",
         isActive && "bg-primary text-primary-foreground hover:bg-primary/90",
         !isCollapsed &&
           (level === 0

@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { menuData } from "@/data/menuData";
-import { rolesData } from "@/features/role/data/rolesData";
+import { rolesData } from "@/features/admin/role/data/rolesData";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

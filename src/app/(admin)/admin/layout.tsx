@@ -3,6 +3,7 @@ import React from "react";
 import Link from "next/link";
 import { Sidebar } from "@/components/Layout/Sidebar/Sidebar";
 import { Topbar } from "@/components/Layout/Topbar/Topbar";
+import "../../globals.css";
 
 export default function AdminLayout({
   children,
@@ -10,7 +11,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-screen bg-background no-scrollbar">
       {/* Sidebar */}
       <Sidebar />
 

@@ -9,8 +9,8 @@ import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
   createRoleSchema,
   paginationSchema,
-} from "@/features/role/validation/role.validation";
-import { RoleModel } from "@/features/role/schema/role.schema";
+} from "@/features/admin/role/validation/role.validation";
+import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import { StatusCodes } from "http-status-codes";
 
 export async function GET(request: NextRequest) {

@@ -9,8 +9,8 @@ import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
   createPermissionSchema,
   paginationSchema,
-} from "@/features/role/validation/role.validation";
-import { PermissionModel } from "@/features/role/schema/permission.schema";
+} from "@/features/admin/role/validation/role.validation";
+import { PermissionModel } from "@/features/admin/role/schema/permission.schema";
 
 export async function GET(request: NextRequest) {
   try {
@@ -38,11 +38,7 @@ export async function GET(request: NextRequest) {
 
     // Fetch permissions with pagination
     const [permissions, total] = await Promise.all([
-      PermissionModel.find({})
-        .sort(sortObj)
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+      PermissionModel.find({}).sort(sortObj).skip(skip).limit(limit).lean(),
       PermissionModel.countDocuments(),
     ]);
 
@@ -69,7 +65,10 @@ export async function POST(request: NextRequest) {
     requireRole(user, "admin");
 
     // Validate request body
-    const permissionData = await validateRequestBody(request, createPermissionSchema);
+    const permissionData = await validateRequestBody(
+      request,
+      createPermissionSchema
+    );
 
     // Connect to database
     await connectToDatabase();
