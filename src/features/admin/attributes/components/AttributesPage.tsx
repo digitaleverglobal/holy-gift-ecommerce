@@ -258,7 +258,7 @@ export default function AttributesPage() {
   };
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto py-8 px-4 ">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -275,11 +275,15 @@ export default function AttributesPage() {
             <Button
               onClick={() => setIsAddItemDialogOpen(true)}
               variant="outline"
+              className="cursor-pointer"
             >
               <Tag className="mr-2 h-4 w-4" />
               Add Items
             </Button>
-            <Button onClick={() => setIsAddAttributeDialogOpen(true)}>
+            <Button
+              onClick={() => setIsAddAttributeDialogOpen(true)}
+              className="cursor-pointer"
+            >
               <Plus className="mr-2 h-4 w-4" />
               Add Attribute
             </Button>
@@ -326,7 +330,10 @@ export default function AttributesPage() {
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button
+                          variant="ghost"
+                          className="h-8 w-8 p-0 cursor-pointer"
+                        >
                           <span className="sr-only">Open menu</span>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -336,12 +343,14 @@ export default function AttributesPage() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           onClick={() => setViewAttribute(attribute)}
+                          className="cursor-pointer"
                         >
                           <Eye className="mr-2 h-4 w-4" />
                           View Details
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => setEditAttribute(attribute)}
+                          className="cursor-pointer"
                         >
                           <Edit className="mr-2 h-4 w-4" />
                           Edit Attribute
@@ -349,7 +358,7 @@ export default function AttributesPage() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           onClick={() => setDeleteAttribute(attribute)}
-                          className="text-destructive"
+                          className="text-destructive cursor-pointer"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete
@@ -371,8 +380,8 @@ export default function AttributesPage() {
                         {items.map((item) => (
                           <div key={item._id} className="group relative">
                             <Badge
-                              variant="outline"
-                              className="pr-8 cursor-pointer hover:bg-muted transition-colors"
+                              variant="destructive"
+                              className="pr-8 cursor-pointer hover:bg-black transition-colors"
                               onClick={() => setEditAttributeItem(item)}
                             >
                               {item.item_name}
@@ -380,7 +389,7 @@ export default function AttributesPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="absolute -top-1 -right-1 h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-full"
+                              className="absolute -top-1 -right-1 h-5 w-5 p-0  group-hover:opacity-100 transition-opacity bg-destructive text-white  hover:bg-destructive/90 rounded-full"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setDeleteAttributeItem(item);
