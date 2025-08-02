@@ -1,37 +1,29 @@
 "use server";
-import dbConnect from "@/database/db";
 import { ZodError } from "zod";
 import { categoryValidationSchema } from "../../validation/categoryValidation";
 import CategoryModel from "../../schema/categorySchema";
 import { revalidatePath } from "next/cache";
+import { connectToDatabase } from "@/database/db";
 
-export const updateCategoryById = async (id: string, data: unknown) => {
+export const createCategory = async (data: unknown) => {
   try {
-    await dbConnect();
+    // Connect to DB
+    await connectToDatabase();
 
-    const validatedData = categoryValidationSchema.partial().parse(data); // allow partial updates
+    // Validate with Zod
+    const validatedData = categoryValidationSchema.parse(data);
 
-    const updatedCategory = await CategoryModel.findByIdAndUpdate(
-      id,
-      validatedData,
-      { new: true, runValidators: true }
-    );
+    // Create category
+    const category = await CategoryModel.create(validatedData);
 
-    if (!updatedCategory) {
-      return {
-        status: false,
-        message: "Category not found.",
-      };
-    }
-    // Revalidate the path to update the cache
     revalidatePath("/admin/product-management/categories");
-
     return {
       status: true,
-      data: JSON.parse(JSON.stringify(updatedCategory)),
+      data: JSON.parse(JSON.stringify(category)),
     };
   } catch (error) {
     if (error instanceof ZodError) {
+      // Zod validation error
       return {
         status: false,
         errorType: "validation",
@@ -45,6 +37,7 @@ export const updateCategoryById = async (id: string, data: unknown) => {
       "code" in error &&
       (error as any).code === 11000
     ) {
+      // MongoDB duplicate key error
       return {
         status: false,
         errorType: "duplicate",
@@ -52,11 +45,12 @@ export const updateCategoryById = async (id: string, data: unknown) => {
       };
     }
 
-    console.error("❌ Error in updateCategory:", error);
+    // Other/unexpected errors
+    console.error("❌ Error in createCategory:", error);
     return {
       status: false,
       errorType: "server",
-      message: "Failed to update category.",
+      message: "Something went wrong while creating the category.",
     };
   }
 };

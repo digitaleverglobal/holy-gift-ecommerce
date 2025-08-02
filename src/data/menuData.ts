@@ -129,8 +129,13 @@ export const menuData: MenuItem[] = [
       },
       {
         id: "product-attributes",
-        label: "Product Attributes",
-        href: "/admin/product-management/product-attributes",
+        label: "Attributes",
+        href: "/admin/product-management/attributes",
+      },
+      {
+        id: "suppliers",
+        label: "Suppliers",
+        href: "/admin/product-management/suppliers",
       },
       {
         id: "products",
@@ -183,7 +188,7 @@ export const menuData: MenuItem[] = [
       {
         id: "roles-permissions",
         label: "Roles & Permissions",
-        href: "/admin/user-management/roles-permissions",
+        href: "/admin/user-management/roles-permissions/roles-list",
       },
     ],
   },
@@ -206,6 +211,23 @@ export const menuData: MenuItem[] = [
         id: "flash-sales",
         label: "Flash Sales",
         href: "/admin/promotion-management/flash-sales",
+      },
+    ],
+  },
+  {
+    id: "cashbook",
+    label: "Cashbook",
+    icon: "DollarSign",
+    children: [
+      {
+        id: "incomes",
+        label: "Incomes",
+        href: "/admin/cashbook/incomes",
+      },
+      {
+        id: "expenses",
+        label: "Expenses",
+        href: "/admin/cashbook/expenses",
       },
     ],
   },

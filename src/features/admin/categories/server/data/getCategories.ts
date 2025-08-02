@@ -1,10 +1,10 @@
 "use server";
-import dbConnect from "@/database/db";
+import { connectToDatabase } from "@/database/db";
 import CategoryModel from "../../schema/categorySchema";
 
 export const getCategories = async () => {
   try {
-    await dbConnect();
+    await connectToDatabase();
     const categories = await CategoryModel.find().sort({ createdAt: -1 });
     return {
       status: true,
@@ -21,7 +21,7 @@ export const getCategories = async () => {
 
 export const getCategory = async (identifier: string) => {
   try {
-    await dbConnect();
+    await connectToDatabase();
     const category = await CategoryModel.findOne({
       $or: [{ slug: identifier }, { _id: identifier }],
     });
