@@ -215,6 +215,23 @@ export const menuData: MenuItem[] = [
     ],
   },
   {
+    id: "cashbook",
+    label: "Cashbook",
+    icon: "DollarSign",
+    children: [
+      {
+        id: "incomes",
+        label: "Incomes",
+        href: "/admin/cashbook/incomes",
+      },
+      {
+        id: "expenses",
+        label: "Expenses",
+        href: "/admin/cashbook/expenses",
+      },
+    ],
+  },
+  {
     id: "settings",
     label: "Settings",
     icon: "Settings",
