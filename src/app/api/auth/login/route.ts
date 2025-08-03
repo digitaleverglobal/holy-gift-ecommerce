@@ -9,6 +9,7 @@ import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { env } from "@/config";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { AdminLoginLogModel } from "@/features/admin/admins/schema/loginInfo.schema";
+import { connectToDatabase } from "@/database/db";
 
 const loginSchema = z.object({
   email: z.email("Invalid email"),
@@ -18,7 +19,7 @@ const loginSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     const { email, password } = await validateRequestBody(request, loginSchema);
-
+    await connectToDatabase();
     const admin = await AdminModel.findOne({ email }).select("+password");
     if (!admin || !(await admin.comparePassword(password))) {
       // return NextResponse.json(
