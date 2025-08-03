@@ -36,6 +36,15 @@ export async function GET(request: NextRequest) {
       paginationSchema
     );
 
+    // Get filter parameters
+    const feature_name = searchParams.get("feature_name");
+
+    // Build filter object
+    const filter: any = {};
+    if (feature_name) {
+      filter.feature_name = feature_name;
+    }
+
     // Calculate skip value for pagination
     const skip = (page - 1) * limit;
 
@@ -44,10 +53,10 @@ export async function GET(request: NextRequest) {
       ? { [sort]: order === "asc" ? 1 : -1 }
       : { created_at: -1 };
 
-    // Fetch permissions with pagination
+    // Fetch permissions with pagination and filtering
     const [permissions, total] = await Promise.all([
-      PermissionModel.find({}).sort(sortObj).skip(skip).limit(limit).lean(),
-      PermissionModel.countDocuments(),
+      PermissionModel.find(filter).sort(sortObj).skip(skip).limit(limit).lean(),
+      PermissionModel.countDocuments(filter),
     ]);
 
     const response = {
@@ -57,6 +66,9 @@ export async function GET(request: NextRequest) {
         limit,
         total,
         totalPages: Math.ceil(total / limit),
+      },
+      filters: {
+        feature_name: feature_name || null,
       },
     };
 
@@ -88,26 +100,25 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if permission code already exists
-    const existingPermission = await PermissionModel.findOne({
-      permission_code: permissionData.permission_code.toUpperCase(),
-    });
-
-    if (existingPermission) {
-      return createSuccessResponse(
-        { message: "Permission code already exists" },
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     // Create permission using Mongoose model
     const permission = new PermissionModel({
       ...permissionData,
       permission_code: permissionData.permission_code.toUpperCase(),
     });
-    await permission.save();
 
-    return createSuccessResponse(permission.toJSON(), StatusCodes.CREATED);
+    try {
+      await permission.save();
+      return createSuccessResponse(permission.toJSON(), StatusCodes.CREATED);
+    } catch (saveError: any) {
+      // Handle duplicate key error specifically
+      if (saveError.code === 11000) {
+        return createSuccessResponse(
+          { message: "Permission code already exists" },
+          StatusCodes.BAD_REQUEST
+        );
+      }
+      throw saveError;
+    }
   } catch (error) {
     return handleApiError(error);
   }
