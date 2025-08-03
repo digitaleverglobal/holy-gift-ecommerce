@@ -3,7 +3,7 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest } from "@/lib/middleware/auth";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateCouponSchema } from "@/features/admin/coupon/validation/coupon.validation";
@@ -18,14 +18,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Connect to database
     await connectToDatabase();
@@ -50,14 +43,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Validate request body
     const updateData = await validateRequestBody(request, updateCouponSchema);
@@ -122,14 +108,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Connect to database
     await connectToDatabase();

@@ -19,14 +19,7 @@ export async function GET(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Connect to database
     await connectToDatabase();
@@ -80,14 +73,7 @@ export async function POST(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Validate request body
     const roleData = await validateRequestBody(request, createRoleSchema);
