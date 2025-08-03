@@ -1,0 +1,123 @@
+import { NextRequest } from "next/server";
+import { connectToDatabase } from "@/database/db";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import {
+  AlreadyExistsError,
+  NotFoundError,
+  ValidationError,
+} from "@/lib/errors/custom-errors";
+import {
+  createSuccessResponse,
+  handleApiError,
+} from "@/lib/errors/error-handler";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { validateRequestBody } from "@/utils/validation";
+import { AdminValidation } from "@/features/admin/admins/validation/admin.validation";
+import bcrypt from "bcryptjs";
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    await connectToDatabase();
+
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    const adminId = params.id;
+
+    const admin = await AdminModel.findById(adminId).select("-password");
+
+    if (!admin) {
+      throw new NotFoundError("Admin not found");
+    }
+
+    return createSuccessResponse(admin.toJSON());
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    // Validate request body (must include adminId and fields to update)
+    const adminData = await validateRequestBody(
+      request,
+      AdminValidation.updateAdminSchema
+    );
+
+    await connectToDatabase();
+
+    // Authenticate and authorize
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Check if the admin exists
+    const existingAdmin = await AdminModel.findById(params.id).select(
+      "+password"
+    );
+    if (!existingAdmin) {
+      throw new NotFoundError("Admin not found");
+    }
+
+    // If updating email, check for uniqueness
+    if (adminData.email && adminData.email !== existingAdmin.email) {
+      const emailExists = await AdminModel.findOne({ email: adminData.email });
+      if (emailExists) {
+        throw new AlreadyExistsError("Email already in use");
+      }
+    }
+
+    // If password is being updated, hash it
+    if (adminData.password) {
+      const salt = await bcrypt.genSalt(12);
+      adminData.password = await bcrypt.hash(adminData.password, salt);
+    }
+
+    // Update fields
+    Object.assign(existingAdmin, adminData);
+    await existingAdmin.save();
+
+    return createSuccessResponse(existingAdmin.toJSON());
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    await connectToDatabase();
+
+    // Authenticate and authorize
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin"); // only superadmin can delete admins
+
+    // Check if admin exists
+    const existingAdmin = await AdminModel.findById(params.id);
+    if (!existingAdmin) {
+      throw new NotFoundError("Admin not found");
+    }
+
+    // Optional: prevent deleting self
+    if (existingAdmin.email === user.email) {
+      throw new ValidationError("You cannot delete your own account");
+    }
+
+    // Delete admin
+    await AdminModel.findByIdAndDelete(params.id);
+
+    return createSuccessResponse(
+      { message: "Admin deleted successfully", id: params.id },
+      200
+    );
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

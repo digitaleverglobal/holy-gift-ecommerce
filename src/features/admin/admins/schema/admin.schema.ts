@@ -54,14 +54,12 @@ const adminSchema = new Schema<IAdmin>(
   {
     timestamps: true,
     toJSON: {
-      // transform: (doc, ret) => {
-      //   ret.id = ret._id;
-      //   delete ret._id;
-      //   delete ret.__v;
-      //   delete ret.password;
-      //   return ret;
-      // },
-      virtuals: true, // Include virtuals in JSON output
+      virtuals: true,
+      transform: (doc, ret) => {
+        delete (ret as any).__v;
+        delete (ret as any).password;
+        return ret;
+      },
     },
   }
 );

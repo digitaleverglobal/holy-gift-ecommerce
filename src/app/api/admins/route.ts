@@ -7,11 +7,10 @@ import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import { paginationSchema } from "@/features/auth/validation/user.validation";
-import { UserModel } from "@/features/auth/schema/user.schema";
-import { StatusCodes } from "http-status-codes";
 import { AdminValidation } from "@/features/admin/admins/validation/admin.validation";
 import { env } from "@/config";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { AlreadyExistsError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -69,21 +68,18 @@ export async function POST(request: NextRequest) {
     // Validate request body
     const userData = await validateRequestBody(
       request,
-      AdminValidation.adminSchema
+      AdminValidation.createAdminSchema
     );
-
     // Connect to database
     await connectToDatabase();
+    const isExist = await AdminModel.findOne({
+      email: userData.email,
+    });
+    if (isExist) {
+      throw new AlreadyExistsError("Admin with this email already exists");
+    }
+
     if (userData.email === env.SUPERADMIN_MAIL) {
-      const superAdminExists = await AdminModel.findOne({
-        email: env.SUPERADMIN_MAIL,
-      });
-      // if (superAdminExists) {
-      //   return createSuccessResponse(
-      //     { message: "Superadmin already exists" },
-      //     StatusCodes.CONFLICT
-      //   );
-      // }
       // Create superadmin user
       userData.role = "superadmin";
       userData.password = userData.password ?? env.SUPERADMIN_PASSWORD;
@@ -95,8 +91,6 @@ export async function POST(request: NextRequest) {
     }
     // Authenticate user
     const user = await authenticateRequest(request);
-    // requireRole(user, "superadmin");
-    // requireRole(user, "admin");
     requireRole(user, "superadmin", "admin");
 
     // Create user using Mongoose model

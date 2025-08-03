@@ -7,10 +7,12 @@ import { handleApiError } from "@/lib/errors/error-handler";
 import { validateRequestBody } from "@/utils/validation";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { env } from "@/config";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { AdminLoginLogModel } from "@/features/admin/admins/schema/loginInfo.schema";
 
 const loginSchema = z.object({
-  email: z.string().email("Invalid email"),
-  password: z.string().min(6, "Password is required"),
+  email: z.email("Invalid email"),
+  password: z.string().min(8, "Password is required"),
 });
 
 export async function POST(request: NextRequest) {
@@ -19,10 +21,11 @@ export async function POST(request: NextRequest) {
 
     const admin = await AdminModel.findOne({ email }).select("+password");
     if (!admin || !(await admin.comparePassword(password))) {
-      return NextResponse.json(
-        { message: "Invalid email or password" },
-        { status: StatusCodes.UNAUTHORIZED }
-      );
+      // return NextResponse.json(
+      //   { message: "Invalid email or password" },
+      //   { status: StatusCodes.UNAUTHORIZED }
+      // );
+      throw new AuthorizationError("Invalid email or password");
     }
 
     const token = jwt.sign(
@@ -33,6 +36,19 @@ export async function POST(request: NextRequest) {
 
     // admin.lastLogin = new Date();
     // await admin.save();
+    // ✅ Extract IP and User Agent
+    const ip =
+      request.headers.get("x-forwarded-for") ||
+      request.headers.get("x-real-ip") ||
+      "Unknown IP";
+    const userAgent = request.headers.get("user-agent") || "Unknown";
+
+    await AdminLoginLogModel.create({
+      adminId: admin._id,
+      email: admin.email,
+      ip,
+      userAgent,
+    });
 
     const response = NextResponse.json(
       {

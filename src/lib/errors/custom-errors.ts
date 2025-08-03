@@ -25,13 +25,7 @@ export class AppError extends Error {
 
 export class ValidationError extends AppError {
   constructor(message: string, details?: any) {
-    super(
-      message,
-      StatusCodes.CONFLICT,
-      ErrorCodes.CONFLICT_ERROR,
-      true,
-      details
-    );
+    super(message, 400, ErrorCodes.VALIDATION_ERROR, true, details);
   }
 }
 
@@ -44,6 +38,11 @@ export class DatabaseError extends AppError {
 export class AuthenticationError extends AppError {
   constructor(message = "Authentication failed") {
     super(message, 401, ErrorCodes.AUTHENTICATION_ERROR);
+  }
+}
+export class AlreadyExistsError extends AppError {
+  constructor(message = "Resource already exists") {
+    super(message, 409, ErrorCodes.CONFLICT_ERROR);
   }
 }
 
