@@ -9,14 +9,9 @@ import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
   createPermissionSchema,
   paginationSchema,
-<<<<<<< HEAD
-} from "@/features/admin/role/validation/role.validation";
-import { PermissionModel } from "@/features/admin/role/schema/permission.schema";
-=======
-} from "@/features/permission/validation/permission.validation";
-import { PermissionModel } from "@/features/permission/schema/permission.schema";
+} from "@/features/admin/permission/validation/permission.validation";
+import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { StatusCodes } from "http-status-codes";
->>>>>>> b396f23acb1b68289bf87d278ca8ee1dcbb097df
 
 export async function GET(request: NextRequest) {
   try {

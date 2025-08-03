@@ -1,0 +1,306 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import {
+  Calendar,
+  Percent,
+  DollarSign,
+  Users,
+  Clock,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Copy,
+  Check,
+} from "lucide-react";
+import { format } from "date-fns";
+import { toast } from "sonner";
+
+interface Coupon {
+  _id: number;
+  coupon_code: string;
+  description: string;
+  maximum_use: number;
+  discount_type: "percentage" | "amount";
+  coupon_amount: number;
+  expiry_date: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface ViewCouponModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  coupon: Coupon;
+}
+
+export function ViewCouponModal({
+  isOpen,
+  onClose,
+  coupon,
+}: ViewCouponModalProps) {
+  const [copied, setCopied] = useState(false);
+
+  const isCouponExpired = (expiryDate: string) => {
+    return new Date(expiryDate) < new Date();
+  };
+
+  const getCouponStatus = (coupon: Coupon) => {
+    if (isCouponExpired(coupon.expiry_date)) return "expired";
+    if (coupon.maximum_use <= 0) return "exhausted";
+    return "active";
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "active":
+        return <CheckCircle className="h-5 w-5 text-green-500" />;
+      case "expired":
+        return <XCircle className="h-5 w-5 text-red-500" />;
+      case "exhausted":
+        return <AlertCircle className="h-5 w-5 text-orange-500" />;
+      default:
+        return <AlertCircle className="h-5 w-5 text-gray-500" />;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "active":
+        return (
+          <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+            Active
+          </Badge>
+        );
+      case "expired":
+        return (
+          <Badge className="bg-red-100 text-red-800 hover:bg-red-100">
+            Expired
+          </Badge>
+        );
+      case "exhausted":
+        return (
+          <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100">
+            Exhausted
+          </Badge>
+        );
+      default:
+        return <Badge variant="secondary">Unknown</Badge>;
+    }
+  };
+
+  const handleCopyCouponCode = async () => {
+    try {
+      await navigator.clipboard.writeText(coupon.coupon_code);
+      setCopied(true);
+      toast.success("Coupon code copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      toast.error("Failed to copy coupon code");
+    }
+  };
+
+  const status = getCouponStatus(coupon);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-r from-purple-100 to-pink-100 rounded-lg">
+              <Percent className="h-6 w-6 text-purple-600" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="font-mono text-xl text-purple-600 cursor-pointer hover:text-purple-800 transition-colors"
+                  onClick={handleCopyCouponCode}
+                  title="Click to copy coupon code"
+                >
+                  {coupon.coupon_code}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCopyCouponCode}
+                  className="h-6 w-6 p-0"
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4 text-green-500" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              <div className="flex items-center gap-2 mt-1">
+                {getStatusIcon(status)}
+                {getStatusBadge(status)}
+              </div>
+            </div>
+          </DialogTitle>
+          <DialogDescription>Coupon details and information</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* Description */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Description</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground leading-relaxed">
+                {coupon.description}
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Discount Information */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className="border-l-4 border-l-blue-500">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Discount Value
+                </CardTitle>
+                {coupon.discount_type === "percentage" ? (
+                  <Percent className="h-4 w-4 text-blue-500" />
+                ) : (
+                  <DollarSign className="h-4 w-4 text-blue-500" />
+                )}
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-600">
+                  {coupon.discount_type === "percentage"
+                    ? `${coupon.coupon_amount}%`
+                    : `$${coupon.coupon_amount}`}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {coupon.discount_type === "percentage"
+                    ? "Percentage Discount"
+                    : "Fixed Amount Discount"}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-green-500">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Maximum Uses
+                </CardTitle>
+                <Users className="h-4 w-4 text-green-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">
+                  {coupon.maximum_use.toLocaleString()}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Total allowed uses
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Date Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Date Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">Created Date</span>
+                  </div>
+                  <p className="text-lg font-semibold">
+                    {format(new Date(coupon.created_at), "PPP")}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {format(new Date(coupon.created_at), "p")}
+                  </p>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">Expiry Date</span>
+                  </div>
+                  <p
+                    className={`text-lg font-semibold ${
+                      isCouponExpired(coupon.expiry_date)
+                        ? "text-red-600"
+                        : "text-green-600"
+                    }`}
+                  >
+                    {format(new Date(coupon.expiry_date), "PPP")}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {format(new Date(coupon.expiry_date), "p")}
+                  </p>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Last Updated</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {format(new Date(coupon.updated_at), "PPP p")}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Status Summary */}
+          <Card
+            className={`border-l-4 ${
+              status === "active"
+                ? "border-l-green-500"
+                : status === "expired"
+                ? "border-l-red-500"
+                : "border-l-orange-500"
+            }`}
+          >
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                {getStatusIcon(status)}
+                Coupon Status
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <div>
+                  {getStatusBadge(status)}
+                  <p className="text-sm text-muted-foreground mt-2">
+                    {status === "active" &&
+                      "This coupon is currently active and can be used"}
+                    {status === "expired" &&
+                      "This coupon has expired and cannot be used"}
+                    {status === "exhausted" &&
+                      "This coupon has reached its maximum usage limit"}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
