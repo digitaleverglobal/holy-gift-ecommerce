@@ -1,0 +1,199 @@
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { connectToDatabase } from "@/database/db";
+import { validateRequestBody, validateSearchParams } from "@/utils/validation";
+import {
+  createIncomeSchema,
+  paginationSchema,
+} from "@/features/admin/incomes/income/validation/income.validation";
+import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
+import { IncomePurposeModel } from "@/features/admin/incomes/incomePurpose/schema/incomePurpose.schema";
+import { StatusCodes } from "http-status-codes";
+
+export async function GET(request: NextRequest) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Check if summary is requested
+    const searchParams = new URL(request.url).searchParams;
+    const summary = searchParams.get("summary");
+
+    if (summary === "true") {
+      // Return summary data
+      const currentMonth = new Date();
+      currentMonth.setDate(1);
+      currentMonth.setHours(0, 0, 0, 0);
+
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      const [
+        totalIncomes,
+        totalAmountResult,
+        currentMonthIncomes,
+        currentMonthAmountResult,
+        recentIncomes,
+        topPurposes,
+      ] = await Promise.all([
+        IncomeModel.countDocuments(),
+        IncomeModel.aggregate([
+          { $group: { _id: null, total: { $sum: "$amount" } } },
+        ]),
+        IncomeModel.countDocuments({ income_date: { $gte: currentMonth } }),
+        IncomeModel.aggregate([
+          { $match: { income_date: { $gte: currentMonth } } },
+          { $group: { _id: null, total: { $sum: "$amount" } } },
+        ]),
+        IncomeModel.countDocuments({ created_at: { $gte: thirtyDaysAgo } }),
+        IncomeModel.getTotalAmountByPurpose(),
+      ]);
+
+      const summaryData = {
+        total_incomes: totalIncomes,
+        total_amount: totalAmountResult[0]?.total || 0,
+        current_month_incomes: currentMonthIncomes,
+        current_month_amount: currentMonthAmountResult[0]?.total || 0,
+        recent_incomes: recentIncomes,
+        top_purposes: topPurposes.slice(0, 5),
+      };
+
+      return createSuccessResponse(summaryData);
+    }
+
+    // Regular listing with pagination
+    const { page, limit, sort, order } = validateSearchParams(
+      searchParams,
+      paginationSchema
+    );
+
+    // Get filter parameters
+    const search = searchParams.get("search");
+    const purpose = searchParams.get("purpose");
+    const start_date = searchParams.get("start_date");
+    const end_date = searchParams.get("end_date");
+    const min_amount = searchParams.get("min_amount");
+    const max_amount = searchParams.get("max_amount");
+
+    // Build filter object
+    const filter: any = {};
+
+    // Search functionality
+    if (search) {
+      filter.$text = { $search: search };
+    }
+
+    // Filter by purpose
+    if (purpose) {
+      filter.purpose = purpose;
+    }
+
+    // Date range filter
+    if (start_date || end_date) {
+      filter.income_date = {};
+      if (start_date) {
+        filter.income_date.$gte = new Date(start_date);
+      }
+      if (end_date) {
+        filter.income_date.$lte = new Date(end_date);
+      }
+    }
+
+    // Amount range filter
+    if (min_amount || max_amount) {
+      filter.amount = {};
+      if (min_amount) {
+        filter.amount.$gte = parseFloat(min_amount);
+      }
+      if (max_amount) {
+        filter.amount.$lte = parseFloat(max_amount);
+      }
+    }
+
+    // Calculate skip value for pagination
+    const skip = (page - 1) * limit;
+
+    // Build sort object
+    const sortObj: Record<string, 1 | -1> = sort
+      ? { [sort]: order === "asc" ? 1 : -1 }
+      : { created_at: -1 };
+
+    // Fetch incomes with pagination
+    const [incomes, total] = await Promise.all([
+      IncomeModel.find(filter)
+        .populate("purpose")
+        .sort(sortObj)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      IncomeModel.countDocuments(filter),
+    ]);
+
+    const response = {
+      incomes,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+      filters: {
+        search: search || null,
+        purpose: purpose || null,
+        start_date: start_date || null,
+        end_date: end_date || null,
+        min_amount: min_amount ? parseFloat(min_amount) : null,
+        max_amount: max_amount ? parseFloat(max_amount) : null,
+      },
+    };
+
+    return createSuccessResponse(response);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Validate request body
+    const incomeData = await validateRequestBody(request, createIncomeSchema);
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Verify that the purpose exists
+    const purposeExists = await IncomePurposeModel.findById(incomeData.purpose);
+    if (!purposeExists) {
+      return createSuccessResponse(
+        { message: "Invalid income purpose" },
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // Create income using Mongoose model
+    const income = new IncomeModel({
+      ...incomeData,
+      income_date: new Date(incomeData.income_date),
+    });
+    await income.save();
+
+    // Populate purpose before returning
+    await income.populate("purpose");
+
+    return createSuccessResponse(income.toJSON(), StatusCodes.CREATED);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
