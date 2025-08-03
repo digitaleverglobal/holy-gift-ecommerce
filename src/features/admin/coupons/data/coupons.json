@@ -1,0 +1,134 @@
+[
+  {
+    "_id": 1,
+    "coupon_code": "SAVE20",
+    "description": "Get 20% off on all electronics items. Valid for first-time customers only.",
+    "maximum_use": 100,
+    "discount_type": "percentage",
+    "coupon_amount": 20,
+    "expiry_date": "2024-12-31T23:59:59.000Z",
+    "created_at": "2024-01-15T10:30:00.000Z",
+    "updated_at": "2024-01-15T10:30:00.000Z"
+  },
+  {
+    "_id": 2,
+    "coupon_code": "FLAT50",
+    "description": "Flat $50 discount on orders above $200. Perfect for bulk purchases.",
+    "maximum_use": 50,
+    "discount_type": "amount",
+    "coupon_amount": 50,
+    "expiry_date": "2024-11-30T23:59:59.000Z",
+    "created_at": "2024-02-01T14:20:00.000Z",
+    "updated_at": "2024-02-01T14:20:00.000Z"
+  },
+  {
+    "_id": 3,
+    "coupon_code": "WELCOME15",
+    "description": "Welcome bonus! 15% off on your first order. Start your shopping journey with us.",
+    "maximum_use": 200,
+    "discount_type": "percentage",
+    "coupon_amount": 15,
+    "expiry_date": "2024-10-15T23:59:59.000Z",
+    "created_at": "2024-01-20T09:15:00.000Z",
+    "updated_at": "2024-01-20T09:15:00.000Z"
+  },
+  {
+    "_id": 4,
+    "coupon_code": "EXPIRED10",
+    "description": "This coupon has expired. It was offering 10% discount on all items.",
+    "maximum_use": 75,
+    "discount_type": "percentage",
+    "coupon_amount": 10,
+    "expiry_date": "2024-01-31T23:59:59.000Z",
+    "created_at": "2023-12-01T12:00:00.000Z",
+    "updated_at": "2023-12-01T12:00:00.000Z"
+  },
+  {
+    "_id": 5,
+    "coupon_code": "MEGA100",
+    "description": "Mega sale! Get $100 off on orders above $500. Limited time offer.",
+    "maximum_use": 25,
+    "discount_type": "amount",
+    "coupon_amount": 100,
+    "expiry_date": "2024-12-25T23:59:59.000Z",
+    "created_at": "2024-03-01T16:45:00.000Z",
+    "updated_at": "2024-03-01T16:45:00.000Z"
+  },
+  {
+    "_id": 6,
+    "coupon_code": "SUMMER25",
+    "description": "Summer special! 25% off on all summer collection items.",
+    "maximum_use": 150,
+    "discount_type": "percentage",
+    "coupon_amount": 25,
+    "expiry_date": "2024-09-30T23:59:59.000Z",
+    "created_at": "2024-06-01T08:30:00.000Z",
+    "updated_at": "2024-06-01T08:30:00.000Z"
+  },
+  {
+    "_id": 7,
+    "coupon_code": "FLASH30",
+    "description": "Flash sale! 30% discount for the next 24 hours only. Hurry up!",
+    "maximum_use": 0,
+    "discount_type": "percentage",
+    "coupon_amount": 30,
+    "expiry_date": "2024-12-20T23:59:59.000Z",
+    "created_at": "2024-07-15T11:00:00.000Z",
+    "updated_at": "2024-07-15T11:00:00.000Z"
+  },
+  {
+    "_id": 8,
+    "coupon_code": "STUDENT20",
+    "description": "Student discount! 20% off with valid student ID verification.",
+    "maximum_use": 300,
+    "discount_type": "percentage",
+    "coupon_amount": 20,
+    "expiry_date": "2024-12-31T23:59:59.000Z",
+    "created_at": "2024-08-01T13:20:00.000Z",
+    "updated_at": "2024-08-01T13:20:00.000Z"
+  },
+  {
+    "_id": 9,
+    "coupon_code": "LOYALTY75",
+    "description": "Loyalty reward! $75 off for our premium members. Thank you for your trust.",
+    "maximum_use": 40,
+    "discount_type": "amount",
+    "coupon_amount": 75,
+    "expiry_date": "2024-11-15T23:59:59.000Z",
+    "created_at": "2024-04-10T15:30:00.000Z",
+    "updated_at": "2024-04-10T15:30:00.000Z"
+  },
+  {
+    "_id": 10,
+    "coupon_code": "WEEKEND12",
+    "description": "Weekend special! 12% off on all weekend orders. Enjoy your shopping!",
+    "maximum_use": 80,
+    "discount_type": "percentage",
+    "coupon_amount": 12,
+    "expiry_date": "2024-12-31T23:59:59.000Z",
+    "created_at": "2024-05-20T10:15:00.000Z",
+    "updated_at": "2024-05-20T10:15:00.000Z"
+  },
+  {
+    "_id": 11,
+    "coupon_code": "NEWYEAR40",
+    "description": "New Year celebration! $40 off on orders above $150. Start the year with savings!",
+    "maximum_use": 120,
+    "discount_type": "amount",
+    "coupon_amount": 40,
+    "expiry_date": "2024-12-31T23:59:59.000Z",
+    "created_at": "2024-01-01T00:00:00.000Z",
+    "updated_at": "2024-01-01T00:00:00.000Z"
+  },
+  {
+    "_id": 12,
+    "coupon_code": "BLACKFRIDAY",
+    "description": "Black Friday mega deal! 35% off on everything. The biggest sale of the year!",
+    "maximum_use": 500,
+    "discount_type": "percentage",
+    "coupon_amount": 35,
+    "expiry_date": "2024-11-29T23:59:59.000Z",
+    "created_at": "2024-11-01T06:00:00.000Z",
+    "updated_at": "2024-11-01T06:00:00.000Z"
+  }
+]

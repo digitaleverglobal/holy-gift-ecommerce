@@ -144,12 +144,12 @@ export const menuData: MenuItem[] = [
           {
             id: "all-products",
             label: "All Products",
-            href: "/admin/product-management/products/all-products",
+            href: "/admin/product-management/products/all",
           },
           {
             id: "add-product",
             label: "Add Product",
-            href: "/admin/product-management/products/add-product",
+            href: "/admin/product-management/products/add",
           },
           {
             id: "bulk-upload",
@@ -157,6 +157,11 @@ export const menuData: MenuItem[] = [
             href: "/admin/product-management/products/bulk-upload",
           },
         ],
+      },
+      {
+        id: "coupons",
+        label: "Coupons",
+        href: "/admin/product-management/coupons",
       },
       {
         id: "sliders",
