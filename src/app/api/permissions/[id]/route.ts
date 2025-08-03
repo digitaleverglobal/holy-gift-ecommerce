@@ -6,8 +6,8 @@ import {
 import { authenticateRequest } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
-import { updatePermissionSchema } from "@/features/permission/validation/permission.validation";
-import { PermissionModel } from "@/features/permission/schema/permission.schema";
+import { updatePermissionSchema } from "@/features/admin/permission/validation/permission.validation";
+import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { StatusCodes } from "http-status-codes";
 
 interface RouteParams {
@@ -123,7 +123,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     await connectToDatabase();
 
     // Check if permission is being used by any roles
-    const RoleModel = (await import("@/features/role/schema/role.schema"))
+    const RoleModel = (await import("@/features/admin/role/schema/role.schema"))
       .RoleModel;
     const rolesUsingPermission = await RoleModel.find({
       permissions: params.id,

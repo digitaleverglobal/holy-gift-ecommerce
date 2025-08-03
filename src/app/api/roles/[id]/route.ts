@@ -6,8 +6,8 @@ import {
 import { authenticateRequest } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
-import { updateRoleSchema } from "@/features/role/validation/role.validation";
-import { RoleModel } from "@/features/role/schema/role.schema";
+import { updateRoleSchema } from "@/features/admin/role/validation/role.validation";
+import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import { StatusCodes } from "http-status-codes";
 
 interface RouteParams {
