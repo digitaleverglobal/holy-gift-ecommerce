@@ -279,7 +279,7 @@ export default function ProductsPage() {
   ];
 
   return (
-    <div className="container mx-auto py-8 space-y-8">
+    <div className="container mx-auto space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="space-y-1">

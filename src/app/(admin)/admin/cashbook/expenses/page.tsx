@@ -1,4 +1,4 @@
-import ExpensesPage from "@/features/admin/expenses/components/ExpensesPage";
+import ExpensesPage from "@/features/admin/expenses/expense/components/ExpensesPage";
 import React from "react";
 
 const page = () => {
