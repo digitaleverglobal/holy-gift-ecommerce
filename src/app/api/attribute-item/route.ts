@@ -1,0 +1,91 @@
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { connectToDatabase } from "@/database/db";
+import { validateRequestBody } from "@/utils/validation";
+import {
+  AlreadyExistsError,
+  ValidationError,
+} from "@/lib/errors/custom-errors";
+import { revalidatePath } from "next/cache";
+import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
+import { AttributeItemValidation } from "@/features/admin/attributes/validation/attributeItem.validation";
+
+export async function GET(request: NextRequest) {
+  try {
+    // Authenticate user
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Fetch all attributes
+    const attributes = await AttributeItemModel.find({})
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return createSuccessResponse({ attributes });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    // Authenticate and authorize
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Validate body
+    const body = await validateRequestBody(
+      request,
+      AttributeItemValidation.createAttributeItemSchema
+    );
+
+    // Connect to DB
+    await connectToDatabase();
+
+    // Split comma-separated item_name string into an array
+    const rawNames = body.item_name
+      .split(",")
+      .map((name: string) => name.trim())
+      .filter((name: string) => name.length > 0);
+
+    if (rawNames.length === 0) {
+      throw new ValidationError("No valid attribute item names provided");
+    }
+
+    // Check for existing items
+    const existingItems = await AttributeItemModel.find({
+      item_name: { $in: rawNames },
+    }).lean();
+
+    const existingNames = new Set(existingItems.map((item) => item.item_name));
+
+    const newItems = rawNames
+      .filter((name) => !existingNames.has(name))
+      .map((name) => ({
+        item_name: name,
+        attribute_id: body.attribute_id,
+      }));
+
+    if (newItems.length === 0) {
+      throw new AlreadyExistsError("All attribute items already exist");
+    }
+
+    // Insert new items
+    const createdItems = await AttributeItemModel.insertMany(newItems);
+
+    // Revalidate path
+    revalidatePath("/admin/product-management/attributes");
+
+    return createSuccessResponse({ created: createdItems }, 201);
+  } catch (error) {
+    console.log(error);
+    return handleApiError(error);
+  }
+}

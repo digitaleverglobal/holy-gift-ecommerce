@@ -6,10 +6,6 @@ import {
 import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
-import { paginationSchema } from "@/features/auth/validation/user.validation";
-import { AdminValidation } from "@/features/admin/admins/validation/admin.validation";
-import { env } from "@/config";
-import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { AlreadyExistsError } from "@/lib/errors/custom-errors";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { CategoryValidation } from "@/features/admin/categories/validation/categoryValidation";
