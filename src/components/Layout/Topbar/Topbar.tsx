@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 interface TopbarProps {
   className?: string;
@@ -99,6 +100,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [notifications, setNotifications] = useState(mockNotifications);
   const { theme, setTheme } = useTheme();
+  const router = useRouter();
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -127,6 +129,13 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
 
   const handleMobileToggle = () => {
     setIsMobileOpen((prev) => !prev);
+  };
+
+  const handleSignOut = () => {
+    document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+
+    // Redirect to login
+    router.replace("/admin/login");
   };
 
   return (
@@ -376,7 +385,10 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
               Help & Support
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-red-600 focus:text-red-600">
+            <DropdownMenuItem
+              onClick={handleSignOut}
+              className="text-red-600 focus:text-red-600"
+            >
               <LogOut className="mr-2 h-4 w-4" />
               Sign Out
             </DropdownMenuItem>
