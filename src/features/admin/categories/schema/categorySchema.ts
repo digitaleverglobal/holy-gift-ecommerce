@@ -1,6 +1,7 @@
-import mongoose from "mongoose";
+import mongoose, { Schema } from "mongoose";
+import { ICategory } from "../types/categoryType";
 
-const categorySchema = new mongoose.Schema(
+const categorySchema = new Schema<ICategory>(
   {
     title: {
       type: String,
@@ -17,6 +18,11 @@ const categorySchema = new mongoose.Schema(
     short_description: {
       type: String,
     },
+    parent_category: {
+      type: Schema.Types.ObjectId,
+      ref: "Category",
+      default: null,
+    },
     description: {
       type: String,
     },
@@ -26,6 +32,14 @@ const categorySchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform: (doc, ret) => {
+        delete (ret as any).__v;
+        //   delete (ret as any).password;
+        //   return ret;
+      },
+    },
   }
 );
 

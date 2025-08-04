@@ -1,9 +1,9 @@
 "use server";
 import { ZodError } from "zod";
-import { categoryValidationSchema } from "../../validation/categoryValidation";
 import CategoryModel from "../../schema/categorySchema";
 import { revalidatePath } from "next/cache";
 import { connectToDatabase } from "@/database/db";
+import { CategoryValidation } from "../../validation/categoryValidation";
 
 export const createCategory = async (data: unknown) => {
   try {
@@ -11,7 +11,8 @@ export const createCategory = async (data: unknown) => {
     await connectToDatabase();
 
     // Validate with Zod
-    const validatedData = categoryValidationSchema.parse(data);
+    const validatedData =
+      CategoryValidation.categoryValidationSchema.parse(data);
 
     // Create category
     const category = await CategoryModel.create(validatedData);

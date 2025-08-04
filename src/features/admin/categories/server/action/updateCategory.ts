@@ -1,6 +1,6 @@
 "use server";
+import { CategoryValidation } from "./../../validation/categoryValidation";
 import { ZodError } from "zod";
-import { categoryValidationSchema } from "../../validation/categoryValidation";
 import CategoryModel from "../../schema/categorySchema";
 import { revalidatePath } from "next/cache";
 import { connectToDatabase } from "@/database/db";
@@ -9,7 +9,9 @@ export const updateCategoryById = async (id: string, data: unknown) => {
   try {
     await connectToDatabase();
 
-    const validatedData = categoryValidationSchema.partial().parse(data); // allow partial updates
+    const validatedData = CategoryValidation.categoryValidationSchema
+      .partial()
+      .parse(data); // allow partial updates
 
     const updatedCategory = await CategoryModel.findByIdAndUpdate(
       id,
