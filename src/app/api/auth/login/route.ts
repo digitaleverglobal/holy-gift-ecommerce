@@ -53,8 +53,12 @@ export async function POST(request: NextRequest) {
 
     const response = NextResponse.json(
       {
-        message: "Login successful",
-        user: admin.toJSON(),
+        success: true,
+        data: {
+          token,
+          user: admin.toJSON(),
+        },
+        timestamp: new Date().toISOString(),
       },
       { status: StatusCodes.OK }
     );

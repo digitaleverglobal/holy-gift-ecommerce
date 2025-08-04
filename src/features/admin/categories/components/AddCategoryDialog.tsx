@@ -27,9 +27,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import { ImageUpload } from "./ImageUpload";
 import { RichTextEditor } from "./RichTextEditor";
-import { categoryValidationSchema } from "../validation/categoryValidation";
+import { CategoryValidation } from "../validation/categoryValidation";
 
-type CategoryInput = z.infer<typeof categoryValidationSchema>;
+type CategoryInput = z.infer<
+  typeof CategoryValidation.categoryValidationSchema
+>;
 
 interface AddCategoryDialogProps {
   open: boolean;
@@ -45,7 +47,7 @@ export function AddCategoryDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<CategoryInput>({
-    resolver: zodResolver(categoryValidationSchema),
+    resolver: zodResolver(CategoryValidation.categoryValidationSchema),
     defaultValues: {
       title: "",
       slug: "",
