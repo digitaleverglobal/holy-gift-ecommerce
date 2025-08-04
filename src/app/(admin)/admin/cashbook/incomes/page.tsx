@@ -1,4 +1,4 @@
-import IncomesPage from "@/features/admin/incomes/components/IncomesPage";
+import IncomesPage from "@/features/admin/incomes/income/components/IncomesPage";
 import React from "react";
 
 const page = () => {

@@ -11,23 +11,21 @@ import {
   paginationSchema,
 } from "@/features/admin/role/validation/role.validation";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
+// Import Permission model to ensure it's registered
+import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { StatusCodes } from "http-status-codes";
 
 export async function GET(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Connect to database
     await connectToDatabase();
+
+    // Ensure Permission model is registered
+    PermissionModel.collection.name;
 
     // Validate query parameters
     const searchParams = new URL(request.url).searchParams;
@@ -75,20 +73,16 @@ export async function POST(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Validate request body
     const roleData = await validateRequestBody(request, createRoleSchema);
 
     // Connect to database
     await connectToDatabase();
+
+    // Ensure Permission model is registered
+    PermissionModel.collection.name;
 
     // Create role using Mongoose model
     const role = new RoleModel(roleData);

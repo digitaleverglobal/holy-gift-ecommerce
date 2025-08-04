@@ -3,7 +3,7 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest } from "@/lib/middleware/auth";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
@@ -17,14 +17,7 @@ export async function GET(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Connect to database
     await connectToDatabase();
@@ -36,6 +29,15 @@ export async function GET(request: NextRequest) {
       paginationSchema
     );
 
+    // Get filter parameters
+    const feature_name = searchParams.get("feature_name");
+
+    // Build filter object
+    const filter: any = {};
+    if (feature_name) {
+      filter.feature_name = feature_name;
+    }
+
     // Calculate skip value for pagination
     const skip = (page - 1) * limit;
 
@@ -44,10 +46,10 @@ export async function GET(request: NextRequest) {
       ? { [sort]: order === "asc" ? 1 : -1 }
       : { created_at: -1 };
 
-    // Fetch permissions with pagination
+    // Fetch permissions with pagination and filtering
     const [permissions, total] = await Promise.all([
-      PermissionModel.find({}).sort(sortObj).skip(skip).limit(limit).lean(),
-      PermissionModel.countDocuments(),
+      PermissionModel.find(filter).sort(sortObj).skip(skip).limit(limit).lean(),
+      PermissionModel.countDocuments(filter),
     ]);
 
     const response = {
@@ -57,6 +59,9 @@ export async function GET(request: NextRequest) {
         limit,
         total,
         totalPages: Math.ceil(total / limit),
+      },
+      filters: {
+        feature_name: feature_name || null,
       },
     };
 
@@ -70,14 +75,7 @@ export async function POST(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Validate request body
     const permissionData = await validateRequestBody(
@@ -88,26 +86,25 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if permission code already exists
-    const existingPermission = await PermissionModel.findOne({
-      permission_code: permissionData.permission_code.toUpperCase(),
-    });
-
-    if (existingPermission) {
-      return createSuccessResponse(
-        { message: "Permission code already exists" },
-        StatusCodes.BAD_REQUEST
-      );
-    }
-
     // Create permission using Mongoose model
     const permission = new PermissionModel({
       ...permissionData,
       permission_code: permissionData.permission_code.toUpperCase(),
     });
-    await permission.save();
 
-    return createSuccessResponse(permission.toJSON(), StatusCodes.CREATED);
+    try {
+      await permission.save();
+      return createSuccessResponse(permission.toJSON(), StatusCodes.CREATED);
+    } catch (saveError: any) {
+      // Handle duplicate key error specifically
+      if (saveError.code === 11000) {
+        return createSuccessResponse(
+          { message: "Permission code already exists" },
+          StatusCodes.BAD_REQUEST
+        );
+      }
+      throw saveError;
+    }
   } catch (error) {
     return handleApiError(error);
   }
