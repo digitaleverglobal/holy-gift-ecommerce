@@ -65,11 +65,11 @@ const supplierSchema = new Schema<ISupplier>(
 );
 
 // Indexes for better performance
-supplierSchema.index({ name: 1 });
-supplierSchema.index({ email: 1 });
-supplierSchema.index({ phone: 1 });
-supplierSchema.index({ created_at: -1 });
-supplierSchema.index({ previous_due: 1 });
+// supplierSchema.index({ name: 1 });
+// supplierSchema.index({ email: 1 });
+// supplierSchema.index({ phone: 1 });
+// supplierSchema.index({ created_at: -1 });
+// supplierSchema.index({ previous_due: 1 });
 
 // Text index for search functionality
 supplierSchema.index({

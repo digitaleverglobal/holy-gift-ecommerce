@@ -39,11 +39,11 @@ const incomeSchema = new Schema<IIncome>(
 );
 
 // Indexes for better performance
-incomeSchema.index({ income_date: -1 });
-incomeSchema.index({ amount: 1 });
-incomeSchema.index({ purpose: 1 });
-incomeSchema.index({ created_at: -1 });
-incomeSchema.index({ income_date: -1, purpose: 1 });
+// incomeSchema.index({ income_date: -1 });
+// incomeSchema.index({ amount: 1 });
+// incomeSchema.index({ purpose: 1 });
+// incomeSchema.index({ created_at: -1 });
+// incomeSchema.index({ income_date: -1, purpose: 1 });
 
 // Text index for search functionality
 incomeSchema.index({

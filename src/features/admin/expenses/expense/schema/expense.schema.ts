@@ -39,11 +39,11 @@ const expenseSchema = new Schema<IExpense>(
 );
 
 // Indexes for better performance
-expenseSchema.index({ expense_date: -1 });
-expenseSchema.index({ amount: 1 });
-expenseSchema.index({ purpose: 1 });
-expenseSchema.index({ created_at: -1 });
-expenseSchema.index({ expense_date: -1, purpose: 1 });
+// expenseSchema.index({ expense_date: -1 });
+// expenseSchema.index({ amount: 1 });
+// expenseSchema.index({ purpose: 1 });
+// expenseSchema.index({ created_at: -1 });
+// expenseSchema.index({ expense_date: -1, purpose: 1 });
 
 // Text index for search functionality
 expenseSchema.index({

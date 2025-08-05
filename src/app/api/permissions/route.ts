@@ -6,12 +6,10 @@ import {
 import { authenticateRequest } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
-import {
-  createPermissionSchema,
-  paginationSchema,
-} from "@/features/permission/validation/permission.validation";
-import { PermissionModel } from "@/features/permission/schema/permission.schema";
 import { StatusCodes } from "http-status-codes";
+import { paginationSchema } from "@/features/auth/validation/user.validation";
+import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
+import { createPermissionSchema } from "@/features/admin/permission/validation/permission.validation";
 
 export async function GET(request: NextRequest) {
   try {

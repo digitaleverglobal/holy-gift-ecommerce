@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import NProgress from "nprogress";
 import "nprogress/nprogress.css";
 
@@ -19,7 +19,7 @@ export default function TopLoader({
   delay = 100,
 }: NavigationProgressProps) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  // const searchParams = useSearchParams();
   const [isNavigating, setIsNavigating] = useState(false);
 
   useEffect(() => {
@@ -112,7 +112,7 @@ export default function TopLoader({
         NProgress.done();
       }
     };
-  }, [pathname, searchParams, delay, isNavigating]);
+  }, [pathname, delay, isNavigating]);
 
   return null;
 }

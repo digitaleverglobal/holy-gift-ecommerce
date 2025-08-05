@@ -28,13 +28,13 @@ const incomePurposeSchema = new Schema<IIncomePurpose>(
 );
 
 // Indexes for better performance
-incomePurposeSchema.index({ purpose: 1 });
-incomePurposeSchema.index({ created_at: -1 });
+// incomePurposeSchema.index({ purpose: 1 });
+// incomePurposeSchema.index({ created_at: -1 });
 
 // Text index for search functionality
-incomePurposeSchema.index({
-  purpose: "text",
-});
+// incomePurposeSchema.index({
+//   purpose: "text",
+// });
 
 // Static methods
 incomePurposeSchema.statics.findByPurpose = function (purpose: string) {

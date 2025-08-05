@@ -114,9 +114,9 @@ const deliveryPartnerSchema = new Schema<IDeliveryPartner>(
 );
 
 // Indexes for better performance
-deliveryPartnerSchema.index({ name: 1 });
-deliveryPartnerSchema.index({ is_active: 1 });
-deliveryPartnerSchema.index({ created_at: -1 });
+// deliveryPartnerSchema.index({ name: 1 });
+// deliveryPartnerSchema.index({ is_active: 1 });
+// deliveryPartnerSchema.index({ created_at: -1 });
 
 // Static methods
 deliveryPartnerSchema.statics.findByName = function (name: string) {
