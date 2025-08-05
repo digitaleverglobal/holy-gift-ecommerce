@@ -5,7 +5,7 @@ import {
   DeliveryPartner,
   DeliveryPartnerResponse,
 } from "@/features/admin/deliveryPartners/types/deliveryPartners.types";
-import { cookies } from "next/headers";
+// import { cookies } from "next/headers";
 
 interface DeliveryPartnersState {
   deliveryPartners: DeliveryPartner[];
@@ -65,7 +65,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
       set({ loading: true, error: null });
       try {
         const queryParams = new URLSearchParams();
-        const token = (await cookies()).get("token");
+        // const token = (await cookies()).get("token");
         if (params.page) queryParams.append("page", params.page.toString());
         if (params.limit) queryParams.append("limit", params.limit.toString());
         if (params.is_active !== undefined)
@@ -73,12 +73,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
         if (params.search) queryParams.append("search", params.search);
 
         const response = await axios.get<DeliveryPartnerResponse>(
-          `${API_BASE_URL}/delivery-partners?${queryParams.toString()},`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+          `${API_BASE_URL}/delivery-partners?${queryParams.toString()},`
         );
         // {{base_url}}/delivery-partners?page=1&limit=10&sort=created_at&order=desc
         set({
