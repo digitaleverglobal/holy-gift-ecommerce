@@ -28,8 +28,8 @@ const expensePurposeSchema = new Schema<IExpensePurpose>(
 );
 
 // Indexes for better performance
-expensePurposeSchema.index({ purpose: 1 });
-expensePurposeSchema.index({ created_at: -1 });
+// expensePurposeSchema.index({ purpose: 1 });
+// expensePurposeSchema.index({ created_at: -1 });
 
 // Text index for search functionality
 expensePurposeSchema.index({

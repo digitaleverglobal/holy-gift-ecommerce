@@ -28,7 +28,7 @@ const attributeItemSchema = new Schema<IAttributeItem>(
 );
 
 // Indexes
-attributeItemSchema.index({ item_name: 1 });
+// attributeItemSchema.index({ item_name: 1 });
 
 // Prevent duplicate model compilation
 export const AttributeItemModel =

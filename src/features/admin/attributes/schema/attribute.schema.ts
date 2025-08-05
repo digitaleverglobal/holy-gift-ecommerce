@@ -23,7 +23,7 @@ const attributeSchema = new Schema<IAttribute>(
 );
 
 // Indexes
-attributeSchema.index({ name: 1 });
+// attributeSchema.index({ name: 1 });
 
 // Prevent duplicate model compilation
 export const AttributeModel =

@@ -64,10 +64,10 @@ const adminSchema = new Schema<IAdmin>(
   }
 );
 
-// Indexes
-adminSchema.index({ email: 1 });
-adminSchema.index({ role: 1 });
-adminSchema.index({ createdAt: -1 });
+// // Indexes
+// adminSchema.index({ email: 1 });
+// adminSchema.index({ role: 1 });
+// adminSchema.index({ createdAt: -1 });
 
 // Pre-save middleware to hash password
 adminSchema.pre("save", async function (next) {

@@ -22,13 +22,13 @@ import {
 } from "@/components/ui/select";
 
 import type { DateRange } from "react-day-picker";
-import { DatePickerWithRange } from "../../incomes/components/DatePickerWithRange";
 import { ExpenseDataTable } from "./ExpenseDataTable";
 import { AddExpensePurposeDialog } from "./AddExpensePurposeDialog";
 import { AddExpenseDialog } from "./AddExpenseDialog";
 import { ViewExpenseDialog } from "./ViewExpenseDialog";
 import { EditExpenseDialog } from "./EditExpenseDialog";
-import { DeleteConfirmDialog } from "../../incomes/components/DeleteConfirmDialog";
+import { DatePickerWithRange } from "@/features/admin/incomes/income/components/DatePickerWithRange";
+import { DeleteConfirmDialog } from "@/features/admin/attributes/components/DeleteConfirmDialog";
 
 // Mock data for expense purposes
 const mockExpensePurposes = [
