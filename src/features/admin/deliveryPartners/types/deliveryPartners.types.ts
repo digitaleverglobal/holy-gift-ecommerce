@@ -76,3 +76,69 @@ export interface DeliveryPartnerSummary {
     active_count: number;
   }>;
 }
+
+//akib added this type
+
+export interface DeliveryPartner {
+  _id: string;
+  name: DeliveryPartnerName;
+  description: string;
+  icon?: string;
+  is_active: boolean;
+
+  // Steadfast fields
+  api_key?: string;
+  secret_key?: string;
+
+  // Redx fields
+  sandbox?: boolean;
+  access_token?: string;
+
+  // Pathao fields
+  test_store_id?: string;
+  store_id?: string;
+  client_id?: string;
+  client_secret?: string;
+  username?: string;
+  password?: string;
+
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DeliveryPartnerResponse {
+  success: boolean;
+  data: {
+    delivery_partners: DeliveryPartner[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+    filters: {
+      name: string | null;
+      is_active: boolean | null;
+    };
+  };
+  timestamp: string;
+}
+
+export interface CreateDeliveryPartnerData {
+  name: DeliveryPartnerName;
+  description: string;
+  icon?: string;
+  is_active: boolean;
+
+  // Conditional fields based on partner type
+  api_key?: string;
+  secret_key?: string;
+  sandbox?: boolean;
+  access_token?: string;
+  test_store_id?: string;
+  store_id?: string;
+  client_id?: string;
+  client_secret?: string;
+  username?: string;
+  password?: string;
+}

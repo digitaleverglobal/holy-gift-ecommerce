@@ -28,7 +28,7 @@ import { AddExpenseDialog } from "./AddExpenseDialog";
 import { ViewExpenseDialog } from "./ViewExpenseDialog";
 import { EditExpenseDialog } from "./EditExpenseDialog";
 import { DatePickerWithRange } from "@/features/admin/incomes/income/components/DatePickerWithRange";
-import { DeleteConfirmDialog } from "@/features/admin/attributes/components/DeleteConfirmDialog";
+import { DeleteConfirmDialog } from "@/features/admin/incomes/income/components/DeleteConfirmDialog";
 
 // Mock data for expense purposes
 const mockExpensePurposes = [
@@ -278,7 +278,7 @@ export default function ExpensesPage() {
   );
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
