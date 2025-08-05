@@ -57,6 +57,11 @@ export class NotFoundError extends AppError {
     super(message, 404, ErrorCodes.NOT_FOUND);
   }
 }
+export class BadRequestError extends AppError {
+  constructor(message = "Bad request") {
+    super(message, 400, ErrorCodes.BAD_REQUEST);
+  }
+}
 
 export class RateLimitError extends AppError {
   constructor(message = "Rate limit exceeded") {
