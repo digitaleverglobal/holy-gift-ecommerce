@@ -9,8 +9,8 @@ import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
   createCouponSchema,
   paginationSchema,
-} from "@/features/admin/coupon/validation/coupon.validation";
-import { CouponModel } from "@/features/admin/coupon/schema/coupon.schema";
+} from "@/features/admin/coupons/validation/coupon.validation";
+import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { StatusCodes } from "http-status-codes";
 import { BadRequestError } from "@/lib/errors/custom-errors";
 

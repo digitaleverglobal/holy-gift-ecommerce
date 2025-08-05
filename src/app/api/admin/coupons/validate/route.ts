@@ -5,8 +5,8 @@ import {
 } from "@/lib/errors/error-handler";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
-import { validateCouponSchema } from "@/features/admin/coupon/validation/coupon.validation";
-import { CouponModel } from "@/features/admin/coupon/schema/coupon.schema";
+import { validateCouponSchema } from "@/features/admin/coupons/validation/coupon.validation";
+import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function POST(request: NextRequest) {

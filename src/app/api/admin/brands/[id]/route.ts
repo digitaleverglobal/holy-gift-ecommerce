@@ -1,0 +1,124 @@
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { connectToDatabase } from "@/database/db";
+import { validateRequestBody } from "@/utils/validation";
+import { updateBrandSchema } from "@/features/admin/brands/validation/brand.validation";
+import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
+import mongoose from "mongoose";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
+
+interface RouteParams {
+  params: { id: string };
+}
+
+export async function GET(request: NextRequest, { params }: RouteParams) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Await params and extract ID
+    const { id } = await params;
+
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestError("Invalid brand ID format");
+    }
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Find brand by ID
+    const brand = await BrandModel.findById(id).lean();
+
+    if (!brand) {
+      throw new NotFoundError("Brand not found");
+    }
+
+    return createSuccessResponse(brand);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PUT(request: NextRequest, { params }: RouteParams) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Await params and extract ID
+    const { id } = await params;
+
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestError("Invalid brand ID format");
+    }
+
+    // Validate request body
+    const updateData = await validateRequestBody(request, updateBrandSchema);
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Check if title is being updated and already exists
+    if (updateData.title) {
+      const existingBrand = await BrandModel.findOne({
+        title: { $regex: new RegExp(`^${updateData.title}$`, "i") },
+        _id: { $ne: id },
+      });
+
+      if (existingBrand) {
+        throw new BadRequestError("Brand title already exists");
+      }
+    }
+
+    // Update brand
+    const brand = await BrandModel.findByIdAndUpdate(id, updateData, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!brand) {
+      throw new NotFoundError("Brand not found");
+    }
+
+    return createSuccessResponse(brand.toJSON());
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Await params and extract ID
+    const { id } = await params;
+
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestError("Invalid brand ID format");
+    }
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Delete brand
+    const brand = await BrandModel.findByIdAndDelete(id);
+
+    if (!brand) {
+      throw new NotFoundError("Brand not found");
+    }
+
+    return createSuccessResponse({ message: "Brand deleted successfully" });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

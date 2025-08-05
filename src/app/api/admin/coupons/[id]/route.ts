@@ -6,8 +6,8 @@ import {
 import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
-import { updateCouponSchema } from "@/features/admin/coupon/validation/coupon.validation";
-import { CouponModel } from "@/features/admin/coupon/schema/coupon.schema";
+import { updateCouponSchema } from "@/features/admin/coupons/validation/coupon.validation";
+import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
