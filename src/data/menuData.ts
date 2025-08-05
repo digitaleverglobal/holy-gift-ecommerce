@@ -158,11 +158,7 @@ export const menuData: MenuItem[] = [
           },
         ],
       },
-      {
-        id: "coupons",
-        label: "Coupons",
-        href: "/admin/product-management/coupons",
-      },
+
       {
         id: "sliders",
         label: "Sliders",
@@ -235,6 +231,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/cashbook/expenses",
       },
     ],
+  },
+  {
+    id: "support",
+    label: "Support",
+    icon: "Headphones",
+    href: "/admin/support",
   },
   {
     id: "settings",

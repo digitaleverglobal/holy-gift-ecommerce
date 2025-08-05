@@ -173,7 +173,7 @@ export default function EditProductPage() {
   }
 
   return (
-    <div className="container mx-auto py-8 space-y-8">
+    <div className="container mx-auto  space-y-8">
       {/* Header */}
       <div className="flex items-center gap-4">
         <Button
@@ -473,7 +473,11 @@ export default function EditProductPage() {
             <Card>
               <CardContent className="pt-6">
                 <div className="space-y-4">
-                  <Button type="submit" className="w-full cursor-pointer" disabled={isLoading}>
+                  <Button
+                    type="submit"
+                    className="w-full cursor-pointer"
+                    disabled={isLoading}
+                  >
                     <Save className="mr-2 h-4 w-4" />
                     {isLoading ? "Updating..." : "Update Product"}
                   </Button>
