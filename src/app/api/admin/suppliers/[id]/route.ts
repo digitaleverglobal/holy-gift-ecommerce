@@ -8,8 +8,8 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateSupplierSchema } from "@/features/admin/supplier/validation/supplier.validation";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
-import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
   params: { id: string };
@@ -23,10 +23,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid supplier ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid supplier ID format");
     }
 
     // Connect to database
@@ -36,10 +33,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const supplier = await SupplierModel.findById(params.id).lean();
 
     if (!supplier) {
-      return createSuccessResponse(
-        { message: "Supplier not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Supplier not found");
     }
 
     return createSuccessResponse(supplier);
@@ -56,10 +50,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid supplier ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid supplier ID format");
     }
 
     // Validate request body
@@ -76,10 +67,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       });
 
       if (existingSupplier) {
-        return createSuccessResponse(
-          { message: "Email already exists" },
-          StatusCodes.BAD_REQUEST
-        );
+        throw new BadRequestError("Email already exists");
       }
 
       updateData.email = updateData.email.toLowerCase();
@@ -93,10 +81,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       });
 
       if (existingPhone) {
-        return createSuccessResponse(
-          { message: "Phone number already exists" },
-          StatusCodes.BAD_REQUEST
-        );
+        throw new BadRequestError("Phone number already exists");
       }
     }
 
@@ -108,10 +93,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     );
 
     if (!supplier) {
-      return createSuccessResponse(
-        { message: "Supplier not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Supplier not found");
     }
 
     return createSuccessResponse(supplier.toJSON());
@@ -128,10 +110,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid supplier ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid supplier ID format");
     }
 
     // Connect to database
@@ -141,10 +120,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const supplier = await SupplierModel.findByIdAndDelete(params.id);
 
     if (!supplier) {
-      return createSuccessResponse(
-        { message: "Supplier not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Supplier not found");
     }
 
     return createSuccessResponse({ message: "Supplier deleted successfully" });

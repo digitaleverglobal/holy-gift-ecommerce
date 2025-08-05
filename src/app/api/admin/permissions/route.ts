@@ -3,26 +3,20 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest } from "@/lib/middleware/auth";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import { StatusCodes } from "http-status-codes";
 import { paginationSchema } from "@/features/auth/validation/user.validation";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { createPermissionSchema } from "@/features/admin/permission/validation/permission.validation";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Connect to database
     await connectToDatabase();
@@ -69,13 +63,7 @@ export async function POST(request: NextRequest) {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
 
-    // Check if user has either admin or superadmin role
-    if (!["admin", "superadmin"].includes(user.role)) {
-      return createSuccessResponse(
-        { message: "Access denied. Admin or SuperAdmin role required." },
-        StatusCodes.FORBIDDEN
-      );
-    }
+    requireRole(user, "superadmin", "admin");
 
     // Validate request body
     const permissionData = await validateRequestBody(
@@ -92,10 +80,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingPermission) {
-      return createSuccessResponse(
-        { message: "Permission code already exists" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Permission code already exists");
     }
 
     // Create permission using Mongoose model

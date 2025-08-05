@@ -8,7 +8,7 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updatePermissionSchema } from "@/features/admin/permission/validation/permission.validation";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
-import { StatusCodes } from "http-status-codes";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
   params: { id: string };
@@ -27,10 +27,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const permission = await PermissionModel.findById(params.id).lean();
 
     if (!permission) {
-      return createSuccessResponse(
-        { message: "Permission not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Permission not found");
     }
 
     return createSuccessResponse(permission);
@@ -62,10 +59,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       });
 
       if (existingPermission) {
-        return createSuccessResponse(
-          { message: "Permission code already exists" },
-          StatusCodes.BAD_REQUEST
-        );
+        throw new BadRequestError("Permission code already exists");
       }
 
       // Ensure permission_code is uppercase
@@ -80,10 +74,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     );
 
     if (!permission) {
-      return createSuccessResponse(
-        { message: "Permission not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Permission not found");
     }
 
     return createSuccessResponse(permission.toJSON());
@@ -109,12 +100,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }).countDocuments();
 
     if (rolesUsingPermission > 0) {
-      return createSuccessResponse(
-        {
-          message:
-            "Cannot delete permission. It is being used by one or more roles.",
-        },
-        StatusCodes.BAD_REQUEST
+      throw new BadRequestError(
+        "Cannot delete permission. It is being used by one or more roles."
       );
     }
 
@@ -122,10 +109,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const permission = await PermissionModel.findByIdAndDelete(params.id);
 
     if (!permission) {
-      return createSuccessResponse(
-        { message: "Permission not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Permission not found");
     }
 
     return createSuccessResponse({

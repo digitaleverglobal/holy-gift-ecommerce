@@ -13,6 +13,7 @@ import {
 import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
 import { IncomePurposeModel } from "@/features/admin/incomes/incomePurpose/schema/incomePurpose.schema";
 import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -176,10 +177,7 @@ export async function POST(request: NextRequest) {
     // Verify that the purpose exists
     const purposeExists = await IncomePurposeModel.findById(incomeData.purpose);
     if (!purposeExists) {
-      return createSuccessResponse(
-        { message: "Invalid income purpose" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid income purpose");
     }
 
     // Create income using Mongoose model

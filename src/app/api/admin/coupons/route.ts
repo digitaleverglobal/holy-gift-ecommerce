@@ -12,6 +12,7 @@ import {
 } from "@/features/admin/coupon/validation/coupon.validation";
 import { CouponModel } from "@/features/admin/coupon/schema/coupon.schema";
 import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -90,10 +91,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingCoupon) {
-      return createSuccessResponse(
-        { message: "Coupon code already exists" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Coupon code already exists");
     }
 
     // Validate percentage discount
@@ -101,10 +99,7 @@ export async function POST(request: NextRequest) {
       couponData.discount_type === "percentage" &&
       couponData.coupon_amount > 100
     ) {
-      return createSuccessResponse(
-        { message: "Percentage discount cannot exceed 100%" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Percentage discount cannot exceed 100%");
     }
 
     // Create coupon using Mongoose model

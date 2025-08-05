@@ -7,7 +7,7 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { validateCouponSchema } from "@/features/admin/coupon/validation/coupon.validation";
 import { CouponModel } from "@/features/admin/coupon/schema/coupon.schema";
-import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,34 +27,22 @@ export async function POST(request: NextRequest) {
     });
 
     if (!coupon) {
-      return createSuccessResponse(
-        { message: "Invalid coupon code", valid: false },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid coupon code");
     }
 
     // Check if coupon is active
     if (coupon.status !== "active") {
-      return createSuccessResponse(
-        { message: "Coupon is not active", valid: false },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Coupon is not active");
     }
 
     // Check if coupon is expired
     if (coupon.expiry_date < new Date()) {
-      return createSuccessResponse(
-        { message: "Coupon has expired", valid: false },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Coupon has expired");
     }
 
     // Check if coupon usage limit is reached
     if (coupon.used_count >= coupon.maximum_use) {
-      return createSuccessResponse(
-        { message: "Coupon usage limit reached", valid: false },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Coupon usage limit reached");
     }
 
     // Calculate discount amount

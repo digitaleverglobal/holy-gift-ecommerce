@@ -12,6 +12,7 @@ import {
 } from "@/features/admin/deliveryPartners/validation/deliveryPartners.validation";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
 import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -132,9 +133,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingPartner) {
-      return createSuccessResponse(
-        { message: "Delivery partner with this name already exists" },
-        StatusCodes.BAD_REQUEST
+      throw new BadRequestError(
+        "Delivery partner with this name already exists"
       );
     }
 

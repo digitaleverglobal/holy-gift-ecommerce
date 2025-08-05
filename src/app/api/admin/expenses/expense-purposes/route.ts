@@ -12,6 +12,7 @@ import {
 } from "@/features/admin/expenses/expensePurpose/validation/expensePurpose.validation";
 import { ExpensePurposeModel } from "@/features/admin/expenses/expensePurpose/schema/expensePurpose.schema";
 import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -121,10 +122,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingPurpose) {
-      return createSuccessResponse(
-        { message: "Purpose already exists" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Purpose already exists");
     }
 
     // Create expense purpose using Mongoose model

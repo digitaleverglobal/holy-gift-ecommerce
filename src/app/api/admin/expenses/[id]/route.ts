@@ -9,8 +9,8 @@ import { validateRequestBody } from "@/utils/validation";
 import { updateExpenseSchema } from "@/features/admin/expenses/expense/validation/expense.validation";
 import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.schema";
 import { ExpensePurposeModel } from "@/features/admin/expenses/expensePurpose/schema/expensePurpose.schema";
-import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
   params: { id: string };
@@ -24,10 +24,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid expense ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid expense ID format");
     }
 
     // Connect to database
@@ -39,10 +36,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .lean();
 
     if (!expense) {
-      return createSuccessResponse(
-        { message: "Expense not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Expense not found");
     }
 
     return createSuccessResponse(expense);
@@ -59,10 +53,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid expense ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid expense ID format");
     }
 
     // Validate request body
@@ -77,10 +68,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         updateData.purpose
       );
       if (!purposeExists) {
-        return createSuccessResponse(
-          { message: "Invalid expense purpose" },
-          StatusCodes.BAD_REQUEST
-        );
+        throw new BadRequestError("Invalid expense purpose");
       }
     }
 
@@ -97,10 +85,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     ).populate("purpose");
 
     if (!expense) {
-      return createSuccessResponse(
-        { message: "Expense not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Expense not found");
     }
 
     return createSuccessResponse(expense.toJSON());
@@ -117,10 +102,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid expense ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid expense ID format");
     }
 
     // Connect to database
@@ -130,10 +112,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const expense = await ExpenseModel.findByIdAndDelete(params.id);
 
     if (!expense) {
-      return createSuccessResponse(
-        { message: "Expense not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Expense not found");
     }
 
     return createSuccessResponse({ message: "Expense deleted successfully" });

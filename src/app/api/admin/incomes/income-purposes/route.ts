@@ -12,6 +12,7 @@ import {
 } from "@/features/admin/incomes/incomePurpose/validation/incomePurpose.validation";
 import { IncomePurposeModel } from "@/features/admin/incomes/incomePurpose/schema/incomePurpose.schema";
 import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -121,10 +122,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingPurpose) {
-      return createSuccessResponse(
-        { message: "Purpose already exists" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Income purpose already exists");
     }
 
     // Create income purpose using Mongoose model

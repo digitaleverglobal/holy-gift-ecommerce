@@ -9,8 +9,8 @@ import { validateRequestBody } from "@/utils/validation";
 import { updateIncomeSchema } from "@/features/admin/incomes/income/validation/income.validation";
 import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
 import { IncomePurposeModel } from "@/features/admin/incomes/incomePurpose/schema/incomePurpose.schema";
-import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
   params: { id: string };
@@ -24,10 +24,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid income ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid income ID format");
     }
 
     // Connect to database
@@ -39,10 +36,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .lean();
 
     if (!income) {
-      return createSuccessResponse(
-        { message: "Income not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Income not found");
     }
 
     return createSuccessResponse(income);
@@ -59,10 +53,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid income ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid income ID format");
     }
 
     // Validate request body
@@ -77,10 +68,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         updateData.purpose
       );
       if (!purposeExists) {
-        return createSuccessResponse(
-          { message: "Invalid income purpose" },
-          StatusCodes.BAD_REQUEST
-        );
+        throw new BadRequestError("Invalid income purpose");
       }
     }
 
@@ -96,10 +84,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }).populate("purpose");
 
     if (!income) {
-      return createSuccessResponse(
-        { message: "Income not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Income not found");
     }
 
     return createSuccessResponse(income.toJSON());
@@ -116,10 +101,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid income ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid income ID format");
     }
 
     // Connect to database
@@ -129,10 +111,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const income = await IncomeModel.findByIdAndDelete(params.id);
 
     if (!income) {
-      return createSuccessResponse(
-        { message: "Income not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Income not found");
     }
 
     return createSuccessResponse({ message: "Income deleted successfully" });

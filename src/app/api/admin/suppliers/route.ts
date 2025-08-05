@@ -12,6 +12,7 @@ import {
 } from "@/features/admin/supplier/validation/supplier.validation";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
 import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -135,10 +136,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingSupplier) {
-      return createSuccessResponse(
-        { message: "Email already exists" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Email already exists");
     }
 
     // Check if phone already exists
@@ -147,10 +145,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingPhone) {
-      return createSuccessResponse(
-        { message: "Phone number already exists" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Phone number already exists");
     }
 
     // Create supplier using Mongoose model

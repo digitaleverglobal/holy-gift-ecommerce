@@ -10,7 +10,7 @@ import { updateRoleSchema } from "@/features/admin/role/validation/role.validati
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
 // Import Permission model to ensure it's registered
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
-import { StatusCodes } from "http-status-codes";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
   params: { id: string };
@@ -34,10 +34,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .lean();
 
     if (!role) {
-      return createSuccessResponse(
-        { message: "Role not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Role not found");
     }
 
     return createSuccessResponse(role);
@@ -68,10 +65,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }).populate("permissions");
 
     if (!role) {
-      return createSuccessResponse(
-        { message: "Role not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Role not found");
     }
 
     return createSuccessResponse(role.toJSON());
@@ -100,11 +94,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }).countDocuments();
 
     if (usersWithRole > 0) {
-      return createSuccessResponse(
-        {
-          message: "Cannot delete role. It is being used by one or more users.",
-        },
-        StatusCodes.BAD_REQUEST
+      throw new BadRequestError(
+        "Cannot delete role. It is being used by one or more users."
       );
     }
 
@@ -112,10 +103,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const role = await RoleModel.findByIdAndDelete(params.id);
 
     if (!role) {
-      return createSuccessResponse(
-        { message: "Role not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Role not found");
     }
 
     return createSuccessResponse({ message: "Role deleted successfully" });

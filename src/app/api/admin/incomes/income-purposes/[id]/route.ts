@@ -8,8 +8,8 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateIncomePurposeSchema } from "@/features/admin/incomes/incomePurpose/validation/incomePurpose.validation";
 import { IncomePurposeModel } from "@/features/admin/incomes/incomePurpose/schema/incomePurpose.schema";
-import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
   params: { id: string };
@@ -23,10 +23,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid income purpose ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid income purpose ID format");
     }
 
     // Connect to database
@@ -36,10 +33,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const incomePurpose = await IncomePurposeModel.findById(params.id).lean();
 
     if (!incomePurpose) {
-      return createSuccessResponse(
-        { message: "Income purpose not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Income purpose not found");
     }
 
     return createSuccessResponse(incomePurpose);
@@ -56,10 +50,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid income purpose ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid income purpose ID format");
     }
 
     // Validate request body
@@ -79,10 +70,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       });
 
       if (existingPurpose) {
-        return createSuccessResponse(
-          { message: "Purpose already exists" },
-          StatusCodes.BAD_REQUEST
-        );
+        throw new BadRequestError("Purpose already exists");
       }
 
       updateData.purpose = updateData.purpose.trim();
@@ -96,10 +84,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     );
 
     if (!incomePurpose) {
-      return createSuccessResponse(
-        { message: "Income purpose not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Income purpose not found");
     }
 
     return createSuccessResponse(incomePurpose.toJSON());
@@ -116,10 +101,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
-      return createSuccessResponse(
-        { message: "Invalid income purpose ID format" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid income purpose ID format");
     }
 
     // Connect to database
@@ -134,12 +116,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }).countDocuments();
 
     if (incomesUsingPurpose > 0) {
-      return createSuccessResponse(
-        {
-          message:
-            "Cannot delete income purpose. It is being used by one or more income records.",
-        },
-        StatusCodes.BAD_REQUEST
+      throw new BadRequestError(
+        "Cannot delete income purpose. It is being used by one or more income records."
       );
     }
 
@@ -147,10 +125,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const incomePurpose = await IncomePurposeModel.findByIdAndDelete(params.id);
 
     if (!incomePurpose) {
-      return createSuccessResponse(
-        { message: "Income purpose not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Income purpose not found");
     }
 
     return createSuccessResponse({

@@ -8,7 +8,7 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateCouponSchema } from "@/features/admin/coupon/validation/coupon.validation";
 import { CouponModel } from "@/features/admin/coupon/schema/coupon.schema";
-import { StatusCodes } from "http-status-codes";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
   params: { id: string };
@@ -27,10 +27,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const coupon = await CouponModel.findById(params.id).lean();
 
     if (!coupon) {
-      return createSuccessResponse(
-        { message: "Coupon not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Coupon not found");
     }
 
     return createSuccessResponse(coupon);
@@ -59,9 +56,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       });
 
       if (existingCoupon) {
-        return createSuccessResponse(
-          { message: "Coupon code already exists" },
-          StatusCodes.BAD_REQUEST
+        throw new BadRequestError(
+          "Coupon code already exists. Please use a different code."
         );
       }
 
@@ -74,10 +70,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       updateData.coupon_amount &&
       updateData.coupon_amount > 100
     ) {
-      return createSuccessResponse(
-        { message: "Percentage discount cannot exceed 100%" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Percentage discount cannot exceed 100%");
     }
 
     // Convert expiry_date string to Date if provided
@@ -92,10 +85,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!coupon) {
-      return createSuccessResponse(
-        { message: "Coupon not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Coupon not found");
     }
 
     return createSuccessResponse(coupon.toJSON());
@@ -117,10 +107,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const coupon = await CouponModel.findByIdAndDelete(params.id);
 
     if (!coupon) {
-      return createSuccessResponse(
-        { message: "Coupon not found" },
-        StatusCodes.NOT_FOUND
-      );
+      throw new NotFoundError("Coupon not found");
     }
 
     return createSuccessResponse({ message: "Coupon deleted successfully" });

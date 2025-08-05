@@ -13,6 +13,7 @@ import {
 import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.schema";
 import { ExpensePurposeModel } from "@/features/admin/expenses/expensePurpose/schema/expensePurpose.schema";
 import { StatusCodes } from "http-status-codes";
+import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -178,10 +179,7 @@ export async function POST(request: NextRequest) {
       expenseData.purpose
     );
     if (!purposeExists) {
-      return createSuccessResponse(
-        { message: "Invalid expense purpose" },
-        StatusCodes.BAD_REQUEST
-      );
+      throw new BadRequestError("Invalid expense purpose");
     }
 
     // Create expense using Mongoose model
