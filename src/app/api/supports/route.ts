@@ -1,0 +1,217 @@
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { connectToDatabase } from "@/database/db";
+import { validateRequestBody, validateSearchParams } from "@/utils/validation";
+import {
+  createSupportSchema,
+  paginationSchema,
+} from "@/features/admin/support/support/validation/support.validation";
+import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
+import { SupportTicketCategoryModel } from "@/features/admin/support/supportTicketCategory/schema/supportTicketCategory.schema";
+import { StatusCodes } from "http-status-codes";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+
+export async function GET(request: NextRequest) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Check if summary is requested
+    const searchParams = new URL(request.url).searchParams;
+    const summary = searchParams.get("summary");
+
+    if (summary === "true") {
+      // Return summary data
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      const [
+        totalTickets,
+        pendingTickets,
+        inprogressTickets,
+        resolvedTickets,
+        closedTickets,
+        highPriorityTickets,
+        recentTickets,
+        ticketsByCategory,
+      ] = await Promise.all([
+        SupportModel.countDocuments(),
+        SupportModel.countDocuments({ status: "pending" }),
+        SupportModel.countDocuments({ status: "inprogress" }),
+        SupportModel.countDocuments({ status: "resolved" }),
+        SupportModel.countDocuments({ status: "closed" }),
+        SupportModel.countDocuments({ priority: "high" }),
+        SupportModel.countDocuments({ created_at: { $gte: thirtyDaysAgo } }),
+        SupportModel.aggregate([
+          {
+            $lookup: {
+              from: "supportticketcategories",
+              localField: "support_category",
+              foreignField: "_id",
+              as: "categoryInfo",
+            },
+          },
+          {
+            $group: {
+              _id: "$support_category",
+              category: {
+                $first: { $arrayElemAt: ["$categoryInfo.category_name", 0] },
+              },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+        ]),
+      ]);
+
+      const summaryData = {
+        total_tickets: totalTickets,
+        pending_tickets: pendingTickets,
+        inprogress_tickets: inprogressTickets,
+        resolved_tickets: resolvedTickets,
+        closed_tickets: closedTickets,
+        high_priority_tickets: highPriorityTickets,
+        tickets_by_category: ticketsByCategory.slice(0, 5),
+        recent_tickets: recentTickets,
+      };
+
+      return createSuccessResponse(summaryData);
+    }
+
+    // Regular listing with pagination
+    const { page, limit, sort, order } = validateSearchParams(
+      searchParams,
+      paginationSchema
+    );
+
+    // Get filter parameters
+    const status = searchParams.get("status");
+    const priority = searchParams.get("priority");
+    const category = searchParams.get("category");
+    const assigned_to = searchParams.get("assigned_to");
+    const search = searchParams.get("search");
+
+    // Build filter object
+    const filter: any = {};
+    if (status) filter.status = status;
+    if (priority) filter.priority = priority;
+    if (category) filter.support_category = category;
+    if (assigned_to) filter.assign_to = assigned_to;
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: "i" } },
+        { ticket_number: { $regex: search, $options: "i" } },
+        { customer_name: { $regex: search, $options: "i" } },
+        { customer_email: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    // Calculate skip value for pagination
+    const skip = (page - 1) * limit;
+
+    // Build sort object
+    const sortObj: Record<string, 1 | -1> = sort
+      ? { [sort]: order === "asc" ? 1 : -1 }
+      : { created_at: -1 };
+
+    // Fetch supports with pagination and population
+    const [supports, total] = await Promise.all([
+      SupportModel.find(filter)
+        .populate("support_category", "category_name")
+        .sort(sortObj)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      SupportModel.countDocuments(filter),
+    ]);
+
+    // Transform the response to ensure user fields are properly formatted
+    const transformedSupports = supports.map((support: any) => {
+      // Remove MongoDB internal fields
+      const { _id, __v, ...cleanSupport } = support;
+
+      return {
+        id: _id,
+        ...cleanSupport,
+        // Ensure assign_by and assign_to are included as strings if they exist
+        assign_by: support.assign_by ? support.assign_by.toString() : undefined,
+        assign_to: support.assign_to ? support.assign_to.toString() : undefined,
+        completed_by: support.completed_by
+          ? support.completed_by.toString()
+          : undefined,
+      };
+    });
+
+    const response = {
+      supports: transformedSupports,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+      filters: {
+        status: status || null,
+        priority: priority || null,
+        category: category || null,
+        assigned_to: assigned_to || null,
+        search: search || null,
+      },
+    };
+
+    return createSuccessResponse(response);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const user = await authenticateRequest(request);
+    requireRole(user, "superadmin", "admin");
+
+    // Validate request body
+    const supportData = await validateRequestBody(request, createSupportSchema);
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Verify that the category exists
+    const categoryExists = await SupportTicketCategoryModel.findById(
+      supportData.support_category
+    );
+    if (!categoryExists) {
+      return createSuccessResponse(
+        { message: "Invalid support category" },
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    // Generate unique ticket number
+    const ticketNumber = await SupportModel.generateTicketNumber();
+
+    // Create support ticket
+    const support = new SupportModel({
+      ...supportData,
+      ticket_number: ticketNumber,
+      assign_by: user.id, // Use user.id instead of user.userId
+    });
+    await support.save();
+
+    // Populate related fields before returning (only populate category for now)
+    await support.populate("support_category");
+
+    return createSuccessResponse(support.toJSON(), StatusCodes.CREATED);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
