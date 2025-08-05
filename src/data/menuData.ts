@@ -204,15 +204,25 @@ export const menuData: MenuItem[] = [
         href: "/admin/promotion-management/coupons",
       },
       {
-        id: "discounts",
-        label: "Discounts",
-        href: "/admin/promotion-management/discounts",
+        id: "campaign",
+        label: "Campaign",
+        href: "/admin/promotion-management/campaign/campaign-list",
       },
       {
-        id: "flash-sales",
-        label: "Flash Sales",
-        href: "/admin/promotion-management/flash-sales",
+        id: "collection",
+        label: "Collection",
+        href: "/admin/promotion-management/collection/collection-list",
       },
+      // {
+      //   id: "discounts",
+      //   label: "Discounts",
+      //   href: "/admin/promotion-management/discounts",
+      // },
+      // {
+      //   id: "flash-sales",
+      //   label: "Flash Sales",
+      //   href: "/admin/promotion-management/flash-sales",
+      // },
     ],
   },
   {
