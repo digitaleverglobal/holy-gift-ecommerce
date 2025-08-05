@@ -71,9 +71,9 @@ roleSchema.pre("save", async function (next) {
 });
 
 // Indexes for better performance
-roleSchema.index({ role_name: 1 });
-roleSchema.index({ status: 1 });
-roleSchema.index({ created_at: -1 });
+// roleSchema.index({ role_name: 1 });
+// roleSchema.index({ status: 1 });
+// roleSchema.index({ created_at: -1 });
 
 // Static methods
 roleSchema.statics.findByRoleName = function (roleName: string) {

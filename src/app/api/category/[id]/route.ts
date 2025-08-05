@@ -5,16 +5,12 @@ import {
   AlreadyExistsError,
   BadRequestError,
   NotFoundError,
-  ValidationError,
 } from "@/lib/errors/custom-errors";
 import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
-import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { validateRequestBody } from "@/utils/validation";
-import { AdminValidation } from "@/features/admin/admins/validation/admin.validation";
-import bcrypt from "bcryptjs";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { CategoryValidation } from "@/features/admin/categories/validation/categoryValidation";
 

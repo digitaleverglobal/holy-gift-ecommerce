@@ -41,9 +41,9 @@ const adminLoginLogSchema = new Schema<IAdminLoginLog>(
   }
 );
 
-// Indexes
-adminLoginLogSchema.index({ email: 1 });
-adminLoginLogSchema.index({ loggedInAt: -1 });
+// // Indexes
+// adminLoginLogSchema.index({ email: 1 });
+// adminLoginLogSchema.index({ loggedInAt: -1 });
 
 export const AdminLoginLogModel =
   mongoose.models.AdminLoginLogs ||

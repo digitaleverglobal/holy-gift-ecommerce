@@ -1,6 +1,5 @@
 // app/admin/layout.tsx
 import React from "react";
-import Link from "next/link";
 import { Sidebar } from "@/components/Layout/Sidebar/Sidebar";
 import { Topbar } from "@/components/Layout/Topbar/Topbar";
 import "../../globals.css";

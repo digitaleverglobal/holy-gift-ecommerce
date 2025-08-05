@@ -43,9 +43,9 @@ const permissionSchema = new Schema<IPermission>(
 );
 
 // Indexes for better performance
-permissionSchema.index({ feature_name: 1 });
-permissionSchema.index({ permission_code: 1 });
-permissionSchema.index({ created_at: -1 });
+// permissionSchema.index({ feature_name: 1 });
+// permissionSchema.index({ permission_code: 1 });
+// permissionSchema.index({ created_at: -1 });
 
 // Static methods
 permissionSchema.statics.findByFeature = function (featureName: string) {

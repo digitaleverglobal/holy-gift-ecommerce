@@ -24,17 +24,17 @@ import type { NextConfig } from "next";
 
 // /** @type {import('next').NextConfig} */
 const nextConfig: NextConfig = {
-  experimental: {
-    // Enable experimental features for Next.js 15
-    turbo: {
-      rules: {
-        "*.svg": {
-          loaders: ["@svgr/webpack"],
-          as: "*.js",
-        },
-      },
-    },
-  },
+  // experimental: {
+  //   // Enable experimental features for Next.js 15
+  //   turbo: {
+  //     rules: {
+  //       "*.svg": {
+  //         loaders: ["@svgr/webpack"],
+  //         as: "*.js",
+  //       },
+  //     },
+  //   },
+  // },
 
   // Security headers
   async headers() {
