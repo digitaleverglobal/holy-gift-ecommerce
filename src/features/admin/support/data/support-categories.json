@@ -1,0 +1,32 @@
+[
+  {
+    "_id": "cat_001",
+    "category_name": "Technical Support",
+    "description": "Issues related to software, hardware, and technical problems",
+    "status": "active"
+  },
+  {
+    "_id": "cat_002",
+    "category_name": "Billing & Payment",
+    "description": "Questions about invoices, payments, and billing issues",
+    "status": "active"
+  },
+  {
+    "_id": "cat_003",
+    "category_name": "Account Management",
+    "description": "Account settings, profile updates, and access issues",
+    "status": "active"
+  },
+  {
+    "_id": "cat_004",
+    "category_name": "Product Information",
+    "description": "Questions about products, features, and specifications",
+    "status": "active"
+  },
+  {
+    "_id": "cat_005",
+    "category_name": "General Inquiry",
+    "description": "General questions and information requests",
+    "status": "inactive"
+  }
+]

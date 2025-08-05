@@ -233,6 +233,12 @@ export const menuData: MenuItem[] = [
     ],
   },
   {
+    id: "support",
+    label: "Support",
+    icon: "Headphones",
+    href: "/admin/support",
+  },
+  {
     id: "settings",
     label: "Settings",
     icon: "Settings",
