@@ -65,6 +65,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
       set({ loading: true, error: null });
       try {
         const queryParams = new URLSearchParams();
+        console.log("queryParams", queryParams);
         // const token = (await cookies()).get("token");
         if (params.page) queryParams.append("page", params.page.toString());
         if (params.limit) queryParams.append("limit", params.limit.toString());
@@ -75,6 +76,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
         const response = await axios.get<DeliveryPartnerResponse>(
           `${API_BASE_URL}/delivery-partners?${queryParams.toString()},`
         );
+        console.log("Delivery Partners Response:", response.data);
         // {{base_url}}/delivery-partners?page=1&limit=10&sort=created_at&order=desc
         set({
           deliveryPartners: response.data.data.delivery_partners,

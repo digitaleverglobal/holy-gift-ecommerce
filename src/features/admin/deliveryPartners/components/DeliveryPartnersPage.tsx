@@ -47,7 +47,10 @@ export default function DeliveryPartnersPage() {
   } = useDeliveryPartnersStore();
 
   useEffect(() => {
-    fetchDeliveryPartners();
+    fetchDeliveryPartners({
+      page: pagination.page,
+      limit: pagination.limit,
+    });
   }, []);
 
   useEffect(() => {
