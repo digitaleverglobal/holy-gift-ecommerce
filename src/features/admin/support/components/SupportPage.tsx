@@ -1,416 +1,490 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DataTable } from "@/components/ui/data-table";
+import { Plus, Search, Filter } from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
-  Plus,
-  Search,
-  TicketIcon,
-  FolderOpen,
-  Clock,
+  MoreHorizontal,
+  Eye,
+  Edit,
+  Trash2,
+  UserPlus,
   CheckCircle,
   XCircle,
-  AlertCircle,
 } from "lucide-react";
-import supportCategoriesData from "../data/support-categories.json";
-import supportTicketsData from "../data/support-tickets.json";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  completeSupportTicket,
+  deleteSupportTicket,
+  getSupportTickets,
+  getSupportTicketsSummary,
+  SupportTicket,
+} from "../lib/api/support-tickets";
+import { toast } from "sonner";
 import { AddSupportTicketDialog } from "./AddSupportTicketDialog";
-import { SupportTicketsDataTable } from "./SupportTicketsDataTable";
-import { AddSupportCategoryDialog } from "./AddSupportCategoryDialog";
-import { SupportCategoriesDataTable } from "./SupportCategoriesDataTable";
+import { ViewSupportTicketDialog } from "./ViewSupportTicketDialog";
+import { EditSupportTicketDialog } from "./EditSupportTicketDialog";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import { AssignTicketDialog } from "./AssignTicketDialog";
 
-type SupportCategory = {
-  _id: string;
-  category_name: string;
-  description: string;
-  status: "active" | "inactive";
+const statusColors = {
+  pending: "bg-yellow-100 text-yellow-800",
+  inprogress: "bg-blue-100 text-blue-800",
+  resolved: "bg-green-100 text-green-800",
+  closed: "bg-gray-100 text-gray-800",
 };
 
-type SupportTicket = {
-  _id: string;
-  ticket_number: string;
-  support_category: string;
-  subject: string;
-  customer_name: string;
-  customer_number: string;
-  customer_email: string;
-  description: string;
-  attachments: string[];
-  status: "pending" | "inprogress" | "resolved" | "closed";
-  priority: "low" | "medium" | "high";
-  created_by: string;
-  assign_by: string | null;
-  assign_to: string | null;
-  completed_by: string | null;
-  created_at: string;
-  updated_at: string;
+const priorityColors = {
+  low: "bg-green-100 text-green-800",
+  medium: "bg-yellow-100 text-yellow-800",
+  high: "bg-red-100 text-red-800",
 };
 
-export default function SupportPage() {
-  const [categories, setCategories] = useState<SupportCategory[]>(
-    supportCategoriesData.map((cat) => ({
-      ...cat,
-      status: cat.status === "active" ? "active" : "inactive",
-    }))
-  );
-  const [tickets, setTickets] = useState<SupportTicket[]>(
-    supportTicketsData.map((ticket) => ({
-      ...ticket,
-      status:
-        ticket.status === "pending"
-          ? "pending"
-          : ticket.status === "inprogress"
-          ? "inprogress"
-          : ticket.status === "resolved"
-          ? "resolved"
-          : "closed",
-      priority:
-        ticket.priority === "low"
-          ? "low"
-          : ticket.priority === "medium"
-          ? "medium"
-          : "high",
-    }))
-  );
-  const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [priorityFilter, setPriorityFilter] = useState("all");
+export default function SupportTicketsPage() {
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [filteredTickets, setFilteredTickets] = useState<SupportTicket[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [loading, setLoading] = useState(true);
+  type TicketCategorySummary = { _id: string; category: string; count: number };
+  const [summary, setSummary] = useState<{
+    total_tickets: number;
+    pending_tickets: number;
+    inprogress_tickets: number;
+    resolved_tickets: number;
+    closed_tickets: number;
+    high_priority_tickets: number;
+    tickets_by_category: TicketCategorySummary[];
+    recent_tickets: number;
+  }>({
+    total_tickets: 0,
+    pending_tickets: 0,
+    inprogress_tickets: 0,
+    resolved_tickets: 0,
+    closed_tickets: 0,
+    high_priority_tickets: 0,
+    tickets_by_category: [],
+    recent_tickets: 0,
+  });
 
-  // Filter tickets based on search and filters
-  const filteredTickets = useMemo(() => {
-    return tickets.filter((ticket) => {
-      const matchesSearch =
-        ticket.customer_number
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase()) ||
-        ticket.customer_name
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase()) ||
-        ticket.customer_email
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase()) ||
-        ticket.ticket_number.toLowerCase().includes(searchQuery.toLowerCase());
+  // Dialog states
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [viewTicket, setViewTicket] = useState<SupportTicket | null>(null);
+  const [editTicket, setEditTicket] = useState<SupportTicket | null>(null);
+  const [assignTicket, setAssignTicket] = useState<SupportTicket | null>(null);
+  const [deleteTicket, setDeleteTicket] = useState<SupportTicket | null>(null);
 
-      const matchesCategory =
-        categoryFilter === "all" || ticket.support_category === categoryFilter;
-      const matchesStatus =
-        statusFilter === "all" || ticket.status === statusFilter;
-      const matchesPriority =
-        priorityFilter === "all" || ticket.priority === priorityFilter;
+  // Fetch data
+  const fetchTickets = async () => {
+    try {
+      setLoading(true);
+      const [ticketsResponse, summaryResponse] = await Promise.all([
+        getSupportTickets({
+          page: 1,
+          limit: 100,
+          sort: "created_at",
+          order: "desc",
+        }),
+        getSupportTicketsSummary(),
+      ]);
 
-      return (
-        matchesSearch && matchesCategory && matchesStatus && matchesPriority
+      setTickets(ticketsResponse.data.supports);
+      setSummary(summaryResponse.data);
+    } catch (error) {
+      toast.error("Failed to fetch support tickets");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTickets();
+  }, []);
+
+  // Filter tickets based on search term, status, and priority
+  useEffect(() => {
+    let filtered = tickets.filter(
+      (ticket) =>
+        ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        ticket.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        ticket.ticket_number.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    if (statusFilter !== "all") {
+      filtered = filtered.filter((ticket) => ticket.status === statusFilter);
+    }
+
+    if (priorityFilter !== "all") {
+      filtered = filtered.filter(
+        (ticket) => ticket.priority === priorityFilter
       );
-    });
-  }, [tickets, searchQuery, categoryFilter, statusFilter, priorityFilter]);
+    }
 
-  // Statistics
-  const stats = useMemo(() => {
-    const totalTickets = tickets.length;
-    const pendingTickets = tickets.filter((t) => t.status === "pending").length;
-    const inProgressTickets = tickets.filter(
-      (t) => t.status === "inprogress"
-    ).length;
-    const resolvedTickets = tickets.filter(
-      (t) => t.status === "resolved"
-    ).length;
-    const closedTickets = tickets.filter((t) => t.status === "closed").length;
-    const activeCategories = categories.filter(
-      (c) => c.status === "active"
-    ).length;
+    setFilteredTickets(filtered);
+  }, [searchTerm, statusFilter, priorityFilter, tickets]);
 
-    return {
-      totalTickets,
-      pendingTickets,
-      inProgressTickets,
-      resolvedTickets,
-      closedTickets,
-      activeCategories,
-    };
-  }, [tickets, categories]);
-
-  const handleAddCategory = (newCategory: Omit<SupportCategory, "_id">) => {
-    const category: SupportCategory = {
-      _id: `cat_${Date.now()}`,
-      ...newCategory,
-    };
-    setCategories([...categories, category]);
+  const handleAddTicket = () => {
+    fetchTickets();
+    setIsAddDialogOpen(false);
+    toast.success("Support ticket created successfully");
   };
 
-  const handleEditCategory = (
-    id: string,
-    updatedCategory: Omit<SupportCategory, "_id">
+  const handleEditTicket = () => {
+    fetchTickets();
+    setEditTicket(null);
+    toast.success("Support ticket updated successfully");
+  };
+
+  const handleAssignTicket = () => {
+    fetchTickets();
+    setAssignTicket(null);
+    toast.success("Support ticket assigned successfully");
+  };
+
+  const handleCompleteTicket = async (
+    ticket: SupportTicket,
+    status: "resolved" | "closed"
   ) => {
-    setCategories(
-      categories.map((cat) =>
-        cat._id === id ? { ...cat, ...updatedCategory } : cat
-      )
-    );
+    try {
+      await completeSupportTicket(ticket.id, { status });
+      fetchTickets();
+      toast.success(`Ticket ${status} successfully`);
+    } catch (error) {
+      toast.error(`Failed to ${status} ticket`);
+    }
   };
 
-  const handleDeleteCategory = (id: string) => {
-    setCategories(categories.filter((cat) => cat._id !== id));
+  const handleDeleteTicket = async (ticketId: string) => {
+    try {
+      await deleteSupportTicket(ticketId);
+      fetchTickets();
+      setDeleteTicket(null);
+      toast.success("Support ticket deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete support ticket");
+    }
   };
 
-  const handleAddTicket = (
-    newTicket: Omit<
-      SupportTicket,
-      "_id" | "ticket_number" | "created_at" | "updated_at"
-    >
-  ) => {
-    const ticketNumber = `TKT-${new Date().getFullYear()}-${String(
-      tickets.length + 1
-    ).padStart(3, "0")}`;
-    const now = new Date().toISOString();
-
-    const ticket: SupportTicket = {
-      _id: `ticket_${Date.now()}`,
-      ticket_number: ticketNumber,
-      created_at: now,
-      updated_at: now,
-      ...newTicket,
-    };
-    setTickets([ticket, ...tickets]);
-  };
-
-  const handleEditTicket = (
-    id: string,
-    updatedTicket: Partial<SupportTicket>
-  ) => {
-    setTickets(
-      tickets.map((ticket) =>
-        ticket._id === id
-          ? {
-              ...ticket,
-              ...updatedTicket,
-              updated_at: new Date().toISOString(),
-            }
-          : ticket
-      )
-    );
-  };
-
-  const handleDeleteTicket = (id: string) => {
-    setTickets(tickets.filter((ticket) => ticket._id !== id));
-  };
-
-  return (
-    <div className="container mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+  const columns: ColumnDef<SupportTicket>[] = [
+    {
+      accessorKey: "ticket_number",
+      header: "Ticket #",
+      cell: ({ row }) => (
+        <div className="font-mono text-sm">{row.getValue("ticket_number")}</div>
+      ),
+    },
+    {
+      accessorKey: "title",
+      header: "Title",
+      cell: ({ row }) => (
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Support Management
-          </h1>
-          <p className="text-muted-foreground">
-            Manage support categories and handle customer support tickets
-          </p>
+          <div className="font-medium">{row.getValue("title")}</div>
+          <div className="text-sm text-muted-foreground">
+            {row.original.customer_name}
+          </div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "support_category",
+      header: "Category",
+      cell: ({ row }) => {
+        const category = row.original.support_category;
+        return (
+          <Badge variant="outline" className="text-xs">
+            {category.category_name}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: "priority",
+      header: "Priority",
+      cell: ({ row }) => {
+        const priority = row.getValue("priority") as string;
+        return (
+          <Badge
+            className={`capitalize ${
+              priorityColors[priority as keyof typeof priorityColors]
+            }`}
+          >
+            {priority}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.getValue("status") as string;
+        return (
+          <Badge
+            className={`capitalize ${
+              statusColors[status as keyof typeof statusColors]
+            }`}
+          >
+            {status}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: "created_at",
+      header: "Created",
+      cell: ({ row }) => {
+        const date = new Date(row.getValue("created_at"));
+        return (
+          <div className="text-sm text-muted-foreground">
+            {date.toLocaleDateString()}
+          </div>
+        );
+      },
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => {
+        const ticket = row.original;
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setViewTicket(ticket)}>
+                <Eye className="mr-2 h-4 w-4" />
+                View Details
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setAssignTicket(ticket)}>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Assign Ticket
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setEditTicket(ticket)}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {ticket.status !== "resolved" && (
+                <DropdownMenuItem
+                  onClick={() => handleCompleteTicket(ticket, "resolved")}
+                >
+                  <CheckCircle className="mr-2 h-4 w-4" />
+                  Mark Resolved
+                </DropdownMenuItem>
+              )}
+              {ticket.status !== "closed" && (
+                <DropdownMenuItem
+                  onClick={() => handleCompleteTicket(ticket, "closed")}
+                >
+                  <XCircle className="mr-2 h-4 w-4" />
+                  Close Ticket
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => setDeleteTicket(ticket)}
+                className="text-destructive"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  ];
+
+  if (loading) {
+    return (
+      <div className="container mx-auto py-8 px-4">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+            <p className="mt-2 text-muted-foreground">
+              Loading support tickets...
+            </p>
+          </div>
         </div>
       </div>
+    );
+  }
 
-      {/* Statistics Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
-        <Card className="bg-emerald-50">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Tickets</CardTitle>
-            <TicketIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalTickets}</div>
-          </CardContent>
-        </Card>
-        <Card className="bg-yellow-50">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-            <Clock className="h-4 w-4 text-orange-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-orange-600">
-              {stats.pendingTickets}
+  return (
+    <div className="container mx-auto py-8 px-4">
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Support Tickets
+            </h1>
+            <p className="text-muted-foreground">
+              Manage customer support tickets and track their resolution
+              progress.
+            </p>
+          </div>
+          <Button onClick={() => setIsAddDialogOpen(true)} className="w-fit">
+            <Plus className="mr-2 h-4 w-4" />
+            Create Ticket
+          </Button>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Total Tickets
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{summary.total_tickets}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pending</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-yellow-600">
+                {summary.pending_tickets}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">In Progress</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-blue-600">
+                {summary.inprogress_tickets}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                High Priority
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-red-600">
+                {summary.high_priority_tickets}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Search and Filter */}
+        <Card>
+          <CardHeader>
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div className="flex items-center space-x-2">
+                <Search className="h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search tickets..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="max-w-sm"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="inprogress">In Progress</SelectItem>
+                    <SelectItem value="resolved">Resolved</SelectItem>
+                    <SelectItem value="closed">Closed</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={priorityFilter}
+                  onValueChange={setPriorityFilter}
+                >
+                  <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="Priority" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Priority</SelectItem>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-blue-50">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">In Progress</CardTitle>
-            <AlertCircle className="h-4 w-4 text-blue-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
-              {stats.inProgressTickets}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-green-50">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Resolved</CardTitle>
-            <CheckCircle className="h-4 w-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">
-              {stats.resolvedTickets}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-gray-50">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Closed</CardTitle>
-            <XCircle className="h-4 w-4 text-gray-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-gray-600">
-              {stats.closedTickets}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-purple-50">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Categories</CardTitle>
-            <FolderOpen className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.activeCategories}</div>
+            <DataTable columns={columns} data={filteredTickets} />
           </CardContent>
         </Card>
       </div>
 
-      {/* Tabs */}
-      <Tabs defaultValue="tickets" className="space-y-4">
-        <TabsList>
-          <TabsTrigger
-            value="tickets"
-            className="transition-all duration-300 cursor-pointer data-[state=active]:bg-primary data-[state=active]:text-white"
-          >
-            Support Tickets
-          </TabsTrigger>
-          <TabsTrigger
-            value="categories"
-            className="transition-all duration-300 cursor-pointer data-[state=active]:bg-primary data-[state=active]:text-white"
-          >
-            Categories
-          </TabsTrigger>
-        </TabsList>
+      {/* Dialogs */}
+      <AddSupportTicketDialog
+        open={isAddDialogOpen}
+        onOpenChange={setIsAddDialogOpen}
+        onSuccess={handleAddTicket}
+      />
 
-        <TabsContent value="tickets" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <CardTitle>Support Tickets</CardTitle>
-                  <CardDescription>
-                    Manage and track customer support tickets
-                  </CardDescription>
-                </div>
-                <AddSupportTicketDialog
-                  categories={categories.filter((c) => c.status === "active")}
-                  onAdd={handleAddTicket}
-                >
-                  <Button>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Ticket
-                  </Button>
-                </AddSupportTicketDialog>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Search and Filters */}
-              <div className="flex flex-col gap-4 md:flex-row md:items-center">
-                <div className="relative flex-1">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by customer mobile, name, email, or ticket number..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8"
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <select
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="px-3 py-2 border border-input bg-background rounded-md text-sm cursor-pointer"
-                  >
-                    <option value="all">All Categories</option>
-                    {categories
-                      .filter((c) => c.status === "active")
-                      .map((category) => (
-                        <option key={category._id} value={category._id}>
-                          {category.category_name}
-                        </option>
-                      ))}
-                  </select>
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-3 py-2 border border-input bg-background rounded-md text-sm cursor-pointer"
-                  >
-                    <option value="all">All Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="inprogress">In Progress</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="closed">Closed</option>
-                  </select>
-                  <select
-                    value={priorityFilter}
-                    onChange={(e) => setPriorityFilter(e.target.value)}
-                    className="px-3 py-2 border border-input bg-background rounded-md text-sm cursor-pointer"
-                  >
-                    <option value="all">All Priority</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
-                </div>
-              </div>
+      <ViewSupportTicketDialog
+        ticket={viewTicket}
+        open={!!viewTicket}
+        onOpenChange={(open) => !open && setViewTicket(null)}
+      />
 
-              <SupportTicketsDataTable
-                data={filteredTickets}
-                categories={categories}
-                onEdit={handleEditTicket}
-                onDelete={handleDeleteTicket}
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
+      <EditSupportTicketDialog
+        ticket={editTicket}
+        open={!!editTicket}
+        onOpenChange={(open) => !open && setEditTicket(null)}
+        onSuccess={handleEditTicket}
+      />
 
-        <TabsContent value="categories" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <CardTitle>Support Categories</CardTitle>
-                  <CardDescription>
-                    Manage support ticket categories
-                  </CardDescription>
-                </div>
-                <AddSupportCategoryDialog onAdd={handleAddCategory}>
-                  <Button>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Category
-                  </Button>
-                </AddSupportCategoryDialog>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <SupportCategoriesDataTable
-                data={categories}
-                onEdit={handleEditCategory}
-                onDelete={handleDeleteCategory}
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      <AssignTicketDialog
+        ticket={assignTicket}
+        open={!!assignTicket}
+        onOpenChange={(open) => !open && setAssignTicket(null)}
+        onSuccess={handleAssignTicket}
+      />
+
+      <DeleteConfirmDialog
+        item={deleteTicket}
+        itemType="support ticket"
+        open={!!deleteTicket}
+        onOpenChange={(open) => !open && setDeleteTicket(null)}
+        onConfirm={() => deleteTicket && handleDeleteTicket(deleteTicket.id)}
+      />
     </div>
   );
 }

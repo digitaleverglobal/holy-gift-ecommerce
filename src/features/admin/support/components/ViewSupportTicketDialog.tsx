@@ -1,243 +1,106 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
-  Copy,
-  Check,
   Calendar,
+  Tag,
   User,
   Phone,
   Mail,
   FileText,
   Paperclip,
 } from "lucide-react";
-import { toast } from "sonner";
+import { Separator } from "@/components/ui/separator";
+import { SupportTicket } from "../lib/api/support-tickets";
 
-type SupportCategory = {
-  _id: string;
-  category_name: string;
-  description: string;
-  status: "active" | "inactive";
+const statusColors = {
+  pending: "bg-yellow-100 text-yellow-800",
+  inprogress: "bg-blue-100 text-blue-800",
+  resolved: "bg-green-100 text-green-800",
+  closed: "bg-gray-100 text-gray-800",
 };
 
-type SupportTicket = {
-  _id: string;
-  ticket_number: string;
-  support_category: string;
-  subject: string;
-  customer_name: string;
-  customer_number: string;
-  customer_email: string;
-  description: string;
-  attachments: string[];
-  status: "pending" | "inprogress" | "resolved" | "closed";
-  priority: "low" | "medium" | "high";
-  created_by: string;
-  assign_by: string | null;
-  assign_to: string | null;
-  completed_by: string | null;
-  created_at: string;
-  updated_at: string;
+const priorityColors = {
+  low: "bg-green-100 text-green-800",
+  medium: "bg-yellow-100 text-yellow-800",
+  high: "bg-red-100 text-red-800",
 };
 
 interface ViewSupportTicketDialogProps {
-  ticket: SupportTicket;
-  categories: SupportCategory[];
+  ticket: SupportTicket | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function ViewSupportTicketDialog({
   ticket,
-  categories,
   open,
   onOpenChange,
 }: ViewSupportTicketDialogProps) {
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-
-  const copyToClipboard = async (text: string, fieldName: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedField(fieldName);
-      setTimeout(() => setCopiedField(null), 2000);
-      toast.success(`${fieldName} copied to clipboard`);
-    } catch (error) {
-      toast.error(`Failed to copy ${fieldName}`);
-    }
-  };
-
-  const getCategoryName = (categoryId: string) => {
-    const category = categories.find((c) => c._id === categoryId);
-    return category?.category_name || "Unknown";
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "pending":
-        return "bg-orange-100 text-orange-800 border-orange-200";
-      case "inprogress":
-        return "bg-blue-100 text-blue-800 border-blue-200";
-      case "resolved":
-        return "bg-green-100 text-green-800 border-green-200";
-      case "closed":
-        return "bg-gray-100 text-gray-800 border-gray-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
-
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "high":
-        return "bg-red-100 text-red-800 border-red-200";
-      case "medium":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      case "low":
-        return "bg-green-100 text-green-800 border-green-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
+  if (!ticket) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            Ticket Details - {ticket.ticket_number}
+            {ticket.ticket_number}
           </DialogTitle>
-          <DialogDescription>
-            View complete support ticket information
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Header Info */}
-          <div className="flex flex-wrap items-center gap-4">
-            <Badge className={getStatusColor(ticket.status)}>
-              {ticket.status}
-            </Badge>
-            <Badge className={getPriorityColor(ticket.priority)}>
-              {ticket.priority} priority
-            </Badge>
-            <Badge variant="outline">
-              {getCategoryName(ticket.support_category)}
-            </Badge>
-          </div>
-
-          {/* Subject */}
-          <div className="space-y-2">
-            <h3 className="text-lg font-semibold">{ticket.subject}</h3>
+          {/* Ticket Info */}
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold">{ticket.title}</h3>
+              <div className="flex items-center gap-2 mt-2">
+                <Badge
+                  className={`capitalize ${
+                    statusColors[ticket.status as keyof typeof statusColors]
+                  }`}
+                >
+                  {ticket.status}
+                </Badge>
+                <Badge
+                  className={`capitalize ${
+                    priorityColors[
+                      ticket.priority as keyof typeof priorityColors
+                    ]
+                  }`}
+                >
+                  {ticket.priority} Priority
+                </Badge>
+                <Badge variant="outline">
+                  {ticket.support_category.category_name}
+                </Badge>
+              </div>
+            </div>
           </div>
 
           <Separator />
 
-          {/* Customer Information */}
+          {/* Customer Info */}
           <div className="space-y-4">
-            <h4 className="font-medium flex items-center gap-2">
-              <User className="h-4 w-4" />
-              Customer Information
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-muted-foreground">
-                  Name
-                </label>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="cursor-pointer hover:text-primary"
-                    onClick={() =>
-                      copyToClipboard(ticket.customer_name, "Customer Name")
-                    }
-                  >
-                    {ticket.customer_name}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-4 w-4 p-0 cursor-pointer"
-                    onClick={() =>
-                      copyToClipboard(ticket.customer_name, "Customer Name")
-                    }
-                  >
-                    {copiedField === "name" ? (
-                      <Check className="h-3 w-3 text-green-600" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                  </Button>
-                </div>
+            <h4 className="font-medium">Customer Information</h4>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm">{ticket.customer_name}</span>
               </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                  <Phone className="h-3 w-3" />
-                  Phone
-                </label>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="cursor-pointer hover:text-primary"
-                    onClick={() =>
-                      copyToClipboard(ticket.customer_number, "Customer Number")
-                    }
-                  >
-                    {ticket.customer_number}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-4 w-4 p-0 cursor-pointer"
-                    onClick={() =>
-                      copyToClipboard(ticket.customer_number, "Customer Number")
-                    }
-                  >
-                    {copiedField === "number" ? (
-                      <Check className="h-3 w-3 text-green-600" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                  </Button>
-                </div>
+              <div className="flex items-center gap-2">
+                <Phone className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm">{ticket.customer_number}</span>
               </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                  <Mail className="h-3 w-3" />
-                  Email
-                </label>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="cursor-pointer hover:text-primary"
-                    onClick={() =>
-                      copyToClipboard(ticket.customer_email, "Customer Email")
-                    }
-                  >
-                    {ticket.customer_email}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-4 w-4 p-0 cursor-pointer"
-                    onClick={() =>
-                      copyToClipboard(ticket.customer_email, "Customer Email")
-                    }
-                  >
-                    {copiedField === "email" ? (
-                      <Check className="h-3 w-3 text-green-600" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                  </Button>
-                </div>
+              <div className="flex items-center gap-2 md:col-span-2">
+                <Mail className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm">{ticket.customer_email}</span>
               </div>
             </div>
           </div>
@@ -247,40 +110,35 @@ export function ViewSupportTicketDialog({
           {/* Description */}
           <div className="space-y-2">
             <h4 className="font-medium">Description</h4>
-            <div className="bg-muted/50 rounded-lg p-4">
-              <p className="text-sm whitespace-pre-wrap">
-                {ticket.description}
-              </p>
+            <div className="text-sm text-muted-foreground leading-relaxed bg-muted p-3 rounded">
+              {ticket.description}
             </div>
           </div>
 
           {/* Attachments */}
-          {ticket.attachments.length > 0 && (
+          {ticket.attachments && ticket.attachments.length > 0 && (
             <>
               <Separator />
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <h4 className="font-medium flex items-center gap-2">
                   <Paperclip className="h-4 w-4" />
                   Attachments ({ticket.attachments.length})
                 </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  {ticket.attachments.map((attachment, index) => (
+                <div className="space-y-2">
+                  {ticket.attachments.map((url, index) => (
                     <div
                       key={index}
-                      className="relative group rounded-lg overflow-hidden border"
+                      className="flex items-center gap-2 p-2 bg-muted rounded"
                     >
-                      <div className="aspect-square">
-                        <img
-                          src={attachment || "/placeholder.svg"}
-                          alt={`Attachment ${index + 1}`}
-                          className="w-full h-full object-cover cursor-pointer"
-                          onClick={() => window.open(attachment, "_blank")}
-                        />
-                      </div>
-                      <div
-                        className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors cursor-pointer"
-                        onClick={() => window.open(attachment, "_blank")}
-                      />
+                      <Paperclip className="h-4 w-4 text-muted-foreground" />
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-blue-600 hover:underline flex-1 truncate"
+                      >
+                        {url}
+                      </a>
                     </div>
                   ))}
                 </div>
@@ -288,21 +146,49 @@ export function ViewSupportTicketDialog({
             </>
           )}
 
-          <Separator />
+          {/* Assignment Info */}
+          {(ticket.assign_to || ticket.assign_by) && (
+            <>
+              <Separator />
+              <div className="space-y-2">
+                <h4 className="font-medium">Assignment</h4>
+                <div className="text-sm text-muted-foreground space-y-1">
+                  {ticket.assign_to && (
+                    <div>
+                      <span className="font-medium">Assigned to:</span>{" "}
+                      {ticket.assign_to}
+                    </div>
+                  )}
+                  {ticket.assign_by && (
+                    <div>
+                      <span className="font-medium">Assigned by:</span>{" "}
+                      {ticket.assign_by}
+                    </div>
+                  )}
+                  {ticket.completed_by && (
+                    <div>
+                      <span className="font-medium">Completed by:</span>{" "}
+                      {ticket.completed_by}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Timestamps */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              <span>
-                Created: {new Date(ticket.created_at).toLocaleString()}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              <span>
-                Updated: {new Date(ticket.updated_at).toLocaleString()}
-              </span>
+          <div className="pt-4 border-t">
+            <div className="grid gap-2 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-3 w-3" />
+                <span className="font-medium">Created:</span>{" "}
+                {new Date(ticket.created_at).toLocaleString()}
+              </div>
+              <div className="flex items-center gap-2">
+                <Calendar className="h-3 w-3" />
+                <span className="font-medium">Updated:</span>{" "}
+                {new Date(ticket.updated_at).toLocaleString()}
+              </div>
             </div>
           </div>
         </div>
