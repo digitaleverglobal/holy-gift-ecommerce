@@ -94,32 +94,16 @@ export function AddDeliveryPartnerDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { createDeliveryPartner } = useDeliveryPartnersStore();
 
-  const getDefaultValues = (): Partial<z.infer<typeof formSchema>> => ({
-    name: "Steadfast Delivery",
-    description: "",
-    icon: "",
-    is_active: false,
-    api_key: "",
-    secret_key: "",
-    // Only include Redx fields if Redx is selected
-    ...(selectedPartner === "Redx" && {
-      sandbox: false,
-      access_token: "",
-    }),
-    // Only include Pathao fields if Pathao is selected
-    ...(selectedPartner === "Pathao" && {
-      test_store_id: "",
-      store_id: "",
-      client_id: "",
-      client_secret: "",
-      username: "",
-      password: "",
-    }),
-  });
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: getDefaultValues(),
+    defaultValues: {
+      name: "Steadfast Delivery",
+      description: "",
+      icon: "",
+      is_active: false,
+      api_key: "",
+      secret_key: "",
+    },
   });
 
   const selectedPartner = form.watch("name");
@@ -352,7 +336,7 @@ export function AddDeliveryPartnerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
         <DialogHeader>
           <DialogTitle>Add Delivery Partner</DialogTitle>
           <DialogDescription>
@@ -382,7 +366,7 @@ export function AddDeliveryPartnerDialog({
                         defaultValue={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger className="w-full cursor-pointer">
                             <SelectValue placeholder="Select delivery partner" />
                           </SelectTrigger>
                         </FormControl>
@@ -454,6 +438,7 @@ export function AddDeliveryPartnerDialog({
                         <Switch
                           checked={field.value}
                           onCheckedChange={field.onChange}
+                          className="cursor-pointer"
                         />
                       </FormControl>
                     </FormItem>
@@ -471,10 +456,15 @@ export function AddDeliveryPartnerDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
                 disabled={isSubmitting}
+                className="cursor-pointer"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="cursor-pointer"
+              >
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

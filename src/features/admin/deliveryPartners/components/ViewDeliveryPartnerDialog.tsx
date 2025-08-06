@@ -286,7 +286,7 @@ export function ViewDeliveryPartnerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-3">
             <Avatar className="h-10 w-10">
@@ -319,24 +319,6 @@ export function ViewDeliveryPartnerDialog({
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">
-                    Partner ID
-                  </label>
-                  <div className="flex items-center space-x-2">
-                    <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
-                      {partner._id}
-                    </code>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleCopy(partner._id, "Partner ID")}
-                      className="cursor-pointer"
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div> */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">
                     Status

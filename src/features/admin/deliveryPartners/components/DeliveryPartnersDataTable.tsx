@@ -9,7 +9,6 @@ import {
   Trash2,
   Power,
   PowerOff,
-  Copy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -159,14 +158,7 @@ export function DeliveryPartnersDataTable() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() => handleCopy(partner._id, "Partner ID")}
-                className="cursor-pointer"
-              >
-                <Copy className="mr-2 h-4 w-4" />
-                Copy ID
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+
               <DropdownMenuItem
                 onClick={() => setViewPartner(partner)}
                 className="cursor-pointer"
@@ -232,7 +224,11 @@ export function DeliveryPartnersDataTable() {
 
       {/* Delete Confirmation */}
       <DeleteConfirmDialog
-        item={deletePartner}
+        item={
+          deletePartner
+            ? { _id: deletePartner._id, title: deletePartner.name }
+            : null
+        }
         itemType="delivery partner"
         open={!!deletePartner}
         onOpenChange={(open) => !open && setDeletePartner(null)}

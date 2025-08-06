@@ -100,7 +100,7 @@ export default function DeliveryPartnersPage() {
         </div>
         <Button
           onClick={() => setShowAddDialog(true)}
-          className="w-full sm:w-auto"
+          className="w-full sm:w-auto cursor-pointer"
         >
           <Plus className="mr-2 h-4 w-4" />
           Add Delivery Partner
@@ -109,7 +109,7 @@ export default function DeliveryPartnersPage() {
 
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+        <Card className="bg-yellow-50 ">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Total Partners
@@ -124,7 +124,7 @@ export default function DeliveryPartnersPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-green-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Active Partners
@@ -139,7 +139,7 @@ export default function DeliveryPartnersPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-red-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Inactive Partners
@@ -199,7 +199,7 @@ export default function DeliveryPartnersPage() {
       </Card>
 
       {/* Data Table */}
-      <Card>
+      <Card className="gap-0">
         <CardHeader>
           <CardTitle className="text-lg">Delivery Partners</CardTitle>
           <CardDescription>
@@ -212,10 +212,10 @@ export default function DeliveryPartnersPage() {
       </Card>
 
       {/* Add Dialog */}
-      {/* <AddDeliveryPartnerDialog
+      <AddDeliveryPartnerDialog
         open={showAddDialog}
         onOpenChange={setShowAddDialog}
-      /> */}
+      />
     </div>
   );
 }
