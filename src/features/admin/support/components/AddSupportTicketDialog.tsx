@@ -160,7 +160,7 @@ export function AddSupportTicketDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-2 ">
               <Label htmlFor="support_category">Category *</Label>
               <Select
                 value={formData.support_category}
@@ -168,7 +168,7 @@ export function AddSupportTicketDialog({
                   handleInputChange("support_category", value)
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -189,7 +189,7 @@ export function AddSupportTicketDialog({
                   handleInputChange("priority", value)
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select priority" />
                 </SelectTrigger>
                 <SelectContent>
