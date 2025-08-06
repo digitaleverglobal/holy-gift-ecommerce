@@ -220,7 +220,7 @@ export default function SupportPage() {
 
       {/* Statistics Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
-        <Card>
+        <Card className="bg-emerald-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Tickets</CardTitle>
             <TicketIcon className="h-4 w-4 text-muted-foreground" />
@@ -229,7 +229,7 @@ export default function SupportPage() {
             <div className="text-2xl font-bold">{stats.totalTickets}</div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="bg-yellow-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Pending</CardTitle>
             <Clock className="h-4 w-4 text-orange-500" />
@@ -240,7 +240,7 @@ export default function SupportPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="bg-blue-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">In Progress</CardTitle>
             <AlertCircle className="h-4 w-4 text-blue-500" />
@@ -251,7 +251,7 @@ export default function SupportPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="bg-green-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Resolved</CardTitle>
             <CheckCircle className="h-4 w-4 text-green-500" />
@@ -262,7 +262,7 @@ export default function SupportPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="bg-gray-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Closed</CardTitle>
             <XCircle className="h-4 w-4 text-gray-500" />
@@ -273,7 +273,7 @@ export default function SupportPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="bg-purple-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Categories</CardTitle>
             <FolderOpen className="h-4 w-4 text-muted-foreground" />
@@ -287,8 +287,18 @@ export default function SupportPage() {
       {/* Tabs */}
       <Tabs defaultValue="tickets" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="tickets">Support Tickets</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
+          <TabsTrigger
+            value="tickets"
+            className="transition-all duration-300 cursor-pointer data-[state=active]:bg-primary data-[state=active]:text-white"
+          >
+            Support Tickets
+          </TabsTrigger>
+          <TabsTrigger
+            value="categories"
+            className="transition-all duration-300 cursor-pointer data-[state=active]:bg-primary data-[state=active]:text-white"
+          >
+            Categories
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="tickets" className="space-y-4">
