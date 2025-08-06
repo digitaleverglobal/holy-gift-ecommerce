@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -47,7 +46,10 @@ export default function DeliveryPartnersPage() {
   } = useDeliveryPartnersStore();
 
   useEffect(() => {
-    fetchDeliveryPartners();
+    fetchDeliveryPartners({
+      page: pagination.page,
+      limit: pagination.limit,
+    });
   }, []);
 
   useEffect(() => {
@@ -62,15 +64,16 @@ export default function DeliveryPartnersPage() {
     setFilters({ search: value });
     fetchDeliveryPartners({
       search: value,
-      is_active: filters.is_active || undefined,
+      // is_active: filters.is_active || undefined,
     });
   };
 
   const handleStatusFilter = (value: string) => {
-    const isActive = value === "all" ? null : value === "active";
+    const isActive = value === "all" ? null : value === "active" ? true : false;
+    console.log("Status filter:", isActive);
     setFilters({ is_active: isActive });
     fetchDeliveryPartners({
-      search: filters.search || undefined,
+      // search: filters.search || undefined,
       is_active: isActive || undefined,
     });
   };
@@ -84,7 +87,7 @@ export default function DeliveryPartnersPage() {
     return <DeliveryPartnersLoading />;
   }
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="container mx-auto  space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -97,7 +100,7 @@ export default function DeliveryPartnersPage() {
         </div>
         <Button
           onClick={() => setShowAddDialog(true)}
-          className="w-full sm:w-auto"
+          className="w-full sm:w-auto cursor-pointer"
         >
           <Plus className="mr-2 h-4 w-4" />
           Add Delivery Partner
@@ -106,7 +109,7 @@ export default function DeliveryPartnersPage() {
 
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+        <Card className="bg-yellow-50 ">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Total Partners
@@ -121,7 +124,7 @@ export default function DeliveryPartnersPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-green-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Active Partners
@@ -136,7 +139,7 @@ export default function DeliveryPartnersPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-red-50">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Inactive Partners
@@ -196,7 +199,7 @@ export default function DeliveryPartnersPage() {
       </Card>
 
       {/* Data Table */}
-      <Card>
+      <Card className="gap-0">
         <CardHeader>
           <CardTitle className="text-lg">Delivery Partners</CardTitle>
           <CardDescription>
@@ -209,10 +212,10 @@ export default function DeliveryPartnersPage() {
       </Card>
 
       {/* Add Dialog */}
-      {/* <AddDeliveryPartnerDialog
+      <AddDeliveryPartnerDialog
         open={showAddDialog}
         onOpenChange={setShowAddDialog}
-      /> */}
+      />
     </div>
   );
 }

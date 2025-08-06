@@ -141,7 +141,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
   return (
     <header
       className={cn(
-        "bg-card border-b border-border px-4 sm:px-6 py-4 flex items-center justify-between",
+        "bg-card border-b border-border px-4 sm:px-6 py-[14px] flex items-center justify-between",
         className
       )}
     >
@@ -161,13 +161,13 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
           <h1 className="text-xl sm:text-2xl font-bold text-foreground">
             Dashboard
           </h1>
-          <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
+          {/* <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
             <span>Admin Panel</span>
             <span>/</span>
             <span>Dashboard</span>
             <span>/</span>
             <span className="text-foreground">Overview</span>
-          </div>
+          </div> */}
         </div>
       </div>
 

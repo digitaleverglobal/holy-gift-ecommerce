@@ -9,7 +9,6 @@ import {
   Trash2,
   Power,
   PowerOff,
-  Copy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +47,7 @@ export function DeliveryPartnersDataTable() {
 
   const handleStatusToggle = async (partner: DeliveryPartner) => {
     try {
-      await updateStatus(partner._id, !partner.is_active);
+      await updateStatus(partner._id, !partner.is_active, partner.name);
       toast.success(
         `${partner.name} is now ${!partner.is_active ? "active" : "inactive"}`
       );
@@ -86,6 +85,7 @@ export function DeliveryPartnersDataTable() {
               <AvatarImage
                 src={partner.icon || "/placeholder.svg"}
                 alt={partner.name}
+                className="object-cover object-left"
               />
               <AvatarFallback>
                 {partner.name
@@ -96,12 +96,12 @@ export function DeliveryPartnersDataTable() {
             </Avatar>
             <div>
               <div className="font-medium">{partner.name}</div>
-              <div
+              {/* <div
                 className="text-sm text-muted-foreground cursor-pointer hover:text-primary"
                 onClick={() => handleCopy(partner.name, "Partner name")}
               >
                 Click to copy
-              </div>
+              </div> */}
             </div>
           </div>
         );
@@ -158,14 +158,7 @@ export function DeliveryPartnersDataTable() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() => handleCopy(partner._id, "Partner ID")}
-                className="cursor-pointer"
-              >
-                <Copy className="mr-2 h-4 w-4" />
-                Copy ID
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+
               <DropdownMenuItem
                 onClick={() => setViewPartner(partner)}
                 className="cursor-pointer"
@@ -231,7 +224,11 @@ export function DeliveryPartnersDataTable() {
 
       {/* Delete Confirmation */}
       <DeleteConfirmDialog
-        item={deletePartner}
+        item={
+          deletePartner
+            ? { _id: deletePartner._id, title: deletePartner.name }
+            : null
+        }
         itemType="delivery partner"
         open={!!deletePartner}
         onOpenChange={(open) => !open && setDeletePartner(null)}

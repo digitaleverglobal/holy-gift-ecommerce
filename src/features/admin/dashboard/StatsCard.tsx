@@ -97,7 +97,7 @@ export const StatsCards: React.FC = () => {
         description="vs last month"
         icon={<DollarSign className="h-4 w-4" />}
         trend={{ value: 12.5, isPositive: true }}
-        className="xl:col-span-1"
+        className="xl:col-span-1 bg-amber-50"
       />
 
       <StatCard
@@ -106,7 +106,7 @@ export const StatsCards: React.FC = () => {
         description="vs last month"
         icon={<ShoppingCart className="h-4 w-4" />}
         trend={{ value: 8.2, isPositive: true }}
-        className="xl:col-span-1"
+        className="xl:col-span-1 bg-emerald-50"
       />
 
       <StatCard
@@ -115,7 +115,7 @@ export const StatsCards: React.FC = () => {
         description="active customers"
         icon={<Users className="h-4 w-4" />}
         trend={{ value: 15.3, isPositive: true }}
-        className="xl:col-span-1"
+        className="xl:col-span-1 bg-blue-50"
       />
 
       <StatCard
@@ -124,7 +124,7 @@ export const StatsCards: React.FC = () => {
         description="per order"
         icon={<Target className="h-4 w-4" />}
         trend={{ value: 3.1, isPositive: true }}
-        className="xl:col-span-1"
+        className="xl:col-span-1 bg-red-50"
       />
 
       <StatCard
@@ -133,7 +133,7 @@ export const StatsCards: React.FC = () => {
         description="visitors to customers"
         icon={<Percent className="h-4 w-4" />}
         trend={{ value: 0.5, isPositive: true }}
-        className="xl:col-span-1"
+        className="xl:col-span-1 bg-fuchsia-50"
       />
 
       <StatCard
@@ -142,7 +142,7 @@ export const StatsCards: React.FC = () => {
         description="returned orders"
         icon={<RotateCcw className="h-4 w-4" />}
         trend={{ value: 0.3, isPositive: false }}
-        className="xl:col-span-1"
+        className="xl:col-span-1 bg-teal-50"
       />
     </div>
   );
