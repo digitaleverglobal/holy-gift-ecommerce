@@ -12,19 +12,25 @@ import {
 } from "@/components/ui/alert-dialog";
 
 interface Item {
-  _id: number | string;
+  _id: string;
   title?: string;
+  slug: string;
+  short_description?: string;
+  description?: string;
+  image_url?: string;
+  createdAt: string;
+  updatedAt: string;
   attribute_name?: string;
   item_name?: string;
 }
 
 interface DeleteConfirmDialogProps {
-  item: Item | null;
+  item: any | null;
   itemType: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-  extraWarning?: string;
+  extraMessage?: string;
 }
 
 export function DeleteConfirmDialog({
@@ -33,7 +39,7 @@ export function DeleteConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
-  extraWarning,
+  extraMessage,
 }: DeleteConfirmDialogProps) {
   if (!item) return null;
 
@@ -49,12 +55,12 @@ export function DeleteConfirmDialog({
             This action cannot be undone. This will permanently delete the{" "}
             {itemType} <span className="font-semibold">"{itemName}"</span> and
             remove all associated data.
-            {extraWarning && (
+            {extraMessage && (
               <>
                 <br />
                 <br />
                 <span className="text-destructive font-medium">
-                  {extraWarning}
+                  {extraMessage}
                 </span>
               </>
             )}

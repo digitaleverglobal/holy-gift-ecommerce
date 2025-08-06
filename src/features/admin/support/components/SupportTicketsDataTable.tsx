@@ -171,11 +171,11 @@ export function SupportTicketsDataTable({
                   copyToClipboard(ticket.customer_name, "Customer Name")
                 }
               >
-                {copiedField === `name-${ticket._id}` ? (
+                {/* {copiedField === `name-${ticket._id}` ? (
                   <Check className="h-3 w-3 text-green-600" />
                 ) : (
                   <Copy className="h-3 w-3" />
-                )}
+                )} */}
               </Button>
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">

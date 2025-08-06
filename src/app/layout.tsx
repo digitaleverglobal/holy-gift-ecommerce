@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Geist, Inter, Poppins, Roboto } from "next/font/google";
+import { Inter } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 
 const inter = Inter({
