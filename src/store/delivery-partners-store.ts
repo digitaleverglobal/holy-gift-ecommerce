@@ -36,7 +36,7 @@ interface DeliveryPartnersState {
     data: Partial<CreateDeliveryPartnerData>
   ) => Promise<void>;
   deleteDeliveryPartner: (id: string) => Promise<void>;
-  updateStatus: (id: string, is_active: boolean) => Promise<void>;
+  updateStatus: (id: string, is_active: boolean, name: string) => Promise<void>;
   setFilters: (filters: Partial<DeliveryPartnersState["filters"]>) => void;
   clearError: () => void;
 }
@@ -65,7 +65,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
       set({ loading: true, error: null });
       try {
         const queryParams = new URLSearchParams();
-        console.log("queryParams", queryParams);
+
         // const token = (await cookies()).get("token");
         if (params.page) queryParams.append("page", params.page.toString());
         if (params.limit) queryParams.append("limit", params.limit.toString());
@@ -74,9 +74,9 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
         if (params.search) queryParams.append("search", params.search);
 
         const response = await axios.get<DeliveryPartnerResponse>(
-          `${API_BASE_URL}/delivery-partners?${queryParams.toString()},`
+          `${API_BASE_URL}/delivery-partners?${queryParams.toString()}`
         );
-        console.log("Delivery Partners Response:", response.data);
+
         // {{base_url}}/delivery-partners?page=1&limit=10&sort=created_at&order=desc
         set({
           deliveryPartners: response.data.data.delivery_partners,
@@ -146,11 +146,14 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
       }
     },
 
-    updateStatus: async (id, is_active) => {
+    updateStatus: async (id, is_active, name) => {
       try {
-        await axios.put(`${API_BASE_URL}/delivery-partners/${id}`, {
+        console.log("Updating status for ID:", id, "to", is_active);
+        const res = await axios.put(`${API_BASE_URL}/delivery-partners/${id}`, {
+          name,
           is_active,
         });
+        console.log("Status update response:", res);
         await get().fetchDeliveryPartners();
       } catch (error: any) {
         set({

@@ -48,7 +48,7 @@ export function DeliveryPartnersDataTable() {
 
   const handleStatusToggle = async (partner: DeliveryPartner) => {
     try {
-      await updateStatus(partner._id, !partner.is_active);
+      await updateStatus(partner._id, !partner.is_active, partner.name);
       toast.success(
         `${partner.name} is now ${!partner.is_active ? "active" : "inactive"}`
       );
@@ -86,6 +86,7 @@ export function DeliveryPartnersDataTable() {
               <AvatarImage
                 src={partner.icon || "/placeholder.svg"}
                 alt={partner.name}
+                className="object-cover object-left"
               />
               <AvatarFallback>
                 {partner.name
@@ -96,12 +97,12 @@ export function DeliveryPartnersDataTable() {
             </Avatar>
             <div>
               <div className="font-medium">{partner.name}</div>
-              <div
+              {/* <div
                 className="text-sm text-muted-foreground cursor-pointer hover:text-primary"
                 onClick={() => handleCopy(partner.name, "Partner name")}
               >
                 Click to copy
-              </div>
+              </div> */}
             </div>
           </div>
         );
