@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -65,15 +64,16 @@ export default function DeliveryPartnersPage() {
     setFilters({ search: value });
     fetchDeliveryPartners({
       search: value,
-      is_active: filters.is_active || undefined,
+      // is_active: filters.is_active || undefined,
     });
   };
 
   const handleStatusFilter = (value: string) => {
-    const isActive = value === "all" ? null : value === "active";
+    const isActive = value === "all" ? null : value === "active" ? true : false;
+    console.log("Status filter:", isActive);
     setFilters({ is_active: isActive });
     fetchDeliveryPartners({
-      search: filters.search || undefined,
+      // search: filters.search || undefined,
       is_active: isActive || undefined,
     });
   };

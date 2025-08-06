@@ -76,6 +76,8 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
         const response = await axios.get<DeliveryPartnerResponse>(
           `${API_BASE_URL}/delivery-partners?${queryParams.toString()}`
         );
+        console.log("queryParams:", queryParams.toString());
+        console.log("Delivery partners fetched:", response);
 
         // {{base_url}}/delivery-partners?page=1&limit=10&sort=created_at&order=desc
         set({
