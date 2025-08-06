@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { menuData as menuItems } from "@/data/menuData";
 import { usePathname, useRouter } from "next/navigation";
+import Image from "next/image";
 
 export const Sidebar: React.FC = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -111,9 +112,16 @@ export const Sidebar: React.FC = () => {
             {!isCollapsed && (
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                  <span className="text-primary-foreground font-bold text-sm">
+                  {/* <span className="text-primary-foreground font-bold text-sm">
                     A
-                  </span>
+                  </span> */}
+                  <Image
+                    src="/logo.png"
+                    alt="Logo"
+                    width={32}
+                    height={32}
+                    className="rounded object-cover"
+                  />
                 </div>
                 <span className="font-semibold text-lg">Admin Panel</span>
               </div>
