@@ -45,6 +45,7 @@ import { ViewSupportTicketDialog } from "./ViewSupportTicketDialog";
 import { EditSupportTicketDialog } from "./EditSupportTicketDialog";
 import { AssignTicketDialog } from "./AssignTicketDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import SupportLoading from "./SupportLoading";
 const statusColors = {
   pending: "bg-yellow-100 text-yellow-800",
   inprogress: "bg-blue-100 text-blue-800",
@@ -116,12 +117,13 @@ export function SupportTicketsTab() {
 
       setTickets(ticketsResponse.data.supports);
       setSummary(summaryResponse.data);
+      setLoading(false);
     } catch (error) {
       toast.error("Failed to fetch support tickets");
       setLoading(false);
     }
   };
-
+  console.log(tickets);
   useEffect(() => {
     fetchTickets();
   }, []);
@@ -326,17 +328,21 @@ export function SupportTicketsTab() {
     },
   ];
 
+  //   if (loading) {
+  //     return (
+  //       <div className="flex items-center justify-center h-64">
+  //         <div className="text-center">
+  //           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+  //           <p className="mt-2 text-muted-foreground">
+  //             Loading support tickets...
+  //           </p>
+  //         </div>
+  //       </div>
+  //     );
+  //   }
+
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-2 text-muted-foreground">
-            Loading support tickets...
-          </p>
-        </div>
-      </div>
-    );
+    return <SupportLoading />;
   }
 
   return (
