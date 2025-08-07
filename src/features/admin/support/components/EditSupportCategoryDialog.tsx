@@ -1,9 +1,9 @@
 "use client";
 
-import type React from "react";
-
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   Dialog,
   DialogContent,
@@ -12,9 +12,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -22,125 +29,146 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Loader2 } from "lucide-react";
+import {
+  SupportCategory,
+  updateSupportCategory,
+} from "../lib/api/support-categories";
 import { toast } from "sonner";
 
-type SupportCategory = {
-  _id: string;
-  category_name: string;
-  description: string;
-  status: "active" | "inactive";
-};
+// Validation schema
+const supportCategoryValidationSchema = z.object({
+  category_name: z
+    .string()
+    .min(1, "Category name is required")
+    .max(100, "Category name must be less than 100 characters"),
+  status: z.enum(["active", "inactive"], {
+    error: "Please select a status",
+  }),
+});
+
+type SupportCategoryInput = z.infer<typeof supportCategoryValidationSchema>;
 
 interface EditSupportCategoryDialogProps {
-  category: SupportCategory;
+  category: SupportCategory | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onEdit: (category: Omit<SupportCategory, "_id">) => void;
+  onSuccess: () => void;
 }
 
 export function EditSupportCategoryDialog({
   category,
   open,
   onOpenChange,
-  onEdit,
+  onSuccess,
 }: EditSupportCategoryDialogProps) {
-  const [formData, setFormData] = useState({
-    category_name: "",
-    description: "",
-    status: "active" as "active" | "inactive",
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const form = useForm<SupportCategoryInput>({
+    resolver: zodResolver(supportCategoryValidationSchema),
+    defaultValues: {
+      category_name: "",
+      status: "active",
+    },
   });
 
+  // Update form when category changes
   useEffect(() => {
     if (category) {
-      setFormData({
+      form.reset({
         category_name: category.category_name,
-        description: category.description,
         status: category.status,
       });
     }
-  }, [category]);
+  }, [category, form]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (data: SupportCategoryInput) => {
+    if (!category) return;
 
-    if (!formData.category_name.trim()) {
-      toast.error("Category name is required");
-      return;
+    setIsSubmitting(true);
+    try {
+      await updateSupportCategory(category._id, data);
+      onSuccess();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update support category");
+      setIsSubmitting(false);
     }
-
-    onEdit(formData);
-    onOpenChange(false);
-
-    toast.success("Support category updated successfully");
   };
 
-  const handleInputChange = (field: keyof typeof formData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
+  if (!category) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Support Category</DialogTitle>
           <DialogDescription>
-            Update the support category information
+            Update the support category information.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="category_name">Category Name *</Label>
-            <Input
-              id="category_name"
-              value={formData.category_name}
-              onChange={(e) =>
-                handleInputChange("category_name", e.target.value)
-              }
-              placeholder="Enter category name"
-              required
+
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-4"
+          >
+            <FormField
+              control={form.control}
+              name="category_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category Name *</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g., Technical Support, Billing"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => handleInputChange("description", e.target.value)}
-              placeholder="Enter category description"
-              rows={3}
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Status *</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="status">Status</Label>
-            <Select
-              value={formData.status}
-              onValueChange={(value: "active" | "inactive") =>
-                handleInputChange("status", value)
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit">Update Category</Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {isSubmitting ? "Updating..." : "Update Category"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
