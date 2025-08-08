@@ -114,12 +114,11 @@ export function AddIncomeDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-1/3 max-h-[90vh] overflow-y-auto hide-scrollbar">
         <DialogHeader>
           <DialogTitle>Add New Income</DialogTitle>
           <DialogDescription>
-            Record a new income with date, amount, purpose, and optional notes.
-            * marked fields are required.
+            Record a new income. * marked fields are required.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -185,9 +184,7 @@ export function AddIncomeDialog({
                         className="cursor-pointer"
                       />
                     </FormControl>
-                    <FormDescription>
-                      Enter the income amount in USD
-                    </FormDescription>
+
                     <FormMessage />
                   </FormItem>
                 )}
@@ -201,7 +198,7 @@ export function AddIncomeDialog({
                   <FormLabel>Purpose *</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="cursor-pointer">
+                      <SelectTrigger className="cursor-pointer w-full">
                         <SelectValue placeholder="Select income purpose" />
                       </SelectTrigger>
                     </FormControl>
@@ -238,9 +235,7 @@ export function AddIncomeDialog({
                       {...field}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Optional: Add more details about this income
-                  </FormDescription>
+
                   <FormMessage />
                 </FormItem>
               )}

@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, DollarSign, FileText, Hash, Clock } from "lucide-react";
+import { Calendar, FileText, Clock, Package, Wallet } from "lucide-react";
 import { Income, IncomePurpose } from "../lib/api/incomeService";
 
 interface ViewIncomeDialogProps {
@@ -28,7 +28,7 @@ export function ViewIncomeDialog({
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "USD",
+      currency: "BDT",
     }).format(amount);
   };
 
@@ -45,7 +45,7 @@ export function ViewIncomeDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-green-600" />
+            <Wallet className="h-5 w-5 text-green-600" />
             Income Details
           </DialogTitle>
         </DialogHeader>
@@ -54,7 +54,7 @@ export function ViewIncomeDialog({
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <DollarSign className="h-4 w-4" />
+                <Package className="h-4 w-4" />
                 Amount
               </div>
               <Badge
@@ -89,7 +89,7 @@ export function ViewIncomeDialog({
                 {getPurposeName(income.purpose)}
               </Badge>
             </div>
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Hash className="h-4 w-4" />
                 Income ID
@@ -97,7 +97,7 @@ export function ViewIncomeDialog({
               <Badge variant="outline" className="font-mono">
                 #{income._id}
               </Badge>
-            </div>
+            </div> */}
           </div>
           {/* Note */}
           {income.income_note && (

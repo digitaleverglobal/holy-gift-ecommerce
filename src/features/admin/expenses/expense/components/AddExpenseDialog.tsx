@@ -114,12 +114,11 @@ export function AddExpenseDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-1/3 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add New Expense</DialogTitle>
           <DialogDescription>
-            Record a new expense with date, amount, purpose, and optional notes.
-            * marked fields are required.
+            Record a new expense. * marked fields are required.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -185,9 +184,7 @@ export function AddExpenseDialog({
                         className="cursor-pointer"
                       />
                     </FormControl>
-                    <FormDescription>
-                      Enter the expense amount in USD
-                    </FormDescription>
+
                     <FormMessage />
                   </FormItem>
                 )}
@@ -201,7 +198,7 @@ export function AddExpenseDialog({
                   <FormLabel>Purpose *</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="cursor-pointer">
+                      <SelectTrigger className="cursor-pointer w-full">
                         <SelectValue placeholder="Select expense purpose" />
                       </SelectTrigger>
                     </FormControl>
@@ -238,9 +235,6 @@ export function AddExpenseDialog({
                       {...field}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Optional: Add more details about this expense
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

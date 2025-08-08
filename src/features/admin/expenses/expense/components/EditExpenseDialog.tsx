@@ -203,9 +203,7 @@ export function EditExpenseDialog({
                         className="cursor-pointer"
                       />
                     </FormControl>
-                    <FormDescription>
-                      Enter the expense amount in USD
-                    </FormDescription>
+
                     <FormMessage />
                   </FormItem>
                 )}
@@ -219,7 +217,7 @@ export function EditExpenseDialog({
                   <FormLabel>Purpose *</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="cursor-pointer">
+                      <SelectTrigger className="cursor-pointer w-full">
                         <SelectValue placeholder="Select expense purpose" />
                       </SelectTrigger>
                     </FormControl>
@@ -256,9 +254,7 @@ export function EditExpenseDialog({
                       {...field}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Optional: Add more details about this expense
-                  </FormDescription>
+
                   <FormMessage />
                 </FormItem>
               )}

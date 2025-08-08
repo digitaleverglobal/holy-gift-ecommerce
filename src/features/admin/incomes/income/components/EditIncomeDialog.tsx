@@ -199,9 +199,7 @@ export function EditIncomeDialog({
                         className="cursor-pointer"
                       />
                     </FormControl>
-                    <FormDescription>
-                      Enter the income amount in USD
-                    </FormDescription>
+
                     <FormMessage />
                   </FormItem>
                 )}
@@ -215,7 +213,7 @@ export function EditIncomeDialog({
                   <FormLabel>Purpose *</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="cursor-pointer">
+                      <SelectTrigger className="cursor-pointer w-full">
                         <SelectValue placeholder="Select income purpose" />
                       </SelectTrigger>
                     </FormControl>
@@ -252,9 +250,7 @@ export function EditIncomeDialog({
                       {...field}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Optional: Add more details about this income
-                  </FormDescription>
+
                   <FormMessage />
                 </FormItem>
               )}

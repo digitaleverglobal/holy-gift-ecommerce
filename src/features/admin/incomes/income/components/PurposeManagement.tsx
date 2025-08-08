@@ -4,7 +4,14 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Search, Edit, Trash2, FileText } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  FileText,
+  MoreHorizontal,
+} from "lucide-react";
 import {
   Table,
   TableBody,
@@ -154,7 +161,7 @@ export function PurposeManagement({
                               className="h-8 w-8 p-0 cursor-pointer hover:bg-muted"
                             >
                               <span className="sr-only">Open menu</span>
-                              <FileText className="h-4 w-4" />
+                              <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
