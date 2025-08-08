@@ -31,6 +31,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
+import { toast } from "sonner";
+import { Brand, updateBrand, UpdateBrandData } from "../lib/api/brandService";
 import { ImageUpload } from "../../categories/components/ImageUpload";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 
@@ -54,23 +57,11 @@ const brandValidationSchema = z.object({
 
 type BrandInput = z.infer<typeof brandValidationSchema>;
 
-interface Brand {
-  _id: number;
-  title: string;
-  translation?: string;
-  priority: number;
-  description?: string;
-  image?: string;
-  status: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 interface EditBrandDialogProps {
   brand: Brand | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: BrandInput & { _id: number }) => void;
+  onSubmit: () => void;
 }
 
 export function EditBrandDialog({
@@ -102,7 +93,7 @@ export function EditBrandDialog({
         priority: brand.priority,
         description: brand.description || "",
         image: brand.image || "",
-        status: brand.status as "active" | "inactive",
+        status: brand.status,
       });
     }
   }, [brand, form]);
@@ -112,12 +103,20 @@ export function EditBrandDialog({
 
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Updated brand data:", data);
-      onSubmit({ ...data, _id: brand._id });
-    } catch (error) {
+      const submitData: UpdateBrandData = {
+        title: data.title,
+        translation: data.translation || undefined,
+        priority: data.priority,
+        description: data.description || undefined,
+        image: data.image || undefined,
+        status: data.status,
+      };
+
+      await updateBrand(brand._id, submitData);
+      onSubmit();
+    } catch (error: any) {
       console.error("Error updating brand:", error);
+      toast.error(error.response?.data?.message || "Failed to update brand");
     } finally {
       setIsSubmitting(false);
     }
@@ -127,14 +126,13 @@ export function EditBrandDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Brand</DialogTitle>
           <DialogDescription>
             Update the brand information. Changes will be saved immediately.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -148,13 +146,16 @@ export function EditBrandDialog({
                   <FormItem>
                     <FormLabel>Brand Name *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter brand name" {...field} />
+                      <Input
+                        placeholder="Enter brand name"
+                        {...field}
+                        className="cursor-pointer"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="translation"
@@ -165,6 +166,7 @@ export function EditBrandDialog({
                       <Input
                         placeholder="Enter translation (Arabic, etc.)"
                         {...field}
+                        className="cursor-pointer"
                       />
                     </FormControl>
 
@@ -173,7 +175,6 @@ export function EditBrandDialog({
                 )}
               />
             </div>
-
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 control={form.control}
@@ -189,6 +190,7 @@ export function EditBrandDialog({
                         onChange={(e) =>
                           field.onChange(Number.parseInt(e.target.value) || 1)
                         }
+                        className="cursor-pointer"
                       />
                     </FormControl>
                     <FormDescription>
@@ -198,7 +200,6 @@ export function EditBrandDialog({
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="status"
@@ -207,13 +208,17 @@ export function EditBrandDialog({
                     <FormLabel>Status *</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="cursor-pointer w-full">
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="inactive">Inactive</SelectItem>
+                        <SelectItem value="active" className="cursor-pointer">
+                          Active
+                        </SelectItem>
+                        <SelectItem value="inactive" className="cursor-pointer">
+                          Inactive
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormDescription>
@@ -224,7 +229,6 @@ export function EditBrandDialog({
                 )}
               />
             </div>
-
             <FormField
               control={form.control}
               name="image"
@@ -245,7 +249,6 @@ export function EditBrandDialog({
                 </FormItem>
               )}
             />
-
             <FormField
               control={form.control}
               name="description"
@@ -266,17 +269,21 @@ export function EditBrandDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
                 disabled={isSubmitting}
+                className="cursor-pointer"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="cursor-pointer"
+              >
                 {isSubmitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
