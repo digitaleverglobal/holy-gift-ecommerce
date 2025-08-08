@@ -9,10 +9,10 @@ export const createPermissionSchema = z.object({
   permission_code: z
     .string()
     .min(1, "Permission code is required")
-    .regex(
-      /^[A-Z_]+$/,
-      "Permission code must contain only uppercase letters and underscores"
-    )
+    // .regex(
+    //   /^[A-Z_]+$/,
+    //   "Permission code must contain only uppercase letters and underscores"
+    // )
     .trim(),
   permission: z
     .string()

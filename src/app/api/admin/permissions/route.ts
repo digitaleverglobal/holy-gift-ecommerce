@@ -5,12 +5,9 @@ import {
 } from "@/lib/errors/error-handler";
 import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
-import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import { StatusCodes } from "http-status-codes";
-import { paginationSchema } from "@/features/auth/validation/user.validation";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { createPermissionSchema } from "@/features/admin/permission/validation/permission.validation";
-import { BadRequestError } from "@/lib/errors/custom-errors";
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,38 +18,21 @@ export async function GET(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Validate query parameters
-    const searchParams = new URL(request.url).searchParams;
-    const { page, limit, sort, order } = validateSearchParams(
-      searchParams,
-      paginationSchema
-    );
+    // Fetch permissions and group them by feature_name
+    const permissions = await PermissionModel.find({})
+      .sort({ feature_name: 1, permission_code: 1 })
+      .lean();
 
-    // Calculate skip value for pagination
-    const skip = (page - 1) * limit;
+    // Group permissions by feature_name
+    const groupedPermissions = permissions.reduce((acc, perm) => {
+      if (!acc[perm.feature_name]) {
+        acc[perm.feature_name] = [];
+      }
+      acc[perm.feature_name].push(perm);
+      return acc;
+    }, {} as Record<string, typeof permissions>);
 
-    // Build sort object
-    const sortObj: Record<string, 1 | -1> = sort
-      ? { [sort]: order === "asc" ? 1 : -1 }
-      : { created_at: -1 };
-
-    // Fetch permissions with pagination
-    const [permissions, total] = await Promise.all([
-      PermissionModel.find({}).sort(sortObj).skip(skip).limit(limit).lean(),
-      PermissionModel.countDocuments(),
-    ]);
-
-    const response = {
-      permissions,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
-
-    return createSuccessResponse(response);
+    return createSuccessResponse({ permissions: groupedPermissions });
   } catch (error) {
     return handleApiError(error);
   }
@@ -62,35 +42,50 @@ export async function POST(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const user = await authenticateRequest(request);
-
     requireRole(user, "superadmin", "admin");
 
-    // Validate request body
-    const permissionData = await validateRequestBody(
-      request,
-      createPermissionSchema
-    );
+    // Parse request body
+    const rawBody = await request.json();
 
+    const permissionsArray = Array.isArray(rawBody) ? rawBody : [rawBody];
+    const permissionDataArray = permissionsArray.map((item) =>
+      createPermissionSchema.parse(item)
+    );
     // Connect to database
     await connectToDatabase();
 
-    // Check if permission code already exists
-    const existingPermission = await PermissionModel.findOne({
-      permission_code: permissionData.permission_code.toUpperCase(),
-    });
+    const createdPermissions = [];
+    const skippedPermissions = [];
 
-    if (existingPermission) {
-      throw new BadRequestError("Permission code already exists");
+    for (const data of permissionDataArray) {
+      const code = data.permission_code.toUpperCase();
+
+      // Check if exists
+      const existing = await PermissionModel.findOne({
+        permission_code: code,
+      });
+
+      if (existing) {
+        skippedPermissions.push(code);
+        continue;
+      }
+
+      // Create permission
+      const permission = new PermissionModel({
+        ...data,
+        permission_code: code,
+      });
+      await permission.save();
+      createdPermissions.push(permission.toJSON());
     }
 
-    // Create permission using Mongoose model
-    const permission = new PermissionModel({
-      ...permissionData,
-      permission_code: permissionData.permission_code.toUpperCase(),
-    });
-    await permission.save();
-
-    return createSuccessResponse(permission.toJSON(), StatusCodes.CREATED);
+    return createSuccessResponse(
+      {
+        created: createdPermissions,
+        skipped: skippedPermissions,
+      },
+      StatusCodes.CREATED
+    );
   } catch (error) {
     return handleApiError(error);
   }
