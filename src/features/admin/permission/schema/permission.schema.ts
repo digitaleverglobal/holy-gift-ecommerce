@@ -14,12 +14,6 @@ const permissionSchema = new Schema<IPermission>(
       type: String,
       required: [true, "Permission code is required"],
       unique: true,
-      trim: true,
-      uppercase: true,
-      match: [
-        /^[A-Z_]+$/,
-        "Permission code must contain only uppercase letters and underscores",
-      ],
     },
     permission: {
       type: String,

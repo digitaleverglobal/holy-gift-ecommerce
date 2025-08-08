@@ -40,6 +40,7 @@ export async function GET(request: NextRequest) {
     const [users, total] = await Promise.all([
       AdminModel.find({})
         .select("-password")
+        .populate("admin_role")
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
