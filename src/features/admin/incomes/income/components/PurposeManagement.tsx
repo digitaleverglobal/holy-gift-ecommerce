@@ -70,15 +70,15 @@ export function PurposeManagement({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
+        {/* <div>
           <h2 className="text-2xl font-bold tracking-tight">
             {type === "expense" ? "Expense" : "Income"} Purpose Management
           </h2>
           <p className="text-muted-foreground">
             Manage your {type} categories for better organization.
           </p>
-        </div>
-        <Button onClick={onAdd} className="cursor-pointer">
+        </div> */}
+        <Button onClick={onAdd} className="cursor-pointer ml-auto">
           <Plus className="mr-2 h-4 w-4" />
           Add {type === "expense" ? "Expense" : "Income"} Purpose
         </Button>
