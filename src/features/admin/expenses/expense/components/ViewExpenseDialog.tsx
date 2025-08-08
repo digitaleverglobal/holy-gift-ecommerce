@@ -8,23 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, DollarSign, FileText, Hash, Clock } from "lucide-react";
-
-interface Expense {
-  _id: number;
-  expense_date: string;
-  amount: number;
-  purpose: number;
-  expense_note: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface ExpensePurpose {
-  _id: number;
-  purpose: string;
-  created_at: string;
-  updated_at: string;
-}
+import { Expense, ExpensePurpose } from "../../lib/api/expenseService";
 
 interface ViewExpenseDialogProps {
   expense: Expense | null;
@@ -48,8 +32,11 @@ export function ViewExpenseDialog({
     }).format(amount);
   };
 
-  const getPurposeName = (purposeId: number) => {
-    const purpose = expensePurposes.find((p) => p._id === purposeId);
+  const getPurposeName = (purpose: ExpensePurpose | string) => {
+    if (typeof purpose === "string") {
+      const foundPurpose = expensePurposes.find((p) => p._id === purpose);
+      return foundPurpose?.purpose || "Unknown";
+    }
     return purpose?.purpose || "Unknown";
   };
 
@@ -62,7 +49,6 @@ export function ViewExpenseDialog({
             Expense Details
           </DialogTitle>
         </DialogHeader>
-
         <div className="space-y-6">
           {/* Amount and Date */}
           <div className="grid gap-4 md:grid-cols-2">
@@ -78,7 +64,6 @@ export function ViewExpenseDialog({
                 {formatCurrency(expense.amount)}
               </Badge>
             </div>
-
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Calendar className="h-4 w-4" />
@@ -93,7 +78,6 @@ export function ViewExpenseDialog({
               </p>
             </div>
           </div>
-
           {/* Purpose and ID */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
@@ -105,7 +89,6 @@ export function ViewExpenseDialog({
                 {getPurposeName(expense.purpose)}
               </Badge>
             </div>
-
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Hash className="h-4 w-4" />
@@ -116,7 +99,6 @@ export function ViewExpenseDialog({
               </Badge>
             </div>
           </div>
-
           {/* Note */}
           {expense.expense_note && (
             <div className="space-y-2">
@@ -128,7 +110,6 @@ export function ViewExpenseDialog({
               </div>
             </div>
           )}
-
           {/* Timestamps */}
           <div className="pt-4 border-t">
             <div className="grid gap-4 md:grid-cols-2">
@@ -147,7 +128,6 @@ export function ViewExpenseDialog({
                   })}
                 </p>
               </div>
-
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium">
                   <Clock className="h-4 w-4" />

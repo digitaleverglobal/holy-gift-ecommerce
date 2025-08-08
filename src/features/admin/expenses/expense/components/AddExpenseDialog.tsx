@@ -40,6 +40,8 @@ import {
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { createExpense, ExpensePurpose } from "../../lib/api/expenseService";
 
 // Validation schema for expense
 const expenseValidationSchema = z.object({
@@ -51,28 +53,16 @@ const expenseValidationSchema = z.object({
       (val) => Number.parseFloat(val) > 0,
       "Amount must be greater than 0"
     ),
-  purpose: z
-    .union([z.number(), z.nan()])
-    .refine((val) => !Number.isNaN(val) && val > 0, {
-      message: "Please select a purpose",
-    }),
-
+  purpose: z.string().min(1, "Please select a purpose"),
   expense_note: z.string().optional(),
 });
 
 type ExpenseInput = z.infer<typeof expenseValidationSchema>;
 
-interface ExpensePurpose {
-  _id: number;
-  purpose: string;
-  created_at: string;
-  updated_at: string;
-}
-
 interface AddExpenseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: ExpenseInput) => void;
+  onSubmit: () => void;
   expensePurposes: ExpensePurpose[];
 }
 
@@ -89,7 +79,7 @@ export function AddExpenseDialog({
     defaultValues: {
       expense_date: new Date(),
       amount: "",
-      purpose: undefined,
+      purpose: "",
       expense_note: "",
     },
   });
@@ -97,21 +87,19 @@ export function AddExpenseDialog({
   const handleSubmit = async (data: ExpenseInput) => {
     setIsSubmitting(true);
     try {
-      // Transform data for submission
-      const transformedData = {
+      const submitData = {
         expense_date: data.expense_date.toISOString(),
         amount: Number.parseFloat(data.amount),
         purpose: data.purpose,
         expense_note: data.expense_note || "",
       };
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Form data submitted:", transformedData);
-      onSubmit(data);
+      await createExpense(submitData);
       form.reset();
-    } catch (error) {
+      onSubmit();
+    } catch (error: any) {
       console.error("Error submitting expense:", error);
+      toast.error(error.response?.data?.message || "Failed to create expense");
     } finally {
       setIsSubmitting(false);
     }
@@ -134,7 +122,6 @@ export function AddExpenseDialog({
             * marked fields are required.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -182,7 +169,6 @@ export function AddExpenseDialog({
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="amount"
@@ -207,19 +193,13 @@ export function AddExpenseDialog({
                 )}
               />
             </div>
-
             <FormField
               control={form.control}
               name="purpose"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Purpose *</FormLabel>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(Number.parseInt(value))
-                    }
-                    value={field.value?.toString() ?? ""}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="cursor-pointer">
                         <SelectValue placeholder="Select expense purpose" />
@@ -229,7 +209,7 @@ export function AddExpenseDialog({
                       {expensePurposes.map((purpose) => (
                         <SelectItem
                           key={purpose._id}
-                          value={purpose._id.toString()}
+                          value={purpose._id}
                           className="cursor-pointer"
                         >
                           {purpose.purpose}
@@ -244,7 +224,6 @@ export function AddExpenseDialog({
                 </FormItem>
               )}
             />
-
             <FormField
               control={form.control}
               name="expense_note"
@@ -266,7 +245,6 @@ export function AddExpenseDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"

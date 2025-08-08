@@ -8,23 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, DollarSign, FileText, Hash, Clock } from "lucide-react";
-
-interface Income {
-  _id: number;
-  income_date: string;
-  amount: number;
-  purpose: number;
-  income_note: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface IncomePurpose {
-  _id: number;
-  purpose: string;
-  created_at: string;
-  updated_at: string;
-}
+import { Income, IncomePurpose } from "../lib/api/incomeService";
 
 interface ViewIncomeDialogProps {
   income: Income | null;
@@ -48,8 +32,11 @@ export function ViewIncomeDialog({
     }).format(amount);
   };
 
-  const getPurposeName = (purposeId: number) => {
-    const purpose = incomePurposes.find((p) => p._id === purposeId);
+  const getPurposeName = (purpose: IncomePurpose | string) => {
+    if (typeof purpose === "string") {
+      const foundPurpose = incomePurposes.find((p) => p._id === purpose);
+      return foundPurpose?.purpose || "Unknown";
+    }
     return purpose?.purpose || "Unknown";
   };
 
@@ -62,7 +49,6 @@ export function ViewIncomeDialog({
             Income Details
           </DialogTitle>
         </DialogHeader>
-
         <div className="space-y-6">
           {/* Amount and Date */}
           <div className="grid gap-4 md:grid-cols-2">
@@ -78,7 +64,6 @@ export function ViewIncomeDialog({
                 {formatCurrency(income.amount)}
               </Badge>
             </div>
-
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Calendar className="h-4 w-4" />
@@ -93,7 +78,6 @@ export function ViewIncomeDialog({
               </p>
             </div>
           </div>
-
           {/* Purpose and ID */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
@@ -105,7 +89,6 @@ export function ViewIncomeDialog({
                 {getPurposeName(income.purpose)}
               </Badge>
             </div>
-
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Hash className="h-4 w-4" />
@@ -116,7 +99,6 @@ export function ViewIncomeDialog({
               </Badge>
             </div>
           </div>
-
           {/* Note */}
           {income.income_note && (
             <div className="space-y-2">
@@ -128,7 +110,6 @@ export function ViewIncomeDialog({
               </div>
             </div>
           )}
-
           {/* Timestamps */}
           <div className="pt-4 border-t">
             <div className="grid gap-4 md:grid-cols-2">
@@ -147,7 +128,6 @@ export function ViewIncomeDialog({
                   })}
                 </p>
               </div>
-
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium">
                   <Clock className="h-4 w-4" />

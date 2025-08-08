@@ -1,7 +1,7 @@
 "use client";
+
 import { CalendarIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
-
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -10,6 +10,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  addDays,
+  startOfMonth,
+  endOfMonth,
+  startOfYear,
+  endOfYear,
+  subMonths,
+} from "date-fns";
 
 interface DatePickerWithRangeProps {
   date: DateRange | undefined;
@@ -22,6 +30,46 @@ export function DatePickerWithRange({
   date,
   setDate,
 }: DatePickerWithRangeProps) {
+  const today = new Date();
+
+  const presets = [
+    {
+      label: "Last 7 days",
+      value: {
+        from: addDays(today, -7),
+        to: today,
+      },
+    },
+    {
+      label: "Last 30 days",
+      value: {
+        from: addDays(today, -30),
+        to: today,
+      },
+    },
+    {
+      label: "This month",
+      value: {
+        from: startOfMonth(today),
+        to: endOfMonth(today),
+      },
+    },
+    {
+      label: "Last month",
+      value: {
+        from: startOfMonth(subMonths(today, 1)),
+        to: endOfMonth(subMonths(today, 1)),
+      },
+    },
+    {
+      label: "This year",
+      value: {
+        from: startOfYear(today),
+        to: endOfYear(today),
+      },
+    },
+  ];
+
   return (
     <div className={cn("grid gap-2", className)}>
       <Popover>
@@ -50,14 +98,32 @@ export function DatePickerWithRange({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0 mr-10" align="start">
-          <Calendar
-            initialFocus
-            mode="range"
-            defaultMonth={date?.from}
-            selected={date}
-            onSelect={setDate}
-            numberOfMonths={2}
-          />
+          <div className="flex">
+            <div className="border-r p-3 space-y-2">
+              <div className="text-sm font-medium mb-2">Quick Select</div>
+              {presets.map((preset) => (
+                <Button
+                  key={preset.label}
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start cursor-pointer text-left"
+                  onClick={() => setDate(preset.value)}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
+            <div>
+              <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={date?.from}
+                selected={date}
+                onSelect={setDate}
+                numberOfMonths={2}
+              />
+            </div>
+          </div>
           {date && (
             <div className="p-3 border-t">
               <Button

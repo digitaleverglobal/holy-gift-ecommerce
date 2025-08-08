@@ -40,6 +40,8 @@ import {
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { createIncome, IncomePurpose } from "../lib/api/incomeService";
 
 // Validation schema for income
 const incomeValidationSchema = z.object({
@@ -51,27 +53,16 @@ const incomeValidationSchema = z.object({
       (val) => Number.parseFloat(val) > 0,
       "Amount must be greater than 0"
     ),
-  purpose: z
-    .union([z.number(), z.nan()])
-    .refine((val) => !Number.isNaN(val) && val > 0, {
-      message: "Please select a purpose",
-    }),
+  purpose: z.string().min(1, "Please select a purpose"),
   income_note: z.string().optional(),
 });
 
 type IncomeInput = z.infer<typeof incomeValidationSchema>;
 
-interface IncomePurpose {
-  _id: number;
-  purpose: string;
-  created_at: string;
-  updated_at: string;
-}
-
 interface AddIncomeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: IncomeInput) => void;
+  onSubmit: () => void;
   incomePurposes: IncomePurpose[];
 }
 
@@ -88,7 +79,7 @@ export function AddIncomeDialog({
     defaultValues: {
       income_date: new Date(),
       amount: "",
-      purpose: undefined,
+      purpose: "",
       income_note: "",
     },
   });
@@ -96,21 +87,19 @@ export function AddIncomeDialog({
   const handleSubmit = async (data: IncomeInput) => {
     setIsSubmitting(true);
     try {
-      // Transform data for submission
-      const transformedData = {
+      const submitData = {
         income_date: data.income_date.toISOString(),
         amount: Number.parseFloat(data.amount),
         purpose: data.purpose,
         income_note: data.income_note || "",
       };
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Form data submitted:", transformedData);
-      onSubmit(data);
+      await createIncome(submitData);
       form.reset();
-    } catch (error) {
+      onSubmit();
+    } catch (error: any) {
       console.error("Error submitting income:", error);
+      toast.error(error.response?.data?.message || "Failed to create income");
     } finally {
       setIsSubmitting(false);
     }
@@ -133,7 +122,6 @@ export function AddIncomeDialog({
             * marked fields are required.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -181,7 +169,6 @@ export function AddIncomeDialog({
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="amount"
@@ -206,19 +193,13 @@ export function AddIncomeDialog({
                 )}
               />
             </div>
-
             <FormField
               control={form.control}
               name="purpose"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Purpose *</FormLabel>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(Number.parseInt(value))
-                    }
-                    value={field.value?.toString() ?? ""}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="cursor-pointer">
                         <SelectValue placeholder="Select income purpose" />
@@ -228,7 +209,7 @@ export function AddIncomeDialog({
                       {incomePurposes.map((purpose) => (
                         <SelectItem
                           key={purpose._id}
-                          value={purpose._id.toString()}
+                          value={purpose._id}
                           className="cursor-pointer"
                         >
                           {purpose.purpose}
@@ -243,7 +224,6 @@ export function AddIncomeDialog({
                 </FormItem>
               )}
             />
-
             <FormField
               control={form.control}
               name="income_note"
@@ -265,7 +245,6 @@ export function AddIncomeDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
