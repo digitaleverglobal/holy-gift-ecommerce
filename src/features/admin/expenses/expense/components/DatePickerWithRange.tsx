@@ -78,7 +78,7 @@ export function DatePickerWithRange({
             id="date"
             variant={"outline"}
             className={cn(
-              "w-[300px] justify-start text-left font-normal cursor-pointer",
+              "w-[200px] justify-start text-left font-normal cursor-pointer",
               !date && "text-muted-foreground"
             )}
           >
@@ -98,7 +98,7 @@ export function DatePickerWithRange({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0 mr-10" align="start">
-          <div className="flex">
+          <div className="flex w-2xl">
             <div className="border-r p-3 space-y-2">
               <div className="text-sm font-medium mb-2">Quick Select</div>
               {presets.map((preset) => (
@@ -125,12 +125,12 @@ export function DatePickerWithRange({
             </div>
           </div>
           {date && (
-            <div className="p-3 border-t">
+            <div className="p-3 border-t ">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setDate(undefined)}
-                className="w-full cursor-pointer"
+                className="w-1/6 px-4 cursor-pointer bg-red-500 text-white mx-auto"
               >
                 Clear
               </Button>
