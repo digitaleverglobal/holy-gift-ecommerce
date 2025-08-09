@@ -1,0 +1,81 @@
+import { z } from "zod";
+
+export const createProductSchema = z
+  .object({
+    title: z
+      .string()
+      .min(2, "Title must be at least 2 characters long")
+      .max(200, "Title cannot exceed 200 characters")
+      .trim(),
+    category_id: z.string().min(1, "Category is required"),
+    brand: z.string().min(1, "Brand is required"),
+    subtitle: z
+      .string()
+      .max(150, "Subtitle cannot exceed 150 characters")
+      .trim()
+      .optional(),
+    short_description: z
+      .string()
+      .max(500, "Short description cannot exceed 500 characters")
+      .trim()
+      .optional(),
+    long_description: z
+      .string()
+      .max(5000, "Long description cannot exceed 5000 characters")
+      .trim()
+      .optional(),
+    images: z
+      .array(z.string().url("Each image must be a valid URL"))
+      .default([]),
+    slug: z
+      .string()
+      .min(1, "Slug is required")
+      .regex(
+        /^[a-z0-9-]+$/,
+        "Slug can only contain lowercase letters, numbers, and hyphens"
+      )
+      .optional(),
+    SKU: z
+      .string()
+      .min(1, "SKU is required")
+      .trim()
+      .transform((val) => val.toUpperCase()),
+    regular_price: z.number().min(0, "Regular price must be at least 0"),
+    special_price: z
+      .number()
+      .min(0, "Special price must be at least 0")
+      .optional(),
+    barcode: z.number().min(0, "Barcode must be a positive number").optional(),
+    shipping_weight: z
+      .number()
+      .min(0, "Shipping weight must be at least 0")
+      .optional(),
+    type: z.enum(["single", "combo"]).default("single"),
+    status: z.enum(["active", "inactive"]).default("active"),
+    is_landing: z.boolean().default(false),
+  })
+  .refine(
+    (data) => {
+      if (data.special_price && data.regular_price) {
+        return data.special_price < data.regular_price;
+      }
+      return true;
+    },
+    {
+      message: "Special price must be less than regular price",
+      path: ["special_price"],
+    }
+  );
+
+export const updateProductSchema = createProductSchema.partial();
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().min(1).default(1),
+  limit: z.coerce.number().min(1).max(100).default(10),
+  sort: z.string().optional(),
+  order: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export type CreateProductInput = z.infer<typeof createProductSchema>;
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+export type PaginationInput = z.infer<typeof paginationSchema>;

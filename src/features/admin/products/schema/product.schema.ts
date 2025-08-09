@@ -1,0 +1,180 @@
+import mongoose, { type Document, Schema } from "mongoose";
+
+export interface IProduct extends Document {
+  _id: mongoose.Types.ObjectId;
+  title: string;
+  category_id: mongoose.Types.ObjectId;
+  brand: mongoose.Types.ObjectId;
+  subtitle?: string;
+  short_description?: string;
+  long_description?: string;
+  images: string[];
+  slug: string;
+  SKU: string;
+  regular_price: number;
+  special_price?: number;
+  barcode?: number;
+  shipping_weight?: number;
+  type: "single" | "combo";
+  status: "active" | "inactive";
+  is_landing: boolean;
+  created_at: Date;
+  updated_at: Date;
+}
+
+const productSchema = new Schema<IProduct>(
+  {
+    title: {
+      type: String,
+      required: [true, "Title is required"],
+      trim: true,
+      minlength: [2, "Title must be at least 2 characters long"],
+      maxlength: [200, "Title cannot exceed 200 characters"],
+    },
+    category_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Category",
+      required: [true, "Category is required"],
+    },
+    brand: {
+      type: Schema.Types.ObjectId,
+      ref: "Brand",
+      required: [true, "Brand is required"],
+    },
+    subtitle: {
+      type: String,
+      trim: true,
+      maxlength: [150, "Subtitle cannot exceed 150 characters"],
+    },
+    short_description: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Short description cannot exceed 500 characters"],
+    },
+    long_description: {
+      type: String,
+      trim: true,
+      maxlength: [5000, "Long description cannot exceed 5000 characters"],
+    },
+    images: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: function (images: string[]) {
+          return images.every((img) => {
+            try {
+              new URL(img);
+              return true;
+            } catch {
+              return false;
+            }
+          });
+        },
+        message: "All images must be valid URLs",
+      },
+    },
+    slug: {
+      type: String,
+      required: [true, "Slug is required"],
+      unique: true,
+      trim: true,
+      lowercase: true,
+      match: [
+        /^[a-z0-9-]+$/,
+        "Slug can only contain lowercase letters, numbers, and hyphens",
+      ],
+    },
+    SKU: {
+      type: String,
+      required: [true, "SKU is required"],
+      unique: true,
+      trim: true,
+      uppercase: true,
+    },
+    regular_price: {
+      type: Number,
+      required: [true, "Regular price is required"],
+      min: [0, "Regular price must be at least 0"],
+    },
+    special_price: {
+      type: Number,
+      min: [0, "Special price must be at least 0"],
+      validate: {
+        validator: function (value: number) {
+          if (value && this.regular_price) {
+            return value < this.regular_price;
+          }
+          return true;
+        },
+        message: "Special price must be less than regular price",
+      },
+    },
+    barcode: {
+      type: Number,
+      min: [0, "Barcode must be a positive number"],
+    },
+    shipping_weight: {
+      type: Number,
+      min: [0, "Shipping weight must be at least 0"],
+    },
+    type: {
+      type: String,
+      enum: {
+        values: ["single", "combo"],
+        message: "Type must be either single or combo",
+      },
+      default: "single",
+    },
+    status: {
+      type: String,
+      enum: {
+        values: ["active", "inactive"],
+        message: "Status must be either active or inactive",
+      },
+      default: "active",
+    },
+    is_landing: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  {
+    timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+    toJSON: {
+      virtuals: true,
+    },
+  }
+);
+
+// Indexes
+productSchema.index({ title: 1 });
+productSchema.index({ slug: 1 });
+productSchema.index({ SKU: 1 });
+productSchema.index({ category_id: 1 });
+productSchema.index({ brand: 1 });
+productSchema.index({ status: 1 });
+productSchema.index({ type: 1 });
+productSchema.index({ is_landing: 1 });
+productSchema.index({ created_at: -1 });
+productSchema.index({ regular_price: 1 });
+productSchema.index({
+  title: "text",
+  short_description: "text",
+  long_description: "text",
+});
+
+// Generate slug from title if not provided
+productSchema.pre("save", function (next) {
+  if (!this.slug && this.title) {
+    this.slug = this.title
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .trim();
+  }
+  next();
+});
+
+// Prevent duplicate model compilation
+export const ProductModel =
+  mongoose.models.Product || mongoose.model<IProduct>("Product", productSchema);
