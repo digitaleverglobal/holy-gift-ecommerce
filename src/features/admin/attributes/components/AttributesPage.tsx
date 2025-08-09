@@ -326,7 +326,7 @@ export default function AttributesPage() {
         </Card>
 
         {/* Attributes List */}
-        <div className="grid gap-6">
+        <div className="grid gap-4 grid-cols-2">
           {attributesLoading
             ? Array.from({ length: 3 }).map((_, index) => (
                 <Card key={index}>
