@@ -1,95 +1,72 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { menuData } from "@/data/menuData";
-import { DataTable } from "@/components/ui/data-table";
+import React, { useState, useMemo, useEffect } from "react";
+import Link from "next/link";
+import { Admin } from "../types/employee";
+import { useRouter } from "next/navigation";
+import EmployeesStatsCards from "./EmployeesStatsCards";
+import EmployeesFilters from "./EmployeesFilters";
+import EmployeesDataTable from "./EmployeesDataTable";
+import { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ColumnDef } from "@tanstack/react-table";
-import {
-  Plus,
   MoreHorizontal,
   Edit,
   Trash2,
-  Users,
   Shield,
   Eye,
   UserCheck,
   UserX,
-  Download,
   ArrowUpDown,
   Phone,
   Mail,
-  MapPin,
   Clock,
-  TrendingUp,
   UserPlus,
 } from "lucide-react";
-import Link from "next/link";
-import { adminsData } from "../data/employeesData";
-import { Admin } from "../types/employee";
-import { useRouter } from "next/navigation";
+import { getTimeAgo } from "../lib/utils";
+import { getAllAdmins } from "../server/actions";
 
 export default function EmployesslistPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
+  const [adminsData, setAdminsData] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
   const router = useRouter();
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+  useEffect(() => {
+    getAllAdmins().then((data) => {
+      setAdminsData(data);
+      setIsLoading(false);
     });
-  };
-
-  const getTimeAgo = (dateString: string) => {
-    const now = new Date();
-    const date = new Date(dateString);
-    const diffInMinutes = Math.floor(
-      (now.getTime() - date.getTime()) / (1000 * 60)
-    );
-
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
-    return `${Math.floor(diffInMinutes / 1440)}d ago`;
-  };
+  }, []);
 
   // Filter admins based on status and role
   const filteredAdmins = useMemo(() => {
+    console.log("admins data", adminsData);
+
     let filtered = adminsData.filter((admin) => {
       const matchesStatus =
-        statusFilter === "all" || admin.status === statusFilter;
+        statusFilter === "all" ||
+        (statusFilter === "active" && admin.isActive) ||
+        (statusFilter === "inactive" && !admin.isActive);
       const matchesRole = roleFilter === "all" || admin.role === roleFilter;
       return matchesStatus && matchesRole;
     });
+
+    console.log("filtered", filtered);
 
     // Sort admins
     filtered.sort((a, b) => {
@@ -116,7 +93,7 @@ export default function EmployesslistPage() {
 
   // Get unique roles for filter
   const uniqueRoles = Array.from(
-    new Set(adminsData.map((admin) => admin.role))
+    new Set((adminsData || []).map((admin) => admin.role))
   );
 
   // Define columns for DataTable
@@ -141,16 +118,16 @@ export default function EmployesslistPage() {
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10">
               <AvatarImage
-                src={admin.avatar}
-                alt={admin.name}
+                src={admin.avatar || ""}
+                alt={admin.name || admin.email || "Admin"}
                 className="object-cover"
               />
-              <AvatarFallback>
-                {admin.name
+              {/* <AvatarFallback>
+                {(admin.name || admin.email || "A")
                   .split(" ")
                   .map((n) => n[0])
                   .join("")}
-              </AvatarFallback>
+              </AvatarFallback> */}
             </Avatar>
             <div className="min-w-0">
               <p className="font-medium truncate">{admin.name}</p>
@@ -186,7 +163,7 @@ export default function EmployesslistPage() {
         return (
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-muted-foreground" />
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline" className="text-xs capitalize">
               {admin.role}
             </Badge>
           </div>
@@ -251,41 +228,41 @@ export default function EmployesslistPage() {
         );
       },
     },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => {
-        const admin = row.original;
-        const statusConfig = {
-          active: {
-            label: "Active",
-            variant: "default" as const,
-            icon: UserCheck,
-          },
-          inactive: {
-            label: "Inactive",
-            variant: "secondary" as const,
-            icon: UserX,
-          },
-          suspended: {
-            label: "Suspended",
-            variant: "destructive" as const,
-            icon: UserX,
-          },
-        };
-        const config = statusConfig[admin.status];
-        const IconComponent = config.icon;
+    // {
+    //   accessorKey: "status",
+    //   header: "Status",
+    //   cell: ({ row }) => {
+    //     const admin = row.original;
+    //     const statusConfig = {
+    //       active: {
+    //         label: "Active",
+    //         variant: "default" as const,
+    //         icon: UserCheck,
+    //       },
+    //       inactive: {
+    //         label: "Inactive",
+    //         variant: "secondary" as const,
+    //         icon: UserX,
+    //       },
+    //       suspended: {
+    //         label: "Suspended",
+    //         variant: "destructive" as const,
+    //         icon: UserX,
+    //       },
+    //     };
+    //     const config = statusConfig[admin.status];
+    //     const IconComponent = config.icon;
 
-        return (
-          <div className="flex items-center gap-2">
-            <IconComponent className="h-4 w-4" />
-            <Badge variant={config.variant} className="text-xs">
-              {config.label}
-            </Badge>
-          </div>
-        );
-      },
-    },
+    //     return (
+    //       <div className="flex items-center gap-2">
+    //         <IconComponent className="h-4 w-4" />
+    //         <Badge variant={config.variant} className="text-xs">
+    //           {config.label}
+    //         </Badge>
+    //       </div>
+    //     );
+    //   },
+    // },
     {
       id: "actions",
       header: "Actions",
@@ -303,7 +280,7 @@ export default function EmployesslistPage() {
               <DropdownMenuItem
                 onClick={() =>
                   router.push(
-                    `/admin/user-management/admins/${admin.id}/activity`
+                    `/admin/user-management/admins/${admin._id}/activity`
                   )
                 }
               >
@@ -319,7 +296,7 @@ export default function EmployesslistPage() {
                 Send Email
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
+              {/* <DropdownMenuItem
                 className={
                   admin.status === "active"
                     ? "text-yellow-600"
@@ -337,7 +314,7 @@ export default function EmployesslistPage() {
                     Activate
                   </>
                 )}
-              </DropdownMenuItem>
+              </DropdownMenuItem> */}
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-red-600">
                 <Trash2 className="mr-2 h-4 w-4" />
@@ -349,6 +326,8 @@ export default function EmployesslistPage() {
       },
     },
   ];
+
+  if (isLoading) return <p className="p-6">Loading...</p>;
 
   return (
     <div className="space-y-6">
@@ -371,143 +350,26 @@ export default function EmployesslistPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Admins</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{adminsData.length}</div>
-            <p className="text-xs text-muted-foreground">
-              {adminsData.filter((a) => a.status === "active").length} active
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Admins</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {adminsData.filter((a) => a.status === "active").length}
-            </div>
-            <p className="text-xs text-muted-foreground">Currently online</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Avg Order Distribution
-            </CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {Math.round(
-                adminsData.reduce(
-                  (sum, admin) => sum + admin.orderDistribution,
-                  0
-                ) / adminsData.length
-              )}
-              %
-            </div>
-            <p className="text-xs text-muted-foreground">Per admin</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Roles</CardTitle>
-            <Shield className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{uniqueRoles.length}</div>
-            <p className="text-xs text-muted-foreground">Different roles</p>
-          </CardContent>
-        </Card>
-      </div>
+      <EmployeesStatsCards adminsData={adminsData} uniqueRoles={uniqueRoles} />
 
       {/* Filters Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Filters & Actions</CardTitle>
-          <CardDescription>
-            Filter admins and perform bulk actions
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4">
-            {/* Status Filter */}
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
-                <SelectItem value="suspended">Suspended</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Role Filter */}
-            <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Filter by role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Roles</SelectItem>
-                {uniqueRoles.map((role) => (
-                  <SelectItem key={role} value={role}>
-                    {role}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Sort By */}
-            <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="name">Name</SelectItem>
-                <SelectItem value="role">Role</SelectItem>
-                <SelectItem value="lastSeen">Last Seen</SelectItem>
-                <SelectItem value="created">Created Date</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Export Button */}
-            <Button variant="outline" className="w-full sm:w-auto ml-auto">
-              <Download className="w-4 h-4 mr-2" />
-              Export
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <EmployeesFilters
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        roleFilter={roleFilter}
+        setRoleFilter={setRoleFilter}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+        uniqueRoles={uniqueRoles}
+      />
 
       {/* DataTable */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Admin Management</CardTitle>
-          <CardDescription>
-            {filteredAdmins.length} of {adminsData.length} admins
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            columns={columns}
-            data={filteredAdmins}
-            searchKey="name"
-            searchPlaceholder="Search admins..."
-          />
-        </CardContent>
-      </Card>
+      <EmployeesDataTable
+        columns={columns}
+        data={filteredAdmins}
+        filteredCount={filteredAdmins.length}
+        totalCount={adminsData.length}
+      />
     </div>
   );
 }

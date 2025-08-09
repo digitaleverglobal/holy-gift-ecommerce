@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -48,6 +48,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { adminRoles } from "../data/employeesData";
+import { toast } from "sonner";
+import { createAdmin } from "../server/actions";
 
 // Form validation schema
 const createAdminSchema = z
@@ -98,6 +100,7 @@ export default function CreateEmployeePage() {
       confirmPassword: "",
     },
   });
+  const [isPending, startTransition] = useTransition();
 
   // Handle profile image upload
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -132,18 +135,18 @@ export default function CreateEmployeePage() {
     setImageFile(null);
   };
 
-  // Handle form submission
-  const onSubmit = (data: CreateAdminForm) => {
+  const onSubmit = async (data: CreateAdminForm) => {
     const formData = {
       ...data,
       profileImage: imageFile,
     };
 
     console.log("Creating admin:", formData);
-    // Here you would typically send the data to your API
 
-    // For demo purposes, show success message
-    alert("Admin created successfully!");
+    // startTransition(() => {
+    await createAdmin(formData);
+    // });
+    // toast.success("Admin created successfully!");
   };
 
   return (
@@ -368,7 +371,7 @@ export default function CreateEmployeePage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 place-content-baseline">
                     <FormField
                       control={form.control}
                       name="password"
@@ -399,7 +402,7 @@ export default function CreateEmployeePage() {
                       control={form.control}
                       name="confirmPassword"
                       render={({ field }) => (
-                        <FormItem>
+                        <FormItem className="self-baseline">
                           <FormLabel>Confirm Password *</FormLabel>
                           <FormControl>
                             <div className="relative">
