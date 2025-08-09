@@ -23,6 +23,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  AttributeItem,
+  updateAttributeItem,
+  UpdateAttributeItemData,
+} from "../lib/api/attributeService";
 
 // Validation schema for attribute item
 const attributeItemValidationSchema = z.object({
@@ -34,21 +40,11 @@ const attributeItemValidationSchema = z.object({
 
 type AttributeItemInput = z.infer<typeof attributeItemValidationSchema>;
 
-interface AttributeItem {
-  _id: number;
-  attribute_id: number;
-  item_name: string;
-  created_at: string;
-  updated_at: string;
-}
-
 interface EditAttributeItemDialogProps {
   attributeItem: AttributeItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (
-    data: AttributeItemInput & { _id: number; attribute_id: number }
-  ) => void;
+  onSubmit: () => void;
 }
 
 export function EditAttributeItemDialog({
@@ -80,16 +76,16 @@ export function EditAttributeItemDialog({
 
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Updated attribute item data:", data);
-      onSubmit({
-        ...data,
-        _id: attributeItem._id,
-        attribute_id: attributeItem.attribute_id,
-      });
-    } catch (error) {
+      const submitData: UpdateAttributeItemData = {
+        item_name: data.item_name,
+      };
+
+      await updateAttributeItem(attributeItem._id, submitData);
+      onSubmit();
+      toast.success("Attribute item updated successfully");
+    } catch (error: any) {
       console.error("Error updating attribute item:", error);
+      toast.error(error.response?.data?.message || "Failed to update item");
     } finally {
       setIsSubmitting(false);
     }
@@ -106,7 +102,6 @@ export function EditAttributeItemDialog({
             Update the item name. Changes will be saved immediately.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -119,23 +114,31 @@ export function EditAttributeItemDialog({
                 <FormItem>
                   <FormLabel>Item Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Red, Large, Cotton" {...field} />
+                    <Input
+                      placeholder="e.g., Red, Large, Cotton"
+                      {...field}
+                      className="cursor-pointer"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
                 disabled={isSubmitting}
+                className="cursor-pointer"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="cursor-pointer"
+              >
                 {isSubmitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}

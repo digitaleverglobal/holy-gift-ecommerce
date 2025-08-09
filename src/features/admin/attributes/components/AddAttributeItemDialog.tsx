@@ -31,30 +31,25 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Attribute,
+  createAttributeItem,
+  CreateAttributeItemData,
+} from "../lib/api/attributeService";
 
 // Validation schema for attribute items
 const attributeItemValidationSchema = z.object({
-  attribute_id: z
-    .union([z.number().min(1, "Please select an attribute"), z.nan()])
-    .refine((val) => !Number.isNaN(val), {
-      message: "Please select an attribute",
-    }),
+  attribute_id: z.string().min(1, "Please select an attribute"),
   items_input: z.string().min(1, "At least one item is required"),
 });
 
 type AttributeItemInput = z.infer<typeof attributeItemValidationSchema>;
 
-interface Attribute {
-  _id: number;
-  attribute_name: string;
-  created_at: string;
-  updated_at: string;
-}
-
 interface AddAttributeItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: { attribute_id: number; items: string[] }) => void;
+  onSubmit: () => void;
   attributes: Attribute[];
 }
 
@@ -69,7 +64,7 @@ export function AddAttributeItemDialog({
   const form = useForm<AttributeItemInput>({
     resolver: zodResolver(attributeItemValidationSchema),
     defaultValues: {
-      attribute_id: undefined,
+      attribute_id: "",
       items_input: "",
     },
   });
@@ -91,19 +86,20 @@ export function AddAttributeItemDialog({
         return;
       }
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      const submitData = {
+      // Create items one by one (API expects single item per request)
+      const itemsString = items.join(",");
+      const submitData: CreateAttributeItemData = {
+        item_name: itemsString,
         attribute_id: data.attribute_id,
-        items: items,
       };
 
-      console.log("Form data submitted:", submitData);
-      onSubmit(submitData);
+      await createAttributeItem(submitData);
       form.reset();
-    } catch (error) {
+      onSubmit();
+      toast.success(`${items.length} item(s) added successfully`);
+    } catch (error: any) {
       console.error("Error submitting attribute items:", error);
+      toast.error(error.response?.data?.message || "Failed to add items");
     } finally {
       setIsSubmitting(false);
     }
@@ -125,7 +121,6 @@ export function AddAttributeItemDialog({
             Add multiple items to an existing attribute using comma separation.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -137,14 +132,9 @@ export function AddAttributeItemDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Select Attribute *</FormLabel>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(Number.parseInt(value))
-                    }
-                    value={field.value?.toString() ?? ""}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="cursor-pointer w-full">
                         <SelectValue placeholder="Choose an attribute" />
                       </SelectTrigger>
                     </FormControl>
@@ -152,9 +142,10 @@ export function AddAttributeItemDialog({
                       {attributes.map((attribute) => (
                         <SelectItem
                           key={attribute._id}
-                          value={attribute._id.toString()}
+                          value={attribute._id}
+                          className="cursor-pointer"
                         >
-                          {attribute.attribute_name}
+                          {attribute.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -163,7 +154,6 @@ export function AddAttributeItemDialog({
                 </FormItem>
               )}
             />
-
             <FormField
               control={form.control}
               name="items_input"
@@ -173,7 +163,7 @@ export function AddAttributeItemDialog({
                   <FormControl>
                     <Textarea
                       placeholder="Red, Blue, Green, Yellow"
-                      className="resize-none"
+                      className="resize-none cursor-pointer"
                       rows={4}
                       {...field}
                     />
@@ -186,17 +176,21 @@ export function AddAttributeItemDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleOpenChange(false)}
                 disabled={isSubmitting}
+                className="cursor-pointer"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="cursor-pointer"
+              >
                 {isSubmitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
