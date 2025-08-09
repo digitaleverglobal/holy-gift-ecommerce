@@ -23,6 +23,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { createExpensePurpose } from "../../lib/api/expenseService";
 
 // Validation schema for expense purpose
 const expensePurposeValidationSchema = z.object({
@@ -30,7 +32,10 @@ const expensePurposeValidationSchema = z.object({
     .string()
     .min(1, "Purpose is required")
     .max(50, "Purpose must be less than 50 characters")
-    .regex(/^[a-zA-Z\s]+$/, "Purpose can only contain letters and spaces"),
+    .regex(
+      /^[a-zA-Z\s&-]+$/,
+      "Purpose can only contain letters, spaces, & and -"
+    ),
 });
 
 type ExpensePurposeInput = z.infer<typeof expensePurposeValidationSchema>;
@@ -38,7 +43,7 @@ type ExpensePurposeInput = z.infer<typeof expensePurposeValidationSchema>;
 interface AddExpensePurposeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: ExpensePurposeInput) => void;
+  onSubmit: () => void;
 }
 
 export function AddExpensePurposeDialog({
@@ -58,13 +63,14 @@ export function AddExpensePurposeDialog({
   const handleSubmit = async (data: ExpensePurposeInput) => {
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Form data submitted:", data);
-      onSubmit(data);
+      await createExpensePurpose(data);
       form.reset();
-    } catch (error) {
+      onSubmit();
+    } catch (error: any) {
       console.error("Error submitting expense purpose:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to create expense purpose"
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -86,7 +92,6 @@ export function AddExpensePurposeDialog({
             Create a new expense purpose category for better organization.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -109,7 +114,6 @@ export function AddExpensePurposeDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"

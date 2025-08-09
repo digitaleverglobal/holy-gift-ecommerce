@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Plus,
   Search,
@@ -12,7 +13,6 @@ import {
   TrendingUp,
   FileText,
 } from "lucide-react";
-
 import {
   Select,
   SelectContent,
@@ -20,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
 import type { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "./DatePickerWithRange";
 import { IncomeDataTable } from "./IncomeDataTable";
@@ -29,227 +28,219 @@ import { AddIncomeDialog } from "./AddIncomeDialog";
 import { ViewIncomeDialog } from "./ViewIncomeDialog";
 import { EditIncomeDialog } from "./EditIncomeDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import { PurposeManagement } from "./PurposeManagement";
+import { EditPurposeDialog } from "./EditPurposeDialog";
+import { toast } from "sonner";
 
-// Mock data for income purposes
-const mockIncomePurposes = [
-  {
-    _id: 1,
-    purpose: "Product Sales",
-    created_at: "2024-01-15T10:30:00Z",
-    updated_at: "2024-01-15T10:30:00Z",
-  },
-  {
-    _id: 2,
-    purpose: "Service Revenue",
-    created_at: "2024-01-14T09:15:00Z",
-    updated_at: "2024-01-14T09:15:00Z",
-  },
-  {
-    _id: 3,
-    purpose: "Consulting Fees",
-    created_at: "2024-01-13T14:20:00Z",
-    updated_at: "2024-01-13T14:20:00Z",
-  },
-  {
-    _id: 4,
-    purpose: "Investment Returns",
-    created_at: "2024-01-12T11:45:00Z",
-    updated_at: "2024-01-12T11:45:00Z",
-  },
-  {
-    _id: 5,
-    purpose: "Rental Income",
-    created_at: "2024-01-11T16:30:00Z",
-    updated_at: "2024-01-11T16:30:00Z",
-  },
-  {
-    _id: 6,
-    purpose: "Commission",
-    created_at: "2024-01-10T08:20:00Z",
-    updated_at: "2024-01-10T08:20:00Z",
-  },
-  {
-    _id: 7,
-    purpose: "Other Income",
-    created_at: "2024-01-09T13:15:00Z",
-    updated_at: "2024-01-09T13:15:00Z",
-  },
-];
-
-// Mock data for incomes
-const mockIncomes = [
-  {
-    _id: 1,
-    income_date: "2024-01-15T00:00:00Z",
-    amount: 45000,
-    purpose: 1,
-    income_note: "Monthly product sales revenue from online store",
-    created_at: "2024-01-15T10:30:00Z",
-    updated_at: "2024-01-15T10:30:00Z",
-  },
-  {
-    _id: 2,
-    income_date: "2024-01-14T00:00:00Z",
-    amount: 25000,
-    purpose: 2,
-    income_note: "Web development service for client project",
-    created_at: "2024-01-14T09:15:00Z",
-    updated_at: "2024-01-14T09:15:00Z",
-  },
-  {
-    _id: 3,
-    income_date: "2024-01-13T00:00:00Z",
-    amount: 15000,
-    purpose: 3,
-    income_note: "Business strategy consulting for startup",
-    created_at: "2024-01-13T14:20:00Z",
-    updated_at: "2024-01-13T14:20:00Z",
-  },
-  {
-    _id: 4,
-    income_date: "2024-01-12T00:00:00Z",
-    amount: 8500,
-    purpose: 4,
-    income_note: "Quarterly dividend from investment portfolio",
-    created_at: "2024-01-12T11:45:00Z",
-    updated_at: "2024-01-12T11:45:00Z",
-  },
-  {
-    _id: 5,
-    income_date: "2024-01-11T00:00:00Z",
-    amount: 12000,
-    purpose: 5,
-    income_note: "Monthly rental income from commercial property",
-    created_at: "2024-01-11T16:30:00Z",
-    updated_at: "2024-01-11T16:30:00Z",
-  },
-  {
-    _id: 6,
-    income_date: "2024-01-10T00:00:00Z",
-    amount: 6500,
-    purpose: 6,
-    income_note: "Sales commission from partner referrals",
-    created_at: "2024-01-10T08:20:00Z",
-    updated_at: "2024-01-10T08:20:00Z",
-  },
-  {
-    _id: 7,
-    income_date: "2024-01-09T00:00:00Z",
-    amount: 3200,
-    purpose: 7,
-    income_note: "Freelance writing and content creation",
-    created_at: "2024-01-09T13:15:00Z",
-    updated_at: "2024-01-09T13:15:00Z",
-  },
-  {
-    _id: 8,
-    income_date: "2024-01-08T00:00:00Z",
-    amount: 18000,
-    purpose: 1,
-    income_note: "Additional product sales from promotional campaign",
-    created_at: "2024-01-08T10:45:00Z",
-    updated_at: "2024-01-08T10:45:00Z",
-  },
-];
-
-type IncomePurpose = (typeof mockIncomePurposes)[0];
-type Income = (typeof mockIncomes)[0];
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  deleteIncome,
+  deleteIncomePurpose,
+  getIncomePurposes,
+  getIncomes,
+  getIncomesSummary,
+  Income,
+  IncomePurpose,
+  updateIncomePurpose,
+} from "../lib/api/incomeService";
+import { PageHeaderSkeleton } from "@/features/admin/expenses/expense/components/skeletons/PageHeaderSkeleton";
+import { TabsSkeleton } from "@/features/admin/expenses/expense/components/skeletons/TabsSkeleton";
+import { StatsCardsSkeleton } from "@/features/admin/expenses/expense/components/skeletons/StatsCardsSkeleton";
+import { DataTableSkeleton } from "@/features/admin/expenses/expense/components/skeletons/DataTableSkeleton";
+import { PurposeManagementSkeleton } from "@/features/admin/expenses/expense/components/skeletons/PurposeManagementSkeleton";
 
 export default function IncomesPage() {
-  const [incomePurposes, setIncomePurposes] =
-    useState<IncomePurpose[]>(mockIncomePurposes);
-  const [incomes, setIncomes] = useState<Income[]>(mockIncomes);
-  const [filteredIncomes, setFilteredIncomes] = useState<Income[]>(mockIncomes);
+  const [incomePurposes, setIncomePurposes] = useState<IncomePurpose[]>([]);
+  const [incomes, setIncomes] = useState<Income[]>([]);
+  const [filteredIncomes, setFilteredIncomes] = useState<Income[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [purposeFilter, setPurposeFilter] = useState<string>("all");
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
+  const [loading, setLoading] = useState(true);
+  const [purposesLoading, setPurposesLoading] = useState(false);
+  const [incomesLoading, setIncomesLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState("incomes");
+  type TopPurpose = {
+    _id: string;
+    purpose: string;
+    count: number;
+    total_amount: number;
+  };
+
+  type SummaryData = {
+    total_incomes: number;
+    total_amount: number;
+    current_month_incomes: number;
+    current_month_amount: number;
+    recent_incomes: number;
+    top_purposes: TopPurpose[];
+  };
+
+  const [summaryData, setSummaryData] = useState<SummaryData>({
+    total_incomes: 0,
+    total_amount: 0,
+    current_month_incomes: 0,
+    current_month_amount: 0,
+    recent_incomes: 0,
+    top_purposes: [],
+  });
 
   // Dialog states
   const [isAddIncomeDialogOpen, setIsAddIncomeDialogOpen] = useState(false);
   const [isAddPurposeDialogOpen, setIsAddPurposeDialogOpen] = useState(false);
   const [viewIncome, setViewIncome] = useState<Income | null>(null);
   const [editIncome, setEditIncome] = useState<Income | null>(null);
-  const [deleteIncome, setDeleteIncome] = useState<Income | null>(null);
+  const [deleteIncomeItem, setDeleteIncomeItem] = useState<Income | null>(null);
+  const [editPurpose, setEditPurpose] = useState<IncomePurpose | null>(null);
+  const [deletePurpose, setDeletePurpose] = useState<IncomePurpose | null>(
+    null
+  );
 
-  // Filter incomes based on search, purpose, and date range
+  // Fetch data on component mount
   useEffect(() => {
-    let filtered = incomes;
+    fetchInitialData();
+  }, []);
 
-    // Search filter
-    if (searchTerm) {
-      filtered = filtered.filter((income) =>
-        income.income_note.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+  // Filter incomes when search, purpose, or date range changes
+  useEffect(() => {
+    if (activeTab === "incomes") {
+      fetchIncomes();
     }
+  }, [searchTerm, purposeFilter, dateRange, activeTab]);
 
-    // Purpose filter
-    if (purposeFilter !== "all") {
-      filtered = filtered.filter(
-        (income) => income.purpose.toString() === purposeFilter
-      );
+  const fetchInitialData = async () => {
+    try {
+      setLoading(true);
+      await Promise.all([
+        fetchIncomePurposes(),
+        fetchIncomes(),
+        fetchSummary(),
+      ]);
+    } catch (error) {
+      console.error("Error fetching initial data:", error);
+      toast.error("Failed to load data");
+    } finally {
+      setLoading(false);
     }
+  };
 
-    // Date range filter
-    if (dateRange?.from && dateRange?.to) {
-      filtered = filtered.filter((income) => {
-        const incomeDate = new Date(income.income_date);
-        return incomeDate >= dateRange.from! && incomeDate <= dateRange.to!;
-      });
+  const fetchIncomePurposes = async () => {
+    try {
+      setPurposesLoading(true);
+      const response = await getIncomePurposes({ limit: 100 });
+      setIncomePurposes(response.data.income_purposes);
+    } catch (error) {
+      console.error("Error fetching income purposes:", error);
+      toast.error("Failed to fetch income categories");
+    } finally {
+      setPurposesLoading(false);
     }
+  };
 
-    setFilteredIncomes(filtered);
-  }, [searchTerm, purposeFilter, dateRange, incomes]);
+  const fetchIncomes = async () => {
+    try {
+      setIncomesLoading(true);
+      const params: any = {
+        page: 1,
+        limit: 100,
+        sort: "income_date",
+        order: "desc" as const,
+      };
 
-  // Get purpose name by ID
-  const getPurposeName = (purposeId: number) => {
-    const purpose = incomePurposes.find((p) => p._id === purposeId);
-    return purpose?.purpose || "Unknown";
+      if (searchTerm) {
+        params.search = searchTerm;
+      }
+
+      if (purposeFilter !== "all") {
+        params.purpose = purposeFilter;
+      }
+
+      if (dateRange?.from && dateRange?.to) {
+        params.start_date = dateRange.from.toISOString().split("T")[0];
+        params.end_date = dateRange.to.toISOString().split("T")[0];
+      }
+
+      const response = await getIncomes(params);
+      setIncomes(response.data.incomes);
+      setFilteredIncomes(response.data.incomes);
+    } catch (error) {
+      console.error("Error fetching incomes:", error);
+      toast.error("Failed to fetch incomes");
+    } finally {
+      setIncomesLoading(false);
+    }
+  };
+
+  const fetchSummary = async () => {
+    try {
+      const response = await getIncomesSummary();
+      setSummaryData(response.data);
+    } catch (error) {
+      console.error("Error fetching summary:", error);
+      toast.error("Failed to fetch summary data");
+    }
   };
 
   // Handle add income purpose
-  const handleAddIncomePurpose = (newPurpose: any) => {
-    const purpose = {
-      _id: Math.max(...incomePurposes.map((p) => p._id)) + 1,
-      ...newPurpose,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    setIncomePurposes((prev) => [purpose, ...prev]);
+  const handleAddIncomePurpose = async () => {
+    await fetchIncomePurposes();
     setIsAddPurposeDialogOpen(false);
-    console.log("New income purpose added:", purpose);
+    toast.success("Income category created successfully");
   };
 
   // Handle add income
-  const handleAddIncome = (newIncome: any) => {
-    const income = {
-      _id: Math.max(...incomes.map((i) => i._id)) + 1,
-      ...newIncome,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    setIncomes((prev) => [income, ...prev]);
+  const handleAddIncome = async () => {
+    await Promise.all([fetchIncomes(), fetchSummary()]);
     setIsAddIncomeDialogOpen(false);
-    console.log("New income added:", income);
+    toast.success("Income created successfully");
   };
 
   // Handle edit income
-  const handleEditIncome = (updatedIncome: any) => {
-    setIncomes((prev) =>
-      prev.map((income) =>
-        income._id === updatedIncome._id
-          ? { ...updatedIncome, updated_at: new Date().toISOString() }
-          : income
-      )
-    );
+  const handleEditIncome = async () => {
+    await Promise.all([fetchIncomes(), fetchSummary()]);
     setEditIncome(null);
-    console.log("Income updated:", updatedIncome);
+    toast.success("Income updated successfully");
   };
 
   // Handle delete income
-  const handleDeleteIncome = (incomeId: number) => {
-    setIncomes((prev) => prev.filter((income) => income._id !== incomeId));
-    setDeleteIncome(null);
-    console.log("Income deleted:", incomeId);
+  const handleDeleteIncome = async (incomeId: string) => {
+    try {
+      await deleteIncome(incomeId);
+      await Promise.all([fetchIncomes(), fetchSummary()]);
+      setDeleteIncomeItem(null);
+      toast.success("Income deleted successfully");
+    } catch (error) {
+      console.error("Error deleting income:", error);
+      toast.error("Failed to delete income");
+    }
+  };
+
+  // Handle edit purpose
+  const handleEditPurpose = async (data: { purpose: string }) => {
+    if (!editPurpose) return;
+
+    try {
+      await updateIncomePurpose(editPurpose._id, data);
+      await fetchIncomePurposes();
+      setEditPurpose(null);
+      toast.success("Income purpose updated successfully");
+    } catch (error) {
+      console.error("Error updating income purpose:", error);
+      throw error;
+    }
+  };
+
+  // Handle delete purpose
+  const handleDeletePurpose = async (purposeId: string) => {
+    try {
+      await deleteIncomePurpose(purposeId);
+      await fetchIncomePurposes();
+      setDeletePurpose(null);
+      toast.success("Income purpose deleted successfully");
+    } catch (error) {
+      console.error("Error deleting income purpose:", error);
+      toast.error("Failed to delete income purpose");
+    }
   };
 
   const formatCurrency = (amount: number) => {
@@ -259,22 +250,22 @@ export default function IncomesPage() {
     }).format(amount);
   };
 
-  const totalIncomes = filteredIncomes.reduce(
-    (sum, income) => sum + income.amount,
-    0
-  );
-  const thisMonthIncomes = incomes.filter((income) => {
-    const incomeDate = new Date(income.income_date);
-    const now = new Date();
+  if (loading) {
     return (
-      incomeDate.getMonth() === now.getMonth() &&
-      incomeDate.getFullYear() === now.getFullYear()
+      <div className="container mx-auto">
+        <div className="space-y-6">
+          <PageHeaderSkeleton />
+          <TabsSkeleton />
+          <div className="flex gap-2 justify-end">
+            <Skeleton className="h-10 w-32" />
+            <Skeleton className="h-10 w-28" />
+          </div>
+          <StatsCardsSkeleton />
+          <DataTableSkeleton />
+        </div>
+      </div>
     );
-  });
-  const thisMonthTotal = thisMonthIncomes.reduce(
-    (sum, income) => sum + income.amount,
-    0
-  );
+  }
 
   return (
     <div className="container mx-auto">
@@ -290,135 +281,180 @@ export default function IncomesPage() {
               categorization.
             </p>
           </div>
-          <div className="flex gap-2">
-            <Button
-              onClick={() => setIsAddPurposeDialogOpen(true)}
-              variant="outline"
-              className="cursor-pointer"
-            >
-              <FileText className="mr-2 h-4 w-4" />
-              Add Purpose
-            </Button>
-            <Button
-              onClick={() => setIsAddIncomeDialogOpen(true)}
-              className="cursor-pointer"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add Income
-            </Button>
-          </div>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-4">
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Income
-              </CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {formatCurrency(totalIncomes)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {filteredIncomes.length} income
-                {filteredIncomes.length !== 1 ? "s" : ""}
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">This Month</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {formatCurrency(thisMonthTotal)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {thisMonthIncomes.length} income
-                {thisMonthIncomes.length !== 1 ? "s" : ""}
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Avg. per Income
-              </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {filteredIncomes.length > 0
-                  ? formatCurrency(totalIncomes / filteredIncomes.length)
-                  : "$0.00"}
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Income Categories
-              </CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{incomePurposes.length}</div>
-              <p className="text-xs text-muted-foreground">Active purposes</p>
-            </CardContent>
-          </Card>
-        </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="incomes" className="cursor-pointer">
+              Incomes
+            </TabsTrigger>
+            <TabsTrigger value="purposes" className="cursor-pointer">
+              Manage Purposes
+            </TabsTrigger>
+          </TabsList>
 
-        {/* Filters */}
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-col gap-4 md:flex-row md:items-center">
-                <div className="flex items-center space-x-2">
-                  <Search className="h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search incomes by note..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="max-w-sm cursor-pointer"
+          <TabsContent value="incomes" className="space-y-6">
+            {/* Action Buttons */}
+            <div className="flex gap-2 justify-end">
+              <Button
+                onClick={() => setIsAddPurposeDialogOpen(true)}
+                variant="outline"
+                className="cursor-pointer"
+              >
+                <FileText className="mr-2 h-4 w-4" />
+                Add Purpose
+              </Button>
+              <Button
+                onClick={() => setIsAddIncomeDialogOpen(true)}
+                className="cursor-pointer"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add Income
+              </Button>
+            </div>
+
+            {/* Stats Cards */}
+            <div className="grid gap-4 md:grid-cols-4">
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Total Income
+                  </CardTitle>
+                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-green-600">
+                    {formatCurrency(summaryData.total_amount)}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {summaryData.total_incomes} income
+                    {summaryData.total_incomes !== 1 ? "s" : ""}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    This Month
+                  </CardTitle>
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-green-600">
+                    {formatCurrency(summaryData.current_month_amount)}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {summaryData.current_month_incomes} income
+                    {summaryData.current_month_incomes !== 1 ? "s" : ""}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Avg. per Income
+                  </CardTitle>
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {summaryData.total_incomes > 0
+                      ? formatCurrency(
+                          summaryData.total_amount / summaryData.total_incomes
+                        )
+                      : "$0.00"}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Income Categories
+                  </CardTitle>
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {incomePurposes.length}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Active purposes
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Filters */}
+            <Card>
+              <CardHeader>
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-col gap-4 md:flex-row md:items-center">
+                    <div className="flex items-center space-x-2">
+                      <Search className="h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Search incomes by note..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="max-w-sm cursor-pointer"
+                      />
+                    </div>
+                    <Select
+                      value={purposeFilter}
+                      onValueChange={setPurposeFilter}
+                    >
+                      <SelectTrigger className="w-[200px] cursor-pointer">
+                        <SelectValue placeholder="Filter by purpose" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all" className="cursor-pointer">
+                          All Purposes
+                        </SelectItem>
+                        {incomePurposes.map((purpose) => (
+                          <SelectItem
+                            key={purpose._id}
+                            value={purpose._id}
+                            className="cursor-pointer"
+                          >
+                            {purpose.purpose}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <DatePickerWithRange
+                    date={dateRange}
+                    setDate={setDateRange}
                   />
                 </div>
-                <Select value={purposeFilter} onValueChange={setPurposeFilter}>
-                  <SelectTrigger className="w-[200px] cursor-pointer">
-                    <SelectValue placeholder="Filter by purpose" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all" className="cursor-pointer">
-                      All Purposes
-                    </SelectItem>
-                    {incomePurposes.map((purpose) => (
-                      <SelectItem
-                        key={purpose._id}
-                        value={purpose._id.toString()}
-                        className="cursor-pointer"
-                      >
-                        {purpose.purpose}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <DatePickerWithRange date={dateRange} setDate={setDateRange} />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <IncomeDataTable
-              data={filteredIncomes}
-              incomePurposes={incomePurposes}
-              onView={setViewIncome}
-              onEdit={setEditIncome}
-              onDelete={setDeleteIncome}
-            />
-          </CardContent>
-        </Card>
+              </CardHeader>
+              <CardContent>
+                <IncomeDataTable
+                  data={filteredIncomes}
+                  incomePurposes={incomePurposes}
+                  onView={setViewIncome}
+                  onEdit={setEditIncome}
+                  onDelete={setDeleteIncomeItem}
+                  loading={incomesLoading}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="purposes" className="space-y-6">
+            {purposesLoading ? (
+              <PurposeManagementSkeleton />
+            ) : (
+              <PurposeManagement
+                type="income"
+                purposes={incomePurposes}
+                onAdd={() => setIsAddPurposeDialogOpen(true)}
+                onEdit={setEditPurpose}
+                onDelete={setDeletePurpose}
+                onRefresh={fetchIncomePurposes}
+              />
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* Dialogs */}
@@ -427,21 +463,18 @@ export default function IncomesPage() {
         onOpenChange={setIsAddPurposeDialogOpen}
         onSubmit={handleAddIncomePurpose}
       />
-
       <AddIncomeDialog
         open={isAddIncomeDialogOpen}
         onOpenChange={setIsAddIncomeDialogOpen}
         onSubmit={handleAddIncome}
         incomePurposes={incomePurposes}
       />
-
       <ViewIncomeDialog
         income={viewIncome}
         incomePurposes={incomePurposes}
         open={!!viewIncome}
         onOpenChange={(open) => !open && setViewIncome(null)}
       />
-
       <EditIncomeDialog
         income={editIncome}
         incomePurposes={incomePurposes}
@@ -449,13 +482,30 @@ export default function IncomesPage() {
         onOpenChange={(open) => !open && setEditIncome(null)}
         onSubmit={handleEditIncome}
       />
-
+      <EditPurposeDialog
+        purpose={editPurpose}
+        type="income"
+        open={!!editPurpose}
+        onOpenChange={(open) => !open && setEditPurpose(null)}
+        onSubmit={handleEditPurpose}
+      />
       <DeleteConfirmDialog
-        item={deleteIncome}
+        item={deleteIncomeItem}
         itemType="income"
-        open={!!deleteIncome}
-        onOpenChange={(open) => !open && setDeleteIncome(null)}
-        onConfirm={() => deleteIncome && handleDeleteIncome(deleteIncome._id)}
+        open={!!deleteIncomeItem}
+        onOpenChange={(open) => !open && setDeleteIncomeItem(null)}
+        onConfirm={() =>
+          deleteIncomeItem && handleDeleteIncome(deleteIncomeItem._id)
+        }
+      />
+      <DeleteConfirmDialog
+        item={deletePurpose}
+        itemType="income purpose"
+        open={!!deletePurpose}
+        onOpenChange={(open) => !open && setDeletePurpose(null)}
+        onConfirm={() =>
+          deletePurpose && handleDeletePurpose(deletePurpose._id)
+        }
       />
     </div>
   );

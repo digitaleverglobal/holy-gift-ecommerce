@@ -42,9 +42,9 @@ const adminSchema = new Schema<IAdmin>(
       default: "admin",
     },
     admin_role: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Role",
       required: false,
-      trim: true,
     },
     isActive: {
       type: Boolean,

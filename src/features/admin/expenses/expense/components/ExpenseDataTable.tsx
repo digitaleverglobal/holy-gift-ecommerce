@@ -30,7 +30,6 @@ import {
   Edit,
   Trash2,
   Calendar,
-  DollarSign,
   FileText,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -42,23 +41,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-interface Expense {
-  _id: number;
-  expense_date: string;
-  amount: number;
-  purpose: number;
-  expense_note: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface ExpensePurpose {
-  _id: number;
-  purpose: string;
-  created_at: string;
-  updated_at: string;
-}
+import { Expense, ExpensePurpose } from "../../lib/api/expenseService";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ExpenseDataTableProps {
   data: Expense[];
@@ -66,6 +50,7 @@ interface ExpenseDataTableProps {
   onView: (expense: Expense) => void;
   onEdit: (expense: Expense) => void;
   onDelete: (expense: Expense) => void;
+  loading?: boolean;
 }
 
 export function ExpenseDataTable({
@@ -74,6 +59,7 @@ export function ExpenseDataTable({
   onView,
   onEdit,
   onDelete,
+  loading = false,
 }: ExpenseDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -84,8 +70,11 @@ export function ExpenseDataTable({
     }).format(amount);
   };
 
-  const getPurposeName = (purposeId: number) => {
-    const purpose = expensePurposes.find((p) => p._id === purposeId);
+  const getPurposeName = (purpose: ExpensePurpose | string) => {
+    if (typeof purpose === "string") {
+      const foundPurpose = expensePurposes.find((p) => p._id === purpose);
+      return foundPurpose?.purpose || "Unknown";
+    }
     return purpose?.purpose || "Unknown";
   };
 
@@ -133,7 +122,6 @@ export function ExpenseDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            {/* <DollarSign className="mr-2 h-4 w-4" /> */}
             Amount
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="ml-2 h-4 w-4" />
@@ -176,13 +164,13 @@ export function ExpenseDataTable({
         );
       },
       cell: ({ row }) => {
-        const purposeId = row.getValue("purpose") as number;
+        const purpose = row.getValue("purpose") as ExpensePurpose | string;
         return (
           <Badge
             variant="outline"
             className="cursor-pointer hover:bg-muted transition-colors"
           >
-            {getPurposeName(purposeId)}
+            {getPurposeName(purpose)}
           </Badge>
         );
       },
@@ -316,7 +304,29 @@ export function ExpenseDataTable({
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
+            {loading ? (
+              Array.from({ length: 5 }).map((_, index) => (
+                <TableRow key={index}>
+                  {columns.map((_, colIndex) => (
+                    <TableCell key={colIndex}>
+                      {colIndex === 0 ? (
+                        <Skeleton className="h-4 w-24" />
+                      ) : colIndex === 1 ? (
+                        <Skeleton className="h-6 w-20 rounded-full" />
+                      ) : colIndex === 2 ? (
+                        <Skeleton className="h-6 w-16 rounded-full" />
+                      ) : colIndex === 3 ? (
+                        <Skeleton className="h-4 w-32" />
+                      ) : colIndex === 4 ? (
+                        <Skeleton className="h-4 w-20" />
+                      ) : (
+                        <Skeleton className="h-8 w-8 rounded" />
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
@@ -346,7 +356,6 @@ export function ExpenseDataTable({
           </TableBody>
         </Table>
       </div>
-
       {/* Pagination */}
       <div className="flex items-center justify-between">
         <div className="text-sm text-muted-foreground">

@@ -31,6 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "sonner";
+import { createBrand, CreateBrandData } from "../lib/api/brandService";
 import { ImageUpload } from "../../categories/components/ImageUpload";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 
@@ -57,7 +59,7 @@ type BrandInput = z.infer<typeof brandValidationSchema>;
 interface AddBrandDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: BrandInput) => void;
+  onSubmit: () => void;
 }
 
 export function AddBrandDialog({
@@ -82,13 +84,21 @@ export function AddBrandDialog({
   const handleSubmit = async (data: BrandInput) => {
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Form data submitted:", data);
-      onSubmit(data);
+      const submitData: CreateBrandData = {
+        title: data.title,
+        translation: data.translation || undefined,
+        priority: data.priority,
+        description: data.description || undefined,
+        image: data.image || undefined,
+        status: data.status,
+      };
+
+      await createBrand(submitData);
       form.reset();
-    } catch (error) {
+      onSubmit();
+    } catch (error: any) {
       console.error("Error submitting brand:", error);
+      toast.error(error.response?.data?.message || "Failed to create brand");
     } finally {
       setIsSubmitting(false);
     }
@@ -103,14 +113,13 @@ export function AddBrandDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
+      <DialogContent className=" min-w-1/2 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add New Brand</DialogTitle>
           <DialogDescription>
-            Create a new brand to organize your products and services.
+            Create a new brand. * marked fields are required.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -124,13 +133,16 @@ export function AddBrandDialog({
                   <FormItem>
                     <FormLabel>Brand Name *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter brand name" {...field} />
+                      <Input
+                        placeholder="Enter brand name"
+                        {...field}
+                        className="cursor-pointer"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="translation"
@@ -141,17 +153,15 @@ export function AddBrandDialog({
                       <Input
                         placeholder="Enter translation (Arabic, etc.)"
                         {...field}
+                        className="cursor-pointer"
                       />
                     </FormControl>
-                    {/* <FormDescription>
-                      Optional translation of the brand name
-                    </FormDescription> */}
+
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 control={form.control}
@@ -167,6 +177,7 @@ export function AddBrandDialog({
                         onChange={(e) =>
                           field.onChange(Number.parseInt(e.target.value) || 1)
                         }
+                        className="cursor-pointer"
                       />
                     </FormControl>
                     <FormDescription>
@@ -176,7 +187,6 @@ export function AddBrandDialog({
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="status"
@@ -188,13 +198,17 @@ export function AddBrandDialog({
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="cursor-pointer w-full">
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="inactive">Inactive</SelectItem>
+                        <SelectItem value="active" className="cursor-pointer">
+                          Active
+                        </SelectItem>
+                        <SelectItem value="inactive" className="cursor-pointer">
+                          Inactive
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormDescription>
@@ -205,7 +219,6 @@ export function AddBrandDialog({
                 )}
               />
             </div>
-
             <FormField
               control={form.control}
               name="image"
@@ -226,7 +239,6 @@ export function AddBrandDialog({
                 </FormItem>
               )}
             />
-
             <FormField
               control={form.control}
               name="description"
@@ -247,17 +259,21 @@ export function AddBrandDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleOpenChange(false)}
                 disabled={isSubmitting}
+                className="cursor-pointer"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="cursor-pointer"
+              >
                 {isSubmitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
