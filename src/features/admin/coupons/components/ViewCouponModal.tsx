@@ -16,41 +16,32 @@ import {
   Calendar,
   Percent,
   DollarSign,
-  Users,
   Clock,
   CheckCircle,
   XCircle,
   AlertCircle,
   Copy,
   Check,
+  TrendingUp,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { Coupon } from "../lib/api/couponServices";
 
-interface Coupon {
-  _id: number;
-  coupon_code: string;
-  description: string;
-  maximum_use: number;
-  discount_type: "percentage" | "amount";
-  coupon_amount: number;
-  expiry_date: string;
-  created_at: string;
-  updated_at: string;
+interface ViewCouponDialogProps {
+  coupon: Coupon | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-interface ViewCouponModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  coupon: Coupon;
-}
-
-export function ViewCouponModal({
-  isOpen,
-  onClose,
+export function ViewCouponDialog({
   coupon,
-}: ViewCouponModalProps) {
+  open,
+  onOpenChange,
+}: ViewCouponDialogProps) {
   const [copied, setCopied] = useState(false);
+
+  if (!coupon) return null;
 
   const isCouponExpired = (expiryDate: string) => {
     return new Date(expiryDate) < new Date();
@@ -58,7 +49,7 @@ export function ViewCouponModal({
 
   const getCouponStatus = (coupon: Coupon) => {
     if (isCouponExpired(coupon.expiry_date)) return "expired";
-    if (coupon.maximum_use <= 0) return "exhausted";
+    if (coupon.maximum_use <= coupon.used_count) return "exhausted";
     return "active";
   };
 
@@ -112,9 +103,11 @@ export function ViewCouponModal({
   };
 
   const status = getCouponStatus(coupon);
+  const usagePercentage = (coupon.used_count / coupon.maximum_use) * 100;
+  const remainingUses = coupon.maximum_use - coupon.used_count;
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
@@ -149,7 +142,9 @@ export function ViewCouponModal({
               </div>
             </div>
           </DialogTitle>
-          <DialogDescription>Coupon details and information</DialogDescription>
+          <DialogDescription>
+            Coupon details and usage information
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
@@ -195,17 +190,23 @@ export function ViewCouponModal({
             <Card className="border-l-4 border-l-green-500">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Maximum Uses
+                  Usage Statistics
                 </CardTitle>
-                <Users className="h-4 w-4 text-green-500" />
+                <TrendingUp className="h-4 w-4 text-green-500" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-green-600">
-                  {coupon.maximum_use.toLocaleString()}
+                  {coupon.used_count} / {coupon.maximum_use}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Total allowed uses
+                  {remainingUses} uses remaining
                 </p>
+                <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                  <div
+                    className="bg-green-600 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.min(usagePercentage, 100)}%` }}
+                  />
+                </div>
               </CardContent>
             </Card>
           </div>
