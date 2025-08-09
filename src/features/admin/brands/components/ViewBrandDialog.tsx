@@ -7,19 +7,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, ImageIcon, FileText, Hash, Globe, Star } from "lucide-react";
-
-interface Brand {
-  _id: number;
-  title: string;
-  translation?: string;
-  priority: number;
-  description?: string;
-  image?: string;
-  status: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import {
+  Calendar,
+  ImageIcon,
+  FileText,
+  Hash,
+  Globe,
+  Star,
+  Clock,
+} from "lucide-react";
+import { Brand } from "../lib/api/brandService";
+import Image from "next/image";
 
 interface ViewBrandDialogProps {
   brand: Brand | null;
@@ -36,7 +34,7 @@ export function ViewBrandDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
@@ -48,7 +46,6 @@ export function ViewBrandDialog({
             )}
           </DialogTitle>
         </DialogHeader>
-
         <div className="space-y-6">
           {/* Image */}
           {brand.image && (
@@ -57,10 +54,12 @@ export function ViewBrandDialog({
                 <ImageIcon className="h-4 w-4" />
                 Brand Logo
               </div>
-              <img
+              <Image
                 src={brand.image || "/placeholder.svg"}
+                height={100}
+                width={100}
                 alt={brand.title}
-                className="w-full max-w-md rounded-lg border object-cover"
+                className="w-32 max-w-md rounded-lg border object-cover"
               />
             </div>
           )}
@@ -76,7 +75,6 @@ export function ViewBrandDialog({
                 #{brand.priority}
               </Badge>
             </div>
-
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Hash className="h-4 w-4" />
@@ -89,7 +87,6 @@ export function ViewBrandDialog({
                 {brand.status}
               </Badge>
             </div>
-
             {brand.translation && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium">
@@ -101,45 +98,62 @@ export function ViewBrandDialog({
                 </p>
               </div>
             )}
-
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <Calendar className="h-4 w-4" />
-                Created
+                <Hash className="h-4 w-4" />
+                Brand ID
               </div>
-              <p className="text-sm text-muted-foreground">
-                {new Date(brand.createdAt).toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </p>
-            </div>
+              <Badge variant="outline" className="font-mono">
+                #{brand._id}
+              </Badge>
+            </div> */}
           </div>
 
           {/* Description */}
           {brand.description && (
             <div className="space-y-2">
               <h4 className="text-sm font-medium">Description</h4>
-              <div
-                className="prose prose-sm max-w-none text-muted-foreground"
-                dangerouslySetInnerHTML={{ __html: brand.description }}
-              />
+              <div className="p-3 border rounded-lg bg-muted/50">
+                <div
+                  className="prose prose-sm max-w-none text-muted-foreground leading-relaxed"
+                  dangerouslySetInnerHTML={{ __html: brand.description }}
+                />
+              </div>
             </div>
           )}
 
           {/* Timestamps */}
           <div className="pt-4 border-t">
-            <div className="grid gap-2 text-xs text-muted-foreground">
-              <div>
-                <span className="font-medium">Created:</span>{" "}
-                {new Date(brand.createdAt).toLocaleString()}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Clock className="h-4 w-4" />
+                  Created
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {new Date(brand.created_at).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
               </div>
-              <div>
-                <span className="font-medium">Updated:</span>{" "}
-                {new Date(brand.updatedAt).toLocaleString()}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Clock className="h-4 w-4" />
+                  Last Updated
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {new Date(brand.updated_at).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
               </div>
             </div>
           </div>

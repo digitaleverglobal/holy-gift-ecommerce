@@ -10,6 +10,7 @@ const api = axios.create({
   },
 });
 
+//OPTIONAL
 // Request interceptor for adding auth token if needed
 api.interceptors.request.use(
   (config) => {

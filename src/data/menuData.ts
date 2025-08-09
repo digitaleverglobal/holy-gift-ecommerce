@@ -228,7 +228,7 @@ export const menuData: MenuItem[] = [
   {
     id: "cashbook",
     label: "Cashbook",
-    icon: "DollarSign",
+    icon: "Wallet",
     children: [
       {
         id: "incomes",

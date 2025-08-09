@@ -40,6 +40,12 @@ import {
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import {
+  Expense,
+  ExpensePurpose,
+  updateExpense,
+} from "../../lib/api/expenseService";
 
 // Validation schema for expense
 const expenseValidationSchema = z.object({
@@ -51,35 +57,18 @@ const expenseValidationSchema = z.object({
       (val) => Number.parseFloat(val) > 0,
       "Amount must be greater than 0"
     ),
-  purpose: z.number().min(1, "Please select a purpose"),
+  purpose: z.string().min(1, "Please select a purpose"),
   expense_note: z.string().optional(),
 });
 
 type ExpenseInput = z.infer<typeof expenseValidationSchema>;
-
-interface Expense {
-  _id: number;
-  expense_date: string;
-  amount: number;
-  purpose: number;
-  expense_note: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface ExpensePurpose {
-  _id: number;
-  purpose: string;
-  created_at: string;
-  updated_at: string;
-}
 
 interface EditExpenseDialogProps {
   expense: Expense | null;
   expensePurposes: ExpensePurpose[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: ExpenseInput & { _id: number }) => void;
+  onSubmit: () => void;
 }
 
 export function EditExpenseDialog({
@@ -96,7 +85,7 @@ export function EditExpenseDialog({
     defaultValues: {
       expense_date: new Date(),
       amount: "",
-      purpose: 0,
+      purpose: "",
       expense_note: "",
     },
   });
@@ -104,10 +93,15 @@ export function EditExpenseDialog({
   // Update form when expense changes
   useEffect(() => {
     if (expense) {
+      const purposeId =
+        typeof expense.purpose === "string"
+          ? expense.purpose
+          : expense.purpose._id;
+
       form.reset({
         expense_date: new Date(expense.expense_date),
         amount: expense.amount.toString(),
-        purpose: expense.purpose,
+        purpose: purposeId,
         expense_note: expense.expense_note || "",
       });
     }
@@ -118,12 +112,18 @@ export function EditExpenseDialog({
 
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Updated expense data:", { ...data, _id: expense._id });
-      onSubmit({ ...data, _id: expense._id });
-    } catch (error) {
+      const submitData = {
+        expense_date: data.expense_date.toISOString(),
+        amount: Number.parseFloat(data.amount),
+        purpose: data.purpose,
+        expense_note: data.expense_note || "",
+      };
+
+      await updateExpense(expense._id, submitData);
+      onSubmit();
+    } catch (error: any) {
       console.error("Error updating expense:", error);
+      toast.error(error.response?.data?.message || "Failed to update expense");
     } finally {
       setIsSubmitting(false);
     }
@@ -140,7 +140,6 @@ export function EditExpenseDialog({
             Update the expense information. Changes will be saved immediately.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -188,7 +187,6 @@ export function EditExpenseDialog({
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="amount"
@@ -205,29 +203,21 @@ export function EditExpenseDialog({
                         className="cursor-pointer"
                       />
                     </FormControl>
-                    <FormDescription>
-                      Enter the expense amount in USD
-                    </FormDescription>
+
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-
             <FormField
               control={form.control}
               name="purpose"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Purpose *</FormLabel>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(Number.parseInt(value))
-                    }
-                    value={field.value.toString()}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="cursor-pointer">
+                      <SelectTrigger className="cursor-pointer w-full">
                         <SelectValue placeholder="Select expense purpose" />
                       </SelectTrigger>
                     </FormControl>
@@ -235,7 +225,7 @@ export function EditExpenseDialog({
                       {expensePurposes.map((purpose) => (
                         <SelectItem
                           key={purpose._id}
-                          value={purpose._id.toString()}
+                          value={purpose._id}
                           className="cursor-pointer"
                         >
                           {purpose.purpose}
@@ -250,7 +240,6 @@ export function EditExpenseDialog({
                 </FormItem>
               )}
             />
-
             <FormField
               control={form.control}
               name="expense_note"
@@ -265,14 +254,11 @@ export function EditExpenseDialog({
                       {...field}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Optional: Add more details about this expense
-                  </FormDescription>
+
                   <FormMessage />
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"

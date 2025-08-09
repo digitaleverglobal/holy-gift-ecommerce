@@ -23,6 +23,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { createIncomePurpose } from "../lib/api/incomeService";
 
 // Validation schema for income purpose
 const incomePurposeValidationSchema = z.object({
@@ -30,7 +32,10 @@ const incomePurposeValidationSchema = z.object({
     .string()
     .min(1, "Purpose is required")
     .max(50, "Purpose must be less than 50 characters")
-    .regex(/^[a-zA-Z\s]+$/, "Purpose can only contain letters and spaces"),
+    .regex(
+      /^[a-zA-Z\s&-]+$/,
+      "Purpose can only contain letters, spaces, & and -"
+    ),
 });
 
 type IncomePurposeInput = z.infer<typeof incomePurposeValidationSchema>;
@@ -38,7 +43,7 @@ type IncomePurposeInput = z.infer<typeof incomePurposeValidationSchema>;
 interface AddIncomePurposeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: IncomePurposeInput) => void;
+  onSubmit: () => void;
 }
 
 export function AddIncomePurposeDialog({
@@ -58,13 +63,14 @@ export function AddIncomePurposeDialog({
   const handleSubmit = async (data: IncomePurposeInput) => {
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Form data submitted:", data);
-      onSubmit(data);
+      await createIncomePurpose(data);
       form.reset();
-    } catch (error) {
+      onSubmit();
+    } catch (error: any) {
       console.error("Error submitting income purpose:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to create income purpose"
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -86,7 +92,6 @@ export function AddIncomePurposeDialog({
             Create a new income purpose category for better organization.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -109,7 +114,6 @@ export function AddIncomePurposeDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
