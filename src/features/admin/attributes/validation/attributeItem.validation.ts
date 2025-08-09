@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import z from "zod";
+import { z } from "zod";
 
 const createAttributeItemSchema = z.object({
   item_name: z.string().min(1, "Attribute name is required"),
