@@ -10,35 +10,29 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
-interface Item {
-  _id: number | string;
-  title?: string;
-  attribute_name?: string;
-  item_name?: string;
-}
+import { Supplier } from "../lib/api/supplierServices";
 
 interface DeleteConfirmDialogProps {
-  item: Item | null;
-  itemType: string;
+  supplier: Supplier | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-  extraWarning?: string;
 }
 
 export function DeleteConfirmDialog({
-  item,
-  itemType,
+  supplier,
   open,
   onOpenChange,
   onConfirm,
-  extraWarning,
 }: DeleteConfirmDialogProps) {
-  if (!item) return null;
+  if (!supplier) return null;
 
-  const itemName =
-    item.title || item.attribute_name || item.item_name || "Unknown";
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(amount);
+  };
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -46,15 +40,17 @@ export function DeleteConfirmDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete the{" "}
-            {itemType} <span className="font-semibold">"{itemName}"</span> and
-            remove all associated data.
-            {extraWarning && (
+            This action cannot be undone. This will permanently delete the
+            supplier <span className="font-semibold">"{supplier.name}"</span>{" "}
+            and remove all associated data.
+            {supplier.previous_due > 0 && (
               <>
                 <br />
                 <br />
                 <span className="text-destructive font-medium">
-                  {extraWarning}
+                  Warning: This supplier has an outstanding due of{" "}
+                  {formatCurrency(supplier.previous_due)}. Deleting this
+                  supplier will remove this payment record.
                 </span>
               </>
             )}
@@ -64,9 +60,9 @@ export function DeleteConfirmDialog({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className="bg-destructive text-white hover:bg-destructive/90"
           >
-            Delete {itemType.charAt(0).toUpperCase() + itemType.slice(1)}
+            Delete Supplier
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

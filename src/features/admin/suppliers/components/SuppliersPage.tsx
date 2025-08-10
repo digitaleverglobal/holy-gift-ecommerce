@@ -3,8 +3,14 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Users } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import {
+  Plus,
+  Search,
+  Users,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -24,8 +30,9 @@ import {
   Mail,
   MapPin,
   DollarSign,
+  Copy,
+  Check,
 } from "lucide-react";
-
 import {
   Select,
   SelectContent,
@@ -33,160 +40,172 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DataTable } from "./DataTable";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+import { toast } from "sonner";
+import {
+  deleteSupplier,
+  getSuppliers,
+  GetSuppliersParams,
+  getSuppliersSummary,
+  Supplier,
+} from "../lib/api/supplierServices";
+import { useDebounce } from "@/hook/useDebounce";
+import { SupplierStatsSkeleton } from "./SupplierStatsSkeleton";
+import { SupplierTableSkeleton } from "./SupplierTableSkeleton";
 import { AddSupplierDialog } from "./AddSupplierDialog";
 import { ViewSupplierDialog } from "./ViewSupplierDialog";
 import { EditSupplierDialog } from "./EditSupplierDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 
-// Mock data for suppliers
-const mockSuppliers = [
-  {
-    _id: 1,
-    name: "ABC Electronics Ltd",
-    email: "contact@abcelectronics.com",
-    address: "123 Tech Street, Silicon Valley, CA 94025",
-    phone: 1234567890,
-    previous_due: 15000,
-    created_at: "2024-01-15T10:30:00Z",
-    updated_at: "2024-01-15T10:30:00Z",
-  },
-  {
-    _id: 2,
-    name: "Global Fashion House",
-    email: "orders@globalfashion.com",
-    address: "456 Fashion Ave, New York, NY 10001",
-    phone: 9876543210,
-    previous_due: 0,
-    created_at: "2024-01-14T09:15:00Z",
-    updated_at: "2024-01-14T09:15:00Z",
-  },
-  {
-    _id: 3,
-    name: "Premium Food Distributors",
-    email: "sales@premiumfood.com",
-    address: "789 Market Square, Chicago, IL 60601",
-    phone: 5551234567,
-    previous_due: 8500,
-    created_at: "2024-01-13T14:20:00Z",
-    updated_at: "2024-01-13T14:20:00Z",
-  },
-  {
-    _id: 4,
-    name: "Tech Solutions Inc",
-    email: "info@techsolutions.com",
-    address: "321 Innovation Drive, Austin, TX 73301",
-    phone: 7778889999,
-    previous_due: 25000,
-    created_at: "2024-01-12T11:45:00Z",
-    updated_at: "2024-01-12T11:45:00Z",
-  },
-  {
-    _id: 5,
-    name: "Green Energy Supplies",
-    email: "contact@greenenergy.com",
-    address: "654 Eco Boulevard, Portland, OR 97201",
-    phone: 3334445555,
-    previous_due: 0,
-    created_at: "2024-01-11T16:30:00Z",
-    updated_at: "2024-01-11T16:30:00Z",
-  },
-  {
-    _id: 6,
-    name: "Medical Equipment Co",
-    email: "orders@medequip.com",
-    address: "987 Health Plaza, Boston, MA 02101",
-    phone: 6667778888,
-    previous_due: 12000,
-    created_at: "2024-01-10T08:20:00Z",
-    updated_at: "2024-01-10T08:20:00Z",
-  },
-  {
-    _id: 7,
-    name: "Automotive Parts Direct",
-    email: "sales@autoparts.com",
-    address: "147 Motor Way, Detroit, MI 48201",
-    phone: 2223334444,
-    previous_due: 5500,
-    created_at: "2024-01-09T13:15:00Z",
-    updated_at: "2024-01-09T13:15:00Z",
-  },
-  {
-    _id: 8,
-    name: "Office Supplies Plus",
-    email: "info@officesupplies.com",
-    address: "258 Business Center, Seattle, WA 98101",
-    phone: 1112223333,
-    previous_due: 0,
-    created_at: "2024-01-08T10:45:00Z",
-    updated_at: "2024-01-08T10:45:00Z",
-  },
-];
-
-type Supplier = (typeof mockSuppliers)[0];
+type SortField = "name" | "email" | "phone" | "previous_due" | "created_at";
+type SortOrder = "asc" | "desc";
 
 export default function SuppliersPage() {
-  const [suppliers, setSuppliers] = useState<Supplier[]>(mockSuppliers);
-  const [filteredSuppliers, setFilteredSuppliers] =
-    useState<Supplier[]>(mockSuppliers);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [statsLoading, setStatsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [dueFilter, setDueFilter] = useState<string>("all");
+  const [sortField, setSortField] = useState<SortField>("created_at");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalSuppliers, setTotalSuppliers] = useState(0);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  // Summary stats
+  const [stats, setStats] = useState({
+    total_suppliers: 0,
+    suppliers_with_due: 0,
+    total_due_amount: 0,
+    recent_suppliers: 0,
+  });
+
+  // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [viewSupplier, setViewSupplier] = useState<Supplier | null>(null);
   const [editSupplier, setEditSupplier] = useState<Supplier | null>(null);
-  const [deleteSupplier, setDeleteSupplier] = useState<Supplier | null>(null);
+  const [deleteSupplierData, setDeleteSupplierData] = useState<Supplier | null>(
+    null
+  );
 
-  // Filter suppliers based on search term and due filter
-  useEffect(() => {
-    let filtered = suppliers.filter((supplier) =>
-      supplier.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+  // Debounce search term
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
-    if (dueFilter === "with_due") {
-      filtered = filtered.filter((supplier) => supplier.previous_due > 0);
-    } else if (dueFilter === "no_due") {
-      filtered = filtered.filter((supplier) => supplier.previous_due === 0);
+  // Fetch suppliers
+  const fetchSuppliers = async () => {
+    try {
+      setLoading(true);
+      const params: GetSuppliersParams = {
+        page: currentPage,
+        limit: 10,
+        sort: sortField,
+        order: sortOrder,
+      };
+
+      if (debouncedSearchTerm) {
+        params.search = debouncedSearchTerm;
+      }
+
+      if (dueFilter === "with_due") {
+        params.has_due = true;
+      } else if (dueFilter === "no_due") {
+        params.has_due = false;
+      }
+
+      const response = await getSuppliers(params);
+      setSuppliers(response.data.suppliers);
+      setTotalPages(response.data.pagination.totalPages);
+      setTotalSuppliers(response.data.pagination.total);
+    } catch (error: any) {
+      console.error("Error fetching suppliers:", error);
+      toast.error("Failed to fetch suppliers");
+    } finally {
+      setLoading(false);
     }
-
-    setFilteredSuppliers(filtered);
-  }, [searchTerm, dueFilter, suppliers]);
-
-  const handleAddSupplier = (newSupplier: any) => {
-    const supplier = {
-      _id: Math.max(...suppliers.map((s) => s._id)) + 1,
-      ...newSupplier,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    setSuppliers((prev) => [supplier, ...prev]);
-    setIsAddDialogOpen(false);
-    console.log("New supplier added:", supplier);
   };
 
-  const handleEditSupplier = (updatedSupplier: any) => {
-    setSuppliers((prev) =>
-      prev.map((supplier) =>
-        supplier._id === updatedSupplier._id
-          ? { ...updatedSupplier, updated_at: new Date().toISOString() }
-          : supplier
-      )
-    );
-    setEditSupplier(null);
-    console.log("Supplier updated:", updatedSupplier);
+  // Fetch summary stats
+  const fetchStats = async () => {
+    try {
+      setStatsLoading(true);
+      const response = await getSuppliersSummary();
+      setStats(response.data);
+    } catch (error: any) {
+      console.error("Error fetching stats:", error);
+    } finally {
+      setStatsLoading(false);
+    }
   };
 
-  const handleDeleteSupplier = (supplierId: number) => {
-    setSuppliers((prev) =>
-      prev.filter((supplier) => supplier._id !== supplierId)
-    );
-    setDeleteSupplier(null);
-    console.log("Supplier deleted:", supplierId);
+  // Effects
+  useEffect(() => {
+    fetchSuppliers();
+  }, [currentPage, sortField, sortOrder, debouncedSearchTerm, dueFilter]);
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  // Reset page when search or filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearchTerm, dueFilter]);
+
+  // Handlers
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortOrder("asc");
+    }
+    setCurrentPage(1);
+  };
+
+  const handleCopy = async (text: string, fieldName: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(fieldName);
+      toast.success(`${fieldName} copied to clipboard`);
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch (error) {
+      toast.error(`Failed to copy ${fieldName}`);
+    }
+  };
+
+  const handleDeleteSupplier = async () => {
+    if (!deleteSupplierData) return;
+
+    try {
+      await deleteSupplier(deleteSupplierData._id);
+      toast.success("Supplier deleted successfully");
+      setDeleteSupplierData(null);
+      fetchSuppliers();
+      fetchStats();
+    } catch (error: any) {
+      console.error("Error deleting supplier:", error);
+      toast.error(error.response?.data?.message || "Failed to delete supplier");
+    }
+  };
+
+  const handleSuccess = () => {
+    fetchSuppliers();
+    fetchStats();
   };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "BDT",
+      currency: "USD",
     }).format(amount);
   };
 
@@ -195,147 +214,33 @@ export default function SuppliersPage() {
     return phoneStr.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
   };
 
-  const columns: ColumnDef<Supplier>[] = [
-    {
-      accessorKey: "name",
-      header: "Supplier Name",
-      cell: ({ row }) => (
-        <div className="font-medium cursor-pointer hover:text-primary transition-colors">
-          {row.getValue("name")}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "email",
-      header: "Email",
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors">
-          <Mail className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">{row.getValue("email")}</span>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "phone",
-      header: "Phone",
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors">
-          <Phone className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-mono">
-            {formatPhone(row.getValue("phone"))}
-          </span>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "address",
-      header: "Address",
-      cell: ({ row }) => (
-        <div className="flex items-start gap-2 cursor-pointer hover:text-primary transition-colors">
-          <MapPin className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-          <span className="text-sm max-w-[200px] truncate">
-            {row.getValue("address")}
-          </span>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "previous_due",
-      header: "Previous Due",
-      cell: ({ row }) => {
-        const amount = row.getValue("previous_due") as number;
-        return (
-          <div className="flex items-center gap-2 cursor-pointer">
-            <Badge
-              variant={amount > 0 ? "destructive" : "secondary"}
-              className="font-mono"
-            >
-              {formatCurrency(amount)}
-            </Badge>
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "created_at",
-      header: "Created",
-      cell: ({ row }) => {
-        const date = new Date(row.getValue("created_at"));
-        return (
-          <div className="text-sm text-muted-foreground cursor-pointer hover:text-primary transition-colors">
-            {date.toLocaleDateString()}
-          </div>
-        );
-      },
-    },
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => {
-        const supplier = row.original;
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-8 w-8 p-0 cursor-pointer hover:bg-muted"
-              >
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setViewSupplier(supplier)}
-                className="cursor-pointer"
-              >
-                <Eye className="mr-2 h-4 w-4" />
-                View Details
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => setEditSupplier(supplier)}
-                className="cursor-pointer"
-              >
-                <Edit className="mr-2 h-4 w-4" />
-                Edit Supplier
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => setDeleteSupplier(supplier)}
-                className="text-destructive cursor-pointer"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
-      },
-    },
-  ];
-
-  const totalDue = suppliers.reduce(
-    (sum, supplier) => sum + supplier.previous_due,
-    0
-  );
-  const suppliersWithDue = suppliers.filter((s) => s.previous_due > 0).length;
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="h-4 w-4 opacity-50" />;
+    }
+    return sortOrder === "asc" ? (
+      <ArrowUp className="h-4 w-4" />
+    ) : (
+      <ArrowDown className="h-4 w-4" />
+    );
+  };
 
   return (
-    <div className="container mx-auto ">
+    <div className="container mx-auto py-8 px-4">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Suppliers</h1>
-            <p className="text-muted-foreground">
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent mb-2">
+              Supplier Management
+            </h1>
+            <p className="text-muted-foreground text-lg">
               Manage your supplier relationships and track outstanding payments.
             </p>
           </div>
           <Button
             onClick={() => setIsAddDialogOpen(true)}
-            className="w-fit cursor-pointer"
+            className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700"
           >
             <Plus className="mr-2 h-4 w-4" />
             Add Supplier
@@ -343,100 +248,361 @@ export default function SuppliersPage() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-4">
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Suppliers
-              </CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{suppliers.length}</div>
-            </CardContent>
-          </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                With Outstanding Due
-              </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-destructive">
-                {suppliersWithDue}
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Outstanding
-              </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-destructive">
-                {formatCurrency(totalDue)}
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Active Suppliers
-              </CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {suppliers.filter((s) => s.previous_due === 0).length}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        {statsLoading ? (
+          <SupplierStatsSkeleton />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-4">
+            <Card className="border-l-4 border-l-blue-500">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Total Suppliers
+                </CardTitle>
+                <Users className="h-4 w-4 text-blue-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-600">
+                  {stats.total_suppliers}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  All registered suppliers
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-red-500">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  With Outstanding Due
+                </CardTitle>
+                <DollarSign className="h-4 w-4 text-red-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-red-600">
+                  {stats.suppliers_with_due}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Suppliers with pending payments
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-orange-500">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Total Outstanding
+                </CardTitle>
+                <DollarSign className="h-4 w-4 text-orange-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-orange-600">
+                  {formatCurrency(stats.total_due_amount)}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Total amount owed
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-green-500">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Recent Suppliers
+                </CardTitle>
+                <Users className="h-4 w-4 text-green-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">
+                  {stats.recent_suppliers}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Added this month
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Search and Filter */}
         <Card>
           <CardHeader>
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="flex items-center space-x-2">
-                <Search className="h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search suppliers by name..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="max-w-sm cursor-pointer"
-                />
+            <CardTitle className="flex items-center gap-2">
+              <Search className="h-5 w-5" />
+              Search & Filter
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-4 md:flex-row md:items-center">
+              <div className="flex-1">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <Input
+                    placeholder="Search suppliers by name..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
               </div>
               <Select value={dueFilter} onValueChange={setDueFilter}>
-                <SelectTrigger className="w-[200px] cursor-pointer">
+                <SelectTrigger className="w-full md:w-[200px]">
                   <SelectValue placeholder="Filter by due status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all" className="cursor-pointer">
-                    All Suppliers
-                  </SelectItem>
-                  <SelectItem value="with_due" className="cursor-pointer">
-                    With Outstanding Due
-                  </SelectItem>
-                  <SelectItem value="no_due" className="cursor-pointer">
-                    No Outstanding Due
-                  </SelectItem>
+                  <SelectItem value="all">All Suppliers</SelectItem>
+                  <SelectItem value="with_due">With Outstanding Due</SelectItem>
+                  <SelectItem value="no_due">No Outstanding Due</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Suppliers Table */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Suppliers List</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Showing {suppliers.length} of {totalSuppliers} suppliers
+            </p>
           </CardHeader>
           <CardContent>
-            <DataTable columns={columns} data={filteredSuppliers} />
+            {loading ? (
+              <SupplierTableSkeleton />
+            ) : (
+              <>
+                <div className="rounded-md border overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/50">
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => handleSort("name")}
+                        >
+                          <div className="flex items-center gap-2">
+                            Supplier Name
+                            {getSortIcon("name")}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => handleSort("email")}
+                        >
+                          <div className="flex items-center gap-2">
+                            Email
+                            {getSortIcon("email")}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => handleSort("phone")}
+                        >
+                          <div className="flex items-center gap-2">
+                            Phone
+                            {getSortIcon("phone")}
+                          </div>
+                        </TableHead>
+                        <TableHead>Address</TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => handleSort("previous_due")}
+                        >
+                          <div className="flex items-center gap-2">
+                            Previous Due
+                            {getSortIcon("previous_due")}
+                          </div>
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/80 transition-colors"
+                          onClick={() => handleSort("created_at")}
+                        >
+                          <div className="flex items-center gap-2">
+                            Created
+                            {getSortIcon("created_at")}
+                          </div>
+                        </TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {suppliers.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={7} className="h-24 text-center">
+                            No suppliers found.
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        suppliers.map((supplier) => (
+                          <TableRow
+                            key={supplier._id}
+                            className="hover:bg-muted/50"
+                          >
+                            <TableCell>
+                              <div
+                                className="font-medium cursor-pointer hover:text-primary transition-colors flex items-center gap-2"
+                                onClick={() =>
+                                  handleCopy(
+                                    supplier.name,
+                                    `${supplier.name} name`
+                                  )
+                                }
+                                title="Click to copy supplier name"
+                              >
+                                {supplier.name}
+                                {copiedField === `${supplier.name} name` ? (
+                                  <Check className="h-4 w-4 text-green-500" />
+                                ) : (
+                                  <Copy className="h-4 w-4 opacity-50 hover:opacity-100" />
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Mail className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-sm">
+                                  {supplier.email}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div
+                                className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors"
+                                onClick={() =>
+                                  handleCopy(
+                                    supplier.phone.toString(),
+                                    `${supplier.name} phone`
+                                  )
+                                }
+                                title="Click to copy phone number"
+                              >
+                                <Phone className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-sm font-mono">
+                                  {formatPhone(supplier.phone)}
+                                </span>
+                                {copiedField === `${supplier.name} phone` ? (
+                                  <Check className="h-4 w-4 text-green-500" />
+                                ) : (
+                                  <Copy className="h-4 w-4 opacity-50 hover:opacity-100" />
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-start gap-2">
+                                <MapPin className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                                <span
+                                  className="text-sm max-w-[200px] truncate"
+                                  title={supplier.address}
+                                >
+                                  {supplier.address}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={
+                                  supplier.previous_due > 0
+                                    ? "destructive"
+                                    : "secondary"
+                                }
+                                className="font-mono"
+                              >
+                                {formatCurrency(supplier.previous_due)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="text-sm text-muted-foreground">
+                                {new Date(
+                                  supplier.created_at
+                                ).toLocaleDateString()}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    className="h-8 w-8 p-0"
+                                  >
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onClick={() => setViewSupplier(supplier)}
+                                  >
+                                    <Eye className="mr-2 h-4 w-4" />
+                                    View Details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => setEditSupplier(supplier)}
+                                  >
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit Supplier
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      setDeleteSupplierData(supplier)
+                                    }
+                                    className="text-destructive"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between mt-4">
+                    <div className="text-sm text-muted-foreground">
+                      Page {currentPage} of {totalPages}
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setCurrentPage((prev) => Math.max(1, prev - 1))
+                        }
+                        disabled={currentPage === 1}
+                      >
+                        Previous
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setCurrentPage((prev) =>
+                            Math.min(totalPages, prev + 1)
+                          )
+                        }
+                        disabled={currentPage === totalPages}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
 
+      {/* Dialogs */}
       <AddSupplierDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
-        onSubmit={handleAddSupplier}
+        onSuccess={handleSuccess}
       />
 
       <ViewSupplierDialog
@@ -449,17 +615,14 @@ export default function SuppliersPage() {
         supplier={editSupplier}
         open={!!editSupplier}
         onOpenChange={(open) => !open && setEditSupplier(null)}
-        onSubmit={handleEditSupplier}
+        onSuccess={handleSuccess}
       />
 
       <DeleteConfirmDialog
-        item={deleteSupplier}
-        itemType="supplier"
-        open={!!deleteSupplier}
-        onOpenChange={(open) => !open && setDeleteSupplier(null)}
-        onConfirm={() =>
-          deleteSupplier && handleDeleteSupplier(deleteSupplier._id)
-        }
+        supplier={deleteSupplierData}
+        open={!!deleteSupplierData}
+        onOpenChange={(open) => !open && setDeleteSupplierData(null)}
+        onConfirm={handleDeleteSupplier}
       />
     </div>
   );
