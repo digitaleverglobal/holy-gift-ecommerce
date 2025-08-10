@@ -24,9 +24,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2 } from "lucide-react";
+import { Loader2, Building } from "lucide-react";
+import { toast } from "sonner";
+import {
+  createSupplier,
+  CreateSupplierData,
+} from "../lib/api/supplierServices";
 
-// Validation schema for supplier - keep all as strings for form inputs
+// Validation schema for supplier
 const supplierValidationSchema = z.object({
   name: z
     .string()
@@ -37,7 +42,7 @@ const supplierValidationSchema = z.object({
     .string()
     .min(1, "Address is required")
     .max(200, "Address must be less than 200 characters"),
-  phone: z.string().regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
+  phone: z.string().regex(/^\d{11}$/, "Phone number must be exactly 11 digits"),
   previous_due: z
     .string()
     .regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format")
@@ -49,28 +54,19 @@ const supplierValidationSchema = z.object({
 
 type SupplierInput = z.infer<typeof supplierValidationSchema>;
 
-interface AddSupplierTransformedInput {
-  name: string;
-  email: string;
-  address: string;
-  phone: number;
-  previous_due: number;
-}
-
 interface AddSupplierDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: AddSupplierTransformedInput) => void;
+  onSuccess: () => void;
 }
 
 export function AddSupplierDialog({
   open,
   onOpenChange,
-  onSubmit,
+  onSuccess,
 }: AddSupplierDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Update the form defaultValues
   const form = useForm<SupplierInput>({
     resolver: zodResolver(supplierValidationSchema),
     defaultValues: {
@@ -82,24 +78,26 @@ export function AddSupplierDialog({
     },
   });
 
-  // Update the handleSubmit function to transform data before sending
   const handleSubmit = async (data: SupplierInput) => {
     setIsSubmitting(true);
     try {
       // Transform string inputs to appropriate types
-      const transformedData = {
-        ...data,
+      const supplierData: CreateSupplierData = {
+        name: data.name,
+        email: data.email,
+        address: data.address,
         phone: Number.parseInt(data.phone),
         previous_due: Number.parseFloat(data.previous_due),
       };
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Form data submitted:", transformedData);
-      onSubmit(transformedData);
+      await createSupplier(supplierData);
+      toast.success("Supplier created successfully");
       form.reset();
-    } catch (error) {
-      console.error("Error submitting supplier:", error);
+      onSuccess();
+      onOpenChange(false);
+    } catch (error: any) {
+      console.error("Error creating supplier:", error);
+      toast.error(error.response?.data?.message || "Failed to create supplier");
     } finally {
       setIsSubmitting(false);
     }
@@ -114,14 +112,18 @@ export function AddSupplierDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Add New Supplier</DialogTitle>
+          <DialogTitle className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-r from-blue-100 to-cyan-100 rounded-lg">
+              <Building className="h-6 w-6 text-blue-600" />
+            </div>
+            Add New Supplier
+          </DialogTitle>
           <DialogDescription>
             Create a new supplier record with contact and payment information.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -135,17 +137,12 @@ export function AddSupplierDialog({
                   <FormItem>
                     <FormLabel>Supplier Name *</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Enter supplier name"
-                        {...field}
-                        className="cursor-pointer"
-                      />
+                      <Input placeholder="Enter supplier name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="email"
@@ -157,7 +154,6 @@ export function AddSupplierDialog({
                         type="email"
                         placeholder="supplier@example.com"
                         {...field}
-                        className="cursor-pointer"
                       />
                     </FormControl>
                     <FormMessage />
@@ -165,7 +161,6 @@ export function AddSupplierDialog({
                 )}
               />
             </div>
-
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 control={form.control}
@@ -181,17 +176,15 @@ export function AddSupplierDialog({
                         onChange={(e) =>
                           field.onChange(e.target.value.replace(/\D/g, ""))
                         }
-                        className="cursor-pointer"
                       />
                     </FormControl>
                     <FormDescription>
-                      Enter 10-digit phone number
+                      Enter 11-digit phone number
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="previous_due"
@@ -205,7 +198,6 @@ export function AddSupplierDialog({
                         min="0"
                         placeholder="0.00"
                         {...field}
-                        className="cursor-pointer"
                       />
                     </FormControl>
                     <FormDescription>
@@ -216,7 +208,6 @@ export function AddSupplierDialog({
                 )}
               />
             </div>
-
             <FormField
               control={form.control}
               name="address"
@@ -226,7 +217,7 @@ export function AddSupplierDialog({
                   <FormControl>
                     <Textarea
                       placeholder="Enter complete address including city, state, and postal code"
-                      className="resize-none cursor-pointer"
+                      className="resize-none"
                       rows={3}
                       {...field}
                     />
@@ -235,21 +226,19 @@ export function AddSupplierDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleOpenChange(false)}
                 disabled={isSubmitting}
-                className="cursor-pointer"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="cursor-pointer"
+                className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700"
               >
                 {isSubmitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
