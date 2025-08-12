@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useDropzone } from "react-dropzone";
 import dynamic from "next/dynamic";
-import { menuData } from "@/data/menuData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -37,11 +35,9 @@ import {
   ArrowLeft,
   Save,
   Upload,
-  Image as ImageIcon,
+  ImageIcon,
   X,
   FileText,
-  Globe,
-  Star,
   Eye,
   Sparkles,
   Camera,
@@ -49,6 +45,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { campaignsApi } from "../lib/api/campaign";
 
 // Dynamically import JoditEditor to avoid SSR issues
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
@@ -59,13 +58,8 @@ const createCampaignSchema = z.object({
     .string()
     .min(3, "Title must be at least 3 characters")
     .max(100, "Title must be less than 100 characters"),
-  translation: z
-    .string()
-    .min(3, "Translation must be at least 3 characters")
-    .max(100, "Translation must be less than 100 characters"),
-  priority: z.string().min(1, "Priority is required"),
   description: z.string().min(10, "Description must be at least 10 characters"),
-  status: z.enum(["active", "private"], {
+  status: z.enum(["active", "inactive"], {
     message: "Please select a status",
   }),
 });
@@ -77,6 +71,7 @@ interface FileWithPreview extends File {
 }
 
 export default function CreateCampaignPage() {
+  const router = useRouter();
   const [campaignImage, setCampaignImage] = useState<FileWithPreview | null>(
     null
   );
@@ -88,8 +83,6 @@ export default function CreateCampaignPage() {
     resolver: zodResolver(createCampaignSchema),
     defaultValues: {
       title: "",
-      translation: "",
-      priority: "",
       description: "",
       status: "active",
     },
@@ -161,37 +154,25 @@ export default function CreateCampaignPage() {
   // Handle form submission
   const onSubmit = async (data: CreateCampaignForm) => {
     setIsSubmitting(true);
-
     try {
-      const formData = new FormData();
-      formData.append("title", data.title);
-      formData.append("translation", data.translation);
-      formData.append("priority", data.priority);
-      formData.append("description", description);
-      formData.append("status", data.status);
+      const campaignData = {
+        title: data.title,
+        description: description,
+        status: data.status,
+        photo: campaignImage
+          ? "https://example.com/images/campaign-photo.jpg"
+          : undefined,
+        cover_photo: coverImage
+          ? "https://example.com/images/campaign-cover.jpg"
+          : undefined,
+      };
 
-      if (campaignImage) {
-        formData.append("campaignImage", campaignImage);
-      }
-      if (coverImage) {
-        formData.append("coverImage", coverImage);
-      }
-
-      // API call would go here
-      console.log("Creating campaign:", {
-        ...data,
-        description,
-        campaignImage,
-        coverImage,
-      });
-
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-
-      alert("Campaign created successfully!");
+      await campaignsApi.create(campaignData);
+      toast.success("Campaign created successfully!");
+      router.push("/campaigns");
     } catch (error) {
       console.error("Error creating campaign:", error);
-      alert("Error creating campaign. Please try again.");
+      toast.error("Error creating campaign. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -204,7 +185,7 @@ export default function CreateCampaignPage() {
     toolbar: true,
     spellcheck: true,
     language: "en",
-    toolbarButtonSize: "small" as "small",
+    toolbarButtonSize: "small" as const,
     theme: "default",
     buttons: [
       "bold",
@@ -241,7 +222,7 @@ export default function CreateCampaignPage() {
           <Button
             variant="outline"
             size="icon"
-            className="border-purple-200 hover:bg-purple-50"
+            className="border-purple-200 hover:bg-purple-50 bg-transparent"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -272,120 +253,54 @@ export default function CreateCampaignPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-6 space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="title"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="flex items-center gap-2">
-                            <Sparkles className="h-4 w-4 text-purple-500" />
-                            Campaign Title *
-                          </FormLabel>
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 text-purple-500" />
+                          Campaign Title *
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter campaign title"
+                            className="border-purple-200 focus:border-purple-400"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Eye className="h-4 w-4 text-green-500" />
+                          Status *
+                        </FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
                           <FormControl>
-                            <Input
-                              placeholder="Enter campaign title"
-                              className="border-purple-200 focus:border-purple-400"
-                              {...field}
-                            />
+                            <SelectTrigger className="border-purple-200 focus:border-purple-400">
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
                           </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="translation"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="flex items-center gap-2">
-                            <Globe className="h-4 w-4 text-blue-500" />
-                            Translation *
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Enter translation"
-                              className="border-purple-200 focus:border-purple-400"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="priority"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="flex items-center gap-2">
-                            <Star className="h-4 w-4 text-yellow-500" />
-                            Priority *
-                          </FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="border-purple-200 focus:border-purple-400">
-                                <SelectValue placeholder="Select priority" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="1">
-                                Priority 1 (Highest)
-                              </SelectItem>
-                              <SelectItem value="2">
-                                Priority 2 (High)
-                              </SelectItem>
-                              <SelectItem value="3">
-                                Priority 3 (Medium)
-                              </SelectItem>
-                              <SelectItem value="4">
-                                Priority 4 (Low)
-                              </SelectItem>
-                              <SelectItem value="5">
-                                Priority 5 (Lowest)
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="status"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="flex items-center gap-2">
-                            <Eye className="h-4 w-4 text-green-500" />
-                            Status *
-                          </FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="border-purple-200 focus:border-purple-400">
-                                <SelectValue placeholder="Select status" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="active">Active</SelectItem>
-                              <SelectItem value="private">Private</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="inactive">Inactive</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                   {/* Rich Text Editor */}
                   <div className="space-y-2">
@@ -428,7 +343,7 @@ export default function CreateCampaignPage() {
                   {campaignImage ? (
                     <div className="relative">
                       <img
-                        src={campaignImage.preview}
+                        src={campaignImage.preview || "/placeholder.svg"}
                         alt="Campaign preview"
                         className="w-full h-48 object-cover rounded-lg border-2 border-purple-200"
                       />
@@ -482,7 +397,7 @@ export default function CreateCampaignPage() {
                   {coverImage ? (
                     <div className="relative">
                       <img
-                        src={coverImage.preview}
+                        src={coverImage.preview || "/placeholder.svg"}
                         alt="Cover preview"
                         className="w-full h-32 object-cover rounded-lg border-2 border-pink-200"
                       />
@@ -529,7 +444,7 @@ export default function CreateCampaignPage() {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full sm:w-auto border-purple-200 hover:bg-purple-50"
+                className="w-full sm:w-auto border-purple-200 hover:bg-purple-50 bg-transparent"
               >
                 Cancel
               </Button>
