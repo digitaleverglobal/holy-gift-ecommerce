@@ -49,7 +49,7 @@ import {
 import Link from "next/link";
 import { adminRoles } from "../data/employeesData";
 import { toast } from "sonner";
-import { createAdmin } from "../server/actions";
+import { createAdmin } from "../server/adminService";
 
 // Form validation schema
 const createAdminSchema = z

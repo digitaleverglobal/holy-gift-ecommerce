@@ -35,7 +35,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { getTimeAgo } from "../lib/utils";
-import { getAllAdmins } from "../server/actions";
+import { getAllAdmins } from "../server/adminService";
 
 export default function EmployesslistPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -46,11 +46,13 @@ export default function EmployesslistPage() {
 
   const router = useRouter();
 
+  const fetchAdmins = async () => {
+    const data = await getAllAdmins();
+    console.log(data, "data");
+  };
+
   useEffect(() => {
-    getAllAdmins().then((data) => {
-      setAdminsData(data);
-      setIsLoading(false);
-    });
+    fetchAdmins();
   }, []);
 
   // Filter admins based on status and role
