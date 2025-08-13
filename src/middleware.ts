@@ -1,9 +1,15 @@
+import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { env } from "./config";
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get("token")?.value;
+  const token = await getToken({
+    req: request,
+    secret: env.NEXTAUTH_SECRET,
+  });
+  // const token = request.cookies.get("token")?.value;
 
   // const token = await getToken({
   //   req: request,
