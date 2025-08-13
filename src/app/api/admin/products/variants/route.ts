@@ -14,6 +14,11 @@ import { ProductVariantModel } from "@/features/admin/products/schema/productVar
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { StatusCodes } from "http-status-codes";
 import { BadRequestError } from "@/lib/errors/custom-errors";
+import {
+  generateUniqueVariantSKU,
+  generateColorSizeVariantSKU,
+  generateSingleAttributeVariantSKU,
+} from "@/utils/skuGenerator";
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,13 +37,17 @@ export async function GET(request: NextRequest) {
       // Return summary data
       const [
         totalVariants,
+        baseVariants,
+        variantVariants,
         lowStockVariants,
         outOfStockVariants,
         variantsOnSale,
       ] = await Promise.all([
         ProductVariantModel.countDocuments(),
-        ProductVariantModel.countDocuments({ stock: { $lte: 10, $gt: 0 } }),
-        ProductVariantModel.countDocuments({ stock: 0 }),
+        ProductVariantModel.countDocuments({ variant_type: "base" }),
+        ProductVariantModel.countDocuments({ variant_type: "variant" }),
+        ProductVariantModel.countDocuments({ stock: { $lte: "10", $gt: "0" } }),
+        ProductVariantModel.countDocuments({ stock: "0" }),
         ProductVariantModel.countDocuments({
           special_price: { $exists: true, $ne: null },
         }),
@@ -46,6 +55,8 @@ export async function GET(request: NextRequest) {
 
       const summaryData = {
         total_variants: totalVariants,
+        base_variants: baseVariants,
+        variant_variants: variantVariants,
         low_stock_variants: lowStockVariants,
         out_of_stock_variants: outOfStockVariants,
         variants_on_sale: variantsOnSale,
@@ -62,6 +73,7 @@ export async function GET(request: NextRequest) {
 
     // Get filter parameters
     const product_id = searchParams.get("product_id");
+    const variant_type = searchParams.get("variant_type");
     const min_price = searchParams.get("min_price");
     const max_price = searchParams.get("max_price");
     const min_stock = searchParams.get("min_stock");
@@ -76,6 +88,11 @@ export async function GET(request: NextRequest) {
       filter.product_id = product_id;
     }
 
+    // Filter by variant type
+    if (variant_type && ["base", "variant"].includes(variant_type)) {
+      filter.variant_type = variant_type;
+    }
+
     // Filter by price range
     if (min_price || max_price) {
       filter.regular_price = {};
@@ -86,8 +103,8 @@ export async function GET(request: NextRequest) {
     // Filter by stock range
     if (min_stock || max_stock) {
       filter.stock = {};
-      if (min_stock) filter.stock.$gte = parseInt(min_stock);
-      if (max_stock) filter.stock.$lte = parseInt(max_stock);
+      if (min_stock) filter.stock.$gte = min_stock;
+      if (max_stock) filter.stock.$lte = max_stock;
     }
 
     // Filter by sale status
@@ -111,7 +128,7 @@ export async function GET(request: NextRequest) {
     // Fetch variants with pagination and populate product
     const [variants, total] = await Promise.all([
       ProductVariantModel.find(filter)
-        .populate("product_id", "title category_id brand")
+        .populate("product_id", "title category_id brand SKU")
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -129,6 +146,7 @@ export async function GET(request: NextRequest) {
       },
       filters: {
         product_id: product_id || null,
+        variant_type: variant_type || null,
         min_price: min_price || null,
         max_price: max_price || null,
         min_stock: min_stock || null,
@@ -164,21 +182,79 @@ export async function POST(request: NextRequest) {
       throw new BadRequestError("Product not found");
     }
 
-    // Check if SKU already exists
-    const existingVariant = await ProductVariantModel.findOne({
-      SKU: variantData.SKU,
-    });
+    // Auto-generate SKU if not provided
+    let finalSKU = variantData.SKU;
+    if (!finalSKU) {
+      // Generate SKU based on attributes provided
+      if (variantData.color && variantData.size) {
+        // Color and size variant (e.g., BLACK-256)
+        finalSKU = await generateColorSizeVariantSKU(
+          product.SKU,
+          variantData.color,
+          variantData.size
+        );
+      } else if (variantData.color) {
+        // Color only variant (e.g., BLACK)
+        finalSKU = await generateSingleAttributeVariantSKU(
+          product.SKU,
+          variantData.color
+        );
+      } else if (variantData.size) {
+        // Size only variant (e.g., 256)
+        finalSKU = await generateSingleAttributeVariantSKU(
+          product.SKU,
+          variantData.size
+        );
+      } else if (variantData.attribute) {
+        // Custom attribute variant
+        finalSKU = await generateSingleAttributeVariantSKU(
+          product.SKU,
+          variantData.attribute
+        );
+      } else {
+        // Generic variant with timestamp
+        finalSKU = await generateUniqueVariantSKU(product.SKU);
+      }
+    } else {
+      // Check if provided SKU already exists
+      const existingVariant = await ProductVariantModel.findOne({
+        SKU: finalSKU,
+      });
 
-    if (existingVariant) {
-      throw new BadRequestError("SKU already exists");
+      if (existingVariant) {
+        throw new BadRequestError("SKU already exists");
+      }
     }
 
+    // For new variants (not base), set variant_type to "variant"
+    if (!variantData.variant_type || variantData.variant_type === "base") {
+      // Check if this product already has a base variant
+      const existingBaseVariant = await ProductVariantModel.findOne({
+        product_id: variantData.product_id,
+        variant_type: "base",
+      });
+
+      if (existingBaseVariant && variantData.variant_type === "base") {
+        throw new BadRequestError("Product already has a base variant");
+      }
+    }
+
+    // Create variant with auto-generated SKU
+    const variantDataWithSKU = {
+      ...variantData,
+      SKU: finalSKU,
+      variant_type: variantData.variant_type || "variant",
+    };
+
+    // Remove attribute fields from the data before saving
+    const { color, size, attribute, ...cleanVariantData } = variantDataWithSKU;
+
     // Create variant using Mongoose model
-    const variant = new ProductVariantModel(variantData);
+    const variant = new ProductVariantModel(cleanVariantData);
     await variant.save();
 
     // Populate product before returning
-    await variant.populate("product_id", "title category_id brand");
+    await variant.populate("product_id", "title category_id brand SKU");
 
     return createSuccessResponse(variant.toJSON(), StatusCodes.CREATED);
   } catch (error) {

@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
     // Fetch variant attributes with pagination and populate references
     const [variantAttributes, total] = await Promise.all([
       VariantAttributeModel.find(filter)
-        .populate("variant_id", "SKU regular_price special_price")
+        .populate("variant_id", "SKU regular_price special_price variant_type")
         .populate("attribute_name", "name")
         .populate("attribute_value", "item_name")
         .sort(sortObj)
@@ -132,12 +132,19 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if variant exists
+    // Check if variant exists and is not a base variant
     const variant = await ProductVariantModel.findById(
       variantAttributeData.variant_id
     );
     if (!variant) {
       throw new BadRequestError("Product variant not found");
+    }
+
+    // Prevent adding attributes to base variants
+    if (variant.variant_type === "base") {
+      throw new BadRequestError(
+        "Cannot add attributes to base variants. Create a new variant first."
+      );
     }
 
     // Check if this variant already has this attribute
@@ -158,7 +165,10 @@ export async function POST(request: NextRequest) {
 
     // Populate references before returning
     await variantAttribute.populate([
-      { path: "variant_id", select: "SKU regular_price special_price" },
+      {
+        path: "variant_id",
+        select: "SKU regular_price special_price variant_type",
+      },
       { path: "attribute_name", select: "name" },
       { path: "attribute_value", select: "item_name" },
     ]);

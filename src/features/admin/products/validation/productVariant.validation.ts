@@ -5,15 +5,20 @@ export const createProductVariantSchema = z
     product_id: z.string().min(1, "Product ID is required"),
     SKU: z
       .string()
-      .min(1, "SKU is required")
       .trim()
-      .transform((val) => val.toUpperCase()),
+      .transform((val) => val.toUpperCase())
+      .optional(),
     regular_price: z.number().min(0, "Regular price must be at least 0"),
     special_price: z
       .number()
       .min(0, "Special price must be at least 0")
       .optional(),
-    stock: z.number().min(0, "Stock must be at least 0").default(0),
+    stock: z.string().default("0"),
+    variant_type: z.enum(["base", "variant"]).default("variant"),
+    // Optional attributes for auto-generating SKU
+    color: z.string().optional(),
+    size: z.string().optional(),
+    attribute: z.string().optional(),
   })
   .refine(
     (data) => {

@@ -6,7 +6,8 @@ export interface IProductVariant extends Document {
   SKU: string;
   regular_price: number;
   special_price?: number;
-  stock: number;
+  stock: string;
+  variant_type: "base" | "variant";
   created_at: Date;
   updated_at: Date;
 }
@@ -44,10 +45,17 @@ const productVariantSchema = new Schema<IProductVariant>(
       },
     },
     stock: {
-      type: Number,
+      type: String,
       required: [true, "Stock is required"],
-      min: [0, "Stock must be at least 0"],
-      default: 0,
+      default: "0",
+    },
+    variant_type: {
+      type: String,
+      enum: {
+        values: ["base", "variant"],
+        message: "Variant type must be either base or variant",
+      },
+      default: "base",
     },
   },
   {
@@ -63,6 +71,7 @@ productVariantSchema.index({ product_id: 1 });
 productVariantSchema.index({ SKU: 1 });
 productVariantSchema.index({ created_at: -1 });
 productVariantSchema.index({ stock: 1 });
+productVariantSchema.index({ variant_type: 1 });
 
 // Prevent duplicate model compilation
 export const ProductVariantModel =
