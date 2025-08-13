@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { menuData } from "@/data/menuData";
+import { useState, useEffect } from "react";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ColumnDef } from "@tanstack/react-table";
+import { Input } from "@/components/ui/input";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
   Plus,
   MoreHorizontal,
@@ -39,20 +39,84 @@ import {
   ArrowUpDown,
   Megaphone,
   TrendingUp,
-  Users,
-  MousePointer,
-  Target,
   Calendar,
-  Star,
+  Search,
+  ToggleLeft,
+  ToggleRight,
 } from "lucide-react";
 import Link from "next/link";
-import { campaignsData } from "../data/campaignData";
-import { Campaign } from "../types/campaign";
+import { toast } from "sonner";
+import { Campaign, campaignsApi } from "../lib/api/campaign";
 
 export default function CampaignsListPage() {
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [priorityFilter, setPriorityFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<string>("priority");
+  const [sortBy, setSortBy] = useState<string>("created_at");
+  const [stats, setStats] = useState({
+    total_campaigns: 0,
+    active_campaigns: 0,
+    inactive_campaigns: 0,
+    recent_campaigns: 0,
+  });
+
+  // Fetch campaigns and stats
+  const fetchCampaigns = async () => {
+    try {
+      setLoading(true);
+      const [campaignsResponse, statsResponse] = await Promise.all([
+        campaignsApi.getAll({
+          search: searchTerm || undefined,
+          status:
+            statusFilter !== "all"
+              ? (statusFilter as "active" | "inactive")
+              : undefined,
+          sort: sortBy,
+          order: "desc",
+        }),
+        campaignsApi.getStats(),
+      ]);
+      setCampaigns(campaignsResponse.data.campaigns);
+      setStats(statsResponse.data);
+    } catch (error) {
+      toast.error("Failed to fetch campaigns");
+      console.error("Error fetching campaigns:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCampaigns();
+  }, [searchTerm, statusFilter, sortBy]);
+
+  const handleToggleStatus = async (campaign: Campaign) => {
+    try {
+      await campaignsApi.toggleStatus(campaign._id);
+      toast.success(
+        `Campaign ${
+          campaign.status === "active" ? "deactivated" : "activated"
+        } successfully`
+      );
+      fetchCampaigns();
+    } catch (error) {
+      toast.error("Failed to update campaign status");
+    }
+  };
+
+  const handleDeleteCampaign = async (campaign: Campaign) => {
+    if (!confirm(`Are you sure you want to delete "${campaign.title}"?`))
+      return;
+
+    try {
+      await campaignsApi.delete(campaign._id);
+      toast.success("Campaign deleted successfully");
+      fetchCampaigns();
+    } catch (error) {
+      toast.error("Failed to delete campaign");
+    }
+  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
@@ -61,49 +125,6 @@ export default function CampaignsListPage() {
       day: "numeric",
     });
   };
-
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num);
-  };
-
-  const getConversionRate = (conversions: number, clicks: number) => {
-    if (clicks === 0) return 0;
-    return ((conversions / clicks) * 100).toFixed(1);
-  };
-
-  // Filter campaigns based on criteria
-  const filteredCampaigns = useMemo(() => {
-    let filtered = campaignsData.filter((campaign) => {
-      const matchesStatus =
-        statusFilter === "all" || campaign.status === statusFilter;
-      const matchesPriority =
-        priorityFilter === "all" ||
-        campaign.priority.toString() === priorityFilter;
-      return matchesStatus && matchesPriority;
-    });
-
-    // Sort campaigns
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case "title":
-          return a.title.localeCompare(b.title);
-        case "priority":
-          return a.priority - b.priority;
-        case "views":
-          return b.views - a.views;
-        case "conversions":
-          return b.conversions - a.conversions;
-        case "created":
-          return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-        default:
-          return 0;
-      }
-    });
-
-    return filtered;
-  }, [statusFilter, priorityFilter, sortBy]);
 
   // Define columns for DataTable
   const columns: ColumnDef<Campaign>[] = [
@@ -126,28 +147,28 @@ export default function CampaignsListPage() {
         return (
           <div className="flex items-center gap-4">
             <div className="relative group">
-              <img
-                src={campaign.campaignImage}
-                alt={campaign.title}
-                className="h-16 w-20 rounded-lg object-cover border-2 border-border group-hover:border-primary transition-colors"
-              />
+              {campaign.photo ? (
+                <img
+                  src={campaign.photo || "/placeholder.svg"}
+                  alt={campaign.title}
+                  className="h-16 w-20 rounded-lg object-cover border-2 border-border group-hover:border-primary transition-colors"
+                />
+              ) : (
+                <div className="h-16 w-20 rounded-lg bg-muted flex items-center justify-center border-2 border-border">
+                  <Megaphone className="h-6 w-6 text-muted-foreground" />
+                </div>
+              )}
               <div className="absolute inset-0 bg-black/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-sm truncate">{campaign.title}</p>
               <p className="text-xs text-muted-foreground truncate mb-1">
-                {campaign.translation}
+                {campaign.description || "No description"}
               </p>
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="text-xs">
-                  Priority {campaign.priority}
+                  ID: {campaign._id.slice(-6)}
                 </Badge>
-                <div className="flex items-center gap-1">
-                  <Star className="h-3 w-3 text-yellow-500" />
-                  <span className="text-xs text-muted-foreground">
-                    {getConversionRate(campaign.conversions, campaign.clicks)}%
-                  </span>
-                </div>
               </div>
             </div>
           </div>
@@ -170,30 +191,7 @@ export default function CampaignsListPage() {
       },
     },
     {
-      accessorKey: "performance",
-      header: "Performance",
-      cell: ({ row }) => {
-        const campaign = row.original;
-        return (
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs">
-              <Eye className="h-3 w-3 text-blue-500" />
-              <span>{formatNumber(campaign.views)} views</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <MousePointer className="h-3 w-3 text-green-500" />
-              <span>{formatNumber(campaign.clicks)} clicks</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <Target className="h-3 w-3 text-purple-500" />
-              <span>{formatNumber(campaign.conversions)} conversions</span>
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "createdAt",
+      accessorKey: "created_at",
       header: ({ column }) => {
         return (
           <Button
@@ -210,9 +208,9 @@ export default function CampaignsListPage() {
         const campaign = row.original;
         return (
           <div className="text-sm">
-            <p>{formatDate(campaign.createdAt)}</p>
+            <p>{formatDate(campaign.created_at)}</p>
             <p className="text-xs text-muted-foreground">
-              by {campaign.createdBy}
+              Updated: {formatDate(campaign.updated_at)}
             </p>
           </div>
         );
@@ -244,8 +242,24 @@ export default function CampaignsListPage() {
                 <Copy className="mr-2 h-4 w-4" />
                 Duplicate Campaign
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleToggleStatus(campaign)}>
+                {campaign.status === "active" ? (
+                  <>
+                    <ToggleLeft className="mr-2 h-4 w-4" />
+                    Deactivate
+                  </>
+                ) : (
+                  <>
+                    <ToggleRight className="mr-2 h-4 w-4" />
+                    Activate
+                  </>
+                )}
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-600">
+              <DropdownMenuItem
+                className="text-red-600"
+                onClick={() => handleDeleteCampaign(campaign)}
+              >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete Campaign
               </DropdownMenuItem>
@@ -255,6 +269,19 @@ export default function CampaignsListPage() {
       },
     },
   ];
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />
+          ))}
+        </div>
+        <div className="h-96 bg-muted animate-pulse rounded-lg" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -287,59 +314,56 @@ export default function CampaignsListPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
-              {campaignsData.length}
+              {stats.total_campaigns}
             </div>
             <p className="text-xs text-purple-600 dark:text-purple-400">
-              {campaignsData.filter((c) => c.status === "active").length} active
+              {stats.active_campaigns} active
             </p>
           </CardContent>
         </Card>
-
-        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Views</CardTitle>
-            <Eye className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">
-              {formatNumber(campaignsData.reduce((sum, c) => sum + c.views, 0))}
-            </div>
-            <p className="text-xs text-blue-600 dark:text-blue-400">
-              Across all campaigns
-            </p>
-          </CardContent>
-        </Card>
-
         <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Clicks</CardTitle>
-            <MousePointer className="h-4 w-4 text-green-600" />
+            <CardTitle className="text-sm font-medium">
+              Active Campaigns
+            </CardTitle>
+            <ToggleRight className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-700 dark:text-green-300">
-              {formatNumber(
-                campaignsData.reduce((sum, c) => sum + c.clicks, 0)
-              )}
+              {stats.active_campaigns}
             </div>
             <p className="text-xs text-green-600 dark:text-green-400">
-              User interactions
+              Currently running
             </p>
           </CardContent>
         </Card>
-
-        <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900">
+        <Card className="border-l-4 border-l-gray-500 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Conversions</CardTitle>
-            <Target className="h-4 w-4 text-orange-600" />
+            <CardTitle className="text-sm font-medium">
+              Inactive Campaigns
+            </CardTitle>
+            <ToggleLeft className="h-4 w-4 text-gray-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">
-              {formatNumber(
-                campaignsData.reduce((sum, c) => sum + c.conversions, 0)
-              )}
+            <div className="text-2xl font-bold text-gray-700 dark:text-gray-300">
+              {stats.inactive_campaigns}
             </div>
-            <p className="text-xs text-orange-600 dark:text-orange-400">
-              Successful conversions
+            <p className="text-xs text-gray-600 dark:text-gray-400">
+              Paused or ended
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Recent</CardTitle>
+            <Calendar className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+              {stats.recent_campaigns}
+            </div>
+            <p className="text-xs text-blue-600 dark:text-blue-400">
+              This month
             </p>
           </CardContent>
         </Card>
@@ -350,14 +374,24 @@ export default function CampaignsListPage() {
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-purple-600" />
-            Filters & Analytics
+            Filters & Search
           </CardTitle>
           <CardDescription>
-            Filter campaigns and analyze performance metrics
+            Filter campaigns and search by title or description
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row gap-4">
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input
+                placeholder="Search campaigns..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 border-purple-200 focus:border-purple-400"
+              />
+            </div>
             {/* Status Filter */}
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-full sm:w-[180px] border-purple-200 focus:border-purple-400">
@@ -366,43 +400,25 @@ export default function CampaignsListPage() {
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="private">Private</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-
-            {/* Priority Filter */}
-            <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-              <SelectTrigger className="w-full sm:w-[180px] border-purple-200 focus:border-purple-400">
-                <SelectValue placeholder="Filter by priority" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Priorities</SelectItem>
-                <SelectItem value="1">Priority 1</SelectItem>
-                <SelectItem value="2">Priority 2</SelectItem>
-                <SelectItem value="3">Priority 3</SelectItem>
-                <SelectItem value="4">Priority 4</SelectItem>
-                <SelectItem value="5">Priority 5</SelectItem>
-              </SelectContent>
-            </Select>
-
             {/* Sort By */}
             <Select value={sortBy} onValueChange={setSortBy}>
               <SelectTrigger className="w-full sm:w-[180px] border-purple-200 focus:border-purple-400">
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="priority">Priority</SelectItem>
+                <SelectItem value="created_at">Created Date</SelectItem>
+                <SelectItem value="updated_at">Updated Date</SelectItem>
                 <SelectItem value="title">Title</SelectItem>
-                <SelectItem value="views">Views</SelectItem>
-                <SelectItem value="conversions">Conversions</SelectItem>
-                <SelectItem value="created">Created Date</SelectItem>
+                <SelectItem value="status">Status</SelectItem>
               </SelectContent>
             </Select>
-
             {/* Export Button */}
             <Button
               variant="outline"
-              className="w-full sm:w-auto ml-auto border-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950"
+              className="w-full sm:w-auto ml-auto border-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950 bg-transparent"
             >
               <Download className="w-4 h-4 mr-2" />
               Export Data
@@ -418,17 +434,10 @@ export default function CampaignsListPage() {
             <Megaphone className="h-5 w-5 text-purple-600" />
             Campaign Management
           </CardTitle>
-          <CardDescription>
-            {filteredCampaigns.length} of {campaignsData.length} campaigns
-          </CardDescription>
+          <CardDescription>{campaigns.length} campaigns found</CardDescription>
         </CardHeader>
         <CardContent className="p-6">
-          <DataTable
-            columns={columns}
-            data={filteredCampaigns}
-            searchKey="title"
-            searchPlaceholder="Search campaigns..."
-          />
+          <DataTable columns={columns} data={campaigns} />
         </CardContent>
       </Card>
     </div>
