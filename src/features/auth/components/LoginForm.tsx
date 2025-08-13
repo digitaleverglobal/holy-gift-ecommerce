@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Mail, Lock, ShoppingBag, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
+import { signIn } from "next-auth/react";
 
 // Zod Schema
 const schema = z.object({
@@ -35,31 +36,53 @@ const LoginForm = () => {
     resolver: zodResolver(schema),
   });
 
+  // const onSubmit = async (data: FormData) => {
+  //   setIsLoading(true);
+
+  //   try {
+  //     const res = await fetch("/api/admin/auth/login", {
+  //       method: "POST",
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //       },
+  //       body: JSON.stringify(data),
+  //     });
+
+  //     if (!res.ok) {
+  //       const errorData = await res.json();
+  //       throw new Error(errorData.message || "Login failed");
+  //     }
+
+  //     const result = await res.json();
+  //     console.log("Login success:", result);
+
+  //     router.push(redirectPath);
+  //     toast.success("Admin login successfully");
+  //   } catch (err: any) {
+  //     console.error("Login error:", err.message);
+  //     toast.error(err.msg || "Login error");
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
   const onSubmit = async (data: FormData) => {
     setIsLoading(true);
-
     try {
-      const res = await fetch("/api/admin/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
+      const res = await signIn("credentials", {
+        redirect: false,
+        email: data.email,
+        password: data.password,
       });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Login failed");
+      if (res?.ok) {
+        // Redirect to admin dashboard
+        router.push(redirectPath);
+        toast.success("Admin login successfully");
+        router.refresh();
+      } else {
+        toast.error(res?.error || "Login failed");
       }
-
-      const result = await res.json();
-      console.log("Login success:", result);
-
-      router.push(redirectPath);
-      toast.success("Admin login successfully");
-    } catch (err: any) {
-      console.error("Login error:", err.message);
-      toast.error(err.msg || "Login error");
+    } catch (error) {
+      toast.error("Login failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
