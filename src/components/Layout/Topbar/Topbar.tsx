@@ -38,6 +38,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 interface TopbarProps {
   className?: string;
@@ -132,10 +133,11 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
   };
 
   const handleSignOut = () => {
-    document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    // document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 
-    // Redirect to login
-    router.replace("/admin/login");
+    // // Redirect to login
+    // router.replace("/admin/login");
+    signOut({ callbackUrl: "/admin/login" });
   };
 
   return (

@@ -1,8 +1,6 @@
+import { env } from "@/config";
 import { getServerSession, NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
-import { connectToDatabase } from "@/database/db";
-import { UserModel } from "@/features/auth/schema/user.schema";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -14,30 +12,30 @@ export const authOptions: NextAuthOptions = {
           email: string;
           password: string;
         };
+        console.log(email, password);
         try {
-          if (!email || !password) {
-            throw new Error("Email and password required");
-          }
-          // Connect to the database
-          await connectToDatabase();
-
-          // Find the user by email
-          const user = await UserModel.findOne({ email });
-          if (!user) {
-            return null;
-          }
-          // Compare the entered password with the hashed password in the database
-          const isMatch = await bcrypt.compare(password, user.password);
-          // const isMatch = false; // Replace with actual password comparison logic
-          if (!isMatch) {
-            return null;
-          }
+          const res = await fetch(
+            `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/auth/login`,
+            {
+              // Adjust URL as needed
+              method: "POST",
+              body: JSON.stringify({ email, password }),
+              headers: { "Content-Type": "application/json" },
+            }
+          );
+          const data = await res.json();
+          console.log("Data: ", data);
           // user.expiresIn =
           //   remember_me === "true"
           //     ? dayjs().add(7, "day").toISOString()
           //     : dayjs().add(8, "hour").toISOString();
           // Return a user object
-          return user;
+          if (res.ok && data.success) {
+            // Return user object with your JWT – NextAuth will handle session
+            return { ...data.data.user, token: data.data.token };
+          } else {
+            throw new Error("Invalid email or password");
+          }
         } catch (error) {
           console.error("Error during login", error);
           return null;
@@ -47,12 +45,13 @@ export const authOptions: NextAuthOptions = {
   ],
   session: {
     strategy: "jwt",
-    // maxAge: "",
+    maxAge: 60 * 60 * 12, // 12 hours
+    updateAge: 60 * 60 * 6, // 6 hours
   },
   pages: {
     signIn: "/",
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: env.NEXTAUTH_SECRET,
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
@@ -63,24 +62,30 @@ export const authOptions: NextAuthOptions = {
         token.last_name = user.last_name;
         token.photo = user.photo;
         token.expiresIn = user.expiresIn;
+        token.accessToken = user.token; // Ensure token is set
+        token.user = user;
       }
       return token;
     },
     async session({ session, token }) {
-      if (token) {
-        session.expiresIn = token["expiresIn"];
-      }
-      return {
-        ...session,
-        user: {
-          _id: token._id,
-          email: token.email,
-          role: token.role,
-          first_name: token.first_name,
-          last_name: token.last_name,
-          photo: token.photo,
-        },
-      };
+      // if (token) {
+      //   session.expiresIn = token["expiresIn"];
+      // }
+      // return {
+      //   ...session,
+      //   user: {
+      //     _id: token._id,
+      //     email: token.email,
+      //     role: token.role,
+      //     first_name: token.first_name,
+      //     last_name: token.last_name,
+      //     photo: token.photo,
+      //   },
+      // };
+      session.user = token.user as typeof session.user;
+      session.accessToken =
+        typeof token.accessToken === "string" ? token.accessToken : "";
+      return session;
     },
   },
 };
