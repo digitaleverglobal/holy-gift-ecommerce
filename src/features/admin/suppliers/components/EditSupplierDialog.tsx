@@ -24,9 +24,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2 } from "lucide-react";
+import { Loader2, Edit } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Supplier,
+  updateSupplier,
+  UpdateSupplierData,
+} from "../lib/api/supplierServices";
 
-// Validation schema for supplier - keep all as strings for form inputs
+// Validation schema for supplier
 const supplierValidationSchema = z.object({
   name: z
     .string()
@@ -49,33 +55,21 @@ const supplierValidationSchema = z.object({
 
 type SupplierInput = z.infer<typeof supplierValidationSchema>;
 
-interface Supplier {
-  _id: number;
-  name: string;
-  email: string;
-  address: string;
-  phone: number;
-  previous_due: number;
-  created_at: string;
-  updated_at: string;
-}
-
 interface EditSupplierDialogProps {
   supplier: Supplier | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: SupplierInput & { _id: number }) => void;
+  onSuccess: () => void;
 }
 
 export function EditSupplierDialog({
   supplier,
   open,
   onOpenChange,
-  onSubmit,
+  onSuccess,
 }: EditSupplierDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Update the form defaultValues
   const form = useForm<SupplierInput>({
     resolver: zodResolver(supplierValidationSchema),
     defaultValues: {
@@ -87,9 +81,8 @@ export function EditSupplierDialog({
     },
   });
 
-  // Update the useEffect to properly set string values
   useEffect(() => {
-    if (supplier) {
+    if (supplier && open) {
       form.reset({
         name: supplier.name,
         email: supplier.email,
@@ -98,30 +91,28 @@ export function EditSupplierDialog({
         previous_due: supplier.previous_due.toString(),
       });
     }
-  }, [supplier, form]);
+  }, [supplier, open, form]);
 
-  // Update the handleSubmit function to transform data before sending
   const handleSubmit = async (data: SupplierInput) => {
     if (!supplier) return;
 
     setIsSubmitting(true);
     try {
-      // Keep phone and previous_due as strings to match expected type
-      const transformedData = {
-        _id: supplier._id,
+      const supplierData: UpdateSupplierData = {
         name: data.name,
         email: data.email,
         address: data.address,
-        phone: data.phone,
-        previous_due: data.previous_due,
+        phone: Number.parseInt(data.phone),
+        previous_due: Number.parseFloat(data.previous_due),
       };
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Updated supplier data:", transformedData);
-      onSubmit(transformedData);
-    } catch (error) {
+      await updateSupplier(supplier._id, supplierData);
+      toast.success("Supplier updated successfully");
+      onSuccess();
+      onOpenChange(false);
+    } catch (error: any) {
       console.error("Error updating supplier:", error);
+      toast.error(error.response?.data?.message || "Failed to update supplier");
     } finally {
       setIsSubmitting(false);
     }
@@ -131,14 +122,18 @@ export function EditSupplierDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Edit Supplier</DialogTitle>
+          <DialogTitle className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-r from-orange-100 to-red-100 rounded-lg">
+              <Edit className="h-6 w-6 text-orange-600" />
+            </div>
+            Edit Supplier
+          </DialogTitle>
           <DialogDescription>
             Update the supplier information. Changes will be saved immediately.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -152,17 +147,12 @@ export function EditSupplierDialog({
                   <FormItem>
                     <FormLabel>Supplier Name *</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Enter supplier name"
-                        {...field}
-                        className="cursor-pointer"
-                      />
+                      <Input placeholder="Enter supplier name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="email"
@@ -174,7 +164,6 @@ export function EditSupplierDialog({
                         type="email"
                         placeholder="supplier@example.com"
                         {...field}
-                        className="cursor-pointer"
                       />
                     </FormControl>
                     <FormMessage />
@@ -182,7 +171,6 @@ export function EditSupplierDialog({
                 )}
               />
             </div>
-
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 control={form.control}
@@ -198,7 +186,6 @@ export function EditSupplierDialog({
                         onChange={(e) =>
                           field.onChange(e.target.value.replace(/\D/g, ""))
                         }
-                        className="cursor-pointer"
                       />
                     </FormControl>
                     <FormDescription>
@@ -208,7 +195,6 @@ export function EditSupplierDialog({
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="previous_due"
@@ -222,7 +208,6 @@ export function EditSupplierDialog({
                         min="0"
                         placeholder="0.00"
                         {...field}
-                        className="cursor-pointer"
                       />
                     </FormControl>
                     <FormDescription>
@@ -233,7 +218,6 @@ export function EditSupplierDialog({
                 )}
               />
             </div>
-
             <FormField
               control={form.control}
               name="address"
@@ -243,7 +227,7 @@ export function EditSupplierDialog({
                   <FormControl>
                     <Textarea
                       placeholder="Enter complete address including city, state, and postal code"
-                      className="resize-none cursor-pointer"
+                      className="resize-none"
                       rows={3}
                       {...field}
                     />
@@ -252,21 +236,19 @@ export function EditSupplierDialog({
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
                 disabled={isSubmitting}
-                className="cursor-pointer"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="cursor-pointer"
+                className="bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700"
               >
                 {isSubmitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

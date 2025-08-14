@@ -23,10 +23,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  createAttribute,
+  CreateAttributeData,
+} from "../lib/api/attributeService";
 
 // Validation schema for attribute
 const attributeValidationSchema = z.object({
-  attribute_name: z
+  name: z
     .string()
     .min(1, "Attribute name is required")
     .max(50, "Attribute name must be less than 50 characters")
@@ -41,7 +46,7 @@ type AttributeInput = z.infer<typeof attributeValidationSchema>;
 interface AddAttributeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: AttributeInput) => void;
+  onSubmit: () => void;
 }
 
 export function AddAttributeDialog({
@@ -54,20 +59,26 @@ export function AddAttributeDialog({
   const form = useForm<AttributeInput>({
     resolver: zodResolver(attributeValidationSchema),
     defaultValues: {
-      attribute_name: "",
+      name: "",
     },
   });
 
   const handleSubmit = async (data: AttributeInput) => {
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Form data submitted:", data);
-      onSubmit(data);
+      const submitData: CreateAttributeData = {
+        name: data.name,
+      };
+
+      await createAttribute(submitData);
       form.reset();
-    } catch (error) {
+      onSubmit();
+      toast.success("Attribute created successfully");
+    } catch (error: any) {
       console.error("Error submitting attribute:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to create attribute"
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -89,7 +100,6 @@ export function AddAttributeDialog({
             Create a new product attribute that can have multiple items.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -97,7 +107,7 @@ export function AddAttributeDialog({
           >
             <FormField
               control={form.control}
-              name="attribute_name"
+              name="name"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Attribute Name *</FormLabel>
@@ -105,23 +115,28 @@ export function AddAttributeDialog({
                     <Input
                       placeholder="e.g., Color, Size, Material"
                       {...field}
+                      className="cursor-pointer"
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleOpenChange(false)}
                 disabled={isSubmitting}
+                className="cursor-pointer"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="cursor-pointer"
+              >
                 {isSubmitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}

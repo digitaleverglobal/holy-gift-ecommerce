@@ -48,6 +48,7 @@ export default function EmployesslistPage() {
 
   const fetchAdmins = async () => {
     const data = await getAllAdmins();
+    setAdminsData(data?.data?.users);
     console.log(data, "data");
   };
 
@@ -329,7 +330,7 @@ export default function EmployesslistPage() {
     },
   ];
 
-  if (isLoading) return <p className="p-6">Loading...</p>;
+  // if (isLoading) return <p className="p-6">Loading...</p>;
 
   return (
     <div className="space-y-6">
