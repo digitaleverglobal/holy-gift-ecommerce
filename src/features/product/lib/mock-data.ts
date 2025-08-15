@@ -213,7 +213,7 @@ export const heroBanners: HeroBanner[] = [
   {
     id: "banner1",
     image:
-      "https://images.pexels.com/photos/1143262/pexels-photo-1143262.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755233918/e54a62fe-5c83-4e76-a6d8-c5cd0fe39caf_uusfbp.jpg",
     title: "Summer Sale",
     description: "Up to 50% off on selected items",
     redirectUrl: "/categories/fashion",
@@ -221,7 +221,7 @@ export const heroBanners: HeroBanner[] = [
   {
     id: "banner2",
     image:
-      "https://images.pexels.com/photos/1143262/pexels-photo-1143262.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755238627/Untitled_design_hocvxp.png",
     title: "Latest Electronics",
     description: "Discover cutting-edge technology",
     redirectUrl: "/categories/electronics",
@@ -229,7 +229,7 @@ export const heroBanners: HeroBanner[] = [
   {
     id: "banner3",
     image:
-      "https://images.pexels.com/photos/1143262/pexels-photo-1143262.jpeg?auto=compress&cs=tinysrgb&w=800",
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755239943/Untitled_design_1_pvh3ro.png",
     title: "Home Makeover",
     description: "Transform your living space",
     redirectUrl: "/categories/home-garden",

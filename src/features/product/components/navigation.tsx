@@ -24,7 +24,7 @@ export function Navigation() {
   return (
     <>
       <nav className="bg-white border-b border-gray-200">
-        <div className="container mx-auto ">
+        <div className="max-w-7xl mx-auto ">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <Link href="/" className="flex items-center space-x-2">
@@ -53,7 +53,7 @@ export function Navigation() {
               </div>
               <Button
                 type="submit"
-                className="ml-2 bg-emerald-600 hover:bg-emerald-700"
+                className="ml-2 bg-amber-600 hover:bg-amber-700"
               >
                 Search
               </Button>
@@ -94,7 +94,7 @@ export function Navigation() {
         </div>
       </nav>
 
-      <nav className="bg-gray-50 border-b border-gray-200">
+      <nav className="bg-gradient-to-r from-amber-50 to-amber-100  border-b border-amber-100 ">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-center h-12">
             <div className="hidden md:flex items-center space-x-8">
