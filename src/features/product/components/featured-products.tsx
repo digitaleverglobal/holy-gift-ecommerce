@@ -40,7 +40,7 @@ export function FeaturedProducts() {
               viewport={{ once: true }}
               whileHover={{ y: -5 }}
             >
-              <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300">
+              <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 py-0">
                 <CardContent className="p-0">
                   <div className="relative overflow-hidden">
                     <Link href={`/products/${product.id}`}>
@@ -83,7 +83,7 @@ export function FeaturedProducts() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         <span className="text-2xl font-bold text-foreground">
-                          ${product.basePrice}
+                          ৳{product.basePrice}
                         </span>
                         {product.variants.length > 1 && (
                           <span className="text-sm text-muted-foreground">

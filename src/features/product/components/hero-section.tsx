@@ -90,9 +90,9 @@ export default function HeroSection({
 
   return (
     <section className="bg-amber-50">
-      <div className="container mx-auto pb-8">
+      <div className="max-w-7xl mx-auto pb-8 ">
         {/* Desktop View */}
-        <div className="hidden md:grid grid-cols-5 h-[450px] ">
+        <div className="hidden md:grid grid-cols-5 h-[450px]  ">
           {/* Categories Sidebar */}
           <div className="col-span-1">
             <Card className="h-full rounded-none p-0 ">

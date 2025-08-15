@@ -39,21 +39,26 @@ export const products: Product[] = [
       "Premium noise-cancelling wireless headphones with 30-hour battery life and crystal-clear audio quality.",
     category: "electronics",
     basePrice: 199,
-    images: ["/placeholder-icvx4.png", "/placeholder-krj8p.png"],
+    images: [
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237430/w46-charm-01-500x500_fj5fsn.webp",
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237428/w46-charm-light-blue-grey-01-500x500_jv6bht.webp",
+    ],
     variants: [
       {
         id: "1-black-standard",
         color: "Black",
         price: 199,
         stock: 15,
-        image: "/placeholder-icvx4.png",
+        image:
+          "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237430/w46-charm-01-500x500_fj5fsn.webp",
       },
       {
         id: "1-white-standard",
         color: "White",
         price: 199,
         stock: 8,
-        image: "/placeholder-d6esa.png",
+        image:
+          "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237428/w46-charm-light-blue-grey-01-500x500_jv6bht.webp",
       },
       {
         id: "1-blue-standard",
@@ -161,8 +166,8 @@ export const products: Product[] = [
     category: "electronics",
     basePrice: 149,
     images: [
-      "/placeholder.svg?height=400&width=400",
-      "/placeholder.svg?height=400&width=400",
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237590/ipc-k6cp-3h0web-500x500_ywvgf5.webp",
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237590/ipc-k6cp-3h0web-500x500_ywvgf5.webp",
     ],
     variants: [
       {
@@ -170,14 +175,16 @@ export const products: Product[] = [
         size: "Indoor",
         price: 149,
         stock: 30,
-        image: "/placeholder.svg?height=400&width=400",
+        image:
+          "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237590/ipc-k6cp-3h0web-500x500_ywvgf5.webp",
       },
       {
         id: "3-outdoor",
         size: "Outdoor",
         price: 189,
         stock: 18,
-        image: "/placeholder.svg?height=400&width=400",
+        image:
+          "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237590/ipc-k6cp-3h0web-500x500_ywvgf5.webp",
       },
     ],
     rating: 4.7,
@@ -192,7 +199,7 @@ export const products: Product[] = [
     category: "home-garden",
     basePrice: 45,
     images: [
-      "/placeholder.svg?height=400&width=400",
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237949/713ZvA5hL9L.__AC_SX300_SY300_QL70_FMwebp__z9vghr.webp",
       "/placeholder.svg?height=400&width=400",
     ],
     variants: [
@@ -202,7 +209,8 @@ export const products: Product[] = [
         size: "Small",
         price: 45,
         stock: 25,
-        image: "/placeholder.svg?height=400&width=400",
+        image:
+          "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755237949/713ZvA5hL9L.__AC_SX300_SY300_QL70_FMwebp__z9vghr.webp",
       },
       {
         id: "4-white-large",
@@ -286,7 +294,7 @@ export const products: Product[] = [
     category: "home-garden",
     basePrice: 89,
     images: [
-      "/placeholder.svg?height=400&width=400",
+      "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755238021/c95073080aff7140d2c5a53c760290f6.jpg_400x400q75_xjkul0.avif",
       "/placeholder.svg?height=400&width=400",
     ],
     variants: [
@@ -295,7 +303,8 @@ export const products: Product[] = [
         color: "Black",
         price: 89,
         stock: 28,
-        image: "/placeholder.svg?height=400&width=400",
+        image:
+          "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1755238021/c95073080aff7140d2c5a53c760290f6.jpg_400x400q75_xjkul0.avif",
       },
       {
         id: "6-white",
