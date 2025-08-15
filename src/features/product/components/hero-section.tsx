@@ -97,7 +97,7 @@ export default function HeroSection({
           <div className="col-span-1">
             <Card className="h-full rounded-none p-0 ">
               <CardContent className="p-0 max-h-full flex flex-col ">
-                <div className="bg-emerald-600 text-white px-4 py-2 font-semibold flex items-center gap-1">
+                <div className="bg-amber-600 text-white px-4 py-2 font-semibold flex items-center gap-1">
                   <LayoutGrid size={20} /> All Categories
                 </div>
                 <div className="flex-1 overflow-y-auto scrollbar-hide ">
@@ -108,9 +108,9 @@ export default function HeroSection({
                         onClick={() => handleCategoryClick(category)}
                         onMouseEnter={() => handleCategoryHover(category)}
                         onMouseLeave={handleCategoryLeave}
-                        className={`w-full flex items-center gap-2 text-left px-4 py-2 hover:cursor-pointer hover:bg-emerald-50 transition-colors ${
+                        className={`w-full flex items-center gap-2 text-left px-4 py-2 hover:cursor-pointer hover:bg-amber-50 transition-colors ${
                           selectedCategory.id === category.id
-                            ? "bg-emerald-50 text-emerald-600 font-medium"
+                            ? "bg-amber-50 text-amber-600 font-medium"
                             : ""
                         }`}
                       >
