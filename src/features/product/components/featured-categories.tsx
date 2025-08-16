@@ -16,7 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { categories } from "../lib/product-data";
 import { useState, useRef } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import {
@@ -33,6 +32,7 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 import "swiper/css/effect-coverflow";
 import Image from "next/image";
+import { categories } from "../lib/mock-data";
 
 const FloatingParticles = ({ isHovered }: { isHovered: boolean }) => {
   return (
@@ -141,8 +141,8 @@ const CategoryCard = ({
                 transition={{ duration: 0.7, ease: "easeOut" }}
               >
                 <Image
-                  src={category.image}
-                  alt={category.name}
+                  src={category.banners[0] || "/placeholder.svg"}
+                  alt={category.title}
                   width={500}
                   height={500}
                   className="w-full h-full object-cover transition-all duration-700 group-hover:brightness-110"
@@ -215,7 +215,7 @@ const CategoryCard = ({
                     whileHover={{ scale: 1.05 }}
                     transition={{ type: "spring", stiffness: 300 }}
                   >
-                    {category.name}
+                    {category.title}
                   </motion.h3>
 
                   {/* Description */}
@@ -535,13 +535,13 @@ export function FeaturedCategories() {
 //                     <div className="relative overflow-hidden">
 //                       <img
 //                         src={category.image || "/placeholder.svg"}
-//                         alt={category.name}
+//                         alt={category.title}
 //                         className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
 //                       />
 //                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 //                       <div className="absolute bottom-4 left-4 right-4">
 //                         <h3 className="text-xl font-bold text-white mb-1">
-//                           {category.name}
+//                           {category.title}
 //                         </h3>
 //                         <p className="text-white/80 text-sm mb-2">
 //                           {category.productCount} products

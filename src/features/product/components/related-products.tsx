@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Star, ShoppingCart } from "lucide-react";
-import { getProductsByCategory } from "../lib/product-data";
+import { Star } from "lucide-react";
+import { getProductsByCategory } from "../lib/mock-data";
 
 interface RelatedProductsProps {
   currentProductId: string;

@@ -14,7 +14,7 @@ export function Footer() {
                   M
                 </span>
               </div>
-              <span className="font-bold text-xl">ModernShop</span>
+              <span className="font-bold text-xl">HolyGift</span>
             </div>
             <p className="text-muted-foreground text-sm">
               Discover your next favorite product with our curated selection of
@@ -168,7 +168,7 @@ export function Footer() {
 
         <div className="border-t mt-8 pt-8 text-center">
           <p className="text-muted-foreground text-sm">
-            © 2024 ModernShop. All rights reserved.
+            © 2024 HolyGift. All rights reserved.
           </p>
         </div>
       </div>

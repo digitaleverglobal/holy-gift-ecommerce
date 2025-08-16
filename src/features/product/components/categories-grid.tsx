@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import { categories, getProductsByCategory } from "../lib/product-data";
+import { categories, getProductsByCategory } from "../lib/mock-data";
 
 export function CategoriesGrid() {
   return (
@@ -25,14 +25,14 @@ export function CategoriesGrid() {
               <CardContent className="p-0">
                 <div className="relative overflow-hidden">
                   <img
-                    src={category.image || "/placeholder.svg"}
-                    alt={category.name}
+                    src={category.banners[0] || "/placeholder.svg"}
+                    alt={category.title}
                     className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                   <div className="absolute bottom-4 left-4 right-4">
                     <h2 className="text-2xl font-bold text-white mb-2">
-                      {category.name}
+                      {category.title}
                     </h2>
                     <p className="text-white/80 text-sm">
                       {category.productCount} products available
@@ -62,7 +62,7 @@ export function CategoriesGrid() {
 
                   <Button asChild className="w-full group">
                     <Link href={`/categories/${category.slug}`}>
-                      Shop {category.name}
+                      Shop {category.title}
                       <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
                     </Link>
                   </Button>

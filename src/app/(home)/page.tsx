@@ -3,7 +3,7 @@
 import { FeaturedCategories } from "@/features/product/components/featured-categories";
 import { FeaturedProducts } from "@/features/product/components/featured-products";
 import { Footer } from "@/features/product/components/footer";
-import HeroSection from "@/features/product/components/hero-section";
+import { HeroSection } from "@/features/product/components/hero-section";
 import { Navigation } from "@/features/product/components/navigation";
 import { NewsletterSection } from "@/features/product/components/newsletter-section";
 import { categories, Category } from "@/features/product/lib/mock-data";

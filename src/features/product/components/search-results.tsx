@@ -3,10 +3,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Product } from "../types/product";
-import { products, searchProducts } from "../lib/product-data";
 import { ProductGrid } from "./product-grid";
 import { SearchHeader } from "./search-header";
 import { SearchFilters } from "./search-filter";
+import { products, searchProducts } from "../lib/mock-data";
 
 export interface FilterState {
   categories: string[];

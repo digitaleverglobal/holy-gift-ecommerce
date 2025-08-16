@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { getProductsByCategory } from "../lib/product-data";
+import { categories, getProductsByCategory } from "../lib/mock-data";
 import { CategoryFilters } from "./category-filters";
 import { ProductGrid } from "./product-grid";
 
@@ -10,20 +10,27 @@ export interface CategoryFilterState {
   rating: number;
   sortBy: "name" | "price-low" | "price-high" | "rating" | "newest";
   tags: string[];
+  subcategory: string;
 }
 
 interface CategoryProductsProps {
   categorySlug: string;
+  subcategoryFilter?: string;
 }
 
-export function CategoryProducts({ categorySlug }: CategoryProductsProps) {
+export function CategoryProducts({
+  categorySlug,
+  subcategoryFilter,
+}: CategoryProductsProps) {
   const allProducts = getProductsByCategory(categorySlug);
+  const category = categories.find((c) => c.slug === categorySlug);
 
   const [filters, setFilters] = useState<CategoryFilterState>({
     priceRange: [0, 1000],
     rating: 0,
     sortBy: "name",
     tags: [],
+    subcategory: subcategoryFilter || "",
   });
 
   // Get all unique tags from products in this category
@@ -37,6 +44,12 @@ export function CategoryProducts({ categorySlug }: CategoryProductsProps) {
 
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = allProducts;
+
+    if (filters.subcategory) {
+      filtered = filtered.filter(
+        (product) => product.subcategory === filters.subcategory
+      );
+    }
 
     // Filter by price range
     filtered = filtered.filter(
@@ -87,6 +100,7 @@ export function CategoryProducts({ categorySlug }: CategoryProductsProps) {
               onFiltersChange={setFilters}
               products={allProducts}
               availableTags={availableTags}
+              // subcategories={category?.subcategories || []}
             />
           </aside>
 
@@ -95,6 +109,16 @@ export function CategoryProducts({ categorySlug }: CategoryProductsProps) {
               <p className="text-muted-foreground">
                 Showing {filteredAndSortedProducts.length} of{" "}
                 {allProducts.length} products
+                {filters.subcategory && (
+                  <span className="ml-2 text-emerald-600 font-medium">
+                    in{" "}
+                    {
+                      category?.subcategories.find(
+                        (s) => s.id === filters.subcategory
+                      )?.title
+                    }
+                  </span>
+                )}
               </p>
             </div>
             <ProductGrid products={filteredAndSortedProducts} />

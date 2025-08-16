@@ -115,13 +115,13 @@ export default function PrivacyPage() {
                 </p>
                 <div className="bg-muted p-4 rounded-lg">
                   <p>
-                    <strong>Email:</strong> privacy@modernshop.com
+                    <strong>Email:</strong> privacy@HolyGift.com
                   </p>
                   <p>
                     <strong>Phone:</strong> +880 1234-567890
                   </p>
                   <p>
-                    <strong>Address:</strong> ModernShop, Dhaka, Bangladesh
+                    <strong>Address:</strong> HolyGift, Dhaka, Bangladesh
                   </p>
                 </div>
               </CardContent>

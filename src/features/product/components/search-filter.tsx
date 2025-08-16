@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Star, X } from "lucide-react";
 import { FilterState } from "./search-results";
 import { Product } from "../types/product";
-import { categories } from "../lib/product-data";
+import { categories } from "../lib/mock-data";
 
 interface SearchFiltersProps {
   filters: FilterState;
@@ -71,7 +71,7 @@ export function SearchFilters({
                   variant="secondary"
                   className="flex items-center gap-1"
                 >
-                  {categories.find((c) => c.slug === category)?.name ||
+                  {categories.find((c) => c.slug === category)?.title ||
                     category}
                   <X
                     className="w-3 h-3 cursor-pointer"
@@ -155,7 +155,7 @@ export function SearchFilters({
                   htmlFor={category.slug}
                   className="text-sm font-normal cursor-pointer"
                 >
-                  {category.name} ({category.productCount})
+                  {category.title} ({category.productCount})
                 </Label>
               </div>
             ))}
