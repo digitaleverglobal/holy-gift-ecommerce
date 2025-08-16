@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Star } from "lucide-react";
-import { products } from "../lib/product-data";
+import { products } from "../lib/mock-data";
 
 export function FeaturedProducts() {
   const featuredProducts = products.slice(0, 6);

@@ -2,7 +2,7 @@ import { Footer } from "@/features/product/components/footer";
 import { Navigation } from "@/features/product/components/navigation";
 import { ProductDetails } from "@/features/product/components/product-details";
 import { RelatedProducts } from "@/features/product/components/related-products";
-import { getProductById, products } from "@/features/product/lib/product-data";
+import { getProductById, products } from "@/features/product/lib/mock-data";
 import { notFound } from "next/navigation";
 
 interface ProductPageProps {
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: ProductPageProps) {
   }
 
   return {
-    title: `${product.name} - ModernShop`,
+    title: `${product.name} - HolyGift`,
     description: product.description,
   };
 }

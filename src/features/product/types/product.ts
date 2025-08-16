@@ -22,7 +22,7 @@ export interface Product {
 
 export interface Category {
   id: string;
-  name: string;
+  title: string;
   slug: string;
   image: string;
   productCount: number;

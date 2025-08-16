@@ -107,7 +107,7 @@ export default function SupportPage() {
                         <div>
                           <h3 className="font-semibold">Email Support</h3>
                           <p className="text-muted-foreground">
-                            support@modernshop.com
+                            support@HolyGift.com
                           </p>
                           <p className="text-sm text-muted-foreground">
                             Response within 24 hours

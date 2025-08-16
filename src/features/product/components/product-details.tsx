@@ -29,10 +29,10 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Product, ProductVariant } from "../types/product";
-import { categories } from "../lib/product-data";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { ProductImageGallery } from "./product-image-gallery";
 import { ProductVariantSelector } from "./product-variant-selector";
+import { categories } from "../lib/mock-data";
 
 interface ProductDetailsProps {
   product: Product;
@@ -137,7 +137,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             { label: "Home", href: "/" },
             { label: "Categories", href: "/categories" },
             {
-              label: category?.name || "Products",
+              label: category?.title || "Products",
               href: `/categories/${product.category}`,
             },
             { label: product.name, href: `/products/${product.id}` },

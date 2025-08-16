@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 import {
   Select,
   SelectContent,
@@ -14,14 +15,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star, X } from "lucide-react";
 import { CategoryFilterState } from "./category-products";
-import { Product } from "../types/product";
-import { Slider } from "@/components/ui/slider";
+import { Product } from "../lib/mock-data";
 
 interface CategoryFiltersProps {
   filters: CategoryFilterState;
   onFiltersChange: (filters: CategoryFilterState) => void;
   products: Product[];
   availableTags: string[];
+  // subcategories?:;
 }
 
 export function CategoryFilters({
@@ -29,7 +30,8 @@ export function CategoryFilters({
   onFiltersChange,
   products,
   availableTags,
-}: CategoryFiltersProps) {
+}: // subcategories,
+CategoryFiltersProps) {
   const updateFilters = (updates: Partial<CategoryFilterState>) => {
     onFiltersChange({ ...filters, ...updates });
   };
@@ -40,6 +42,7 @@ export function CategoryFilters({
       rating: 0,
       sortBy: "name",
       tags: [],
+      subcategory: "",
     });
   };
 

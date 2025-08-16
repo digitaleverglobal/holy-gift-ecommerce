@@ -31,9 +31,7 @@ export function Navigation() {
               <div className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
                 <span className="text-white font-bold text-lg">M</span>
               </div>
-              <span className="font-bold text-xl text-gray-900">
-                ModernShop
-              </span>
+              <span className="font-bold text-xl text-gray-900">HolyGift</span>
             </Link>
 
             {/* Search Bar - Desktop */}

@@ -4,17 +4,19 @@ import { ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button as UIButton } from "@/components/ui/button";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { categories, Category, heroBanners } from "../lib/mock-data";
 
 interface HeroSectionProps {
-  selectedCategory: Category;
-  setSelectedCategory: (category: Category) => void;
+  selectedCategory?: Category;
+  setSelectedCategory?: (category: Category) => void;
 }
 
-export default function HeroSection({
-  selectedCategory,
-  setSelectedCategory,
+export function HeroSection({
+  selectedCategory = categories[0],
+  setSelectedCategory = () => {},
 }: HeroSectionProps) {
+  const router = useRouter();
   const [hoveredCategory, setHoveredCategory] = useState<Category | null>(null);
   const [activeCategory, setActiveCategory] = useState<Category | null>(null);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
@@ -75,7 +77,7 @@ export default function HeroSection({
     setShowSubcategories(category.subcategories.length > 0);
   };
 
-  const handleCategoryLeave = () => {
+  const handleHeroLeave = () => {
     setHoveredCategory(null);
     if (activeCategory) {
       setShowSubcategories(activeCategory.subcategories.length > 0);
@@ -85,19 +87,30 @@ export default function HeroSection({
   };
 
   const handleBannerClick = (redirectUrl: string) => {
-    console.log("Navigate to:", redirectUrl);
+    router.push(redirectUrl);
+  };
+
+  const handleSubcategoryClick = (subcategory: any, categorySlug: string) => {
+    router.push(`/categories/${categorySlug}?subcategory=${subcategory.id}`);
+  };
+
+  const handleViewAllClick = (categorySlug: string) => {
+    router.push(`/categories/${categorySlug}`);
   };
 
   return (
     <section className="bg-amber-50">
-      <div className="container mx-auto">
+      <div className="container mx-auto pb-8">
         {/* Desktop View */}
-        <div className="hidden md:grid grid-cols-5 h-[450px]  ">
+        <div
+          className="hidden md:grid grid-cols-5 h-[450px]"
+          onMouseLeave={handleHeroLeave}
+        >
           {/* Categories Sidebar */}
           <div className="col-span-1">
             <Card className="h-full rounded-none p-0 ">
               <CardContent className="p-0 max-h-full flex flex-col ">
-                <div className="bg-amber-600 text-white px-4 py-2 font-semibold flex items-center gap-1">
+                <div className="bg-emerald-600 text-white px-4 py-2 font-semibold flex items-center gap-1">
                   <LayoutGrid size={20} /> All Categories
                 </div>
                 <div className="flex-1 overflow-y-auto scrollbar-hide ">
@@ -107,16 +120,15 @@ export default function HeroSection({
                         key={category.id}
                         onClick={() => handleCategoryClick(category)}
                         onMouseEnter={() => handleCategoryHover(category)}
-                        onMouseLeave={handleCategoryLeave}
-                        className={`w-full flex items-center gap-2 text-left px-4 py-2 hover:cursor-pointer hover:bg-amber-50 transition-colors ${
+                        className={`w-full flex items-center gap-2 text-left px-4 py-2 hover:cursor-pointer hover:bg-emerald-50 transition-colors ${
                           selectedCategory.id === category.id
-                            ? "bg-amber-50 text-amber-600 font-medium"
+                            ? "bg-emerald-50 text-emerald-600 font-medium"
                             : ""
                         }`}
                       >
                         <div>
                           <Image
-                            src={category.banners[0]}
+                            src={category.banners[0] || "/placeholder.svg"}
                             alt={category.title}
                             width={20}
                             height={20}
@@ -144,13 +156,23 @@ export default function HeroSection({
                       const displayCategory = hoveredCategory || activeCategory;
                       return (
                         <div className="h-full p-6">
-                          <div className="mb-4">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                              {displayCategory?.title}
-                            </h2>
-                            <p className="text-gray-600 text-sm">
-                              {displayCategory?.fullDescription}
-                            </p>
+                          <div className="mb-4 flex justify-between items-start">
+                            <div>
+                              <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                                {displayCategory?.title}
+                              </h2>
+                              <p className="text-gray-600 text-sm">
+                                {displayCategory?.fullDescription}
+                              </p>
+                            </div>
+                            <UIButton
+                              onClick={() =>
+                                handleViewAllClick(displayCategory?.slug || "")
+                              }
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                            >
+                              View All
+                            </UIButton>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {displayCategory?.subcategories.map(
@@ -158,10 +180,18 @@ export default function HeroSection({
                                 <Card
                                   key={subcategory.id}
                                   className="hover:shadow-md transition-shadow cursor-pointer group"
+                                  onClick={() =>
+                                    handleSubcategoryClick(
+                                      subcategory,
+                                      displayCategory?.slug || ""
+                                    )
+                                  }
                                 >
                                   <CardContent className="p-4 flex justify-center gap-2">
                                     <Image
-                                      src={subcategory.image}
+                                      src={
+                                        subcategory.image || "/placeholder.svg"
+                                      }
                                       alt={subcategory.title}
                                       width={50}
                                       height={50}
@@ -194,7 +224,10 @@ export default function HeroSection({
                         }
                       >
                         <Image
-                          src={heroBanners[currentBannerIndex].image}
+                          src={
+                            heroBanners[currentBannerIndex].image ||
+                            "/placeholder.svg"
+                          }
                           alt={
                             heroBanners[currentBannerIndex].title ||
                             "Hero banner"
@@ -253,12 +286,7 @@ export default function HeroSection({
                           size="sm"
                           className="mt-3 bg-emerald-600 hover:bg-emerald-700"
                           onClick={() => {
-                            setSelectedCategory(category);
-                            setActiveCategory(category);
-                            setShowSubcategories(
-                              category.subcategories.length > 0
-                            );
-                            setCurrentBannerIndex(0);
+                            router.push(`/categories/${category.slug}`);
                           }}
                         >
                           View Category
@@ -295,7 +323,9 @@ export default function HeroSection({
                 }
               >
                 <img
-                  src={heroBanners[currentBannerIndex].image}
+                  src={
+                    heroBanners[currentBannerIndex].image || "/placeholder.svg"
+                  }
                   alt={heroBanners[currentBannerIndex].title || "Hero banner"}
                   className="w-full h-full object-cover rounded-lg"
                 />

@@ -30,7 +30,7 @@ export default function TermsPage() {
               <CardContent className="p-8 prose prose-gray max-w-none">
                 <h2 className="text-2xl font-bold mb-4">Acceptance of Terms</h2>
                 <p className="mb-6">
-                  By accessing and using ModernShop, you accept and agree to be
+                  By accessing and using HolyGift, you accept and agree to be
                   bound by the terms and provision of this agreement. If you do
                   not agree to abide by the above, please do not use this
                   service.
@@ -39,7 +39,7 @@ export default function TermsPage() {
                 <h2 className="text-2xl font-bold mb-4">Use License</h2>
                 <p className="mb-4">
                   Permission is granted to temporarily download one copy of the
-                  materials on ModernShop's website for personal, non-commercial
+                  materials on HolyGift's website for personal, non-commercial
                   transitory viewing only. This is the grant of a license, not a
                   transfer of title, and under this license you may not:
                 </p>
@@ -101,11 +101,11 @@ export default function TermsPage() {
                   Limitation of Liability
                 </h2>
                 <p className="mb-6">
-                  In no event shall ModernShop or its suppliers be liable for
-                  any damages (including, without limitation, damages for loss
-                  of data or profit, or due to business interruption) arising
-                  out of the use or inability to use the materials on
-                  ModernShop's website.
+                  In no event shall HolyGift or its suppliers be liable for any
+                  damages (including, without limitation, damages for loss of
+                  data or profit, or due to business interruption) arising out
+                  of the use or inability to use the materials on HolyGift's
+                  website.
                 </p>
 
                 <h2 className="text-2xl font-bold mb-4">Governing Law</h2>
@@ -123,13 +123,13 @@ export default function TermsPage() {
                 </p>
                 <div className="bg-muted p-4 rounded-lg">
                   <p>
-                    <strong>Email:</strong> legal@modernshop.com
+                    <strong>Email:</strong> legal@HolyGift.com
                   </p>
                   <p>
                     <strong>Phone:</strong> +880 1234-567890
                   </p>
                   <p>
-                    <strong>Address:</strong> ModernShop, Dhaka, Bangladesh
+                    <strong>Address:</strong> HolyGift, Dhaka, Bangladesh
                   </p>
                 </div>
               </CardContent>
