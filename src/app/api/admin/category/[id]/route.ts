@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { getServerAuthSession } from "@/lib/authOptions";
 import {
   AlreadyExistsError,
+  AuthorizationError,
   BadRequestError,
   NotFoundError,
 } from "@/lib/errors/custom-errors";
@@ -21,8 +22,10 @@ export async function GET(
   try {
     await connectToDatabase();
 
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     const categoryId = params.id;
 
@@ -52,8 +55,10 @@ export async function PUT(
     await connectToDatabase();
 
     // Authenticate and authorize
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Check if the admin exists
     const existingCategory = await CategoryModel.findById(params.id);
@@ -89,8 +94,10 @@ export async function DELETE(
     await connectToDatabase();
 
     // Authenticate and authorize
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Check if category exists
     const category = await CategoryModel.findById(params.id);

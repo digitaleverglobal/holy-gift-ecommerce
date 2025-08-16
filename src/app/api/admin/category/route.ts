@@ -3,7 +3,8 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import { AlreadyExistsError } from "@/lib/errors/custom-errors";
@@ -34,8 +35,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     // Authenticate user
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
     // Validate request body
     const categoryData = await validateRequestBody(
       request,

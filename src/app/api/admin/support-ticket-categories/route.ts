@@ -3,7 +3,6 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
@@ -12,13 +11,19 @@ import {
 } from "@/features/admin/support/supportTicketCategory/validation/supportTicketCategory.validation";
 import { SupportTicketCategoryModel } from "@/features/admin/support/supportTicketCategory/schema/supportTicketCategory.schema";
 import { StatusCodes } from "http-status-codes";
-import { BadRequestError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export async function GET(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Connect to database
     await connectToDatabase();
@@ -106,8 +111,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Validate request body
     const categoryData = await validateRequestBody(

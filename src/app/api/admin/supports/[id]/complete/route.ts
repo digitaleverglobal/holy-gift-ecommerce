@@ -3,12 +3,16 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
 import mongoose from "mongoose";
-import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  BadRequestError,
+  NotFoundError,
+} from "@/lib/errors/custom-errors";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 interface RouteParams {
   params: { id: string };
@@ -17,8 +21,10 @@ interface RouteParams {
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Await params and extract ID
     const { id } = await params;
@@ -63,7 +69,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       id,
       {
         status: completeData.status,
-        completed_by: user.id, // Automatically set to authenticated user
+        completed_by: session.user._id, // Automatically set to authenticated user
       },
       { new: true, runValidators: true }
     )
