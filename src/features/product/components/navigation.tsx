@@ -24,7 +24,7 @@ export function Navigation() {
   return (
     <>
       <nav className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto ">
+        <div className="container mx-auto ">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <Link href="/" className="flex items-center space-x-2">
