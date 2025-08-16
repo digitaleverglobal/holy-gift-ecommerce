@@ -3,14 +3,11 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
-import { updateRoleSchema } from "@/features/admin/role/validation/role.validation";
-import { RoleModel } from "@/features/admin/role/schema/role.schema";
 // Import Permission model to ensure it's registered
-import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
-import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
+import { AuthorizationError, NotFoundError } from "@/lib/errors/custom-errors";
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
 import { SMTPValidation } from "@/features/admin/smtp/validation/smtp.validation";
 
@@ -21,8 +18,10 @@ interface RouteParams {
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Connect to database
     await connectToDatabase();
@@ -45,8 +44,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Validate request body
     const updateData = await validateRequestBody(
@@ -80,8 +81,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Connect to database
     await connectToDatabase();
