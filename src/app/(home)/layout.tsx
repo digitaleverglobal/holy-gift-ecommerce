@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import "../globals.css";
-import Toaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
 
 import { Inter } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
-import Navbar from "@/components/Navbar/Navbar";
-import Footer from "@/components/Footer/Footer";
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
