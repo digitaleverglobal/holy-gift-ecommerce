@@ -10,7 +10,7 @@ import EmployeesDataTable from "./EmployeesDataTable";
 import { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import {
   DropdownMenu,
@@ -26,8 +26,6 @@ import {
   Trash2,
   Shield,
   Eye,
-  UserCheck,
-  UserX,
   ArrowUpDown,
   Phone,
   Mail,
@@ -47,9 +45,10 @@ export default function EmployesslistPage() {
   const router = useRouter();
 
   const fetchAdmins = async () => {
+    setIsLoading(true);
     const data = await getAllAdmins();
-    setAdminsData(data?.data?.users);
-    console.log(data, "data");
+    setAdminsData(data?.data?.users || []);
+    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -57,34 +56,35 @@ export default function EmployesslistPage() {
   }, []);
 
   // Filter admins based on status and role
+  // Filter admins based on status and role
   const filteredAdmins = useMemo(() => {
-    console.log("admins data", adminsData);
+    if (!adminsData?.length) return [];
 
     let filtered = adminsData.filter((admin) => {
       const matchesStatus =
         statusFilter === "all" ||
-        (statusFilter === "active" && admin.isActive) ||
+        (statusFilter === "active" && !!admin.isActive) ||
         (statusFilter === "inactive" && !admin.isActive);
       const matchesRole = roleFilter === "all" || admin.role === roleFilter;
       return matchesStatus && matchesRole;
     });
 
-    console.log("filtered", filtered);
-
     // Sort admins
     filtered.sort((a, b) => {
       switch (sortBy) {
         case "name":
-          return a.name.localeCompare(b.name);
+          return (a.name || "").localeCompare(b.name || "");
         case "role":
-          return a.role.localeCompare(b.role);
+          return (a.role || "").localeCompare(b.role || "");
         case "lastSeen":
           return (
-            new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime()
+            new Date(b.lastSeen || 0).getTime() -
+            new Date(a.lastSeen || 0).getTime()
           );
         case "created":
           return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            new Date(b.createdAt || 0).getTime() -
+            new Date(a.createdAt || 0).getTime()
           );
         default:
           return 0;
@@ -92,7 +92,7 @@ export default function EmployesslistPage() {
     });
 
     return filtered;
-  }, [statusFilter, roleFilter, sortBy]);
+  }, [adminsData, statusFilter, roleFilter, sortBy]); // ✅ added adminsData here
 
   // Get unique roles for filter
   const uniqueRoles = Array.from(
@@ -330,7 +330,7 @@ export default function EmployesslistPage() {
     },
   ];
 
-  // if (isLoading) return <p className="p-6">Loading...</p>;
+  if (isLoading) return <p className="p-6">Loading...</p>;
 
   return (
     <div className="space-y-6">

@@ -33,14 +33,9 @@ export const getAllAdmins = async (params?: {
   return res.data;
 };
 
-// export async function createAdmin(formData: PartialAdmin) {
-//   console.log("data", formData);
-
-//   const res = await fetch(api + "/admins", {
-//     method: "POST",
-//     credentials: "include",
-//     body: JSON.stringify(formData),
-//   });
-
-//   console.log("create admin response", res);
-// }
+export const createAdmin = async (
+  data: any
+): Promise<{ success: boolean; data: any }> => {
+  const response = await api.post("/admins", data);
+  return response.data;
+};

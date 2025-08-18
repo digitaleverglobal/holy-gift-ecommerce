@@ -327,7 +327,7 @@ export default function CreateEmployeePage() {
                             </FormControl>
                             <SelectContent>
                               {adminRoles.map((role) => (
-                                <SelectItem key={role.value} value={role.label}>
+                                <SelectItem key={role.value} value={role.value}>
                                   {role.label}
                                 </SelectItem>
                               ))}
