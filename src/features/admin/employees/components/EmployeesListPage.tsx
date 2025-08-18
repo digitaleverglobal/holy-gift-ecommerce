@@ -33,7 +33,8 @@ import {
   UserPlus,
 } from "lucide-react";
 import { getTimeAgo } from "../lib/utils";
-import { getAllAdmins } from "../server/adminService";
+import { adminService } from "../service/adminService";
+import { toast } from "sonner";
 
 export default function EmployesslistPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -46,7 +47,7 @@ export default function EmployesslistPage() {
 
   const fetchAdmins = async () => {
     setIsLoading(true);
-    const data = await getAllAdmins();
+    const data = await adminService.getAll();
     setAdminsData(data?.data?.users || []);
     setIsLoading(false);
   };
@@ -99,6 +100,15 @@ export default function EmployesslistPage() {
     new Set((adminsData || []).map((admin) => admin.role))
   );
 
+  const handleDelete = async (id: string) => {
+    try {
+      const res = await adminService.delete(id);
+      toast.success(res.message || "Admin deleted successfully!");
+      setAdminsData((prev) => prev.filter((admin) => admin._id !== id));
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete admin");
+    }
+  };
   // Define columns for DataTable
   const columns: ColumnDef<Admin>[] = [
     {
@@ -319,7 +329,10 @@ export default function EmployesslistPage() {
                 )}
               </DropdownMenuItem> */}
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-600">
+              <DropdownMenuItem
+                onClick={() => handleDelete(admin?._id)}
+                className="text-red-600"
+              >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete Admin
               </DropdownMenuItem>

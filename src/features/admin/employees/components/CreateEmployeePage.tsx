@@ -49,7 +49,8 @@ import {
 import Link from "next/link";
 import { adminRoles } from "../data/employeesData";
 import { toast } from "sonner";
-import { createAdmin } from "../server/adminService";
+import { adminService } from "../service/adminService";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 // Form validation schema
 const createAdminSchema = z
@@ -85,8 +86,9 @@ const createAdminSchema = z
 type CreateAdminForm = z.infer<typeof createAdminSchema>;
 
 export default function CreateEmployeePage() {
-  const [profileImage, setProfileImage] = useState<string | null>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [profileImage, setProfileImage] = useState<string | null>(null); // Cloudinary URL
+  const [imageFile, setImageFile] = useState<File | null>(null); // local file for preview only
+  const [uploading, setUploading] = useState(false);
 
   const form = useForm<CreateAdminForm>({
     resolver: zodResolver(createAdminSchema),
@@ -100,32 +102,47 @@ export default function CreateEmployeePage() {
       confirmPassword: "",
     },
   });
-  const [isPending, startTransition] = useTransition();
 
   // Handle profile image upload
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
-    if (file) {
-      // Validate file type
-      if (!file.type.startsWith("image/")) {
-        alert("Please select a valid image file");
-        return;
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file");
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must be less than 5MB");
+      return;
+    }
+
+    setImageFile(file);
+
+    // Preview for UI
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setProfileImage(e.target?.result as string); // local preview (optional)
+    };
+    reader.readAsDataURL(file);
+
+    // Upload to Cloudinary
+    try {
+      setUploading(true);
+      const cloudinaryRes = await uploadToCloudinary(file);
+
+      if (cloudinaryRes) {
+        setProfileImage(cloudinaryRes); // ✅ use Cloudinary URL instead of local
       }
-
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        alert("Image size must be less than 5MB");
-        return;
-      }
-
-      setImageFile(file);
-
-      // Create preview URL
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setProfileImage(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+    } catch (err: any) {
+      toast.error("Image upload failed");
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -138,17 +155,22 @@ export default function CreateEmployeePage() {
   const onSubmit = async (data: CreateAdminForm) => {
     const formData = {
       ...data,
-      profileImage: imageFile,
+      profileImage,
     };
 
     console.log("Creating admin:", formData);
 
-    // startTransition(() => {
-    await createAdmin(formData);
-    // });
-    // toast.success("Admin created successfully!");
+    try {
+      const response = await adminService.create(formData);
+      if (response.success) {
+        toast.success("Admin created successfully!");
+        form.reset(); // reset form fields
+        removeImage(); // clear image state
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Something went wrong");
+    }
   };
-
   return (
     <div className="space-y-6">
       {/* Page Header */}
