@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { menuData } from "@/data/menuData";
 import { menuPermissions } from "@/features/admin/role/data/rolesData";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { MenuPermission } from "../types/roles";
+import { getAllPermissions } from "../server/actions";
 
 // Dynamic icon import helper
 const getIcon = (iconName: string) => {
@@ -52,6 +53,17 @@ export default function CreateRolePage() {
     new Set()
   );
   const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set());
+  const [permissionsData, setPermissionsData] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    getAllPermissions().then((data) => {
+      setPermissionsData(data);
+      setIsLoading(false);
+    });
+  }, []);
+
+  console.log("premissions", permissionsData);
 
   // Toggle menu expansion
   const toggleMenu = (menuId: string) => {
