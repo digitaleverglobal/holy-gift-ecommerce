@@ -3,7 +3,8 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import { paginationSchema } from "@/features/auth/validation/user.validation";
@@ -15,8 +16,10 @@ import { AlreadyExistsError } from "@/lib/errors/custom-errors";
 export async function GET(request: NextRequest) {
   try {
     // Authenticate user
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Connect to database
     await connectToDatabase();
@@ -91,8 +94,10 @@ export async function POST(request: NextRequest) {
       return createSuccessResponse(superAdmin);
     }
     // Authenticate user
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Create user using Mongoose model
     const newUser = new AdminModel(userData);

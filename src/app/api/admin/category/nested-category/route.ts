@@ -6,7 +6,6 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest) {

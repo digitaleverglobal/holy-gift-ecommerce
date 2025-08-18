@@ -7,11 +7,19 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { validateCouponSchema } from "@/features/admin/coupons/validation/coupon.validation";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
-import { BadRequestError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export async function POST(request: NextRequest) {
   try {
     // Note: No authentication required - this is a public endpoint for customers
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
     // Validate request body
     const { coupon_code, order_amount } = await validateRequestBody(
       request,

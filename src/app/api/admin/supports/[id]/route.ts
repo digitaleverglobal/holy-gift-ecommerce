@@ -3,13 +3,17 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateSupportSchema } from "@/features/admin/support/support/validation/support.validation";
 import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
 import mongoose from "mongoose";
-import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  BadRequestError,
+  NotFoundError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 interface RouteParams {
   params: { id: string };
@@ -18,8 +22,10 @@ interface RouteParams {
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
@@ -47,8 +53,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {
@@ -66,7 +74,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       updateData.status &&
       ["resolved", "closed"].includes(updateData.status)
     ) {
-      updateData.completed_by = user.id; // Use user.id instead of user.userId
+      updateData.completed_by = session.user._id; // Use user.id instead of user.userId
     }
 
     // Update support ticket
@@ -89,8 +97,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Validate ObjectId format
     if (!mongoose.Types.ObjectId.isValid(params.id)) {

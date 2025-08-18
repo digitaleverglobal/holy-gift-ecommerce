@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 import {
   AlreadyExistsError,
   NotFoundError,
@@ -15,15 +16,13 @@ import { validateRequestBody } from "@/utils/validation";
 import { AdminValidation } from "@/features/admin/admins/validation/admin.validation";
 import bcrypt from "bcryptjs";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET({ params }: { params: { id: string } }) {
   try {
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
     await connectToDatabase();
-
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
 
     const adminId = params.id;
 
@@ -53,8 +52,10 @@ export async function PUT(
     await connectToDatabase();
 
     // Authenticate and authorize
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Check if the admin exists
     const existingAdmin = await AdminModel.findById(params.id).select(
@@ -96,8 +97,10 @@ export async function DELETE(
     await connectToDatabase();
 
     // Authenticate and authorize
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin"); // only superadmin can delete admins
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Check if admin exists
     const existingAdmin = await AdminModel.findById(params.id);
@@ -106,7 +109,7 @@ export async function DELETE(
     }
 
     // Optional: prevent deleting self
-    if (existingAdmin.email === user.email) {
+    if (existingAdmin.email === session.user.email) {
       throw new ValidationError("You cannot delete your own account");
     }
 
