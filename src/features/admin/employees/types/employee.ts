@@ -1,5 +1,5 @@
 export interface Admin {
-  id: string;
+  _id: string;
   name: string;
   email: string;
   phone: string;
@@ -8,8 +8,32 @@ export interface Admin {
   orderDistribution: number;
   followupDistribution: number;
   lastSeen: string;
-  status: "active" | "inactive" | "suspended";
+  isActive: boolean;
   avatar: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type PartialAdmin = Partial<Admin>;
+
+export interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AdminFilters {
+  search: string | null;
+  status: string | null;
+}
+
+export interface AdminsResponse {
+  success: boolean;
+  data: {
+    users: PartialAdmin[];
+    pagination: Pagination;
+    filters: AdminFilters;
+  };
+  timestamp: string;
 }
