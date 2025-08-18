@@ -12,8 +12,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateSearchParams } from "@/utils/validation";
 import { paginationSchema } from "@/features/admin/products/validation/variantAttribute.validation";
-import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
-import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ensureModelsRegistered } from "@/database/models";
 import mongoose from "mongoose";
 
 interface RouteParams {
@@ -39,6 +38,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
+    // Ensure all models are registered
+    const { VariantAttributeModel, ProductVariantModel } = ensureModelsRegistered();
+
     // Check if variant exists
     const variant = await ProductVariantModel.findById(id);
     if (!variant) {
@@ -63,8 +65,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Fetch attributes for this variant
     const [attributes, total] = await Promise.all([
       VariantAttributeModel.find({ variant_id: id })
-        .populate("attribute_name", "name")
-        .populate("attribute_value", "item_name")
+        .populate("attribute_id", "name")
+        .populate("attribute_item_id", "item_name")
         .sort(sortObj)
         .skip(skip)
         .limit(limit)

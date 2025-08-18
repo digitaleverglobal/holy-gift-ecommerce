@@ -1,5 +1,4 @@
-import { ProductModel } from "@/features/admin/products/schema/product.schema";
-import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ensureModelsRegistered } from "@/database/models";
 
 /**
  * Generate a base SKU from product title
@@ -28,6 +27,8 @@ export function generateBaseSKU(title: string): string {
  * @returns Unique SKU string
  */
 export async function generateUniqueProductSKU(title: string): Promise<string> {
+  const { ProductModel } = ensureModelsRegistered();
+  
   let baseSKU = generateBaseSKU(title);
   let counter = 1;
   let finalSKU = baseSKU;
@@ -56,6 +57,8 @@ export async function generateUniqueVariantSKU(
   productSKU: string,
   attributes: string[] = []
 ): Promise<string> {
+  const { ProductVariantModel } = ensureModelsRegistered();
+  
   // Create variant SKU with attributes
   const attributeSuffix =
     attributes.length > 0 ? `-${attributes.join("-")}` : "";
@@ -119,4 +122,22 @@ export async function generateSingleAttributeVariantSKU(
   attribute: string
 ): Promise<string> {
   return generateUniqueVariantSKU(productSKU, [attribute.toUpperCase()]);
+}
+
+/**
+ * Generate a variant SKU based on attribute items
+ * @param productSKU Base product SKU
+ * @param attributeItems Array of attribute item values (e.g., ["BLACK", "256"])
+ * @returns Variant SKU string
+ */
+export async function generateVariantSKUFromAttributeItems(
+  productSKU: string,
+  attributeItems: string[]
+): Promise<string> {
+  // Convert attribute items to uppercase and join with hyphens
+  const attributeSuffix = attributeItems
+    .map(item => item.toUpperCase())
+    .join("-");
+  
+  return generateUniqueVariantSKU(productSKU, attributeItems);
 }
