@@ -1,19 +1,61 @@
 import { z } from "zod";
 
+// Schema for individual attribute in a variant
+const variantAttributeSchema = z.object({
+  attribute_id: z.string().min(1, "Attribute ID is required"),
+  items: z.string().min(1, "Attribute item ID is required"),
+});
+
+// Schema for individual product variant
+const productVariantItemSchema = z.object({
+  SKU: z.string().optional(), // Auto-generated, not provided by user
+  attributes: z.array(variantAttributeSchema).min(1, "At least one attribute is required"),
+  regular_price: z.number().min(0, "Regular price must be at least 0"),
+  special_price: z
+    .number()
+    .min(0, "Special price must be at least 0")
+    .optional(),
+  stock: z.string().default("0"),
+  variant_type: z.enum(["base", "variant"]).default("variant").optional(),
+}).refine(
+  (data) => {
+    if (data.special_price && data.regular_price) {
+      return data.special_price < data.regular_price;
+    }
+    return true;
+  },
+  {
+    message: "Special price must be less than regular price",
+    path: ["special_price"],
+  }
+);
+
+// Schema for bulk variant creation
+export const createBulkProductVariantsSchema = z.object({
+  product_id: z.string().min(1, "Product ID is required"),
+  product_variants: z.array(productVariantItemSchema).min(1, "At least one variant is required"),
+});
+
+// Legacy schema for single variant creation (keeping for backward compatibility)
 export const createProductVariantSchema = z
   .object({
     product_id: z.string().min(1, "Product ID is required"),
     SKU: z
       .string()
-      .min(1, "SKU is required")
       .trim()
-      .transform((val) => val.toUpperCase()),
+      .transform((val) => val.toUpperCase())
+      .optional(),
     regular_price: z.number().min(0, "Regular price must be at least 0"),
     special_price: z
       .number()
       .min(0, "Special price must be at least 0")
       .optional(),
-    stock: z.number().min(0, "Stock must be at least 0").default(0),
+    stock: z.string().default("0"),
+    variant_type: z.enum(["base", "variant"]).default("variant"),
+    // Optional attributes for auto-generating SKU
+    color: z.string().optional(),
+    size: z.string().optional(),
+    attribute: z.string().optional(),
   })
   .refine(
     (data) => {
@@ -37,10 +79,7 @@ export const paginationSchema = z.object({
   order: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export type CreateProductVariantInput = z.infer<
-  typeof createProductVariantSchema
->;
-export type UpdateProductVariantInput = z.infer<
-  typeof updateProductVariantSchema
->;
+export type CreateBulkProductVariantsInput = z.infer<typeof createBulkProductVariantsSchema>;
+export type CreateProductVariantInput = z.infer<typeof createProductVariantSchema>;
+export type UpdateProductVariantInput = z.infer<typeof updateProductVariantSchema>;
 export type PaginationInput = z.infer<typeof paginationSchema>;

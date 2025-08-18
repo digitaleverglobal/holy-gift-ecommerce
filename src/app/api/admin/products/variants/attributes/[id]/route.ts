@@ -12,7 +12,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateVariantAttributeSchema } from "@/features/admin/products/validation/variantAttribute.validation";
-import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
+import { ensureModelsRegistered } from "@/database/models";
 import mongoose from "mongoose";
 
 interface RouteParams {
@@ -38,11 +38,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
+    // Ensure all models are registered
+    const { VariantAttributeModel } = ensureModelsRegistered();
+
     // Find variant attribute by ID with populated references
     const variantAttribute = await VariantAttributeModel.findById(id)
       .populate("variant_id", "SKU regular_price special_price")
-      .populate("attribute_name", "name")
-      .populate("attribute_value", "item_name")
+      .populate("attribute_id", "name")
+      .populate("attribute_item_id", "item_name")
       .lean();
 
     if (!variantAttribute) {
@@ -80,11 +83,14 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
+    // Ensure all models are registered
+    const { VariantAttributeModel } = ensureModelsRegistered();
+
     // Check if updating to an attribute that already exists for this variant
-    if (updateData.attribute_name && updateData.variant_id) {
+    if (updateData.attribute_id && updateData.variant_id) {
       const existingAttribute = await VariantAttributeModel.findOne({
         variant_id: updateData.variant_id,
-        attribute_name: updateData.attribute_name,
+        attribute_id: updateData.attribute_id,
         _id: { $ne: id },
       });
 
@@ -105,8 +111,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       }
     ).populate([
       { path: "variant_id", select: "SKU regular_price special_price" },
-      { path: "attribute_name", select: "name" },
-      { path: "attribute_value", select: "item_name" },
+      { path: "attribute_id", select: "name" },
+      { path: "attribute_item_id", select: "item_name" },
     ]);
 
     if (!variantAttribute) {
@@ -137,6 +143,9 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     // Connect to database
     await connectToDatabase();
+
+    // Ensure all models are registered
+    const { VariantAttributeModel } = ensureModelsRegistered();
 
     // Delete variant attribute
     const variantAttribute = await VariantAttributeModel.findByIdAndDelete(id);

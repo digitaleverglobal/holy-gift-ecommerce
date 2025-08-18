@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const createVariantAttributeSchema = z.object({
   variant_id: z.string().min(1, "Variant ID is required"),
-  attribute_name: z.string().min(1, "Attribute name is required"),
-  attribute_value: z.string().min(1, "Attribute value is required"),
+  attribute_id: z.string().min(1, "Attribute ID is required"),
+  attribute_item_id: z.string().min(1, "Attribute item ID is required"),
 });
 
 export const updateVariantAttributeSchema =

@@ -16,6 +16,7 @@ import {
 } from "@/features/admin/products/validation/productCombo.validation";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { StatusCodes } from "http-status-codes";
 
 export async function GET(request: NextRequest) {

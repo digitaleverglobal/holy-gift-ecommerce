@@ -14,8 +14,12 @@ import {
   createProductSchema,
   paginationSchema,
 } from "@/features/admin/products/validation/product.validation";
-import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { ensureModelsRegistered } from "@/database/models";
 import { StatusCodes } from "http-status-codes";
+import {
+  generateUniqueProductSKU,
+  generateBaseVariantSKU,
+} from "@/utils/skuGenerator";
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,6 +31,9 @@ export async function GET(request: NextRequest) {
 
     // Connect to database
     await connectToDatabase();
+
+    // Ensure all models are registered
+    const { ProductModel } = ensureModelsRegistered();
 
     // Check if summary is requested
     const searchParams = new URL(request.url).searchParams;
@@ -193,13 +200,22 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if SKU already exists
-    const existingProduct = await ProductModel.findOne({
-      SKU: productData.SKU,
-    });
+    // Ensure all models are registered
+    const { ProductModel, ProductVariantModel } = ensureModelsRegistered();
 
-    if (existingProduct) {
-      throw new BadRequestError("SKU already exists");
+    // Auto-generate SKU if not provided
+    let finalSKU = productData.SKU;
+    if (!finalSKU) {
+      finalSKU = await generateUniqueProductSKU(productData.title);
+    } else {
+      // Check if provided SKU already exists
+      const existingProduct = await ProductModel.findOne({
+        SKU: finalSKU,
+      });
+
+      if (existingProduct) {
+        throw new BadRequestError("SKU already exists");
+      }
     }
 
     // Check if slug already exists (if provided)
@@ -213,12 +229,36 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create product using Mongoose model
-    const product = new ProductModel(productData);
-    await product.save();
+    // Create product with auto-generated SKU
+    const productDataWithSKU = {
+      ...productData,
+      SKU: finalSKU,
+    };
 
-    // Populate references before returning
-    await product.populate([
+    console.log("Creating product with SKU:", finalSKU);
+    const createdProduct = await ProductModel.create(productDataWithSKU);
+    console.log("Product created with ID:", createdProduct._id);
+
+    // Automatically create a base variant for the product (both single and combo products)
+    const baseVariantSKU = await generateBaseVariantSKU(finalSKU);
+    console.log("Generated base variant SKU:", baseVariantSKU);
+    
+    const baseVariantData = {
+      product_id: createdProduct._id,
+      SKU: baseVariantSKU,
+      regular_price: 0, // Base variant starts with 0 price
+      special_price: 0, // Base variant starts with 0 special price
+      stock: "0", // Base variant starts with 0 stock
+      variant_type: "base",
+    };
+
+    console.log("Creating base variant with data:", baseVariantData);
+    
+    // Create base variant
+    const baseVariant = await ProductVariantModel.create(baseVariantData);
+    console.log("Base variant created with ID:", baseVariant._id);
+
+    const product = await createdProduct.populate([
       { path: "category_id", select: "title" },
       { path: "brand", select: "title" },
     ]);

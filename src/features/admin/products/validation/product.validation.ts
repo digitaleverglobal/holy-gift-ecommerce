@@ -8,7 +8,7 @@ export const createProductSchema = z
       .max(200, "Title cannot exceed 200 characters")
       .trim(),
     category_id: z.string().min(1, "Category is required"),
-    brand: z.string().min(1, "Brand is required"),
+    brand: z.string().min(1, "Brand is required").optional(),
     subtitle: z
       .string()
       .max(150, "Subtitle cannot exceed 150 characters")
@@ -37,9 +37,9 @@ export const createProductSchema = z
       .optional(),
     SKU: z
       .string()
-      .min(1, "SKU is required")
       .trim()
-      .transform((val) => val.toUpperCase()),
+      .transform((val) => val.toUpperCase())
+      .optional(),
     regular_price: z.number().min(0, "Regular price must be at least 0"),
     special_price: z
       .number()
