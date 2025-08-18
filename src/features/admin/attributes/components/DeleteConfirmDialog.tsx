@@ -12,9 +12,8 @@ import {
 } from "@/components/ui/alert-dialog";
 
 interface Item {
-  _id: number | string;
-  title?: string;
-  attribute_name?: string;
+  _id: string;
+  name?: string;
   item_name?: string;
 }
 
@@ -37,8 +36,7 @@ export function DeleteConfirmDialog({
 }: DeleteConfirmDialogProps) {
   if (!item) return null;
 
-  const itemName =
-    item.title || item.attribute_name || item.item_name || "Unknown";
+  const itemName = item.name || item.item_name || "Unknown";
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

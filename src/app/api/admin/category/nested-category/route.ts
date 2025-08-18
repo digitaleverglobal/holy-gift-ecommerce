@@ -1,17 +1,22 @@
 import { connectToDatabase } from "@/database/db";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
 import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
     // Authenticate user
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    // const user = await authenticateRequest(request);
+    // requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Connect to database
     await connectToDatabase();

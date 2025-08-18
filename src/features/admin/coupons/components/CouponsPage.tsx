@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -33,16 +33,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
   Plus,
   Search,
   Filter,
@@ -53,52 +43,58 @@ import {
   Percent,
   DollarSign,
   Calendar,
-  Users,
   Copy,
   Check,
+  TrendingUp,
+  AlertCircle,
 } from "lucide-react";
 import { format } from "date-fns";
-import couponsData from "../data/coupons.json";
 import { toast } from "sonner";
-import { AddCouponModal } from "./AddCouponModal";
-import { ViewCouponModal } from "./ViewCouponModal";
-import { EditCouponModal } from "./EditCouponModal";
 
-interface Coupon {
-  _id: number;
-  coupon_code: string;
-  description: string;
-  maximum_use: number;
-  discount_type: "percentage" | "amount";
-  coupon_amount: number;
-  expiry_date: string;
-  created_at: string;
-  updated_at: string;
-}
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Coupon,
+  deleteCoupon,
+  getCoupons,
+  getCouponsSummary,
+} from "../lib/api/couponServices";
+import { useDebounce } from "@/hook/useDebounce";
+import { AddCouponDialog } from "./AddCouponModal";
+import { ViewCouponDialog } from "./ViewCouponModal";
+import { EditCouponDialog } from "./EditCouponModal";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialoug";
 
-type SortField = keyof Coupon;
+type SortField =
+  | "coupon_code"
+  | "description"
+  | "discount_type"
+  | "maximum_use"
+  | "expiry_date"
+  | "created_at";
 type SortDirection = "asc" | "desc";
 
 export default function CouponsPage() {
-  const [coupons, setCoupons] = useState<Coupon[]>(
-    couponsData.map((coupon) => ({
-      ...coupon,
-      discount_type:
-        coupon.discount_type === "percentage" ? "percentage" : "amount",
-    }))
-  );
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [discountTypeFilter, setDiscountTypeFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortField, setSortField] = useState<SortField>("created_at");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [couponToDelete, setCouponToDelete] = useState<Coupon | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [viewCoupon, setViewCoupon] = useState<Coupon | null>(null);
+  const [editCoupon, setEditCoupon] = useState<Coupon | null>(null);
+  const [deleteCouponData, setDeleteCouponData] = useState<Coupon | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [stats, setStats] = useState({
+    total: 0,
+    active: 0,
+    expired: 0,
+    exhausted: 0,
+  });
+
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   const isCouponExpired = (expiryDate: string) => {
     return new Date(expiryDate) < new Date();
@@ -106,9 +102,56 @@ export default function CouponsPage() {
 
   const getCouponStatus = (coupon: Coupon) => {
     if (isCouponExpired(coupon.expiry_date)) return "expired";
-    if (coupon.maximum_use <= 0) return "exhausted";
+    if (coupon.maximum_use <= coupon.used_count) return "exhausted";
     return "active";
   };
+
+  const fetchCoupons = async () => {
+    try {
+      setLoading(true);
+      const response = await getCoupons({
+        search: debouncedSearchTerm || undefined,
+        sort: sortField,
+        order: sortDirection,
+      });
+
+      if (response.success) {
+        setCoupons(response.data.coupons);
+      } else {
+        toast.error("Failed to fetch coupons");
+      }
+    } catch (error: any) {
+      console.error("Error fetching coupons:", error);
+      toast.error(error.response?.data?.message || "Failed to fetch coupons");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await getCouponsSummary();
+      console.log("Coupon stats response:", response);
+      if (response.success) {
+        setStats({
+          total: response.data.total_coupons,
+          active: response.data.active_coupons,
+          expired: response.data.expired_coupons,
+          exhausted: response.data.exhausted_coupons,
+        });
+      }
+    } catch (error: any) {
+      console.error("Error fetching coupon stats:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchCoupons();
+  }, [debouncedSearchTerm, sortField, sortDirection]);
+
+  useEffect(() => {
+    fetchStats();
+  }, [coupons]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -130,12 +173,32 @@ export default function CouponsPage() {
     }
   };
 
-  const filteredAndSortedCoupons = useMemo(() => {
-    const filtered = coupons.filter((coupon) => {
-      const matchesSearch =
-        coupon.coupon_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        coupon.description.toLowerCase().includes(searchTerm.toLowerCase());
+  const handleDeleteCoupon = async () => {
+    if (!deleteCouponData) return;
 
+    setDeleteLoading(true);
+    try {
+      const response = await deleteCoupon(deleteCouponData._id);
+
+      if (response.success) {
+        toast.success("Coupon deleted successfully");
+        setCoupons(
+          coupons.filter((coupon) => coupon._id !== deleteCouponData._id)
+        );
+        setDeleteCouponData(null);
+      } else {
+        toast.error("Failed to delete coupon");
+      }
+    } catch (error: any) {
+      console.error("Error deleting coupon:", error);
+      toast.error(error.response?.data?.message || "Failed to delete coupon");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const filteredAndSortedCoupons = useMemo(() => {
+    return coupons.filter((coupon) => {
       const matchesDiscountType =
         discountTypeFilter === "all" ||
         coupon.discount_type === discountTypeFilter;
@@ -144,89 +207,83 @@ export default function CouponsPage() {
       const matchesStatus =
         statusFilter === "all" || couponStatus === statusFilter;
 
-      return matchesSearch && matchesDiscountType && matchesStatus;
+      return matchesDiscountType && matchesStatus;
     });
-
-    filtered.sort((a, b) => {
-      let aValue = a[sortField];
-      let bValue = b[sortField];
-
-      if (typeof aValue === "string") {
-        aValue = aValue.toLowerCase();
-        bValue = (bValue as string).toLowerCase();
-      }
-
-      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
-      if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-
-    return filtered;
-  }, [
-    coupons,
-    searchTerm,
-    discountTypeFilter,
-    statusFilter,
-    sortField,
-    sortDirection,
-  ]);
-
-  const stats = useMemo(() => {
-    const total = coupons.length;
-    const active = coupons.filter(
-      (coupon) => getCouponStatus(coupon) === "active"
-    ).length;
-    const expired = coupons.filter(
-      (coupon) => getCouponStatus(coupon) === "expired"
-    ).length;
-    const exhausted = coupons.filter(
-      (coupon) => getCouponStatus(coupon) === "exhausted"
-    ).length;
-
-    return { total, active, expired, exhausted };
-  }, [coupons]);
-
-  const handleAddCoupon = (
-    newCoupon: Omit<Coupon, "_id" | "created_at" | "updated_at">
-  ) => {
-    const coupon: Coupon = {
-      ...newCoupon,
-      _id: Math.max(...coupons.map((c) => c._id)) + 1,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    setCoupons([...coupons, coupon]);
-    toast.success("Coupon added successfully");
-  };
-
-  const handleEditCoupon = (updatedCoupon: Coupon) => {
-    setCoupons(
-      coupons.map((coupon) =>
-        coupon._id === updatedCoupon._id
-          ? { ...updatedCoupon, updated_at: new Date().toISOString() }
-          : coupon
-      )
-    );
-    toast.success("Coupon updated successfully");
-  };
-
-  const handleDeleteCoupon = () => {
-    if (couponToDelete) {
-      setCoupons(coupons.filter((coupon) => coupon._id !== couponToDelete._id));
-      toast.success("Coupon deleted successfully");
-      // Reset delete dialog state
-      setDeleteDialogOpen(false);
-      setCouponToDelete(null);
-    }
-  };
+  }, [coupons, discountTypeFilter, statusFilter]);
 
   const getSortIcon = (field: SortField) => {
     if (sortField !== field) return "↕️";
     return sortDirection === "asc" ? "↑" : "↓";
   };
 
+  if (loading) {
+    return (
+      <div className="container mx-auto py-8 px-4">
+        <div className="mb-8">
+          <Skeleton className="h-10 w-80 mb-2" />
+          <Skeleton className="h-6 w-96" />
+        </div>
+
+        {/* Statistics Cards Skeleton */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-4" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-16 mb-1" />
+                <Skeleton className="h-3 w-20" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Filters Skeleton */}
+        <Card className="mb-6">
+          <CardHeader>
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-4 w-64" />
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col md:flex-row gap-4">
+              <Skeleton className="h-10 flex-1" />
+              <Skeleton className="h-10 w-full md:w-[200px]" />
+              <Skeleton className="h-10 w-full md:w-[200px]" />
+              <Skeleton className="h-10 w-full md:w-[140px]" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Table Skeleton */}
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-4 w-48" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex items-center space-x-4">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 flex-1" />
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-6 w-16" />
+                  <Skeleton className="h-8 w-8" />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="container mx-auto ">
+    <div className="container mx-auto py-8 px-4">
       <div className="mb-8">
         <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
           Coupon Management
@@ -273,7 +330,7 @@ export default function CouponsPage() {
             <CardTitle className="text-sm font-medium">
               Expired Coupons
             </CardTitle>
-            <Calendar className="h-4 w-4 text-red-500" />
+            <AlertCircle className="h-4 w-4 text-red-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-600">
@@ -288,7 +345,7 @@ export default function CouponsPage() {
             <CardTitle className="text-sm font-medium">
               Exhausted Coupons
             </CardTitle>
-            <Users className="h-4 w-4 text-orange-500" />
+            <TrendingUp className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-orange-600">
@@ -350,7 +407,7 @@ export default function CouponsPage() {
               </SelectContent>
             </Select>
             <Button
-              onClick={() => setIsAddModalOpen(true)}
+              onClick={() => setIsAddDialogOpen(true)}
               className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -403,7 +460,7 @@ export default function CouponsPage() {
                     onClick={() => handleSort("maximum_use")}
                   >
                     <div className="flex items-center gap-2">
-                      Max Uses {getSortIcon("maximum_use")}
+                      Usage {getSortIcon("maximum_use")}
                     </div>
                   </TableHead>
                   <TableHead
@@ -421,6 +478,9 @@ export default function CouponsPage() {
               <TableBody>
                 {filteredAndSortedCoupons.map((coupon) => {
                   const status = getCouponStatus(coupon);
+                  const usagePercentage =
+                    (coupon.used_count / coupon.maximum_use) * 100;
+
                   return (
                     <TableRow key={coupon._id} className="hover:bg-muted/50">
                       <TableCell>
@@ -457,20 +517,32 @@ export default function CouponsPage() {
                           <span className="font-semibold">
                             {coupon.discount_type === "percentage"
                               ? `${coupon.coupon_amount}%`
-                              : `${coupon.coupon_amount}`}
+                              : `$${coupon.coupon_amount}`}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span
-                          className={`font-medium ${
-                            coupon.maximum_use <= 0
-                              ? "text-red-600"
-                              : "text-green-600"
-                          }`}
-                        >
-                          {coupon.maximum_use.toLocaleString()}
-                        </span>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">
+                              {coupon.used_count} / {coupon.maximum_use}
+                            </span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-1">
+                            <div
+                              className={`h-1 rounded-full transition-all duration-300 ${
+                                usagePercentage >= 100
+                                  ? "bg-red-500"
+                                  : usagePercentage >= 80
+                                  ? "bg-orange-500"
+                                  : "bg-green-500"
+                              }`}
+                              style={{
+                                width: `${Math.min(usagePercentage, 100)}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="text-sm">
@@ -513,37 +585,22 @@ export default function CouponsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              onClick={() => {
-                                setSelectedCoupon(coupon);
-                                setIsViewModalOpen(true);
-                              }}
+                              onClick={() => setViewCoupon(coupon)}
+                              className="cursor-pointer"
                             >
                               <Eye className="mr-2 h-4 w-4" />
                               View Details
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => {
-                                setSelectedCoupon(coupon);
-                                setIsEditModalOpen(true);
-                              }}
+                              onClick={() => setEditCoupon(coupon)}
+                              className="cursor-pointer"
                             >
                               <Edit className="mr-2 h-4 w-4" />
                               Edit Coupon
                             </DropdownMenuItem>
-                            {/* <DropdownMenuItem
-                              onClick={() =>
-                                handleCopyCouponCode(coupon.coupon_code)
-                              }
-                            >
-                              <Copy className="mr-2 h-4 w-4" />
-                              Copy Code
-                            </DropdownMenuItem> */}
                             <DropdownMenuItem
-                              onClick={() => {
-                                setCouponToDelete(coupon);
-                                setDeleteDialogOpen(true);
-                              }}
-                              className="text-red-600"
+                              onClick={() => setDeleteCouponData(coupon)}
+                              className="text-red-600 cursor-pointer"
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
                               Delete
@@ -560,57 +617,37 @@ export default function CouponsPage() {
         </CardContent>
       </Card>
 
-      {/* Modals */}
-      <AddCouponModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onAdd={handleAddCoupon}
+      {/* Dialogs */}
+      <AddCouponDialog
+        open={isAddDialogOpen}
+        onOpenChange={setIsAddDialogOpen}
+        onSuccess={fetchCoupons}
       />
 
-      {selectedCoupon && (
-        <>
-          <ViewCouponModal
-            isOpen={isViewModalOpen}
-            onClose={() => {
-              setIsViewModalOpen(false);
-              setSelectedCoupon(null);
-            }}
-            coupon={selectedCoupon}
-          />
+      <ViewCouponDialog
+        coupon={viewCoupon}
+        open={!!viewCoupon}
+        onOpenChange={(open) => !open && setViewCoupon(null)}
+      />
 
-          <EditCouponModal
-            isOpen={isEditModalOpen}
-            onClose={() => {
-              setIsEditModalOpen(false);
-              setSelectedCoupon(null);
-            }}
-            coupon={selectedCoupon}
-            onEdit={handleEditCoupon}
-          />
-        </>
-      )}
+      <EditCouponDialog
+        coupon={editCoupon}
+        open={!!editCoupon}
+        onOpenChange={(open) => !open && setEditCoupon(null)}
+        onSuccess={fetchCoupons}
+      />
 
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the
-              coupon "{couponToDelete?.coupon_code}".
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteCoupon}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteConfirmDialog
+        coupon={deleteCouponData}
+        open={!!deleteCouponData}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteCouponData(null);
+          }
+        }}
+        onConfirm={handleDeleteCoupon}
+        isLoading={deleteLoading}
+      />
     </div>
   );
 }

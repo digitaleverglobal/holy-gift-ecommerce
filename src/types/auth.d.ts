@@ -11,9 +11,11 @@ declare module "next-auth" {
     role?: IRoleType;
     photo?: string;
     expiresIn: string;
+    accessToken: string; // Ensure accessToken is included
+    token?: string; // Ensure token is included
   }
   interface Session {
-    expiresIn: string;
+    accessToken: string;
     user: {
       _id: string;
       email: string;
@@ -21,7 +23,10 @@ declare module "next-auth" {
       last_name?: string;
       role?: string;
       photo?: string;
-    } & DefaultSession["user"];
+      accessToken?: string; // Ensure accessToken is included
+      token?: string; // Ensure token is included
+    } & User; // Extend the user object with the User interface
+    // } & DefaultSession["user"];
   }
 }
 

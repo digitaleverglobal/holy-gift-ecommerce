@@ -23,10 +23,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Attribute,
+  updateAttribute,
+  UpdateAttributeData,
+} from "../lib/api/attributeService";
 
 // Validation schema for attribute
 const attributeValidationSchema = z.object({
-  attribute_name: z
+  name: z
     .string()
     .min(1, "Attribute name is required")
     .max(50, "Attribute name must be less than 50 characters")
@@ -38,18 +44,11 @@ const attributeValidationSchema = z.object({
 
 type AttributeInput = z.infer<typeof attributeValidationSchema>;
 
-interface Attribute {
-  _id: number;
-  attribute_name: string;
-  created_at: string;
-  updated_at: string;
-}
-
 interface EditAttributeDialogProps {
   attribute: Attribute | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: AttributeInput & { _id: number }) => void;
+  onSubmit: () => void;
 }
 
 export function EditAttributeDialog({
@@ -63,7 +62,7 @@ export function EditAttributeDialog({
   const form = useForm<AttributeInput>({
     resolver: zodResolver(attributeValidationSchema),
     defaultValues: {
-      attribute_name: "",
+      name: "",
     },
   });
 
@@ -71,7 +70,7 @@ export function EditAttributeDialog({
   useEffect(() => {
     if (attribute) {
       form.reset({
-        attribute_name: attribute.attribute_name,
+        name: attribute.name,
       });
     }
   }, [attribute, form]);
@@ -81,12 +80,18 @@ export function EditAttributeDialog({
 
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Updated attribute data:", data);
-      onSubmit({ ...data, _id: attribute._id });
-    } catch (error) {
+      const submitData: UpdateAttributeData = {
+        name: data.name,
+      };
+
+      await updateAttribute(attribute._id, submitData);
+      onSubmit();
+      toast.success("Attribute updated successfully");
+    } catch (error: any) {
       console.error("Error updating attribute:", error);
+      toast.error(
+        error.response?.data?.message || "Failed to update attribute"
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -103,7 +108,6 @@ export function EditAttributeDialog({
             Update the attribute name. Changes will be saved immediately.
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
@@ -111,7 +115,7 @@ export function EditAttributeDialog({
           >
             <FormField
               control={form.control}
-              name="attribute_name"
+              name="name"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Attribute Name *</FormLabel>
@@ -119,13 +123,13 @@ export function EditAttributeDialog({
                     <Input
                       placeholder="e.g., Color, Size, Material"
                       {...field}
+                      className="cursor-pointer"
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
             <DialogFooter>
               <Button
                 type="button"

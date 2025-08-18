@@ -12,27 +12,27 @@ const api = axios.create({
 
 //OPTIONAL
 // Request interceptor for adding auth token if needed
-api.interceptors.request.use(
-  (config) => {
-    // Add auth token if available
-    const token = localStorage.getItem("auth_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
+// api.interceptors.request.use(
+//   (config) => {
+//     // Add auth token if available
+//     const token = localStorage.getItem("auth_token");
+//     if (token) {
+//       config.headers.Authorization = `Bearer ${token}`;
+//     }
+//     return config;
+//   },
+//   (error) => {
+//     return Promise.reject(error);
+//   }
+// );
 
-// Response interceptor for handling errors
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    console.error("API Error:", error.response?.data || error.message);
-    return Promise.reject(error);
-  }
-);
+// // Response interceptor for handling errors
+// api.interceptors.response.use(
+//   (response) => response,
+//   (error) => {
+//     console.error("API Error:", error.response?.data || error.message);
+//     return Promise.reject(error);
+//   }
+// );
 
 export default api;

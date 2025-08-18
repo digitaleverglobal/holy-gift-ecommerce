@@ -1,26 +1,24 @@
 import { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 import { NotFoundError } from "@/lib/errors/custom-errors";
 import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
 import { validateRequestBody } from "@/utils/validation";
-import { AttributeModel } from "@/features/admin/attributes/schema/attribute.schema";
-import { AttributeValidation } from "@/features/admin/attributes/validation/attribute.validation";
 import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
 import { AttributeItemValidation } from "@/features/admin/attributes/validation/attributeItem.validation";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET({ params }: { params: { id: string } }) {
   try {
     await connectToDatabase();
 
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     const attributeItemId = params.id;
 
@@ -50,8 +48,10 @@ export async function PUT(
     await connectToDatabase();
 
     // Authenticate and authorize
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Check if the admin exists
     const existingAttributeItem = await AttributeItemModel.findById(params.id);
@@ -69,16 +69,15 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE({ params }: { params: { id: string } }) {
   try {
     await connectToDatabase();
 
     // Authenticate and authorize
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Check if attribute exists
     const attributeItem = await AttributeItemModel.findById(params.id);

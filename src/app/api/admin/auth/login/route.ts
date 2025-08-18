@@ -51,27 +51,35 @@ export async function POST(request: NextRequest) {
       userAgent,
     });
 
-    const response = NextResponse.json(
+    // const response = NextResponse.json(
+    //   {
+    //     success: true,
+    //     data: {
+    //       token,
+    //       user: admin.toJSON(),
+    //     },
+    //     timestamp: new Date().toISOString(),
+    //   },
+    //   { status: StatusCodes.OK }
+    // );
+
+    // response.cookies.set("token", token, {
+    //   httpOnly: true,
+    //   secure: false, // 🔥 force off for Postman/local testing
+    //   maxAge: 7 * 24 * 60 * 60,
+    //   path: "/",
+    //   sameSite: "lax",
+    // });
+
+    // return response;
+    return NextResponse.json(
       {
         success: true,
-        data: {
-          token,
-          user: admin.toJSON(),
-        },
+        data: { token, user: admin.toJSON() },
         timestamp: new Date().toISOString(),
       },
       { status: StatusCodes.OK }
     );
-
-    response.cookies.set("token", token, {
-      httpOnly: true,
-      secure: false, // 🔥 force off for Postman/local testing
-      maxAge: 7 * 24 * 60 * 60,
-      path: "/",
-      sameSite: "lax",
-    });
-
-    return response;
   } catch (error) {
     return handleApiError(error);
   }

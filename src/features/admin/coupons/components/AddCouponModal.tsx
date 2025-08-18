@@ -1,8 +1,9 @@
 "use client";
 
-import type React from "react";
-
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   Dialog,
   DialogContent,
@@ -11,9 +12,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -28,125 +37,93 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { CalendarIcon, Percent, DollarSign } from "lucide-react";
+import { CalendarIcon, Percent, DollarSign, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { createCoupon, CreateCouponData } from "../lib/api/couponServices";
 
-interface Coupon {
-  _id: number;
-  coupon_code: string;
-  description: string;
-  maximum_use: number;
-  discount_type: "percentage" | "amount";
-  coupon_amount: number;
-  expiry_date: string;
-  created_at: string;
-  updated_at: string;
+const couponValidationSchema = z.object({
+  coupon_code: z
+    .string()
+    .min(3, "Coupon code must be at least 3 characters")
+    .max(20, "Coupon code must be less than 20 characters")
+    .regex(
+      /^[A-Z0-9]+$/,
+      "Coupon code must contain only uppercase letters and numbers"
+    ),
+  description: z.string().min(1, "Description is required"),
+  maximum_use: z.number().min(1, "Maximum use must be at least 1"),
+  discount_type: z.enum(["percentage", "amount"]),
+  coupon_amount: z.number().min(0.01, "Coupon amount must be greater than 0"),
+  expiry_date: z.date(),
+});
+
+type CouponInput = z.infer<typeof couponValidationSchema>;
+
+interface AddCouponDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
 }
 
-interface AddCouponModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onAdd: (coupon: Omit<Coupon, "_id" | "created_at" | "updated_at">) => void;
-}
-
-export function AddCouponModal({
-  isOpen,
-  onClose,
-  onAdd,
-}: AddCouponModalProps) {
-  const [formData, setFormData] = useState({
-    coupon_code: "",
-    description: "",
-    maximum_use: "",
-    discount_type: "percentage" as "percentage" | "amount",
-    coupon_amount: "",
-    expiry_date: undefined as Date | undefined,
-  });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+export function AddCouponDialog({
+  open,
+  onOpenChange,
+  onSuccess,
+}: AddCouponDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
+  const form = useForm<CouponInput>({
+    resolver: zodResolver(couponValidationSchema),
+    defaultValues: {
+      coupon_code: "",
+      description: "",
+      maximum_use: 1,
+      discount_type: "percentage",
+      coupon_amount: 0,
+    },
+  });
 
-    if (!formData.coupon_code.trim()) {
-      newErrors.coupon_code = "Coupon code is required";
-    } else if (formData.coupon_code.length < 3) {
-      newErrors.coupon_code = "Coupon code must be at least 3 characters";
-    }
+  const watchDiscountType = form.watch("discount_type");
 
-    if (!formData.description.trim()) {
-      newErrors.description = "Description is required";
-    }
-
-    if (!formData.maximum_use || Number.parseInt(formData.maximum_use) < 1) {
-      newErrors.maximum_use = "Maximum use must be at least 1";
-    }
-
-    if (
-      !formData.coupon_amount ||
-      Number.parseFloat(formData.coupon_amount) <= 0
-    ) {
-      newErrors.coupon_amount = "Coupon amount must be greater than 0";
-    } else if (
-      formData.discount_type === "percentage" &&
-      Number.parseFloat(formData.coupon_amount) > 100
-    ) {
-      newErrors.coupon_amount = "Percentage cannot exceed 100%";
-    }
-
-    if (!formData.expiry_date) {
-      newErrors.expiry_date = "Expiry date is required";
-    } else if (formData.expiry_date <= new Date()) {
-      newErrors.expiry_date = "Expiry date must be in the future";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!validateForm()) return;
-
+  const handleSubmit = async (data: CouponInput) => {
     setIsSubmitting(true);
-
     try {
-      const couponData = {
-        coupon_code: formData.coupon_code.toUpperCase(),
-        description: formData.description,
-        maximum_use: Number.parseInt(formData.maximum_use),
-        discount_type: formData.discount_type,
-        coupon_amount: Number.parseFloat(formData.coupon_amount),
-        expiry_date: formData.expiry_date!.toISOString(),
+      const couponData: CreateCouponData = {
+        ...data,
+        coupon_code: data.coupon_code.toUpperCase(),
+        expiry_date: data.expiry_date.toISOString(),
       };
 
-      onAdd(couponData);
-      handleClose();
-    } catch (error) {
-      console.error("Error adding coupon:", error);
+      const response = await createCoupon(couponData);
+
+      if (response.success) {
+        toast.success("Coupon created successfully");
+        form.reset();
+        onOpenChange(false);
+        onSuccess();
+      } else {
+        toast.error("Failed to create coupon");
+      }
+    } catch (error: any) {
+      console.error("Error creating coupon:", error);
+      toast.error(error.response?.data?.message || "Failed to create coupon");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleClose = () => {
-    setFormData({
-      coupon_code: "",
-      description: "",
-      maximum_use: "",
-      discount_type: "percentage",
-      coupon_amount: "",
-      expiry_date: undefined,
-    });
-    setErrors({});
-    onClose();
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen) {
+      form.reset();
+    }
+    onOpenChange(newOpen);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px]">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             <div className="p-2 bg-gradient-to-r from-purple-100 to-pink-100 rounded-lg">
@@ -159,173 +136,222 @@ export function AddCouponModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="coupon_code">Coupon Code *</Label>
-              <Input
-                id="coupon_code"
-                placeholder="e.g., SAVE20"
-                value={formData.coupon_code}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    coupon_code: e.target.value.toUpperCase(),
-                  })
-                }
-                className={cn(
-                  "font-mono",
-                  errors.coupon_code && "border-red-500"
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-6"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="coupon_code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Coupon Code *</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g., SAVE20"
+                        {...field}
+                        onChange={(e) =>
+                          field.onChange(e.target.value.toUpperCase())
+                        }
+                        className="font-mono"
+                      />
+                    </FormControl>
+                    {/* <FormDescription>
+                      Unique code customers will use
+                    </FormDescription> */}
+                    <FormMessage />
+                  </FormItem>
                 )}
               />
-              {errors.coupon_code && (
-                <p className="text-sm text-red-500">{errors.coupon_code}</p>
-              )}
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="maximum_use">Maximum Uses *</Label>
-              <Input
-                id="maximum_use"
-                type="number"
-                placeholder="100"
-                min="1"
-                value={formData.maximum_use}
-                onChange={(e) =>
-                  setFormData({ ...formData, maximum_use: e.target.value })
-                }
-                className={errors.maximum_use ? "border-red-500" : ""}
+              <FormField
+                control={form.control}
+                name="maximum_use"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Maximum Uses *</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="100"
+                        min="1"
+                        {...field}
+                        onChange={(e) =>
+                          field.onChange(Number.parseInt(e.target.value) || 0)
+                        }
+                      />
+                    </FormControl>
+                    {/* <FormDescription>
+                      Total number of times this coupon can be used
+                    </FormDescription> */}
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              {errors.maximum_use && (
-                <p className="text-sm text-red-500">{errors.maximum_use}</p>
-              )}
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description *</Label>
-            <Textarea
-              id="description"
-              placeholder="Describe what this coupon offers..."
-              value={formData.description}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              className={errors.description ? "border-red-500" : ""}
-              rows={3}
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description *</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Describe what this coupon offers..."
+                      className="resize-none"
+                      rows={3}
+                      {...field}
+                    />
+                  </FormControl>
+
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            {errors.description && (
-              <p className="text-sm text-red-500">{errors.description}</p>
-            )}
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Discount Type *</Label>
-              <Select
-                value={formData.discount_type}
-                onValueChange={(value: "percentage" | "amount") =>
-                  setFormData({ ...formData, discount_type: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="percentage">
-                    <div className="flex items-center gap-2">
-                      <Percent className="h-4 w-4" />
-                      Percentage
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="amount">
-                    <div className="flex items-center gap-2">
-                      <DollarSign className="h-4 w-4" />
-                      Fixed Amount
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="coupon_amount">
-                {formData.discount_type === "percentage"
-                  ? "Percentage (%)"
-                  : "Amount ($)"}{" "}
-                *
-              </Label>
-              <Input
-                id="coupon_amount"
-                type="number"
-                placeholder={
-                  formData.discount_type === "percentage" ? "20" : "50"
-                }
-                min="0"
-                max={
-                  formData.discount_type === "percentage" ? "100" : undefined
-                }
-                step={formData.discount_type === "percentage" ? "1" : "0.01"}
-                value={formData.coupon_amount}
-                onChange={(e) =>
-                  setFormData({ ...formData, coupon_amount: e.target.value })
-                }
-                className={errors.coupon_amount ? "border-red-500" : ""}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="discount_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Discount Type *</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select discount type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="percentage">
+                          <div className="flex items-center gap-2">
+                            <Percent className="h-4 w-4" />
+                            Percentage
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="amount">
+                          <div className="flex items-center gap-2">
+                            <DollarSign className="h-4 w-4" />
+                            Fixed Amount
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              {errors.coupon_amount && (
-                <p className="text-sm text-red-500">{errors.coupon_amount}</p>
-              )}
+
+              <FormField
+                control={form.control}
+                name="coupon_amount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {watchDiscountType === "percentage"
+                        ? "Percentage (%)"
+                        : "Amount ($)"}{" "}
+                      *
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder={
+                          watchDiscountType === "percentage" ? "20" : "50"
+                        }
+                        min="0"
+                        max={
+                          watchDiscountType === "percentage" ? "100" : undefined
+                        }
+                        step={watchDiscountType === "percentage" ? "1" : "0.01"}
+                        {...field}
+                        onChange={(e) =>
+                          field.onChange(Number.parseFloat(e.target.value) || 0)
+                        }
+                      />
+                    </FormControl>
+                    {/* <FormDescription>
+                      {watchDiscountType === "percentage"
+                        ? "Percentage discount (1-100%)"
+                        : "Fixed amount discount"}
+                    </FormDescription> */}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label>Expiry Date *</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !formData.expiry_date && "text-muted-foreground",
-                    errors.expiry_date && "border-red-500"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {formData.expiry_date
-                    ? format(formData.expiry_date, "PPP")
-                    : "Pick a date"}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={formData.expiry_date}
-                  onSelect={(date) =>
-                    setFormData({ ...formData, expiry_date: date })
-                  }
-                  disabled={(date) => date <= new Date()}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-            {errors.expiry_date && (
-              <p className="text-sm text-red-500">{errors.expiry_date}</p>
-            )}
-          </div>
+            <FormField
+              control={form.control}
+              name="expiry_date"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Expiry Date *</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) => date <= new Date()}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormDescription>
+                    Date when this coupon will expire
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-            >
-              {isSubmitting ? "Adding..." : "Add Coupon"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleOpenChange(false)}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+              >
+                {isSubmitting && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {isSubmitting ? "Creating..." : "Create Coupon"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
