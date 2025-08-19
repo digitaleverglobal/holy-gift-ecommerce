@@ -33,6 +33,11 @@ const adminSchema = new Schema<IAdmin>(
       required: false,
       trim: true,
     },
+    image: {
+      type: String,
+      required: false,
+      trim: true,
+    },
     role: {
       type: String,
       enum: {
