@@ -46,6 +46,7 @@ import { EditSupportTicketDialog } from "./EditSupportTicketDialog";
 import { AssignTicketDialog } from "./AssignTicketDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import SupportLoading from "./SupportLoading";
+import { SupportTicketsSummary } from "../types/supportType";
 const statusColors = {
   pending: "bg-yellow-100 text-yellow-800",
   inprogress: "bg-blue-100 text-blue-800",
@@ -59,40 +60,22 @@ const priorityColors = {
   high: "bg-red-100 text-red-800",
 };
 
-export function SupportTicketsTab() {
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
-  const [filteredTickets, setFilteredTickets] = useState<SupportTicket[]>([]);
+export function SupportTicketsTab({
+  initialSupports,
+  initialSummary,
+}: {
+  initialSupports: SupportTicket[];
+  initialSummary: SupportTicketsSummary;
+}) {
+  const [tickets, setTickets] = useState<SupportTicket[]>(initialSupports);
+  const [filteredTickets, setFilteredTickets] =
+    useState<SupportTicket[]>(initialSupports);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
-  type TicketCategorySummary = {
-    _id: string;
-    category: string;
-    count: number;
-  };
 
-  type SupportTicketsSummary = {
-    total_tickets: number;
-    pending_tickets: number;
-    inprogress_tickets: number;
-    resolved_tickets: number;
-    closed_tickets: number;
-    high_priority_tickets: number;
-    tickets_by_category: TicketCategorySummary[];
-    recent_tickets: number;
-  };
-
-  const [summary, setSummary] = useState<SupportTicketsSummary>({
-    total_tickets: 0,
-    pending_tickets: 0,
-    inprogress_tickets: 0,
-    resolved_tickets: 0,
-    closed_tickets: 0,
-    high_priority_tickets: 0,
-    tickets_by_category: [],
-    recent_tickets: 0,
-  });
+  const [summary, setSummary] = useState<SupportTicketsSummary>(initialSummary);
 
   // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -130,7 +113,7 @@ export function SupportTicketsTab() {
 
   // Filter tickets based on search term, status, and priority
   useEffect(() => {
-    let filtered = tickets.filter(
+    let filtered = tickets?.filter(
       (ticket) =>
         ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         ticket.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||

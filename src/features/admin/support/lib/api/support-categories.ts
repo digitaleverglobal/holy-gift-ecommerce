@@ -55,8 +55,27 @@ export const getSupportCategories = async (params?: {
   order?: "asc" | "desc";
   status?: "active" | "inactive";
 }): Promise<SupportCategoriesResponse> => {
-  const response = await api.get("/support-ticket-categories", { params });
-  return response.data;
+  // const response = await api.get("/support-ticket-categories", { params });
+  const queryString = params
+    ? "?" +
+      Object.entries(params)
+        .filter(([_, v]) => v !== undefined && v !== null && v !== "")
+        .map(
+          ([k, v]) =>
+            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`
+        )
+        .join("&")
+    : "";
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/support-ticket-categories${queryString}`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      method: "GET",
+    }
+  );
+  return response.json();
 };
 
 // Get support categories summary
