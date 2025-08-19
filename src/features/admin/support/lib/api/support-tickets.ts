@@ -142,8 +142,17 @@ export const getSupportTickets = async (params?: {
 // Get support tickets summary
 export const getSupportTicketsSummary =
   async (): Promise<SupportTicketsSummaryResponse> => {
-    const response = await api.get("/supports?summary=true");
-    return response.data;
+    // const response = await api.get("/supports?summary=true");
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/supports?summary=true`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+        method: "GET",
+      }
+    );
+    return response.json();
   };
 
 // Get single support ticket
