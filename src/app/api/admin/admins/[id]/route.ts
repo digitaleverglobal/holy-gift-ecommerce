@@ -16,7 +16,7 @@ import { validateRequestBody } from "@/utils/validation";
 import { AdminValidation } from "@/features/admin/admins/validation/admin.validation";
 import bcrypt from "bcryptjs";
 
-export async function GET({ params }: { params: { id: string } }) {
+export async function GET({ params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
@@ -24,7 +24,7 @@ export async function GET({ params }: { params: { id: string } }) {
     }
     await connectToDatabase();
 
-    const adminId = params.id;
+    const adminId = (await params).id;
 
     const admin = await AdminModel.findById(adminId).select("-password");
 
@@ -40,7 +40,7 @@ export async function GET({ params }: { params: { id: string } }) {
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Validate request body (must include adminId and fields to update)
@@ -57,8 +57,10 @@ export async function PUT(
       throw new AuthorizationError("Unauthorized");
     }
 
+    const adminId = (await params).id;
+
     // Check if the admin exists
-    const existingAdmin = await AdminModel.findById(params.id).select(
+    const existingAdmin = await AdminModel.findById(adminId).select(
       "+password"
     );
     if (!existingAdmin) {
