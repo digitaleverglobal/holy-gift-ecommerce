@@ -74,7 +74,7 @@ export const getCoupons = async (params?: {
   return response.data;
 };
 
-export const getCouponsSummary = async (): Promise<CouponSummaryResponse> => {
+export const getCouponsSummary = async (): Promise<CouponsResponse> => {
   const response = await api.get("/coupons?summary=true");
   return response.data;
 };

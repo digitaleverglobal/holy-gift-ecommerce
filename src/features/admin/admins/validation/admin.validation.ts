@@ -5,6 +5,7 @@ const createAdminSchema = z.object({
   email: z.email("Invalid email format"),
   phone: z.string().min(11, "Phone number is too short").optional(),
   address: z.string().optional(),
+  image: z.string().url("Image must be a valid URL").optional(),
   role: z.string().min(1, "Role is required").optional(), // Foreign key to roles._id
   admin_role: z.string().optional(), // Foreign key to admin_roles._id
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -16,6 +17,7 @@ const updateAdminSchema = z.object({
   email: z.email("Invalid email format").optional(),
   phone: z.string().min(11, "Phone number is too short").optional(),
   address: z.string().optional(),
+  image: z.string().url("Image must be a valid URL").optional(),
   role: z.string().min(1, "Role is required").optional(),
   admin_role: z.string().optional(),
   password: z

@@ -39,7 +39,7 @@ const productSchema = new Schema<IProduct>(
     brand: {
       type: Schema.Types.ObjectId,
       ref: "Brand",
-      required: [true, "Brand is required"],
+      // required: [true, "Brand is required"],
     },
     subtitle: {
       type: String,
@@ -86,7 +86,6 @@ const productSchema = new Schema<IProduct>(
     },
     SKU: {
       type: String,
-      required: [true, "SKU is required"],
       unique: true,
       trim: true,
       uppercase: true,

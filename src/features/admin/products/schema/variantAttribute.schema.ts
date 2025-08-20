@@ -3,8 +3,8 @@ import mongoose, { type Document, Schema } from "mongoose";
 export interface IVariantAttribute extends Document {
   _id: mongoose.Types.ObjectId;
   variant_id: mongoose.Types.ObjectId;
-  attribute_name: mongoose.Types.ObjectId;
-  attribute_value: mongoose.Types.ObjectId;
+  attribute_id: mongoose.Types.ObjectId;
+  attribute_item_id: mongoose.Types.ObjectId;
   created_at: Date;
   updated_at: Date;
 }
@@ -16,15 +16,15 @@ const variantAttributeSchema = new Schema<IVariantAttribute>(
       ref: "ProductVariant",
       required: [true, "Variant ID is required"],
     },
-    attribute_name: {
+    attribute_id: {
       type: Schema.Types.ObjectId,
       ref: "Attribute",
-      required: [true, "Attribute name is required"],
+      required: [true, "Attribute ID is required"],
     },
-    attribute_value: {
+    attribute_item_id: {
       type: Schema.Types.ObjectId,
       ref: "AttributeItem",
-      required: [true, "Attribute value is required"],
+      required: [true, "Attribute item ID is required"],
     },
   },
   {
@@ -37,10 +37,16 @@ const variantAttributeSchema = new Schema<IVariantAttribute>(
 
 // Indexes
 variantAttributeSchema.index({ variant_id: 1 });
-variantAttributeSchema.index({ attribute_name: 1 });
-variantAttributeSchema.index({ attribute_value: 1 });
+variantAttributeSchema.index({ attribute_id: 1 });
+variantAttributeSchema.index({ attribute_item_id: 1 });
+// Remove the unique constraint that prevents multiple attributes per variant
+// variantAttributeSchema.index(
+//   { variant_id: 1, attribute_id: 1 },
+//   { unique: true }
+// );
+// Instead, add a compound unique constraint to prevent duplicate attribute assignments
 variantAttributeSchema.index(
-  { variant_id: 1, attribute_name: 1 },
+  { variant_id: 1, attribute_id: 1, attribute_item_id: 1 },
   { unique: true }
 );
 variantAttributeSchema.index({ created_at: -1 });

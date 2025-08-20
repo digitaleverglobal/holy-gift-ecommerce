@@ -8,6 +8,7 @@ export interface IAdmin extends Document {
   role: "superadmin" | "admin";
   admin_role?: string;
   address?: string;
+  image?: string;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;

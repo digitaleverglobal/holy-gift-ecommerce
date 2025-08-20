@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Inter } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
+import AuthProvider from "@/context/AuthProvider";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -23,7 +24,9 @@ export default async function RootLayout({
       <body className={`${inter.className} no-scrollbar antialiased`}>
         {/* <AuthProvider>
           <Navbar /> */}
-        <div className=" ">{children}</div>
+        <AuthProvider>
+          <div className=" ">{children}</div>
+        </AuthProvider>
         {/* <Footer />
         </AuthProvider> */}
         <GlobalToaster />
