@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DataTable } from "@/components/ui/data-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +33,6 @@ import {
 import {
   Plus,
   Search,
-  Filter,
   MoreHorizontal,
   Eye,
   Edit,
@@ -42,96 +41,190 @@ import {
   ToggleRight,
   Printer,
   Package,
+  Filter,
+  TrendingUp,
+  Tag,
+  ShoppingCart,
 } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
-import productsData from "../data/products.json";
 import { toast } from "sonner";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
+import { useDebounce } from "@/hook/useDebounce";
+import { PageHeaderSkeleton } from "../../expenses/expense/components/skeletons/PageHeaderSkeleton";
+import { StatsCardsSkeleton } from "../../expenses/expense/components/skeletons/StatsCardsSkeleton";
+import { DataTableSkeleton } from "../../expenses/expense/components/skeletons/DataTableSkeleton";
 import { BarcodeGeneratorModal } from "./BarcodeGeneratorModal";
+import { ProductDetailsModal } from "./ProductDetailsModal";
+import {
+  Product,
+  deleteProduct,
+  getProducts,
+  getProductsSummary,
+  toggleProductStatus,
+} from "../lib/api/productService";
 
-interface Product {
-  _id: string;
-  title: string;
-  category_id: string;
-  brand: string;
-  subtitle: string;
-  status: string;
-  short_description: string;
-  images: string[];
-  slug: string;
-  SKU: string;
-  regular_price: number;
-  special_price: number;
-  barcode: number;
-  shipping_weight: number;
-  created_at: string;
-  updated_at: string;
-}
+const filterSchema = z.object({
+  search: z.string(),
+  status: z.enum(["all", "active", "inactive"]),
+  category_id: z.enum(["all", "cat_1", "cat_2", "cat_3", "cat_4"]),
+  brand: z.enum(["all", "brand_1", "brand_2", "brand_3", "brand_4"]),
+  type: z.enum(["all", "single", "combo"]),
+});
+
+type FilterFormValues = z.infer<typeof filterSchema>;
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState<Product[]>(
-    productsData.products as Product[]
-  );
-  const [searchTerm, setSearchTerm] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [brandFilter, setBrandFilter] = useState("all");
+  const router = useRouter();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterLoading, setFilterLoading] = useState(false);
+  const [summaryData, setSummaryData] = useState({
+    total_products: 0,
+    active_products: 0,
+    inactive_products: 0,
+    landing_products: 0,
+    combo_products: 0,
+    recent_products: 0,
+    products_on_sale: 0,
+  });
+
+  // Dialog states
   const [deleteProductId, setDeleteProductId] = useState<string | null>(null);
   const [barcodeProduct, setBarcodeProduct] = useState<Product | null>(null);
+  const [viewProduct, setViewProduct] = useState<Product | null>(null);
 
-  // Get category, brand names for display
-  const getCategoryName = (categoryId: string) => {
-    const category = productsData.categories.find((c) => c._id === categoryId);
-    return category?.name || "Unknown";
-  };
+  const form = useForm<FilterFormValues>({
+    resolver: zodResolver(filterSchema),
+    defaultValues: { search: "", status: "all", category_id: "all", brand: "all", type: "all" },
+    mode: "onChange",
+  });
 
-  const getBrandName = (brandId: string) => {
-    const brand = productsData.brands.find((b) => b._id === brandId);
-    return brand?.title || "Unknown";
-  };
+  const searchValue = form.watch("search");
+  const statusValue = form.watch("status");
+  const categoryValue = form.watch("category_id");
+  const brandValue = form.watch("brand");
+  const typeValue = form.watch("type");
 
-  // Filter products based on search and filters
+  const debouncedSearchTerm = useDebounce(searchValue ?? "", 300);
+
+  // Client-side filtering
   const filteredProducts = useMemo(() => {
+    if (!debouncedSearchTerm && statusValue === "all" && categoryValue === "all" && brandValue === "all" && typeValue === "all") {
+      return products;
+    }
+    
     return products.filter((product) => {
-      const matchesSearch =
-        product.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.SKU.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory =
-        categoryFilter === "all" || product.category_id === categoryFilter;
-      const matchesStatus =
-        statusFilter === "all" || product.status === statusFilter;
-      const matchesBrand =
-        brandFilter === "all" || product.brand === brandFilter;
-
-      return matchesSearch && matchesCategory && matchesStatus && matchesBrand;
+      const matchesSearch = !debouncedSearchTerm ||
+        product.title.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        product.SKU.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        (product.short_description && product.short_description.toLowerCase().includes(debouncedSearchTerm.toLowerCase()));
+      
+      const matchesStatus = statusValue === "all" || product.status === statusValue;
+      const matchesCategory = categoryValue === "all" || product.category_id === categoryValue;
+      const matchesBrand = brandValue === "all" || product.brand === brandValue;
+      const matchesType = typeValue === "all" || product.type === typeValue;
+      
+      return matchesSearch && matchesStatus && matchesCategory && matchesBrand && matchesType;
     });
-  }, [products, searchTerm, categoryFilter, statusFilter, brandFilter]);
+  }, [products, debouncedSearchTerm, statusValue, categoryValue, brandValue, typeValue]);
 
-  // Toggle product status
-  const toggleProductStatus = (productId: string) => {
-    setProducts((prev) =>
-      prev.map((product) =>
-        product._id === productId
-          ? {
-              ...product,
-              status: product.status === "active" ? "inactive" : "active",
-            }
-          : product
-      )
-    );
-    const updatedProduct = products.find((p) => p._id === productId);
-    const newStatus =
-      updatedProduct?.status === "active" ? "inactive" : "active";
-    toast.success(`Product status updated to ${newStatus}.`);
+  useEffect(() => {
+    fetchInitialData();
+  }, []);
+
+  const fetchInitialData = async () => {
+    try {
+      setLoading(true);
+      await Promise.all([fetchProductsFromAPI(), fetchSummary()]);
+    } catch (error) {
+      console.error("Error fetching initial data:", error);
+      toast.error("Failed to load data");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Delete product
-  const deleteProduct = (productId: string) => {
-    setProducts((prev) => prev.filter((product) => product._id !== productId));
-    setDeleteProductId(null);
-    toast.success("Product deleted successfully.");
-  };
+  const fetchProductsFromAPI = useCallback(async (opts?: { search?: string; status?: "active" | "inactive"; category_id?: string; brand?: string; type?: string }) => {
+    try {
+      setFilterLoading(true);
+      const params: Parameters<typeof getProducts>[0] = {
+        page: 1,
+        limit: 100,
+        sort: "created_at",
+        order: "desc",
+      };
+      if (opts?.search) params.search = opts.search;
+      if (opts?.status) params.status = opts.status;
+      if (opts?.category_id) params.category_id = opts.category_id;
+      if (opts?.brand) params.brand = opts.brand;
+      if (opts?.type) params.type = opts.type;
+      
+      const response = await getProducts(params);
+      setProducts(response.data.products);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      toast.error("Failed to fetch products");
+    } finally {
+      setFilterLoading(false);
+    }
+  }, []);
 
-  // Format price
+  const fetchSummary = useCallback(async () => {
+    try {
+      const response = await getProductsSummary();
+      setSummaryData(response.data);
+    } catch (error) {
+      console.error("Error fetching summary:", error);
+      toast.error("Failed to fetch summary data");
+    }
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    const { search, status, category_id, brand, type } = form.getValues();
+    await Promise.all([
+      fetchProductsFromAPI({
+        search: search || undefined,
+        status: status !== "all" ? (status as "active" | "inactive") : undefined,
+        category_id: category_id !== "all" ? category_id : undefined,
+        brand: brand !== "all" ? brand : undefined,
+        type: type !== "all" ? type : undefined,
+      }),
+      fetchSummary(),
+    ]);
+  }, [fetchProductsFromAPI, fetchSummary, form]);
+
+  const handleDeleteProduct = useCallback(async (productId: string) => {
+    try {
+      await deleteProduct(productId);
+      await refreshData();
+      setDeleteProductId(null);
+      toast.success("Product deleted successfully");
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      toast.error("Failed to delete product");
+    }
+  }, [refreshData]);
+
+  const handleToggleStatus = useCallback(async (product: Product) => {
+    const originalProducts = [...products];
+    const newStatus = product.status === "active" ? "inactive" : "active";
+    
+    // Optimistic update
+    setProducts((prev) => prev.map((p) => (p._id === product._id ? { ...p, status: newStatus } : p)));
+    
+    try {
+      await toggleProductStatus(product._id, newStatus);
+      await fetchSummary();
+      toast.success(`Product ${newStatus === "active" ? "activated" : "deactivated"} successfully`);
+    } catch (error) {
+      console.error("Error toggling product status:", error);
+      setProducts(originalProducts);
+      toast.error("Failed to update product status");
+    }
+  }, [products, fetchSummary]);
+
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -140,299 +233,335 @@ export default function ProductsPage() {
     }).format(price / 100);
   };
 
-  const columns: ColumnDef<Product>[] = [
-    {
-      accessorKey: "images",
-      header: "Image",
-      cell: ({ row }) => (
-        <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100">
-          <img
-            src={row.original.images[0] || "/placeholder.svg"}
-            alt={row.original.title}
-            className="w-full h-full object-cover"
-          />
+  if (loading) {
+    return (
+      <div className="container mx-auto">
+        <div className="space-y-6">
+          <PageHeaderSkeleton />
+          <StatsCardsSkeleton />
+          <DataTableSkeleton />
         </div>
-      ),
+      </div>
+    );
+  }
+
+  const statsCards = [
+    {
+      title: "Total Products",
+      value: summaryData.total_products,
+      description: "All products",
+      icon: Package,
+      className: "",
     },
     {
-      accessorKey: "title",
-      header: "Product",
-      cell: ({ row }) => (
-        <div className="space-y-1">
-          <div className="font-medium">{row.original.title}</div>
-          <div className="text-sm text-muted-foreground">
-            {row.original.subtitle}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            SKU: {row.original.SKU}
-          </div>
-        </div>
-      ),
+      title: "Active Products",
+      value: summaryData.active_products,
+      description: "Currently active",
+      icon: TrendingUp,
+      className: "text-green-600",
     },
     {
-      accessorKey: "category_id",
-      header: "Category",
-      cell: ({ row }) => (
-        <Badge variant="outline">
-          {getCategoryName(row.original.category_id)}
-        </Badge>
-      ),
+      title: "Products on Sale",
+      value: summaryData.products_on_sale,
+      description: "Special pricing",
+      icon: Tag,
+      className: "text-orange-600",
     },
     {
-      accessorKey: "brand",
-      header: "Brand",
-      cell: ({ row }) => (
-        <span className="font-medium">{getBrandName(row.original.brand)}</span>
-      ),
-    },
-    {
-      accessorKey: "regular_price",
-      header: "Price",
-      cell: ({ row }) => (
-        <div className="space-y-1">
-          <div className="font-medium">
-            {formatPrice(row.original.regular_price)}
-          </div>
-          {row.original.special_price &&
-            row.original.special_price < row.original.regular_price && (
-              <div className="text-sm text-green-600 font-medium">
-                Sale: {formatPrice(row.original.special_price)}
-              </div>
-            )}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => (
-        <Badge
-          variant={row.original.status === "active" ? "default" : "secondary"}
-        >
-          {row.original.status}
-        </Badge>
-      ),
-    },
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0 cursor-pointer">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem asChild className="cursor-pointer">
-              <Link
-                href={`/admin/product-management/products/${row.original._id}`}
-                className="flex items-center"
-              >
-                <Eye className="mr-2 h-4 w-4" />
-                View Details
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="cursor-pointer">
-              <Link
-                href={`/admin/product-management/products/${row.original._id}/edit`}
-                className="flex items-center"
-              >
-                <Edit className="mr-2 h-4 w-4" />
-                Edit Product
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => toggleProductStatus(row.original._id)}
-              className="cursor-pointer"
-            >
-              {row.original.status === "active" ? (
-                <>
-                  <ToggleLeft className="mr-2 h-4 w-4" />
-                  Deactivate
-                </>
-              ) : (
-                <>
-                  <ToggleRight className="mr-2 h-4 w-4" />
-                  Activate
-                </>
-              )}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setBarcodeProduct(row.original)}
-              className="cursor-pointer"
-            >
-              <Printer className="mr-2 h-4 w-4" />
-              Print Barcode
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setDeleteProductId(row.original._id)}
-              className="text-red-600 focus:text-red-600 cursor-pointer"
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete Product
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
+      title: "Combo Products",
+      value: summaryData.combo_products,
+      description: "Bundle products",
+      icon: ShoppingCart,
+      className: "text-blue-600",
     },
   ];
 
   return (
-    <div className="container mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Products</h1>
-          <p className="text-muted-foreground">
-            Manage your product inventory and catalog
-          </p>
-        </div>
-        <Button asChild className="cursor-pointer">
-          <Link href="/admin/product-management/products/add">
-            <Plus className="mr-2 h-4 w-4" />
-            Add Product
-          </Link>
-        </Button>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Total Products
-            </CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{products.length}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Active Products
-            </CardTitle>
-            <Package className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">
-              {products.filter((p) => p.status === "active").length}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Inactive Products
-            </CardTitle>
-            <Package className="h-4 w-4 text-red-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">
-              {products.filter((p) => p.status === "inactive").length}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Categories</CardTitle>
-            <Filter className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {productsData.categories.length}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Filters</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                <Input
-                  placeholder="Search products by name or SKU..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {productsData.categories.map((category) => (
-                  <SelectItem key={category._id} value={category._id}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={brandFilter} onValueChange={setBrandFilter}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="All Brands" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Brands</SelectItem>
-                {productsData.brands.map((brand) => (
-                  <SelectItem key={brand._id} value={brand._id}>
-                    {brand.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="All Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
+    <div className="container mx-auto">
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Product Management</h1>
+            <p className="text-muted-foreground">
+              Manage your product inventory and catalog effectively.
+            </p>
           </div>
-        </CardContent>
-      </Card>
+          <Button asChild>
+            <Link href="/admin/product-management/products/add">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Product
+            </Link>
+          </Button>
+        </div>
 
-      {/* Products Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Products ({filteredProducts.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DataTable columns={columns} data={filteredProducts} />
-        </CardContent>
-      </Card>
+        {/* Stats Cards */}
+        <div className="grid gap-4 md:grid-cols-4">
+          {statsCards.map((card) => (
+            <Card key={card.title} className="cursor-pointer hover:shadow-md transition-shadow">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
+                <card.icon className={`h-4 w-4 text-muted-foreground ${card.className}`} />
+              </CardHeader>
+              <CardContent>
+                <div className={`text-2xl font-bold ${card.className}`}>{card.value}</div>
+                <p className="text-xs text-muted-foreground">{card.description}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Search and Filter */}
+        <Card>
+          <CardHeader>
+            <Form {...form}>
+              <form className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" noValidate>
+                <div className="flex items-center space-x-2">
+                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <FormField
+                    control={form.control}
+                    name="search"
+                    render={({ field }) => (
+                      <FormItem className="w-full max-w-sm">
+                        <FormControl>
+                          <Input placeholder="Search products by name, SKU, or description..." {...field} className="max-w-sm" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger className="w-[140px]">
+                              <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="all">All Status</SelectItem>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="inactive">Inactive</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                      <FormItem>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger className="w-[140px]">
+                              <SelectValue placeholder="Type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="all">All Types</SelectItem>
+                            <SelectItem value="single">Single</SelectItem>
+                            <SelectItem value="combo">Combo</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </form>
+            </Form>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-medium">Products ({filteredProducts.length})</h3>
+                <Filter className="h-4 w-4 text-muted-foreground" />
+              </div>
+              
+              {/* Products Grid */}
+              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {filteredProducts.map((product) => (
+                  <Card key={product._id} className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 bg-gradient-to-br from-white to-gray-50/50 py-0">
+                    {/* Image Container */}
+                    <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200">
+                      <img
+                        src={product.images[0] || "/placeholder.svg"}
+                        alt={product.title}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      
+                      {/* Status Badge Overlay */}
+                      <div className="absolute top-3 right-3">
+                        <Badge 
+                          variant={product.status === "active" ? "default" : "secondary"}
+                          className="shadow-lg backdrop-blur-sm bg-white/90 text-xs font-medium"
+                        >
+                          {product.status === "active" ? "Active" : "Inactive"}
+                        </Badge>
+                      </div>
+                      
+                      {/* Type Badge Overlay */}
+                      <div className="absolute top-3 left-3">
+                        <Badge 
+                          variant="outline" 
+                          className="shadow-lg backdrop-blur-sm bg-white/90 text-xs font-medium border-blue-200 text-blue-700"
+                        >
+                          {product.type}
+                        </Badge>
+                      </div>
+                      
+                      {/* Hover Overlay */}
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
+                    </div>
+                    
+                    {/* Content */}
+                    <CardContent className="p-5 space-y-4">
+                      {/* Product Info */}
+                      <div className="space-y-2">
+                        <h4 className="font-semibold text-gray-900 line-clamp-2 leading-tight group-hover:text-blue-600 transition-colors">
+                          {product.title}
+                        </h4>
+                        {product.subtitle && (
+                          <p className="text-sm text-gray-600 line-clamp-1 leading-relaxed">
+                            {product.subtitle}
+                          </p>
+                        )}
+                      </div>
+                      
+                      {/* Pricing Section */}
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl font-bold text-gray-900">
+                            {formatPrice(product.regular_price)}
+                          </span>
+                          {product.special_price && product.special_price < product.regular_price && (
+                            <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs font-medium">
+                              {Math.round(((product.regular_price - product.special_price) / product.regular_price) * 100)}% OFF
+                            </Badge>
+                          )}
+                        </div>
+                        {product.special_price && product.special_price < product.regular_price && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-500 line-through">
+                              {formatPrice(product.regular_price)}
+                            </span>
+                            <span className="text-lg font-semibold text-green-600">
+                              {formatPrice(product.special_price)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Product Details */}
+                      <div className="flex items-center justify-between text-xs text-gray-500 bg-gray-50 px-3 py-2 rounded-lg">
+                        <span className="font-medium">SKU: {product.SKU}</span>
+                        <span className="font-medium capitalize">{product.type}</span>
+                      </div>
+                      
+                      {/* Action Buttons */}
+                      <div className="flex gap-2 pt-2">
+                        <Button 
+                          size="sm" 
+                          variant="default" 
+                          onClick={() => setViewProduct(product)}
+                          className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                        >
+                          <Eye className="mr-2 h-4 w-4" />
+                          View Details
+                        </Button>
+                        
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              className="border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem asChild className="cursor-pointer">
+                              <Link href={`/admin/product-management/products/${product._id}/edit`}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                Edit Product
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => handleToggleStatus(product)}
+                              className="cursor-pointer"
+                            >
+                              {product.status === "active" ? (
+                                <>
+                                  <ToggleLeft className="mr-2 h-4 w-4" />
+                                  Deactivate
+                                </>
+                              ) : (
+                                <>
+                                  <ToggleRight className="mr-2 h-4 w-4" />
+                                  Activate
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => setBarcodeProduct(product)}
+                              className="cursor-pointer"
+                            >
+                              <Printer className="mr-2 h-4 w-4" />
+                              Print Barcode
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => setDeleteProductId(product._id)}
+                              className="text-red-600 focus:text-red-600 cursor-pointer"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              
+              {filteredProducts.length === 0 && (
+                <div className="text-center py-12">
+                  <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-medium mb-2">No products found</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Try adjusting your search or filter criteria.
+                  </p>
+                  <Button asChild>
+                    <Link href="/admin/product-management/products/add">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Your First Product
+                    </Link>
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog
-        open={!!deleteProductId}
-        onOpenChange={() => setDeleteProductId(null)}
-      >
+      <AlertDialog open={!!deleteProductId} onOpenChange={() => setDeleteProductId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Product</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this product? This action cannot
-              be undone.
+              Are you sure you want to delete this product? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deleteProductId && deleteProduct(deleteProductId)}
+              onClick={() => deleteProductId && handleDeleteProduct(deleteProductId)}
               className="bg-red-600 hover:bg-red-700"
             >
               Delete
@@ -444,11 +573,30 @@ export default function ProductsPage() {
       {/* Barcode Generator Modal */}
       {barcodeProduct && (
         <BarcodeGeneratorModal
-          product={barcodeProduct}
+          product={{
+            _id: barcodeProduct._id,
+            title: barcodeProduct.title,
+            SKU: barcodeProduct.SKU,
+            barcode: barcodeProduct.barcode || 0,
+          }}
           open={!!barcodeProduct}
           onOpenChange={() => setBarcodeProduct(null)}
         />
       )}
+
+      {/* Product Details Modal */}
+      <ProductDetailsModal
+        product={viewProduct}
+        open={!!viewProduct}
+        onOpenChange={(open) => !open && setViewProduct(null)}
+        onToggleStatus={handleToggleStatus}
+        onDelete={handleDeleteProduct}
+        onPrintBarcode={setBarcodeProduct}
+        onEdit={(product) => {
+          // Navigate to edit page
+          router.push(`/admin/product-management/products/${product._id}/edit`);
+        }}
+      />
     </div>
   );
 }
