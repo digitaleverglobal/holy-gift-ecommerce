@@ -132,12 +132,43 @@ export default function CouponsPage() {
     try {
       const response = await getCouponsSummary();
       console.log("Coupon stats response:", response);
-      if (response.success) {
+
+      if (response.success && Array.isArray(response.data.coupons)) {
+        const coupons = response.data.coupons;
+
+        const total = coupons.length;
+        const today = new Date();
+
+        let active = 0;
+        let expired = 0;
+        let exhausted = 0;
+
+        coupons.forEach((coupon: any) => {
+          const expiryDate = new Date(coupon.expiry_date);
+
+          const isExpired = expiryDate < today;
+          const isExhausted =
+            typeof coupon.used_count === "number" &&
+            typeof coupon.maximum_use === "number" &&
+            coupon.used_count >= coupon.maximum_use;
+
+          if (isExpired) {
+            expired++;
+          } else if (coupon.status === "active" && !isExhausted) {
+            // Only count as active if not expired or exhausted
+            active++;
+          }
+
+          if (isExhausted) {
+            exhausted++;
+          }
+        });
+
         setStats({
-          total: response.data.total_coupons,
-          active: response.data.active_coupons,
-          expired: response.data.expired_coupons,
-          exhausted: response.data.exhausted_coupons,
+          total,
+          active,
+          expired,
+          exhausted,
         });
       }
     } catch (error: any) {
@@ -146,7 +177,7 @@ export default function CouponsPage() {
   };
 
   useEffect(() => {
-    fetchCoupons();
+    // fetchCoupons();
   }, [debouncedSearchTerm, sortField, sortDirection]);
 
   useEffect(() => {
@@ -218,7 +249,7 @@ export default function CouponsPage() {
 
   if (loading) {
     return (
-      <div className="container mx-auto py-8 px-4">
+      <div className="container mx-auto">
         <div className="mb-8">
           <Skeleton className="h-10 w-80 mb-2" />
           <Skeleton className="h-6 w-96" />
@@ -283,9 +314,9 @@ export default function CouponsPage() {
   }
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="">
       <div className="mb-8">
-        <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+        <h1 className="text-4xl font-bold text-primary mb-2">
           Coupon Management
         </h1>
         <p className="text-muted-foreground text-lg">
@@ -295,7 +326,7 @@ export default function CouponsPage() {
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <Card className="border-l-4 border-l-blue-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Coupons</CardTitle>
             <Percent className="h-4 w-4 text-blue-500" />
@@ -310,7 +341,7 @@ export default function CouponsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-green-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Active Coupons
@@ -325,7 +356,7 @@ export default function CouponsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-red-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Expired Coupons
@@ -340,7 +371,7 @@ export default function CouponsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-orange-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Exhausted Coupons

@@ -155,7 +155,7 @@ export default function CreateEmployeePage() {
   const onSubmit = async (data: CreateAdminForm) => {
     const formData = {
       ...data,
-      profileImage,
+      image: profileImage,
     };
 
     console.log("Creating admin:", formData);

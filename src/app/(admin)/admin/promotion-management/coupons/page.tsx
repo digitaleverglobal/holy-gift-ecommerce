@@ -1,7 +1,35 @@
-import CouponsPage from "@/features/admin/coupons/components/CouponsPage";
+// app/admin/promotion-management/coupons/page.tsx
 import React from "react";
+import CouponsPage from "@/features/admin/coupons/components/CouponsPage";
+import { getCoupons } from "@/features/admin/coupons/lib/api/getCoupons";
 
-const page = () => {
+interface PageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+const Page = async ({ searchParams }: PageProps) => {
+  // Await searchParams before using
+  const params = await searchParams;
+
+  const page = params.page ? Number(params.page) : 1;
+  const limit = params.limit ? Number(params.limit) : 10;
+  const sort = typeof params.sort === "string" ? params.sort : "created_at";
+  const order =
+    params.order === "asc" || params.order === "desc" ? params.order : "desc";
+  const search = typeof params.search === "string" ? params.search : undefined;
+  const status = typeof params.status === "string" ? params.status : undefined;
+
+  console.log("params", params);
+
+  const couponsData = await getCoupons({
+    page,
+    limit,
+    sort,
+    order,
+    search,
+    status,
+  });
+
   return (
     <div>
       <CouponsPage />
@@ -9,4 +37,4 @@ const page = () => {
   );
 };
 
-export default page;
+export default Page;
