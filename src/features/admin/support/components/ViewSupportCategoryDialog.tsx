@@ -36,10 +36,10 @@ export function ViewSupportCategoryDialog({
         <div className="space-y-6">
           {/* Basic Info */}
           <div className="space-y-4">
-            <div className="space-y-2">
+            <div className="space-y-2 flex ">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <Tag className="h-4 w-4" />
-                Status
+                {/* <Tag className="h-4 w-4" /> */}
+                {/* Status */}
               </div>
               <Badge
                 variant={category.status === "active" ? "default" : "secondary"}
@@ -69,10 +69,10 @@ export function ViewSupportCategoryDialog({
           {/* Timestamps */}
           <div className="pt-4 border-t">
             <div className="grid gap-2 text-xs text-muted-foreground">
-              <div>
+              {/* <div>
                 <span className="font-medium">Created:</span>{" "}
                 {new Date(category.created_at).toLocaleString()}
-              </div>
+              </div> */}
               <div>
                 <span className="font-medium">Updated:</span>{" "}
                 {new Date(category.updated_at).toLocaleString()}

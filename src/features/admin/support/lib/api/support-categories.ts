@@ -9,6 +9,18 @@ export interface SupportCategory {
   __v: number;
 }
 
+export interface SupportCategoriesPartialResponse {
+  support_ticket_categories: SupportCategory[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  filters: {
+    status: string | null;
+  };
+}
 export interface SupportCategoriesResponse {
   success: boolean;
   data: {
@@ -47,7 +59,7 @@ export interface UpdateSupportCategoryData {
   status: "active" | "inactive";
 }
 
-// Get all support categories
+// // Get all support categories
 export const getSupportCategories = async (params?: {
   page?: number;
   limit?: number;
@@ -78,12 +90,21 @@ export const getSupportCategories = async (params?: {
   return response.json();
 };
 
-// Get support categories summary
-export const getSupportCategoriesSummary =
-  async (): Promise<SupportCategorySummaryResponse> => {
-    const response = await api.get("/support-ticket-categories?summary=true");
-    return response.data;
-  };
+// // Get support categories summary
+// export const getSupportCategoriesSummary =
+//   async (): Promise<SupportCategorySummaryResponse> => {
+//     // const response = await api.get("/support-ticket-categories?summary=true");
+//     const response = await fetch(
+//       `${process.env.NEXT_PUBLIC_API_URL}/support-ticket-categories?summary=true`,
+//       {
+//         headers: {
+//           "Content-Type": "application/json",
+//         },
+//         method: "GET",
+//       }
+//     );
+//     return response.json();
+//   };
 
 // Get single support category
 export const getSupportCategory = async (

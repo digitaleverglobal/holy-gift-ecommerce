@@ -1,51 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Ticket, Tag } from "lucide-react";
 import { SupportTicketsTab } from "./SupportTicketsTab";
-import { SupportCategoriesTab } from "./SupportCategoriesTab";
-import { SupportTicket } from "../lib/api/support-tickets";
+
 import {
-  Pagination,
-  SupportTicketFilters,
-  SupportTicketsSummary,
-} from "../types/supportType";
-import { useSupports } from "../data/useSupports";
-import { useSupportMutations } from "../data/useSupportMutation";
-// import { useSupports } from "../data/useSupports";
+  SupportCategoriesPartialResponse,
+  SupportCategoriesResponse,
+  SupportCategorySummaryResponse,
+} from "../lib/api/support-categories";
+import {
+  SupportTicketsPartialResponse,
+  SupportTicketsSummaryResponse,
+} from "../lib/api/support-tickets";
+import { SupportCategoriesTab } from "./SupportCategoriesTab";
 
 export default function SupportPage({
-  initialSupports,
-  initialSummary,
+  supportsResponse,
+  supportSummaryResponse,
+  supportCategoryResponse,
+  supportCategorySummaryResponse,
 }: {
-  initialSupports: {
-    supports: SupportTicket[];
-    filters: SupportTicketFilters;
-    pagination: Pagination;
-  };
-  initialSummary: SupportTicketsSummary;
+  supportsResponse: SupportTicketsPartialResponse;
+  supportSummaryResponse: Promise<SupportTicketsSummaryResponse>;
+  supportCategoryResponse: SupportCategoriesPartialResponse;
+  supportCategorySummaryResponse: Promise<SupportCategorySummaryResponse>;
 }) {
   const [activeTab, setActiveTab] = useState("tickets");
-  // const { supports, loading, error, refetch } = useSupports();
-  // const { createSupport, loading: mutationLoading } = useSupportMutations();
-
-  // if (loading || mutationLoading) return <div>Loading supports...</div>;
-  // if (error) return <div>Error: {error}</div>;
-
-  // const handleCreateSupport = async () => {
-  //   try {
-  //     await createSupport({
-  //       title: "New Support Ticket",
-  //       description: "Support description",
-  //       priority: "medium",
-  //     });
-  //     refetch(); // Refresh the list after creating
-  //   } catch (err) {
-  //     console.error("Failed to create support:", err);
-  //   }
-  // };
 
   return (
     <div className="container mx-auto ">
@@ -90,14 +73,21 @@ export default function SupportPage({
 
               <div className="mt-6">
                 <TabsContent value="tickets" className="space-y-0">
-                  <SupportTicketsTab
-                    initialSupports={initialSupports.supports}
-                    initialSummary={initialSummary}
-                  />
+                  <Suspense fallback={<div>Loading tickets...</div>}>
+                    <SupportTicketsTab
+                      supportResponse={supportsResponse}
+                      supportSummaryResponse={supportSummaryResponse}
+                    />
+                  </Suspense>
                 </TabsContent>
 
                 <TabsContent value="categories" className="space-y-0">
-                  <SupportCategoriesTab />
+                  <SupportCategoriesTab
+                    supportCategoryResponse={supportCategoryResponse}
+                    supportCategorySummaryResponse={
+                      supportCategorySummaryResponse
+                    }
+                  />
                 </TabsContent>
               </div>
             </Tabs>

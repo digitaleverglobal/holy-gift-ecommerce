@@ -1,8 +1,7 @@
 "use client";
 
 import type React from "react";
-import productsData from "../data/products.json";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,17 +23,24 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import { MultiImageUpload } from "./MultiImageUpload";
+import { createProduct, CreateProductData } from "../lib/api/productService";
+import { getCategories } from "../../categories/lib/api/categoryService";
+import { getBrands } from "../../brands/lib/api/brandService";
+import { Category } from "../../categories/lib/api/categoryService";
+import { Brand } from "../../brands/lib/api/brandService";
 
 export default function AddProductPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [formData, setFormData] = useState({
     title: "",
     subtitle: "",
     category_id: "",
     brand: "",
     attributes: [] as string[],
-    status: "active",
+    status: "active" as "active" | "inactive",
     short_description: "",
     long_description: "",
     images: [] as string[],
@@ -44,9 +50,29 @@ export default function AddProductPage() {
     special_price: "",
     barcode: "",
     shipping_weight: "",
+    type: "single" as "single" | "combo",
+    is_landing: false,
   });
 
-  const handleInputChange = (field: string, value: string | string[]) => {
+  // Fetch categories and brands on component mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [categoriesResponse, brandsResponse] = await Promise.all([
+          getCategories(),
+          getBrands({ page: 1, limit: 100 })
+        ]);
+        setCategories(categoriesResponse.data.categories || []);
+        setBrands(brandsResponse.data.brands || []);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        toast.error("Failed to load categories and brands");
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleInputChange = (field: string, value: string | string[] | boolean) => {
     setFormData((prev) => ({
       ...prev,
       [field]: value,
@@ -91,13 +117,35 @@ export default function AddProductPage() {
         return;
       }
 
-      // In a real application, you would send this data to your API
-      console.log("Product data:", formData);
+      // Prepare data for API
+      const productData: CreateProductData = {
+        title: formData.title,
+        subtitle: formData.subtitle || undefined,
+        category_id: formData.category_id,
+        brand: formData.brand,
+        short_description: formData.short_description || undefined,
+        long_description: formData.long_description || undefined,
+        images: formData.images,
+        slug: formData.slug,
+        SKU: formData.SKU || undefined,
+        regular_price: parseFloat(formData.regular_price) * 100, // Convert to cents
+        special_price: formData.special_price ? parseFloat(formData.special_price) * 100 : undefined,
+        barcode: formData.barcode ? parseInt(formData.barcode) : undefined,
+        shipping_weight: formData.shipping_weight ? parseFloat(formData.shipping_weight) : undefined,
+        type: formData.type,
+        status: formData.status,
+        is_landing: formData.is_landing,
+      };
+
+      // Create product via API
+      await createProduct(productData);
 
       toast.success("Product created successfully!");
-
-      router.push("/products");
+      
+      // Redirect to products list page
+      router.push("/admin/product-management/products/all");
     } catch (error) {
+      console.error("Error creating product:", error);
       toast.error("Failed to create product. Please try again.");
     } finally {
       setIsLoading(false);
@@ -218,6 +266,7 @@ export default function AddProductPage() {
                       id="regular_price"
                       type="number"
                       step="0.01"
+                      min="0"
                       value={formData.regular_price}
                       onChange={(e) =>
                         handleInputChange("regular_price", e.target.value)
@@ -232,6 +281,7 @@ export default function AddProductPage() {
                       id="special_price"
                       type="number"
                       step="0.01"
+                      min="0"
                       value={formData.special_price}
                       onChange={(e) =>
                         handleInputChange("special_price", e.target.value)
@@ -255,6 +305,7 @@ export default function AddProductPage() {
                     <Label htmlFor="barcode">Barcode</Label>
                     <Input
                       id="barcode"
+                      type="number"
                       value={formData.barcode}
                       onChange={(e) =>
                         handleInputChange("barcode", e.target.value)
@@ -267,6 +318,8 @@ export default function AddProductPage() {
                     <Input
                       id="shipping_weight"
                       type="number"
+                      min="0"
+                      step="0.1"
                       value={formData.shipping_weight}
                       onChange={(e) =>
                         handleInputChange("shipping_weight", e.target.value)
@@ -310,9 +363,9 @@ export default function AddProductPage() {
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                       <SelectContent>
-                        {productsData.categories.map((category) => (
+                        {categories.map((category) => (
                           <SelectItem key={category._id} value={category._id}>
-                            {category.name}
+                            {category.title}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -331,7 +384,7 @@ export default function AddProductPage() {
                         <SelectValue placeholder="Select brand" />
                       </SelectTrigger>
                       <SelectContent>
-                        {productsData.brands.map((brand) => (
+                        {brands.map((brand) => (
                           <SelectItem key={brand._id} value={brand._id}>
                             {brand.title}
                           </SelectItem>
@@ -342,11 +395,29 @@ export default function AddProductPage() {
                 </div>
 
                 <div className="space-y-2">
+                  <Label>Product Type</Label>
+                  <Select
+                    value={formData.type}
+                    onValueChange={(value) =>
+                      handleInputChange("type", value as "single" | "combo")
+                    }
+                  >
+                    <SelectTrigger className="w-full cursor-pointer">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="single">Single Product</SelectItem>
+                      <SelectItem value="combo">Combo Product</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
                   <Label>Status</Label>
                   <Select
                     value={formData.status}
                     onValueChange={(value) =>
-                      handleInputChange("status", value)
+                      handleInputChange("status", value as "active" | "inactive")
                     }
                   >
                     <SelectTrigger className="w-full cursor-pointer">
@@ -358,50 +429,19 @@ export default function AddProductPage() {
                     </SelectContent>
                   </Select>
                 </div>
-              </CardContent>
-            </Card>
 
-            {/* Attributes */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Attributes</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {productsData.attributes.map((attribute) => (
-                  <div key={attribute._id} className="space-y-2">
-                    <Label className="text-sm font-medium">
-                      {attribute.attribute_name}
-                    </Label>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        id={attribute._id}
-                        checked={formData.attributes.includes(attribute._id)}
-                        onChange={() => handleAttributeToggle(attribute._id)}
-                        className="rounded border-gray-300"
-                      />
-                      <Label
-                        htmlFor={attribute._id}
-                        className="text-sm cursor-pointer"
-                      >
-                        Include {attribute.attribute_name}
-                      </Label>
-                    </div>
-                    {formData.attributes.includes(attribute._id) && (
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {attribute.items.map((item) => (
-                          <Badge
-                            key={item._id}
-                            variant="outline"
-                            className="text-xs"
-                          >
-                            {item.item_name}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="is_landing"
+                    checked={formData.is_landing}
+                    onChange={(e) => handleInputChange("is_landing", e.target.checked)}
+                    className="rounded border-gray-300"
+                  />
+                  <Label htmlFor="is_landing" className="text-sm cursor-pointer">
+                    Show on landing page
+                  </Label>
+                </div>
               </CardContent>
             </Card>
 
@@ -419,7 +459,7 @@ export default function AddProductPage() {
                     className="w-full bg-transparent"
                     asChild
                   >
-                    <Link href="/products">Cancel</Link>
+                    <Link href="/admin/product-management/products/all">Cancel</Link>
                   </Button>
                 </div>
               </CardContent>
