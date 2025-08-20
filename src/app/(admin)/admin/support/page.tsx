@@ -1,40 +1,47 @@
+// app/admin/support/page.tsx
 import SupportPage from "@/features/admin/support/components/SupportPage";
-import getSupports from "@/features/admin/support/lib/api/getSupports";
-import {
-  getSupportCategories,
-  getSupportCategoriesSummary,
-} from "@/features/admin/support/lib/api/support-categories";
-import { getSupportTicketsSummary } from "@/features/admin/support/lib/api/support-tickets";
+import getSupports, {
+  getSupportCategoriesSummaryV2,
+  getSupportCategoriesV2,
+  getSupportTicketsSummaryV2,
+} from "@/features/admin/support/lib/api/getSupports";
 
-import React, { Suspense } from "react";
-
-const page = async () => {
-  const supportsResponse = getSupports({
-    page: 1,
-    limit: 10,
-    sort: "created_at",
-    order: "desc",
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const supportsResponse = await getSupports({
+    page: Number(params.page) || 1,
+    limit: Number(params.limit) || 10,
+    sort: (params.sort as string) || "created_at",
+    order: (params.order as "asc" | "desc") || "desc",
+    status: params.status as string,
+    priority: params.priority as string,
+    category: params.category as string,
+    search: params.search as string,
   });
-  const supportSummaryResponse = getSupportTicketsSummary();
-  const supportCategoryResponse = getSupportCategories();
-  const supportCategorySummaryResponse = getSupportCategoriesSummary();
+  // Add support for categories tab
+  const supportCategoryResponse = await getSupportCategoriesV2({
+    page: Number(params.page) || 1,
+    limit: Number(params.limit) || 10,
+    sort: (params.sort as string) || "created_at",
+    order: (params.order as "asc" | "desc") || "desc",
+    status: (params.status as "active" | "inactive" | "all") || "",
+    search: params.search as string,
+  });
+
+  // const supportCategoryResponse = getSupportCategoriesV2();
+  const supportSummaryResponse = getSupportTicketsSummaryV2();
+  const supportCategorySummaryResponse = getSupportCategoriesSummaryV2();
 
   return (
-    <div>
-      <Suspense fallback={<div>Loading...</div>}>
-        {/* <SupportPage
-          initialSupports={supports.data}
-          initialSummary={summary.data}
-        /> */}
-        <SupportPage
-          supportsResponse={supportsResponse}
-          supportSummaryResponse={supportSummaryResponse}
-          supportCategoryResponse={supportCategoryResponse}
-          supportCategorySummaryResponse={supportCategorySummaryResponse}
-        />
-      </Suspense>
-    </div>
+    <SupportPage
+      supportsResponse={supportsResponse.data}
+      supportSummaryResponse={supportSummaryResponse}
+      supportCategoryResponse={supportCategoryResponse.data}
+      supportCategorySummaryResponse={supportCategorySummaryResponse}
+    />
   );
-};
-
-export default page;
+}

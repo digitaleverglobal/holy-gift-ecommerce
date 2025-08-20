@@ -1,21 +1,21 @@
 "use client";
 
-import { Suspense, use, useState } from "react";
+import { Suspense, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Ticket, Tag } from "lucide-react";
 import { SupportTicketsTab } from "./SupportTicketsTab";
-import { SupportCategoriesTab } from "./SupportCategoriesTab";
-import { SupportTicketsSummary } from "../types/supportType";
 
 import {
+  SupportCategoriesPartialResponse,
   SupportCategoriesResponse,
   SupportCategorySummaryResponse,
 } from "../lib/api/support-categories";
 import {
-  SupportTicketsResponse,
+  SupportTicketsPartialResponse,
   SupportTicketsSummaryResponse,
 } from "../lib/api/support-tickets";
+import { SupportCategoriesTab } from "./SupportCategoriesTab";
 
 export default function SupportPage({
   supportsResponse,
@@ -23,33 +23,12 @@ export default function SupportPage({
   supportCategoryResponse,
   supportCategorySummaryResponse,
 }: {
-  supportsResponse: Promise<SupportTicketsResponse>;
+  supportsResponse: SupportTicketsPartialResponse;
   supportSummaryResponse: Promise<SupportTicketsSummaryResponse>;
-  supportCategoryResponse: Promise<SupportCategoriesResponse>;
+  supportCategoryResponse: SupportCategoriesPartialResponse;
   supportCategorySummaryResponse: Promise<SupportCategorySummaryResponse>;
 }) {
   const [activeTab, setActiveTab] = useState("tickets");
-  // const supports = use(supportsResponse);
-  // const summary = use(summaryResponse);
-
-  // const { supports, loading, error, refetch } = useSupports();
-  // const { createSupport, loading: mutationLoading } = useSupportMutations();
-
-  // if (loading || mutationLoading) return <div>Loading supports...</div>;
-  // if (error) return <div>Error: {error}</div>;
-
-  // const handleCreateSupport = async () => {
-  //   try {
-  //     await createSupport({
-  //       title: "New Support Ticket",
-  //       description: "Support description",
-  //       priority: "medium",
-  //     });
-  //     refetch(); // Refresh the list after creating
-  //   } catch (err) {
-  //     console.error("Failed to create support:", err);
-  //   }
-  // };
 
   return (
     <div className="container mx-auto ">
@@ -103,10 +82,12 @@ export default function SupportPage({
                 </TabsContent>
 
                 <TabsContent value="categories" className="space-y-0">
-                  {/* <SupportCategoriesTab
+                  <SupportCategoriesTab
                     supportCategoryResponse={supportCategoryResponse}
-                    supportCategorySummaryResponse={supportCategorySummaryResponse}
-                  /> */}
+                    supportCategorySummaryResponse={
+                      supportCategorySummaryResponse
+                    }
+                  />
                 </TabsContent>
               </div>
             </Tabs>
