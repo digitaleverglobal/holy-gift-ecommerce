@@ -19,37 +19,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Save, Package } from "lucide-react";
 import Link from "next/link";
-import productsData from "../data/products.json";
 import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import { MultiImageUpload } from "./MultiImageUpload";
-
-interface Product {
-  _id: string;
-  title: string;
-  category_id: string;
-  attributes: string[];
-  brand: string;
-  subtitle: string;
-  status: string;
-  short_description: string;
-  long_description: string;
-  images: string[];
-  slug: string;
-  SKU: string;
-  regular_price: number;
-  special_price: number;
-  barcode: number;
-  shipping_weight: number;
-  created_at: string;
-  updated_at: string;
-}
+import { getProduct, updateProduct, Product } from "../lib/api/productService";
+import {
+  getCategories,
+  Category,
+} from "../../categories/lib/api/categoryService";
+import { getBrands, Brand } from "../../brands/lib/api/brandService";
 
 export default function EditProductPage() {
   const params = useParams();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [product, setProduct] = useState<Product | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [formData, setFormData] = useState({
     title: "",
     subtitle: "",
@@ -69,34 +55,65 @@ export default function EditProductPage() {
   });
 
   useEffect(() => {
-    const foundProduct = productsData.products.find(
-      (p) => p._id === params.id
-    ) as Product;
-    if (foundProduct) {
-      setProduct(foundProduct);
-      setFormData({
-        title: foundProduct.title,
-        subtitle: foundProduct.subtitle,
-        category_id: foundProduct.category_id,
-        brand: foundProduct.brand,
-        attributes: foundProduct.attributes,
-        status: foundProduct.status,
-        short_description: foundProduct.short_description,
-        long_description: foundProduct.long_description,
-        images: foundProduct.images,
-        slug: foundProduct.slug,
-        SKU: foundProduct.SKU,
-        regular_price: (foundProduct.regular_price / 100).toString(),
-        special_price: foundProduct.special_price
-          ? (foundProduct.special_price / 100).toString()
-          : "",
-        barcode: foundProduct.barcode.toString(),
-        shipping_weight: foundProduct.shipping_weight.toString(),
-      });
-    } else {
-      toast.error("Product not found");
-      router.push("/products");
-    }
+    const fetchData = async () => {
+      try {
+        if (!params.id) return;
+
+        // Fetch product, categories, and brands in parallel
+        const [productResponse, categoriesResponse, brandsResponse] =
+          await Promise.all([
+            getProduct(params.id as string),
+            getCategories(),
+            getBrands(),
+          ]);
+
+        const foundProduct = productResponse.data;
+        const categoriesData = categoriesResponse.data.categories || [];
+        const brandsData = brandsResponse.data.brands || [];
+
+        if (foundProduct) {
+          setProduct(foundProduct);
+          setCategories(categoriesData);
+          setBrands(brandsData);
+          setFormData({
+            title: foundProduct.title,
+            subtitle: foundProduct.subtitle || "",
+            category_id:
+              typeof foundProduct.category_id === "object" &&
+              foundProduct.category_id !== null
+                ? foundProduct.category_id._id
+                : foundProduct.category_id || "",
+            brand:
+              typeof foundProduct.brand === "object" &&
+              foundProduct.brand !== null
+                ? foundProduct.brand._id
+                : foundProduct.brand || "",
+            attributes: [],
+            status: foundProduct.status,
+            short_description: foundProduct.short_description || "",
+            long_description: foundProduct.long_description || "",
+            images: foundProduct.images,
+            slug: foundProduct.slug,
+            SKU: foundProduct.SKU,
+            regular_price: (foundProduct.regular_price / 100).toString(),
+            special_price: foundProduct.special_price
+              ? (foundProduct.special_price / 100).toString()
+              : "",
+            barcode: foundProduct.barcode?.toString() || "",
+            shipping_weight: foundProduct.shipping_weight?.toString() || "",
+          });
+        } else {
+          toast.error("Product not found");
+          router.push("/admin/product-management/products/all");
+        }
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        toast.error("Failed to load data");
+        router.push("/admin/product-management/products/all");
+      }
+    };
+
+    fetchData();
   }, [params.id, router]);
 
   const handleInputChange = (field: string, value: string | string[]) => {
@@ -134,23 +151,41 @@ export default function EditProductPage() {
 
     try {
       // Validate required fields
-      if (
-        !formData.title ||
-        !formData.category_id ||
-        !formData.brand ||
-        !formData.regular_price
-      ) {
+      if (!formData.title || !formData.category_id || !formData.regular_price) {
         toast.error("Please fill in all required fields");
         return;
       }
 
-      // In a real application, you would send this data to your API
-      console.log("Updated product data:", formData);
+      // Prepare data for API
+      const updateData = {
+        title: formData.title,
+        category_id: formData.category_id,
+        brand: formData.brand || undefined,
+        subtitle: formData.subtitle || undefined,
+        short_description: formData.short_description || undefined,
+        long_description: formData.long_description || undefined,
+        images: formData.images,
+        slug: formData.slug,
+        SKU: formData.SKU || undefined,
+        regular_price: Math.round(parseFloat(formData.regular_price) * 100),
+        special_price: formData.special_price
+          ? Math.round(parseFloat(formData.special_price) * 100)
+          : undefined,
+        barcode: formData.barcode ? parseInt(formData.barcode) : undefined,
+        shipping_weight: formData.shipping_weight
+          ? parseFloat(formData.shipping_weight)
+          : undefined,
+        status: formData.status as "active" | "inactive",
+      };
+
+      // Update product via API
+      await updateProduct(params.id as string, updateData);
 
       toast.success("Product updated successfully");
 
-      router.push(`/products/${params.id}`);
+      router.push(`/admin/product-management/products/all`);
     } catch (error) {
+      console.error("Error updating product:", error);
       toast.error(
         error instanceof Error ? error.message : "Failed to update product"
       );
@@ -159,13 +194,13 @@ export default function EditProductPage() {
     }
   };
 
-  if (!product) {
+  if (!product || categories.length === 0 || brands.length === 0) {
     return (
       <div className="container mx-auto py-8">
         <div className="flex items-center justify-center h-64">
           <div className="text-center space-y-2">
             <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-            <p className="text-muted-foreground">Loading product...</p>
+            <p className="text-muted-foreground">Loading product data...</p>
           </div>
         </div>
       </div>
@@ -377,11 +412,17 @@ export default function EditProductPage() {
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
-                      {productsData.categories.map((category) => (
-                        <SelectItem key={category._id} value={category._id}>
-                          {category.name}
+                      {categories.length > 0 ? (
+                        categories.map((category) => (
+                          <SelectItem key={category._id} value={category._id}>
+                            {category.title}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="" disabled>
+                          No categories available
                         </SelectItem>
-                      ))}
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -396,11 +437,17 @@ export default function EditProductPage() {
                       <SelectValue placeholder="Select brand" />
                     </SelectTrigger>
                     <SelectContent>
-                      {productsData.brands.map((brand) => (
-                        <SelectItem key={brand._id} value={brand._id}>
-                          {brand.title}
+                      {brands.length > 0 ? (
+                        brands.map((brand) => (
+                          <SelectItem key={brand._id} value={brand._id}>
+                            {brand.title}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="" disabled>
+                          No brands available
                         </SelectItem>
-                      ))}
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -425,50 +472,6 @@ export default function EditProductPage() {
               </CardContent>
             </Card>
 
-            {/* Attributes */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Attributes</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {productsData.attributes.map((attribute) => (
-                  <div key={attribute._id} className="space-y-2">
-                    <Label className="text-sm font-medium">
-                      {attribute.attribute_name}
-                    </Label>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        id={attribute._id}
-                        checked={formData.attributes.includes(attribute._id)}
-                        onChange={() => handleAttributeToggle(attribute._id)}
-                        className="rounded border-gray-300"
-                      />
-                      <Label
-                        htmlFor={attribute._id}
-                        className="text-sm cursor-pointer"
-                      >
-                        Include {attribute.attribute_name}
-                      </Label>
-                    </div>
-                    {formData.attributes.includes(attribute._id) && (
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {attribute.items.map((item) => (
-                          <Badge
-                            key={item._id}
-                            variant="outline"
-                            className="text-xs"
-                          >
-                            {item.item_name}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
             {/* Actions */}
             <Card>
               <CardContent className="pt-6">
@@ -487,7 +490,9 @@ export default function EditProductPage() {
                     className="w-full bg-transparent cursor-pointer"
                     asChild
                   >
-                    <Link href={`/products/${product._id}`}>Cancel</Link>
+                    <Link href="/admin/product-management/products/all">
+                      Cancel
+                    </Link>
                   </Button>
                 </div>
               </CardContent>

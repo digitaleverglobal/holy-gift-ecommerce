@@ -14,6 +14,7 @@ import {
 import { validateRequestBody } from "@/utils/validation";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { CategoryValidation } from "@/features/admin/categories/validation/categoryValidation";
+import { revalidatePath } from "next/cache";
 
 export async function GET(
   request: NextRequest,
@@ -34,7 +35,7 @@ export async function GET(
     if (!admin) {
       throw new NotFoundError("Admin not found");
     }
-
+    revalidatePath("/admin/product-management/categories");
     return createSuccessResponse(admin.toJSON());
   } catch (error) {
     return handleApiError(error);
@@ -67,11 +68,11 @@ export async function PUT(
     }
 
     // If updating email, check for uniqueness
-    if (categoryData.slug) {
-      const emailExists = await CategoryModel.findOne({
+    if (categoryData.slug && categoryData.slug !== existingCategory.slug) {
+      const slugExists = await CategoryModel.findOne({
         slug: categoryData.slug,
       });
-      if (emailExists) {
+      if (slugExists) {
         throw new AlreadyExistsError("Category with this slug already exists");
       }
     }
@@ -79,7 +80,7 @@ export async function PUT(
     // Update fields
     Object.assign(existingCategory, categoryData);
     await existingCategory.save();
-
+    revalidatePath("/admin/product-management/categories");
     return createSuccessResponse(existingCategory.toJSON());
   } catch (error) {
     return handleApiError(error);
@@ -118,7 +119,7 @@ export async function DELETE(
 
     // Delete category
     await CategoryModel.findByIdAndDelete(params.id);
-
+    revalidatePath("/admin/product-management/categories");
     return createSuccessResponse(
       { message: "Category deleted successfully", id: params.id },
       200

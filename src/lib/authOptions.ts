@@ -12,7 +12,6 @@ export const authOptions: NextAuthOptions = {
           email: string;
           password: string;
         };
-        console.log(email, password);
         try {
           const res = await fetch(
             `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/auth/login`,
@@ -24,11 +23,6 @@ export const authOptions: NextAuthOptions = {
             }
           );
           const data = await res.json();
-          console.log("Data: ", data);
-          // user.expiresIn =
-          //   remember_me === "true"
-          //     ? dayjs().add(7, "day").toISOString()
-          //     : dayjs().add(8, "hour").toISOString();
           // Return a user object
           if (res.ok && data.success) {
             // Return user object with your JWT – NextAuth will handle session
@@ -68,20 +62,6 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      // if (token) {
-      //   session.expiresIn = token["expiresIn"];
-      // }
-      // return {
-      //   ...session,
-      //   user: {
-      //     _id: token._id,
-      //     email: token.email,
-      //     role: token.role,
-      //     first_name: token.first_name,
-      //     last_name: token.last_name,
-      //     photo: token.photo,
-      //   },
-      // };
       session.user = token.user as typeof session.user;
       session.accessToken =
         typeof token.accessToken === "string" ? token.accessToken : "";

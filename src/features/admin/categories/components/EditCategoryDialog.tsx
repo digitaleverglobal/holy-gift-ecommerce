@@ -31,6 +31,8 @@ import { RichTextEditor } from "./RichTextEditor";
 import { ICategory } from "../types/categoryType";
 import { updateCategoryById } from "../server/action/updateCategory";
 import { toast } from "sonner";
+import { useCategoriesMutations } from "../lib/useUpdateCategory";
+import { useRouter } from "next/navigation";
 
 // Validation schema
 const categoryValidationSchema = z.object({
@@ -57,7 +59,9 @@ export function EditCategoryDialog({
   open,
   onOpenChange,
 }: EditCategoryDialogProps) {
+  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { updateCategories } = useCategoriesMutations();
 
   const form = useForm<CategoryInput>({
     resolver: zodResolver(categoryValidationSchema),
@@ -105,21 +109,24 @@ export function EditCategoryDialog({
     try {
       const res =
         data &&
-        (await updateCategoryById(category._id as string, {
+        (await updateCategories(category._id as string, {
           ...data,
         }));
-      if (!res.status) {
-        console.error("Failed to update category:", res);
+      if (!res.success) {
+        toast.error(
+          res.error || "Failed to update category. Please try again."
+        );
         return;
       }
-      if (res.status) {
+      if (res.success) {
         toast.success("Category updated successfully");
-        form.reset();
-        onOpenChange(false);
+        router.refresh();
       }
     } catch (error) {
       console.error("Error updating category:", error);
     } finally {
+      form.reset();
+      onOpenChange(false);
       setIsSubmitting(false);
     }
   };

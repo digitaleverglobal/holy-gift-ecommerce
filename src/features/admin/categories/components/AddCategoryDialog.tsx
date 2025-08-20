@@ -28,6 +28,9 @@ import { Loader2 } from "lucide-react";
 import { ImageUpload } from "./ImageUpload";
 import { RichTextEditor } from "./RichTextEditor";
 import { CategoryValidation } from "../validation/categoryValidation";
+import { useCategoriesMutations } from "../lib/useUpdateCategory";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 type CategoryInput = z.infer<
   typeof CategoryValidation.categoryValidationSchema
@@ -36,15 +39,17 @@ type CategoryInput = z.infer<
 interface AddCategoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: CategoryInput) => void;
+  // onSubmit: (data: CategoryInput) => void;
 }
 
 export function AddCategoryDialog({
   open,
   onOpenChange,
-  onSubmit,
-}: AddCategoryDialogProps) {
+}: // onSubmit,
+AddCategoryDialogProps) {
+  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { createCategory } = useCategoriesMutations();
 
   const form = useForm<CategoryInput>({
     resolver: zodResolver(CategoryValidation.categoryValidationSchema),
@@ -76,13 +81,19 @@ export function AddCategoryDialog({
     setIsSubmitting(true);
     try {
       // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      onSubmit(data);
+      const res = await createCategory(data);
+      if (!res.success) {
+        toast.error(res.message || "Failed to create category");
+      }
+      toast.success("Category created successfully");
+      // onSubmit(data);
       form.reset();
     } catch (error) {
       console.error("Error submitting category:", error);
     } finally {
+      router.refresh();
       setIsSubmitting(false);
+      onOpenChange(false);
     }
   };
 
