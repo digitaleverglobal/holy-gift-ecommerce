@@ -30,8 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
-import { createSupportCategory } from "../lib/api/support-categories";
 import { toast } from "sonner";
+import { createSupportCategory } from "../lib/api/support-categories";
 
 // Validation schema
 const supportCategoryValidationSchema = z.object({
@@ -91,7 +91,7 @@ export function AddSupportCategoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-1/2">
         <DialogHeader>
           <DialogTitle>Add Support Category</DialogTitle>
           <DialogDescription>

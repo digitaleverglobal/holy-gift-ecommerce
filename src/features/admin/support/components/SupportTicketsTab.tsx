@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, Suspense, useTransition, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/ui/data-table";
@@ -35,9 +35,9 @@ import {
 import {
   completeSupportTicket,
   deleteSupportTicket,
-  getSupportTickets,
-  getSupportTicketsSummary,
   SupportTicket,
+  SupportTicketsPartialResponse,
+  SupportTicketsSummaryResponse,
 } from "../lib/api/support-tickets";
 import { toast } from "sonner";
 import { AddSupportTicketDialog } from "./AddSupportTicketDialog";
@@ -45,8 +45,10 @@ import { ViewSupportTicketDialog } from "./ViewSupportTicketDialog";
 import { EditSupportTicketDialog } from "./EditSupportTicketDialog";
 import { AssignTicketDialog } from "./AssignTicketDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
-import SupportLoading from "./SupportLoading";
-import { SupportTicketsSummary } from "../types/supportType";
+import SupportSummary from "./SupportSummary";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useDebounce } from "@/hook/useDebounce";
+
 const statusColors = {
   pending: "bg-yellow-100 text-yellow-800",
   inprogress: "bg-blue-100 text-blue-800",
@@ -61,21 +63,17 @@ const priorityColors = {
 };
 
 export function SupportTicketsTab({
-  initialSupports,
-  initialSummary,
+  supportResponse,
+  supportSummaryResponse,
 }: {
-  initialSupports: SupportTicket[];
-  initialSummary: SupportTicketsSummary;
+  supportResponse: SupportTicketsPartialResponse;
+  supportSummaryResponse: Promise<SupportTicketsSummaryResponse>;
 }) {
-  const [tickets, setTickets] = useState<SupportTicket[]>(initialSupports);
-  const [filteredTickets, setFilteredTickets] =
-    useState<SupportTicket[]>(initialSupports);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [priorityFilter, setPriorityFilter] = useState<string>("all");
-  const [loading, setLoading] = useState(true);
-
-  const [summary, setSummary] = useState<SupportTicketsSummary>(initialSummary);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const statusFilter = searchParams.get("status") || "all";
+  const priorityFilter = searchParams.get("priority") || "all";
+  const search = searchParams.get("search") || "";
 
   // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -83,70 +81,51 @@ export function SupportTicketsTab({
   const [editTicket, setEditTicket] = useState<SupportTicket | null>(null);
   const [assignTicket, setAssignTicket] = useState<SupportTicket | null>(null);
   const [deleteTicket, setDeleteTicket] = useState<SupportTicket | null>(null);
+  const [searchInput, setSearchInput] = useState(search); // initialize from query param
+  const debouncedSearch = useDebounce(searchInput, 300); // debounce 300ms
+  const [isPending, startTransition] = useTransition();
 
-  // Fetch data
-  const fetchTickets = async () => {
-    try {
-      setLoading(true);
-      const [ticketsResponse, summaryResponse] = await Promise.all([
-        getSupportTickets({
-          page: 1,
-          limit: 100,
-          sort: "created_at",
-          order: "desc",
-        }),
-        getSupportTicketsSummary(),
-      ]);
+  const tickets = supportResponse.supports;
+  const pagination = supportResponse.pagination;
 
-      setTickets(ticketsResponse.data.supports);
-      setSummary(summaryResponse.data);
-      setLoading(false);
-    } catch (error) {
-      toast.error("Failed to fetch support tickets");
-      setLoading(false);
+  // Helpers to update query params
+  const updateQuery = (key: string, value: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!value || value === "all") {
+      params.delete(key);
+    } else {
+      params.set(key, value);
     }
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
   };
-  // console.log(tickets);
   useEffect(() => {
-    fetchTickets();
-  }, []);
-
-  // Filter tickets based on search term, status, and priority
-  useEffect(() => {
-    let filtered = tickets?.filter(
-      (ticket) =>
-        ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        ticket.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        ticket.ticket_number.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    if (statusFilter !== "all") {
-      filtered = filtered.filter((ticket) => ticket.status === statusFilter);
+    if (debouncedSearch !== search) {
+      updateQuery("search", debouncedSearch);
     }
+  }, [debouncedSearch]);
 
-    if (priorityFilter !== "all") {
-      filtered = filtered.filter(
-        (ticket) => ticket.priority === priorityFilter
-      );
-    }
-
-    setFilteredTickets(filtered);
-  }, [searchTerm, statusFilter, priorityFilter, tickets]);
+  // Pagination
+  const currentPage = Number(searchParams.get("page") || 1);
 
   const handleAddTicket = () => {
-    fetchTickets();
+    // fetchTickets();
+    router.refresh();
     setIsAddDialogOpen(false);
     toast.success("Support ticket created successfully");
   };
 
   const handleEditTicket = () => {
-    fetchTickets();
+    // fetchTickets();
+    router.refresh();
     setEditTicket(null);
     toast.success("Support ticket updated successfully");
   };
 
   const handleAssignTicket = () => {
-    fetchTickets();
+    // fetchTickets();
+    router.refresh();
     setAssignTicket(null);
     toast.success("Ticket assigned successfully");
   };
@@ -157,7 +136,8 @@ export function SupportTicketsTab({
   ) => {
     try {
       await completeSupportTicket(ticket.id, { status });
-      fetchTickets();
+      // fetchTickets();
+      router.refresh();
       toast.success(`Ticket ${status} successfully`);
     } catch (error) {
       toast.error(`Failed to ${status} ticket`);
@@ -167,7 +147,8 @@ export function SupportTicketsTab({
   const handleDeleteTicket = async (ticketId: string) => {
     try {
       await deleteSupportTicket(ticketId);
-      fetchTickets();
+      // fetchTickets();
+      router.refresh();
       setDeleteTicket(null);
       toast.success("Support ticket deleted successfully");
     } catch (error) {
@@ -311,23 +292,6 @@ export function SupportTicketsTab({
     },
   ];
 
-  //   if (loading) {
-  //     return (
-  //       <div className="flex items-center justify-center h-64">
-  //         <div className="text-center">
-  //           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-  //           <p className="mt-2 text-muted-foreground">
-  //             Loading support tickets...
-  //           </p>
-  //         </div>
-  //       </div>
-  //     );
-  //   }
-
-  if (loading) {
-    return <SupportLoading />;
-  }
-
   return (
     <div className="space-y-6">
       {/* Header with Add Button */}
@@ -345,47 +309,9 @@ export function SupportTicketsTab({
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Tickets</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{summary.total_tickets}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
-              {summary.pending_tickets}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">In Progress</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
-              {summary.inprogress_tickets}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Priority</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">
-              {summary.high_priority_tickets}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
+      <Suspense fallback={<div>Loading summary...</div>}>
+        <SupportSummary supportSummaryResponse={supportSummaryResponse} />
+      </Suspense>
       {/* Search and Filter */}
       <Card>
         <CardHeader>
@@ -394,13 +320,23 @@ export function SupportTicketsTab({
               <Search className="h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search tickets..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="max-w-sm"
               />
+
+              {/* <Input
+                placeholder="Search tickets..."
+                defaultValue={search}
+                onBlur={(e) => updateQuery("search", e.target.value)}
+                className="max-w-sm"
+              /> */}
             </div>
             <div className="flex gap-2">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <Select
+                value={statusFilter}
+                onValueChange={(v) => updateQuery("status", v)}
+              >
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
@@ -412,7 +348,10 @@ export function SupportTicketsTab({
                   <SelectItem value="closed">Closed</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+              <Select
+                value={priorityFilter}
+                onValueChange={(v) => updateQuery("priority", v)}
+              >
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="Priority" />
                 </SelectTrigger>
@@ -427,7 +366,44 @@ export function SupportTicketsTab({
           </div>
         </CardHeader>
         <CardContent>
-          <DataTable columns={columns} data={filteredTickets} />
+          <DataTable columns={columns} data={tickets} />
+          {/* Pagination */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 py-4">
+            {/* Left side: "Showing x to y of z results" */}
+            <div className="text-sm text-muted-foreground">
+              {(() => {
+                const start = (pagination.page - 1) * pagination.limit + 1;
+                const end = Math.min(
+                  pagination.page * pagination.limit,
+                  pagination.total
+                );
+                return `Showing ${start} to ${end} of ${pagination.total} results`;
+              })()}
+            </div>
+
+            {/* Right side: Prev / Page / Next */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage <= 1}
+                onClick={() => updateQuery("page", String(currentPage - 1))}
+              >
+                Prev
+              </Button>
+
+              <span className="text-sm font-medium">{currentPage}</span>
+
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage >= pagination.totalPages}
+                onClick={() => updateQuery("page", String(currentPage + 1))}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

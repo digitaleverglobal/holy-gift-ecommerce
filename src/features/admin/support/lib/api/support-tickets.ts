@@ -22,6 +22,23 @@ export interface SupportTicket {
   updated_at: string;
 }
 
+export interface SupportTicketsPartialResponse {
+  supports: SupportTicket[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  filters: {
+    status: string | null;
+    priority: string | null;
+    category: string | null;
+    assigned_to: string | null;
+    search: string | null;
+  };
+}
+
 export interface SupportTicketsResponse {
   success: boolean;
   data: {
@@ -140,20 +157,20 @@ export const getSupportTickets = async (params?: {
 };
 
 // Get support tickets summary
-export const getSupportTicketsSummary =
-  async (): Promise<SupportTicketsSummaryResponse> => {
-    // const response = await api.get("/supports?summary=true");
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/supports?summary=true`,
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
-        method: "GET",
-      }
-    );
-    return response.json();
-  };
+// export const getSupportTicketsSummary =
+//   async (): Promise<SupportTicketsSummaryResponse> => {
+//     // const response = await api.get("/supports?summary=true");
+//     const response = await fetch(
+//       `${process.env.NEXT_PUBLIC_API_URL}/supports?summary=true`,
+//       {
+//         headers: {
+//           "Content-Type": "application/json",
+//         },
+//         method: "GET",
+//       }
+//     );
+//     return response.json();
+//   };
 
 // Get single support ticket
 export const getSupportTicket = async (

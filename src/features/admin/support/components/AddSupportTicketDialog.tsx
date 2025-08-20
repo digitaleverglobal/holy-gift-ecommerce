@@ -31,13 +31,38 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2, Upload, X } from "lucide-react";
 import {
   getSupportCategories,
   SupportCategory,
 } from "../lib/api/support-categories";
 import { createSupportTicket } from "../lib/api/support-tickets";
 import { toast } from "sonner";
+
+// Cloudinary upload function
+export const uploadToCloudinary = async (file: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append(
+    "upload_preset",
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "your_upload_preset"
+  );
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to upload image");
+  }
+
+  const data = await response.json();
+  return data.secure_url;
+};
 
 // Validation schema
 const supportTicketValidationSchema = z.object({
@@ -50,7 +75,6 @@ const supportTicketValidationSchema = z.object({
   customer_number: z.string().min(1, "Customer number is required"),
   customer_email: z.string().email("Invalid email address"),
   description: z.string().min(1, "Description is required"),
-  attachments: z.array(z.string().url("Invalid URL")).optional(),
   status: z.enum(["pending", "inprogress", "resolved", "closed"]),
   priority: z.enum(["low", "medium", "high"]),
 });
@@ -70,7 +94,7 @@ export function AddSupportTicketDialog({
 }: AddSupportTicketDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [categories, setCategories] = useState<SupportCategory[]>([]);
-  const [attachmentInput, setAttachmentInput] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
 
   const form = useForm<SupportTicketInput>({
     resolver: zodResolver(supportTicketValidationSchema),
@@ -81,7 +105,6 @@ export function AddSupportTicketDialog({
       customer_number: "",
       customer_email: "",
       description: "",
-      attachments: [],
       status: "pending",
       priority: "medium",
     },
@@ -95,6 +118,7 @@ export function AddSupportTicketDialog({
         setCategories(response.data.support_ticket_categories);
       } catch (error) {
         console.error("Failed to fetch categories:", error);
+        toast.error("Failed to fetch support categories");
       }
     };
 
@@ -103,37 +127,58 @@ export function AddSupportTicketDialog({
     }
   }, [open]);
 
-  const attachments = form.watch("attachments") || [];
+  // Clean up object URLs when dialog closes
+  useEffect(() => {
+    return () => {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+    };
+  }, [files]);
 
-  const addAttachment = () => {
-    if (attachmentInput.trim()) {
-      const currentAttachments = form.getValues("attachments") || [];
-      form.setValue("attachments", [
-        ...currentAttachments,
-        attachmentInput.trim(),
-      ]);
-      setAttachmentInput("");
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = event.target.files;
+    if (selectedFiles) {
+      const newFiles = Array.from(selectedFiles).filter((file) =>
+        file.type.startsWith("image/")
+      );
+      if (selectedFiles.length > newFiles.length) {
+        toast.error("Only image files are allowed");
+      }
+      setFiles((prev) => [...prev, ...newFiles]);
+      event.target.value = "";
     }
   };
 
-  const removeAttachment = (index: number) => {
-    const currentAttachments = form.getValues("attachments") || [];
-    form.setValue(
-      "attachments",
-      currentAttachments.filter((_, i) => i !== index)
-    );
+  const removeFile = (index: number) => {
+    setFiles((prev) => {
+      const newFiles = prev.filter((_, i) => i !== index);
+      // Revoke object URL for the removed file
+      URL.revokeObjectURL(URL.createObjectURL(prev[index]));
+      return newFiles;
+    });
   };
 
   const handleSubmit = async (data: SupportTicketInput) => {
     setIsSubmitting(true);
     try {
-      await createSupportTicket(data);
+      // Upload files to Cloudinary
+      const uploadPromises = files.map((file) => uploadToCloudinary(file));
+      const attachmentUrls = await Promise.all(uploadPromises);
+
+      // Include attachment URLs in the payload
+      const payload = {
+        ...data,
+        attachments: attachmentUrls,
+      };
+
+      await createSupportTicket(payload);
       form.reset();
-      setAttachmentInput("");
+      setFiles([]);
       onSuccess();
     } catch (error: any) {
       toast.error(
-        error.response?.data?.message || "Failed to create support ticket"
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to create support ticket"
       );
     } finally {
       setIsSubmitting(false);
@@ -142,15 +187,16 @@ export function AddSupportTicketDialog({
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
       form.reset();
-      setAttachmentInput("");
+      setFiles([]);
     }
     onOpenChange(newOpen);
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create Support Ticket</DialogTitle>
           <DialogDescription>
@@ -163,7 +209,7 @@ export function AddSupportTicketDialog({
             onSubmit={form.handleSubmit(handleSubmit)}
             className="space-y-4"
           >
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 items-start">
               <FormField
                 control={form.control}
                 name="support_category"
@@ -172,7 +218,7 @@ export function AddSupportTicketDialog({
                     <FormLabel>Category *</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                       </FormControl>
@@ -197,7 +243,7 @@ export function AddSupportTicketDialog({
                     <FormLabel>Priority *</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select priority" />
                         </SelectTrigger>
                       </FormControl>
@@ -230,7 +276,7 @@ export function AddSupportTicketDialog({
               )}
             />
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-3 items-start">
               <FormField
                 control={form.control}
                 name="customer_name"
@@ -297,30 +343,36 @@ export function AddSupportTicketDialog({
               <FormLabel>Attachments</FormLabel>
               <div className="flex gap-2">
                 <Input
-                  placeholder="https://example.com/screenshot.png"
-                  value={attachmentInput}
-                  onChange={(e) => setAttachmentInput(e.target.value)}
-                  onKeyPress={(e) =>
-                    e.key === "Enter" && (e.preventDefault(), addAttachment())
-                  }
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileChange}
+                  className="max-w-sm"
+                  id="file-input"
                 />
-                <Button type="button" onClick={addAttachment} size="sm">
-                  <Plus className="h-4 w-4" />
+                <Button
+                  type="button"
+                  onClick={() => document.getElementById("file-input")?.click()}
+                  size="sm"
+                >
+                  <Upload className="h-4 w-4" />
                 </Button>
               </div>
-              {attachments.length > 0 && (
-                <div className="space-y-1">
-                  {attachments.map((url, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-2 p-2 bg-muted rounded"
-                    >
-                      <span className="text-sm flex-1 truncate">{url}</span>
+              {files.length > 0 && (
+                <div className="flex gap-4 flex-wrap">
+                  {files.map((file, index) => (
+                    <div key={index} className="relative w-32 h-32">
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={file.name}
+                        className="w-full h-full object-cover rounded-md border"
+                      />
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeAttachment(index)}
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                        onClick={() => removeFile(index)}
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -329,7 +381,7 @@ export function AddSupportTicketDialog({
                 </div>
               )}
               <FormDescription>
-                Add URLs to screenshots or relevant files
+                Upload images to attach to this ticket (e.g., screenshots).
               </FormDescription>
             </div>
 
