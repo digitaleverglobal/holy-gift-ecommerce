@@ -9,3 +9,10 @@ export type ICategory = {
   createdAt?: string;
   updatedAt?: string;
 };
+
+export type ICategoriesResponse = {
+  success: boolean;
+  data: {
+    categories: ICategory[];
+  };
+};

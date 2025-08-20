@@ -69,25 +69,7 @@ export function BrandDataTable({
   const columns: ColumnDef<Brand>[] = [
     {
       accessorKey: "image",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="cursor-pointer hover:bg-muted"
-          >
-            <ImageIcon className="mr-2 h-4 w-4" />
-            Image
-            {column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-4 w-4" />
-            ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-4 w-4" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
-            )}
-          </Button>
-        );
-      },
+      header: "Image",
       cell: ({ row }) => {
         const imageUrl = row.getValue("image") as string;
         return imageUrl ? (
