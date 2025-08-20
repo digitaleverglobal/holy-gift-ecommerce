@@ -15,11 +15,11 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2, Upload, X } from "lucide-react";
 import { SupportTicket, updateSupportTicket } from "../lib/api/support-tickets";
 import {
   getSupportCategories,
@@ -39,7 +39,45 @@ import {
 } from "../lib/api/support-categories";
 import { toast } from "sonner";
 
-// Validation schema (aligned with AddSupportTicketDialog)
+// Cloudinary upload function
+export const uploadToCloudinary = async (file: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append(
+    "upload_preset",
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "your_upload_preset"
+  );
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to upload image");
+  }
+
+  const data = await response.json();
+  return data.secure_url;
+};
+
+// Cloudinary delete function
+export const deleteFromCloudinary = async (publicId: string): Promise<void> => {
+  const response = await fetch("/api/cloudinary/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ publicId }),
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to delete image from Cloudinary");
+  }
+};
+
+// Validation schema
 const updateTicketValidationSchema = z.object({
   support_category: z.string().min(1, "Please select a category"),
   title: z
@@ -50,7 +88,6 @@ const updateTicketValidationSchema = z.object({
   customer_number: z.string().min(1, "Customer number is required"),
   customer_email: z.string().email("Invalid email address"),
   description: z.string().min(1, "Description is required"),
-  attachments: z.array(z.string().url("Invalid URL")).optional(),
   status: z.enum(["pending", "inprogress", "resolved", "closed"]),
   priority: z.enum(["low", "medium", "high"]),
 });
@@ -72,7 +109,8 @@ export function EditSupportTicketDialog({
 }: EditSupportTicketDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [categories, setCategories] = useState<SupportCategory[]>([]);
-  const [attachmentInput, setAttachmentInput] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [existingUrls, setExistingUrls] = useState<string[]>([]);
 
   const form = useForm<UpdateTicketInput>({
     resolver: zodResolver(updateTicketValidationSchema),
@@ -83,7 +121,6 @@ export function EditSupportTicketDialog({
       customer_number: "",
       customer_email: "",
       description: "",
-      attachments: [],
       status: "pending",
       priority: "medium",
     },
@@ -106,7 +143,7 @@ export function EditSupportTicketDialog({
     }
   }, [open]);
 
-  // Update form when ticket changes
+  // Update form and existing URLs when ticket changes
   useEffect(() => {
     if (ticket) {
       form.reset({
@@ -116,32 +153,55 @@ export function EditSupportTicketDialog({
         customer_number: ticket.customer_number,
         customer_email: ticket.customer_email,
         description: ticket.description,
-        attachments: ticket.attachments || [],
         priority: ticket.priority,
         status: ticket.status,
       });
+      setExistingUrls(ticket.attachments || []);
+      setFiles([]);
     }
   }, [ticket, form]);
 
-  const attachments = form.watch("attachments") || [];
+  // Clean up object URLs when dialog closes or files change
+  useEffect(() => {
+    return () => {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+    };
+  }, [files]);
 
-  const addAttachment = () => {
-    if (attachmentInput.trim()) {
-      const currentAttachments = form.getValues("attachments") || [];
-      form.setValue("attachments", [
-        ...currentAttachments,
-        attachmentInput.trim(),
-      ]);
-      setAttachmentInput("");
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = event.target.files;
+    if (selectedFiles) {
+      const newFiles = Array.from(selectedFiles).filter((file) =>
+        file.type.startsWith("image/")
+      );
+      if (selectedFiles.length > newFiles.length) {
+        toast.error("Only image files are allowed");
+      }
+      setFiles((prev) => [...prev, ...newFiles]);
+      event.target.value = "";
     }
   };
 
-  const removeAttachment = (index: number) => {
-    const currentAttachments = form.getValues("attachments") || [];
-    form.setValue(
-      "attachments",
-      currentAttachments.filter((_, i) => i !== index)
-    );
+  const removeFile = (index: number) => {
+    setFiles((prev) => {
+      const newFiles = prev.filter((_, i) => i !== index);
+      URL.revokeObjectURL(URL.createObjectURL(prev[index]));
+      return newFiles;
+    });
+  };
+
+  const removeExistingUrl = async (index: number) => {
+    const url = existingUrls[index];
+    try {
+      // Extract public ID from Cloudinary URL
+      const publicId = url.split("/").pop()?.split(".")[0];
+      if (publicId) {
+        await deleteFromCloudinary(publicId);
+      }
+      setExistingUrls((prev) => prev.filter((_, i) => i !== index));
+    } catch (error) {
+      toast.error("Failed to delete image from Cloudinary");
+    }
   };
 
   const handleSubmit = async (data: UpdateTicketInput) => {
@@ -149,13 +209,29 @@ export function EditSupportTicketDialog({
 
     setIsSubmitting(true);
     try {
-      await updateSupportTicket(ticket.id, data);
+      // Upload new files to Cloudinary
+      const uploadPromises = files.map((file) => uploadToCloudinary(file));
+      const newAttachmentUrls = await Promise.all(uploadPromises);
+
+      // Combine existing URLs (not removed) with new URLs
+      const allAttachments = [...existingUrls, ...newAttachmentUrls];
+
+      // Include attachments in the payload
+      const payload = {
+        ...data,
+        attachments: allAttachments,
+      };
+
+      await updateSupportTicket(ticket.id, payload);
       form.reset();
-      setAttachmentInput("");
+      setFiles([]);
+      setExistingUrls([]);
       onSuccess();
     } catch (error: any) {
       toast.error(
-        error.response?.data?.message || "Failed to update support ticket"
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to update support ticket"
       );
     } finally {
       setIsSubmitting(false);
@@ -164,8 +240,10 @@ export function EditSupportTicketDialog({
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
       form.reset();
-      setAttachmentInput("");
+      setFiles([]);
+      setExistingUrls([]);
     }
     onOpenChange(newOpen);
   };
@@ -321,30 +399,54 @@ export function EditSupportTicketDialog({
               <FormLabel>Attachments</FormLabel>
               <div className="flex gap-2">
                 <Input
-                  placeholder="https://example.com/screenshot.png"
-                  value={attachmentInput}
-                  onChange={(e) => setAttachmentInput(e.target.value)}
-                  onKeyPress={(e) =>
-                    e.key === "Enter" && (e.preventDefault(), addAttachment())
-                  }
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileChange}
+                  className="max-w-sm"
+                  id="file-input"
                 />
-                <Button type="button" onClick={addAttachment} size="sm">
-                  <Plus className="h-4 w-4" />
+                <Button
+                  type="button"
+                  onClick={() => document.getElementById("file-input")?.click()}
+                  size="sm"
+                >
+                  <Upload className="h-4 w-4" />
                 </Button>
               </div>
-              {attachments.length > 0 && (
-                <div className="space-y-1">
-                  {attachments.map((url, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-2 p-2 bg-muted rounded"
-                    >
-                      <span className="text-sm flex-1 truncate">{url}</span>
+              {(existingUrls.length > 0 || files.length > 0) && (
+                <div className="flex flex-wrap gap-4">
+                  {existingUrls.map((url, index) => (
+                    <div key={`url-${index}`} className="relative w-32 h-32">
+                      <img
+                        src={url}
+                        alt={`Attachment ${index + 1}`}
+                        className="w-full h-full object-cover rounded-md border"
+                      />
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeAttachment(index)}
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                        onClick={() => removeExistingUrl(index)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {files.map((file, index) => (
+                    <div key={`file-${index}`} className="relative w-32 h-32">
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={file.name}
+                        className="w-full h-full object-cover rounded-md border"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                        onClick={() => removeFile(index)}
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -353,7 +455,7 @@ export function EditSupportTicketDialog({
                 </div>
               )}
               <FormDescription>
-                Add URLs to screenshots or relevant files
+                Upload images to attach to this ticket (e.g., screenshots).
               </FormDescription>
             </div>
 
