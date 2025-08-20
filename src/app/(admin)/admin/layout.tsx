@@ -3,15 +3,12 @@ import React from "react";
 import { Sidebar } from "@/components/Layout/Sidebar/Sidebar";
 import { Topbar } from "@/components/Layout/Topbar/Topbar";
 import "../../globals.css";
-import { getServerAuthSession } from "@/lib/authOptions";
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getServerAuthSession();
-  console.log("Session: ", session);
   return (
     <div className="flex h-screen bg-background no-scrollbar">
       {/* Sidebar */}
