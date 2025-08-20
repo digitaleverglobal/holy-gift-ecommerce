@@ -12,16 +12,19 @@ import {
 import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
 import { SupportTicketCategoryModel } from "@/features/admin/support/supportTicketCategory/schema/supportTicketCategory.schema";
 import { StatusCodes } from "http-status-codes";
-import { getServerAuthSession } from "@/lib/authOptions";
+import { authOptions, getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { getServerSession } from "next-auth";
+import { revalidatePath } from "next/cache";
 
 export async function GET(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const session = await getServerAuthSession();
-    // if (!session || !session.user) {
-    //   throw new AuthorizationError("Unauthorized");
-    // }
+    // const session = await getServerSession(authOptions);
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Connect to database
     await connectToDatabase();
@@ -168,7 +171,6 @@ export async function GET(request: NextRequest) {
         search: search || null,
       },
     };
-
     return createSuccessResponse(response);
   } catch (error) {
     return handleApiError(error);
@@ -213,7 +215,7 @@ export async function POST(request: NextRequest) {
 
     // Populate related fields before returning (only populate category for now)
     await support.populate("support_category");
-
+    revalidatePath("/admin/support");
     return createSuccessResponse(support.toJSON(), StatusCodes.CREATED);
   } catch (error) {
     return handleApiError(error);

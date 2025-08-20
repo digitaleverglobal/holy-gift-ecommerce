@@ -16,8 +16,8 @@ const page = async () => {
     supportsResponse,
     summaryResponse,
   ]);
-  console.log("Supports:", supports.data);
-  console.log("Summary:", summary.data);
+  // console.log("Supports:", supports.data);
+  // console.log("Summary:", summary.data);
   return (
     <div>
       <Suspense fallback={<div>Loading...</div>}>
