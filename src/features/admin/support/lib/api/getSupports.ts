@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+
 export default async function getSupports(params?: {
   page?: number;
   limit?: number;
@@ -19,12 +21,15 @@ export default async function getSupports(params?: {
         )
         .join("&")
     : "";
+  const cookieStore = cookies();
+  const cookieHeader = cookieStore.toString();
 
   const response = await fetch(
     `${process.env.NEXT_PUBLIC_API_URL}/supports${queryString}`,
     {
       headers: {
         "Content-Type": "application/json",
+        Cookie: cookieHeader,
       },
       method: "GET",
     }

@@ -106,7 +106,7 @@ export function SupportTicketsTab({
       setLoading(false);
     }
   };
-  console.log(tickets);
+  // console.log(tickets);
   useEffect(() => {
     fetchTickets();
   }, []);
