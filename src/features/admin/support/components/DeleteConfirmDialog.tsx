@@ -52,8 +52,7 @@ export function DeleteConfirmDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete the{" "}
-            {itemType} <span className="font-semibold">"{itemName}"</span> and
+            This action cannot be undone. This will permanently delete and
             remove all associated data.
             {extraMessage && (
               <>
@@ -70,7 +69,7 @@ export function DeleteConfirmDialog({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className="bg-destructive text-white hover:bg-destructive/90"
           >
             Delete {itemType.charAt(0).toUpperCase() + itemType.slice(1)}
           </AlertDialogAction>
