@@ -1,33 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, use, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Ticket, Tag } from "lucide-react";
 import { SupportTicketsTab } from "./SupportTicketsTab";
 import { SupportCategoriesTab } from "./SupportCategoriesTab";
-import { SupportTicket } from "../lib/api/support-tickets";
+import { SupportTicketsSummary } from "../types/supportType";
+
 import {
-  Pagination,
-  SupportTicketFilters,
-  SupportTicketsSummary,
-} from "../types/supportType";
-import { useSupports } from "../data/useSupports";
-import { useSupportMutations } from "../data/useSupportMutation";
-// import { useSupports } from "../data/useSupports";
+  SupportCategoriesResponse,
+  SupportCategorySummaryResponse,
+} from "../lib/api/support-categories";
+import {
+  SupportTicketsResponse,
+  SupportTicketsSummaryResponse,
+} from "../lib/api/support-tickets";
 
 export default function SupportPage({
-  initialSupports,
-  initialSummary,
+  supportsResponse,
+  supportSummaryResponse,
+  supportCategoryResponse,
+  supportCategorySummaryResponse,
 }: {
-  initialSupports: {
-    supports: SupportTicket[];
-    filters: SupportTicketFilters;
-    pagination: Pagination;
-  };
-  initialSummary: SupportTicketsSummary;
+  supportsResponse: Promise<SupportTicketsResponse>;
+  supportSummaryResponse: Promise<SupportTicketsSummaryResponse>;
+  supportCategoryResponse: Promise<SupportCategoriesResponse>;
+  supportCategorySummaryResponse: Promise<SupportCategorySummaryResponse>;
 }) {
   const [activeTab, setActiveTab] = useState("tickets");
+  // const supports = use(supportsResponse);
+  // const summary = use(summaryResponse);
+
   // const { supports, loading, error, refetch } = useSupports();
   // const { createSupport, loading: mutationLoading } = useSupportMutations();
 
@@ -90,14 +94,19 @@ export default function SupportPage({
 
               <div className="mt-6">
                 <TabsContent value="tickets" className="space-y-0">
-                  <SupportTicketsTab
-                    initialSupports={initialSupports.supports}
-                    initialSummary={initialSummary}
-                  />
+                  <Suspense fallback={<div>Loading tickets...</div>}>
+                    <SupportTicketsTab
+                      supportResponse={supportsResponse}
+                      supportSummaryResponse={supportSummaryResponse}
+                    />
+                  </Suspense>
                 </TabsContent>
 
                 <TabsContent value="categories" className="space-y-0">
-                  <SupportCategoriesTab />
+                  {/* <SupportCategoriesTab
+                    supportCategoryResponse={supportCategoryResponse}
+                    supportCategorySummaryResponse={supportCategorySummaryResponse}
+                  /> */}
                 </TabsContent>
               </div>
             </Tabs>

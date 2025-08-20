@@ -81,8 +81,17 @@ export const getSupportCategories = async (params?: {
 // Get support categories summary
 export const getSupportCategoriesSummary =
   async (): Promise<SupportCategorySummaryResponse> => {
-    const response = await api.get("/support-ticket-categories?summary=true");
-    return response.data;
+    // const response = await api.get("/support-ticket-categories?summary=true");
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/support-ticket-categories?summary=true`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+        method: "GET",
+      }
+    );
+    return response.json();
   };
 
 // Get single support category

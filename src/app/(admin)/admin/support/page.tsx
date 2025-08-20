@@ -1,5 +1,9 @@
 import SupportPage from "@/features/admin/support/components/SupportPage";
 import getSupports from "@/features/admin/support/lib/api/getSupports";
+import {
+  getSupportCategories,
+  getSupportCategoriesSummary,
+} from "@/features/admin/support/lib/api/support-categories";
 import { getSupportTicketsSummary } from "@/features/admin/support/lib/api/support-tickets";
 
 import React, { Suspense } from "react";
@@ -11,19 +15,22 @@ const page = async () => {
     sort: "created_at",
     order: "desc",
   });
-  const summaryResponse = getSupportTicketsSummary();
-  const [supports, summary] = await Promise.all([
-    supportsResponse,
-    summaryResponse,
-  ]);
-  // console.log("Supports:", supports.data);
-  // console.log("Summary:", summary.data);
+  const supportSummaryResponse = getSupportTicketsSummary();
+  const supportCategoryResponse = getSupportCategories();
+  const supportCategorySummaryResponse = getSupportCategoriesSummary();
+
   return (
     <div>
       <Suspense fallback={<div>Loading...</div>}>
-        <SupportPage
+        {/* <SupportPage
           initialSupports={supports.data}
           initialSummary={summary.data}
+        /> */}
+        <SupportPage
+          supportsResponse={supportsResponse}
+          supportSummaryResponse={supportSummaryResponse}
+          supportCategoryResponse={supportCategoryResponse}
+          supportCategorySummaryResponse={supportCategorySummaryResponse}
         />
       </Suspense>
     </div>

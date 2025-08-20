@@ -22,9 +22,9 @@ export async function GET(request: NextRequest) {
     // Authenticate user and require admin or superadmin role
     const session = await getServerAuthSession();
     // const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
+    // if (!session || !session.user) {
+    //   throw new AuthorizationError("Unauthorized");
+    // }
 
     // Connect to database
     await connectToDatabase();

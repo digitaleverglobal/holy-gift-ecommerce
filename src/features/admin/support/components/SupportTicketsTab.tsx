@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, use, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/ui/data-table";
@@ -36,8 +36,9 @@ import {
   completeSupportTicket,
   deleteSupportTicket,
   getSupportTickets,
-  getSupportTicketsSummary,
   SupportTicket,
+  SupportTicketsResponse,
+  SupportTicketsSummaryResponse,
 } from "../lib/api/support-tickets";
 import { toast } from "sonner";
 import { AddSupportTicketDialog } from "./AddSupportTicketDialog";
@@ -46,7 +47,7 @@ import { EditSupportTicketDialog } from "./EditSupportTicketDialog";
 import { AssignTicketDialog } from "./AssignTicketDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import SupportLoading from "./SupportLoading";
-import { SupportTicketsSummary } from "../types/supportType";
+import SupportSummary from "./SupportSummary";
 const statusColors = {
   pending: "bg-yellow-100 text-yellow-800",
   inprogress: "bg-blue-100 text-blue-800",
@@ -61,21 +62,23 @@ const priorityColors = {
 };
 
 export function SupportTicketsTab({
-  initialSupports,
-  initialSummary,
+  supportResponse,
+  supportSummaryResponse,
 }: {
-  initialSupports: SupportTicket[];
-  initialSummary: SupportTicketsSummary;
+  supportResponse: Promise<SupportTicketsResponse>;
+  supportSummaryResponse: Promise<SupportTicketsSummaryResponse>;
 }) {
-  const [tickets, setTickets] = useState<SupportTicket[]>(initialSupports);
-  const [filteredTickets, setFilteredTickets] =
-    useState<SupportTicket[]>(initialSupports);
+  const initialSupports = use(supportResponse);
+  const [tickets, setTickets] = useState<SupportTicket[]>(
+    initialSupports.data.supports
+  );
+  const [filteredTickets, setFilteredTickets] = useState<SupportTicket[]>(
+    initialSupports.data.supports
+  );
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
-
-  const [summary, setSummary] = useState<SupportTicketsSummary>(initialSummary);
 
   // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -84,22 +87,23 @@ export function SupportTicketsTab({
   const [assignTicket, setAssignTicket] = useState<SupportTicket | null>(null);
   const [deleteTicket, setDeleteTicket] = useState<SupportTicket | null>(null);
 
+  console.log("initialSupports", initialSupports);
   // Fetch data
   const fetchTickets = async () => {
     try {
       setLoading(true);
-      const [ticketsResponse, summaryResponse] = await Promise.all([
+      const [ticketsResponse] = await Promise.all([
         getSupportTickets({
           page: 1,
           limit: 100,
           sort: "created_at",
           order: "desc",
         }),
-        getSupportTicketsSummary(),
+        // getSupportTicketsSummary(),
       ]);
 
       setTickets(ticketsResponse.data.supports);
-      setSummary(summaryResponse.data);
+      // setSummary(summaryResponse.data);
       setLoading(false);
     } catch (error) {
       toast.error("Failed to fetch support tickets");
@@ -311,19 +315,6 @@ export function SupportTicketsTab({
     },
   ];
 
-  //   if (loading) {
-  //     return (
-  //       <div className="flex items-center justify-center h-64">
-  //         <div className="text-center">
-  //           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-  //           <p className="mt-2 text-muted-foreground">
-  //             Loading support tickets...
-  //           </p>
-  //         </div>
-  //       </div>
-  //     );
-  //   }
-
   if (loading) {
     return <SupportLoading />;
   }
@@ -345,47 +336,9 @@ export function SupportTicketsTab({
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Tickets</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{summary.total_tickets}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
-              {summary.pending_tickets}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">In Progress</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
-              {summary.inprogress_tickets}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Priority</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">
-              {summary.high_priority_tickets}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
+      <Suspense fallback={<div>Loading summary...</div>}>
+        <SupportSummary supportSummaryResponse={supportSummaryResponse} />
+      </Suspense>
       {/* Search and Filter */}
       <Card>
         <CardHeader>
