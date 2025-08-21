@@ -94,6 +94,7 @@ export default function AttributesPage() {
     try {
       setAttributesLoading(true);
       const response = await getAttributes();
+      console.log("Fetched attributes:", response.data.attributes);
       setAttributes(response.data.attributes);
     } catch (error) {
       console.error("Error fetching attributes:", error);
