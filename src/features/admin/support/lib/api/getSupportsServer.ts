@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
+
+import { SupportTicketsSummaryResponse } from "../../types/supportType";
 import {
   SupportCategoriesResponse,
   SupportCategorySummaryResponse,
-} from "./support-categories";
-import { SupportTicketsSummaryResponse } from "../../types/supportType";
+} from "../../types/supportCategoryTypes";
 
 export default async function getSupports(params?: {
   page?: number;
