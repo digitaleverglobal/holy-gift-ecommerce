@@ -38,46 +38,8 @@ import {
 } from "../lib/api/support-categories";
 import { createSupportTicket } from "../lib/api/support-tickets";
 import { toast } from "sonner";
-
-// Cloudinary upload function
-export const uploadToCloudinary = async (file: File): Promise<string> => {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append(
-    "upload_preset",
-    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "your_upload_preset"
-  );
-
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
-    {
-      method: "POST",
-      body: formData,
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error("Failed to upload image");
-  }
-
-  const data = await response.json();
-  return data.secure_url;
-};
-
-// Validation schema
-const supportTicketValidationSchema = z.object({
-  support_category: z.string().min(1, "Please select a category"),
-  title: z
-    .string()
-    .min(1, "Title is required")
-    .max(200, "Title must be less than 200 characters"),
-  customer_name: z.string().min(1, "Customer name is required"),
-  customer_number: z.string().min(1, "Customer number is required"),
-  customer_email: z.string().email("Invalid email address"),
-  description: z.string().min(1, "Description is required"),
-  status: z.enum(["pending", "inprogress", "resolved", "closed"]),
-  priority: z.enum(["low", "medium", "high"]),
-});
+import { supportTicketValidationSchema } from "../validations/supportValidation";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 type SupportTicketInput = z.infer<typeof supportTicketValidationSchema>;
 

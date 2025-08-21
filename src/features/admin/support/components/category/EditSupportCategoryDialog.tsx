@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -30,8 +30,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
+import {
+  SupportCategory,
+  updateSupportCategory,
+} from "../../lib/api/support-categories";
 import { toast } from "sonner";
-import { createSupportCategory } from "../lib/api/support-categories";
 
 // Validation schema
 const supportCategoryValidationSchema = z.object({
@@ -46,17 +49,19 @@ const supportCategoryValidationSchema = z.object({
 
 type SupportCategoryInput = z.infer<typeof supportCategoryValidationSchema>;
 
-interface AddSupportCategoryDialogProps {
+interface EditSupportCategoryDialogProps {
+  category: SupportCategory | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
 }
 
-export function AddSupportCategoryDialog({
+export function EditSupportCategoryDialog({
+  category,
   open,
   onOpenChange,
   onSuccess,
-}: AddSupportCategoryDialogProps) {
+}: EditSupportCategoryDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<SupportCategoryInput>({
@@ -67,35 +72,38 @@ export function AddSupportCategoryDialog({
     },
   });
 
+  // Update form when category changes
+  useEffect(() => {
+    if (category) {
+      form.reset({
+        category_name: category.category_name,
+        status: category.status,
+      });
+    }
+  }, [category, form]);
+
   const handleSubmit = async (data: SupportCategoryInput) => {
+    if (!category) return;
+
     setIsSubmitting(true);
     try {
-      await createSupportCategory(data);
-      form.reset();
+      await updateSupportCategory(category._id, data);
       onSuccess();
     } catch (error: any) {
-      toast.error(
-        error.response?.data?.message || "Failed to create support category"
-      );
-    } finally {
+      toast.error(error.message || "Failed to update support category");
       setIsSubmitting(false);
     }
   };
 
-  const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen) {
-      form.reset();
-    }
-    onOpenChange(newOpen);
-  };
+  if (!category) return null;
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-1/2">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Support Category</DialogTitle>
+          <DialogTitle>Edit Support Category</DialogTitle>
           <DialogDescription>
-            Create a new support category to organize customer tickets.
+            Update the support category information.
           </DialogDescription>
         </DialogHeader>
 
@@ -127,10 +135,7 @@ export function AddSupportCategoryDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Status *</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select status" />
@@ -150,7 +155,7 @@ export function AddSupportCategoryDialog({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => handleOpenChange(false)}
+                onClick={() => onOpenChange(false)}
                 disabled={isSubmitting}
               >
                 Cancel
@@ -159,7 +164,7 @@ export function AddSupportCategoryDialog({
                 {isSubmitting && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                {isSubmitting ? "Creating..." : "Create Category"}
+                {isSubmitting ? "Updating..." : "Update Category"}
               </Button>
             </DialogFooter>
           </form>

@@ -27,33 +27,8 @@ import { toast } from "sonner";
 import { ViewSupportTicketDialog } from "./ViewSupportTicketDialog";
 import { EditSupportTicketDialog } from "./EditSupportTicketDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
-
-type SupportCategory = {
-  _id: string;
-  category_name: string;
-  description: string;
-  status: "active" | "inactive";
-};
-
-type SupportTicket = {
-  _id: string;
-  ticket_number: string;
-  support_category: string;
-  subject: string;
-  customer_name: string;
-  customer_number: string;
-  customer_email: string;
-  description: string;
-  attachments: string[];
-  status: "pending" | "inprogress" | "resolved" | "closed";
-  priority: "low" | "medium" | "high";
-  created_by: string;
-  assign_by: string | null;
-  assign_to: string | null;
-  completed_by: string | null;
-  created_at: string;
-  updated_at: string;
-};
+import { SupportTicket } from "../types/supportType";
+import { SupportCategory } from "../types/supportCategoryTypes";
 
 interface SupportTicketsDataTableProps {
   data: SupportTicket[];
@@ -397,7 +372,7 @@ export function SupportTicketsDataTable({
       {viewingTicket && (
         <ViewSupportTicketDialog
           ticket={viewingTicket}
-          categories={categories}
+          // categories={categories}
           open={!!viewingTicket}
           onOpenChange={(open) => !open && setViewingTicket(null)}
         />
@@ -406,11 +381,14 @@ export function SupportTicketsDataTable({
       {editingTicket && (
         <EditSupportTicketDialog
           ticket={editingTicket}
-          categories={categories.filter((c) => c.status === "active")}
+          // categories={categories.filter((c) => c.status === "active")}
           open={!!editingTicket}
           onOpenChange={(open) => !open && setEditingTicket(null)}
-          onEdit={(updatedTicket) => {
-            onEdit(editingTicket._id, updatedTicket);
+          // onEdit={(updatedTicket) => {
+          //   onEdit(editingTicket._id, updatedTicket);
+          //   setEditingTicket(null);
+          // }}
+          onSuccess={() => {
             setEditingTicket(null);
           }}
         />

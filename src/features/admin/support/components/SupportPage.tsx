@@ -5,17 +5,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Ticket, Tag } from "lucide-react";
 import { SupportTicketsTab } from "./SupportTicketsTab";
-
 import {
   SupportCategoriesPartialResponse,
-  SupportCategoriesResponse,
   SupportCategorySummaryResponse,
 } from "../lib/api/support-categories";
+
+import { SupportCategoriesTab } from "./category/SupportCategoriesTab";
 import {
   SupportTicketsPartialResponse,
   SupportTicketsSummaryResponse,
-} from "../lib/api/support-tickets";
-import { SupportCategoriesTab } from "./SupportCategoriesTab";
+} from "../types/supportType";
 
 export default function SupportPage({
   supportsResponse,

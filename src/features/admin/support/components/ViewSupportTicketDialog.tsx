@@ -18,7 +18,7 @@ import {
   File,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
-import { SupportTicket } from "../lib/api/support-tickets";
+import { SupportTicket } from "../types/supportType";
 
 const statusColors = {
   pending: "bg-yellow-500 text-white",

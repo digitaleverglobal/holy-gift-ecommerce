@@ -32,12 +32,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Upload, X } from "lucide-react";
-import { SupportTicket, updateSupportTicket } from "../lib/api/support-tickets";
 import {
   getSupportCategories,
   SupportCategory,
 } from "../lib/api/support-categories";
 import { toast } from "sonner";
+import { updateTicketValidationSchema } from "../validations/supportValidation";
+import { SupportTicket } from "../types/supportType";
+import { updateSupportTicket } from "../lib/api/support-tickets";
 
 // Cloudinary upload function
 export const uploadToCloudinary = async (file: File): Promise<string> => {
@@ -76,21 +78,6 @@ export const deleteFromCloudinary = async (publicId: string): Promise<void> => {
     throw new Error("Failed to delete image from Cloudinary");
   }
 };
-
-// Validation schema
-const updateTicketValidationSchema = z.object({
-  support_category: z.string().min(1, "Please select a category"),
-  title: z
-    .string()
-    .min(1, "Title is required")
-    .max(200, "Title must be less than 200 characters"),
-  customer_name: z.string().min(1, "Customer name is required"),
-  customer_number: z.string().min(1, "Customer number is required"),
-  customer_email: z.string().email("Invalid email address"),
-  description: z.string().min(1, "Description is required"),
-  status: z.enum(["pending", "inprogress", "resolved", "closed"]),
-  priority: z.enum(["low", "medium", "high"]),
-});
 
 type UpdateTicketInput = z.infer<typeof updateTicketValidationSchema>;
 

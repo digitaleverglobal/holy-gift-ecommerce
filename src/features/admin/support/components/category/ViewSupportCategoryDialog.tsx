@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Tag } from "lucide-react";
-import { SupportCategory } from "../lib/api/support-categories";
+import { SupportCategory } from "../../lib/api/support-categories";
 
 interface ViewSupportCategoryDialogProps {
   category: SupportCategory | null;

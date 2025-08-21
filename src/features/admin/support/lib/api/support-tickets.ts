@@ -1,95 +1,6 @@
 import api from "@/lib/api";
-
-export interface SupportTicket {
-  id: string;
-  ticket_number: string;
-  support_category: {
-    _id: string;
-    category_name: string;
-  };
-  title: string;
-  customer_name: string;
-  customer_number: string;
-  customer_email: string;
-  description: string;
-  attachments: string[];
-  status: "pending" | "inprogress" | "resolved" | "closed";
-  priority: "low" | "medium" | "high";
-  assign_by?: string;
-  assign_to?: string;
-  completed_by?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface SupportTicketsPartialResponse {
-  supports: SupportTicket[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  filters: {
-    status: string | null;
-    priority: string | null;
-    category: string | null;
-    assigned_to: string | null;
-    search: string | null;
-  };
-}
-
-export interface SupportTicketsResponse {
-  success: boolean;
-  data: {
-    supports: SupportTicket[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      status: string | null;
-      priority: string | null;
-      category: string | null;
-      assigned_to: string | null;
-      search: string | null;
-    };
-  };
-  timestamp: string;
-}
-
-export interface SupportTicketsSummaryResponse {
-  success: boolean;
-  data: {
-    total_tickets: number;
-    pending_tickets: number;
-    inprogress_tickets: number;
-    resolved_tickets: number;
-    closed_tickets: number;
-    high_priority_tickets: number;
-    tickets_by_category: Array<{
-      _id: string;
-      category: string;
-      count: number;
-    }>;
-    recent_tickets: number;
-  };
-  timestamp: string;
-}
-
-export interface CreateSupportTicketData {
-  support_category: string;
-  title: string;
-  customer_name: string;
-  customer_number: string;
-  customer_email: string;
-  description: string;
-  attachments?: string[];
-  status: "pending" | "inprogress" | "resolved" | "closed";
-  priority: "low" | "medium" | "high";
-}
+import { SupportTicket, SupportTicketsResponse } from "../../types/supportType";
+import { CreateSupportTicketData } from "../../types/supportCategoryTypes";
 
 export interface UpdateSupportTicketData {
   priority?: "low" | "medium" | "high";
@@ -155,22 +66,6 @@ export const getSupportTickets = async (params?: {
   const response = await api.get("/supports", { params });
   return response.data;
 };
-
-// Get support tickets summary
-// export const getSupportTicketsSummary =
-//   async (): Promise<SupportTicketsSummaryResponse> => {
-//     // const response = await api.get("/supports?summary=true");
-//     const response = await fetch(
-//       `${process.env.NEXT_PUBLIC_API_URL}/supports?summary=true`,
-//       {
-//         headers: {
-//           "Content-Type": "application/json",
-//         },
-//         method: "GET",
-//       }
-//     );
-//     return response.json();
-//   };
 
 // Get single support ticket
 export const getSupportTicket = async (

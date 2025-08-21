@@ -4,7 +4,7 @@ import getSupports, {
   getSupportCategoriesSummaryV2,
   getSupportCategoriesV2,
   getSupportTicketsSummaryV2,
-} from "@/features/admin/support/lib/api/getSupports";
+} from "@/features/admin/support/lib/api/getSupportsServer";
 
 export default async function Page({
   searchParams,

@@ -35,9 +35,6 @@ import {
 import {
   completeSupportTicket,
   deleteSupportTicket,
-  SupportTicket,
-  SupportTicketsPartialResponse,
-  SupportTicketsSummaryResponse,
 } from "../lib/api/support-tickets";
 import { toast } from "sonner";
 import { AddSupportTicketDialog } from "./AddSupportTicketDialog";
@@ -48,6 +45,12 @@ import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import SupportSummary from "./SupportSummary";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDebounce } from "@/hook/useDebounce";
+import SupportSummarySkeleton from "./skeletons/SupportSummarySkeleton";
+import {
+  SupportTicket,
+  SupportTicketsPartialResponse,
+  SupportTicketsSummaryResponse,
+} from "../types/supportType";
 
 const statusColors = {
   pending: "bg-yellow-100 text-yellow-800",
@@ -309,7 +312,7 @@ export function SupportTicketsTab({
       </div>
 
       {/* Stats Cards */}
-      <Suspense fallback={<div>Loading summary...</div>}>
+      <Suspense fallback={<SupportSummarySkeleton />}>
         <SupportSummary supportSummaryResponse={supportSummaryResponse} />
       </Suspense>
       {/* Search and Filter */}
