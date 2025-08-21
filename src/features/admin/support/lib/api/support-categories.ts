@@ -1,63 +1,10 @@
 import api from "@/lib/api";
-
-export interface SupportCategory {
-  _id: string;
-  category_name: string;
-  status: "active" | "inactive";
-  created_at: string;
-  updated_at: string;
-  __v: number;
-}
-
-export interface SupportCategoriesPartialResponse {
-  support_ticket_categories: SupportCategory[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  filters: {
-    status: string | null;
-  };
-}
-export interface SupportCategoriesResponse {
-  success: boolean;
-  data: {
-    support_ticket_categories: SupportCategory[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      status: string | null;
-    };
-  };
-  timestamp: string;
-}
-
-export interface SupportCategorySummaryResponse {
-  success: boolean;
-  data: {
-    total_categories: number;
-    active_categories: number;
-    inactive_categories: number;
-    recent_categories: number;
-  };
-  timestamp: string;
-}
-
-export interface CreateSupportCategoryData {
-  category_name: string;
-  status: "active" | "inactive";
-}
-
-export interface UpdateSupportCategoryData {
-  category_name: string;
-  status: "active" | "inactive";
-}
+import {
+  CreateSupportCategoryData,
+  SupportCategoriesResponse,
+  SupportCategory,
+  UpdateSupportCategoryData,
+} from "../../types/supportCategoryTypes";
 
 // // Get all support categories
 export const getSupportCategories = async (params?: {
@@ -89,22 +36,6 @@ export const getSupportCategories = async (params?: {
   );
   return response.json();
 };
-
-// // Get support categories summary
-// export const getSupportCategoriesSummary =
-//   async (): Promise<SupportCategorySummaryResponse> => {
-//     // const response = await api.get("/support-ticket-categories?summary=true");
-//     const response = await fetch(
-//       `${process.env.NEXT_PUBLIC_API_URL}/support-ticket-categories?summary=true`,
-//       {
-//         headers: {
-//           "Content-Type": "application/json",
-//         },
-//         method: "GET",
-//       }
-//     );
-//     return response.json();
-//   };
 
 // Get single support category
 export const getSupportCategory = async (

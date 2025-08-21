@@ -32,65 +32,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Upload, X } from "lucide-react";
-import { SupportTicket, updateSupportTicket } from "../lib/api/support-tickets";
-import {
-  getSupportCategories,
-  SupportCategory,
-} from "../lib/api/support-categories";
+import { getSupportCategories } from "../lib/api/support-categories";
 import { toast } from "sonner";
-
-// Cloudinary upload function
-export const uploadToCloudinary = async (file: File): Promise<string> => {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append(
-    "upload_preset",
-    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "your_upload_preset"
-  );
-
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
-    {
-      method: "POST",
-      body: formData,
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error("Failed to upload image");
-  }
-
-  const data = await response.json();
-  return data.secure_url;
-};
-
-// Cloudinary delete function
-export const deleteFromCloudinary = async (publicId: string): Promise<void> => {
-  const response = await fetch("/api/cloudinary/delete", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ publicId }),
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to delete image from Cloudinary");
-  }
-};
-
-// Validation schema
-const updateTicketValidationSchema = z.object({
-  support_category: z.string().min(1, "Please select a category"),
-  title: z
-    .string()
-    .min(1, "Title is required")
-    .max(200, "Title must be less than 200 characters"),
-  customer_name: z.string().min(1, "Customer name is required"),
-  customer_number: z.string().min(1, "Customer number is required"),
-  customer_email: z.string().email("Invalid email address"),
-  description: z.string().min(1, "Description is required"),
-  status: z.enum(["pending", "inprogress", "resolved", "closed"]),
-  priority: z.enum(["low", "medium", "high"]),
-});
+import { updateTicketValidationSchema } from "../validations/supportValidation";
+import { SupportTicket } from "../types/supportType";
+import { updateSupportTicket } from "../lib/api/support-tickets";
+import { SupportCategory } from "../types/supportCategoryTypes";
+import {
+  deleteFromCloudinaryByUrl,
+  uploadToCloudinary,
+} from "@/lib/cloudinary";
 
 type UpdateTicketInput = z.infer<typeof updateTicketValidationSchema>;
 
@@ -191,16 +142,30 @@ export function EditSupportTicketDialog({
   };
 
   const removeExistingUrl = async (index: number) => {
+    if (!ticket) return;
+
     const url = existingUrls[index];
     try {
       // Extract public ID from Cloudinary URL
       const publicId = url.split("/").pop()?.split(".")[0];
-      if (publicId) {
-        await deleteFromCloudinary(publicId);
-      }
-      setExistingUrls((prev) => prev.filter((_, i) => i !== index));
+      if (!publicId) throw new Error("Invalid Cloudinary URL");
+
+      // Delete from Cloudinary
+      await deleteFromCloudinaryByUrl(url);
+
+      // Update the ticket in the database with the new attachments list
+      const updatedAttachments = existingUrls.filter((_, i) => i !== index);
+      await updateSupportTicket(ticket.id, {
+        ...form.getValues(),
+        attachments: updatedAttachments,
+      });
+
+      // Update local state
+      setExistingUrls(updatedAttachments);
+      toast.success("Image removed successfully");
     } catch (error) {
-      toast.error("Failed to delete image from Cloudinary");
+      console.error("Failed to remove image:", error);
+      toast.error("Failed to remove image");
     }
   };
 
@@ -226,6 +191,7 @@ export function EditSupportTicketDialog({
       form.reset();
       setFiles([]);
       setExistingUrls([]);
+      toast.success("Support ticket updated successfully");
       onSuccess();
     } catch (error: any) {
       toast.error(

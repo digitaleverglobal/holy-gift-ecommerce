@@ -23,7 +23,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2, Search, User } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
 import {
   Command,
   CommandEmpty,
@@ -42,9 +41,9 @@ import {
   assignSupportTicket,
   mockUsers,
   searchUsers,
-  SupportTicket,
 } from "../lib/api/support-tickets";
 import { toast } from "sonner";
+import { SupportTicket } from "../types/supportType";
 
 // Validation schema
 const assignTicketValidationSchema = z.object({

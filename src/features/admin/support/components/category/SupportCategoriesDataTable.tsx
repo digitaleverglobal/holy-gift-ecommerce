@@ -15,14 +15,8 @@ import {
 import { DataTable } from "@/components/ui/data-table";
 import { MoreHorizontal, Edit, Trash2, ArrowUpDown } from "lucide-react";
 import { EditSupportCategoryDialog } from "./EditSupportCategoryDialog";
-import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
-
-type SupportCategory = {
-  _id: string;
-  category_name: string;
-  description: string;
-  status: "active" | "inactive";
-};
+import { DeleteConfirmDialog } from "../DeleteConfirmDialog";
+import { SupportCategory } from "../../types/supportCategoryTypes";
 
 interface SupportCategoriesDataTableProps {
   data: SupportCategory[];
@@ -138,10 +132,14 @@ export function SupportCategoriesDataTable({
           category={editingCategory}
           open={!!editingCategory}
           onOpenChange={(open) => !open && setEditingCategory(null)}
-          onEdit={(updatedCategory) => {
-            onEdit(editingCategory._id, updatedCategory);
+          onSuccess={() => {
             setEditingCategory(null);
+            // Optionally, you can refresh the data here
           }}
+          // onEdit={(updatedCategory) => {
+          //   onEdit(editingCategory._id, updatedCategory);
+          //   setEditingCategory(null);
+          // }}
         />
       )}
 

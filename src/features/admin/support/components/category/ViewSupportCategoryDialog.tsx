@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Tag } from "lucide-react";
-import { SupportCategory } from "../lib/api/support-categories";
+import { SupportCategory } from "../../types/supportCategoryTypes";
 
 interface ViewSupportCategoryDialogProps {
   category: SupportCategory | null;
@@ -38,7 +38,6 @@ export function ViewSupportCategoryDialog({
           <div className="space-y-4">
             <div className="space-y-2 flex ">
               <div className="flex items-center gap-2 text-sm font-medium">
-                {/* <Tag className="h-4 w-4" /> */}
                 {/* Status */}
               </div>
               <Badge
@@ -55,13 +54,15 @@ export function ViewSupportCategoryDialog({
                 Created
               </div>
               <p className="text-sm text-muted-foreground">
-                {new Date(category.created_at).toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {category.created_at
+                  ? new Date(category.created_at).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "N/A"}
               </p>
             </div>
           </div>
@@ -69,13 +70,17 @@ export function ViewSupportCategoryDialog({
           {/* Timestamps */}
           <div className="pt-4 border-t">
             <div className="grid gap-2 text-xs text-muted-foreground">
-              {/* <div>
-                <span className="font-medium">Created:</span>{" "}
-                {new Date(category.created_at).toLocaleString()}
-              </div> */}
               <div>
                 <span className="font-medium">Updated:</span>{" "}
-                {new Date(category.updated_at).toLocaleString()}
+                {category.updated_at
+                  ? new Date(category.updated_at).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "N/A"}
               </div>
             </div>
           </div>
