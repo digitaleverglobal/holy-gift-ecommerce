@@ -7,6 +7,7 @@ export interface UpdateSupportTicketData {
   title?: string;
   description?: string;
   status?: "pending" | "inprogress" | "resolved" | "closed";
+  attachments?: string[];
 }
 
 export interface AssignTicketData {

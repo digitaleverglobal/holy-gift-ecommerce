@@ -23,6 +23,7 @@ export const updateTicketValidationSchema = z.object({
   customer_name: z.string().min(1, "Customer name is required"),
   customer_number: z.string().min(1, "Customer number is required"),
   customer_email: z.string().email("Invalid email address"),
+  attachments: z.array(z.string()).optional(),
   description: z.string().min(1, "Description is required"),
   status: z.enum(["pending", "inprogress", "resolved", "closed"]),
   priority: z.enum(["low", "medium", "high"]),
