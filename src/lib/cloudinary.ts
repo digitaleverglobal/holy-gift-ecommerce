@@ -1,108 +1,5 @@
-// export async function uploadToCloudinary(file: File): Promise<string> {
-//   // You need to set these environment variables in your .env.local file
-//   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-//   const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+import crypto from "crypto";
 
-//   if (!cloudName || !uploadPreset) {
-//     throw new Error(
-//       "Cloudinary configuration is missing. Please set NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME and NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET environment variables."
-//     );
-//   }
-
-//   const formData = new FormData();
-//   formData.append("file", file);
-//   formData.append("upload_preset", uploadPreset);
-//   formData.append("folder", "categories"); // Optional: organize uploads in folders
-
-//   try {
-//     const response = await fetch(
-//       `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-//       {
-//         method: "POST",
-//         body: formData,
-//       }
-//     );
-
-//     if (!response.ok) {
-//       throw new Error(`Upload failed: ${response.statusText}`);
-//     }
-
-//     const data = await response.json();
-
-//     if (data.error) {
-//       throw new Error(data.error.message);
-//     }
-
-//     return data.secure_url;
-//   } catch (error) {
-//     console.error("Cloudinary upload error:", error);
-//     throw new Error("Failed to upload image to Cloudinary");
-//   }
-// }
-
-// // Alternative function for uploading with additional options
-// export async function uploadToCloudinaryWithOptions(
-//   file: File,
-//   options: {
-//     folder?: string;
-//     transformation?: string;
-//     tags?: string[];
-//   } = {}
-// ): Promise<{
-//   url: string;
-//   publicId: string;
-//   width: number;
-//   height: number;
-// }> {
-//   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-//   const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-
-//   if (!cloudName || !uploadPreset) {
-//     throw new Error("Cloudinary configuration is missing");
-//   }
-
-//   const formData = new FormData();
-//   formData.append("file", file);
-//   formData.append("upload_preset", uploadPreset);
-
-//   if (options.folder) {
-//     formData.append("folder", options.folder);
-//   }
-
-//   if (options.tags) {
-//     formData.append("tags", options.tags.join(","));
-//   }
-
-//   try {
-//     const response = await fetch(
-//       `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-//       {
-//         method: "POST",
-//         body: formData,
-//       }
-//     );
-
-//     if (!response.ok) {
-//       throw new Error(`Upload failed: ${response.statusText}`);
-//     }
-
-//     const data = await response.json();
-
-//     if (data.error) {
-//       throw new Error(data.error.message);
-//     }
-
-//     return {
-//       url: data.secure_url,
-//       publicId: data.public_id,
-//       width: data.width,
-//       height: data.height,
-//     };
-//   } catch (error) {
-//     console.error("Cloudinary upload error:", error);
-//     throw new Error("Failed to upload image to Cloudinary");
-//   }
-// }
 export const uploadToCloudinary = async (file: File): Promise<string> => {
   const formData = new FormData();
   formData.append("file", file);
@@ -126,3 +23,53 @@ export const uploadToCloudinary = async (file: File): Promise<string> => {
   const data = await response.json();
   return data.secure_url;
 };
+
+export async function deleteFromCloudinaryByUrl(url: string): Promise<boolean> {
+  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME!;
+  const apiKey = process.env.CLOUDINARY_API_KEY!;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET!;
+
+  // 1. Extract public_id (with folder path)
+  function extractPublicId(cloudinaryUrl: string): string {
+    const urlObj = new URL(cloudinaryUrl);
+
+    // Example path:
+    // /dlhp1vm7x/image/upload/v1755808623/products/m66ylmdf7tnklczjhlfp.png
+    const parts = urlObj.pathname.split("/");
+
+    // Remove first parts: ['', 'dlhp1vm7x', 'image', 'upload', 'v1234567890']
+    const relevantParts = parts.slice(4); // keeps ['products', 'm66ylmdf7tnklczjhlfp.png']
+
+    // Join back, remove extension
+    const filename = relevantParts.join("/"); // products/m66ylmdf7tnklczjhlfp.png
+    return filename.replace(/\.[^/.]+$/, ""); // products/m66ylmdf7tnklczjhlfp
+  }
+
+  const publicId = extractPublicId(url);
+
+  // 2. Create signature
+  const timestamp = Math.round(new Date().getTime() / 1000);
+  const signature = crypto
+    .createHash("sha1")
+    .update(`public_id=${publicId}&timestamp=${timestamp}${apiSecret}`)
+    .digest("hex");
+
+  // 3. Prepare form data
+  const formData = new URLSearchParams();
+  formData.append("public_id", publicId);
+  formData.append("api_key", apiKey);
+  formData.append("timestamp", timestamp.toString());
+  formData.append("signature", signature);
+
+  // 4. Call Cloudinary destroy API
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  const data = await response.json();
+  return data.result === "ok";
+}

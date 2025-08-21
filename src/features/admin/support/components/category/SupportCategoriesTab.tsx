@@ -33,9 +33,6 @@ import {
 } from "@/components/ui/select";
 import {
   deleteSupportCategory,
-  SupportCategoriesPartialResponse,
-  SupportCategory,
-  SupportCategorySummaryResponse,
   updateSupportCategory,
 } from "../../lib/api/support-categories";
 import { toast } from "sonner";
@@ -47,6 +44,11 @@ import SupportCategorySummary from "./SupportCategorySummary";
 import { useDebounce } from "@/hook/useDebounce";
 import { useRouter, useSearchParams } from "next/navigation";
 import SupportCategorySummarySkeleton from "../skeletons/SupportCategorySummarySkeleton";
+import {
+  SupportCategoriesPartialResponse,
+  SupportCategory,
+  SupportCategorySummaryResponse,
+} from "../../types/supportCategoryTypes";
 
 export function SupportCategoriesTab({
   supportCategoryResponse,

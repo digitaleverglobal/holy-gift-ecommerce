@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import React, { use } from "react";
-import { SupportCategorySummaryResponse } from "../../lib/api/support-categories";
+import { SupportCategorySummaryResponse } from "../../types/supportCategoryTypes";
 
 const SupportCategorySummary = ({
   supportCategorySummaryResponse,

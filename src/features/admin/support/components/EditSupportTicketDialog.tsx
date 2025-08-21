@@ -32,14 +32,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Upload, X } from "lucide-react";
-import {
-  getSupportCategories,
-  SupportCategory,
-} from "../lib/api/support-categories";
+import { getSupportCategories } from "../lib/api/support-categories";
 import { toast } from "sonner";
 import { updateTicketValidationSchema } from "../validations/supportValidation";
 import { SupportTicket } from "../types/supportType";
 import { updateSupportTicket } from "../lib/api/support-tickets";
+import { SupportCategory } from "../types/supportCategoryTypes";
 
 // Cloudinary upload function
 export const uploadToCloudinary = async (file: File): Promise<string> => {

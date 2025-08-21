@@ -170,7 +170,7 @@ export function SupportTicketsDataTable({
                   copyToClipboard(ticket.customer_number, "Customer Number")
                 }
               >
-                {copiedField === `number-${ticket._id}` ? (
+                {copiedField === `number-${ticket.id}` ? (
                   <Check className="h-3 w-3 text-green-600" />
                 ) : (
                   <Copy className="h-3 w-3" />
@@ -194,7 +194,7 @@ export function SupportTicketsDataTable({
                   copyToClipboard(ticket.customer_email, "Customer Email")
                 }
               >
-                {copiedField === `email-${ticket._id}` ? (
+                {copiedField === `email-${ticket.id}` ? (
                   <Check className="h-3 w-3 text-green-600" />
                 ) : (
                   <Copy className="h-3 w-3" />
@@ -308,44 +308,44 @@ export function SupportTicketsDataTable({
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => onEdit(ticket._id, { status: "pending" })}
+                onClick={() => onEdit(ticket.id, { status: "pending" })}
                 className="cursor-pointer"
               >
                 Set Pending
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => onEdit(ticket._id, { status: "inprogress" })}
+                onClick={() => onEdit(ticket.id, { status: "inprogress" })}
                 className="cursor-pointer"
               >
                 Set In Progress
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => onEdit(ticket._id, { status: "resolved" })}
+                onClick={() => onEdit(ticket.id, { status: "resolved" })}
                 className="cursor-pointer"
               >
                 Set Resolved
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => onEdit(ticket._id, { status: "closed" })}
+                onClick={() => onEdit(ticket.id, { status: "closed" })}
                 className="cursor-pointer"
               >
                 Set Closed
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => onEdit(ticket._id, { priority: "low" })}
+                onClick={() => onEdit(ticket.id, { priority: "low" })}
                 className="cursor-pointer"
               >
                 Set Low Priority
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => onEdit(ticket._id, { priority: "medium" })}
+                onClick={() => onEdit(ticket.id, { priority: "medium" })}
                 className="cursor-pointer"
               >
                 Set Medium Priority
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => onEdit(ticket._id, { priority: "high" })}
+                onClick={() => onEdit(ticket.id, { priority: "high" })}
                 className="cursor-pointer"
               >
                 Set High Priority
@@ -401,7 +401,7 @@ export function SupportTicketsDataTable({
           itemType="Support Ticket"
           onOpenChange={(open) => !open && setDeletingTicket(null)}
           onConfirm={() => {
-            onDelete(deletingTicket._id);
+            onDelete(deletingTicket.id);
             setDeletingTicket(null);
           }}
         />

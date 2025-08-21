@@ -32,14 +32,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, Upload, X } from "lucide-react";
-import {
-  getSupportCategories,
-  SupportCategory,
-} from "../lib/api/support-categories";
+import { getSupportCategories } from "../lib/api/support-categories";
 import { createSupportTicket } from "../lib/api/support-tickets";
 import { toast } from "sonner";
 import { supportTicketValidationSchema } from "../validations/supportValidation";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { SupportCategory } from "../types/supportCategoryTypes";
 
 type SupportTicketInput = z.infer<typeof supportTicketValidationSchema>;
 
@@ -133,6 +131,7 @@ export function AddSupportTicketDialog({
       };
 
       await createSupportTicket(payload);
+
       form.reset();
       setFiles([]);
       onSuccess();
@@ -246,7 +245,7 @@ export function AddSupportTicketDialog({
                   <FormItem>
                     <FormLabel>Customer Name *</FormLabel>
                     <FormControl>
-                      <Input placeholder="John Doe" {...field} />
+                      <Input placeholder="Enter customer name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -274,7 +273,7 @@ export function AddSupportTicketDialog({
                   <FormItem>
                     <FormLabel>Email *</FormLabel>
                     <FormControl>
-                      <Input placeholder="john@example.com" {...field} />
+                      <Input placeholder="abc@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

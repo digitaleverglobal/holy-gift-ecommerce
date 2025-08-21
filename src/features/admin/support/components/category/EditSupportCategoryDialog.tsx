@@ -30,22 +30,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
-import {
-  SupportCategory,
-  updateSupportCategory,
-} from "../../lib/api/support-categories";
+import { updateSupportCategory } from "../../lib/api/support-categories";
 import { toast } from "sonner";
-
-// Validation schema
-const supportCategoryValidationSchema = z.object({
-  category_name: z
-    .string()
-    .min(1, "Category name is required")
-    .max(100, "Category name must be less than 100 characters"),
-  status: z.enum(["active", "inactive"], {
-    error: "Please select a status",
-  }),
-});
+import { supportCategoryValidationSchema } from "../../validations/supportCategoryValidation";
+import { SupportCategory } from "../../types/supportCategoryTypes";
 
 type SupportCategoryInput = z.infer<typeof supportCategoryValidationSchema>;
 

@@ -16,16 +16,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { MoreHorizontal, Edit, Trash2, ArrowUpDown } from "lucide-react";
 import { EditSupportCategoryDialog } from "./EditSupportCategoryDialog";
 import { DeleteConfirmDialog } from "../DeleteConfirmDialog";
-
-type SupportCategory = {
-  _id: string;
-  category_name: string;
-  description: string;
-  status: "active" | "inactive";
-  created_at: string;
-  updated_at: string;
-  __v: number;
-};
+import { SupportCategory } from "../../types/supportCategoryTypes";
 
 interface SupportCategoriesDataTableProps {
   data: SupportCategory[];
