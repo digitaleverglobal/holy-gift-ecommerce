@@ -69,17 +69,20 @@ export async function PUT(
   }
 }
 
-export async function DELETE({ params }: { params: { id: string } }) {
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
   try {
     await connectToDatabase();
 
+    console.log("Deleting attribute item with ID:", params);
     // Authenticate and authorize
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
-
-    // Check if attribute exists
+    // // Check if attribute exists
     const attributeItem = await AttributeItemModel.findById(params.id);
     if (!attributeItem) {
       throw new NotFoundError("Attribute item not found.");
