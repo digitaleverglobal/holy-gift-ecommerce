@@ -35,11 +35,11 @@ const attributeValidationSchema = z.object({
   name: z
     .string()
     .min(1, "Attribute name is required")
-    .max(50, "Attribute name must be less than 50 characters")
-    .regex(
-      /^[a-zA-Z\s]+$/,
-      "Attribute name can only contain letters and spaces"
-    ),
+    .max(50, "Attribute name must be less than 50 characters"),
+  // .regex(
+  //   /^[a-zA-Z\s]+$/,
+  //   "Attribute name can only contain letters and spaces"
+  // ),
 });
 
 type AttributeInput = z.infer<typeof attributeValidationSchema>;
@@ -62,7 +62,7 @@ export function EditAttributeDialog({
   const form = useForm<AttributeInput>({
     resolver: zodResolver(attributeValidationSchema),
     defaultValues: {
-      name: "",
+      name: attribute ? attribute.name : "",
     },
   });
 

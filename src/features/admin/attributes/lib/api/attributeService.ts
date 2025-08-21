@@ -100,6 +100,7 @@ export const updateAttributeItem = async (
 export const deleteAttributeItemById = async (
   id: string
 ): Promise<{ success: boolean }> => {
+  console.log("ID: ", id);
   const response = await api.delete(`/attribute-item/${id}`);
   return response.data;
 };
