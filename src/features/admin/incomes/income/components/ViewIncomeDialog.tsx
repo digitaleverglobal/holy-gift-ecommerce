@@ -89,15 +89,6 @@ export function ViewIncomeDialog({
                 {getPurposeName(income.purpose)}
               </Badge>
             </div>
-            {/* <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Hash className="h-4 w-4" />
-                Income ID
-              </div>
-              <Badge variant="outline" className="font-mono">
-                #{income._id}
-              </Badge>
-            </div> */}
           </div>
           {/* Note */}
           {income.income_note && (

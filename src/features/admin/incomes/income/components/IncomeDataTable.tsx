@@ -360,7 +360,7 @@ export function IncomeDataTable({
         </Table>
       </div>
       {/* Pagination */}
-      <div className="flex items-center justify-between">
+      {/* <div className="flex items-center justify-between">
         <div className="text-sm text-muted-foreground">
           Showing{" "}
           {table.getState().pagination.pageIndex *
@@ -396,7 +396,7 @@ export function IncomeDataTable({
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

@@ -4,14 +4,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Plus,
-  Search,
-  Edit,
-  Trash2,
-  FileText,
-  MoreHorizontal,
-} from "lucide-react";
+import { Plus, Search, Edit, Trash2, MoreHorizontal } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -29,21 +22,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { toast } from "sonner";
-
-interface Purpose {
-  _id: string;
-  purpose: string;
-  created_at: string;
-  updated_at: string;
-}
+import { IncomePurposesPartialResponse } from "../types/incomePurpose.types";
+import Pagination from "@/components/Shared/Pagination";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useDebounce } from "@/hook/useDebounce";
+import { IPurpose } from "../../incomePurpose/types/incomePurpose.types";
+import { ExpensePurposesPartialResponse } from "@/features/admin/expenses/expense/types/expense.types";
 
 interface PurposeManagementProps {
   type: "expense" | "income";
-  purposes: Purpose[];
+  purposes: IncomePurposesPartialResponse | ExpensePurposesPartialResponse;
   onAdd: () => void;
-  onEdit: (purpose: Purpose) => void;
-  onDelete: (purpose: Purpose) => void;
+  onEdit: (purpose: IPurpose) => void;
+  onDelete: (purpose: IPurpose) => void;
   onRefresh: () => void;
 }
 
@@ -55,15 +46,31 @@ export function PurposeManagement({
   onDelete,
   onRefresh,
 }: PurposeManagementProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const search = searchParams.get("search") || "";
+  const currentPage = Number(searchParams.get("page") || 1);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filteredPurposes, setFilteredPurposes] = useState<Purpose[]>(purposes);
+  const debouncedSearch = useDebounce(searchTerm, 300);
+  const filteredPurposes =
+    type === "income"
+      ? (purposes as IncomePurposesPartialResponse).income_purposes
+      : (purposes as ExpensePurposesPartialResponse).expense_purposes;
+  const updateQuery = (key: string, value: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!value || value === "all") {
+      params.delete(key);
+    } else {
+      params.set(key, value);
+    }
+    router.push(`?${params.toString()}`, { scroll: false });
+  };
 
   useEffect(() => {
-    const filtered = purposes.filter((purpose) =>
-      purpose.purpose.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setFilteredPurposes(filtered);
-  }, [searchTerm, purposes]);
+    if (debouncedSearch !== search) {
+      updateQuery("search", debouncedSearch);
+    }
+  }, [debouncedSearch, search]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
@@ -77,35 +84,11 @@ export function PurposeManagement({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        {/* <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            {type === "expense" ? "Expense" : "Income"} Purpose Management
-          </h2>
-          <p className="text-muted-foreground">
-            Manage your {type} categories for better organization.
-          </p>
-        </div> */}
         <Button onClick={onAdd} className="cursor-pointer ml-auto">
           <Plus className="mr-2 h-4 w-4" />
           Add {type === "expense" ? "Expense" : "Income"} Purpose
         </Button>
       </div>
-
-      {/* Stats Card */}
-      <Card className="cursor-pointer hover:shadow-md transition-shadow">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">
-            Total {type === "expense" ? "Expense" : "Income"} Categories
-          </CardTitle>
-          <FileText className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{purposes.length}</div>
-          <p className="text-xs text-muted-foreground">
-            Active purpose categories
-          </p>
-        </CardContent>
-      </Card>
 
       {/* Search and Table */}
       <Card>
@@ -123,7 +106,35 @@ export function PurposeManagement({
               onClick={onRefresh}
               className="cursor-pointer"
             >
-              Refresh
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                x="0px"
+                y="0px"
+                width="100"
+                height="100"
+                viewBox="0,0,256,256"
+              >
+                <g
+                  fill="#fa5252"
+                  fillRule="nonzero"
+                  stroke="none"
+                  strokeWidth="1"
+                  strokeLinecap="butt"
+                  strokeLinejoin="miter"
+                  strokeMiterlimit="10"
+                  strokeDasharray=""
+                  strokeDashoffset="0"
+                  fontFamily="none"
+                  fontWeight="none"
+                  fontSize="none"
+                  textAnchor="none"
+                  style={{ mixBlendMode: "normal" }}
+                >
+                  <g transform="scale(9.84615,9.84615)">
+                    <path d="M13.8125,0c-5.93359,0 -9.73047,4.29297 -9.8125,10h-3.5c-0.19922,0 -0.40625,0.11328 -0.40625,0.3125c-0.10156,0.19922 -0.10156,0.39844 0,0.5l6,7.6875c0.10156,0.10156 0.20703,0.1875 0.40625,0.1875c0.19922,0 0.30469,-0.08594 0.40625,-0.1875l6,-7.6875c0.10156,-0.10156 0.10156,-0.30078 0,-0.5c-0.10156,-0.19922 -0.30469,-0.3125 -0.40625,-0.3125h-3.5c0.06641,-7.53516 3.92188,-9.21094 4.8125,-9.90625c0.19922,-0.10156 0.19922,-0.09375 0,-0.09375zM19.5,7.34375c-0.14844,0 -0.30469,0.05469 -0.40625,0.15625l-6,7.6875c-0.10156,0.19922 -0.09375,0.39844 -0.09375,0.5c0.10156,0.19922 0.30469,0.3125 0.40625,0.3125h3.59375c-0.06641,7.53516 -3.92187,9.21094 -4.8125,9.90625c-0.19922,0.10156 -0.19922,0.09375 0,0.09375c5.93359,0 9.73047,-4.29297 9.8125,-10h3.40625c0.19922,0 0.40625,-0.11328 0.40625,-0.3125c0.19922,-0.19922 0.19531,-0.39844 0.09375,-0.5l-6,-7.6875c-0.10156,-0.10156 -0.25781,-0.15625 -0.40625,-0.15625z"></path>
+                  </g>
+                </g>
+              </svg>
             </Button>
           </div>
         </CardHeader>
@@ -197,6 +208,11 @@ export function PurposeManagement({
               </TableBody>
             </Table>
           </div>
+          <Pagination
+            pagination={purposes.pagination}
+            currentPage={currentPage}
+            updateQuery={updateQuery}
+          />
         </CardContent>
       </Card>
     </div>

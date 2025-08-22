@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useDropzone } from "react-dropzone";
 import dynamic from "next/dynamic";
-import { menuData } from "@/data/menuData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -47,37 +45,34 @@ import {
   Camera,
   Palette,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import {
+  deleteFromCloudinaryByUrl,
+  uploadToCloudinary,
+} from "@/lib/cloudinary";
+import {
+  createCollectionFormSchema,
+  createCollectionSchema,
+} from "../validation/collection.validation";
+import { collectionsApi } from "../lib/apis/collectionsApi";
+import Image from "next/image";
 
 // Dynamically import JoditEditor to avoid SSR issues
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
 
-// Form validation schema
-const createCollectionSchema = z.object({
-  title: z
-    .string()
-    .min(3, "Title must be at least 3 characters")
-    .max(100, "Title must be less than 100 characters"),
-  translation: z
-    .string()
-    .min(3, "Translation must be at least 3 characters")
-    .max(100, "Translation must be less than 100 characters"),
-  priority: z.string().min(1, "Priority is required"),
-  description: z.string().min(10, "Description must be at least 10 characters"),
-  status: z.enum(["active", "private", "external"], {
-    error: "Please select a status",
-  }),
-});
-
-type CreateCollectionForm = z.infer<typeof createCollectionSchema>;
+type CreateCollectionForm = z.infer<typeof createCollectionFormSchema>;
 
 interface FileWithPreview extends File {
   preview: string;
 }
 
 export default function CreateCollectionPage() {
+  const router = useRouter();
   const [campaignImage, setCampaignImage] = useState<FileWithPreview | null>(
     null
   );
@@ -86,13 +81,13 @@ export default function CreateCollectionPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<CreateCollectionForm>({
-    resolver: zodResolver(createCollectionSchema),
+    resolver: zodResolver(createCollectionFormSchema),
     defaultValues: {
       title: "",
-      translation: "",
-      priority: "",
-      description: "",
+      priority: 1, // ensure this is a number, not a string
       status: "active",
+      translation: "",
+      description: "",
     },
   });
 
@@ -159,40 +154,105 @@ export default function CreateCollectionPage() {
     }
   };
 
-  // Handle form submission
+  // Handle form submission with Cloudinary upload
   const onSubmit = async (data: CreateCollectionForm) => {
     setIsSubmitting(true);
+    let campaignImageUrl: string | undefined;
+    let coverImageUrl: string | undefined;
 
     try {
-      const formData = new FormData();
-      formData.append("title", data.title);
-      formData.append("translation", data.translation);
-      formData.append("priority", data.priority);
-      formData.append("description", description);
-      formData.append("status", data.status);
-
-      if (campaignImage) {
-        formData.append("campaignImage", campaignImage);
-      }
-      if (coverImage) {
-        formData.append("coverImage", coverImage);
-      }
-
-      // API call would go here
-      console.log("Creating collection:", {
+      // Validate form data
+      const validatedData = createCollectionSchema.safeParse({
         ...data,
         description,
-        campaignImage,
-        coverImage,
+        priority: Number(data.priority),
       });
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (!validatedData.success) {
+        validatedData.error.issues.forEach((error) => {
+          toast.error(error.message);
+        });
+        return;
+      }
 
-      alert("Collection created successfully!");
-    } catch (error) {
-      console.error("Error creating collection:", error);
-      alert("Error creating collection. Please try again.");
+      // Upload campaign image to Cloudinary if exists
+      if (campaignImage) {
+        try {
+          campaignImageUrl = await uploadToCloudinary(campaignImage);
+        } catch (error) {
+          console.error("Campaign image upload failed:", error);
+          toast.error("Failed to upload campaign image. Please try again.");
+          return;
+        }
+      }
+
+      // Upload cover image to Cloudinary if exists
+      if (coverImage) {
+        try {
+          coverImageUrl = await uploadToCloudinary(coverImage);
+        } catch (error) {
+          console.error("Cover image upload failed:", error);
+          toast.error("Failed to upload cover image. Please try again.");
+
+          // Cleanup campaign image if it was uploaded
+          if (campaignImageUrl) {
+            try {
+              await deleteFromCloudinaryByUrl(campaignImageUrl);
+            } catch (cleanupError) {
+              console.error("Failed to cleanup campaign image:", cleanupError);
+            }
+          }
+          return;
+        }
+      }
+
+      // Prepare collection data
+      const collectionData = {
+        title: data.title,
+        translation: data.translation,
+        priority: Number(data.priority),
+        description: description,
+        status:
+          data.status === "active"
+            ? "active"
+            : ("inactive" as "active" | "inactive"),
+        campaignImage: campaignImageUrl,
+        coverImage: coverImageUrl,
+      };
+
+      // Create collection
+      try {
+        await collectionsApi.create(collectionData);
+        toast.success("Collection created successfully!");
+        router.push("/admin/promotion-management/collection/collection-list");
+      } catch (error: any) {
+        console.error("Error creating collection:", error);
+        toast.error(
+          error.response?.data?.message ||
+            "Error creating collection. Please try again."
+        );
+
+        // Cleanup uploaded images if creation fails
+        if (campaignImageUrl) {
+          try {
+            await deleteFromCloudinaryByUrl(campaignImageUrl);
+          } catch (cleanupError) {
+            console.error("Failed to cleanup campaign image:", cleanupError);
+          }
+        }
+        if (coverImageUrl) {
+          try {
+            await deleteFromCloudinaryByUrl(coverImageUrl);
+          } catch (cleanupError) {
+            console.error("Failed to cleanup cover image:", cleanupError);
+          }
+        }
+      }
+    } catch (error: any) {
+      console.error("Unexpected error:", error);
+      toast.error(
+        error.message || "An unexpected error occurred. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -200,12 +260,12 @@ export default function CreateCollectionPage() {
 
   const joditConfig = {
     readonly: false,
-    height: 300,
+    height: 275,
     placeholder: "Write your collection description here...",
     toolbar: true,
     spellcheck: true,
     language: "en",
-    toolbarButtonSize: "small" as "small",
+    toolbarButtonSize: "small" as const,
     theme: "default",
     buttons: [
       "bold",
@@ -238,11 +298,11 @@ export default function CreateCollectionPage() {
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
-        <Link href="/collections">
+        <Link href="/admin/promotion-management/collection/collection-list">
           <Button
             variant="outline"
             size="icon"
-            className="border-emerald-200 hover:bg-emerald-50"
+            className="border-emerald-200 hover:bg-emerald-50 bg-transparent"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -262,7 +322,7 @@ export default function CreateCollectionPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Collection Information */}
             <div className="lg:col-span-2 space-y-6">
-              <Card className="border-2 border-emerald-100 dark:border-emerald-900 shadow-lg">
+              <Card className="border-2 border-emerald-100 dark:border-emerald-900 bg-emerald-50">
                 <CardHeader className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 rounded-t-lg">
                   <CardTitle className="flex items-center gap-2">
                     <Layers className="h-5 w-5 text-emerald-600" />
@@ -286,7 +346,7 @@ export default function CreateCollectionPage() {
                           <FormControl>
                             <Input
                               placeholder="Enter collection title"
-                              className="border-emerald-200 focus:border-emerald-400"
+                              className="border-emerald-200 focus:border-emerald-400 bg-white"
                               {...field}
                             />
                           </FormControl>
@@ -307,7 +367,7 @@ export default function CreateCollectionPage() {
                           <FormControl>
                             <Input
                               placeholder="Enter translation"
-                              className="border-emerald-200 focus:border-emerald-400"
+                              className="border-emerald-200 focus:border-emerald-400 bg-white"
                               {...field}
                             />
                           </FormControl>
@@ -324,6 +384,27 @@ export default function CreateCollectionPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="flex items-center gap-2">
+                            <Layers className="h-4 w-4 text-emerald-500" />
+                            Priority *
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter priority"
+                              type="number"
+                              className="border-emerald-200 focus:border-emerald-400 bg-white"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    {/* <FormField
+                      control={form.control}
+                      name="priority"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center gap-2">
                             <Star className="h-4 w-4 text-yellow-500" />
                             Priority *
                           </FormLabel>
@@ -332,7 +413,7 @@ export default function CreateCollectionPage() {
                             defaultValue={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400">
+                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400 bg-white">
                                 <SelectValue placeholder="Select priority" />
                               </SelectTrigger>
                             </FormControl>
@@ -354,7 +435,7 @@ export default function CreateCollectionPage() {
                           <FormMessage />
                         </FormItem>
                       )}
-                    />
+                    /> */}
 
                     <FormField
                       control={form.control}
@@ -370,7 +451,7 @@ export default function CreateCollectionPage() {
                             defaultValue={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400">
+                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400 bg-white w-full">
                                 <SelectValue placeholder="Select status" />
                               </SelectTrigger>
                             </FormControl>
@@ -381,16 +462,10 @@ export default function CreateCollectionPage() {
                                   Active
                                 </div>
                               </SelectItem>
-                              <SelectItem value="private">
+                              <SelectItem value="inactive">
                                 <div className="flex items-center gap-2">
                                   <Layers className="h-4 w-4" />
-                                  Private
-                                </div>
-                              </SelectItem>
-                              <SelectItem value="external">
-                                <div className="flex items-center gap-2">
-                                  <ExternalLink className="h-4 w-4" />
-                                  External
+                                  Inactive
                                 </div>
                               </SelectItem>
                             </SelectContent>
@@ -411,7 +486,10 @@ export default function CreateCollectionPage() {
                       <JoditEditor
                         value={description}
                         config={joditConfig}
-                        onBlur={(newContent) => setDescription(newContent)}
+                        onBlur={(newContent) => {
+                          setDescription(newContent);
+                          form.setValue("description", newContent);
+                        }}
                         onChange={(newContent) => {}}
                       />
                     </div>
@@ -441,8 +519,10 @@ export default function CreateCollectionPage() {
                 <CardContent>
                   {campaignImage ? (
                     <div className="relative">
-                      <img
+                      <Image
                         src={campaignImage.preview}
+                        width={500}
+                        height={300}
                         alt="Collection preview"
                         className="w-full h-48 object-cover rounded-lg border-2 border-emerald-200"
                       />
@@ -463,7 +543,7 @@ export default function CreateCollectionPage() {
                         "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors",
                         isCampaignDragActive
                           ? "border-emerald-400 bg-emerald-50 dark:bg-emerald-950"
-                          : "border-emerald-200 hover:border-emerald-300 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/50"
+                          : "border-emerald-200 hover:border-emerald-300 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/50 bg-white"
                       )}
                     >
                       <input {...getCampaignInputProps()} />
@@ -517,7 +597,7 @@ export default function CreateCollectionPage() {
                         "border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors",
                         isCoverDragActive
                           ? "border-teal-400 bg-teal-50 dark:bg-teal-950"
-                          : "border-teal-200 hover:border-teal-300 hover:bg-teal-50/50 dark:hover:bg-teal-950/50"
+                          : "border-teal-200 hover:border-teal-300 hover:bg-teal-50/50 dark:hover:bg-teal-950/50 bg-white"
                       )}
                     >
                       <input {...getCoverInputProps()} />
@@ -539,11 +619,11 @@ export default function CreateCollectionPage() {
 
           {/* Form Actions */}
           <div className="flex flex-col sm:flex-row justify-end gap-4 pt-6 border-t border-emerald-100">
-            <Link href="/collections">
+            <Link href="/admin/promotion-management/collection/collection-list">
               <Button
                 type="button"
                 variant="outline"
-                className="w-full sm:w-auto border-emerald-200 hover:bg-emerald-50"
+                className="w-full sm:w-auto border-emerald-200 hover:bg-emerald-50 bg-transparent"
               >
                 Cancel
               </Button>
@@ -553,8 +633,17 @@ export default function CreateCollectionPage() {
               className="w-full sm:w-auto bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-lg hover:shadow-xl transition-all duration-300"
               disabled={isSubmitting || description.length < 10}
             >
-              <Save className="w-4 h-4 mr-2" />
-              {isSubmitting ? "Creating Collection..." : "Create Collection"}
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating Collection...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Create Collection
+                </>
+              )}
             </Button>
           </div>
         </form>

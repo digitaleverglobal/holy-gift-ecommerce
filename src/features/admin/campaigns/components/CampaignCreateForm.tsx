@@ -42,29 +42,26 @@ import {
   Sparkles,
   Camera,
   Palette,
+  Loader2,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { campaignsApi } from "../lib/api/campaign";
+import {
+  deleteFromCloudinaryByUrl,
+  uploadToCloudinary,
+} from "@/lib/cloudinary";
+import {
+  createCampaignFormSchema,
+  createCampaignSchema,
+} from "../validation/campaign.validation";
 
 // Dynamically import JoditEditor to avoid SSR issues
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
 
-// Form validation schema
-const createCampaignSchema = z.object({
-  title: z
-    .string()
-    .min(3, "Title must be at least 3 characters")
-    .max(100, "Title must be less than 100 characters"),
-  description: z.string().min(10, "Description must be at least 10 characters"),
-  status: z.enum(["active", "inactive"], {
-    message: "Please select a status",
-  }),
-});
-
-type CreateCampaignForm = z.infer<typeof createCampaignSchema>;
+type CreateCampaignForm = z.infer<typeof createCampaignFormSchema>;
 
 interface FileWithPreview extends File {
   preview: string;
@@ -80,7 +77,7 @@ export default function CreateCampaignPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<CreateCampaignForm>({
-    resolver: zodResolver(createCampaignSchema),
+    resolver: zodResolver(createCampaignFormSchema),
     defaultValues: {
       title: "",
       description: "",
@@ -151,28 +148,99 @@ export default function CreateCampaignPage() {
     }
   };
 
-  // Handle form submission
+  // Handle form submission with Cloudinary upload
   const onSubmit = async (data: CreateCampaignForm) => {
     setIsSubmitting(true);
+    let campaignImageUrl: string | undefined;
+    let coverImageUrl: string | undefined;
+
     try {
+      // Validate form data
+      const validatedData = createCampaignSchema.safeParse({
+        ...data,
+        description,
+      });
+
+      if (!validatedData.success) {
+        validatedData.error.issues.forEach((error) => {
+          toast.error(error.message);
+        });
+        return;
+      }
+
+      // Upload campaign image to Cloudinary if exists
+      if (campaignImage) {
+        try {
+          campaignImageUrl = await uploadToCloudinary(campaignImage);
+        } catch (error) {
+          console.error("Campaign image upload failed:", error);
+          toast.error("Failed to upload campaign image. Please try again.");
+          return;
+        }
+      }
+
+      // Upload cover image to Cloudinary if exists
+      if (coverImage) {
+        try {
+          coverImageUrl = await uploadToCloudinary(coverImage);
+        } catch (error) {
+          console.error("Cover image upload failed:", error);
+          toast.error("Failed to upload cover image. Please try again.");
+
+          // Cleanup campaign image if it was uploaded
+          if (campaignImageUrl) {
+            try {
+              await deleteFromCloudinaryByUrl(campaignImageUrl);
+            } catch (cleanupError) {
+              console.error("Failed to cleanup campaign image:", cleanupError);
+            }
+          }
+          return;
+        }
+      }
+
+      // Prepare campaign data matching the API structure
       const campaignData = {
         title: data.title,
         description: description,
         status: data.status,
-        photo: campaignImage
-          ? "https://example.com/images/campaign-photo.jpg"
-          : undefined,
-        cover_photo: coverImage
-          ? "https://example.com/images/campaign-cover.jpg"
-          : undefined,
+        photo: campaignImageUrl,
+        cover_photo: coverImageUrl,
       };
 
-      await campaignsApi.create(campaignData);
-      toast.success("Campaign created successfully!");
-      router.push("/campaigns");
-    } catch (error) {
-      console.error("Error creating campaign:", error);
-      toast.error("Error creating campaign. Please try again.");
+      // Create campaign
+      try {
+        await campaignsApi.create(campaignData);
+        toast.success("Campaign created successfully!");
+        router.push("/admin/promotion-management/campaign/campaign-list");
+      } catch (error: any) {
+        console.error("Error creating campaign:", error);
+        toast.error(
+          error.response?.data?.message ||
+            "Error creating campaign. Please try again."
+        );
+
+        // Cleanup uploaded images if campaign creation fails
+        if (campaignImageUrl) {
+          try {
+            await deleteFromCloudinaryByUrl(campaignImageUrl);
+          } catch (cleanupError) {
+            console.error("Failed to cleanup campaign image:", cleanupError);
+          }
+        }
+        if (coverImageUrl) {
+          try {
+            await deleteFromCloudinaryByUrl(coverImageUrl);
+          } catch (cleanupError) {
+            console.error("Failed to cleanup cover image:", cleanupError);
+          }
+        }
+      }
+    } catch (error: any) {
+      console.error("Unexpected error:", error);
+      toast.error(
+        error.message || "An unexpected error occurred. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -180,7 +248,7 @@ export default function CreateCampaignPage() {
 
   const joditConfig = {
     readonly: false,
-    height: 300,
+    height: 275,
     placeholder: "Write your campaign description here...",
     toolbar: true,
     spellcheck: true,
@@ -218,7 +286,7 @@ export default function CreateCampaignPage() {
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
-        <Link href="/campaigns">
+        <Link href="/admin/promotion-management/campaign/campaign-list">
           <Button
             variant="outline"
             size="icon"
@@ -238,12 +306,12 @@ export default function CreateCampaignPage() {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 ">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Campaign Information */}
-            <div className="lg:col-span-2 space-y-6">
-              <Card className="border-2 border-purple-100 dark:border-purple-900 shadow-lg">
-                <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950 dark:to-pink-950 rounded-t-lg">
+            <div className="lg:col-span-2 space-y-6 ">
+              <Card className="border-2 border-purple-100 dark:border-purple-900  bg-purple-50">
+                <CardHeader className=" rounded-t-lg">
                   <CardTitle className="flex items-center gap-2">
                     <FileText className="h-5 w-5 text-purple-600" />
                     Campaign Information
@@ -265,7 +333,7 @@ export default function CreateCampaignPage() {
                         <FormControl>
                           <Input
                             placeholder="Enter campaign title"
-                            className="border-purple-200 focus:border-purple-400"
+                            className="border-purple-200 bg-white focus:border-purple-400"
                             {...field}
                           />
                         </FormControl>
@@ -288,7 +356,7 @@ export default function CreateCampaignPage() {
                           defaultValue={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger className="border-purple-200 focus:border-purple-400">
+                            <SelectTrigger className="border-purple-200 focus:border-purple-400 bg-white">
                               <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                           </FormControl>
@@ -312,7 +380,10 @@ export default function CreateCampaignPage() {
                       <JoditEditor
                         value={description}
                         config={joditConfig}
-                        onBlur={(newContent) => setDescription(newContent)}
+                        onBlur={(newContent) => {
+                          setDescription(newContent);
+                          form.setValue("description", newContent); // Sync with form
+                        }}
                         onChange={(newContent) => {}}
                       />
                     </div>
@@ -329,7 +400,7 @@ export default function CreateCampaignPage() {
             {/* Image Upload Section */}
             <div className="space-y-6">
               {/* Campaign Image */}
-              <Card className="border-2 border-dashed border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/50 dark:to-pink-950/50">
+              <Card className="border-2 border-dashed border-purple-200 bg-purple-50 dark:border-purple-800 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/50 dark:to-pink-950/50">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <Camera className="h-5 w-5 text-purple-600" />
@@ -364,7 +435,7 @@ export default function CreateCampaignPage() {
                         "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors",
                         isCampaignDragActive
                           ? "border-purple-400 bg-purple-50 dark:bg-purple-950"
-                          : "border-purple-200 hover:border-purple-300 hover:bg-purple-50/50 dark:hover:bg-purple-950/50"
+                          : "border-purple-200 hover:border-purple-300 hover:bg-purple-50/50 dark:hover:bg-purple-950/50 bg-white"
                       )}
                     >
                       <input {...getCampaignInputProps()} />
@@ -383,7 +454,7 @@ export default function CreateCampaignPage() {
               </Card>
 
               {/* Cover Image */}
-              <Card className="border-2 border-dashed border-pink-200 dark:border-pink-800 bg-gradient-to-br from-pink-50/50 to-purple-50/50 dark:from-pink-950/50 dark:to-purple-950/50">
+              <Card className="border-2 border-dashed bg-purple-50 border-pink-200 dark:border-pink-800 bg-gradient-to-br from-pink-50/50 to-purple-50/50 dark:from-pink-950/50 dark:to-purple-950/50">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <Upload className="h-5 w-5 text-pink-600" />
@@ -418,7 +489,7 @@ export default function CreateCampaignPage() {
                         "border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors",
                         isCoverDragActive
                           ? "border-pink-400 bg-pink-50 dark:bg-pink-950"
-                          : "border-pink-200 hover:border-pink-300 hover:bg-pink-50/50 dark:hover:bg-pink-950/50"
+                          : "border-pink-200 hover:border-pink-300 hover:bg-pink-50/50 dark:hover:bg-pink-950/50 bg-white"
                       )}
                     >
                       <input {...getCoverInputProps()} />
@@ -454,8 +525,17 @@ export default function CreateCampaignPage() {
               className="w-full sm:w-auto bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 shadow-lg hover:shadow-xl transition-all duration-300"
               disabled={isSubmitting || description.length < 10}
             >
-              <Save className="w-4 h-4 mr-2" />
-              {isSubmitting ? "Creating Campaign..." : "Create Campaign"}
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating Campaign...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Create Campaign
+                </>
+              )}
             </Button>
           </div>
         </form>

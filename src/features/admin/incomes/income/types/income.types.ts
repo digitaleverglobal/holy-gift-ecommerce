@@ -1,4 +1,5 @@
 import mongoose, { type Document, Model } from "mongoose";
+import { Income } from "../lib/api/incomeService";
 
 export interface IIncome extends Document {
   _id: mongoose.Types.ObjectId;
@@ -47,4 +48,60 @@ export interface IncomeSummary {
     count: number;
     total_amount: number;
   }>;
+}
+
+export interface IncomesResponse {
+  success: boolean;
+  data: {
+    incomes: Income[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+    filters: {
+      search: string | null;
+      purpose: string | null;
+      start_date: string | null;
+      end_date: string | null;
+      min_amount: number | null;
+      max_amount: number | null;
+    };
+  };
+  timestamp: string;
+}
+export interface IncomesPartialResponse {
+  incomes: Income[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  filters: {
+    search: string | null;
+    purpose: string | null;
+    start_date: string | null;
+    end_date: string | null;
+    min_amount: number | null;
+    max_amount: number | null;
+  };
+}
+export interface IncomeSummaryResponse {
+  success: boolean;
+  data: {
+    total_incomes: number;
+    total_amount: number;
+    current_month_incomes: number;
+    current_month_amount: number;
+    recent_incomes: number;
+    top_purposes: Array<{
+      _id: string;
+      purpose: string;
+      count: number;
+      total_amount: number;
+    }>;
+  };
+  timestamp: string;
 }
