@@ -34,3 +34,24 @@ export const paginationSchema = z.object({
 export type CreateCollectionInput = z.infer<typeof createCollectionSchema>;
 export type UpdateCollectionInput = z.infer<typeof updateCollectionSchema>;
 export type PaginationInput = z.infer<typeof paginationSchema>;
+
+export const createCollectionFormSchema = z.object({
+  title: z.string(),
+  translation: z.string().optional(),
+  priority: z.number(),
+  description: z.string().optional(),
+  status: z.enum(["active", "inactive"]),
+});
+// export const createCollectionSchema = z.object({
+//   title: z
+//     .string()
+//     .min(3, "Title must be at least 3 characters")
+//     .max(100, "Title must be less than 100 characters"),
+//   translation: z
+//     .string()
+//     .min(3, "Translation must be at least 3 characters")
+//     .max(100, "Translation must be less than 100 characters"),
+//   priority: z.number().int().min(1).max(4),
+//   description: z.string().min(10, "Description must be at least 10 characters"),
+//   status: z.enum(["active", "private", "external"]),
+// });

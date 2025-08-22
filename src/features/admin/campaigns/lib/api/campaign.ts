@@ -1,57 +1,10 @@
 import api from "@/lib/api";
-
-export interface Campaign {
-  _id: string;
-  title: string;
-  description?: string;
-  photo?: string;
-  cover_photo?: string;
-  status: "active" | "inactive";
-  created_at: string;
-  updated_at: string;
-  __v: number;
-}
-
-export interface CampaignStats {
-  total_campaigns: number;
-  active_campaigns: number;
-  inactive_campaigns: number;
-  recent_campaigns: number;
-}
-
-export interface CampaignFilters {
-  page?: number;
-  limit?: number;
-  sort?: string;
-  order?: "asc" | "desc";
-  search?: string;
-  status?: "active" | "inactive";
-  summary?: boolean;
-}
-
-export interface CampaignResponse {
-  success: boolean;
-  data: {
-    campaigns: Campaign[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      search: string | null;
-      status: string | null;
-    };
-  };
-  timestamp: string;
-}
-
-export interface CampaignStatsResponse {
-  success: boolean;
-  data: CampaignStats;
-  timestamp: string;
-}
+import {
+  Campaign,
+  CampaignFilters,
+  CampaignResponse,
+  CampaignStatsResponse,
+} from "../../types/campaign.types";
 
 export const campaignsApi = {
   // Get all campaigns with filters
