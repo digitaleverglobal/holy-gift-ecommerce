@@ -15,7 +15,19 @@ export const createCampaignSchema = z.object({
   cover_photo: z.string().url("Cover photo must be a valid URL").optional(),
   status: z.enum(["active", "inactive"]).default("active"),
 });
-
+// Form validation schema
+export const createCampaignFormSchema = z.object({
+  title: z
+    .string()
+    .min(3, { message: "Title must be at least 3 characters" })
+    .max(100, { message: "Title must be less than 100 characters" }),
+  description: z
+    .string()
+    .min(10, { message: "Description must be at least 10 characters" }),
+  status: z.enum(["active", "inactive"], {
+    message: "Please select a status",
+  }),
+});
 export const updateCampaignSchema = createCampaignSchema.partial();
 
 export const paginationSchema = z.object({
