@@ -1,18 +1,12 @@
+// ExpensesPage.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Plus,
-  Search,
-  DollarSign,
-  Calendar,
-  TrendingDown,
-  FileText,
-} from "lucide-react";
+import { Plus, Search, FileText } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -21,69 +15,70 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { DateRange } from "react-day-picker";
+import { DatePickerWithRange } from "./DatePickerWithRange";
 import { ExpenseDataTable } from "./ExpenseDataTable";
 import { AddExpensePurposeDialog } from "./AddExpensePurposeDialog";
 import { AddExpenseDialog } from "./AddExpenseDialog";
 import { ViewExpenseDialog } from "./ViewExpenseDialog";
 import { EditExpenseDialog } from "./EditExpenseDialog";
-import { DatePickerWithRange } from "./DatePickerWithRange";
 
 import { toast } from "sonner";
 import {
-  getExpenses,
-  getExpensesSummary,
-  getExpensePurposes,
   deleteExpense,
-  updateExpensePurpose,
   deleteExpensePurpose,
-  type Expense,
-  type ExpensePurpose,
+  updateExpensePurpose,
 } from "../../lib/api/expenseService";
-import { PageHeaderSkeleton } from "./skeletons/PageHeaderSkeleton";
-import { TabsSkeleton } from "./skeletons/TabsSkeleton";
 import { StatsCardsSkeleton } from "./skeletons/StatsCardsSkeleton";
-import { DataTableSkeleton } from "./skeletons/DataTableSkeleton";
-import { PurposeManagementSkeleton } from "./skeletons/PurposeManagementSkeleton";
-import { Skeleton } from "@/components/ui/skeleton";
+
+// Assume this is an adapted version of IncomesSummaryCard
+import { useRouter, useSearchParams } from "next/navigation";
+import { useDebounce } from "@/hook/useDebounce";
+import Pagination from "@/components/Shared/Pagination";
+import {
+  Expense,
+  ExpensePurpose,
+  ExpensePurposesPartialResponse,
+  ExpensesPartialResponse,
+  ExpenseSummaryResponse,
+} from "../types/expense.types";
+import ExpensesSummaryCard from "./ExpensesSummaryCard";
 import { PurposeManagement } from "@/features/admin/incomes/income/components/PurposeManagement";
 import { EditPurposeDialog } from "@/features/admin/incomes/income/components/EditPurposeDialog";
 import { DeleteConfirmDialog } from "@/features/admin/incomes/income/components/DeleteConfirmDialog";
 
-export default function ExpensesPage() {
-  const [expensePurposes, setExpensePurposes] = useState<ExpensePurpose[]>([]);
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [filteredExpenses, setFilteredExpenses] = useState<Expense[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [purposeFilter, setPurposeFilter] = useState<string>("all");
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
-  const [loading, setLoading] = useState(true);
-  const [purposesLoading, setPurposesLoading] = useState(false);
-  const [expensesLoading, setExpensesLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("expenses");
-  type TopPurpose = {
-    _id: string;
-    purpose: string;
-    count: number;
-    total_amount: number;
-  };
+interface ExpensesTabProps {
+  expensesData: ExpensesPartialResponse;
+  expensePurposesData: ExpensePurposesPartialResponse;
+  expenseSummaryResponse: Promise<ExpenseSummaryResponse>;
+}
 
-  type SummaryData = {
-    total_expenses: number;
-    total_amount: number;
-    current_month_expenses: number;
-    current_month_amount: number;
-    recent_expenses: number;
-    top_purposes: TopPurpose[];
-  };
+export function ExpensesPage({
+  expensesData,
+  expensePurposesData,
+  expenseSummaryResponse,
+}: ExpensesTabProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [summaryData, setSummaryData] = useState<SummaryData>({
-    total_expenses: 0,
-    total_amount: 0,
-    current_month_expenses: 0,
-    current_month_amount: 0,
-    recent_expenses: 0,
-    top_purposes: [],
-  });
+  // Initialize filter states from query params
+  const search = searchParams.get("search") || "";
+  const purposeFilter = searchParams.get("purpose") || "all";
+  const startDate = searchParams.get("start_date");
+  const endDate = searchParams.get("end_date");
+  const minAmount = searchParams.get("min_amount") || "";
+  const maxAmount = searchParams.get("max_amount") || "";
+
+  // Validate and initialize date range
+  const initialDateRange = (() => {
+    if (startDate && endDate) {
+      const from = new Date(startDate);
+      const to = new Date(endDate);
+      if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
+        return { from, to };
+      }
+    }
+    return undefined;
+  })();
 
   // Dialog states
   const [isAddExpenseDialogOpen, setIsAddExpenseDialogOpen] = useState(false);
@@ -97,118 +92,97 @@ export default function ExpensesPage() {
   const [deletePurpose, setDeletePurpose] = useState<ExpensePurpose | null>(
     null
   );
+  const [searchInput, setSearchInput] = useState(search);
+  const [purpose, setPurpose] = useState(purposeFilter);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(
+    initialDateRange
+  );
+  const [minAmountInput, setMinAmountInput] = useState(minAmount);
+  const [maxAmountInput, setMaxAmountInput] = useState(maxAmount);
+  const [activeTab, setActiveTab] = useState("expenses");
+  const debouncedSearch = useDebounce(searchInput, 300);
+  const [isPending, startTransition] = useTransition();
 
-  // Fetch data on component mount
+  const pagination = expensesData.pagination;
+  const expensePurposes = expensePurposesData.expense_purposes;
+
+  // Update query params
+  const updateQuery = (key: string, value: string | null | undefined) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!value || value === "all") {
+      params.delete(key);
+    } else {
+      params.set(key, value);
+    }
+    params.delete("page"); // Reset to page 1 on filter change
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
+  };
+
+  // Sync debounced search with query params
   useEffect(() => {
-    fetchInitialData();
-  }, []);
-
-  // Filter expenses when search, purpose, or date range changes
-  useEffect(() => {
-    if (activeTab === "expenses") {
-      fetchExpenses();
+    if (debouncedSearch !== search) {
+      updateQuery("search", debouncedSearch);
     }
-  }, [searchTerm, purposeFilter, dateRange, activeTab]);
+  }, [debouncedSearch]);
 
-  const fetchInitialData = async () => {
-    try {
-      setLoading(true);
-      await Promise.all([
-        fetchExpensePurposes(),
-        fetchExpenses(),
-        fetchSummary(),
-      ]);
-    } catch (error) {
-      console.error("Error fetching initial data:", error);
-      toast.error("Failed to load data");
-    } finally {
-      setLoading(false);
+  // Handle filter changes
+  const handlePurposeChange = (value: string) => {
+    setPurpose(value);
+    updateQuery("purpose", value);
+  };
+
+  const handleDateRangeChange = (range: DateRange | undefined) => {
+    setDateRange(range);
+    if (!range) {
+      updateQuery("start_date", null);
+      updateQuery("end_date", null);
+    } else {
+      const startDate = range.from
+        ? new Date(range.from.toISOString().split("T")[0] + "T00:00:00.000Z")
+        : null;
+      const endDate = range.to
+        ? new Date(range.to.toISOString().split("T")[0] + "T23:59:59.999Z")
+        : null;
+      updateQuery("start_date", startDate?.toISOString() || null);
+      updateQuery("end_date", endDate?.toISOString() || null);
     }
   };
 
-  const fetchExpensePurposes = async () => {
-    try {
-      setPurposesLoading(true);
-      const response = await getExpensePurposes({ limit: 100 });
-      setExpensePurposes(response.data.expense_purposes);
-    } catch (error) {
-      console.error("Error fetching expense purposes:", error);
-      toast.error("Failed to fetch expense categories");
-    } finally {
-      setPurposesLoading(false);
-    }
+  const handleMinAmountChange = (value: string) => {
+    setMinAmountInput(value);
+    updateQuery("min_amount", value);
   };
 
-  const fetchExpenses = async () => {
-    try {
-      setExpensesLoading(true);
-      const params: any = {
-        page: 1,
-        limit: 100,
-        sort: "expense_date",
-        order: "desc" as const,
-      };
-
-      if (searchTerm) {
-        params.search = searchTerm;
-      }
-
-      if (purposeFilter !== "all") {
-        params.purpose = purposeFilter;
-      }
-
-      if (dateRange?.from && dateRange?.to) {
-        params.start_date = dateRange.from.toISOString().split("T")[0];
-        params.end_date = dateRange.to.toISOString().split("T")[0];
-      }
-
-      const response = await getExpenses(params);
-      setExpenses(response.data.expenses);
-      setFilteredExpenses(response.data.expenses);
-    } catch (error) {
-      console.error("Error fetching expenses:", error);
-      toast.error("Failed to fetch expenses");
-    } finally {
-      setExpensesLoading(false);
-    }
+  const handleMaxAmountChange = (value: string) => {
+    setMaxAmountInput(value);
+    updateQuery("max_amount", value);
   };
 
-  const fetchSummary = async () => {
-    try {
-      const response = await getExpensesSummary();
-      setSummaryData(response.data);
-    } catch (error) {
-      console.error("Error fetching summary:", error);
-      toast.error("Failed to fetch summary data");
-    }
-  };
-
-  // Handle add expense purpose
-  const handleAddExpensePurpose = async () => {
-    await fetchExpensePurposes();
+  // Action handlers
+  const handleAddExpensePurpose = () => {
+    router.refresh();
     setIsAddPurposeDialogOpen(false);
-    toast.success("Expense category created successfully");
+    toast.success("Expense purpose created successfully");
   };
 
-  // Handle add expense
-  const handleAddExpense = async () => {
-    await Promise.all([fetchExpenses(), fetchSummary()]);
+  const handleAddExpense = () => {
+    router.refresh();
     setIsAddExpenseDialogOpen(false);
     toast.success("Expense created successfully");
   };
 
-  // Handle edit expense
-  const handleEditExpense = async () => {
-    await Promise.all([fetchExpenses(), fetchSummary()]);
+  const handleEditExpense = () => {
+    router.refresh();
     setEditExpense(null);
     toast.success("Expense updated successfully");
   };
 
-  // Handle delete expense
   const handleDeleteExpense = async (expenseId: string) => {
     try {
       await deleteExpense(expenseId);
-      await Promise.all([fetchExpenses(), fetchSummary()]);
+      router.refresh();
       setDeleteExpenseItem(null);
       toast.success("Expense deleted successfully");
     } catch (error) {
@@ -217,26 +191,23 @@ export default function ExpensesPage() {
     }
   };
 
-  // Handle edit purpose
-  const handleEditPurpose = async (data: { purpose: string }) => {
-    if (!editPurpose) return;
-
+  const handleEditPurpose = async (data: { purpose?: string }) => {
+    if (!editPurpose || !data.purpose) return;
     try {
-      await updateExpensePurpose(editPurpose._id, data);
-      await fetchExpensePurposes();
+      await updateExpensePurpose(editPurpose._id, { purpose: data.purpose });
+      router.refresh();
       setEditPurpose(null);
       toast.success("Expense purpose updated successfully");
     } catch (error) {
       console.error("Error updating expense purpose:", error);
-      throw error;
+      toast.error("Failed to update expense purpose");
     }
   };
 
-  // Handle delete purpose
   const handleDeletePurpose = async (purposeId: string) => {
     try {
       await deleteExpensePurpose(purposeId);
-      await fetchExpensePurposes();
+      router.refresh();
       setDeletePurpose(null);
       toast.success("Expense purpose deleted successfully");
     } catch (error) {
@@ -245,29 +216,13 @@ export default function ExpensesPage() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "BDT",
-    }).format(amount);
+  const fetchExpensePurposes = async () => {
+    try {
+      router.refresh();
+    } catch (error) {
+      console.error("Error fetching expense purposes:", error);
+    }
   };
-
-  if (loading) {
-    return (
-      <div className="container mx-auto">
-        <div className="space-y-6">
-          <PageHeaderSkeleton />
-          <TabsSkeleton />
-          <div className="flex gap-2 justify-end">
-            <Skeleton className="h-10 w-32" />
-            <Skeleton className="h-10 w-28" />
-          </div>
-          <StatsCardsSkeleton />
-          <DataTableSkeleton />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="container mx-auto">
@@ -316,75 +271,12 @@ export default function ExpensesPage() {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid gap-4 md:grid-cols-4">
-              <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Total Expenses
-                  </CardTitle>
-                  <TrendingDown className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-red-600">
-                    {formatCurrency(summaryData.total_amount)}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {summaryData.total_expenses} expense
-                    {summaryData.total_expenses !== 1 ? "s" : ""}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    This Month
-                  </CardTitle>
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-red-600">
-                    {formatCurrency(summaryData.current_month_amount)}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {summaryData.current_month_expenses} expense
-                    {summaryData.current_month_expenses !== 1 ? "s" : ""}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Avg. per Expense
-                  </CardTitle>
-                  <DollarSign className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {summaryData.total_expenses > 0
-                      ? formatCurrency(
-                          summaryData.total_amount / summaryData.total_expenses
-                        )
-                      : "$0.00"}
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Expense Categories
-                  </CardTitle>
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {expensePurposes.length}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Active purposes
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
+            <Suspense fallback={<StatsCardsSkeleton />}>
+              <ExpensesSummaryCard
+                expenseSummaryResponse={expenseSummaryResponse}
+                totalExpensePurposes={expensePurposes.length}
+              />
+            </Suspense>
 
             {/* Filters */}
             <Card>
@@ -395,15 +287,12 @@ export default function ExpensesPage() {
                       <Search className="h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Search expenses by note..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
                         className="max-w-sm cursor-pointer"
                       />
                     </div>
-                    <Select
-                      value={purposeFilter}
-                      onValueChange={setPurposeFilter}
-                    >
+                    <Select value={purpose} onValueChange={handlePurposeChange}>
                       <SelectTrigger className="w-[200px] cursor-pointer">
                         <SelectValue placeholder="Filter by purpose" />
                       </SelectTrigger>
@@ -423,38 +312,54 @@ export default function ExpensesPage() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="flex items-center space-x-2">
+                    <Input
+                      type="number"
+                      placeholder="Min amount"
+                      value={minAmountInput}
+                      onChange={(e) => handleMinAmountChange(e.target.value)}
+                      className="w-[120px]"
+                    />
+                    <Input
+                      type="number"
+                      placeholder="Max amount"
+                      value={maxAmountInput}
+                      onChange={(e) => handleMaxAmountChange(e.target.value)}
+                      className="w-[120px]"
+                    />
+                  </div>
                   <DatePickerWithRange
                     date={dateRange}
-                    setDate={setDateRange}
+                    setDate={handleDateRangeChange}
                   />
                 </div>
               </CardHeader>
               <CardContent>
                 <ExpenseDataTable
-                  data={filteredExpenses}
+                  data={expensesData.expenses}
                   expensePurposes={expensePurposes}
                   onView={setViewExpense}
                   onEdit={setEditExpense}
                   onDelete={setDeleteExpenseItem}
-                  loading={expensesLoading}
+                />
+                <Pagination
+                  pagination={pagination}
+                  currentPage={pagination.page}
+                  updateQuery={updateQuery}
                 />
               </CardContent>
             </Card>
           </TabsContent>
 
           <TabsContent value="purposes" className="space-y-6">
-            {purposesLoading ? (
-              <PurposeManagementSkeleton />
-            ) : (
-              <PurposeManagement
-                type="expense"
-                purposes={expensePurposes}
-                onAdd={() => setIsAddPurposeDialogOpen(true)}
-                onEdit={setEditPurpose}
-                onDelete={setDeletePurpose}
-                onRefresh={fetchExpensePurposes}
-              />
-            )}
+            <PurposeManagement
+              type="expense"
+              purposes={expensePurposesData}
+              onAdd={() => setIsAddPurposeDialogOpen(true)}
+              onEdit={setEditPurpose}
+              onDelete={setDeletePurpose}
+              onRefresh={fetchExpensePurposes}
+            />
           </TabsContent>
         </Tabs>
       </div>

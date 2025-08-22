@@ -18,3 +18,10 @@ export interface IncomePurposeSummary {
   total_purposes: number;
   recent_purposes: number;
 }
+
+export interface IPurpose {
+  _id: string;
+  purpose: string;
+  created_at: string;
+  updated_at: string;
+}

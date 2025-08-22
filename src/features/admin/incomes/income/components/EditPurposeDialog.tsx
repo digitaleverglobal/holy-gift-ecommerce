@@ -24,30 +24,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { IPurpose } from "../../incomePurpose/types/incomePurpose.types";
+import { updateIncomePurposeSchema } from "../../incomePurpose/validation/incomePurpose.validation";
 
-// Validation schema for purpose
-const purposeValidationSchema = z.object({
-  purpose: z
-    .string()
-    .min(1, "Purpose is required")
-    .max(50, "Purpose must be less than 50 characters")
-    .regex(
-      /^[a-zA-Z\s&-]+$/,
-      "Purpose can only contain letters, spaces, & and -"
-    ),
-});
-
-type PurposeInput = z.infer<typeof purposeValidationSchema>;
-
-interface Purpose {
-  _id: string;
-  purpose: string;
-  created_at: string;
-  updated_at: string;
-}
+type PurposeInput = z.infer<typeof updateIncomePurposeSchema>;
 
 interface EditPurposeDialogProps {
-  purpose: Purpose | null;
+  purpose: IPurpose | null;
   type: "expense" | "income";
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -64,7 +47,7 @@ export function EditPurposeDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<PurposeInput>({
-    resolver: zodResolver(purposeValidationSchema),
+    resolver: zodResolver(updateIncomePurposeSchema),
     defaultValues: {
       purpose: "",
     },
