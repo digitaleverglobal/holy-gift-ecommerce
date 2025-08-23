@@ -39,12 +39,10 @@ import {
   X,
   FileText,
   Globe,
-  Star,
   Eye,
   Layers,
   Camera,
   Palette,
-  ExternalLink,
   Loader2,
 } from "lucide-react";
 import Link from "next/link";
@@ -73,10 +71,8 @@ interface FileWithPreview extends File {
 
 export default function CreateCollectionPage() {
   const router = useRouter();
-  const [campaignImage, setCampaignImage] = useState<FileWithPreview | null>(
-    null
-  );
-  const [coverImage, setCoverImage] = useState<FileWithPreview | null>(null);
+  const [image, setImage] = useState<FileWithPreview | null>(null);
+  const [coverPhoto, setCoverPhoto] = useState<FileWithPreview | null>(null);
   const [description, setDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -84,30 +80,30 @@ export default function CreateCollectionPage() {
     resolver: zodResolver(createCollectionFormSchema),
     defaultValues: {
       title: "",
-      priority: 1, // ensure this is a number, not a string
+      priority: 1,
       status: "active",
       translation: "",
       description: "",
     },
   });
 
-  // Campaign image dropzone
-  const onCampaignImageDrop = useCallback((acceptedFiles: File[]) => {
+  // Main image dropzone
+  const onImageDrop = useCallback((acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (file) {
       const fileWithPreview = Object.assign(file, {
         preview: URL.createObjectURL(file),
       });
-      setCampaignImage(fileWithPreview);
+      setImage(fileWithPreview);
     }
   }, []);
 
   const {
-    getRootProps: getCampaignRootProps,
-    getInputProps: getCampaignInputProps,
-    isDragActive: isCampaignDragActive,
+    getRootProps: getImageRootProps,
+    getInputProps: getImageInputProps,
+    isDragActive: isImageDragActive,
   } = useDropzone({
-    onDrop: onCampaignImageDrop,
+    onDrop: onImageDrop,
     accept: {
       "image/*": [".jpeg", ".jpg", ".png", ".gif", ".webp"],
     },
@@ -115,23 +111,23 @@ export default function CreateCollectionPage() {
     maxSize: 5 * 1024 * 1024, // 5MB
   });
 
-  // Cover image dropzone
-  const onCoverImageDrop = useCallback((acceptedFiles: File[]) => {
+  // Cover photo dropzone
+  const onCoverPhotoDrop = useCallback((acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (file) {
       const fileWithPreview = Object.assign(file, {
         preview: URL.createObjectURL(file),
       });
-      setCoverImage(fileWithPreview);
+      setCoverPhoto(fileWithPreview);
     }
   }, []);
 
   const {
-    getRootProps: getCoverRootProps,
-    getInputProps: getCoverInputProps,
-    isDragActive: isCoverDragActive,
+    getRootProps: getCoverPhotoRootProps,
+    getInputProps: getCoverPhotoInputProps,
+    isDragActive: isCoverPhotoDragActive,
   } = useDropzone({
-    onDrop: onCoverImageDrop,
+    onDrop: onCoverPhotoDrop,
     accept: {
       "image/*": [".jpeg", ".jpg", ".png", ".gif", ".webp"],
     },
@@ -140,25 +136,25 @@ export default function CreateCollectionPage() {
   });
 
   // Remove images
-  const removeCampaignImage = () => {
-    if (campaignImage) {
-      URL.revokeObjectURL(campaignImage.preview);
-      setCampaignImage(null);
+  const removeImage = () => {
+    if (image) {
+      URL.revokeObjectURL(image.preview);
+      setImage(null);
     }
   };
 
-  const removeCoverImage = () => {
-    if (coverImage) {
-      URL.revokeObjectURL(coverImage.preview);
-      setCoverImage(null);
+  const removeCoverPhoto = () => {
+    if (coverPhoto) {
+      URL.revokeObjectURL(coverPhoto.preview);
+      setCoverPhoto(null);
     }
   };
 
   // Handle form submission with Cloudinary upload
   const onSubmit = async (data: CreateCollectionForm) => {
     setIsSubmitting(true);
-    let campaignImageUrl: string | undefined;
-    let coverImageUrl: string | undefined;
+    let imageUrl: string | undefined;
+    let coverPhotoUrl: string | undefined;
 
     try {
       // Validate form data
@@ -175,49 +171,46 @@ export default function CreateCollectionPage() {
         return;
       }
 
-      // Upload campaign image to Cloudinary if exists
-      if (campaignImage) {
+      // Upload main image to Cloudinary if exists
+      if (image) {
         try {
-          campaignImageUrl = await uploadToCloudinary(campaignImage);
+          imageUrl = await uploadToCloudinary(image);
         } catch (error) {
-          console.error("Campaign image upload failed:", error);
-          toast.error("Failed to upload campaign image. Please try again.");
+          console.error("Main image upload failed:", error);
+          toast.error("Failed to upload main image. Please try again.");
           return;
         }
       }
 
-      // Upload cover image to Cloudinary if exists
-      if (coverImage) {
+      // Upload cover photo to Cloudinary if exists
+      if (coverPhoto) {
         try {
-          coverImageUrl = await uploadToCloudinary(coverImage);
+          coverPhotoUrl = await uploadToCloudinary(coverPhoto);
         } catch (error) {
-          console.error("Cover image upload failed:", error);
-          toast.error("Failed to upload cover image. Please try again.");
+          console.error("Cover photo upload failed:", error);
+          toast.error("Failed to upload cover photo. Please try again.");
 
-          // Cleanup campaign image if it was uploaded
-          if (campaignImageUrl) {
+          // Cleanup main image if it was uploaded
+          if (imageUrl) {
             try {
-              await deleteFromCloudinaryByUrl(campaignImageUrl);
+              await deleteFromCloudinaryByUrl(imageUrl);
             } catch (cleanupError) {
-              console.error("Failed to cleanup campaign image:", cleanupError);
+              console.error("Failed to cleanup main image:", cleanupError);
             }
           }
           return;
         }
       }
 
-      // Prepare collection data
+      // Prepare collection data matching the schema
       const collectionData = {
         title: data.title,
         translation: data.translation,
         priority: Number(data.priority),
         description: description,
-        status:
-          data.status === "active"
-            ? "active"
-            : ("inactive" as "active" | "inactive"),
-        campaignImage: campaignImageUrl,
-        coverImage: coverImageUrl,
+        status: data.status as "active" | "inactive",
+        image: imageUrl,
+        cover_photo: coverPhotoUrl,
       };
 
       // Create collection
@@ -233,18 +226,18 @@ export default function CreateCollectionPage() {
         );
 
         // Cleanup uploaded images if creation fails
-        if (campaignImageUrl) {
+        if (imageUrl) {
           try {
-            await deleteFromCloudinaryByUrl(campaignImageUrl);
+            await deleteFromCloudinaryByUrl(imageUrl);
           } catch (cleanupError) {
-            console.error("Failed to cleanup campaign image:", cleanupError);
+            console.error("Failed to cleanup main image:", cleanupError);
           }
         }
-        if (coverImageUrl) {
+        if (coverPhotoUrl) {
           try {
-            await deleteFromCloudinaryByUrl(coverImageUrl);
+            await deleteFromCloudinaryByUrl(coverPhotoUrl);
           } catch (cleanupError) {
-            console.error("Failed to cleanup cover image:", cleanupError);
+            console.error("Failed to cleanup cover photo:", cleanupError);
           }
         }
       }
@@ -393,49 +386,15 @@ export default function CreateCollectionPage() {
                               type="number"
                               className="border-emerald-200 focus:border-emerald-400 bg-white"
                               {...field}
+                              onChange={(e) =>
+                                field.onChange(Number(e.target.value))
+                              }
                             />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                    {/* <FormField
-                      control={form.control}
-                      name="priority"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="flex items-center gap-2">
-                            <Star className="h-4 w-4 text-yellow-500" />
-                            Priority *
-                          </FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400 bg-white">
-                                <SelectValue placeholder="Select priority" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="1">
-                                Priority 1 (Highest)
-                              </SelectItem>
-                              <SelectItem value="2">
-                                Priority 2 (High)
-                              </SelectItem>
-                              <SelectItem value="3">
-                                Priority 3 (Medium)
-                              </SelectItem>
-                              <SelectItem value="4">
-                                Priority 4 (Low)
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    /> */}
 
                     <FormField
                       control={form.control}
@@ -505,22 +464,22 @@ export default function CreateCollectionPage() {
 
             {/* Image Upload Section */}
             <div className="space-y-6">
-              {/* Collection Image */}
+              {/* Main Image */}
               <Card className="border-2 border-dashed border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 dark:from-emerald-950/50 dark:to-teal-950/50">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <Camera className="h-5 w-5 text-emerald-600" />
-                    Collection Image
+                    Main Image
                   </CardTitle>
                   <CardDescription>
                     Upload the main collection image (Max 5MB)
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {campaignImage ? (
+                  {image ? (
                     <div className="relative">
                       <Image
-                        src={campaignImage.preview}
+                        src={image.preview}
                         width={500}
                         height={300}
                         alt="Collection preview"
@@ -531,25 +490,25 @@ export default function CreateCollectionPage() {
                         variant="destructive"
                         size="icon"
                         className="absolute top-2 right-2 h-8 w-8"
-                        onClick={removeCampaignImage}
+                        onClick={removeImage}
                       >
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
                   ) : (
                     <div
-                      {...getCampaignRootProps()}
+                      {...getImageRootProps()}
                       className={cn(
                         "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors",
-                        isCampaignDragActive
+                        isImageDragActive
                           ? "border-emerald-400 bg-emerald-50 dark:bg-emerald-950"
                           : "border-emerald-200 hover:border-emerald-300 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/50 bg-white"
                       )}
                     >
-                      <input {...getCampaignInputProps()} />
+                      <input {...getImageInputProps()} />
                       <ImageIcon className="mx-auto h-12 w-12 text-emerald-400 mb-4" />
                       <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                        {isCampaignDragActive
+                        {isImageDragActive
                           ? "Drop the image here..."
                           : "Drag & drop an image here, or click to select"}
                       </p>
@@ -561,22 +520,24 @@ export default function CreateCollectionPage() {
                 </CardContent>
               </Card>
 
-              {/* Cover Image */}
+              {/* Cover Photo */}
               <Card className="border-2 border-dashed border-teal-200 dark:border-teal-800 bg-gradient-to-br from-teal-50/50 to-emerald-50/50 dark:from-teal-950/50 dark:to-emerald-950/50">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <Upload className="h-5 w-5 text-teal-600" />
-                    Cover Image
+                    Cover Photo
                   </CardTitle>
                   <CardDescription>
-                    Upload a cover image for the collection (Max 5MB)
+                    Upload a cover photo for the collection (Max 5MB)
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {coverImage ? (
+                  {coverPhoto ? (
                     <div className="relative">
-                      <img
-                        src={coverImage.preview}
+                      <Image
+                        src={coverPhoto.preview}
+                        width={500}
+                        height={200}
                         alt="Cover preview"
                         className="w-full h-32 object-cover rounded-lg border-2 border-teal-200"
                       />
@@ -585,27 +546,27 @@ export default function CreateCollectionPage() {
                         variant="destructive"
                         size="icon"
                         className="absolute top-2 right-2 h-8 w-8"
-                        onClick={removeCoverImage}
+                        onClick={removeCoverPhoto}
                       >
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
                   ) : (
                     <div
-                      {...getCoverRootProps()}
+                      {...getCoverPhotoRootProps()}
                       className={cn(
                         "border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors",
-                        isCoverDragActive
+                        isCoverPhotoDragActive
                           ? "border-teal-400 bg-teal-50 dark:bg-teal-950"
                           : "border-teal-200 hover:border-teal-300 hover:bg-teal-50/50 dark:hover:bg-teal-950/50 bg-white"
                       )}
                     >
-                      <input {...getCoverInputProps()} />
+                      <input {...getCoverPhotoInputProps()} />
                       <Upload className="mx-auto h-10 w-10 text-teal-400 mb-3" />
                       <p className="text-sm font-medium text-teal-600 dark:text-teal-400">
-                        {isCoverDragActive
-                          ? "Drop the cover image here..."
-                          : "Drag & drop a cover image here, or click to select"}
+                        {isCoverPhotoDragActive
+                          ? "Drop the cover photo here..."
+                          : "Drag & drop a cover photo here, or click to select"}
                       </p>
                       <p className="text-xs text-muted-foreground mt-2">
                         PNG, JPG, GIF up to 5MB
