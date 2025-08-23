@@ -47,10 +47,10 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { adminRoles } from "../data/employeesData";
 import { toast } from "sonner";
 import { adminService } from "../service/adminService";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { IRole } from "../../role/types/role.types";
 
 // Form validation schema
 const createAdminSchema = z
@@ -62,13 +62,13 @@ const createAdminSchema = z
     email: z.string().email("Please enter a valid email address"),
     phone: z
       .string()
-      .min(10, "Phone number must be at least 10 digits")
+      .min(11, "Phone number must be at least 11 digits")
       .regex(/^[\+]?[1-9][\d]{0,15}$/, "Please enter a valid phone number"),
     address: z
       .string()
       .min(10, "Address must be at least 10 characters")
       .max(200, "Address must be less than 200 characters"),
-    role: z.string().min(1, "Please select a role"),
+    admin_role: z.string().min(1, "Please select a role"),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
@@ -85,7 +85,11 @@ const createAdminSchema = z
 
 type CreateAdminForm = z.infer<typeof createAdminSchema>;
 
-export default function CreateEmployeePage() {
+export default function CreateEmployeePage({
+  adminRoles,
+}: {
+  adminRoles: IRole[];
+}) {
   const [profileImage, setProfileImage] = useState<string | null>(null); // Cloudinary URL
   const [imageFile, setImageFile] = useState<File | null>(null); // local file for preview only
   const [uploading, setUploading] = useState(false);
@@ -97,7 +101,7 @@ export default function CreateEmployeePage() {
       email: "",
       phone: "",
       address: "",
-      role: "",
+      admin_role: "",
       password: "",
       confirmPassword: "",
     },
@@ -158,8 +162,6 @@ export default function CreateEmployeePage() {
       image: profileImage,
     };
 
-    console.log("Creating admin:", formData);
-
     try {
       const response = await adminService.create(formData);
       if (response.success) {
@@ -175,11 +177,11 @@ export default function CreateEmployeePage() {
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
-        <Link href="/admin/user-management/admins/admins-list">
+        {/* <Link href="/admin/user-management/admins/admins-list">
           <Button variant="outline" size="icon">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-        </Link>
+        </Link> */}
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
             Create New Admin
@@ -318,7 +320,7 @@ export default function CreateEmployeePage() {
                             <div className="relative">
                               <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                               <Input
-                                placeholder="+1 (555) 123-4567"
+                                placeholder="+8801234567891"
                                 className="pl-10"
                                 {...field}
                               />
@@ -331,7 +333,7 @@ export default function CreateEmployeePage() {
 
                     <FormField
                       control={form.control}
-                      name="role"
+                      name="admin_role"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Role *</FormLabel>
@@ -349,8 +351,11 @@ export default function CreateEmployeePage() {
                             </FormControl>
                             <SelectContent>
                               {adminRoles.map((role) => (
-                                <SelectItem key={role.value} value={role.value}>
-                                  {role.label}
+                                <SelectItem
+                                  key={String(role._id)}
+                                  value={String(role._id)}
+                                >
+                                  {role.role_name}
                                 </SelectItem>
                               ))}
                             </SelectContent>

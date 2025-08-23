@@ -34,6 +34,7 @@ import {
 import Link from "next/link";
 import { MenuPermission } from "../types/roles";
 import { getAllPermissions } from "../server/actions";
+// import { getAllPermissions } from "../server/actions";
 
 // Dynamic icon import helper
 const getIcon = (iconName: string) => {
@@ -62,8 +63,6 @@ export default function CreateRolePage() {
       setIsLoading(false);
     });
   }, []);
-
-  console.log("premissions", permissionsData);
 
   // Toggle menu expansion
   const toggleMenu = (menuId: string) => {
@@ -163,14 +162,14 @@ export default function CreateRolePage() {
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
-        <Link
+        {/* <Link
           className="cursor-pointer"
-          href="/admin/user-management/roles-permissions"
+          href="/admin/user-management/roles-permissions/roles-list"
         >
           <Button variant="outline" size="icon">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-        </Link>
+        </Link> */}
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Create New Role</h1>
           <p className="text-muted-foreground">

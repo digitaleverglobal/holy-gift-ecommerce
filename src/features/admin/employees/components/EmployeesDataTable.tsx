@@ -8,11 +8,11 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { ColumnDef } from "@tanstack/react-table";
-import { Admin } from "../types/employee";
+import { IAdmin } from "../../admins/types/admin.types";
 
 interface EmployeesDataTableProps {
-  columns: ColumnDef<Admin>[];
-  data: Admin[];
+  columns: ColumnDef<IAdmin>[];
+  data: IAdmin[];
   filteredCount: number;
   totalCount: number;
 }
@@ -23,7 +23,6 @@ const EmployeesDataTable: React.FC<EmployeesDataTableProps> = ({
   filteredCount,
   totalCount,
 }) => {
-  console.log("data from data table", data);
   return (
     <Card>
       <CardHeader>

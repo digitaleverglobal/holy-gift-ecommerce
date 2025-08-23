@@ -6,11 +6,11 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Users, UserCheck, TrendingUp, Shield } from "lucide-react";
-import { Admin } from "../types/employee";
+import { Users, UserCheck, Shield } from "lucide-react";
+import { IAdmin } from "../../admins/types/admin.types";
 
 interface EmployeesStatsCardsProps {
-  adminsData: Admin[];
+  adminsData: IAdmin[];
   uniqueRoles: string[];
 }
 

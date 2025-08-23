@@ -97,7 +97,13 @@ export default function ProductsPage() {
 
   const form = useForm<FilterFormValues>({
     resolver: zodResolver(filterSchema),
-    defaultValues: { search: "", status: "all", category_id: "all", brand: "all", type: "all" },
+    defaultValues: {
+      search: "",
+      status: "all",
+      category_id: "all",
+      brand: "all",
+      type: "all",
+    },
     mode: "onChange",
   });
 
@@ -111,24 +117,51 @@ export default function ProductsPage() {
 
   // Client-side filtering
   const filteredProducts = useMemo(() => {
-    if (!debouncedSearchTerm && statusValue === "all" && categoryValue === "all" && brandValue === "all" && typeValue === "all") {
+    if (
+      !debouncedSearchTerm &&
+      statusValue === "all" &&
+      categoryValue === "all" &&
+      brandValue === "all" &&
+      typeValue === "all"
+    ) {
       return products;
     }
-    
+
     return products.filter((product) => {
-      const matchesSearch = !debouncedSearchTerm ||
-        product.title.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+      const matchesSearch =
+        !debouncedSearchTerm ||
+        product.title
+          .toLowerCase()
+          .includes(debouncedSearchTerm.toLowerCase()) ||
         product.SKU.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
-        (product.short_description && product.short_description.toLowerCase().includes(debouncedSearchTerm.toLowerCase()));
-      
-      const matchesStatus = statusValue === "all" || product.status === statusValue;
-      const matchesCategory = categoryValue === "all" || product.category_id === categoryValue;
+        (product.short_description &&
+          product.short_description
+            .toLowerCase()
+            .includes(debouncedSearchTerm.toLowerCase()));
+
+      const matchesStatus =
+        statusValue === "all" || product.status === statusValue;
+      const matchesCategory =
+        categoryValue === "all" || product.category_id === categoryValue;
       const matchesBrand = brandValue === "all" || product.brand === brandValue;
       const matchesType = typeValue === "all" || product.type === typeValue;
-      
-      return matchesSearch && matchesStatus && matchesCategory && matchesBrand && matchesType;
+
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesCategory &&
+        matchesBrand &&
+        matchesType
+      );
     });
-  }, [products, debouncedSearchTerm, statusValue, categoryValue, brandValue, typeValue]);
+  }, [
+    products,
+    debouncedSearchTerm,
+    statusValue,
+    categoryValue,
+    brandValue,
+    typeValue,
+  ]);
 
   useEffect(() => {
     fetchInitialData();
@@ -146,30 +179,39 @@ export default function ProductsPage() {
     }
   };
 
-  const fetchProductsFromAPI = useCallback(async (opts?: { search?: string; status?: "active" | "inactive"; category_id?: string; brand?: string; type?: string }) => {
-    try {
-      setFilterLoading(true);
-      const params: Parameters<typeof getProducts>[0] = {
-        page: 1,
-        limit: 100,
-        sort: "created_at",
-        order: "desc",
-      };
-      if (opts?.search) params.search = opts.search;
-      if (opts?.status) params.status = opts.status;
-      if (opts?.category_id) params.category_id = opts.category_id;
-      if (opts?.brand) params.brand = opts.brand;
-      if (opts?.type) params.type = opts.type;
-      
-      const response = await getProducts(params);
-      setProducts(response.data.products);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      toast.error("Failed to fetch products");
-    } finally {
-      setFilterLoading(false);
-    }
-  }, []);
+  const fetchProductsFromAPI = useCallback(
+    async (opts?: {
+      search?: string;
+      status?: "active" | "inactive";
+      category_id?: string;
+      brand?: string;
+      type?: string;
+    }) => {
+      try {
+        setFilterLoading(true);
+        const params: Parameters<typeof getProducts>[0] = {
+          page: 1,
+          limit: 100,
+          sort: "created_at",
+          order: "desc",
+        };
+        if (opts?.search) params.search = opts.search;
+        if (opts?.status) params.status = opts.status;
+        if (opts?.category_id) params.category_id = opts.category_id;
+        if (opts?.brand) params.brand = opts.brand;
+        if (opts?.type) params.type = opts.type;
+
+        const response = await getProducts(params);
+        setProducts(response.data.products);
+      } catch (error) {
+        console.error("Error fetching products:", error);
+        toast.error("Failed to fetch products");
+      } finally {
+        setFilterLoading(false);
+      }
+    },
+    []
+  );
 
   const fetchSummary = useCallback(async () => {
     try {
@@ -186,7 +228,8 @@ export default function ProductsPage() {
     await Promise.all([
       fetchProductsFromAPI({
         search: search || undefined,
-        status: status !== "all" ? (status as "active" | "inactive") : undefined,
+        status:
+          status !== "all" ? (status as "active" | "inactive") : undefined,
         category_id: category_id !== "all" ? category_id : undefined,
         brand: brand !== "all" ? brand : undefined,
         type: type !== "all" ? type : undefined,
@@ -195,35 +238,49 @@ export default function ProductsPage() {
     ]);
   }, [fetchProductsFromAPI, fetchSummary, form]);
 
-  const handleDeleteProduct = useCallback(async (productId: string) => {
-    try {
-      await deleteProduct(productId);
-      await refreshData();
-      setDeleteProductId(null);
-      toast.success("Product deleted successfully");
-    } catch (error) {
-      console.error("Error deleting product:", error);
-      toast.error("Failed to delete product");
-    }
-  }, [refreshData]);
+  const handleDeleteProduct = useCallback(
+    async (productId: string) => {
+      try {
+        await deleteProduct(productId);
+        await refreshData();
+        setDeleteProductId(null);
+        toast.success("Product deleted successfully");
+      } catch (error) {
+        console.error("Error deleting product:", error);
+        toast.error("Failed to delete product");
+      }
+    },
+    [refreshData]
+  );
 
-  const handleToggleStatus = useCallback(async (product: Product) => {
-    const originalProducts = [...products];
-    const newStatus = product.status === "active" ? "inactive" : "active";
-    
-    // Optimistic update
-    setProducts((prev) => prev.map((p) => (p._id === product._id ? { ...p, status: newStatus } : p)));
-    
-    try {
-      await toggleProductStatus(product._id, newStatus);
-      await fetchSummary();
-      toast.success(`Product ${newStatus === "active" ? "activated" : "deactivated"} successfully`);
-    } catch (error) {
-      console.error("Error toggling product status:", error);
-      setProducts(originalProducts);
-      toast.error("Failed to update product status");
-    }
-  }, [products, fetchSummary]);
+  const handleToggleStatus = useCallback(
+    async (product: Product) => {
+      const originalProducts = [...products];
+      const newStatus = product.status === "active" ? "inactive" : "active";
+
+      // Optimistic update
+      setProducts((prev) =>
+        prev.map((p) =>
+          p._id === product._id ? { ...p, status: newStatus } : p
+        )
+      );
+
+      try {
+        await toggleProductStatus(product._id, newStatus);
+        await fetchSummary();
+        toast.success(
+          `Product ${
+            newStatus === "active" ? "activated" : "deactivated"
+          } successfully`
+        );
+      } catch (error) {
+        console.error("Error toggling product status:", error);
+        setProducts(originalProducts);
+        toast.error("Failed to update product status");
+      }
+    },
+    [products, fetchSummary]
+  );
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -251,28 +308,24 @@ export default function ProductsPage() {
       value: summaryData.total_products,
       description: "All products",
       icon: Package,
-      className: "",
     },
     {
       title: "Active Products",
       value: summaryData.active_products,
       description: "Currently active",
       icon: TrendingUp,
-      className: "text-green-600",
     },
     {
       title: "Products on Sale",
       value: summaryData.products_on_sale,
       description: "Special pricing",
       icon: Tag,
-      className: "text-orange-600",
     },
     {
       title: "Combo Products",
       value: summaryData.combo_products,
       description: "Bundle products",
       icon: ShoppingCart,
-      className: "text-blue-600",
     },
   ];
 
@@ -282,7 +335,9 @@ export default function ProductsPage() {
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Product Management</h1>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Product Management
+            </h1>
             <p className="text-muted-foreground">
               Manage your product inventory and catalog effectively.
             </p>
@@ -298,14 +353,23 @@ export default function ProductsPage() {
         {/* Stats Cards */}
         <div className="grid gap-4 md:grid-cols-4">
           {statsCards.map((card) => (
-            <Card key={card.title} className="cursor-pointer hover:shadow-md transition-shadow">
+            <Card
+              key={card.title}
+              className="cursor-pointer hover:shadow-md transition-shadow"
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-                <card.icon className={`h-4 w-4 text-muted-foreground ${card.className}`} />
+                <CardTitle className="text-sm font-medium">
+                  {card.title}
+                </CardTitle>
+                <card.icon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${card.className}`}>{card.value}</div>
-                <p className="text-xs text-muted-foreground">{card.description}</p>
+                <div className="text-2xl font-bold text-foreground">
+                  {card.value}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {card.description}
+                </p>
               </CardContent>
             </Card>
           ))}
@@ -315,7 +379,10 @@ export default function ProductsPage() {
         <Card>
           <CardHeader>
             <Form {...form}>
-              <form className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" noValidate>
+              <form
+                className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+                noValidate
+              >
                 <div className="flex items-center space-x-2">
                   <Search className="h-4 w-4 text-muted-foreground" />
                   <FormField
@@ -324,7 +391,11 @@ export default function ProductsPage() {
                     render={({ field }) => (
                       <FormItem className="w-full max-w-sm">
                         <FormControl>
-                          <Input placeholder="Search products by name, SKU, or description..." {...field} className="max-w-sm" />
+                          <Input
+                            placeholder="Search products by name, SKU, or description..."
+                            {...field}
+                            className="max-w-sm"
+                          />
                         </FormControl>
                       </FormItem>
                     )}
@@ -336,7 +407,10 @@ export default function ProductsPage() {
                     name="status"
                     render={({ field }) => (
                       <FormItem>
-                        <Select value={field.value} onValueChange={field.onChange}>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
                           <FormControl>
                             <SelectTrigger className="w-[140px]">
                               <SelectValue placeholder="Status" />
@@ -356,7 +430,10 @@ export default function ProductsPage() {
                     name="type"
                     render={({ field }) => (
                       <FormItem>
-                        <Select value={field.value} onValueChange={field.onChange}>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
                           <FormControl>
                             <SelectTrigger className="w-[140px]">
                               <SelectValue placeholder="Type" />
@@ -378,120 +455,149 @@ export default function ProductsPage() {
           <CardContent>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-medium">Products ({filteredProducts.length})</h3>
+                <h3 className="text-lg font-medium">
+                  Products ({filteredProducts.length})
+                </h3>
                 <Filter className="h-4 w-4 text-muted-foreground" />
               </div>
-              
+
               {/* Products Grid */}
               <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {filteredProducts.map((product) => (
-                  <Card key={product._id} className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 bg-gradient-to-br from-white to-gray-50/50 py-0">
+                  <Card
+                    key={product._id}
+                    className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 bg-background py-0"
+                  >
                     {/* Image Container */}
-                    <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200">
+                    <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                       <img
                         src={product.images[0] || "/placeholder.svg"}
                         alt={product.title}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
-                      
+
                       {/* Status Badge Overlay */}
                       <div className="absolute top-3 right-3">
-                        <Badge 
-                          variant={product.status === "active" ? "default" : "secondary"}
-                          className="shadow-lg backdrop-blur-sm bg-white/90 text-xs font-medium"
+                        <Badge
+                          variant={
+                            product.status === "active"
+                              ? "default"
+                              : "secondary"
+                          }
+                          className="shadow-lg backdrop-blur-sm text-xs font-medium"
                         >
                           {product.status === "active" ? "Active" : "Inactive"}
                         </Badge>
                       </div>
-                      
+
                       {/* Type Badge Overlay */}
                       <div className="absolute top-3 left-3">
-                        <Badge 
-                          variant="outline" 
-                          className="shadow-lg backdrop-blur-sm bg-white/90 text-xs font-medium border-blue-200 text-blue-700"
+                        <Badge
+                          variant="outline"
+                          className="shadow-lg backdrop-blur-sm text-xs font-medium"
                         >
                           {product.type}
                         </Badge>
                       </div>
-                      
+
                       {/* Hover Overlay */}
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
                     </div>
-                    
+
                     {/* Content */}
-                    <CardContent className="p-5 space-y-4">
-                      {/* Product Info */}
-                      <div className="space-y-2">
-                        <h4 className="font-semibold text-gray-900 line-clamp-2 leading-tight group-hover:text-blue-600 transition-colors">
-                          {product.title}
-                        </h4>
-                        {product.subtitle && (
-                          <p className="text-sm text-gray-600 line-clamp-1 leading-relaxed">
-                            {product.subtitle}
-                          </p>
-                        )}
-                      </div>
-                      
-                      {/* Pricing Section */}
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-2xl font-bold text-gray-900">
-                            {formatPrice(product.regular_price)}
-                          </span>
-                          {product.special_price && product.special_price < product.regular_price && (
-                            <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs font-medium">
-                              {Math.round(((product.regular_price - product.special_price) / product.regular_price) * 100)}% OFF
-                            </Badge>
+                    <CardContent className="p-5 space-y-4 flex flex-col grow">
+                      <div className="grow">
+                        {/* Product Info */}
+                        <div className="space-y-2">
+                          <h4 className="font-semibold text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors">
+                            {product.title}
+                          </h4>
+                          {product.subtitle && (
+                            <p className="text-sm text-muted-foreground line-clamp-1 leading-relaxed">
+                              {product.subtitle}
+                            </p>
                           )}
                         </div>
-                        {product.special_price && product.special_price < product.regular_price && (
+
+                        {/* Pricing Section */}
+                        <div className="space-y-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm text-gray-500 line-through">
+                            <span className="text-2xl font-bold text-foreground">
                               {formatPrice(product.regular_price)}
                             </span>
-                            <span className="text-lg font-semibold text-green-600">
-                              {formatPrice(product.special_price)}
-                            </span>
+                            {product.special_price &&
+                              product.special_price < product.regular_price && (
+                                <Badge
+                                  variant="secondary"
+                                  className="text-xs font-medium"
+                                >
+                                  {Math.round(
+                                    ((product.regular_price -
+                                      product.special_price) /
+                                      product.regular_price) *
+                                      100
+                                  )}
+                                  % OFF
+                                </Badge>
+                              )}
                           </div>
-                        )}
+                          {product.special_price &&
+                            product.special_price < product.regular_price && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-muted-foreground line-through">
+                                  {formatPrice(product.regular_price)}
+                                </span>
+                                <span className="text-lg font-semibold text-primary">
+                                  {formatPrice(product.special_price)}
+                                </span>
+                              </div>
+                            )}
+                        </div>
                       </div>
-                      
+
                       {/* Product Details */}
-                      <div className="flex items-center justify-between text-xs text-gray-500 bg-gray-50 px-3 py-2 rounded-lg">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground bg-muted px-3 py-2 rounded-lg">
                         <span className="font-medium">SKU: {product.SKU}</span>
-                        <span className="font-medium capitalize">{product.type}</span>
+                        <span className="font-medium capitalize">
+                          {product.type}
+                        </span>
                       </div>
-                      
+
                       {/* Action Buttons */}
                       <div className="flex gap-2 pt-2">
-                        <Button 
-                          size="sm" 
-                          variant="default" 
+                        <Button
+                          size="sm"
+                          variant="default"
                           onClick={() => setViewProduct(product)}
-                          className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                          className="flex-1 font-medium"
                         >
                           <Eye className="mr-2 h-4 w-4" />
                           View Details
                         </Button>
-                        
+
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="outline"
-                              className="border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                              className="border-border hover:bg-muted hover:border-border"
                             >
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem asChild className="cursor-pointer">
-                              <Link href={`/admin/product-management/products/${product._id}/edit`}>
+                            <DropdownMenuItem
+                              asChild
+                              className="cursor-pointer"
+                            >
+                              <Link
+                                href={`/admin/product-management/products/${product._id}/edit`}
+                              >
                                 <Edit className="mr-2 h-4 w-4" />
                                 Edit Product
                               </Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem 
+                            <DropdownMenuItem
                               onClick={() => handleToggleStatus(product)}
                               className="cursor-pointer"
                             >
@@ -507,7 +613,7 @@ export default function ProductsPage() {
                                 </>
                               )}
                             </DropdownMenuItem>
-                            <DropdownMenuItem 
+                            <DropdownMenuItem
                               onClick={() => setBarcodeProduct(product)}
                               className="cursor-pointer"
                             >
@@ -516,7 +622,7 @@ export default function ProductsPage() {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => setDeleteProductId(product._id)}
-                              className="text-red-600 focus:text-red-600 cursor-pointer"
+                              className="text-destructive focus:text-destructive cursor-pointer"
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
                               Delete
@@ -528,11 +634,13 @@ export default function ProductsPage() {
                   </Card>
                 ))}
               </div>
-              
+
               {filteredProducts.length === 0 && (
                 <div className="text-center py-12">
                   <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-medium mb-2">No products found</h3>
+                  <h3 className="text-lg font-medium mb-2">
+                    No products found
+                  </h3>
                   <p className="text-muted-foreground mb-4">
                     Try adjusting your search or filter criteria.
                   </p>
@@ -550,19 +658,25 @@ export default function ProductsPage() {
       </div>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!deleteProductId} onOpenChange={() => setDeleteProductId(null)}>
+      <AlertDialog
+        open={!!deleteProductId}
+        onOpenChange={() => setDeleteProductId(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Product</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this product? This action cannot be undone.
+              Are you sure you want to delete this product? This action cannot
+              be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deleteProductId && handleDeleteProduct(deleteProductId)}
-              className="bg-red-600 hover:bg-red-700"
+              onClick={() =>
+                deleteProductId && handleDeleteProduct(deleteProductId)
+              }
+              className="text-destructive"
             >
               Delete
             </AlertDialogAction>
@@ -593,7 +707,6 @@ export default function ProductsPage() {
         onDelete={handleDeleteProduct}
         onPrintBarcode={setBarcodeProduct}
         onEdit={(product) => {
-          // Navigate to edit page
           router.push(`/admin/product-management/products/${product._id}/edit`);
         }}
       />
