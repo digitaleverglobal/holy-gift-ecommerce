@@ -179,7 +179,7 @@ export const menuData: MenuItem[] = [
       {
         id: "admins",
         label: "Admins",
-        href: "/admin/user-management/admins/admins-list",
+        href: "/admin/user-management/admins",
       },
       // {
       //   id: "employees",
@@ -189,7 +189,7 @@ export const menuData: MenuItem[] = [
       {
         id: "roles-permissions",
         label: "Roles & Permissions",
-        href: "/admin/user-management/roles-permissions/roles-list",
+        href: "/admin/user-management/roles-permissions",
       },
     ],
   },

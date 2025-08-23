@@ -38,6 +38,13 @@ const adminSchema = new Schema<IAdmin>(
       required: false,
       trim: true,
     },
+    phone: {
+      type: String,
+      required: false,
+      trim: true,
+      minlength: [11, "Phone number must be at least 11 characters long"],
+      maxlength: [15, "Phone number cannot exceed 15 characters"],
+    },
     role: {
       type: String,
       enum: {

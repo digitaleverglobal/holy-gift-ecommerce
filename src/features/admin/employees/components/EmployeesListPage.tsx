@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { Admin } from "../types/employee";
 import { useRouter } from "next/navigation";
 import EmployeesStatsCards from "./EmployeesStatsCards";
 import EmployeesFilters from "./EmployeesFilters";
@@ -11,7 +10,6 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -32,36 +30,22 @@ import {
   Clock,
   UserPlus,
 } from "lucide-react";
-import { getTimeAgo } from "../lib/utils";
 import { adminService } from "../service/adminService";
 import { toast } from "sonner";
+import { IAdmin } from "../../admins/types/admin.types";
 
-export default function EmployesslistPage() {
+export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
-  const [adminsData, setAdminsData] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   const router = useRouter();
 
-  const fetchAdmins = async () => {
-    setIsLoading(true);
-    const data = await adminService.getAll();
-    setAdminsData(data?.data?.users || []);
-    setIsLoading(false);
-  };
-
-  useEffect(() => {
-    fetchAdmins();
-  }, []);
-
-  // Filter admins based on status and role
   // Filter admins based on status and role
   const filteredAdmins = useMemo(() => {
-    if (!adminsData?.length) return [];
+    if (!admins?.length) return [];
 
-    let filtered = adminsData.filter((admin) => {
+    let filtered = admins.filter((admin) => {
       const matchesStatus =
         statusFilter === "all" ||
         (statusFilter === "active" && !!admin.isActive) ||
@@ -77,11 +61,11 @@ export default function EmployesslistPage() {
           return (a.name || "").localeCompare(b.name || "");
         case "role":
           return (a.role || "").localeCompare(b.role || "");
-        case "lastSeen":
-          return (
-            new Date(b.lastSeen || 0).getTime() -
-            new Date(a.lastSeen || 0).getTime()
-          );
+        // case "lastSeen":
+        //   return (
+        //     new Date(b.lastSeen || 0).getTime() -
+        //     new Date(a.lastSeen || 0).getTime()
+        //   );
         case "created":
           return (
             new Date(b.createdAt || 0).getTime() -
@@ -93,24 +77,24 @@ export default function EmployesslistPage() {
     });
 
     return filtered;
-  }, [adminsData, statusFilter, roleFilter, sortBy]); // ✅ added adminsData here
+  }, [admins, statusFilter, roleFilter, sortBy]); // ✅ added adminsData here
 
   // Get unique roles for filter
   const uniqueRoles = Array.from(
-    new Set((adminsData || []).map((admin) => admin.role))
+    new Set((admins || []).map((admin) => admin.role))
   );
 
   const handleDelete = async (id: string) => {
     try {
       const res = await adminService.delete(id);
       toast.success(res.message || "Admin deleted successfully!");
-      setAdminsData((prev) => prev.filter((admin) => admin._id !== id));
+      // setAdminsData((prev) => prev.filter((admin) => admin._id !== id));
     } catch (err: any) {
       toast.error(err.message || "Failed to delete admin");
     }
   };
   // Define columns for DataTable
-  const columns: ColumnDef<Admin>[] = [
+  const columns: ColumnDef<IAdmin>[] = [
     {
       accessorKey: "name",
       header: ({ column }) => {
@@ -131,7 +115,7 @@ export default function EmployesslistPage() {
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10">
               <AvatarImage
-                src={admin.avatar || ""}
+                src={admin.image || ""}
                 alt={admin.name || admin.email || "Admin"}
                 className="object-cover"
               />
@@ -158,7 +142,7 @@ export default function EmployesslistPage() {
       },
     },
     {
-      accessorKey: "role",
+      accessorKey: "admin_role",
       header: ({ column }) => {
         return (
           <Button
@@ -172,110 +156,20 @@ export default function EmployesslistPage() {
         );
       },
       cell: ({ row }) => {
-        const admin = row.original;
+        const admin = row.original as unknown as {
+          admin_role: { role_name: string } | null;
+        };
         return (
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-muted-foreground" />
             <Badge variant="outline" className="text-xs capitalize">
-              {admin.role}
+              {admin.admin_role ? admin.admin_role.role_name : "No Role"}
             </Badge>
           </div>
         );
       },
     },
-    {
-      accessorKey: "orderDistribution",
-      header: "Order Distribution",
-      cell: ({ row }) => {
-        const admin = row.original;
-        return (
-          <div className="w-20">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-sm font-medium">
-                {admin.orderDistribution}%
-              </span>
-            </div>
-            <Progress value={admin.orderDistribution} className="h-2" />
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "followupDistribution",
-      header: "Followup Distribution",
-      cell: ({ row }) => {
-        const admin = row.original;
-        return (
-          <div className="w-20">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-sm font-medium">
-                {admin.followupDistribution}%
-              </span>
-            </div>
-            <Progress value={admin.followupDistribution} className="h-2" />
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "lastSeen",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium"
-          >
-            Last Seen
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-      cell: ({ row }) => {
-        const admin = row.original;
-        return (
-          <div className="flex items-center gap-1">
-            <Clock className="h-3 w-3 text-muted-foreground" />
-            <span className="text-sm">{getTimeAgo(admin.lastSeen)}</span>
-          </div>
-        );
-      },
-    },
-    // {
-    //   accessorKey: "status",
-    //   header: "Status",
-    //   cell: ({ row }) => {
-    //     const admin = row.original;
-    //     const statusConfig = {
-    //       active: {
-    //         label: "Active",
-    //         variant: "default" as const,
-    //         icon: UserCheck,
-    //       },
-    //       inactive: {
-    //         label: "Inactive",
-    //         variant: "secondary" as const,
-    //         icon: UserX,
-    //       },
-    //       suspended: {
-    //         label: "Suspended",
-    //         variant: "destructive" as const,
-    //         icon: UserX,
-    //       },
-    //     };
-    //     const config = statusConfig[admin.status];
-    //     const IconComponent = config.icon;
 
-    //     return (
-    //       <div className="flex items-center gap-2">
-    //         <IconComponent className="h-4 w-4" />
-    //         <Badge variant={config.variant} className="text-xs">
-    //           {config.label}
-    //         </Badge>
-    //       </div>
-    //     );
-    //   },
-    // },
     {
       id: "actions",
       header: "Actions",
@@ -309,29 +203,10 @@ export default function EmployesslistPage() {
                 Send Email
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              {/* <DropdownMenuItem
-                className={
-                  admin.status === "active"
-                    ? "text-yellow-600"
-                    : "text-green-600"
-                }
-              >
-                {admin.status === "active" ? (
-                  <>
-                    <UserX className="mr-2 h-4 w-4" />
-                    Deactivate
-                  </>
-                ) : (
-                  <>
-                    <UserCheck className="mr-2 h-4 w-4" />
-                    Activate
-                  </>
-                )}
-              </DropdownMenuItem> */}
-              <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => handleDelete(admin?._id)}
+                onClick={() => handleDelete(String(admin?._id))}
                 className="text-red-600"
+                disabled={admin.role === "superadmin"}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete Admin
@@ -342,8 +217,6 @@ export default function EmployesslistPage() {
       },
     },
   ];
-
-  if (isLoading) return <p className="p-6">Loading...</p>;
 
   return (
     <div className="space-y-6">
@@ -366,7 +239,7 @@ export default function EmployesslistPage() {
       </div>
 
       {/* Stats Cards */}
-      <EmployeesStatsCards adminsData={adminsData} uniqueRoles={uniqueRoles} />
+      <EmployeesStatsCards adminsData={admins} uniqueRoles={uniqueRoles} />
 
       {/* Filters Section */}
       <EmployeesFilters
@@ -384,7 +257,7 @@ export default function EmployesslistPage() {
         columns={columns}
         data={filteredAdmins}
         filteredCount={filteredAdmins.length}
-        totalCount={adminsData.length}
+        totalCount={admins.length}
       />
     </div>
   );

@@ -12,6 +12,7 @@ import { AdminValidation } from "@/features/admin/admins/validation/admin.valida
 import { env } from "@/config";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { AlreadyExistsError } from "@/lib/errors/custom-errors";
+import { RoleModel } from "@/features/admin/role/schema/role.schema";
 
 export async function GET(request: NextRequest) {
   try {
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     const [users, total] = await Promise.all([
       AdminModel.find({})
         .select("-password")
-        .populate("admin_role")
+        .populate({ path: "admin_role", model: RoleModel })
         .sort(sortObj)
         .skip(skip)
         .limit(limit)

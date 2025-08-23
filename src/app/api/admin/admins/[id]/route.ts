@@ -15,8 +15,12 @@ import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { validateRequestBody } from "@/utils/validation";
 import { AdminValidation } from "@/features/admin/admins/validation/admin.validation";
 import bcrypt from "bcryptjs";
+import { RoleModel } from "@/features/admin/role/schema/role.schema";
 
-export async function GET({ params }: { params: Promise<{ id: string }> }) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
     const session = await getServerAuthSession();
     if (!session || !session.user) {
@@ -26,7 +30,9 @@ export async function GET({ params }: { params: Promise<{ id: string }> }) {
 
     const adminId = (await params).id;
 
-    const admin = await AdminModel.findById(adminId).select("-password");
+    const admin = await AdminModel.findById(adminId)
+      .select("-password")
+      .populate({ path: "admin_role", model: RoleModel });
 
     if (!admin) {
       throw new NotFoundError("Admin not found");
