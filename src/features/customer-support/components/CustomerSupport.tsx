@@ -1,0 +1,103 @@
+"use client";
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+
+import { Headphones } from "lucide-react";
+import { FAQ } from "./FAQ";
+import { CustomerSupportTicketForm } from "./CustomerSupportTicketForm";
+import { SuccessModal } from "./SuccessModal";
+import { SupportCategoriesResponse } from "@/features/admin/support/types/supportCategoryTypes";
+import { supportFeatures } from "../data/supportFeatures";
+
+export function CustomerSupport({
+  supportCategoryResponse,
+}: {
+  supportCategoryResponse: SupportCategoriesResponse;
+}) {
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
+  const [submittedTicketNumber, setSubmittedTicketNumber] = useState<string>();
+
+  const handleTicketSuccess = () => {
+    // Generate a mock ticket number
+    const ticketNumber = `TKT${Date.now().toString().slice(-6)}`;
+    setSubmittedTicketNumber(ticketNumber);
+    setIsSuccessModalOpen(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-hero-gradient">
+      {/* Hero Section */}
+      <section className="py-8 px-4">
+        <div className="max-w-4xl mx-auto text-center space-y-6">
+          <div className="flex justify-center items-center gap-3">
+            <div className="p-3 bg-primary/10 rounded-full">
+              <Headphones className="h-8 w-8 text-primary" />
+            </div>
+            <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-primary via-primary-glow to-primary bg-clip-text text-transparent animate-fade-in">
+              How can we help you?
+            </h1>
+          </div>
+
+          <div className="space-y-4">
+            <p className="text-base text-muted-foreground max-w-2xl mx-auto">
+              “If you have any questions, please check the{" "}
+              <span className="font-semibold text-primary">FAQ</span> section
+              below. For additional inquiries, you can create a support ticket
+              and our team will get back to you shortly.”
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Support Features */}
+      <section className=" px-4 ">
+        <div className="max-w-6xl mx-auto grid grid-cols-4 gap-4">
+          <div className="grid md:grid-rows-3 gap-6 col-span-1">
+            {supportFeatures?.map((feature, index) => (
+              <Card
+                key={index}
+                className="text-center hover:shadow-glow transition-all duration-300 animate-fade-in   backdrop-blur-sm border border-slate-300 bg-amber-50"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                <CardContent className="p-6 space-y-4">
+                  <div className="flex justify-center">
+                    <div className="p-3 bg-primary/10 rounded-full">
+                      <feature.icon className="h-6 w-6 text-primary" />
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-lg mb-2">
+                      {feature.title}
+                    </h3>
+                    <p className="text-muted-foreground">
+                      {feature.description}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <div className="col-span-3">
+            <CustomerSupportTicketForm
+              onSuccess={handleTicketSuccess}
+              supportCategoryResponse={supportCategoryResponse}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section className="py-12 px-4 bg-background">
+        <div className="max-w-6xl mx-auto">
+          <FAQ />
+        </div>
+      </section>
+
+      <SuccessModal
+        open={isSuccessModalOpen}
+        onOpenChange={setIsSuccessModalOpen}
+        ticketNumber={submittedTicketNumber}
+      />
+    </div>
+  );
+}

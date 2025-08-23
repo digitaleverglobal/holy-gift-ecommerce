@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { CampaignsListPage } from "@/features/admin/campaigns/components/CampaignListPage";
 import getCampaigns, {
   getCampaignStats,
@@ -19,11 +20,20 @@ export default async function Page({
   });
 
   const campaignStatsResponse = getCampaignStats();
-
+  const breadcrumbsItems = [
+    { label: "Dasboard", href: "/admin/dashboard" },
+    {
+      label: "Promotion Management",
+      href: "/admin/promotion-management/campaign/campaign-list",
+    },
+  ];
   return (
-    <CampaignsListPage
-      campaignsResponse={campaignsResponse.data}
-      campaignStatsResponse={campaignStatsResponse}
-    />
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
+      <CampaignsListPage
+        campaignsResponse={campaignsResponse.data}
+        campaignStatsResponse={campaignStatsResponse}
+      />
+    </>
   );
 }

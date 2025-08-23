@@ -1,0 +1,350 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Loader2, X, MessageSquare } from "lucide-react";
+import { SupportCategoriesResponse } from "@/features/admin/support/types/supportCategoryTypes";
+import { createSupportTicket } from "@/features/admin/support/lib/api/support-tickets";
+import { uploadToCloudinary } from "@/lib/cloudinary";
+import { supportTicketValidationSchema } from "@/features/admin/support/validations/supportValidation";
+
+type SupportTicketInput = z.infer<typeof supportTicketValidationSchema>;
+
+interface CustomerSupportTicketFormProps {
+  onSuccess: () => void;
+  supportCategoryResponse: SupportCategoriesResponse;
+}
+
+export function CustomerSupportTicketForm({
+  onSuccess,
+  supportCategoryResponse,
+}: CustomerSupportTicketFormProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const categories = supportCategoryResponse.data.support_ticket_categories;
+  const form = useForm<SupportTicketInput>({
+    resolver: zodResolver(supportTicketValidationSchema),
+    defaultValues: {
+      support_category: "",
+      title: "",
+      customer_name: "",
+      customer_number: "",
+      customer_email: "",
+      description: "",
+      status: "pending",
+      priority: "medium",
+    },
+  });
+
+  // Clean up object URLs when component unmounts
+  useEffect(() => {
+    return () => {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+    };
+  }, [files]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = event.target.files;
+    if (selectedFiles) {
+      const newFiles = Array.from(selectedFiles).filter((file) =>
+        file.type.startsWith("image/")
+      );
+      if (selectedFiles.length > newFiles.length) {
+        console.error("Only image files are allowed");
+      }
+      setFiles((prev) => [...prev, ...newFiles]);
+      event.target.value = "";
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => {
+      const newFiles = prev.filter((_, i) => i !== index);
+      URL.revokeObjectURL(URL.createObjectURL(prev[index]));
+      return newFiles;
+    });
+  };
+
+  const handleSubmit = async (data: SupportTicketInput) => {
+    setIsSubmitting(true);
+    try {
+      // Step 1: Upload images to Cloudinary
+      const uploadedImageUrls: string[] = [];
+      for (const file of files) {
+        const imageUrl = await uploadToCloudinary(file);
+        uploadedImageUrls.push(imageUrl);
+      }
+
+      // Step 2: Prepare data for the backend
+      const ticketData = {
+        ...data,
+        attachments: uploadedImageUrls, // Include Cloudinary URLs
+      };
+
+      // Step 3: Send data to your backend API
+      await createSupportTicket(ticketData);
+      // Step 4: Reset form and files on success
+      form.reset();
+      setFiles([]);
+      onSuccess();
+    } catch (error: any) {
+      console.error("Failed to create support ticket", error);
+      // Optionally, set an error message in the form
+      form.setError("root", {
+        message: "Failed to submit ticket. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleReset = () => {
+    files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+    form.reset();
+    setFiles([]);
+  };
+
+  return (
+    <div className="w-full mx-auto p-6 bg-background rounded-lg border border-slate-300 backdrop-blur-sm">
+      <div className="text-center mb-6">
+        <div className="flex justify-center mb-4">
+          <div className="p-3 bg-primary/10 rounded-full">
+            <MessageSquare className="h-6 w-6 text-primary" />
+          </div>
+        </div>
+        <h2 className="text-2xl font-semibold">Send us a Message</h2>
+        <p className="text-muted-foreground mt-2">
+          We're here to help! Describe your issue and we'll get back to you
+          soon.
+        </p>
+      </div>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2 items-start">
+            <FormField
+              control={form.control}
+              name="support_category"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category *</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="bg-background w-full">
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem key={category._id} value={category._id}>
+                          {category.category_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="priority"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Priority</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="bg-background w-full">
+                        <SelectValue placeholder="Select priority" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Subject *</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Brief description of your issue"
+                    className="bg-background"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="grid gap-4 md:grid-cols-2 items-start">
+            <FormField
+              control={form.control}
+              name="customer_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Your Name *</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Full name"
+                      className="bg-background"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="customer_email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email *</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="your@email.com"
+                      className="bg-background"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name="customer_number"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Phone Number *</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="+1 (555) 123-4567"
+                    className="bg-background"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Message *</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Please describe your issue or question in detail..."
+                    className="resize-none bg-background min-h-[120px]"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="space-y-3">
+            <FormLabel>Attachments (Optional)</FormLabel>
+            <div className="flex gap-2">
+              <Input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFileChange}
+                className="bg-background file:bg-primary file:text-primary-foreground file:border-0 file:rounded-md file:px-3 file:py-1"
+                id="file-input"
+              />
+            </div>
+            {files.length > 0 && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {files.map((file, index) => (
+                  <div key={index} className="relative group">
+                    <img
+                      src={URL.createObjectURL(file)}
+                      alt={file.name}
+                      className="w-full h-20 object-cover rounded-lg border"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => removeFile(index)}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="text-sm text-muted-foreground">
+              You can attach screenshots to help us understand your issue
+              better.
+            </p>
+          </div>
+
+          <div className="flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleReset}
+              disabled={isSubmitting}
+            >
+              Reset
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="hover:bg-amber-700 transition-all"
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {isSubmitting ? "Submitting..." : "Submit"}
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </div>
+  );
+}

@@ -1,12 +1,39 @@
-import BrandsPage from "@/features/admin/brands/components/BrandsPage";
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { BrandsPage } from "@/features/admin/brands/components/BrandsPage";
+import {
+  getBrands,
+  getBrandsSummary,
+} from "@/features/admin/brands/lib/api/getBrandsServer";
 import React from "react";
 
-const page = () => {
-  return (
-    <div>
-      <BrandsPage />
-    </div>
-  );
-};
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const brandsSummaryResponse = getBrandsSummary();
 
-export default page;
+  const brandsResponse = await getBrands({
+    page: Number(params.page) || 1,
+    limit: Number(params.limit) || 10,
+    sort: (params.sort as string) || "created_at",
+    order: (params.order as "asc" | "desc") || "desc",
+    search: params.search as string,
+    status: params.status as string,
+  });
+  const breadcrumbsItems = [
+    { label: "Dasboard", href: "/admin/dashboard" },
+    { label: "Product Management", href: "/admin/product-management/brands" },
+  ];
+
+  return (
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
+      <BrandsPage
+        brandsData={brandsResponse.data}
+        brandsSummaryResponse={brandsSummaryResponse}
+      />
+    </>
+  );
+}

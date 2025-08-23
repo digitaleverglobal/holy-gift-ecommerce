@@ -72,11 +72,6 @@ export const getBrands = async (params?: {
   return response.data;
 };
 
-export const getBrandsSummary = async (): Promise<BrandSummaryResponse> => {
-  const response = await api.get("/brands?summary=true");
-  return response.data;
-};
-
 export const getBrand = async (
   id: string
 ): Promise<{ success: boolean; data: Brand }> => {

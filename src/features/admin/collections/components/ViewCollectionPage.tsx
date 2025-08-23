@@ -80,7 +80,7 @@ export default function ViewCollectionPage({
         </Link>
         <div>
           <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-            View Collection: {collection.title}
+            View Collection
           </h1>
           <p className="text-muted-foreground">
             Details of your product collection
@@ -88,10 +88,10 @@ export default function ViewCollectionPage({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full ">
         {/* Collection Information */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card className="border-2 border-emerald-100 dark:border-emerald-900 bg-emerald-50">
+        <div className="lg:col-span-2 space-y-6 h-full">
+          <Card className="border-2 border-emerald-100 dark:border-emerald-900 bg-emerald-50 h-full">
             <CardHeader className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 rounded-t-lg">
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-emerald-600" />
@@ -147,37 +147,6 @@ export default function ViewCollectionPage({
               </div>
             </CardContent>
           </Card>
-
-          {/* Performance Metrics */}
-          {/* <Card className="border-2 border-emerald-100 dark:border-emerald-900 bg-emerald-50">
-            <CardHeader className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950 dark:to-teal-950 rounded-t-lg">
-              <CardTitle className="flex items-center gap-2">
-                <Heart className="h-5 w-5 text-emerald-600" />
-                Performance Metrics
-              </CardTitle>
-              <CardDescription>Collection performance overview</CardDescription>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              <div className="flex items-center gap-2">
-                <Eye className="h-4 w-4 text-blue-500" />
-                <span className="text-sm font-medium">
-                  {formatNumber(collection.views)} Views
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Heart className="h-4 w-4 text-red-500" />
-                <span className="text-sm font-medium">
-                  {collection.}% Engagement
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-emerald-500" />
-                <span className="text-sm font-medium">
-                  {collection.items} Items
-                </span>
-              </div>
-            </CardContent>
-          </Card> */}
         </div>
 
         {/* Images and Metadata */}
@@ -237,7 +206,7 @@ export default function ViewCollectionPage({
           </Card>
 
           {/* Metadata */}
-          <Card className="border-2 border-emerald-100 dark:border-emerald-900 bg-emerald-50">
+          {/* <Card className="border-2 border-emerald-100 dark:border-emerald-900 bg-emerald-50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <FileText className="h-5 w-5 text-emerald-600" />
@@ -259,7 +228,7 @@ export default function ViewCollectionPage({
                 <p className="text-sm">{formatDate(collection.updated_at)}</p>
               </div>
             </CardContent>
-          </Card>
+          </Card> */}
         </div>
       </div>
 

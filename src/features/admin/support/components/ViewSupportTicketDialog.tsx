@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { SupportTicket } from "../types/supportType";
+import Image from "next/image";
 
 const statusColors = {
   pending: "bg-yellow-500 text-white",
@@ -136,9 +137,11 @@ export function ViewSupportTicketDialog({
                       className="relative w-32 h-32 block"
                     >
                       {/* {url.match(/\.(jpeg|jpg|png|gif)$/i) ? ( */}
-                      <img
+                      <Image
                         src={url}
                         alt={`Attachment ${index + 1}`}
+                        width={128}
+                        height={128}
                         className="w-full h-full object-cover rounded-md border border-gray-200 hover:opacity-80 transition-opacity"
                       />
                       {/* ) : ( */}
@@ -196,7 +199,7 @@ export function ViewSupportTicketDialog({
           <Separator className="bg-gray-200" />
           <div className="space-y-2">
             <h4 className="font-medium text-base">Timestamps</h4>
-            <div className="grid gap-2 text-sm text-muted-foreground">
+            <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4" />
                 <span>
