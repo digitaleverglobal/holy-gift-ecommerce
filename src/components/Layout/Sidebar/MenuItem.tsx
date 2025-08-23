@@ -38,7 +38,6 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
   const hasChildren = item.children && item.children.length > 0;
   const isExpanded = expandedItems.has(item.id);
   const icon = getIcon(item.icon);
-
   const isActive = !!item.href && currentPath.startsWith(item.href || "");
 
   const handleClick = () => {
@@ -55,8 +54,10 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
       variant="ghost"
       className={cn(
         "w-full cursor-pointer justify-start h-auto py-2.5 px-3 text-left font-normal transition-all duration-200",
-        "hover:bg-accent hover:text-teal-400",
-        isActive && "bg-primary text-primary-foreground hover:bg-primary/90",
+        "hover:bg-primary/5 hover:text-primary",
+        isActive
+          ? "bg-primary text-primary-foreground hover:text-primary-foreground hover:bg-primary/90"
+          : "",
         !isCollapsed &&
           (level === 0
             ? "pl-4"
@@ -138,7 +139,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
       )}
 
       {hasChildren && isExpanded && !isCollapsed && (
-        <div className="mt-1 space-y-1 overflow-hidden">
+        <div className="mt-1 space-y-2 overflow-hidden">
           <div
             className={cn(
               "animate-in slide-in-from-top-2 duration-200",

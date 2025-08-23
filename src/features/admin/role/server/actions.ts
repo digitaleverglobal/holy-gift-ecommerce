@@ -1,21 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 const API_BASE = "http://localhost:3000/api/admin";
 
 export async function getAllPermissions() {
   const cookieStore = await cookies();
-  const token = cookieStore.get("token")?.value; // replace "token" with your cookie name
-
-  if (!token) {
-    throw new Error("No auth token found in cookies");
-  }
+  const cookieHeader = cookieStore.toString();
 
   const res = await fetch(API_BASE + "/permissions", {
     headers: {
-      Authorization: `Bearer ${token}`,
+      Cookie: cookieHeader,
       "Content-Type": "application/json",
     },
   });
