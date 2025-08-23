@@ -320,18 +320,9 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
-        <Link href="/admin/promotion-management/campaign/campaign-list">
-          <Button
-            variant="outline"
-            size="icon"
-            className="border-purple-200 hover:bg-purple-50 bg-transparent"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
         <div>
           <h1 className="text-3xl font-semibold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-            Edit Campaign: {campaign.title}
+            Edit Campaign
           </h1>
           <p className="text-muted-foreground">
             Update your marketing campaign details

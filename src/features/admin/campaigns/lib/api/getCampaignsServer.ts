@@ -35,6 +35,7 @@ export default async function getCampaigns(params?: {
         Cookie: cookieHeader,
       },
       method: "GET",
+      cache: "force-cache",
     }
   );
 
@@ -58,6 +59,7 @@ export const getCampaignStats = async (): Promise<CampaignStatsResponse> => {
         Cookie: cookieHeader,
       },
       method: "GET",
+      cache: "force-cache",
     }
   );
 
@@ -81,6 +83,7 @@ export const getCampaignById = async (
         Cookie: cookieHeader,
       },
       method: "GET",
+      cache: "force-cache",
     }
   );
 

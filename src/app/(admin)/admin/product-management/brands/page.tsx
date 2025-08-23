@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { BrandsPage } from "@/features/admin/brands/components/BrandsPage";
 import {
   getBrands,
@@ -21,13 +22,18 @@ export default async function Page({
     search: params.search as string,
     status: params.status as string,
   });
+  const breadcrumbsItems = [
+    { label: "Dasboard", href: "/admin/dashboard" },
+    { label: "Product Management", href: "/admin/product-management/brands" },
+  ];
 
   return (
-    <div>
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
       <BrandsPage
         brandsData={brandsResponse.data}
         brandsSummaryResponse={brandsSummaryResponse}
       />
-    </div>
+    </>
   );
 }
