@@ -72,6 +72,7 @@ export const getBrands = async (params?: {
         Cookie: cookieHeader,
       },
       method: "GET",
+      cache: "force-cache",
     }
   );
 
@@ -95,6 +96,7 @@ export const getBrandsSummary = async (): Promise<BrandSummaryResponse> => {
         Cookie: cookieHeader,
       },
       method: "GET",
+      cache: "force-cache",
     }
   );
 
