@@ -1,4 +1,4 @@
-import BrandsPage from "@/features/admin/brands/components/BrandsPage";
+import { BrandsPage } from "@/features/admin/brands/components/BrandsPage";
 import {
   getBrands,
   getBrandsSummary,
@@ -21,15 +21,13 @@ export default async function Page({
     search: params.search as string,
     status: params.status as string,
   });
-  console.log(brandsSummaryResponse);
-  console.log(brandsResponse);
+
   return (
     <div>
-      {/* <BrandsPage
+      <BrandsPage
         brandsData={brandsResponse.data}
         brandsSummaryResponse={brandsSummaryResponse}
-      /> */}
-      vdfdfvdsfv
+      />
     </div>
   );
 }

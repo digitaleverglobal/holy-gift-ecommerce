@@ -34,7 +34,7 @@ export function ViewBrandDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-1/3 max-h-[90vh] overflow-y-auto hide-scrollbar">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
@@ -98,15 +98,6 @@ export function ViewBrandDialog({
                 </p>
               </div>
             )}
-            {/* <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Hash className="h-4 w-4" />
-                Brand ID
-              </div>
-              <Badge variant="outline" className="font-mono">
-                #{brand._id}
-              </Badge>
-            </div> */}
           </div>
 
           {/* Description */}
@@ -114,10 +105,9 @@ export function ViewBrandDialog({
             <div className="space-y-2">
               <h4 className="text-sm font-medium">Description</h4>
               <div className="p-3 border rounded-lg bg-muted/50">
-                <div
-                  className="prose prose-sm max-w-none text-muted-foreground leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: brand.description }}
-                />
+                <p className="text-sm text-muted-foreground">
+                  {brand.description}
+                </p>
               </div>
             </div>
           )}

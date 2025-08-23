@@ -20,8 +20,6 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
-  ChevronLeft,
-  ChevronRight,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -29,11 +27,10 @@ import {
   Eye,
   Edit,
   Trash2,
-  ToggleLeft,
-  ToggleRight,
   ImageIcon,
   Star,
   Hash,
+  ToggleLeft,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -44,15 +41,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Brand } from "../lib/api/brandService";
+import { Brand, updateBrand } from "../lib/api/brandService";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 interface BrandDataTableProps {
   data: Brand[];
   onView: (brand: Brand) => void;
   onEdit: (brand: Brand) => void;
   onDelete: (brand: Brand) => void;
-  onToggleStatus: (brand: Brand) => void;
+  onToggleStatus: (brand: Brand) => Promise<void>;
   loading?: boolean;
 }
 
@@ -236,27 +234,18 @@ export function BrandDataTable({
                 View Details
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => onToggleStatus(brand)}
-                className="cursor-pointer"
-              >
-                {brand.status === "active" ? (
-                  <>
-                    <ToggleLeft className="mr-2 h-4 w-4" />
-                    Deactivate
-                  </>
-                ) : (
-                  <>
-                    <ToggleRight className="mr-2 h-4 w-4" />
-                    Activate
-                  </>
-                )}
-              </DropdownMenuItem>
-              <DropdownMenuItem
                 onClick={() => onEdit(brand)}
                 className="cursor-pointer"
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Brand
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => onToggleStatus(brand)}
+                className="cursor-pointer"
+              >
+                <ToggleLeft className="mr-2 h-4 w-4" />
+                {brand.status === "active" ? "Deactivate" : "Activate"}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -367,44 +356,6 @@ export function BrandDataTable({
             )}
           </TableBody>
         </Table>
-      </div>
-      {/* Pagination */}
-      <div className="flex items-center justify-between">
-        <div className="text-sm text-muted-foreground">
-          Showing{" "}
-          {table.getState().pagination.pageIndex *
-            table.getState().pagination.pageSize +
-            1}{" "}
-          to{" "}
-          {Math.min(
-            (table.getState().pagination.pageIndex + 1) *
-              table.getState().pagination.pageSize,
-            table.getFilteredRowModel().rows.length
-          )}{" "}
-          of {table.getFilteredRowModel().rows.length} results
-        </div>
-        <div className="flex items-center space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-            className="cursor-pointer"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-            className="cursor-pointer"
-          >
-            Next
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
       </div>
     </div>
   );
