@@ -1,12 +1,35 @@
 import BrandsPage from "@/features/admin/brands/components/BrandsPage";
+import {
+  getBrands,
+  getBrandsSummary,
+} from "@/features/admin/brands/lib/api/getBrandsServer";
 import React from "react";
 
-const page = () => {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const brandsSummaryResponse = getBrandsSummary();
+
+  const brandsResponse = await getBrands({
+    page: Number(params.page) || 1,
+    limit: Number(params.limit) || 10,
+    sort: (params.sort as string) || "created_at",
+    order: (params.order as "asc" | "desc") || "desc",
+    search: params.search as string,
+    status: params.status as string,
+  });
+  console.log(brandsSummaryResponse);
+  console.log(brandsResponse);
   return (
     <div>
-      <BrandsPage />
+      {/* <BrandsPage
+        brandsData={brandsResponse.data}
+        brandsSummaryResponse={brandsSummaryResponse}
+      /> */}
+      vdfdfvdsfv
     </div>
   );
-};
-
-export default page;
+}
