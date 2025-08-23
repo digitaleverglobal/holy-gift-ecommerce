@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,12 +21,8 @@ import {
   Tag,
   DollarSign,
   X,
-  Eye,
-  Save,
-  ArrowLeft,
 } from "lucide-react";
 import { Product } from "../lib/api/productService";
-import { toast } from "sonner";
 
 interface ProductDetailsModalProps {
   product: Product | null;
@@ -49,7 +44,6 @@ export function ProductDetailsModal({
   onEdit,
 }: ProductDetailsModalProps) {
   const [selectedImage, setSelectedImage] = useState(0);
-  const [isEditing, setIsEditing] = useState(false);
 
   if (!product) return null;
 
@@ -71,19 +65,11 @@ export function ProductDetailsModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="min-w-[900px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-8xl lg:min-w-5xl xl:min-w-6xl 2xl:min-w-7xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-2xl font-bold">Product Details</DialogTitle>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => onOpenChange(false)}
-              className="h-8 w-8"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+          <DialogTitle className="text-2xl font-bold">
+            Product Details
+          </DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-6 lg:grid-cols-2">
@@ -94,7 +80,7 @@ export function ProductDetailsModal({
               <CardContent className="p-6">
                 <div className="space-y-4">
                   {/* Main Image */}
-                  <div className="aspect-square rounded-lg overflow-hidden bg-gray-100">
+                  <div className="aspect-square rounded-lg overflow-hidden bg-muted">
                     <img
                       src={product.images[selectedImage] || "/placeholder.svg"}
                       alt={product.title}
@@ -111,8 +97,8 @@ export function ProductDetailsModal({
                           onClick={() => setSelectedImage(index)}
                           className={`aspect-square rounded-lg overflow-hidden border-2 transition-colors ${
                             selectedImage === index
-                              ? "border-blue-500"
-                              : "border-gray-200 hover:border-gray-300"
+                              ? "border-primary"
+                              : "border-border hover:border-muted-foreground"
                           }`}
                         >
                           <img
@@ -140,7 +126,9 @@ export function ProductDetailsModal({
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Status</span>
                   <Badge
-                    variant={product.status === "active" ? "default" : "secondary"}
+                    variant={
+                      product.status === "active" ? "default" : "secondary"
+                    }
                   >
                     {product.status}
                   </Badge>
@@ -178,12 +166,18 @@ export function ProductDetailsModal({
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <h3 className="text-xl font-semibold mb-2">{product.title}</h3>
+                  <h3 className="text-xl font-semibold mb-2">
+                    {product.title}
+                  </h3>
                   {product.subtitle && (
-                    <p className="text-gray-600 mb-4">{product.subtitle}</p>
+                    <p className="text-muted-foreground mb-4">
+                      {product.subtitle}
+                    </p>
                   )}
                   {product.short_description && (
-                    <p className="text-gray-700">{product.short_description}</p>
+                    <p className="text-foreground">
+                      {product.short_description}
+                    </p>
                   )}
                 </div>
 
@@ -191,25 +185,29 @@ export function ProductDetailsModal({
 
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-500">SKU:</span>
+                    <span className="text-muted-foreground">SKU:</span>
                     <span className="ml-2 font-medium">{product.SKU}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500">Type:</span>
+                    <span className="text-muted-foreground">Type:</span>
                     <Badge variant="outline" className="ml-2 capitalize">
                       {product.type}
                     </Badge>
                   </div>
                   {product.barcode && (
                     <div>
-                      <span className="text-gray-500">Barcode:</span>
-                      <span className="ml-2 font-medium">{product.barcode}</span>
+                      <span className="text-muted-foreground">Barcode:</span>
+                      <span className="ml-2 font-medium">
+                        {product.barcode}
+                      </span>
                     </div>
                   )}
                   {product.shipping_weight && (
                     <div>
-                      <span className="text-gray-500">Weight:</span>
-                      <span className="ml-2 font-medium">{product.shipping_weight}g</span>
+                      <span className="text-muted-foreground">Weight:</span>
+                      <span className="ml-2 font-medium">
+                        {product.shipping_weight}g
+                      </span>
                     </div>
                   )}
                 </div>
@@ -227,26 +225,39 @@ export function ProductDetailsModal({
               <CardContent className="space-y-4">
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Regular Price</span>
-                    <span className="text-2xl font-bold">{formatPrice(product.regular_price)}</span>
+                    <span className="text-muted-foreground">Regular Price</span>
+                    <span className="text-2xl font-bold">
+                      {formatPrice(product.regular_price)}
+                    </span>
                   </div>
-                  
-                  {product.special_price && product.special_price < product.regular_price && (
-                    <>
-                      <div className="flex justify-between items-center">
-                        <span className="text-gray-600">Special Price</span>
-                        <span className="text-xl font-bold text-green-600">
-                          {formatPrice(product.special_price)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-gray-600">Discount</span>
-                        <span className="text-sm font-medium text-red-600">
-                          -{Math.round(((product.regular_price - product.special_price) / product.regular_price) * 100)}%
-                        </span>
-                      </div>
-                    </>
-                  )}
+
+                  {product.special_price &&
+                    product.special_price < product.regular_price && (
+                      <>
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">
+                            Special Price
+                          </span>
+                          <span className="text-xl font-bold text-primary">
+                            {formatPrice(product.special_price)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">
+                            Discount
+                          </span>
+                          <span className="text-sm font-medium text-destructive">
+                            -
+                            {Math.round(
+                              ((product.regular_price - product.special_price) /
+                                product.regular_price) *
+                                100
+                            )}
+                            %
+                          </span>
+                        </div>
+                      </>
+                    )}
                 </div>
               </CardContent>
             </Card>
@@ -258,12 +269,16 @@ export function ProductDetailsModal({
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Created</span>
-                  <span className="text-sm font-medium">{formatDate(product.created_at)}</span>
+                  <span className="text-sm text-muted-foreground">Created</span>
+                  <span className="text-sm font-medium">
+                    {formatDate(product.created_at)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Updated</span>
-                  <span className="text-sm font-medium">{formatDate(product.updated_at)}</span>
+                  <span className="text-sm text-muted-foreground">Updated</span>
+                  <span className="text-sm font-medium">
+                    {formatDate(product.updated_at)}
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -272,8 +287,8 @@ export function ProductDetailsModal({
             <Card>
               <CardContent className="pt-6">
                 <div className="space-y-3">
-                  <Button 
-                    className="w-full" 
+                  <Button
+                    className="w-full"
                     onClick={() => {
                       onEdit(product);
                       onOpenChange(false);
@@ -282,16 +297,16 @@ export function ProductDetailsModal({
                     <Edit className="mr-2 h-4 w-4" />
                     Edit Product
                   </Button>
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     className="w-full"
                     onClick={() => onPrintBarcode(product)}
                   >
                     <Printer className="mr-2 h-4 w-4" />
                     Print Barcode
                   </Button>
-                  <Button 
-                    variant="destructive" 
+                  <Button
+                    variant="destructive"
                     className="w-full"
                     onClick={() => onDelete(product._id)}
                   >
@@ -306,4 +321,4 @@ export function ProductDetailsModal({
       </DialogContent>
     </Dialog>
   );
-} 
+}

@@ -1,5 +1,25 @@
 import { z } from "zod";
 
+// Product validation schema for form inputs
+const productValidationSchema = z.object({
+  title: z.string().min(1, "Product title is required"),
+  subtitle: z.string().optional(),
+  category_id: z.string().min(1, "Category is required"),
+  brand: z.string().min(1, "Brand is required"),
+  status: z.enum(["active", "inactive"]),
+  short_description: z.string().optional(),
+  long_description: z.string().optional(),
+  images: z.array(z.string()),
+  slug: z.string().min(1, "Slug is required"),
+  SKU: z.string().optional(),
+  regular_price: z.string().min(1, "Regular price is required"),
+  special_price: z.string().optional(),
+  barcode: z.string().optional(),
+  shipping_weight: z.string().optional(),
+  type: z.enum(["single", "combo"]),
+  is_landing: z.boolean(),
+});
+
 export const createProductSchema = z
   .object({
     title: z
@@ -76,6 +96,14 @@ export const paginationSchema = z.object({
   order: z.enum(["asc", "desc"]).default("desc"),
 });
 
+export type ProductInput = z.infer<typeof productValidationSchema>;
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 export type PaginationInput = z.infer<typeof paginationSchema>;
+
+export const ProductValidation = {
+  productValidationSchema,
+  createProductSchema,
+  updateProductSchema,
+  paginationSchema,
+};

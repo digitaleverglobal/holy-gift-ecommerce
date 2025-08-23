@@ -1,11 +1,12 @@
 "use client";
 
-import type React from "react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -15,44 +16,75 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-
-import { ArrowLeft, Save, Package } from "lucide-react";
-
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ArrowLeft, Save, Package, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import { MultiImageUpload } from "./MultiImageUpload";
+import ProductVariantsManager from "./ProductVariantsManager";
 import { createProduct, CreateProductData } from "../lib/api/productService";
 import { getCategories } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
 import { Category } from "../../categories/lib/api/categoryService";
 import { Brand } from "../../brands/lib/api/brandService";
+import { ProductValidation } from "../validation/product.validation";
+
+type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
 
 export default function AddProductPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
-  const [formData, setFormData] = useState({
-    title: "",
-    subtitle: "",
-    category_id: "",
-    brand: "",
-    attributes: [] as string[],
-    status: "active" as "active" | "inactive",
-    short_description: "",
-    long_description: "",
-    images: [] as string[],
-    slug: "",
-    SKU: "",
-    regular_price: "",
-    special_price: "",
-    barcode: "",
-    shipping_weight: "",
-    type: "single" as "single" | "combo",
-    is_landing: false,
+  const [createdProductId, setCreatedProductId] = useState<string | null>(null);
+  const [step, setStep] = useState<"product" | "variants">("product");
+
+  const form = useForm<ProductInput>({
+    resolver: zodResolver(ProductValidation.productValidationSchema),
+    defaultValues: {
+      title: "",
+      subtitle: "",
+      category_id: "",
+      brand: "",
+      status: "active",
+      short_description: "",
+      long_description: "",
+      images: [],
+      slug: "",
+      SKU: "",
+      regular_price: "",
+      special_price: "",
+      barcode: "",
+      shipping_weight: "",
+      type: "single",
+      is_landing: false,
+    },
   });
+
+  const watchTitle = form.watch("title");
+
+  // Auto-generate slug from title
+  useEffect(() => {
+    if (watchTitle && !form.formState.dirtyFields.slug) {
+      const slug = watchTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .trim();
+      form.setValue("slug", slug);
+    }
+  }, [watchTitle, form]);
 
   // Fetch categories and brands on component mount
   useEffect(() => {
@@ -60,7 +92,7 @@ export default function AddProductPage() {
       try {
         const [categoriesResponse, brandsResponse] = await Promise.all([
           getCategories(),
-          getBrands({ page: 1, limit: 100 })
+          getBrands({ page: 1, limit: 100 }),
         ]);
         setCategories(categoriesResponse.data.categories || []);
         setBrands(brandsResponse.data.brands || []);
@@ -72,78 +104,42 @@ export default function AddProductPage() {
     fetchData();
   }, []);
 
-  const handleInputChange = (field: string, value: string | string[] | boolean) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-
-    // Auto-generate slug from title
-    if (field === "title") {
-      const slug = value
-        .toString()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-      setFormData((prev) => ({
-        ...prev,
-        slug,
-      }));
-    }
-  };
-
-  const handleAttributeToggle = (attributeId: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      attributes: prev.attributes.includes(attributeId)
-        ? prev.attributes.filter((id) => id !== attributeId)
-        : [...prev.attributes, attributeId],
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (data: ProductInput) => {
     setIsLoading(true);
 
     try {
-      // Validate required fields
-      if (
-        !formData.title ||
-        !formData.category_id ||
-        !formData.brand ||
-        !formData.regular_price
-      ) {
-        toast.error("Please fill in all required fields.");
-        return;
-      }
-
       // Prepare data for API
       const productData: CreateProductData = {
-        title: formData.title,
-        subtitle: formData.subtitle || undefined,
-        category_id: formData.category_id,
-        brand: formData.brand,
-        short_description: formData.short_description || undefined,
-        long_description: formData.long_description || undefined,
-        images: formData.images,
-        slug: formData.slug,
-        SKU: formData.SKU || undefined,
-        regular_price: parseFloat(formData.regular_price) * 100, // Convert to cents
-        special_price: formData.special_price ? parseFloat(formData.special_price) * 100 : undefined,
-        barcode: formData.barcode ? parseInt(formData.barcode) : undefined,
-        shipping_weight: formData.shipping_weight ? parseFloat(formData.shipping_weight) : undefined,
-        type: formData.type,
-        status: formData.status,
-        is_landing: formData.is_landing,
+        title: data.title,
+        subtitle: data.subtitle || undefined,
+        category_id: data.category_id,
+        brand: data.brand || undefined,
+        short_description: data.short_description || undefined,
+        long_description: data.long_description || undefined,
+        images: data.images,
+        slug: data.slug,
+        SKU: data.SKU || undefined,
+        regular_price: parseFloat(data.regular_price) * 100, // Convert to cents
+        special_price: data.special_price
+          ? parseFloat(data.special_price) * 100
+          : undefined,
+        barcode: data.barcode ? parseInt(data.barcode) : undefined,
+        shipping_weight: data.shipping_weight
+          ? parseFloat(data.shipping_weight)
+          : undefined,
+        type: data.type,
+        status: data.status,
+        is_landing: data.is_landing,
       };
 
       // Create product via API
-      await createProduct(productData);
+      const response = await createProduct(productData);
 
       toast.success("Product created successfully!");
-      
-      // Redirect to products list page
-      router.push("/admin/product-management/products/all");
+
+      // Set the created product ID and move to variants step
+      setCreatedProductId(response.data._id);
+      setStep("variants");
     } catch (error) {
       console.error("Error creating product:", error);
       toast.error("Failed to create product. Please try again.");
@@ -152,8 +148,53 @@ export default function AddProductPage() {
     }
   };
 
+  const handleFinish = () => {
+    router.push("/admin/product-management/products/all");
+  };
+
+  if (step === "variants") {
+    return (
+      <div className="container mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setStep("product")}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Product
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">Add Product Variants</h1>
+            <p className="text-muted-foreground">
+              Add variants for your product with different attributes
+            </p>
+          </div>
+        </div>
+
+        {/* Variants Manager */}
+        <ProductVariantsManager
+          productId={createdProductId || undefined}
+          onVariantsChange={(variants) => {
+            // Optional: Handle variants change
+          }}
+        />
+
+        {/* Navigation */}
+        <div className="flex justify-between">
+          <Button variant="outline" onClick={() => setStep("product")}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Product
+          </Button>
+          <Button onClick={handleFinish}>Finish & Go to Products</Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="container mx-auto space-y-8">
+    <div className="container mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
         <Button
@@ -167,306 +208,450 @@ export default function AddProductPage() {
           </Link>
         </Button>
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Add New Product</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {createdProductId
+              ? "Product Created Successfully"
+              : "Add New Product"}
+          </h1>
           <p className="text-muted-foreground">
-            Create a new product for your inventory
+            {createdProductId
+              ? "Your product has been created. You can now add variants or finish."
+              : "Create a new product for your inventory"}
           </p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        <div className="grid gap-8 lg:grid-cols-3">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Basic Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Package className="h-5 w-5" />
-                  Basic Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="title">Product Title *</Label>
-                    <Input
-                      id="title"
-                      value={formData.title}
-                      onChange={(e) =>
-                        handleInputChange("title", e.target.value)
-                      }
-                      placeholder="Enter product title"
-                      required
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-3">
+            {/* Main Content */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Basic Information */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Package className="h-5 w-5" />
+                    Basic Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Product Title *</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter product title"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="subtitle">Subtitle</Label>
-                    <Input
-                      id="subtitle"
-                      value={formData.subtitle}
-                      onChange={(e) =>
-                        handleInputChange("subtitle", e.target.value)
-                      }
-                      placeholder="Enter product subtitle"
-                    />
-                  </div>
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="short_description">Short Description</Label>
-                  <Textarea
-                    id="short_description"
-                    value={formData.short_description}
-                    onChange={(e) =>
-                      handleInputChange("short_description", e.target.value)
-                    }
-                    placeholder="Brief description of the product"
-                    rows={3}
+                    <FormField
+                      control={form.control}
+                      name="subtitle"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Subtitle</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter product subtitle"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="short_description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Short Description</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Brief description of the product"
+                            rows={3}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
 
-                <div className="space-y-2">
-                  <Label>Long Description</Label>
-                  <RichTextEditor
-                    value={formData.long_description}
-                    onChange={(value) =>
-                      handleInputChange("long_description", value)
-                    }
-                    placeholder="Detailed product description with formatting..."
+                  <FormField
+                    control={form.control}
+                    name="long_description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Long Description</FormLabel>
+                        <FormControl>
+                          <RichTextEditor
+                            value={field.value || ""}
+                            onChange={field.onChange}
+                            placeholder="Detailed product description with formatting..."
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
 
-            {/* Product Images */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Images</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <MultiImageUpload
-                  images={formData.images}
-                  onChange={(images) => handleInputChange("images", images)}
-                  maxImages={6}
-                />
-              </CardContent>
-            </Card>
-
-            {/* Pricing */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Pricing & Inventory</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="regular_price">Regular Price * ($)</Label>
-                    <Input
-                      id="regular_price"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={formData.regular_price}
-                      onChange={(e) =>
-                        handleInputChange("regular_price", e.target.value)
-                      }
-                      placeholder="0.00"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="special_price">Special Price ($)</Label>
-                    <Input
-                      id="special_price"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={formData.special_price}
-                      onChange={(e) =>
-                        handleInputChange("special_price", e.target.value)
-                      }
-                      placeholder="0.00"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="SKU">SKU</Label>
-                    <Input
-                      id="SKU"
-                      value={formData.SKU}
-                      onChange={(e) => handleInputChange("SKU", e.target.value)}
-                      placeholder="Product SKU"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="barcode">Barcode</Label>
-                    <Input
-                      id="barcode"
-                      type="number"
-                      value={formData.barcode}
-                      onChange={(e) =>
-                        handleInputChange("barcode", e.target.value)
-                      }
-                      placeholder="Product barcode"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="shipping_weight">Weight (g)</Label>
-                    <Input
-                      id="shipping_weight"
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={formData.shipping_weight}
-                      onChange={(e) =>
-                        handleInputChange("shipping_weight", e.target.value)
-                      }
-                      placeholder="0"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="slug">URL Slug</Label>
-                  <Input
-                    id="slug"
-                    value={formData.slug}
-                    onChange={(e) => handleInputChange("slug", e.target.value)}
-                    placeholder="product-url-slug"
+              {/* Product Images */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Product Images</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <FormField
+                    control={form.control}
+                    name="images"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <MultiImageUpload
+                            images={field.value}
+                            onChange={field.onChange}
+                            maxImages={6}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+
+              {/* Pricing */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Pricing & Inventory</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField
+                      control={form.control}
+                      name="regular_price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Regular Price * ($)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="0.00"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="special_price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Special Price ($)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="0.00"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <FormField
+                      control={form.control}
+                      name="SKU"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>SKU</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Product SKU" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="barcode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Barcode</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              placeholder="Product barcode"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="shipping_weight"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Weight (g)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.1"
+                              placeholder="0"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="slug"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>URL Slug</FormLabel>
+                        <FormControl>
+                          <Input placeholder="product-url-slug" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          Auto-generated from title but can be edited
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Sidebar */}
+            <div className="space-y-6">
+              {/* Category & Brand */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Organization</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="category_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Category *</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="cursor-pointer">
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {categories.map((category) => (
+                              <SelectItem
+                                key={category._id}
+                                value={category._id}
+                              >
+                                {category.title}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="brand"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Brand *</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="cursor-pointer">
+                              <SelectValue placeholder="Select brand" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {brands.map((brand) => (
+                              <SelectItem key={brand._id} value={brand._id}>
+                                {brand.title}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Product Type</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="cursor-pointer">
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="single">
+                              Single Product
+                            </SelectItem>
+                            <SelectItem value="combo">Combo Product</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="cursor-pointer">
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="inactive">Inactive</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="is_landing"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="cursor-pointer">
+                            Show on landing page
+                          </FormLabel>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Actions */}
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="space-y-4">
+                    {!createdProductId ? (
+                      <>
+                        <Button
+                          type="submit"
+                          className="w-full"
+                          disabled={isLoading}
+                        >
+                          {isLoading && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          <Save className="mr-2 h-4 w-4" />
+                          {isLoading ? "Creating..." : "Create Product"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full"
+                          asChild
+                        >
+                          <Link href="/admin/product-management/products/all">
+                            Cancel
+                          </Link>
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          className="w-full"
+                          onClick={() => setStep("variants")}
+                        >
+                          <Package className="mr-2 h-4 w-4" />
+                          Add Variants
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full"
+                          onClick={handleFinish}
+                        >
+                          Finish & Go to Products
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
-
-          {/* Sidebar */}
-          <div className="space-y-8 ">
-            {/* Category & Brand */}
-            <Card className="">
-              <CardHeader>
-                <CardTitle>Organization</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Category *</Label>
-                    <Select
-                      value={formData.category_id}
-                      onValueChange={(value) =>
-                        handleInputChange("category_id", value)
-                      }
-                    >
-                      <SelectTrigger className="w-full cursor-pointer">
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category._id} value={category._id}>
-                            {category.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Brand *</Label>
-                    <Select
-                      value={formData.brand}
-                      onValueChange={(value) =>
-                        handleInputChange("brand", value)
-                      }
-                    >
-                      <SelectTrigger className="w-full cursor-pointer">
-                        <SelectValue placeholder="Select brand" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {brands.map((brand) => (
-                          <SelectItem key={brand._id} value={brand._id}>
-                            {brand.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Product Type</Label>
-                  <Select
-                    value={formData.type}
-                    onValueChange={(value) =>
-                      handleInputChange("type", value as "single" | "combo")
-                    }
-                  >
-                    <SelectTrigger className="w-full cursor-pointer">
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="single">Single Product</SelectItem>
-                      <SelectItem value="combo">Combo Product</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Status</Label>
-                  <Select
-                    value={formData.status}
-                    onValueChange={(value) =>
-                      handleInputChange("status", value as "active" | "inactive")
-                    }
-                  >
-                    <SelectTrigger className="w-full cursor-pointer">
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="is_landing"
-                    checked={formData.is_landing}
-                    onChange={(e) => handleInputChange("is_landing", e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <Label htmlFor="is_landing" className="text-sm cursor-pointer">
-                    Show on landing page
-                  </Label>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Actions */}
-            <Card>
-              <CardContent className="pt-6">
-                <div className="space-y-4">
-                  <Button type="submit" className="w-full" disabled={isLoading}>
-                    <Save className="mr-2 h-4 w-4" />
-                    {isLoading ? "Creating..." : "Create Product"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full bg-transparent"
-                    asChild
-                  >
-                    <Link href="/admin/product-management/products/all">Cancel</Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </form>
+        </form>
+      </Form>
     </div>
   );
 }

@@ -95,6 +95,103 @@ export interface UpdateProductData {
   is_landing?: boolean;
 }
 
+export interface ProductVariant {
+  _id: string;
+  product_id: string;
+  SKU: string;
+  regular_price: number;
+  special_price?: number;
+  stock: string;
+  variant_type: "base" | "variant";
+  created_at: string;
+  updated_at: string;
+  __v: number;
+}
+
+export interface ProductVariantsResponse {
+  success: boolean;
+  data: {
+    product: {
+      _id: string;
+      title: string;
+      SKU: string;
+    };
+    variants: ProductVariant[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+  timestamp: string;
+}
+
+export interface VariantAttributeData {
+  _id: string;
+  variant_id: string;
+  attribute_id: {
+    _id: string;
+    name: string;
+  };
+  attribute_item_id: {
+    _id: string;
+    item_name: string;
+  };
+  created_at: string;
+  updated_at: string;
+  __v: number;
+}
+
+export interface VariantAttributesResponse {
+  success: boolean;
+  data: {
+    variant: {
+      _id: string;
+      SKU: string;
+      regular_price: number;
+      special_price?: number;
+    };
+    attributes: VariantAttributeData[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+  timestamp: string;
+}
+
+export interface VariantAttribute {
+  attribute_id: string;
+  items: string;
+}
+
+export interface CreateVariantData {
+  attributes: VariantAttribute[];
+  regular_price: number;
+  special_price?: number;
+  stock: string;
+  variant_type: "variant";
+}
+
+export interface CreateProductVariantsData {
+  product_id: string;
+  product_variants: CreateVariantData[];
+}
+
+export interface CreateVariantsResponse {
+  success: boolean;
+  data: {
+    message: string;
+    variants: ProductVariant[];
+    total_variants: number;
+    total_attributes: number;
+  };
+  timestamp: string;
+}
+
 // Product APIs
 export const getProducts = async (params?: {
   page?: number;
@@ -151,4 +248,69 @@ export const toggleProductStatus = async (
 ): Promise<{ success: boolean; data: Product }> => {
   const response = await api.patch(`/products/${id}/status`, { status });
   return response.data;
-}; 
+};
+
+// Product Variants APIs
+export const createProductVariants = async (
+  data: CreateProductVariantsData
+): Promise<CreateVariantsResponse> => {
+  const response = await api.post("/products/variants", data);
+  return response.data;
+};
+
+export const getProductVariants = async (
+  productId: string,
+  params?: {
+    page?: number;
+    limit?: number;
+  }
+): Promise<ProductVariantsResponse> => {
+  const response = await api.get(`/products/${productId}/variants`, { params });
+  return response.data;
+};
+
+export const getVariantAttributes = async (
+  variantId: string,
+  params?: {
+    page?: number;
+    limit?: number;
+  }
+): Promise<VariantAttributesResponse> => {
+  const response = await api.get(`/products/variants/${variantId}/attributes`, {
+    params,
+  });
+  return response.data;
+};
+
+export const updateProductVariant = async (
+  variantId: string,
+  data: {
+    regular_price?: number;
+    special_price?: number;
+    stock?: string;
+  }
+): Promise<{ success: boolean; data: ProductVariant }> => {
+  const response = await api.put(`/products/variants/${variantId}`, data);
+  return response.data;
+};
+
+export const deleteProductVariant = async (
+  variantId: string
+): Promise<{ success: boolean }> => {
+  const response = await api.delete(`/products/variants/${variantId}`);
+  return response.data;
+};
+
+// Variant Attributes APIs
+export const updateVariantAttribute = async (
+  variantAttributeId: string,
+  data: {
+    attribute_value: string;
+  }
+): Promise<{ success: boolean; data: VariantAttributeData }> => {
+  const response = await api.put(
+    `/products/variants/attributes/${variantAttributeId}`,
+    data
+  );
+  return response.data;
+};
