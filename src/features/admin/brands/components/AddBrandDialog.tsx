@@ -223,7 +223,7 @@ export function AddBrandDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="min-w-1/3 max-h-[90vh] overflow-y-auto hide-scrollbar">
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
         <DialogHeader>
           <DialogTitle>Add New Brand</DialogTitle>
           <DialogDescription>
@@ -235,7 +235,7 @@ export function AddBrandDialog({
             onSubmit={form.handleSubmit(handleSubmit)}
             className="space-y-6"
           >
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 items-start">
               <FormField
                 control={form.control}
                 name="title"
@@ -271,7 +271,7 @@ export function AddBrandDialog({
                 )}
               />
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 items-start">
               <FormField
                 control={form.control}
                 name="priority"
