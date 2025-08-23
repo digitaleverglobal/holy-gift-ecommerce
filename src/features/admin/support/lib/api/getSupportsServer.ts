@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
+
+import { SupportTicketsSummaryResponse } from "../../types/supportType";
 import {
   SupportCategoriesResponse,
   SupportCategorySummaryResponse,
-} from "./support-categories";
-import { SupportTicketsSummaryResponse } from "./support-tickets";
+} from "../../types/supportCategoryTypes";
 
 export default async function getSupports(params?: {
   page?: number;
@@ -48,7 +49,6 @@ export default async function getSupports(params?: {
 // Get support tickets summary
 export const getSupportTicketsSummaryV2 =
   async (): Promise<SupportTicketsSummaryResponse> => {
-    // const response = await api.get("/supports?summary=true");
     const cookieStore = await cookies();
     const cookieHeader = cookieStore.toString();
 
@@ -74,7 +74,6 @@ export const getSupportCategoriesV2 = async (params?: {
   status?: "active" | "inactive" | "all";
   search?: string;
 }): Promise<SupportCategoriesResponse> => {
-  // const response = await api.get("/support-ticket-categories", { params });
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
@@ -104,7 +103,6 @@ export const getSupportCategoriesV2 = async (params?: {
 // Get support categories summary
 export const getSupportCategoriesSummaryV2 =
   async (): Promise<SupportCategorySummaryResponse> => {
-    // const response = await api.get("/support-ticket-categories?summary=true");
     const cookieStore = await cookies();
     const cookieHeader = cookieStore.toString();
 

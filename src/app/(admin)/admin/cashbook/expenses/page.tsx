@@ -1,12 +1,47 @@
-import ExpensesPage from "@/features/admin/expenses/expense/components/ExpensesPage";
+import { ExpensesPage } from "@/features/admin/expenses/expense/components/ExpensesPage";
+import {
+  getExpensePurposes,
+  getExpenses,
+  getExpensesSummary,
+} from "@/features/admin/expenses/lib/api/getExpenseServer";
+
 import React from "react";
 
-const page = () => {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const expenseSummaryResponse = getExpensesSummary();
+  const expenseResponse = await getExpenses({
+    page: Number(params.page) || 1,
+    limit: Number(params.limit) || 10,
+    sort: (params.sort as string) || "created_at",
+    order: (params.order as "asc" | "desc") || "desc",
+    search: params.search as string,
+    purpose: params.purpose as string,
+    start_date: params.start_date as string,
+    end_date: params.end_date as string,
+    min_amount: Number(params.min_amount) || 0,
+  });
+  const expensePurposesResponse = await getExpensePurposes({
+    search: params.search as string,
+    page: Number(params.page) || 1,
+    limit: Number(params.limit) || 10,
+    sort: (params.sort as string) || "created_at",
+    order: (params.order as "asc" | "desc") || "desc",
+  });
+  console.log(expensePurposesResponse);
+  console.log(expenseSummaryResponse);
+  console.log(expenseResponse);
   return (
     <div>
-      <ExpensesPage />
+      <ExpensesPage
+        expensesData={expenseResponse.data}
+        expensePurposesData={expensePurposesResponse.data}
+        expenseSummaryResponse={expenseSummaryResponse}
+      />
     </div>
   );
-};
-
-export default page;
+}

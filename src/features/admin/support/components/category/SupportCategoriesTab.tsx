@@ -7,7 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Plus, Search } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,21 +33,22 @@ import {
 } from "@/components/ui/select";
 import {
   deleteSupportCategory,
-  SupportCategoriesPartialResponse,
-  SupportCategoriesResponse,
-  SupportCategory,
-  SupportCategorySummaryResponse,
   updateSupportCategory,
-} from "../lib/api/support-categories";
+} from "../../lib/api/support-categories";
 import { toast } from "sonner";
 import { AddSupportCategoryDialog } from "./AddSupportCategoryDialog";
 import { ViewSupportCategoryDialog } from "./ViewSupportCategoryDialog";
 import { EditSupportCategoryDialog } from "./EditSupportCategoryDialog";
-import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
-import SupportLoading from "./SupportLoading";
+import { DeleteConfirmDialog } from "../DeleteConfirmDialog";
 import SupportCategorySummary from "./SupportCategorySummary";
 import { useDebounce } from "@/hook/useDebounce";
 import { useRouter, useSearchParams } from "next/navigation";
+import SupportCategorySummarySkeleton from "../skeletons/SupportCategorySummarySkeleton";
+import {
+  SupportCategoriesPartialResponse,
+  SupportCategory,
+  SupportCategorySummaryResponse,
+} from "../../types/supportCategoryTypes";
 
 export function SupportCategoriesTab({
   supportCategoryResponse,
@@ -242,13 +243,7 @@ export function SupportCategoriesTab({
       </div>
 
       {/* Stats Cards */}
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center py-6">
-            Loading category summary...
-          </div>
-        }
-      >
+      <Suspense fallback={<SupportCategorySummarySkeleton />}>
         <SupportCategorySummary
           supportCategorySummaryResponse={supportCategorySummaryResponse}
         />

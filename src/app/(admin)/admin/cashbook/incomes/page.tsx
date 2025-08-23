@@ -1,12 +1,46 @@
-import IncomesPage from "@/features/admin/incomes/income/components/IncomesPage";
+import { IncomesPage } from "@/features/admin/incomes/income/components/IncomesPage";
+import {
+  getIncomePurposes,
+  getIncomes,
+  getIncomesSummary,
+} from "@/features/admin/incomes/income/lib/api/getIncomesServer";
 import React from "react";
 
-const page = () => {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const incomesSummaryResponse = getIncomesSummary();
+
+  const incomesResponse = await getIncomes({
+    page: Number(params.page) || 1,
+    limit: Number(params.limit) || 10,
+    sort: (params.sort as string) || "created_at",
+    order: (params.order as "asc" | "desc") || "desc",
+    search: params.search as string,
+    purpose: params.purpose as string,
+    start_date: params.start_date as string,
+    end_date: params.end_date as string,
+    min_amount: Number(params.min_amount) || 0,
+    // max_amount: Number(params.max_amount),
+  });
+  const incomePurposesResponse = await getIncomePurposes({
+    search: params.search as string,
+    page: Number(params.page) || 1,
+    limit: Number(params.limit) || 10,
+    sort: (params.sort as string) || "created_at",
+    order: (params.order as "asc" | "desc") || "desc",
+  });
+
   return (
     <div>
-      <IncomesPage />
+      <IncomesPage
+        incomesData={incomesResponse.data}
+        incomePurposesData={incomePurposesResponse.data}
+        incomesSummaryResponse={incomesSummaryResponse}
+      />
     </div>
   );
-};
-
-export default page;
+}

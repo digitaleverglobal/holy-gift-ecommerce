@@ -8,7 +8,8 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, DollarSign, FileText, Hash, Clock } from "lucide-react";
-import { Expense, ExpensePurpose } from "../../lib/api/expenseService";
+import { Expense, ExpensePurpose } from "../types/expense.types";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 interface ViewExpenseDialogProps {
   expense: Expense | null;
@@ -25,13 +26,6 @@ export function ViewExpenseDialog({
 }: ViewExpenseDialogProps) {
   if (!expense) return null;
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
-  };
-
   const getPurposeName = (purpose: ExpensePurpose | string) => {
     if (typeof purpose === "string") {
       const foundPurpose = expensePurposes.find((p) => p._id === purpose);
@@ -45,7 +39,7 @@ export function ViewExpenseDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-red-600" />
+            {/* <DollarSign className="h-5 w-5 text-red-600" /> */}
             Expense Details
           </DialogTitle>
         </DialogHeader>
@@ -87,15 +81,6 @@ export function ViewExpenseDialog({
               </div>
               <Badge variant="outline" className="text-sm">
                 {getPurposeName(expense.purpose)}
-              </Badge>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Hash className="h-4 w-4" />
-                Expense ID
-              </div>
-              <Badge variant="outline" className="font-mono">
-                #{expense._id}
               </Badge>
             </div>
           </div>
