@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { CollectionsListPage } from "@/features/admin/collections/components/CollectionListPage";
 import getCollections, {
   getCollectionStats,
@@ -19,13 +20,20 @@ export default async function Page({
   });
 
   const collectionStatsResponse = getCollectionStats();
-
+  const breadcrumbsItems = [
+    { label: "Dasboard", href: "/admin/dashboard" },
+    {
+      label: "Collection",
+      href: "/admin/promotion-management/collection/collection-list",
+    },
+  ];
   return (
-    <div className="">
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
       <CollectionsListPage
         collectionsResponse={collectionsResponse.data}
         collectionStatsResponse={collectionStatsResponse}
       />
-    </div>
+    </>
   );
 }
