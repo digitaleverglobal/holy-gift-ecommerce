@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Tag, Hash, Clock } from "lucide-react";
-import { Attribute, AttributeItem } from "../lib/api/attributeService";
+import { Attribute, AttributeItem } from "../types/attribute.types";
 
 interface ViewAttributeDialogProps {
   attribute: Attribute | null;

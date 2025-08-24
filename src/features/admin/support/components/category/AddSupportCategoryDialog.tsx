@@ -65,7 +65,8 @@ export function AddSupportCategoryDialog({
       onSuccess();
     } catch (error: any) {
       toast.error(
-        error.response?.data?.message || "Failed to create support category"
+        error.response?.data?.error.message ||
+          "Failed to create support category"
       );
     } finally {
       setIsSubmitting(false);

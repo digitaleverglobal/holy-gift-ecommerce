@@ -93,7 +93,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
       } catch (error: any) {
         set({
           error:
-            error.response?.data?.message ||
+            error.response?.data?.error.message ||
             "Failed to fetch delivery partners",
           loading: false,
         });
@@ -108,7 +108,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
       } catch (error: any) {
         set({
           error:
-            error.response?.data?.message ||
+            error.response?.data?.error.message ||
             "Failed to create delivery partner",
           loading: false,
         });
@@ -124,7 +124,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
       } catch (error: any) {
         set({
           error:
-            error.response?.data?.message ||
+            error.response?.data?.error.message ||
             "Failed to update delivery partner",
           loading: false,
         });
@@ -140,7 +140,7 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
       } catch (error: any) {
         set({
           error:
-            error.response?.data?.message ||
+            error.response?.data?.error.message ||
             "Failed to delete delivery partner",
           loading: false,
         });
@@ -159,7 +159,8 @@ export const useDeliveryPartnersStore = create<DeliveryPartnersState>(
         await get().fetchDeliveryPartners();
       } catch (error: any) {
         set({
-          error: error.response?.data?.message || "Failed to update status",
+          error:
+            error.response?.data?.error.message || "Failed to update status",
         });
         throw error;
       }

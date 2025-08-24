@@ -119,7 +119,9 @@ export function EditIncomeDialog({
       onSubmit();
     } catch (error: any) {
       console.error("Error updating income:", error);
-      toast.error(error.response?.data?.message || "Failed to update income");
+      toast.error(
+        error.response?.data?.error.message || "Failed to update income"
+      );
     } finally {
       setIsSubmitting(false);
     }

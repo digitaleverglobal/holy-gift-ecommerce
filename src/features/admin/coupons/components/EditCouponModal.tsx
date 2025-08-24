@@ -130,7 +130,9 @@ export function EditCouponDialog({
       }
     } catch (error: any) {
       console.error("Error updating coupon:", error);
-      toast.error(error.response?.data?.message || "Failed to update coupon");
+      toast.error(
+        error.response?.data?.error.message || "Failed to update coupon"
+      );
     } finally {
       setIsSubmitting(false);
     }

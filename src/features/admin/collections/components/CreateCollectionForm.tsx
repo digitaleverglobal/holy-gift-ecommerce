@@ -221,7 +221,7 @@ export default function CreateCollectionPage() {
       } catch (error: any) {
         console.error("Error creating collection:", error);
         toast.error(
-          error.response?.data?.message ||
+          error.response?.data?.error.message ||
             "Error creating collection. Please try again."
         );
 

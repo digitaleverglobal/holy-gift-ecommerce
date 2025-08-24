@@ -256,7 +256,7 @@ export default function EditCollectionPage({
       } catch (error: any) {
         console.error("Error updating collection:", error);
         toast.error(
-          error.response?.data?.message ||
+          error.response?.data?.error.message ||
             "Error updating collection. Please try again."
         );
 

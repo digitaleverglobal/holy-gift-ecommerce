@@ -32,17 +32,9 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Attribute,
-  createAttributeItem,
-  CreateAttributeItemData,
-} from "../lib/api/attributeService";
-
-// Validation schema for attribute items
-const attributeItemValidationSchema = z.object({
-  attribute_id: z.string().min(1, "Please select an attribute"),
-  items_input: z.string().min(1, "At least one item is required"),
-});
+import { createAttributeItem } from "../lib/api/attributeService";
+import { Attribute, CreateAttributeItemData } from "../types/attribute.types";
+import { attributeItemValidationSchema } from "../validation/attributeItem.validation";
 
 type AttributeItemInput = z.infer<typeof attributeItemValidationSchema>;
 
@@ -99,7 +91,7 @@ export function AddAttributeItemDialog({
       toast.success(`${items.length} item(s) added successfully`);
     } catch (error: any) {
       console.error("Error submitting attribute items:", error);
-      toast.error(error.response?.data?.message || "Failed to add items");
+      toast.error(error.response?.data?.error.message || "Failed to add items");
     } finally {
       setIsSubmitting(false);
     }

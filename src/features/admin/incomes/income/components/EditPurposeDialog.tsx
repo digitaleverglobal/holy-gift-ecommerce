@@ -69,7 +69,8 @@ export function EditPurposeDialog({
     } catch (error: any) {
       console.error(`Error updating ${type} purpose:`, error);
       toast.error(
-        error.response?.data?.message || `Failed to update ${type} purpose`
+        error.response?.data?.error.message ||
+          `Failed to update ${type} purpose`
       );
     } finally {
       setIsSubmitting(false);

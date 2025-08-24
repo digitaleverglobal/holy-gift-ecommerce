@@ -250,7 +250,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
       } catch (error: any) {
         console.error("Error updating campaign:", error);
         toast.error(
-          error.response?.data?.message ||
+          error.response?.data?.error.message ||
             "Error updating campaign. Please try again."
         );
 

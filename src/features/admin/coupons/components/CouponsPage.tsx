@@ -122,7 +122,9 @@ export default function CouponsPage() {
       }
     } catch (error: any) {
       console.error("Error fetching coupons:", error);
-      toast.error(error.response?.data?.message || "Failed to fetch coupons");
+      toast.error(
+        error.response?.data?.error.message || "Failed to fetch coupons"
+      );
     } finally {
       setLoading(false);
     }
@@ -222,7 +224,9 @@ export default function CouponsPage() {
       }
     } catch (error: any) {
       console.error("Error deleting coupon:", error);
-      toast.error(error.response?.data?.message || "Failed to delete coupon");
+      toast.error(
+        error.response?.data?.error.message || "Failed to delete coupon"
+      );
     } finally {
       setDeleteLoading(false);
     }

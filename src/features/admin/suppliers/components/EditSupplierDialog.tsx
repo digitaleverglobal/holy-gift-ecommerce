@@ -112,7 +112,9 @@ export function EditSupplierDialog({
       onOpenChange(false);
     } catch (error: any) {
       console.error("Error updating supplier:", error);
-      toast.error(error.response?.data?.message || "Failed to update supplier");
+      toast.error(
+        error.response?.data?.error.message || "Failed to update supplier"
+      );
     } finally {
       setIsSubmitting(false);
     }

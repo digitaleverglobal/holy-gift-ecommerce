@@ -193,7 +193,9 @@ export default function SuppliersPage() {
       fetchStats();
     } catch (error: any) {
       console.error("Error deleting supplier:", error);
-      toast.error(error.response?.data?.message || "Failed to delete supplier");
+      toast.error(
+        error.response?.data?.error.message || "Failed to delete supplier"
+      );
     }
   };
 

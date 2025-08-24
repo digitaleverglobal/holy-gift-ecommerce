@@ -97,7 +97,9 @@ export function AddSupplierDialog({
       onOpenChange(false);
     } catch (error: any) {
       console.error("Error creating supplier:", error);
-      toast.error(error.response?.data?.message || "Failed to create supplier");
+      toast.error(
+        error.response?.data?.error.message || "Failed to create supplier"
+      );
     } finally {
       setIsSubmitting(false);
     }

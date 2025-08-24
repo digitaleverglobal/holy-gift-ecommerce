@@ -1,58 +1,12 @@
 import api from "@/lib/api";
-
-export interface Attribute {
-  _id: string;
-  name: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AttributeItem {
-  _id: string;
-  item_name: string;
-  attribute_id: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AttributesResponse {
-  success: boolean;
-  data: {
-    attributes: Attribute[];
-  };
-  timestamp: string;
-}
-
-export interface AttributeItemsResponse {
-  success: boolean;
-  data: {
-    attributes: AttributeItem[];
-  };
-  timestamp: string;
-}
-
-export interface CreateAttributeData {
-  name: string;
-}
-
-export interface UpdateAttributeData {
-  name?: string;
-}
-
-export interface CreateAttributeItemData {
-  item_name: string;
-  attribute_id: string;
-}
-
-export interface UpdateAttributeItemData {
-  item_name?: string;
-}
-
-// Attribute APIs
-export const getAttributes = async (): Promise<AttributesResponse> => {
-  const response = await api.get("/attribute");
-  return response.data;
-};
+import {
+  Attribute,
+  AttributeItem,
+  CreateAttributeData,
+  CreateAttributeItemData,
+  UpdateAttributeData,
+  UpdateAttributeItemData,
+} from "../../types/attribute.types";
 
 export const createAttribute = async (
   data: CreateAttributeData
@@ -73,12 +27,6 @@ export const deleteAttribute = async (
   id: string
 ): Promise<{ success: boolean }> => {
   const response = await api.delete(`/attribute/${id}`);
-  return response.data;
-};
-
-// Attribute Item APIs
-export const getAttributeItems = async (): Promise<AttributeItemsResponse> => {
-  const response = await api.get("/attribute-item");
   return response.data;
 };
 

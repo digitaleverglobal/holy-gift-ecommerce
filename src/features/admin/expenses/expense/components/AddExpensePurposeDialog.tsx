@@ -69,7 +69,8 @@ export function AddExpensePurposeDialog({
     } catch (error: any) {
       console.error("Error submitting expense purpose:", error);
       toast.error(
-        error.response?.data?.message || "Failed to create expense purpose"
+        error.response?.data?.error.message ||
+          "Failed to create expense purpose"
       );
     } finally {
       setIsSubmitting(false);

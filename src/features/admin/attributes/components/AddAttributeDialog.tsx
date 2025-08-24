@@ -24,24 +24,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  createAttribute,
-  CreateAttributeData,
-} from "../lib/api/attributeService";
+import { createAttribute } from "../lib/api/attributeService";
+import { CreateAttributeData } from "../types/attribute.types";
+import { AttributeValidation } from "../validation/attribute.validation";
 
-// Validation schema for attribute
-const attributeValidationSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Attribute name is required")
-    .max(50, "Attribute name must be less than 50 characters")
-    .regex(
-      /^[a-zA-Z\s]+$/,
-      "Attribute name can only contain letters and spaces"
-    ),
-});
-
-type AttributeInput = z.infer<typeof attributeValidationSchema>;
+type AttributeInput = z.infer<typeof AttributeValidation.createAttributeSchema>;
 
 interface AddAttributeDialogProps {
   open: boolean;
@@ -57,7 +44,7 @@ export function AddAttributeDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<AttributeInput>({
-    resolver: zodResolver(attributeValidationSchema),
+    resolver: zodResolver(AttributeValidation.createAttributeSchema),
     defaultValues: {
       name: "",
     },
@@ -77,7 +64,7 @@ export function AddAttributeDialog({
     } catch (error: any) {
       console.error("Error submitting attribute:", error);
       toast.error(
-        error.response?.data?.message || "Failed to create attribute"
+        error.response?.data?.error.message || "Failed to create attribute"
       );
     } finally {
       setIsSubmitting(false);

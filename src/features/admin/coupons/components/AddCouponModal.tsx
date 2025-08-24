@@ -108,7 +108,9 @@ export function AddCouponDialog({
       }
     } catch (error: any) {
       console.error("Error creating coupon:", error);
-      toast.error(error.response?.data?.message || "Failed to create coupon");
+      toast.error(
+        error.response?.data?.error.message || "Failed to create coupon"
+      );
     } finally {
       setIsSubmitting(false);
     }

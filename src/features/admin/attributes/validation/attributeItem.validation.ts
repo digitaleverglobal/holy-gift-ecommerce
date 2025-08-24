@@ -14,3 +14,9 @@ export const AttributeItemValidation = {
   createAttributeItemSchema,
   updateAttributeItemSchema,
 };
+
+// Validation schema for attribute items
+export const attributeItemValidationSchema = z.object({
+  attribute_id: z.string().min(1, "Please select an attribute"),
+  items_input: z.string().min(1, "At least one item is required"),
+});

@@ -99,7 +99,9 @@ export function AddIncomeDialog({
       onSubmit();
     } catch (error: any) {
       console.error("Error submitting income:", error);
-      toast.error(error.response?.data?.message || "Failed to create income");
+      toast.error(
+        error.response?.data?.error.message || "Failed to create income"
+      );
     } finally {
       setIsSubmitting(false);
     }

@@ -123,7 +123,9 @@ export function EditExpenseDialog({
       onSubmit();
     } catch (error: any) {
       console.error("Error updating expense:", error);
-      toast.error(error.response?.data?.message || "Failed to update expense");
+      toast.error(
+        error.response?.data?.error.message || "Failed to update expense"
+      );
     } finally {
       setIsSubmitting(false);
     }
