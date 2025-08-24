@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import AttributesPage from "@/features/admin/attributes/components/AttributesPage";
 import {
   getAttributeItems,
@@ -12,15 +13,18 @@ const page = async () => {
     attributesResponse,
     attributeItemsResponse,
   ]);
-  console.log("Fetched attributes:", attributes.data.attributes);
-  console.log("Fetched attribute items:", attributeItems.data.attributes);
+  const breadcrumbsItems = [
+    { label: "Dasboard", href: "/admin/dashboard" },
+    { label: "Attributes", href: "/admin/product-management/attributes" },
+  ];
   return (
-    <div>
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
       <AttributesPage
         attributesData={attributes.data.attributes}
         attributeItemsData={attributeItems.data.attributes}
       />
-    </div>
+    </>
   );
 };
 
