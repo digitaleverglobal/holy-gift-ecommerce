@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Collection } from "../types/collection.types";
+import Image from "next/image";
 
 interface ViewCollectionPageProps {
   collection: Collection;
@@ -69,15 +70,6 @@ export default function ViewCollectionPage({
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
-        <Link href="/admin/promotion-management/collection/collection-list">
-          <Button
-            variant="outline"
-            size="icon"
-            className="border-emerald-200 hover:bg-emerald-50 bg-transparent"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
         <div>
           <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
             View Collection
@@ -141,7 +133,9 @@ export default function ViewCollectionPage({
                 <div
                   className="prose prose-sm max-w-none"
                   dangerouslySetInnerHTML={{
-                    __html: collection.description ?? "",
+                    __html:
+                      collection.description ??
+                      "<p>No description available</p>",
                   }}
                 />
               </div>
@@ -162,10 +156,12 @@ export default function ViewCollectionPage({
             </CardHeader>
             <CardContent>
               {collection.image ? (
-                <img
+                <Image
                   src={collection.image}
                   alt="Collection image"
                   className="w-full h-48 object-cover rounded-lg border-2 border-emerald-200"
+                  width={500}
+                  height={200}
                 />
               ) : (
                 <div className="w-full h-48 rounded-lg border-2 border-emerald-200 bg-emerald-50 flex items-center justify-center">
@@ -189,8 +185,10 @@ export default function ViewCollectionPage({
             </CardHeader>
             <CardContent>
               {collection.cover_photo ? (
-                <img
+                <Image
                   src={collection.cover_photo}
+                  width={500}
+                  height={200}
                   alt="Cover image"
                   className="w-full h-32 object-cover rounded-lg border-2 border-teal-200"
                 />

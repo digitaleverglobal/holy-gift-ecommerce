@@ -33,13 +33,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Brand, updateBrand, UpdateBrandData } from "../lib/api/brandService";
+import { updateBrand } from "../lib/api/brandService";
 import { useDropzone } from "react-dropzone";
 import { cn } from "@/lib/utils";
 import {
   uploadToCloudinary,
   deleteFromCloudinaryByUrl,
 } from "@/lib/cloudinary";
+import { Brand, UpdateBrandData } from "../types/brands.types";
 
 // Dynamically import JoditEditor to avoid SSR issues
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
@@ -231,7 +232,9 @@ export function EditBrandDialog({
       onSubmit();
     } catch (error: any) {
       console.error("Error updating brand:", error);
-      toast.error(error.response?.data?.message || "Failed to update brand");
+      toast.error(
+        error.response?.data?.error?.message || "Failed to update brand"
+      );
 
       // Cleanup new uploaded image if update fails
       if (imageUrl && imageUrl !== existingBrandImage) {

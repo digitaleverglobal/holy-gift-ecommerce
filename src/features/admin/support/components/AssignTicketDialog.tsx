@@ -111,7 +111,7 @@ export function AssignTicketDialog({
       onSuccess();
     } catch (error: any) {
       toast.error(
-        error.response?.data?.message || "Failed to assign support ticket"
+        error.response?.data?.error.message || "Failed to assign support ticket"
       );
     } finally {
       setIsSubmitting(false);

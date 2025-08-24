@@ -216,7 +216,7 @@ export default function CreateCampaignPage() {
       } catch (error: any) {
         console.error("Error creating campaign:", error);
         toast.error(
-          error.response?.data?.message ||
+          error.response?.data?.error.message ||
             "Error creating campaign. Please try again."
         );
 

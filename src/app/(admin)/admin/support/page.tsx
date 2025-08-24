@@ -1,4 +1,5 @@
 // app/admin/support/page.tsx
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import SupportPage from "@/features/admin/support/components/SupportPage";
 import getSupports, {
   getSupportCategoriesSummaryV2,
@@ -35,13 +36,22 @@ export default async function Page({
   // const supportCategoryResponse = getSupportCategoriesV2();
   const supportSummaryResponse = getSupportTicketsSummaryV2();
   const supportCategorySummaryResponse = getSupportCategoriesSummaryV2();
-
+  const breadcrumbsItems = [
+    { label: "Dashboard", href: "/admin/dashboard" },
+    {
+      label: "Support",
+      href: "/admin/support",
+    },
+  ];
   return (
-    <SupportPage
-      supportsResponse={supportsResponse.data}
-      supportSummaryResponse={supportSummaryResponse}
-      supportCategoryResponse={supportCategoryResponse.data}
-      supportCategorySummaryResponse={supportCategorySummaryResponse}
-    />
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
+      <SupportPage
+        supportsResponse={supportsResponse.data}
+        supportSummaryResponse={supportSummaryResponse}
+        supportCategoryResponse={supportCategoryResponse.data}
+        supportCategorySummaryResponse={supportCategorySummaryResponse}
+      />
+    </>
   );
 }

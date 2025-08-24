@@ -32,24 +32,29 @@ import { EditAttributeItemDialog } from "./EditAttributeItemDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { toast } from "sonner";
 import {
-  Attribute,
-  AttributeItem,
   deleteAttribute,
   deleteAttributeItemById,
-  getAttributeItems,
-  getAttributes,
 } from "../lib/api/attributeService";
 import { useDebounce } from "@/hook/useDebounce";
 import { PageHeaderSkeleton } from "../../expenses/expense/components/skeletons/PageHeaderSkeleton";
 import { StatsCardsSkeleton } from "../../expenses/expense/components/skeletons/StatsCardsSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Attribute, AttributeItem } from "../types/attribute.types";
+import { useRouter } from "next/navigation";
 
-export default function AttributesPage() {
-  const [attributes, setAttributes] = useState<Attribute[]>([]);
-  const [attributeItems, setAttributeItems] = useState<AttributeItem[]>([]);
-  const [filteredAttributes, setFilteredAttributes] = useState<Attribute[]>([]);
+export default function AttributesPage({
+  attributesData,
+  attributeItemsData,
+}: {
+  attributesData: Attribute[];
+  attributeItemsData: AttributeItem[];
+}) {
+  const [attributes, setAttributes] = useState<Attribute[]>(attributesData);
+  const [attributeItems, setAttributeItems] =
+    useState<AttributeItem[]>(attributeItemsData);
+  const [filteredAttributes, setFilteredAttributes] =
+    useState<Attribute[]>(attributesData);
   const [searchTerm, setSearchTerm] = useState("");
-  const [loading, setLoading] = useState(true);
   const [attributesLoading, setAttributesLoading] = useState(false);
 
   // Dialog states
@@ -67,52 +72,19 @@ export default function AttributesPage() {
 
   // Debounced search term
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
+  const router = useRouter();
 
-  // Fetch data on component mount
+  // Initialize state with server-side data
   useEffect(() => {
-    fetchInitialData();
-  }, []);
+    setAttributes(attributesData);
+    setAttributeItems(attributeItemsData);
+    setFilteredAttributes(attributesData);
+  }, [attributesData, attributeItemsData]);
 
   // Filter attributes when search changes
   useEffect(() => {
     filterAttributes();
   }, [debouncedSearchTerm, attributes]);
-
-  const fetchInitialData = async () => {
-    try {
-      setLoading(true);
-      await Promise.all([fetchAttributes(), fetchAttributeItems()]);
-    } catch (error) {
-      console.error("Error fetching initial data:", error);
-      toast.error("Failed to load data");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAttributes = async () => {
-    try {
-      setAttributesLoading(true);
-      const response = await getAttributes();
-      console.log("Fetched attributes:", response.data.attributes);
-      setAttributes(response.data.attributes);
-    } catch (error) {
-      console.error("Error fetching attributes:", error);
-      toast.error("Failed to fetch attributes");
-    } finally {
-      setAttributesLoading(false);
-    }
-  };
-
-  const fetchAttributeItems = async () => {
-    try {
-      const response = await getAttributeItems();
-      setAttributeItems(response.data.attributes);
-    } catch (error) {
-      console.error("Error fetching attribute items:", error);
-      toast.error("Failed to fetch attribute items");
-    }
-  };
 
   const filterAttributes = () => {
     if (!debouncedSearchTerm) {
@@ -132,25 +104,25 @@ export default function AttributesPage() {
 
   // Handle add attribute
   const handleAddAttribute = async () => {
-    await Promise.all([fetchAttributes(), fetchAttributeItems()]);
+    router.refresh();
     setIsAddAttributeDialogOpen(false);
   };
 
   // Handle add attribute items
   const handleAddAttributeItems = async () => {
-    await Promise.all([fetchAttributes(), fetchAttributeItems()]);
+    router.refresh();
     setIsAddItemDialogOpen(false);
   };
 
   // Handle edit attribute
   const handleEditAttribute = async () => {
-    await Promise.all([fetchAttributes(), fetchAttributeItems()]);
+    router.refresh();
     setEditAttribute(null);
   };
 
   // Handle edit attribute item
   const handleEditAttributeItem = async () => {
-    await Promise.all([fetchAttributes(), fetchAttributeItems()]);
+    router.refresh();
     setEditAttributeItem(null);
   };
 
@@ -158,7 +130,7 @@ export default function AttributesPage() {
   const handleDeleteAttribute = async (attributeId: string) => {
     try {
       await deleteAttribute(attributeId);
-      await Promise.all([fetchAttributes(), fetchAttributeItems()]);
+      router.refresh();
       setDeleteAttributeItem(null);
       toast.success("Attribute deleted successfully");
     } catch (error) {
@@ -171,7 +143,7 @@ export default function AttributesPage() {
   const handleDeleteAttributeItemItem = async (itemId: string) => {
     try {
       await deleteAttributeItemById(itemId);
-      await Promise.all([fetchAttributes(), fetchAttributeItems()]);
+      router.refresh();
       setDeleteAttributeItemItem(null);
       toast.success("Attribute item deleted successfully");
     } catch (error) {
@@ -189,48 +161,6 @@ export default function AttributesPage() {
     weekAgo.setDate(weekAgo.getDate() - 7);
     return createdDate >= weekAgo;
   }).length;
-
-  if (loading) {
-    return (
-      <div className="container mx-auto">
-        <div className="space-y-6">
-          <PageHeaderSkeleton />
-          <StatsCardsSkeleton />
-          <div className="space-y-4">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Card key={index}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="h-10 w-10 rounded-lg" />
-                      <div className="space-y-2">
-                        <Skeleton className="h-5 w-32" />
-                        <Skeleton className="h-4 w-24" />
-                      </div>
-                    </div>
-                    <Skeleton className="h-8 w-8 rounded" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <Skeleton className="h-4 w-24" />
-                      <Skeleton className="h-6 w-16 rounded-full" />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {Array.from({ length: 4 }).map((_, i) => (
-                        <Skeleton key={i} className="h-6 w-16 rounded-full" />
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="container mx-auto">
@@ -327,7 +257,7 @@ export default function AttributesPage() {
         </Card>
 
         {/* Attributes List */}
-        <div className="grid gap-4 grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {attributesLoading
             ? Array.from({ length: 3 }).map((_, index) => (
                 <Card key={index}>
@@ -439,7 +369,7 @@ export default function AttributesPage() {
                               <div key={item._id} className="group relative">
                                 <Badge
                                   variant="outline"
-                                  className="pr-8 cursor-pointer  transition-colors bg-amber-100 hover:bg-slate-800 hover:text-white"
+                                  className="pr-8 cursor-pointer transition-colors bg-amber-100 hover:bg-slate-800 hover:text-white"
                                   onClick={() => setEditAttributeItem(item)}
                                 >
                                   {item.item_name}
@@ -447,7 +377,7 @@ export default function AttributesPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="absolute -top-1 -right-1 h-5 w-5 p-0  group-hover:opacity-100 transition-opacity bg-destructive text-white hover:bg-destructive/90 rounded-full hover:text-white cursor-pointer"
+                                  className="absolute -top-1 -right-1 h-5 w-5 p-0 group-hover:opacity-100 transition-opacity bg-destructive text-white hover:bg-destructive/90 rounded-full hover:text-white cursor-pointer"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setDeleteAttributeItemItem(item);
@@ -520,7 +450,7 @@ export default function AttributesPage() {
         attribute={editAttribute}
         open={!!editAttribute}
         onOpenChange={(open) => !open && setEditAttribute(null)}
-        onSubmit={handleEditAttribute}
+        onSubmit={handleEditAttribute} // Fixed: Changed from handleAddAttribute to handleEditAttribute
       />
       <EditAttributeItemDialog
         attributeItem={editAttributeItem}

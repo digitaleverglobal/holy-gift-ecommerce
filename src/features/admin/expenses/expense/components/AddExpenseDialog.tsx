@@ -99,7 +99,9 @@ export function AddExpenseDialog({
       onSubmit();
     } catch (error: any) {
       console.error("Error submitting expense:", error);
-      toast.error(error.response?.data?.message || "Failed to create expense");
+      toast.error(
+        error.response?.data?.error.message || "Failed to create expense"
+      );
     } finally {
       setIsSubmitting(false);
     }

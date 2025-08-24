@@ -24,11 +24,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { updateAttributeItem } from "../lib/api/attributeService";
 import {
   AttributeItem,
-  updateAttributeItem,
   UpdateAttributeItemData,
-} from "../lib/api/attributeService";
+} from "../types/attribute.types";
 
 // Validation schema for attribute item
 const attributeItemValidationSchema = z.object({
@@ -85,7 +85,9 @@ export function EditAttributeItemDialog({
       toast.success("Attribute item updated successfully");
     } catch (error: any) {
       console.error("Error updating attribute item:", error);
-      toast.error(error.response?.data?.message || "Failed to update item");
+      toast.error(
+        error.response?.data?.error.message || "Failed to update item"
+      );
     } finally {
       setIsSubmitting(false);
     }

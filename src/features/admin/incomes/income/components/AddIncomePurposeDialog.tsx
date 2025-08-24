@@ -69,7 +69,7 @@ export function AddIncomePurposeDialog({
     } catch (error: any) {
       console.error("Error submitting income purpose:", error);
       toast.error(
-        error.response?.data?.message || "Failed to create income purpose"
+        error.response?.data?.error.message || "Failed to create income purpose"
       );
     } finally {
       setIsSubmitting(false);

@@ -26,32 +26,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Edit } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Supplier,
-  updateSupplier,
-  UpdateSupplierData,
-} from "../lib/api/supplierServices";
-
-// Validation schema for supplier
-const supplierValidationSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Supplier name is required")
-    .max(100, "Name must be less than 100 characters"),
-  email: z.string().email("Invalid email address"),
-  address: z
-    .string()
-    .min(1, "Address is required")
-    .max(200, "Address must be less than 200 characters"),
-  phone: z.string().regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
-  previous_due: z
-    .string()
-    .regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format")
-    .refine(
-      (val) => Number.parseFloat(val) >= 0,
-      "Previous due cannot be negative"
-    ),
-});
+import { updateSupplier } from "../lib/api/supplierServices";
+import { Supplier, UpdateSupplierData } from "../types/supplier.types";
+import { supplierValidationSchema } from "../validation/supplier.validation";
 
 type SupplierInput = z.infer<typeof supplierValidationSchema>;
 
@@ -112,7 +89,9 @@ export function EditSupplierDialog({
       onOpenChange(false);
     } catch (error: any) {
       console.error("Error updating supplier:", error);
-      toast.error(error.response?.data?.message || "Failed to update supplier");
+      toast.error(
+        error.response?.data?.error.message || "Failed to update supplier"
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -181,7 +160,7 @@ export function EditSupplierDialog({
                     <FormControl>
                       <Input
                         type="tel"
-                        placeholder="1234567890"
+                        placeholder="017XXXXXXXX"
                         {...field}
                         onChange={(e) =>
                           field.onChange(e.target.value.replace(/\D/g, ""))
@@ -189,7 +168,7 @@ export function EditSupplierDialog({
                       />
                     </FormControl>
                     <FormDescription>
-                      Enter 10-digit phone number
+                      Enter 11-digit phone number
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

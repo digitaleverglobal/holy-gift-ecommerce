@@ -41,9 +41,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Brand, updateBrand } from "../lib/api/brandService";
+import { updateBrand } from "../lib/api/brandService";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { Brand } from "../types/brands.types";
 
 interface BrandDataTableProps {
   data: Brand[];

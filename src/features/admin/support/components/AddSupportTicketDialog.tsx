@@ -137,7 +137,7 @@ export function AddSupportTicketDialog({
       onSuccess();
     } catch (error: any) {
       toast.error(
-        error.response?.data?.message ||
+        error.response?.data?.error.message ||
           error.message ||
           "Failed to create support ticket"
       );

@@ -24,25 +24,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Attribute,
-  updateAttribute,
-  UpdateAttributeData,
-} from "../lib/api/attributeService";
+import { updateAttribute } from "../lib/api/attributeService";
+import { Attribute, UpdateAttributeData } from "../types/attribute.types";
+import { AttributeValidation } from "../validation/attribute.validation";
 
-// Validation schema for attribute
-const attributeValidationSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Attribute name is required")
-    .max(50, "Attribute name must be less than 50 characters"),
-  // .regex(
-  //   /^[a-zA-Z\s]+$/,
-  //   "Attribute name can only contain letters and spaces"
-  // ),
-});
-
-type AttributeInput = z.infer<typeof attributeValidationSchema>;
+type AttributeInput = z.infer<typeof AttributeValidation.updateAttributeSchema>;
 
 interface EditAttributeDialogProps {
   attribute: Attribute | null;
@@ -60,7 +46,7 @@ export function EditAttributeDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<AttributeInput>({
-    resolver: zodResolver(attributeValidationSchema),
+    resolver: zodResolver(AttributeValidation.updateAttributeSchema),
     defaultValues: {
       name: attribute ? attribute.name : "",
     },
@@ -90,7 +76,7 @@ export function EditAttributeDialog({
     } catch (error: any) {
       console.error("Error updating attribute:", error);
       toast.error(
-        error.response?.data?.message || "Failed to update attribute"
+        error.response?.data?.error.message || "Failed to update attribute"
       );
     } finally {
       setIsSubmitting(false);

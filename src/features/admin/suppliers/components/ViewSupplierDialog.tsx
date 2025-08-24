@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Supplier } from "../lib/api/supplierServices";
+import { Supplier } from "../types/supplier.types";
 
 interface ViewSupplierDialogProps {
   supplier: Supplier | null;
@@ -88,50 +88,34 @@ export function ViewSupplierDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Basic Info */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Supplier ID
-                </CardTitle>
-                <Hash className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <Badge variant="outline" className="font-mono">
-                  #{supplier._id}
-                </Badge>
-              </CardContent>
-            </Card>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Previous Due
-                </CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <Badge
-                  variant={
-                    supplier.previous_due > 0 ? "destructive" : "secondary"
-                  }
-                  className="font-mono text-lg px-3 py-1"
-                >
-                  {formatCurrency(supplier.previous_due)}
-                </Badge>
-              </CardContent>
-            </Card>
-          </div>
+          <Card className="flex">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 ">
+              <CardTitle className="text-sm font-medium">
+                Previous Due
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Badge
+                variant={
+                  supplier.previous_due > 0 ? "destructive" : "secondary"
+                }
+                className="font-mono text-lg px-3 py-1"
+              >
+                {formatCurrency(supplier.previous_due)}
+              </Badge>
+            </CardContent>
+          </Card>
 
           {/* Contact Information */}
-          <Card>
+          <Card className="bg-amber-100">
             <CardHeader>
               <CardTitle className="text-lg">Contact Information</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-3 border rounded-lg">
+            <CardContent className="space-y-2">
+              <div className="flex items-center justify-between p-3 border rounded-lg bg-white">
                 <div className="flex items-center gap-3">
                   <Mail className="h-5 w-5 text-muted-foreground" />
                   <div>
@@ -155,7 +139,7 @@ export function ViewSupplierDialog({
                 </Button>
               </div>
 
-              <div className="flex items-center justify-between p-3 border rounded-lg">
+              <div className="flex items-center justify-between p-3 border rounded-lg bg-white">
                 <div className="flex items-center gap-3">
                   <Phone className="h-5 w-5 text-muted-foreground" />
                   <div>
@@ -181,7 +165,7 @@ export function ViewSupplierDialog({
                 </Button>
               </div>
 
-              <div className="flex items-start justify-between p-3 border rounded-lg">
+              <div className="flex items-start justify-between p-3 border rounded-lg bg-white">
                 <div className="flex items-start gap-3">
                   <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
                   <div>

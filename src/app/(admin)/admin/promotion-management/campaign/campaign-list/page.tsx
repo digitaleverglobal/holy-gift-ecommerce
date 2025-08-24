@@ -23,7 +23,7 @@ export default async function Page({
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },
     {
-      label: "Promotion Management",
+      label: "Campaign List",
       href: "/admin/promotion-management/campaign/campaign-list",
     },
   ];

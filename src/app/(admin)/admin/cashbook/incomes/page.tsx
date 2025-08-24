@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { IncomesPage } from "@/features/admin/incomes/income/components/IncomesPage";
 import {
   getIncomePurposes,
@@ -33,14 +34,21 @@ export default async function Page({
     sort: (params.sort as string) || "created_at",
     order: (params.order as "asc" | "desc") || "desc",
   });
-
+  const breadcrumbsItems = [
+    { label: "Dashboard", href: "/admin/dashboard" },
+    {
+      label: "Incomes",
+      href: "/admin/cashbook/incomes",
+    },
+  ];
   return (
-    <div>
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
       <IncomesPage
         incomesData={incomesResponse.data}
         incomePurposesData={incomePurposesResponse.data}
         incomesSummaryResponse={incomesSummaryResponse}
       />
-    </div>
+    </>
   );
 }

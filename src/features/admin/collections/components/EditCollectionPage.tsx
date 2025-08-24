@@ -256,7 +256,7 @@ export default function EditCollectionPage({
       } catch (error: any) {
         console.error("Error updating collection:", error);
         toast.error(
-          error.response?.data?.message ||
+          error.response?.data?.error.message ||
             "Error updating collection. Please try again."
         );
 
@@ -326,18 +326,9 @@ export default function EditCollectionPage({
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
-        <Link href="/admin/promotion-management/collection/collection-list">
-          <Button
-            variant="outline"
-            size="icon"
-            className="border-emerald-200 hover:bg-emerald-50 bg-transparent"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
         <div>
           <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-            Edit Collection: {collection.title}
+            Edit Collection
           </h1>
           <p className="text-muted-foreground">
             Update your collection details

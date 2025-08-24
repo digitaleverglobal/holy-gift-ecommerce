@@ -195,7 +195,7 @@ export function EditSupportTicketDialog({
       onSuccess();
     } catch (error: any) {
       toast.error(
-        error.response?.data?.message ||
+        error.response?.data?.error.message ||
           error.message ||
           "Failed to update support ticket"
       );

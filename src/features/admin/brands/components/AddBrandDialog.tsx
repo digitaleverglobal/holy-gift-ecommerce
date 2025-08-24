@@ -33,13 +33,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { createBrand, CreateBrandData } from "../lib/api/brandService";
+import { createBrand } from "../lib/api/brandService";
 import { useDropzone } from "react-dropzone";
 import { cn } from "@/lib/utils";
 import {
   deleteFromCloudinaryByUrl,
   uploadToCloudinary,
 } from "@/lib/cloudinary";
+import { CreateBrandData } from "../types/brands.types";
 
 // Dynamically import JoditEditor to avoid SSR issues
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
@@ -191,13 +192,16 @@ export function AddBrandDialog({
       };
 
       await createBrand(submitData);
+
       form.reset();
       setDescription("");
       setBrandImage(null);
       onSubmit();
     } catch (error: any) {
       console.error("Error submitting brand:", error);
-      toast.error(error.response?.data?.message || "Failed to create brand");
+      toast.error(
+        error.response?.data?.error?.message || "Failed to create brand"
+      );
 
       // Cleanup uploaded image if creation fails
       if (imageUrl) {

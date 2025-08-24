@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { ExpensesPage } from "@/features/admin/expenses/expense/components/ExpensesPage";
 import {
   getExpensePurposes,
@@ -32,16 +33,21 @@ export default async function Page({
     sort: (params.sort as string) || "created_at",
     order: (params.order as "asc" | "desc") || "desc",
   });
-  console.log(expensePurposesResponse);
-  console.log(expenseSummaryResponse);
-  console.log(expenseResponse);
+  const breadcrumbsItems = [
+    { label: "Dashboard", href: "/admin/dashboard" },
+    {
+      label: "Expenses",
+      href: "/admin/cashbook/expenses",
+    },
+  ];
   return (
-    <div>
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
       <ExpensesPage
         expensesData={expenseResponse.data}
         expensePurposesData={expensePurposesResponse.data}
         expenseSummaryResponse={expenseSummaryResponse}
       />
-    </div>
+    </>
   );
 }
