@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Supplier } from "../lib/api/supplierServices";
+import { Supplier } from "../types/supplier.types";
 
 interface DeleteConfirmDialogProps {
   supplier: Supplier | null;

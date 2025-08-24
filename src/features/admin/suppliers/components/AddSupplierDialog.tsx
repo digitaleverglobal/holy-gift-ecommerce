@@ -26,31 +26,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Building } from "lucide-react";
 import { toast } from "sonner";
-import {
-  createSupplier,
-  CreateSupplierData,
-} from "../lib/api/supplierServices";
-
-// Validation schema for supplier
-const supplierValidationSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Supplier name is required")
-    .max(100, "Name must be less than 100 characters"),
-  email: z.string().email("Invalid email address"),
-  address: z
-    .string()
-    .min(1, "Address is required")
-    .max(200, "Address must be less than 200 characters"),
-  phone: z.string().regex(/^\d{11}$/, "Phone number must be exactly 11 digits"),
-  previous_due: z
-    .string()
-    .regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format")
-    .refine(
-      (val) => Number.parseFloat(val) >= 0,
-      "Previous due cannot be negative"
-    ),
-});
+import { createSupplier } from "../lib/api/supplierServices";
+import { CreateSupplierData } from "../types/supplier.types";
+import { supplierValidationSchema } from "../validation/supplier.validation";
 
 type SupplierInput = z.infer<typeof supplierValidationSchema>;
 
@@ -173,7 +151,7 @@ export function AddSupplierDialog({
                     <FormControl>
                       <Input
                         type="tel"
-                        placeholder="1234567890"
+                        placeholder="017XXXXXXXX"
                         {...field}
                         onChange={(e) =>
                           field.onChange(e.target.value.replace(/\D/g, ""))

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -48,15 +48,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
 import { toast } from "sonner";
-import {
-  deleteSupplier,
-  getSuppliers,
-  GetSuppliersParams,
-  getSuppliersSummary,
-  Supplier,
-} from "../lib/api/supplierServices";
+import { deleteSupplier } from "../lib/api/supplierServices";
 import { useDebounce } from "@/hook/useDebounce";
 import { SupplierStatsSkeleton } from "./SupplierStatsSkeleton";
 import { SupplierTableSkeleton } from "./SupplierTableSkeleton";
@@ -64,133 +57,106 @@ import { AddSupplierDialog } from "./AddSupplierDialog";
 import { ViewSupplierDialog } from "./ViewSupplierDialog";
 import { EditSupplierDialog } from "./EditSupplierDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import {
+  Supplier,
+  SuppliersPartialResponse,
+  SupplierSummaryResponse,
+} from "../types/supplier.types";
+import SupplierSummary from "./SupplierSummary";
+import { useRouter, useSearchParams } from "next/navigation";
+import Pagination from "@/components/Shared/Pagination";
 
 type SortField = "name" | "email" | "phone" | "previous_due" | "created_at";
 type SortOrder = "asc" | "desc";
 
-export default function SuppliersPage() {
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [statsLoading, setStatsLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [dueFilter, setDueFilter] = useState<string>("all");
-  const [sortField, setSortField] = useState<SortField>("created_at");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalSuppliers, setTotalSuppliers] = useState(0);
+export default function SuppliersPage({
+  suppliersData,
+  suppliersSummaryResponse,
+}: {
+  suppliersData: SuppliersPartialResponse;
+  suppliersSummaryResponse: Promise<SupplierSummaryResponse>;
+}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Initialize filter states from query params
+  const search = searchParams.get("search") || "";
+  const dueFilter = searchParams.get("has_due") || "all";
+  const sortField = (searchParams.get("sort") as SortField) || "created_at";
+  const sortOrder = (searchParams.get("order") as SortOrder) || "desc";
+
+  // State
+  const [searchInput, setSearchInput] = useState(search);
+  const [dueStatus, setDueStatus] = useState(dueFilter);
+  const [sort, setSort] = useState<SortField>(sortField);
+  const [order, setOrder] = useState<SortOrder>(sortOrder);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-
-  // Summary stats
-  const [stats, setStats] = useState({
-    total_suppliers: 0,
-    suppliers_with_due: 0,
-    total_due_amount: 0,
-    recent_suppliers: 0,
-  });
-
-  // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [viewSupplier, setViewSupplier] = useState<Supplier | null>(null);
   const [editSupplier, setEditSupplier] = useState<Supplier | null>(null);
   const [deleteSupplierData, setDeleteSupplierData] = useState<Supplier | null>(
     null
   );
+  const [isPending, startTransition] = useTransition();
 
-  // Debounce search term
-  const debouncedSearchTerm = useDebounce(searchTerm, 500);
+  const debouncedSearch = useDebounce(searchInput, 300);
+  const pagination = suppliersData.pagination;
 
-  // Fetch suppliers
-  const fetchSuppliers = async () => {
-    try {
-      setLoading(true);
-      const params: GetSuppliersParams = {
-        page: currentPage,
-        limit: 10,
-        sort: sortField,
-        order: sortOrder,
-      };
-
-      if (debouncedSearchTerm) {
-        params.search = debouncedSearchTerm;
-      }
-
-      if (dueFilter === "with_due") {
-        params.has_due = true;
-      } else if (dueFilter === "no_due") {
-        params.has_due = false;
-      }
-
-      const response = await getSuppliers(params);
-      setSuppliers(response.data.suppliers);
-      setTotalPages(response.data.pagination.totalPages);
-      setTotalSuppliers(response.data.pagination.total);
-    } catch (error: any) {
-      console.error("Error fetching suppliers:", error);
-      toast.error("Failed to fetch suppliers");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Fetch summary stats
-  const fetchStats = async () => {
-    try {
-      setStatsLoading(true);
-      const response = await getSuppliersSummary();
-      setStats(response.data);
-    } catch (error: any) {
-      console.error("Error fetching stats:", error);
-    } finally {
-      setStatsLoading(false);
-    }
-  };
-
-  // Effects
-  useEffect(() => {
-    fetchSuppliers();
-  }, [currentPage, sortField, sortOrder, debouncedSearchTerm, dueFilter]);
-
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  // Reset page when search or filter changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [debouncedSearchTerm, dueFilter]);
-
-  // Handlers
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+  // Update query params
+  const updateQuery = (key: string, value: string | null | undefined) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!value || value === "all") {
+      params.delete(key);
     } else {
-      setSortField(field);
-      setSortOrder("asc");
+      params.set(key, value);
     }
-    setCurrentPage(1);
+    params.delete("page"); // Reset to page 1 on filter change
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
   };
 
-  const handleCopy = async (text: string, fieldName: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedField(fieldName);
-      toast.success(`${fieldName} copied to clipboard`);
-      setTimeout(() => setCopiedField(null), 2000);
-    } catch (error) {
-      toast.error(`Failed to copy ${fieldName}`);
+  // Sync debounced search with query params
+  useEffect(() => {
+    if (debouncedSearch !== search) {
+      updateQuery("search", debouncedSearch);
     }
+  }, [debouncedSearch, search]);
+
+  // Handle filter changes
+  const handleDueStatusChange = (value: string) => {
+    setDueStatus(value);
+    updateQuery("has_due", value === "all" ? null : value);
   };
 
-  const handleDeleteSupplier = async () => {
-    if (!deleteSupplierData) return;
+  // Handle sort changes
+  const handleSort = (field: SortField) => {
+    const newOrder = sort === field && order === "asc" ? "desc" : "asc";
+    setSort(field);
+    setOrder(newOrder);
+    updateQuery("sort", field);
+    updateQuery("order", newOrder);
+  };
 
+  // Action handlers
+  const handleAddSupplier = () => {
+    router.refresh();
+    setIsAddDialogOpen(false);
+    toast.success("Supplier created successfully");
+  };
+
+  const handleEditSupplier = () => {
+    router.refresh();
+    setEditSupplier(null);
+    toast.success("Supplier updated successfully");
+  };
+
+  const handleDeleteSupplier = async (supplierId: string) => {
     try {
-      await deleteSupplier(deleteSupplierData._id);
-      toast.success("Supplier deleted successfully");
+      await deleteSupplier(supplierId);
+      router.refresh();
       setDeleteSupplierData(null);
-      fetchSuppliers();
-      fetchStats();
+      toast.success("Supplier deleted successfully");
     } catch (error: any) {
       console.error("Error deleting supplier:", error);
       toast.error(
@@ -199,11 +165,7 @@ export default function SuppliersPage() {
     }
   };
 
-  const handleSuccess = () => {
-    fetchSuppliers();
-    fetchStats();
-  };
-
+  // Utility functions
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -217,26 +179,37 @@ export default function SuppliersPage() {
   };
 
   const getSortIcon = (field: SortField) => {
-    if (sortField !== field) {
+    if (sort !== field) {
       return <ArrowUpDown className="h-4 w-4 opacity-50" />;
     }
-    return sortOrder === "asc" ? (
+    return order === "asc" ? (
       <ArrowUp className="h-4 w-4" />
     ) : (
       <ArrowDown className="h-4 w-4" />
     );
   };
 
+  const handleCopy = async (text: string, fieldName: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(fieldName);
+      toast.success(`${fieldName} copied to clipboard`);
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch (error) {
+      toast.error(`Failed to copy ${fieldName}`);
+    }
+  };
+
   return (
-    <div className="container mx-auto px-4">
+    <div className="container mx-auto ">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent mb-2">
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent ">
               Supplier Management
             </h1>
-            <p className="text-muted-foreground text-lg">
+            <p className="text-muted-foreground text-base">
               Manage your supplier relationships and track outstanding payments.
             </p>
           </div>
@@ -249,80 +222,12 @@ export default function SuppliersPage() {
           </Button>
         </div>
 
-        {/* Stats Cards */}
-        {statsLoading ? (
-          <SupplierStatsSkeleton />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-4">
-            <Card className="border-l-4 border-l-blue-500">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Total Suppliers
-                </CardTitle>
-                <Users className="h-4 w-4 text-blue-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-blue-600">
-                  {stats.total_suppliers}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  All registered suppliers
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-l-4 border-l-red-500">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  With Outstanding Due
-                </CardTitle>
-                <DollarSign className="h-4 w-4 text-red-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-red-600">
-                  {stats.suppliers_with_due}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Suppliers with pending payments
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-l-4 border-l-orange-500">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Total Outstanding
-                </CardTitle>
-                <DollarSign className="h-4 w-4 text-orange-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-orange-600">
-                  {formatCurrency(stats.total_due_amount)}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Total amount owed
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-l-4 border-l-green-500">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Recent Suppliers
-                </CardTitle>
-                <Users className="h-4 w-4 text-green-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-green-600">
-                  {stats.recent_suppliers}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Added this month
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+        {/* Stats */}
+        <Suspense fallback={<SupplierStatsSkeleton />}>
+          <SupplierSummary
+            suppliersSummaryResponse={suppliersSummaryResponse}
+          />
+        </Suspense>
 
         {/* Search and Filter */}
         <Card>
@@ -339,13 +244,13 @@ export default function SuppliersPage() {
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                   <Input
                     placeholder="Search suppliers by name..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
                     className="pl-10"
                   />
                 </div>
               </div>
-              <Select value={dueFilter} onValueChange={setDueFilter}>
+              <Select value={dueStatus} onValueChange={handleDueStatusChange}>
                 <SelectTrigger className="w-full md:w-[200px]">
                   <SelectValue placeholder="Filter by due status" />
                 </SelectTrigger>
@@ -363,12 +268,9 @@ export default function SuppliersPage() {
         <Card>
           <CardHeader>
             <CardTitle>Suppliers List</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Showing {suppliers.length} of {totalSuppliers} suppliers
-            </p>
           </CardHeader>
           <CardContent>
-            {loading ? (
+            {isPending ? (
               <SupplierTableSkeleton />
             ) : (
               <>
@@ -426,14 +328,14 @@ export default function SuppliersPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {suppliers.length === 0 ? (
+                      {suppliersData.suppliers.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={7} className="h-24 text-center">
                             No suppliers found.
                           </TableCell>
                         </TableRow>
                       ) : (
-                        suppliers.map((supplier) => (
+                        suppliersData.suppliers.map((supplier) => (
                           <TableRow
                             key={supplier._id}
                             className="hover:bg-muted/50"
@@ -563,37 +465,12 @@ export default function SuppliersPage() {
                 </div>
 
                 {/* Pagination */}
-                {totalPages > 1 && (
-                  <div className="flex items-center justify-between mt-4">
-                    <div className="text-sm text-muted-foreground">
-                      Page {currentPage} of {totalPages}
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setCurrentPage((prev) => Math.max(1, prev - 1))
-                        }
-                        disabled={currentPage === 1}
-                      >
-                        Previous
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setCurrentPage((prev) =>
-                            Math.min(totalPages, prev + 1)
-                          )
-                        }
-                        disabled={currentPage === totalPages}
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  </div>
-                )}
+
+                <Pagination
+                  pagination={pagination}
+                  currentPage={pagination.page}
+                  updateQuery={updateQuery}
+                />
               </>
             )}
           </CardContent>
@@ -604,27 +481,26 @@ export default function SuppliersPage() {
       <AddSupplierDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
-        onSuccess={handleSuccess}
+        onSuccess={handleAddSupplier}
       />
-
       <ViewSupplierDialog
         supplier={viewSupplier}
         open={!!viewSupplier}
         onOpenChange={(open) => !open && setViewSupplier(null)}
       />
-
       <EditSupplierDialog
         supplier={editSupplier}
         open={!!editSupplier}
         onOpenChange={(open) => !open && setEditSupplier(null)}
-        onSuccess={handleSuccess}
+        onSuccess={handleEditSupplier}
       />
-
       <DeleteConfirmDialog
         supplier={deleteSupplierData}
         open={!!deleteSupplierData}
         onOpenChange={(open) => !open && setDeleteSupplierData(null)}
-        onConfirm={handleDeleteSupplier}
+        onConfirm={() =>
+          deleteSupplierData && handleDeleteSupplier(deleteSupplierData._id)
+        }
       />
     </div>
   );

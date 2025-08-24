@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Supplier } from "../lib/api/supplierServices";
+import { Supplier } from "../types/supplier.types";
 
 interface ViewSupplierDialogProps {
   supplier: Supplier | null;
