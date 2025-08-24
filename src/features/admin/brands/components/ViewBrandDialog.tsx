@@ -16,8 +16,8 @@ import {
   Star,
   Clock,
 } from "lucide-react";
-import { Brand } from "../lib/api/brandService";
 import Image from "next/image";
+import { Brand } from "../types/brands.types";
 
 interface ViewBrandDialogProps {
   brand: Brand | null;

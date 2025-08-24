@@ -1,46 +1,10 @@
 "use server";
 import { cookies } from "next/headers";
-
-export interface Brand {
-  _id: string;
-  title: string;
-  translation?: string;
-  priority: number;
-  description?: string;
-  image?: string;
-  status: "active" | "inactive";
-  created_at: string;
-  updated_at: string;
-}
-
-export interface BrandsResponse {
-  success: boolean;
-  data: {
-    brands: Brand[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      search: string | null;
-      status: string | null;
-    };
-  };
-  timestamp: string;
-}
-
-export interface BrandSummaryResponse {
-  success: boolean;
-  data: {
-    total_brands: number;
-    active_brands: number;
-    inactive_brands: number;
-    recent_brands: number;
-  };
-  timestamp: string;
-}
+import {
+  Brand,
+  BrandsResponse,
+  BrandSummaryResponse,
+} from "../../types/brands.types";
 
 // Fetch all brands with optional query parameters
 export const getBrands = async (params?: {
@@ -72,7 +36,6 @@ export const getBrands = async (params?: {
         Cookie: cookieHeader,
       },
       method: "GET",
-      cache: "force-cache",
     }
   );
 
@@ -96,7 +59,6 @@ export const getBrandsSummary = async (): Promise<BrandSummaryResponse> => {
         Cookie: cookieHeader,
       },
       method: "GET",
-      cache: "force-cache",
     }
   );
 

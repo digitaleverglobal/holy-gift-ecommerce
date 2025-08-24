@@ -24,7 +24,7 @@ export default async function Page({
   });
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },
-    { label: "Product Management", href: "/admin/product-management/brands" },
+    { label: "Brands", href: "/admin/product-management/brands" },
   ];
 
   return (

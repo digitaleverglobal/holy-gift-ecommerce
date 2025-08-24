@@ -1,63 +1,10 @@
 import api from "@/lib/api";
-
-export interface Brand {
-  _id: string;
-  title: string;
-  translation?: string;
-  priority: number;
-  description?: string;
-  image?: string;
-  status: "active" | "inactive";
-  created_at: string;
-  updated_at: string;
-}
-
-export interface BrandsResponse {
-  success: boolean;
-  data: {
-    brands: Brand[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      search: string | null;
-      status: string | null;
-    };
-  };
-  timestamp: string;
-}
-
-export interface BrandSummaryResponse {
-  success: boolean;
-  data: {
-    total_brands: number;
-    active_brands: number;
-    inactive_brands: number;
-    recent_brands: number;
-  };
-  timestamp: string;
-}
-
-export interface CreateBrandData {
-  title: string;
-  translation?: string;
-  priority: number;
-  description?: string;
-  image?: string;
-  status: "active" | "inactive";
-}
-
-export interface UpdateBrandData {
-  title?: string;
-  translation?: string;
-  priority?: number;
-  description?: string;
-  image?: string;
-  status?: "active" | "inactive";
-}
+import {
+  Brand,
+  BrandsResponse,
+  CreateBrandData,
+  UpdateBrandData,
+} from "../../types/brands.types";
 
 // Brand APIs
 export const getBrands = async (params?: {

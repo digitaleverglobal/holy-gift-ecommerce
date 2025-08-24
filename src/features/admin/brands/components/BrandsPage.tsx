@@ -19,13 +19,14 @@ import { ViewBrandDialog } from "./ViewBrandDialog";
 import { EditBrandDialog } from "./EditBrandDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { toast } from "sonner";
-import { deleteBrand, Brand, updateBrand } from "../lib/api/brandService";
+import { deleteBrand, updateBrand } from "../lib/api/brandService";
 import { StatsCardsSkeleton } from "@/features/admin/expenses/expense/components/skeletons/StatsCardsSkeleton";
 import BrandsSummaryCard from "./BrandsSummaryCard";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDebounce } from "@/hook/useDebounce";
 import Pagination from "@/components/Shared/Pagination";
 import {
+  Brand,
   BrandsPartialResponse,
   BrandSummaryResponse,
 } from "../types/brands.types";
