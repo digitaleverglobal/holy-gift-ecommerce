@@ -104,11 +104,10 @@ export function ViewBrandDialog({
           {brand.description && (
             <div className="space-y-2">
               <h4 className="text-sm font-medium">Description</h4>
-              <div className="p-3 border rounded-lg bg-muted/50">
-                <p className="text-sm text-muted-foreground">
-                  {brand.description}
-                </p>
-              </div>
+              <div
+                className="p-3 border rounded-lg bg-muted/50 prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: brand.description }}
+              />
             </div>
           )}
 

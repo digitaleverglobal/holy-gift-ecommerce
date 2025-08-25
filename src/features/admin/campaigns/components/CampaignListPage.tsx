@@ -27,13 +27,11 @@ import {
   MoreHorizontal,
   Eye,
   Edit,
-  Copy,
   Trash2,
   ToggleLeft,
   ToggleRight,
   Megaphone,
   ArrowUpDown,
-  Download,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -114,8 +112,8 @@ export function CampaignsListPage({
   const handleDeleteCampaign = async (campaignId: string) => {
     try {
       await campaignsApi.delete(campaignId);
-      toast.success("Campaign deleted successfully");
       router.refresh();
+      toast.success("Campaign deleted successfully");
       setDeleteCampaign(null);
     } catch (error) {
       toast.error("Failed to delete campaign");
@@ -162,8 +160,19 @@ export function CampaignsListPage({
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-sm truncate">{campaign.title}</p>
-              <p className="text-xs text-muted-foreground truncate mb-1">
-                {campaign.description || "No description"}
+              <p className="text-xs text-muted-foreground mb-1">
+                {(() => {
+                  // Remove HTML tags to get plain text
+                  const text = campaign.description
+                    ? campaign.description.replace(/<[^>]+>/g, "")
+                    : "No description";
+
+                  // Limit to 50 chars
+                  const truncated =
+                    text.length > 50 ? text.slice(0, 50).trim() + "..." : text;
+
+                  return truncated;
+                })()}
               </p>
             </div>
           </div>

@@ -32,7 +32,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  ArrowLeft,
   Save,
   Upload,
   ImageIcon,
@@ -212,6 +211,7 @@ export default function CreateCampaignPage() {
       try {
         await campaignsApi.create(campaignData);
         toast.success("Campaign created successfully!");
+        router.refresh();
         router.push("/admin/promotion-management/campaign/campaign-list");
       } catch (error: any) {
         console.error("Error creating campaign:", error);

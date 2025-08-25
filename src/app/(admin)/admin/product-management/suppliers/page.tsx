@@ -29,8 +29,7 @@ export default async function Page({
     { label: "Dashboard", href: "/admin/dashboard" },
     { label: "Suppliers", href: "/admin/product-management/suppliers" },
   ];
-  console.log(suppliersSummaryResponse);
-  console.log(suppliersResponse);
+
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />

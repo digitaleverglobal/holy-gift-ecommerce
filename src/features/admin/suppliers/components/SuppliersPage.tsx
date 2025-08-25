@@ -3,14 +3,7 @@
 import { useState, useEffect, useTransition, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Plus,
-  Search,
-  Users,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-} from "lucide-react";
+import { Plus, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -29,7 +22,6 @@ import {
   Phone,
   Mail,
   MapPin,
-  DollarSign,
   Copy,
   Check,
 } from "lucide-react";
@@ -65,6 +57,7 @@ import {
 import SupplierSummary from "./SupplierSummary";
 import { useRouter, useSearchParams } from "next/navigation";
 import Pagination from "@/components/Shared/Pagination";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 type SortField = "name" | "email" | "phone" | "previous_due" | "created_at";
 type SortOrder = "asc" | "desc";
@@ -98,11 +91,20 @@ export default function SuppliersPage({
     null
   );
   const [isPending, startTransition] = useTransition();
+  // Local state for suppliers to enable client-side sorting
+  const [sortedSuppliers, setSortedSuppliers] = useState<Supplier[]>(
+    suppliersData.suppliers
+  );
 
   const debouncedSearch = useDebounce(searchInput, 300);
   const pagination = suppliersData.pagination;
 
-  // Update query params
+  // Update sortedSuppliers when suppliersData changes (e.g., due to server-side filtering or pagination)
+  useEffect(() => {
+    setSortedSuppliers([...suppliersData.suppliers]);
+  }, [suppliersData.suppliers]);
+
+  // Update query params for non-sorting filters
   const updateQuery = (key: string, value: string | null | undefined) => {
     const params = new URLSearchParams(searchParams.toString());
     if (!value || value === "all") {
@@ -129,13 +131,36 @@ export default function SuppliersPage({
     updateQuery("has_due", value === "all" ? null : value);
   };
 
-  // Handle sort changes
+  // Handle client-side sort
   const handleSort = (field: SortField) => {
     const newOrder = sort === field && order === "asc" ? "desc" : "asc";
     setSort(field);
     setOrder(newOrder);
-    updateQuery("sort", field);
-    updateQuery("order", newOrder);
+
+    // Perform client-side sorting
+    const sorted = [...sortedSuppliers].sort((a, b) => {
+      let aValue: any = a[field];
+      let bValue: any = b[field];
+
+      // Handle specific field types
+      if (field === "previous_due") {
+        aValue = Number(aValue);
+        bValue = Number(bValue);
+      } else if (field === "created_at") {
+        aValue = new Date(aValue).getTime();
+        bValue = new Date(bValue).getTime();
+      } else {
+        // Convert strings to lowercase for case-insensitive sorting
+        aValue = aValue.toString().toLowerCase();
+        bValue = bValue.toString().toLowerCase();
+      }
+
+      if (aValue < bValue) return newOrder === "asc" ? -1 : 1;
+      if (aValue > bValue) return newOrder === "asc" ? 1 : -1;
+      return 0;
+    });
+
+    setSortedSuppliers(sorted);
   };
 
   // Action handlers
@@ -163,14 +188,6 @@ export default function SuppliersPage({
         error.response?.data?.error.message || "Failed to delete supplier"
       );
     }
-  };
-
-  // Utility functions
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
   };
 
   const formatPhone = (phone: number) => {
@@ -328,14 +345,14 @@ export default function SuppliersPage({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {suppliersData.suppliers.length === 0 ? (
+                      {sortedSuppliers.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={7} className="h-24 text-center">
                             No suppliers found.
                           </TableCell>
                         </TableRow>
                       ) : (
-                        suppliersData.suppliers.map((supplier) => (
+                        sortedSuppliers.map((supplier) => (
                           <TableRow
                             key={supplier._id}
                             className="hover:bg-muted/50"
@@ -465,7 +482,6 @@ export default function SuppliersPage({
                 </div>
 
                 {/* Pagination */}
-
                 <Pagination
                   pagination={pagination}
                   currentPage={pagination.page}
