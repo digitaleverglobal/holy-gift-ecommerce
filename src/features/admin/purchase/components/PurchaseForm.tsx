@@ -1,0 +1,709 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useForm, useFieldArray } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Trash2,
+  Plus,
+  Search,
+  ShoppingCart,
+  Package,
+  DollarSign,
+  Calendar,
+  FileText,
+} from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import ProductSearch from "./ProductSearch";
+import { mockProducts, mockSuppliers } from "../mockdata/mock-data";
+
+const purchaseSchema = z.object({
+  products: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        image: z.string(),
+        variation: z.string(),
+        sku: z.string(),
+        unitCost: z.number().min(0.01, "Unit cost must be greater than $0.01"),
+        purchaseUnit: z.number().min(1, "Purchase unit must be at least 1"),
+        subtotal: z.number(),
+      })
+    )
+    .min(1, "Please add at least one product to continue"),
+  supplierId: z.string().min(1, "Please select a supplier"),
+  date: z.string().min(1, "Purchase date is required"),
+  invoiceNo: z.string().optional(),
+  productTotal: z.number(),
+  discount: z.number().min(0, "Discount cannot be negative"),
+  supplierPayableAmount: z.number(),
+  supplierPaidAmount: z.number().min(0, "Paid amount cannot be negative"),
+  supplierDueNow: z.number(),
+  supplierTotalDue: z.number(),
+  otherCost: z.number().min(0, "Other cost cannot be negative"),
+  grandTotal: z.number(),
+  note: z.string().optional(),
+});
+
+type PurchaseFormData = z.infer<typeof purchaseSchema>;
+
+export default function PurchaseForm() {
+  const [showProductSearch, setShowProductSearch] = useState(false);
+
+  const form = useForm<PurchaseFormData>({
+    resolver: zodResolver(purchaseSchema),
+    defaultValues: {
+      products: [],
+      supplierId: "",
+      date: new Date().toISOString().split("T")[0],
+      invoiceNo: "",
+      productTotal: 0,
+      discount: 0,
+      supplierPayableAmount: 0,
+      supplierPaidAmount: 0,
+      supplierDueNow: 0,
+      supplierTotalDue: 0,
+      otherCost: 0,
+      grandTotal: 0,
+      note: "",
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "products",
+  });
+
+  const watchedProducts = form.watch("products");
+  const watchedDiscount = form.watch("discount");
+  const watchedOtherCost = form.watch("otherCost");
+  const watchedSupplierPaidAmount = form.watch("supplierPaidAmount");
+
+  // Calculate totals whenever products, discount, or other costs change
+  useEffect(() => {
+    const productTotal = watchedProducts.reduce(
+      (sum, product) => sum + (product.subtotal || 0),
+      0
+    );
+    const supplierPayableAmount = productTotal - watchedDiscount;
+    const supplierDueNow = supplierPayableAmount - watchedSupplierPaidAmount;
+    const grandTotal = supplierPayableAmount + watchedOtherCost;
+
+    form.setValue("productTotal", productTotal);
+    form.setValue("supplierPayableAmount", supplierPayableAmount);
+    form.setValue("supplierDueNow", supplierDueNow);
+    form.setValue("grandTotal", grandTotal);
+  }, [
+    watchedProducts,
+    watchedDiscount,
+    watchedOtherCost,
+    watchedSupplierPaidAmount,
+    form,
+  ]);
+
+  const updateSubtotal = (index: number) => {
+    const product = watchedProducts[index];
+    if (product && product.unitCost && product.purchaseUnit) {
+      const subtotal = product.unitCost * product.purchaseUnit;
+      form.setValue(`products.${index}.subtotal`, subtotal);
+    }
+  };
+
+  const handleProductSelect = (product: any) => {
+    if (product.variants && product.variants.length > 0) {
+      product.variants.forEach((variant: any) => {
+        append({
+          id: variant.id,
+          name: product.name,
+          image: product.image,
+          variation: variant.attributes
+            .map((attr: any) => `${attr.name}: ${attr.value}`)
+            .join(", "),
+          sku: variant.sku,
+          unitCost: 0,
+          purchaseUnit: 1,
+          subtotal: 0,
+        });
+      });
+    } else {
+      append({
+        id: product.id,
+        name: product.name,
+        image: product.image,
+        variation: "Simple",
+        sku: product.sku,
+        unitCost: 0,
+        purchaseUnit: 1,
+        subtotal: 0,
+      });
+    }
+    setShowProductSearch(false);
+  };
+
+  const onSubmit = (data: PurchaseFormData) => {
+    console.log("Purchase Form Data:", {
+      ...data,
+      // Transform data according to schema structure
+      purchase: {
+        supplier_id: data.supplierId,
+        purchase_date: data.date,
+        invoice_no: data.invoiceNo,
+        product_total: data.productTotal,
+        discount_amount: data.discount,
+        supplier_payable_amount: data.supplierPayableAmount,
+        supplier_paid_amount: data.supplierPaidAmount,
+        supplier_due_now: data.supplierDueNow,
+        supplier_total_due: data.supplierTotalDue,
+        other_cost: data.otherCost,
+        grand_total: data.grandTotal,
+        purchase_note: data.note,
+      },
+      purchaseItems: data.products.map((product) => ({
+        product_id: product.id,
+        sku: product.sku,
+        unit_cost: product.unitCost,
+        purchase_quantity: product.purchaseUnit,
+        subtotal: product.subtotal,
+      })),
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-accent/5 p-4 md:p-8">
+      <div className="mb-8">
+        <div className=" bg-amber-600 rounded-2xl p-8 text-center shadow-elevated">
+          <h1 className="text-4xl font-bold text-primary-foreground mb-2">
+            Purchase Management
+          </h1>
+          <p className="text-primary-foreground/90 text-lg">
+            Create and manage your purchase orders efficiently
+          </p>
+        </div>
+      </div>
+
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="max-w-7xl mx-auto space-y-8"
+      >
+        <Card className="gradient-card shadow-card border-0 overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-primary/10 to-secondary/10 border-b border-border/50">
+            <CardTitle className="flex items-center gap-3 text-2xl">
+              <div className="p-2 rounded-lg bg-primary/20">
+                <Search className="h-6 w-6 text-primary" />
+              </div>
+              Search Products
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <Label className="text-base font-semibold flex items-center gap-2">
+                  <Package className="h-4 w-4 text-primary" />
+                  Search Product (Single)
+                </Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start h-12 text-left bg-gradient-to-r from-background to-muted/50 border-2 border-dashed border-primary/30 hover:border-primary/60 hover:bg-primary/5 transition-all duration-300"
+                  onClick={() => setShowProductSearch(true)}
+                >
+                  <Search className="h-5 w-5 mr-3 text-primary" />
+                  <span className="text-muted-foreground">
+                    Click to search products...
+                  </span>
+                </Button>
+              </div>
+              <div className="space-y-3">
+                <Label className="text-base font-semibold flex items-center gap-2">
+                  <Package className="h-4 w-4 text-secondary" />
+                  Search Product (Bulk Variation)
+                </Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start h-12 text-left bg-gradient-to-r from-background to-muted/50 border-2 border-dashed border-secondary/30 hover:border-secondary/60 hover:bg-secondary/5 transition-all duration-300"
+                  onClick={() => setShowProductSearch(true)}
+                >
+                  <Search className="h-5 w-5 mr-3 text-secondary" />
+                  <span className="text-muted-foreground">
+                    Click to search products...
+                  </span>
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {showProductSearch && (
+          <ProductSearch
+            products={mockProducts}
+            onSelect={handleProductSelect}
+            onClose={() => setShowProductSearch(false)}
+          />
+        )}
+
+        <Card className="gradient-card shadow-card border-0 overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-accent/10 to-primary/10 border-b border-border/50">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-3 text-2xl">
+                <div className="p-2 rounded-lg bg-accent/20">
+                  <ShoppingCart className="h-6 w-6 text-accent" />
+                </div>
+                Listed Products
+              </CardTitle>
+              {fields.length > 0 && (
+                <Badge
+                  variant="secondary"
+                  className="px-4 py-2 text-sm font-semibold bg-gradient-to-r from-primary to-secondary text-white"
+                >
+                  {fields.length} {fields.length === 1 ? "item" : "items"}
+                </Badge>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b-2 border-primary/20">
+                    <th className="text-left p-4 font-semibold text-foreground">
+                      Name
+                    </th>
+                    <th className="text-left p-4 font-semibold text-foreground">
+                      Image
+                    </th>
+                    <th className="text-left p-4 font-semibold text-foreground">
+                      Variation
+                    </th>
+                    <th className="text-left p-4 font-semibold text-foreground">
+                      SKU
+                    </th>
+                    <th className="text-left p-4 font-semibold text-foreground">
+                      Unit Cost*
+                    </th>
+                    <th className="text-left p-4 font-semibold text-foreground">
+                      Purchase Unit*
+                    </th>
+                    <th className="text-left p-4 font-semibold text-foreground">
+                      Subtotal*
+                    </th>
+                    <th className="text-left p-4 font-semibold text-foreground">
+                      Action
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fields.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="text-center py-16">
+                        <div className="flex flex-col items-center justify-center space-y-4">
+                          <div className="p-6 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20">
+                            <Package className="h-12 w-12 text-primary" />
+                          </div>
+                          <div className="space-y-2">
+                            <h3 className="text-xl font-semibold text-foreground">
+                              No products added yet
+                            </h3>
+                            <p className="text-muted-foreground max-w-md">
+                              Use the search functionality above to find and add
+                              products to your purchase order.
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            onClick={() => setShowProductSearch(true)}
+                            className="gradient-primary text-primary-foreground hover:opacity-90 hover:scale-105 transition-all duration-300 shadow-elevated"
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add Your First Product
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    fields.map((field, index) => (
+                      <tr
+                        key={field.id}
+                        className="border-b border-border/50 hover:bg-muted/30 transition-colors"
+                      >
+                        <td className="p-4">
+                          <div className="font-medium text-foreground">
+                            {field.name}
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="relative">
+                            <img
+                              src={
+                                field.image ||
+                                "/placeholder.svg?height=48&width=48"
+                              }
+                              alt={field.name}
+                              className="w-12 h-12 object-cover rounded-lg shadow-sm border-2 border-primary/20"
+                            />
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <Badge
+                            variant="outline"
+                            className="bg-gradient-to-r from-accent/10 to-primary/10 border-accent/30"
+                          >
+                            {field.variation}
+                          </Badge>
+                        </td>
+                        <td className="p-4">
+                          <code className="text-sm bg-muted px-2 py-1 rounded font-mono">
+                            {field.sku}
+                          </code>
+                        </td>
+                        <td className="p-4">
+                          <div className="space-y-1">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              className="w-28 border-2 focus:border-primary/50 bg-background"
+                              placeholder="0.00"
+                              {...form.register(`products.${index}.unitCost`, {
+                                valueAsNumber: true,
+                                onChange: () => updateSubtotal(index),
+                              })}
+                            />
+                            {form.formState.errors.products?.[index]
+                              ?.unitCost && (
+                              <p className="text-destructive text-xs font-medium">
+                                {
+                                  form.formState.errors.products[index]
+                                    ?.unitCost?.message
+                                }
+                              </p>
+                            )}
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="space-y-1">
+                            <Input
+                              type="number"
+                              min="1"
+                              className="w-24 border-2 focus:border-primary/50 bg-background"
+                              placeholder="1"
+                              {...form.register(
+                                `products.${index}.purchaseUnit`,
+                                {
+                                  valueAsNumber: true,
+                                  onChange: () => updateSubtotal(index),
+                                }
+                              )}
+                            />
+                            {form.formState.errors.products?.[index]
+                              ?.purchaseUnit && (
+                              <p className="text-destructive text-xs font-medium">
+                                {
+                                  form.formState.errors.products[index]
+                                    ?.purchaseUnit?.message
+                                }
+                              </p>
+                            )}
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="font-bold text-lg text-primary">
+                            $
+                            {watchedProducts[index]?.subtotal?.toFixed(2) ||
+                              "0.00"}
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => remove(index)}
+                            className="hover:scale-105 transition-transform"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {form.formState.errors.products?.root && (
+              <div className="mt-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <p className="text-destructive font-medium">
+                  {form.formState.errors.products.root.message}
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="gradient-card shadow-card border-0 overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-secondary/10 to-accent/10 border-b border-border/50">
+            <CardTitle className="flex items-center gap-3 text-2xl">
+              <div className="p-2 rounded-lg bg-secondary/20">
+                <FileText className="h-6 w-6 text-secondary" />
+              </div>
+              Purchase Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 space-y-8">
+            {/* Basic Information */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-primary" />
+                Basic Information
+              </h3>
+              <div className="grid md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="supplier" className="text-base font-medium">
+                    Supplier*
+                  </Label>
+                  <Select
+                    onValueChange={(value) =>
+                      form.setValue("supplierId", value)
+                    }
+                  >
+                    <SelectTrigger className="h-12 border-2 focus:border-primary/50 bg-background">
+                      <SelectValue placeholder="Choose a supplier..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {mockSuppliers.map((supplier) => (
+                        <SelectItem key={supplier.id} value={supplier.id}>
+                          {supplier.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {form.formState.errors.supplierId && (
+                    <p className="text-destructive text-sm font-medium">
+                      {form.formState.errors.supplierId.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="date" className="text-base font-medium">
+                    Date*
+                  </Label>
+                  <Input
+                    type="date"
+                    className="h-12 border-2 focus:border-primary/50 bg-background"
+                    {...form.register("date")}
+                  />
+                  {form.formState.errors.date && (
+                    <p className="text-destructive text-sm font-medium">
+                      {form.formState.errors.date.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="invoiceNo" className="text-base font-medium">
+                    Invoice/Chalan No
+                  </Label>
+                  <Input
+                    className="h-12 border-2 focus:border-primary/50 bg-background"
+                    {...form.register("invoiceNo")}
+                    placeholder="Enter invoice number..."
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Financial Details */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-secondary" />
+                Financial Details
+              </h3>
+              <div className="grid md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-base font-medium">
+                    Product Total*
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    readOnly
+                    className="h-12 bg-muted/50 border-2 font-bold text-lg text-primary"
+                    value={form.watch("productTotal").toFixed(2)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="discount" className="text-base font-medium">
+                    Discount*
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="h-12 border-2 focus:border-primary/50 bg-background"
+                    placeholder="0.00"
+                    {...form.register("discount", { valueAsNumber: true })}
+                  />
+                  {form.formState.errors.discount && (
+                    <p className="text-destructive text-sm font-medium">
+                      {form.formState.errors.discount.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-base font-medium">
+                    Supplier Payable Amount*
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    readOnly
+                    className="h-12 bg-muted/50 border-2 font-bold text-lg text-secondary"
+                    value={form.watch("supplierPayableAmount").toFixed(2)}
+                  />
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="supplierPaidAmount"
+                    className="text-base font-medium"
+                  >
+                    Supplier Paid Amount*
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="h-12 border-2 focus:border-primary/50 bg-background"
+                    placeholder="0.00"
+                    {...form.register("supplierPaidAmount", {
+                      valueAsNumber: true,
+                    })}
+                  />
+                  {form.formState.errors.supplierPaidAmount && (
+                    <p className="text-destructive text-sm font-medium">
+                      {form.formState.errors.supplierPaidAmount.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-base font-medium">
+                    Supplier Due Now
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    readOnly
+                    className="h-12 bg-muted/50 border-2 font-bold text-lg text-accent"
+                    value={form.watch("supplierDueNow").toFixed(2)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-base font-medium">
+                    Supplier Total Due
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    readOnly
+                    className="h-12 bg-muted/50 border-2 font-bold text-lg"
+                    value={form.watch("supplierTotalDue").toFixed(2)}
+                  />
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="otherCost" className="text-base font-medium">
+                    Other Cost
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="h-12 border-2 focus:border-primary/50 bg-background"
+                    placeholder="0.00"
+                    {...form.register("otherCost", { valueAsNumber: true })}
+                  />
+                  <p className="text-sm text-muted-foreground bg-muted/30 p-3 rounded-lg border border-border/50">
+                    <strong>Note:</strong> The Other Cost will distribute to the
+                    product average purchase price & it's not supplier payable
+                    amount.
+                  </p>
+                  {form.formState.errors.otherCost && (
+                    <p className="text-destructive text-sm font-medium">
+                      {form.formState.errors.otherCost.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-base font-medium">Grand Total</Label>
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      readOnly
+                      className="h-16 bg-gradient-to-r from-primary/10 to-secondary/10 border-4 border-primary/30 font-bold text-2xl text-primary pr-12"
+                      value={form.watch("grandTotal").toFixed(2)}
+                    />
+                    <DollarSign className="absolute right-4 top-1/2 transform -translate-y-1/2 h-6 w-6 text-primary" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Additional Notes */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground">
+                Additional Notes
+              </h3>
+              <div className="space-y-2">
+                <Label htmlFor="note" className="text-base font-medium">
+                  Note
+                </Label>
+                <Textarea
+                  className="min-h-24 border-2 focus:border-primary/50 bg-background resize-none"
+                  {...form.register("note")}
+                  placeholder="Enter any additional notes or special instructions..."
+                  rows={4}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-col items-center space-y-6">
+          <Button
+            type="submit"
+            size="lg"
+            className="gradient-primary text-primary-foreground px-12 py-4 text-lg font-semibold hover:opacity-90 hover:scale-105 transition-all duration-300 shadow-elevated"
+            disabled={fields.length === 0}
+          >
+            <ShoppingCart className="h-5 w-5 mr-2" />
+            Submit Purchase Order
+          </Button>
+
+          <div className="text-center space-y-2">
+            <p className="text-sm text-muted-foreground bg-muted/30 px-4 py-2 rounded-lg border border-border/50">
+              <strong>Required Fields:</strong> Fields marked with * are
+              mandatory to complete the purchase order.
+            </p>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}

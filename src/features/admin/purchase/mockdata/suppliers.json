@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "data": {
+    "suppliers": [
+      {
+        "_id": "68b987654321fedcba987657",
+        "name": "Gadget Suppliers",
+        "email": "info@gadgetsuppliers.com",
+        "address": "101 Gadget Lane, City",
+        "phone": 1112223333,
+        "previous_due": 400,
+        "created_at": "2025-08-04T07:00:00.000Z",
+        "updated_at": "2025-08-23T12:05:00.000Z"
+      },
+      {
+        "_id": "68b987654321fedcba987658",
+        "name": "Textile Traders",
+        "email": "contact@textiletraders.com",
+        "address": "202 Textile Road, City",
+        "phone": 4445556666,
+        "previous_due": 1000,
+        "created_at": "2025-08-05T08:00:00.000Z",
+        "updated_at": "2025-08-24T14:05:00.000Z"
+      },
+      {
+        "_id": "68b987654321fedcba987659",
+        "name": "Stationery Solutions",
+        "email": "sales@stationerysolutions.com",
+        "address": "303 Stationery Street, City",
+        "phone": 7778889999,
+        "previous_due": 300,
+        "created_at": "2025-08-06T09:00:00.000Z",
+        "updated_at": "2025-08-25T09:05:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 3,
+      "totalPages": 1
+    },
+    "filters": {
+      "search": null,
+      "status": null
+    }
+  },
+  "timestamp": "2025-08-25T17:54:12.668Z"
+}
