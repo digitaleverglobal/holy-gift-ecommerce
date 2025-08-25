@@ -73,7 +73,15 @@ export function CampaignsListPage({
   const campaigns = campaignsResponse.campaigns;
   const pagination = campaignsResponse.pagination;
 
-  // Helpers to update query params
+  // Local state for sorted campaigns (client-side sorting)
+  const [sortedCampaigns, setSortedCampaigns] = useState<Campaign[]>(campaigns);
+
+  // Update sortedCampaigns when campaigns change (from server)
+  useEffect(() => {
+    setSortedCampaigns([...campaigns]);
+  }, [campaigns]);
+
+  // Helpers to update query params (for non-sorting filters)
   const updateQuery = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
     if (!value || value === "all") {
@@ -103,7 +111,9 @@ export function CampaignsListPage({
           campaign.status === "active" ? "deactivated" : "activated"
         } successfully`
       );
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
     } catch (error) {
       toast.error("Failed to update campaign status");
     }
@@ -112,7 +122,9 @@ export function CampaignsListPage({
   const handleDeleteCampaign = async (campaignId: string) => {
     try {
       await campaignsApi.delete(campaignId);
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
       toast.success("Campaign deleted successfully");
       setDeleteCampaign(null);
     } catch (error) {
@@ -126,12 +138,7 @@ export function CampaignsListPage({
       header: ({ column }) => (
         <Button
           variant="ghost"
-          onClick={() =>
-            updateQuery(
-              "sort",
-              column.getIsSorted() === "asc" ? "title" : "title&order=asc"
-            )
-          }
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="h-auto p-0 font-medium"
         >
           Campaign Details
@@ -199,14 +206,7 @@ export function CampaignsListPage({
       header: ({ column }) => (
         <Button
           variant="ghost"
-          onClick={() =>
-            updateQuery(
-              "sort",
-              column.getIsSorted() === "asc"
-                ? "created_at"
-                : "created_at&order=asc"
-            )
-          }
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="h-auto p-0 font-medium"
         >
           Created
@@ -234,6 +234,11 @@ export function CampaignsListPage({
             </p>
           </div>
         );
+      },
+      sortingFn: (rowA, rowB, columnId) => {
+        const dateA = new Date(rowA.getValue(columnId)).getTime();
+        const dateB = new Date(rowB.getValue(columnId)).getTime();
+        return dateA - dateB;
       },
     },
     {
@@ -366,7 +371,7 @@ export function CampaignsListPage({
           </div>
         </CardHeader>
         <CardContent>
-          <DataTable columns={columns} data={campaigns} />
+          <DataTable columns={columns} data={sortedCampaigns} />
           <Pagination
             pagination={pagination}
             currentPage={currentPage}

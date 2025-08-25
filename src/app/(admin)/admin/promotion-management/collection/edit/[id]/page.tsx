@@ -10,7 +10,7 @@ interface PageProps {
 }
 
 const page = async ({ params }: PageProps) => {
-  const { id } = params;
+  const { id } = await params;
   const response = await getCollectionById(id);
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },

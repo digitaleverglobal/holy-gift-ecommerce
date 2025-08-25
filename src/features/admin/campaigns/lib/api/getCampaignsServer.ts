@@ -35,7 +35,7 @@ export default async function getCampaigns(params?: {
         Cookie: cookieHeader,
       },
       method: "GET",
-      cache: "force-cache",
+      // cache: "force-cache",
     }
   );
 

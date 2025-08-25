@@ -32,12 +32,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  ArrowLeft,
   Save,
   Upload,
   Image as ImageIcon,
   X,
-  FileText,
   Globe,
   Eye,
   Layers,
