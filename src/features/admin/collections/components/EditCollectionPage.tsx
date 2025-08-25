@@ -434,7 +434,7 @@ export default function EditCollectionPage({
                             defaultValue={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400 bg-white">
+                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400 bg-white w-full">
                                 <SelectValue placeholder="Select status" />
                               </SelectTrigger>
                             </FormControl>

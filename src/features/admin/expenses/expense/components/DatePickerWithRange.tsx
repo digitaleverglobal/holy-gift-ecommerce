@@ -11,12 +11,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  addDays,
   startOfMonth,
   endOfMonth,
   startOfYear,
   endOfYear,
   subMonths,
+  startOfWeek,
+  endOfWeek,
+  subDays,
 } from "date-fns";
 
 interface DatePickerWithRangeProps {
@@ -34,38 +36,52 @@ export function DatePickerWithRange({
 
   const presets = [
     {
-      label: "Last 7 days",
+      label: "Today",
       value: {
-        from: addDays(today, -7),
+        from: today,
         to: today,
       },
     },
     {
-      label: "Last 30 days",
+      label: "Yesterday",
       value: {
-        from: addDays(today, -30),
-        to: today,
+        from: subDays(today, 1),
+        to: subDays(today, 1),
       },
     },
     {
-      label: "This month",
+      label: "This Week",
+      value: {
+        from: startOfWeek(today, { weekStartsOn: 1 }), // Monday as start of week
+        to: endOfWeek(today, { weekStartsOn: 1 }),
+      },
+    },
+    {
+      label: "This Month",
       value: {
         from: startOfMonth(today),
         to: endOfMonth(today),
       },
     },
     {
-      label: "Last month",
+      label: "Last Month",
       value: {
         from: startOfMonth(subMonths(today, 1)),
         to: endOfMonth(subMonths(today, 1)),
       },
     },
     {
-      label: "This year",
+      label: "This Year",
       value: {
         from: startOfYear(today),
         to: endOfYear(today),
+      },
+    },
+    {
+      label: "Last Year",
+      value: {
+        from: startOfYear(subDays(startOfYear(today), 1)),
+        to: endOfYear(subDays(endOfYear(today), 1)),
       },
     },
   ];
@@ -125,7 +141,7 @@ export function DatePickerWithRange({
             </div>
           </div>
           {date && (
-            <div className="p-3 border-t ">
+            <div className="p-3 border-t">
               <Button
                 variant="outline"
                 size="sm"
