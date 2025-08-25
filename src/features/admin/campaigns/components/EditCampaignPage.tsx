@@ -32,7 +32,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  ArrowLeft,
   Save,
   Upload,
   ImageIcon,
@@ -235,6 +234,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
       // Update campaign
       try {
         await campaignsApi.update(campaign._id, campaignData);
+        router.refresh();
         toast.success("Campaign updated successfully!");
 
         // Delete old images from Cloudinary after successful update

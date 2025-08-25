@@ -77,7 +77,16 @@ export function CollectionsListPage({
   const collections = collectionsResponse.collections;
   const pagination = collectionsResponse.pagination;
 
-  // Helpers to update query params
+  // Local state for sorted collections (client-side sorting)
+  const [sortedCollections, setSortedCollections] =
+    useState<Collection[]>(collections);
+
+  // Update sortedCollections when collections change (from server)
+  useEffect(() => {
+    setSortedCollections([...collections]);
+  }, [collections]);
+
+  // Helpers to update query params for non-sorting filters
   const updateQuery = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
     if (!value || value === "all") {
@@ -107,7 +116,9 @@ export function CollectionsListPage({
           collection.status === "active" ? "deactivated" : "activated"
         } successfully`
       );
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
     } catch (error) {
       toast.error("Failed to update collection status");
     }
@@ -117,7 +128,9 @@ export function CollectionsListPage({
     try {
       await collectionsApi.delete(collectionId);
       toast.success("Collection deleted successfully");
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
       setDeleteCollection(null);
     } catch (error) {
       toast.error("Failed to delete collection");
@@ -147,12 +160,7 @@ export function CollectionsListPage({
       header: ({ column }) => (
         <Button
           variant="ghost"
-          onClick={() =>
-            updateQuery(
-              "sort",
-              column.getIsSorted() === "asc" ? "title" : "title&order=asc"
-            )
-          }
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="h-auto p-0 font-medium"
         >
           Collection Details
@@ -217,42 +225,12 @@ export function CollectionsListPage({
         );
       },
     },
-    // {
-    //   accessorKey: "performance",
-    //   header: "Performance",
-    //   cell: ({ row }) => {
-    //     const collection = row.original;
-    //     return (
-    //       <div className="space-y-1">
-    //         <div className="flex items-center gap-2 text-xs">
-    //           <EyeIcon className="h-3 w-3 text-blue-500" />
-    //           <span>{formatNumber(collection.views)} views</span>
-    //         </div>
-    //         <div className="flex items-center gap-2 text-xs">
-    //           <Heart className="h-3 w-3 text-red-500" />
-    //           <span>{collection.engagement}% engagement</span>
-    //         </div>
-    //         <div className="flex items-center gap-2 text-xs">
-    //           <Layers className="h-3 w-3 text-emerald-500" />
-    //           <span>{collection.items} items</span>
-    //         </div>
-    //       </div>
-    //     );
-    //   },
-    // },
     {
       accessorKey: "createdAt",
       header: ({ column }) => (
         <Button
           variant="ghost"
-          onClick={() =>
-            updateQuery(
-              "sort",
-              column.getIsSorted() === "asc"
-                ? "createdAt"
-                : "createdAt&order=asc"
-            )
-          }
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="h-auto p-0 font-medium"
         >
           Created
@@ -272,6 +250,11 @@ export function CollectionsListPage({
             </p>
           </div>
         );
+      },
+      sortingFn: (rowA, rowB, columnId) => {
+        const dateA = new Date(rowA.getValue(columnId)).getTime();
+        const dateB = new Date(rowB.getValue(columnId)).getTime();
+        return dateA - dateB;
       },
     },
     {
@@ -396,7 +379,7 @@ export function CollectionsListPage({
           </div>
         </CardHeader>
         <CardContent>
-          <DataTable columns={columns} data={collections} />
+          <DataTable columns={columns} data={sortedCollections} />
           <Pagination
             pagination={pagination}
             currentPage={currentPage}

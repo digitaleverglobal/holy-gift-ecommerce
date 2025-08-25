@@ -115,7 +115,7 @@ export const menuData: MenuItem[] = [
   {
     id: "product-management",
     label: "Product Management",
-    icon: "Package",
+    icon: "PackageOpen",
     children: [
       {
         id: "categories",
@@ -163,6 +163,28 @@ export const menuData: MenuItem[] = [
         id: "sliders",
         label: "Sliders",
         href: "/admin/product-management/sliders",
+      },
+    ],
+  },
+  {
+    id: "inventory-management",
+    label: "Inventory ",
+    icon: "Package",
+    children: [
+      {
+        id: "purchase",
+        label: "Purchase",
+        href: "/admin/inventory/purchase",
+      },
+      {
+        id: "manufacture",
+        label: "Manufacture",
+        href: "/admin/inventory/manufacture",
+      },
+      {
+        id: "mixer",
+        label: "Mixer",
+        href: "/admin/inventory/mixer",
       },
     ],
   },

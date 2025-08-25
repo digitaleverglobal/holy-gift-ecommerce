@@ -27,13 +27,11 @@ import {
   MoreHorizontal,
   Eye,
   Edit,
-  Copy,
   Trash2,
   ToggleLeft,
   ToggleRight,
   Megaphone,
   ArrowUpDown,
-  Download,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -75,7 +73,15 @@ export function CampaignsListPage({
   const campaigns = campaignsResponse.campaigns;
   const pagination = campaignsResponse.pagination;
 
-  // Helpers to update query params
+  // Local state for sorted campaigns (client-side sorting)
+  const [sortedCampaigns, setSortedCampaigns] = useState<Campaign[]>(campaigns);
+
+  // Update sortedCampaigns when campaigns change (from server)
+  useEffect(() => {
+    setSortedCampaigns([...campaigns]);
+  }, [campaigns]);
+
+  // Helpers to update query params (for non-sorting filters)
   const updateQuery = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
     if (!value || value === "all") {
@@ -105,7 +111,9 @@ export function CampaignsListPage({
           campaign.status === "active" ? "deactivated" : "activated"
         } successfully`
       );
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
     } catch (error) {
       toast.error("Failed to update campaign status");
     }
@@ -114,8 +122,10 @@ export function CampaignsListPage({
   const handleDeleteCampaign = async (campaignId: string) => {
     try {
       await campaignsApi.delete(campaignId);
+      startTransition(() => {
+        router.refresh();
+      });
       toast.success("Campaign deleted successfully");
-      router.refresh();
       setDeleteCampaign(null);
     } catch (error) {
       toast.error("Failed to delete campaign");
@@ -128,12 +138,7 @@ export function CampaignsListPage({
       header: ({ column }) => (
         <Button
           variant="ghost"
-          onClick={() =>
-            updateQuery(
-              "sort",
-              column.getIsSorted() === "asc" ? "title" : "title&order=asc"
-            )
-          }
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="h-auto p-0 font-medium"
         >
           Campaign Details
@@ -162,8 +167,19 @@ export function CampaignsListPage({
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-sm truncate">{campaign.title}</p>
-              <p className="text-xs text-muted-foreground truncate mb-1">
-                {campaign.description || "No description"}
+              <p className="text-xs text-muted-foreground mb-1">
+                {(() => {
+                  // Remove HTML tags to get plain text
+                  const text = campaign.description
+                    ? campaign.description.replace(/<[^>]+>/g, "")
+                    : "No description";
+
+                  // Limit to 50 chars
+                  const truncated =
+                    text.length > 50 ? text.slice(0, 50).trim() + "..." : text;
+
+                  return truncated;
+                })()}
               </p>
             </div>
           </div>
@@ -190,14 +206,7 @@ export function CampaignsListPage({
       header: ({ column }) => (
         <Button
           variant="ghost"
-          onClick={() =>
-            updateQuery(
-              "sort",
-              column.getIsSorted() === "asc"
-                ? "created_at"
-                : "created_at&order=asc"
-            )
-          }
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="h-auto p-0 font-medium"
         >
           Created
@@ -225,6 +234,11 @@ export function CampaignsListPage({
             </p>
           </div>
         );
+      },
+      sortingFn: (rowA, rowB, columnId) => {
+        const dateA = new Date(rowA.getValue(columnId)).getTime();
+        const dateB = new Date(rowB.getValue(columnId)).getTime();
+        return dateA - dateB;
       },
     },
     {
@@ -357,7 +371,7 @@ export function CampaignsListPage({
           </div>
         </CardHeader>
         <CardContent>
-          <DataTable columns={columns} data={campaigns} />
+          <DataTable columns={columns} data={sortedCampaigns} />
           <Pagination
             pagination={pagination}
             currentPage={currentPage}

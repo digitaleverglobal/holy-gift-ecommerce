@@ -133,21 +133,43 @@ export function ExpensesPage({
     updateQuery("purpose", value);
   };
 
+  const updateQueries = (
+    entries: Record<string, string | null | undefined>
+  ) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    Object.entries(entries).forEach(([key, value]) => {
+      if (!value || value === "all") {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
+    });
+
+    params.delete("page"); // reset pagination
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
+  };
+
   const handleDateRangeChange = (range: DateRange | undefined) => {
     setDateRange(range);
-    if (!range) {
-      updateQuery("start_date", null);
-      updateQuery("end_date", null);
-    } else {
-      const startDate = range.from
-        ? new Date(range.from.toISOString().split("T")[0] + "T00:00:00.000Z")
-        : null;
-      const endDate = range.to
-        ? new Date(range.to.toISOString().split("T")[0] + "T23:59:59.999Z")
-        : null;
-      updateQuery("start_date", startDate?.toISOString() || null);
-      updateQuery("end_date", endDate?.toISOString() || null);
+
+    if (!range || !range.from) {
+      updateQueries({ start_date: null, end_date: null });
+      return;
     }
+
+    const startDate = new Date(range.from);
+    startDate.setHours(0, 0, 0, 0);
+
+    const endDate = range.to ? new Date(range.to) : new Date(range.from);
+    endDate.setHours(23, 59, 59, 999);
+
+    updateQueries({
+      start_date: startDate.toISOString(),
+      end_date: endDate.toISOString(),
+    });
   };
 
   const handleMinAmountChange = (value: string) => {

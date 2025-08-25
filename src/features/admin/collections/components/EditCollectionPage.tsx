@@ -32,12 +32,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  ArrowLeft,
   Save,
   Upload,
   Image as ImageIcon,
   X,
-  FileText,
   Globe,
   Eye,
   Layers,
@@ -436,7 +434,7 @@ export default function EditCollectionPage({
                             defaultValue={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400 bg-white">
+                              <SelectTrigger className="border-emerald-200 focus:border-emerald-400 bg-white w-full">
                                 <SelectValue placeholder="Select status" />
                               </SelectTrigger>
                             </FormControl>

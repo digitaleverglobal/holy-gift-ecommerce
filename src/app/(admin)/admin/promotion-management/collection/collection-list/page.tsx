@@ -14,7 +14,7 @@ export default async function Page({
     page: Number(params.page) || 1,
     limit: Number(params.limit) || 10,
     sort: (params.sort as string) || "createdAt",
-    order: (params.order as "asc" | "desc") || "desc",
+    order: (params.order as "asc" | "desc") || "asc",
     status: params.status as string,
     search: params.search as string,
   });
