@@ -11,23 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search, X, ShoppingCart, Package } from "lucide-react";
-
-interface Product {
-  id: string;
-  name: string;
-  image: string;
-  sku: string;
-  category: string;
-  variants?: Array<{
-    id: string;
-    sku: string;
-    attributes: Array<{
-      name: string;
-      value: string;
-    }>;
-  }>;
-}
+import { Search, ShoppingCart, Package } from "lucide-react";
+import { Product } from "../types/purchase.types";
+import Image from "next/image";
 
 interface ProductSearchProps {
   products: Product[];
@@ -199,10 +185,10 @@ export default function ProductSearch({
                       />
                     )}
 
-                    <img
-                      src={
-                        product.image || "/placeholder.svg?height=60&width=60"
-                      }
+                    <Image
+                      src={product.image || "/productPlaceholder.png"}
+                      height={60}
+                      width={60}
                       alt={product.name}
                       className="w-15 h-15 object-cover rounded-lg shadow-sm border-2 border-primary/20"
                     />

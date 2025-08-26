@@ -19,6 +19,7 @@ import {
   DollarSign,
   Calendar,
   FileText,
+  Wallet,
 } from "lucide-react";
 import {
   Select,
@@ -29,35 +30,8 @@ import {
 } from "@/components/ui/select";
 import ProductSearch from "./ProductSearch";
 import { mockProducts, mockSuppliers } from "../mockdata/mock-data";
-
-const purchaseSchema = z.object({
-  products: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        image: z.string(),
-        variation: z.string(),
-        sku: z.string(),
-        unitCost: z.number().min(0.01, "Unit cost must be greater than $0.01"),
-        purchaseUnit: z.number().min(1, "Purchase unit must be at least 1"),
-        subtotal: z.number(),
-      })
-    )
-    .min(1, "Please add at least one product to continue"),
-  supplierId: z.string().min(1, "Please select a supplier"),
-  date: z.string().min(1, "Purchase date is required"),
-  invoiceNo: z.string().optional(),
-  productTotal: z.number(),
-  discount: z.number().min(0, "Discount cannot be negative"),
-  supplierPayableAmount: z.number(),
-  supplierPaidAmount: z.number().min(0, "Paid amount cannot be negative"),
-  supplierDueNow: z.number(),
-  supplierTotalDue: z.number(),
-  otherCost: z.number().min(0, "Other cost cannot be negative"),
-  grandTotal: z.number(),
-  note: z.string().optional(),
-});
+import { purchaseSchema } from "../validations/purchase.validation";
+import Image from "next/image";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
@@ -216,7 +190,7 @@ export default function PurchaseForm() {
   };
 
   return (
-    <div className="min-h-screen overflow-scroll bg-gradient-to-br from-background via-muted/20 to-primary/5 ">
+    <div className=" bg-gradient-to-br from-background via-muted/20 to-primary/5 ">
       <div className="mb-2">
         <div className="relative rounded p-8 text-center bg-gradient-to-br from-orange-500 to-rose-500  transform hover:scale-[1.02] transition-all duration-300 overflow-hidden">
           {/* Background decorative element */}
@@ -396,12 +370,11 @@ export default function PurchaseForm() {
                         </td>
                         <td className="p-4">
                           <div className="relative">
-                            <img
-                              src={
-                                field.image ||
-                                "/placeholder.svg?height=48&width=48"
-                              }
+                            <Image
+                              src={field.image || "/productPlaceholder.png"}
                               alt={field.name}
+                              height={60}
+                              width={60}
                               className="w-12 h-12 object-cover rounded-lg shadow-sm border-2 border-primary/20"
                             />
                           </div>
@@ -708,7 +681,7 @@ export default function PurchaseForm() {
                       className="h-12 bg-gradient-to-r from-primary/10 to-primary/10 border-4 border-primary/30 font-bold text-2xl text-primary pr-12"
                       value={form.watch("grandTotal").toFixed(2)}
                     />
-                    <DollarSign className="absolute right-4 top-1/2 transform -translate-y-1/2 h-6 w-6 text-primary" />
+                    <Wallet className="absolute right-4 top-1/2 transform -translate-y-1/2 h-6 w-6 text-primary" />
                   </div>
                 </div>
               </div>
