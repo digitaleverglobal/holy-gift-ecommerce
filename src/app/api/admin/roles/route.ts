@@ -15,6 +15,7 @@ import { RoleModel } from "@/features/admin/role/schema/role.schema";
 // Import Permission model to ensure it's registered
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { StatusCodes } from "http-status-codes";
+import { UserModel } from "@/features/auth/schema/user.schema";
 
 export async function GET(request: NextRequest) {
   try {
@@ -45,19 +46,46 @@ export async function GET(request: NextRequest) {
       ? { [sort]: order === "asc" ? 1 : -1 }
       : { created_at: -1 };
 
-    // Fetch roles with populated permissions and pagination
-    const [roles, total] = await Promise.all([
-      RoleModel.find({})
-        .populate("permissions")
-        .sort(sortObj)
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      RoleModel.countDocuments(),
+    // Fetch roles with populated permissions
+    const roles = await RoleModel.find({})
+      .populate({ path: "permissions", model: PermissionModel })
+      .sort(sortObj)
+      .skip(skip)
+      .limit(limit)
+      .lean();
+
+    // Fetch user counts for each role
+    const roleIds = roles.map((role) => role._id);
+    const userCounts = await UserModel.aggregate([
+      {
+        $match: {
+          admin_role: { $in: roleIds },
+        },
+      },
+      {
+        $group: {
+          _id: "$admin_role",
+          count: { $sum: 1 },
+        },
+      },
     ]);
 
+    // Create a map of role ID to user count for efficient lookup
+    const userCountMap = new Map(
+      userCounts.map((uc: { _id: string; count: number }) => [uc._id, uc.count])
+    );
+
+    // Add usersCount to each role
+    const rolesWithUserCount = roles.map((role) => ({
+      ...role,
+      usersCount: userCountMap.get((role?._id as string)?.toString()) || 0,
+    }));
+
+    // Get total role count
+    const total = await RoleModel.countDocuments();
+
     const response = {
-      roles,
+      roles: rolesWithUserCount,
       pagination: {
         page,
         limit,

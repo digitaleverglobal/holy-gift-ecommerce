@@ -1,18 +1,15 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { menuData } from "@/data/menuData";
-import { rolesData } from "@/features/admin/role/data/rolesData";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -32,8 +29,6 @@ import {
 import { ColumnDef } from "@tanstack/react-table";
 import {
   Plus,
-  Search,
-  Filter,
   MoreHorizontal,
   Edit,
   Trash2,
@@ -45,27 +40,35 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import Link from "next/link";
-import { Role } from "../types/roles";
+import { IRole } from "../types/role.types";
+import { Types } from "mongoose";
 
-export default function RolesListPage() {
+type ExtendedRole = IRole & {
+  usersCount?: number; // 👈 extra property only for this case
+};
+interface RolesListPageProps {
+  roles: ExtendedRole[];
+}
+
+export default function RolesListPage({ roles }: RolesListPageProps) {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
+  const formatDate = (date: string | Date) => {
+    return new Date(date).toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
     });
   };
 
-  const getPermissionCount = (permissions: string[]) => {
+  const getPermissionCount = (permissions: Types.ObjectId[]) => {
     return permissions.length;
   };
 
-  // Filter roles based on status
+  // Filter and sort roles based on status and sortBy
   const filteredRoles = useMemo(() => {
-    let filtered = rolesData.filter((role) => {
+    let filtered = roles.filter((role) => {
       const matchesStatus =
         statusFilter === "all" || role.status === statusFilter;
       return matchesStatus;
@@ -75,16 +78,16 @@ export default function RolesListPage() {
     filtered.sort((a, b) => {
       switch (sortBy) {
         case "name":
-          return a.name.localeCompare(b.name);
-        case "users":
-          return b.usersCount - a.usersCount;
+          return a.role_name.localeCompare(b.role_name);
+        // case "users":
+        //   return b.usersCount - a.usersCount;
         case "created":
           return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
         case "updated":
           return (
-            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+            new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
           );
         default:
           return 0;
@@ -92,48 +95,46 @@ export default function RolesListPage() {
     });
 
     return filtered;
-  }, [statusFilter, sortBy]);
+  }, [roles, statusFilter, sortBy]);
 
   // Define columns for DataTable
-  const columns: ColumnDef<Role>[] = [
+  const columns: ColumnDef<ExtendedRole>[] = [
     {
       accessorKey: "name",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium"
-          >
-            Role Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="h-auto p-0 font-medium"
+        >
+          Role Name
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      ),
       cell: ({ row }) => {
         const role = row.original;
         return (
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium">{role.name}</span>
+            <span className="font-medium">{role.role_name}</span>
           </div>
         );
       },
     },
-    {
-      accessorKey: "description",
-      header: "Description",
-      cell: ({ row }) => {
-        const role = row.original;
-        return (
-          <div className="max-w-xs">
-            <p className="truncate text-sm text-muted-foreground">
-              {role.description}
-            </p>
-          </div>
-        );
-      },
-    },
+    // {
+    //   accessorKey: "description",
+    //   header: "Description",
+    //   cell: ({ row }) => {
+    //     const role = row.original;
+    //     return (
+    //       <div className="max-w-xs">
+    //         <p className="truncate text-sm text-muted-foreground">
+    //           {role.description}
+    //         </p>
+    //       </div>
+    //     );
+    //   },
+    // },
     {
       accessorKey: "permissions",
       header: "Permissions",
@@ -141,31 +142,30 @@ export default function RolesListPage() {
         const role = row.original;
         return (
           <Badge variant="secondary" className="text-xs">
-            {getPermissionCount(role.permissions)} permissions
+            {getPermissionCount(role.permissions as Types.ObjectId[])}{" "}
+            permissions
           </Badge>
         );
       },
     },
     {
       accessorKey: "usersCount",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium"
-          >
-            Users
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="h-auto p-0 font-medium"
+        >
+          Users
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      ),
       cell: ({ row }) => {
         const role = row.original;
         return (
           <div className="flex items-center gap-1">
             <Users className="h-3 w-3 text-muted-foreground" />
-            <span className="text-sm">{role.usersCount}</span>
+            <span className="text-sm">{role.usersCount || 0}</span>
           </div>
         );
       },
@@ -187,46 +187,42 @@ export default function RolesListPage() {
     },
     {
       accessorKey: "createdAt",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium"
-          >
-            Created
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="h-auto p-0 font-medium"
+        >
+          Created
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      ),
       cell: ({ row }) => {
         const role = row.original;
         return (
           <span className="text-sm text-muted-foreground">
-            {formatDate(role.createdAt)}
+            {formatDate(role.created_at)}
           </span>
         );
       },
     },
     {
       accessorKey: "updatedAt",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium"
-          >
-            Updated
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="h-auto p-0 font-medium"
+        >
+          Updated
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      ),
       cell: ({ row }) => {
         const role = row.original;
         return (
           <span className="text-sm text-muted-foreground">
-            {formatDate(role.updatedAt)}
+            {formatDate(role.updated_at)}
           </span>
         );
       },
@@ -297,9 +293,9 @@ export default function RolesListPage() {
             <Shield className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{rolesData.length}</div>
+            <div className="text-2xl font-bold">{roles.length}</div>
             <p className="text-xs text-muted-foreground">
-              {rolesData.filter((r) => r.status === "active").length} active
+              {roles.filter((r) => r.status === "active").length} active
             </p>
           </CardContent>
         </Card>
@@ -311,7 +307,7 @@ export default function RolesListPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {rolesData.reduce((sum, role) => sum + role.usersCount, 0)}
+              {roles.reduce((sum, role) => sum + role.usersCount!, 0)}
             </div>
             <p className="text-xs text-muted-foreground">Across all roles</p>
           </CardContent>
@@ -326,7 +322,7 @@ export default function RolesListPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {rolesData.filter((r) => r.status === "active").length}
+              {roles.filter((r) => r.status === "active").length}
             </div>
             <p className="text-xs text-muted-foreground">Currently in use</p>
           </CardContent>
@@ -341,12 +337,14 @@ export default function RolesListPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {Math.round(
-                rolesData.reduce(
-                  (sum, role) => sum + role.permissions.length,
-                  0
-                ) / rolesData.length
-              )}
+              {roles.length
+                ? Math.round(
+                    roles.reduce(
+                      (sum, role) => sum + role.permissions.length,
+                      0
+                    ) / roles.length
+                  )
+                : 0}
             </div>
             <p className="text-xs text-muted-foreground">Per role</p>
           </CardContent>
@@ -402,7 +400,7 @@ export default function RolesListPage() {
         <CardHeader>
           <CardTitle>Roles Management</CardTitle>
           <CardDescription>
-            {filteredRoles.length} of {rolesData.length} roles
+            {filteredRoles.length} of {roles.length} roles
           </CardDescription>
         </CardHeader>
         <CardContent>
