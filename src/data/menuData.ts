@@ -186,6 +186,11 @@ export const menuData: MenuItem[] = [
         label: "Mixer",
         href: "/admin/inventory/mixer",
       },
+      {
+        id: "stock-adjustment",
+        label: "Stock Adjustment",
+        href: "/admin/inventory/stock-adjustment",
+      },
     ],
   },
   {

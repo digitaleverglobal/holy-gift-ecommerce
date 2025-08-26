@@ -19,6 +19,7 @@ import {
   DollarSign,
   Calendar,
   FileText,
+  Wallet,
 } from "lucide-react";
 import {
   Select,
@@ -29,40 +30,14 @@ import {
 } from "@/components/ui/select";
 import ProductSearch from "./ProductSearch";
 import { mockProducts, mockSuppliers } from "../mockdata/mock-data";
-
-const purchaseSchema = z.object({
-  products: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        image: z.string(),
-        variation: z.string(),
-        sku: z.string(),
-        unitCost: z.number().min(0.01, "Unit cost must be greater than $0.01"),
-        purchaseUnit: z.number().min(1, "Purchase unit must be at least 1"),
-        subtotal: z.number(),
-      })
-    )
-    .min(1, "Please add at least one product to continue"),
-  supplierId: z.string().min(1, "Please select a supplier"),
-  date: z.string().min(1, "Purchase date is required"),
-  invoiceNo: z.string().optional(),
-  productTotal: z.number(),
-  discount: z.number().min(0, "Discount cannot be negative"),
-  supplierPayableAmount: z.number(),
-  supplierPaidAmount: z.number().min(0, "Paid amount cannot be negative"),
-  supplierDueNow: z.number(),
-  supplierTotalDue: z.number(),
-  otherCost: z.number().min(0, "Other cost cannot be negative"),
-  grandTotal: z.number(),
-  note: z.string().optional(),
-});
+import { purchaseSchema } from "../validations/purchase.validation";
+import Image from "next/image";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
 export default function PurchaseForm() {
   const [showProductSearch, setShowProductSearch] = useState(false);
+  const [searchMode, setSearchMode] = useState<"single" | "bulk">("single"); // Added search mode state
 
   const form = useForm<PurchaseFormData>({
     resolver: zodResolver(purchaseSchema),
@@ -154,6 +129,38 @@ export default function PurchaseForm() {
     setShowProductSearch(false);
   };
 
+  const handleBulkProductSelect = (products: any[]) => {
+    products.forEach((product) => {
+      if (product.variants && product.variants.length > 0) {
+        product.variants.forEach((variant: any) => {
+          append({
+            id: variant.id,
+            name: product.name,
+            image: product.image,
+            variation: variant.attributes
+              .map((attr: any) => `${attr.name}: ${attr.value}`)
+              .join(", "),
+            sku: variant.sku,
+            unitCost: 0,
+            purchaseUnit: 1,
+            subtotal: 0,
+          });
+        });
+      } else {
+        append({
+          id: product.id,
+          name: product.name,
+          image: product.image,
+          variation: "Simple",
+          sku: product.sku,
+          unitCost: 0,
+          purchaseUnit: 1,
+          subtotal: 0,
+        });
+      }
+    });
+  };
+
   const onSubmit = (data: PurchaseFormData) => {
     console.log("Purchase Form Data:", {
       ...data,
@@ -183,24 +190,32 @@ export default function PurchaseForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-accent/5 p-4 md:p-8">
-      <div className="mb-8">
-        <div className=" bg-amber-600 rounded-2xl p-8 text-center shadow-elevated">
-          <h1 className="text-4xl font-bold text-primary-foreground mb-2">
-            Purchase Management
-          </h1>
-          <p className="text-primary-foreground/90 text-lg">
-            Create and manage your purchase orders efficiently
-          </p>
+    <div className=" bg-gradient-to-br from-background via-muted/20 to-primary/5 ">
+      <div className="mb-2">
+        <div className="relative rounded p-8 text-center bg-gradient-to-br from-orange-500 to-rose-500  transform hover:scale-[1.02] transition-all duration-300 overflow-hidden">
+          {/* Background decorative element */}
+          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+
+          {/* Content */}
+          <div className="relative z-10">
+            <h1 className="text-4xl font-extrabold text-white mb-3 tracking-tight drop-shadow-md">
+              Purchase Create
+            </h1>
+            {/* Decorative underline */}
+            <div className="mt-4 h-1 w-24 bg-white/30 mx-auto rounded-full"></div>
+          </div>
+
+          {/* Subtle glow effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
         </div>
       </div>
 
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="max-w-7xl mx-auto space-y-8"
+        className=" mx-auto space-y-4"
       >
-        <Card className="gradient-card shadow-card border-0 overflow-hidden">
-          <CardHeader className="bg-gradient-to-r from-primary/10 to-secondary/10 border-b border-border/50">
+        <Card className="gradient-card gap-0  shadow-card overflow-hidden border-dashed  border-primary/30 border-2 py-2">
+          <CardHeader className=" border-b  border-border/50">
             <CardTitle className="flex items-center gap-3 text-2xl">
               <div className="p-2 rounded-lg bg-primary/20">
                 <Search className="h-6 w-6 text-primary" />
@@ -219,7 +234,10 @@ export default function PurchaseForm() {
                   type="button"
                   variant="outline"
                   className="w-full justify-start h-12 text-left bg-gradient-to-r from-background to-muted/50 border-2 border-dashed border-primary/30 hover:border-primary/60 hover:bg-primary/5 transition-all duration-300"
-                  onClick={() => setShowProductSearch(true)}
+                  onClick={() => {
+                    setSearchMode("single"); // Set single mode
+                    setShowProductSearch(true);
+                  }}
                 >
                   <Search className="h-5 w-5 mr-3 text-primary" />
                   <span className="text-muted-foreground">
@@ -229,18 +247,21 @@ export default function PurchaseForm() {
               </div>
               <div className="space-y-3">
                 <Label className="text-base font-semibold flex items-center gap-2">
-                  <Package className="h-4 w-4 text-secondary" />
+                  <Package className="h-4 w-4 text-primary" />
                   Search Product (Bulk Variation)
                 </Label>
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full justify-start h-12 text-left bg-gradient-to-r from-background to-muted/50 border-2 border-dashed border-secondary/30 hover:border-secondary/60 hover:bg-secondary/5 transition-all duration-300"
-                  onClick={() => setShowProductSearch(true)}
+                  className="w-full justify-start h-12 text-left bg-gradient-to-r from-background to-muted/50 border-2 border-dashed border-primary/30 hover:border-primary/60 hover:bg-primary/5 transition-all duration-300"
+                  onClick={() => {
+                    setSearchMode("bulk"); // Set bulk mode
+                    setShowProductSearch(true);
+                  }}
                 >
-                  <Search className="h-5 w-5 mr-3 text-secondary" />
+                  <ShoppingCart className="h-5 w-5 mr-3 text-primary" />
                   <span className="text-muted-foreground">
-                    Click to search products...
+                    Click to select multiple products...
                   </span>
                 </Button>
               </div>
@@ -252,34 +273,36 @@ export default function PurchaseForm() {
           <ProductSearch
             products={mockProducts}
             onSelect={handleProductSelect}
+            onSelectMultiple={handleBulkProductSelect}
             onClose={() => setShowProductSearch(false)}
+            isBulkMode={searchMode === "bulk"}
           />
         )}
 
-        <Card className="gradient-card shadow-card border-0 overflow-hidden">
-          <CardHeader className="bg-gradient-to-r from-accent/10 to-primary/10 border-b border-border/50">
+        <Card className="gradient-card shadow-card gap-0  overflow-hidden border-2 border-dashed border-primary/30 pt-2 pb-0">
+          <CardHeader className=" border-b border-border/50">
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-3 text-2xl">
-                <div className="p-2 rounded-lg bg-accent/20">
-                  <ShoppingCart className="h-6 w-6 text-accent" />
+                <div className="p-2 rounded-lg bg-primary/20">
+                  <ShoppingCart className="h-6 w-6 text-primary" />
                 </div>
                 Listed Products
               </CardTitle>
               {fields.length > 0 && (
                 <Badge
                   variant="secondary"
-                  className="px-4 py-2 text-sm font-semibold bg-gradient-to-r from-primary to-secondary text-white"
+                  className="px-4 py-2 text-sm font-semibold bg-gradient-to-r from-primary to-primary text-white"
                 >
                   {fields.length} {fields.length === 1 ? "item" : "items"}
                 </Badge>
               )}
             </div>
           </CardHeader>
-          <CardContent className="p-6">
+          <CardContent className="p-6 bg-yellow-100">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b-2 border-primary/20">
+                  <tr className="border-2 border-primary/20  bg-white">
                     <th className="text-left p-4 font-semibold text-foreground">
                       Name
                     </th>
@@ -311,7 +334,7 @@ export default function PurchaseForm() {
                     <tr>
                       <td colSpan={8} className="text-center py-16">
                         <div className="flex flex-col items-center justify-center space-y-4">
-                          <div className="p-6 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20">
+                          <div className="p-6 rounded-full bg-gradient-to-br from-primary/20 to-primary/20">
                             <Package className="h-12 w-12 text-primary" />
                           </div>
                           <div className="space-y-2">
@@ -347,12 +370,11 @@ export default function PurchaseForm() {
                         </td>
                         <td className="p-4">
                           <div className="relative">
-                            <img
-                              src={
-                                field.image ||
-                                "/placeholder.svg?height=48&width=48"
-                              }
+                            <Image
+                              src={field.image || "/productPlaceholder.png"}
                               alt={field.name}
+                              height={60}
+                              width={60}
                               className="w-12 h-12 object-cover rounded-lg shadow-sm border-2 border-primary/20"
                             />
                           </div>
@@ -360,7 +382,7 @@ export default function PurchaseForm() {
                         <td className="p-4">
                           <Badge
                             variant="outline"
-                            className="bg-gradient-to-r from-accent/10 to-primary/10 border-accent/30"
+                            className="bg-gradient-to-r from-primary/10 to-primary/10 border-primary/30"
                           >
                             {field.variation}
                           </Badge>
@@ -453,18 +475,18 @@ export default function PurchaseForm() {
           </CardContent>
         </Card>
 
-        <Card className="gradient-card shadow-card border-0 overflow-hidden">
-          <CardHeader className="bg-gradient-to-r from-secondary/10 to-accent/10 border-b border-border/50">
+        <Card className="gradient-card shadow-card  overflow-hidden border-2 border-dashed border-primary/30 pt-2 ">
+          <CardHeader className=" border-b border-border/50">
             <CardTitle className="flex items-center gap-3 text-2xl">
-              <div className="p-2 rounded-lg bg-secondary/20">
-                <FileText className="h-6 w-6 text-secondary" />
+              <div className="p-2 rounded-lg bg-primary/20">
+                <FileText className="h-6 w-6 text-primary" />
               </div>
               Purchase Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6 space-y-8">
+          <CardContent className="px-6 space-y-8">
             {/* Basic Information */}
-            <div className="space-y-4">
+            <div className="space-y-2">
               <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
                 <Calendar className="h-5 w-5 text-primary" />
                 Basic Information
@@ -479,7 +501,7 @@ export default function PurchaseForm() {
                       form.setValue("supplierId", value)
                     }
                   >
-                    <SelectTrigger className="h-12 border-2 focus:border-primary/50 bg-background">
+                    <SelectTrigger className="h-12 border-2 focus:border-primary/50 bg-background w-full  py-5">
                       <SelectValue placeholder="Choose a supplier..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -527,7 +549,7 @@ export default function PurchaseForm() {
             {/* Financial Details */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-secondary" />
+                <DollarSign className="h-5 w-5 text-primary" />
                 Financial Details
               </h3>
               <div className="grid md:grid-cols-3 gap-6">
@@ -569,7 +591,7 @@ export default function PurchaseForm() {
                     type="number"
                     step="0.01"
                     readOnly
-                    className="h-12 bg-muted/50 border-2 font-bold text-lg text-secondary"
+                    className="h-12 bg-muted/50 border-2 font-bold text-lg text-primary"
                     value={form.watch("supplierPayableAmount").toFixed(2)}
                   />
                 </div>
@@ -607,7 +629,7 @@ export default function PurchaseForm() {
                     type="number"
                     step="0.01"
                     readOnly
-                    className="h-12 bg-muted/50 border-2 font-bold text-lg text-accent"
+                    className="h-12 bg-muted/50 border-2 font-bold text-lg text-primary"
                     value={form.watch("supplierDueNow").toFixed(2)}
                   />
                 </div>
@@ -656,10 +678,10 @@ export default function PurchaseForm() {
                       type="number"
                       step="0.01"
                       readOnly
-                      className="h-16 bg-gradient-to-r from-primary/10 to-secondary/10 border-4 border-primary/30 font-bold text-2xl text-primary pr-12"
+                      className="h-12 bg-gradient-to-r from-primary/10 to-primary/10 border-4 border-primary/30 font-bold text-2xl text-primary pr-12"
                       value={form.watch("grandTotal").toFixed(2)}
                     />
-                    <DollarSign className="absolute right-4 top-1/2 transform -translate-y-1/2 h-6 w-6 text-primary" />
+                    <Wallet className="absolute right-4 top-1/2 transform -translate-y-1/2 h-6 w-6 text-primary" />
                   </div>
                 </div>
               </div>
