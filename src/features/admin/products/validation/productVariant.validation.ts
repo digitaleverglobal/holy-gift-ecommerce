@@ -15,8 +15,26 @@ const productVariantItemSchema = z.object({
     .number()
     .min(0, "Special price must be at least 0")
     .optional(),
+  unit_price: z.number().min(0, "Unit price must be at least 0"),
   stock: z.string().default("0"),
   variant_type: z.enum(["base", "variant"]).default("variant").optional(),
+  variant_wise_image: z
+    .array(z.string().url("Invalid image URL"))
+    .max(10, "Maximum 10 images allowed per variant")
+    .optional()
+    .default([]),
+  product_unit: z.enum(["kg", "gram", "liter", "ml", "piece", "box", "pack", "meter", "cm"]).default("piece"),
+  barcode: z
+    .number()
+    .int("Barcode must be an integer")
+    .min(1000000000000, "Barcode must be 13 digits")
+    .max(9999999999999, "Barcode must be 13 digits")
+    .optional(),
+  shipping_weight: z
+    .number()
+    .min(0, "Shipping weight must be at least 0")
+    .max(50000, "Shipping weight cannot exceed 50kg")
+    .optional(),
 }).refine(
   (data) => {
     if (data.special_price && data.regular_price) {
@@ -50,8 +68,26 @@ export const createProductVariantSchema = z
       .number()
       .min(0, "Special price must be at least 0")
       .optional(),
+    unit_price: z.number().min(0, "Unit price must be at least 0"),
     stock: z.string().default("0"),
     variant_type: z.enum(["base", "variant"]).default("variant"),
+    variant_wise_image: z
+      .array(z.string().url("Invalid image URL"))
+      .max(10, "Maximum 10 images allowed per variant")
+      .optional()
+      .default([]),
+    product_unit: z.enum(["kg", "gram", "liter", "ml", "piece", "box", "pack", "meter", "cm"]).default("piece"),
+    barcode: z
+      .number()
+      .int("Barcode must be an integer")
+      .min(1000000000000, "Barcode must be 13 digits")
+      .max(9999999999999, "Barcode must be 13 digits")
+      .optional(),
+    shipping_weight: z
+      .number()
+      .min(0, "Shipping weight must be at least 0")
+      .max(50000, "Shipping weight cannot exceed 50kg")
+      .optional(),
     // Optional attributes for auto-generating SKU
     color: z.string().optional(),
     size: z.string().optional(),

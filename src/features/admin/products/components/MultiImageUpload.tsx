@@ -16,12 +16,14 @@ interface MultiImageUploadProps {
   images: string[];
   onChange: (images: string[]) => void;
   maxImages?: number;
+  id?: string; // Add unique ID prop
 }
 
 export function MultiImageUpload({
   images,
   onChange,
   maxImages = 6,
+  id = "image-upload",
 }: MultiImageUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
@@ -115,12 +117,12 @@ export function MultiImageUpload({
               onChange={(e) => handleFileUpload(e.target.files)}
               disabled={isUploading || images.length >= maxImages}
               className="hidden"
-              id="image-upload"
+              id={id}
             />
             <Button
               type="button"
               variant="outline"
-              onClick={() => document.getElementById("image-upload")?.click()}
+              onClick={() => document.getElementById(id)?.click()}
               disabled={isUploading || images.length >= maxImages}
             >
               {isUploading ? (

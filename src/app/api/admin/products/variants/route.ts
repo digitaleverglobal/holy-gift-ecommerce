@@ -184,19 +184,11 @@ export async function POST(request: NextRequest) {
     let body;
     try {
       const rawBody = await request.text();
-      console.log("Raw request body length:", rawBody.length);
-      console.log("Raw request body (first 500 chars):", rawBody.substring(0, 500));
-      console.log("Content-Type header:", request.headers.get('content-type'));
       
       try {
         body = JSON.parse(rawBody);
-        console.log("Parsed body keys:", Object.keys(body));
-        if (body.product_variants) {
-          console.log("Product variants count:", body.product_variants.length);
-        }
       } catch (parseError) {
         console.error("JSON parse error:", parseError);
-        console.error("Raw body that failed to parse:", rawBody);
         throw new BadRequestError("Invalid JSON format in request body");
       }
     } catch (textError) {
@@ -228,17 +220,13 @@ export async function POST(request: NextRequest) {
 
       // Process each variant
       for (const variantData of bulkData.product_variants) {
-        console.log("Processing variant:", variantData);
-        
         // Generate SKU based on attributes
         const attributeItems = variantData.attributes.map((attr: any) => attr.items);
-        console.log("Attribute items for SKU:", attributeItems);
         
         const generatedSKU = await generateVariantSKUFromAttributeItems(
           product.SKU,
           attributeItems
         );
-        console.log("Generated SKU:", generatedSKU);
 
         // Check if SKU already exists
         const existingVariant = await ProductVariantModel.findOne({ SKU: generatedSKU });
@@ -252,31 +240,31 @@ export async function POST(request: NextRequest) {
           SKU: generatedSKU,
           regular_price: variantData.regular_price,
           special_price: variantData.special_price,
+          unit_price: variantData.unit_price || 0,
           stock: variantData.stock || "0",
           variant_type: variantData.variant_type || "variant",
+          variant_wise_image: variantData.variant_wise_image || [],
+          product_unit: variantData.product_unit || "piece",
+          barcode: variantData.barcode,
+          shipping_weight: variantData.shipping_weight,
         };
 
+        console.log("Creating variant with data:", variantToCreate);
+
         const createdVariant = await ProductVariantModel.create(variantToCreate);
-        console.log("Created variant:", createdVariant._id);
+        console.log("Created variant from DB:", JSON.stringify(createdVariant.toJSON(), null, 2));
         createdVariants.push(createdVariant);
 
         // Create variant attributes
         for (const attribute of variantData.attributes) {
-          console.log("Creating attribute for variant:", createdVariant._id, "attribute:", attribute);
-          
           try {
             const variantAttribute = await VariantAttributeModel.create({
               variant_id: createdVariant._id,
               attribute_id: attribute.attribute_id,
               attribute_item_id: attribute.items,
             });
-            console.log("Created variant attribute:", variantAttribute._id);
             createdAttributes.push(variantAttribute);
           } catch (error: any) {
-            console.error("Error creating variant attribute:", error);
-            console.error("Error code:", error.code);
-            console.error("Error message:", error.message);
-            console.error("Error details:", error);
             
             if (error.code === 11000) {
               // MongoDB duplicate key error
@@ -289,13 +277,13 @@ export async function POST(request: NextRequest) {
       }
 
       // Populate the created variants with product info
-      const populatedVariants = await ProductVariantModel.find({
-        _id: { $in: createdVariants.map(v => v._id) }
-      }).populate("product_id", "title category_id brand SKU");
+      for (const variant of createdVariants) {
+        await variant.populate("product_id", "title category_id brand SKU");
+      }
 
       const response = {
         message: `Successfully created ${createdVariants.length} variants with ${createdAttributes.length} attributes`,
-        variants: populatedVariants,
+        variants: createdVariants.map(v => v.toJSON()),
         total_variants: createdVariants.length,
         total_attributes: createdAttributes.length,
       };
