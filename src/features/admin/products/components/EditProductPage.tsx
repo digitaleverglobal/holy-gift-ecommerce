@@ -31,7 +31,8 @@ import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import { MultiImageUpload } from "./MultiImageUpload";
 import ProductVariantsManager from "./ProductVariantsManager";
-import { getProduct, updateProduct, Product } from "../lib/api/productService";
+import { getProduct, updateProduct } from "../lib/api/productService";
+import { Product } from "../types/products.types";
 import {
   getCategories,
   Category,
