@@ -64,6 +64,7 @@ import {
   getProductsSummary,
   toggleProductStatus,
 } from "../lib/api/productService";
+import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
 
 const filterSchema = z.object({
   search: z.string(),
@@ -75,7 +76,12 @@ const filterSchema = z.object({
 
 type FilterFormValues = z.infer<typeof filterSchema>;
 
-export default function ProductsPage() {
+interface ProductsPageProps {
+  attributes: Attribute[];
+  attributeItems: AttributeItem[];
+}
+
+export default function ProductsPage({ attributes, attributeItems }: ProductsPageProps) {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);

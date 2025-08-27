@@ -27,15 +27,12 @@ import {
   VariantAttributeData,
   updateVariantAttribute,
 } from "../lib/api/productService";
-import {
-  getAttributes,
-  getAttributeItems,
-  Attribute,
-  AttributeItem,
-} from "../../attributes/lib/api/attributeService";
+import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
 
 interface ProductVariantsManagerProps {
   productId?: string;
+  attributes: Attribute[];
+  attributeItems: AttributeItem[];
   onVariantsChange?: (variants: ProductVariant[]) => void;
 }
 
@@ -46,35 +43,17 @@ interface ExistingVariantWithAttributes extends ProductVariant {
 
 export default function ProductVariantsManager({
   productId,
+  attributes,
+  attributeItems,
   onVariantsChange,
 }: ProductVariantsManagerProps) {
   const [variants, setVariants] = useState<CreateVariantData[]>([]);
   const [existingVariants, setExistingVariants] = useState<
     ExistingVariantWithAttributes[]
   >([]);
-  const [attributes, setAttributes] = useState<Attribute[]>([]);
-  const [attributeItems, setAttributeItems] = useState<AttributeItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingVariantId, setLoadingVariantId] = useState<string | null>(null);
   const [loadingAttributes, setLoadingAttributes] = useState(false);
-
-  // Fetch attributes and attribute items
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [attributesResponse, itemsResponse] = await Promise.all([
-          getAttributes(),
-          getAttributeItems(),
-        ]);
-        setAttributes(attributesResponse.data.attributes || []);
-        setAttributeItems(itemsResponse.data.attributes || []);
-      } catch (error) {
-        console.error("Error fetching attributes:", error);
-        toast.error("Failed to load attributes");
-      }
-    };
-    fetchData();
-  }, []);
 
   // Fetch existing variants if productId is provided
   useEffect(() => {
