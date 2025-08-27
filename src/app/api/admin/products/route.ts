@@ -248,8 +248,13 @@ export async function POST(request: NextRequest) {
       SKU: baseVariantSKU,
       regular_price: 0, // Base variant starts with 0 price
       special_price: 0, // Base variant starts with 0 special price
+      unit_price: 0, // Base variant starts with 0 unit price
       stock: "0", // Base variant starts with 0 stock
       variant_type: "base",
+      variant_wise_image: [], // Base variant starts with no images
+      product_unit: "piece", // Default unit
+      barcode: undefined, // No barcode initially
+      shipping_weight: undefined, // No shipping weight initially
     };
 
     console.log("Creating base variant with data:", baseVariantData);

@@ -99,8 +99,13 @@ export interface ProductVariant {
   SKU: string;
   regular_price: number;
   special_price?: number;
+  unit_price: number;
   stock: string;
   variant_type: "base" | "variant";
+  variant_wise_image: string[];
+  product_unit: string;
+  barcode?: number;
+  shipping_weight?: number;
   created_at: string;
   updated_at: string;
   __v: number;
@@ -170,8 +175,13 @@ export interface CreateVariantData {
   attributes: VariantAttribute[];
   regular_price: number;
   special_price?: number;
+  unit_price: number;
   stock: string;
   variant_type: "variant";
+  variant_wise_image?: string[];
+  product_unit: string;
+  barcode?: number;
+  shipping_weight?: number;
 }
 
 export interface CreateProductVariantsData {

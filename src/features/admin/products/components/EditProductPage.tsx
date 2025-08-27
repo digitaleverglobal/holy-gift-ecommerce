@@ -480,7 +480,7 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
                           value={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger className="cursor-pointer">
+                            <SelectTrigger className="cursor-pointer w-full">
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
                           </FormControl>
@@ -517,7 +517,7 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
                           value={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger className="cursor-pointer">
+                            <SelectTrigger className="cursor-pointer w-full">
                               <SelectValue placeholder="Select brand" />
                             </SelectTrigger>
                           </FormControl>
@@ -551,7 +551,7 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
                           value={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger className="cursor-pointer">
+                            <SelectTrigger className="cursor-pointer w-full">
                               <SelectValue placeholder="Select type" />
                             </SelectTrigger>
                           </FormControl>
@@ -578,7 +578,7 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
                           value={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger className="cursor-pointer">
+                            <SelectTrigger className="cursor-pointer w-full">
                               <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                           </FormControl>
