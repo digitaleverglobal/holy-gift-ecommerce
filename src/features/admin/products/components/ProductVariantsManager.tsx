@@ -28,11 +28,13 @@ import {
   updateVariantAttribute,
 } from "../lib/api/productService";
 import {
-  getAttributes,
-  getAttributeItems,
   Attribute,
   AttributeItem,
-} from "../../attributes/lib/api/attributeService";
+} from "../../attributes/types/attribute.types";
+import {
+  getAttributeItems,
+  getAttributes,
+} from "../../attributes/lib/api/getAttributeServer";
 
 interface ProductVariantsManagerProps {
   productId?: string;

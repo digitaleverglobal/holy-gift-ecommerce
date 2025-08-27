@@ -36,8 +36,8 @@ import { createProduct, CreateProductData } from "../lib/api/productService";
 import { getCategories } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
 import { Category } from "../../categories/lib/api/categoryService";
-import { Brand } from "../../brands/lib/api/brandService";
 import { ProductValidation } from "../validation/product.validation";
+import { Brand } from "../../brands/types/brands.types";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
 
