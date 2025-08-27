@@ -35,10 +35,12 @@ import Image from "next/image";
 import { createPurchase } from "../lib/api/purchase.api";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { Supplier } from "../../suppliers/types/supplier.types";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
-export default function PurchaseForm() {
+export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
+  console.log("Supplier", suppliers);
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [searchMode, setSearchMode] = useState<"single" | "bulk">("single"); // Added search mode state
   const router = useRouter();
@@ -534,8 +536,8 @@ export default function PurchaseForm() {
                       <SelectValue placeholder="Choose a supplier..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {mockSuppliers.map((supplier) => (
-                        <SelectItem key={supplier.id} value={supplier.id}>
+                      {suppliers?.map((supplier) => (
+                        <SelectItem key={supplier._id} value={supplier._id}>
                           {supplier.name}
                         </SelectItem>
                       ))}
