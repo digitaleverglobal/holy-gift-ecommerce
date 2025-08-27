@@ -16,17 +16,19 @@ import { Badge } from "@/components/ui/badge";
 import { Trash2, Plus, Package, Edit2, Save, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  CreateVariantData,
-  VariantAttribute,
   createProductVariants,
   getProductVariants,
-  ProductVariant,
   deleteProductVariant,
   updateProductVariant,
   getVariantAttributes,
-  VariantAttributeData,
   updateVariantAttribute,
 } from "../lib/api/productService";
+import {
+  CreateVariantData,
+  VariantAttribute,
+  ProductVariant,
+  VariantAttributeData,
+} from "../types/products.types";
 import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
 
 interface ProductVariantsManagerProps {

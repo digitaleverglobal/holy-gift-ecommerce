@@ -58,12 +58,12 @@ import { DataTableSkeleton } from "../../expenses/expense/components/skeletons/D
 import { BarcodeGeneratorModal } from "./BarcodeGeneratorModal";
 import { ProductDetailsModal } from "./ProductDetailsModal";
 import {
-  Product,
   deleteProduct,
   getProducts,
   getProductsSummary,
   toggleProductStatus,
 } from "../lib/api/productService";
+import { Product } from "../types/products.types";
 import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
 
 const filterSchema = z.object({

@@ -20,9 +20,8 @@ import {
   Package,
   Tag,
   DollarSign,
-  X,
 } from "lucide-react";
-import { Product } from "../lib/api/productService";
+import { Product } from "../types/products.types";
 
 interface ProductDetailsModalProps {
   product: Product | null;
