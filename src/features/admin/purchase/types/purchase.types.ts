@@ -13,3 +13,86 @@ export type Product = {
     }>;
   }>;
 };
+export interface ProductVariant {
+  _id: string;
+  product_id: string;
+  SKU: string;
+  regular_price: number;
+  special_price: number;
+  stock: string;
+  variant_type: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Supplier {
+  _id: string;
+  name: string;
+  email: string;
+  address: string;
+  phone: number;
+  previous_due: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Purchase {
+  _id: string;
+  product_variant_id: ProductVariant;
+  supplier_id: Supplier;
+  purchase_date: string;
+  invoice_no: number;
+  product_total: number;
+  discount_amount: number;
+  supplier_payable_amount: number;
+  supplier_paid_amount: number;
+  supplier_due_now: number;
+  supplier_total_due: number;
+  other_cost: number;
+  grand_total: number;
+  purchase_note: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreatePurchaseData {
+  product_variant_id: string;
+  supplier_id: string;
+  purchase_date: string;
+  invoice_no: number;
+  product_total: number;
+  discount_amount: number;
+  supplier_payable_amount: number;
+  supplier_paid_amount: number;
+  supplier_due_now: number;
+  supplier_total_due: number;
+  other_cost: number;
+  grand_total: number;
+  purchase_note: string;
+}
+
+export interface UpdatePurchaseData extends CreatePurchaseData {}
+
+export interface PurchasesResponse {
+  success: boolean;
+  data: {
+    purchases: Purchase[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+  timestamp: string;
+}
+
+export interface PurchaseSummaryResponse {
+  success: boolean;
+  data: {
+    total_purchases: number;
+    total_amount: number;
+    pending_payments: number;
+  };
+  timestamp: string;
+}

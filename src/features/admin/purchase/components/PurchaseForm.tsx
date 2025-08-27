@@ -32,13 +32,18 @@ import ProductSearch from "./ProductSearch";
 import { mockProducts, mockSuppliers } from "../mockdata/mock-data";
 import { purchaseSchema } from "../validations/purchase.validation";
 import Image from "next/image";
+import { createPurchase } from "../lib/api/purchase.api";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { Supplier } from "../../suppliers/types/supplier.types";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
-export default function PurchaseForm() {
+export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
+  console.log("Supplier", suppliers);
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [searchMode, setSearchMode] = useState<"single" | "bulk">("single"); // Added search mode state
-
+  const router = useRouter();
   const form = useForm<PurchaseFormData>({
     resolver: zodResolver(purchaseSchema),
     defaultValues: {
@@ -161,7 +166,7 @@ export default function PurchaseForm() {
     });
   };
 
-  const onSubmit = (data: PurchaseFormData) => {
+  const onSubmit = async (data: PurchaseFormData) => {
     console.log("Purchase Form Data:", {
       ...data,
       // Transform data according to schema structure
@@ -187,6 +192,32 @@ export default function PurchaseForm() {
         subtotal: product.subtotal,
       })),
     });
+    // {
+    //   "product_variant_id": "68a3962b7a602c56d8861399",
+    //   "supplier_id": "688fc1144d24ce927d6025a5",
+    //   "purchase_date": "2025-08-27T12:00:00.000Z",
+    //   "invoice_no": 1001,
+    //   "product_total": 5000,
+    //   "discount_amount": 500,
+    //   "supplier_payable_amount": 4500,
+    //   "supplier_paid_amount": 2000,
+    //   "supplier_due_now": 2500,
+    //   "supplier_total_due": 7000,
+    //   "other_cost": 200,
+    //   "grand_total": 4700,
+    //   "purchase_note": "First batch purchase from supplier"
+    // }
+
+    // try {
+    //         await createPurchase(collectionData);
+    //         toast.success("Purchase created successfully!");
+    //         router.push("/admin/promotion-management/collection/collection-list");
+    //       } catch (error: any) {
+    //         console.error("Error creating collection:", error);
+    //         toast.error(
+    //           error.response?.data?.error.message ||
+    //             "Error creating collection. Please try again."
+    //         );
   };
 
   return (
@@ -505,8 +536,8 @@ export default function PurchaseForm() {
                       <SelectValue placeholder="Choose a supplier..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {mockSuppliers.map((supplier) => (
-                        <SelectItem key={supplier.id} value={supplier.id}>
+                      {suppliers?.map((supplier) => (
+                        <SelectItem key={supplier._id} value={supplier._id}>
                           {supplier.name}
                         </SelectItem>
                       ))}
