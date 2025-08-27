@@ -25,6 +25,7 @@ export const getAttributeItems = async (): Promise<AttributeItemsResponse> => {
 
   return response.json();
 };
+
 export const getAttributes = async (): Promise<AttributesResponse> => {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();

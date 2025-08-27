@@ -36,12 +36,19 @@ import {
   getCategories,
   Category,
 } from "../../categories/lib/api/categoryService";
-import { getBrands, Brand } from "../../brands/lib/api/brandService";
+import { getBrands } from "../../brands/lib/api/brandService";
+import { Brand } from "../../brands/types/brands.types";
+import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
 import { ProductValidation } from "../validation/product.validation";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
 
-export default function EditProductPage() {
+interface EditProductPageProps {
+  attributes: Attribute[];
+  attributeItems: AttributeItem[];
+}
+
+export default function EditProductPage({ attributes, attributeItems }: EditProductPageProps) {
   const params = useParams();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -623,6 +630,8 @@ export default function EditProductPage() {
       {product && (
         <ProductVariantsManager
           productId={product._id}
+          attributes={attributes}
+          attributeItems={attributeItems}
           onVariantsChange={(variants) => {
             // Optional: Handle variants change
           }}
