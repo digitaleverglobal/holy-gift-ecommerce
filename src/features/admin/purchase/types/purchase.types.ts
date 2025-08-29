@@ -1,18 +1,3 @@
-export type Product = {
-  id: string;
-  name: string;
-  image: string;
-  sku: string;
-  category: string;
-  variants?: Array<{
-    id: string;
-    sku: string;
-    attributes: Array<{
-      name: string;
-      value: string;
-    }>;
-  }>;
-};
 export interface ProductVariant {
   _id: string;
   product_id: string;
@@ -143,3 +128,33 @@ export interface ProductWithVariant {
   created_at: string;
   updated_at: string;
 }
+
+export type PurchaseItem = {
+  _id: string;
+  purchase_id: string;
+  product_variant_id: ProductWithVariant;
+  unit_cost: number;
+  purchase_unit: number;
+  subtotal: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PurchaseForView = {
+  _id: string;
+  supplier_id: Supplier;
+  purchase_date: string;
+  invoice_no: number;
+  product_total: number;
+  discount_amount: number;
+  supplier_payable_amount: number;
+  supplier_paid_amount: number;
+  supplier_due_now: number;
+  supplier_total_due: number;
+  other_cost: number;
+  grand_total: number;
+  purchase_note: string;
+  created_at: string;
+  updated_at: string;
+  items: PurchaseItem[];
+};

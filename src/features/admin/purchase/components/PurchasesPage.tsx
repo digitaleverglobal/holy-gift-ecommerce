@@ -207,12 +207,12 @@ PurchasesPageProps) {
 
   const handleViewPurchase = (purchase: Purchase) => {
     console.log("[v0] Viewing purchase:", purchase);
-    router.push(`/purchases/${purchase._id}/view`);
+    router.push(`/admin/inventory/purchase/${purchase._id}/view`);
   };
 
   const handleEditPurchase = (purchase: Purchase) => {
     console.log("[v0] Editing purchase:", purchase);
-    router.push(`/purchases/${purchase._id}/edit`);
+    router.push(`/admin/inventory/purchase/${purchase._id}/edit`);
   };
 
   const handleDeletePurchase = (purchase: Purchase) => {

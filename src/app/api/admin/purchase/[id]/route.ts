@@ -14,7 +14,7 @@ import {
 } from "@/lib/errors/custom-errors";
 import { updatePurchaseSchema } from "@/features/admin/purchase/validation/purchaseValidation";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
-import { ProductVariantModel } from "@/database/models";
+import { ProductModel, ProductVariantModel } from "@/database/models";
 import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 
 interface RouteParams {
@@ -46,6 +46,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
           path: "product_variant_id",
           model: ProductVariantModel,
           select: "-__v",
+          populate: {
+            path: "product_id",
+            model: ProductModel,
+            select: "-__v",
+          },
         },
       })
       .lean();

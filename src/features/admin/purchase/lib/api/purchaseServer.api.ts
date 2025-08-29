@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import {
   Purchase,
+  PurchaseForView,
   PurchasesResponse,
   PurchaseSummaryResponse,
 } from "../../types/purchase.types";
@@ -77,7 +78,7 @@ export const getPurchasesSummary =
 // Fetch a single purchase by ID (Server-side)
 export const getPurchase = async (
   id: string
-): Promise<{ success: boolean; data: Purchase }> => {
+): Promise<{ success: boolean; data: PurchaseForView }> => {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
