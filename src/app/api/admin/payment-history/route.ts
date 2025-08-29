@@ -26,7 +26,10 @@ export async function GET(request: NextRequest) {
 
     // ✅ Parse query params
     const searchParams = new URL(request.url).searchParams;
-    const { page, limit, sort, order } = validateSearchParams(
+    const supplierId = searchParams.get("supplier_id");
+    const startDate = searchParams.get("start_date"); // ISO string
+    const endDate = searchParams.get("end_date"); // ISO string
+    const { page, limit, sort, order, search } = validateSearchParams(
       searchParams,
       paginationSchema
     );
@@ -40,12 +43,30 @@ export async function GET(request: NextRequest) {
 
     // ✅ Optional search filter (by note or amount)
     const filter: Record<string, any> = {};
-    const search = searchParams.get("search");
     if (search) {
-      filter.$or = [
-        { payment_note: { $regex: search, $options: "i" } },
-        { amount: Number.isNaN(Number(search)) ? undefined : Number(search) },
-      ].filter(Boolean); // remove invalid conditions
+      // const isNumeric = /^\d+$/.test(search); // check if search is all digits
+      // if (isNumeric) {
+      //   filter.$or = [
+      //     { invoice_no: parseInt(search, 10) }, // number match
+      //     { purchase_note: { $regex: search, $options: "i" } },
+      //   ];
+      // } else {
+      filter.$or = [{ payment_note: { $regex: search, $options: "i" } }];
+      // }
+    }
+
+    if (supplierId) {
+      filter.supplier_id = supplierId;
+    }
+
+    if (startDate || endDate) {
+      filter.payment_date = {};
+      if (startDate) {
+        filter.payment_date.$gte = new Date(startDate);
+      }
+      if (endDate) {
+        filter.payment_date.$lte = new Date(endDate);
+      }
     }
 
     // ✅ Fetch payments
