@@ -4,11 +4,6 @@ import { IPurchase } from "../types/purchaseType";
 // Define Mongoose Schema
 const purchaseSchema = new Schema<IPurchase>(
   {
-    product_variant_id: {
-      type: Schema.Types.ObjectId,
-      ref: "ProductVariant",
-      required: true,
-    },
     supplier_id: {
       type: Schema.Types.ObjectId,
       ref: "Supplier",
@@ -26,8 +21,18 @@ const purchaseSchema = new Schema<IPurchase>(
     grand_total: { type: Number, required: true },
     purchase_note: { type: String },
   },
-  { timestamps: { createdAt: "created_at", updatedAt: "updated_at" } }
+  {
+    timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+    toJSON: { virtuals: true }, // ✅ include virtuals when converting to JSON
+    toObject: { virtuals: true },
+  }
 );
+
+purchaseSchema.virtual("items", {
+  ref: "PurchaseItem",
+  localField: "_id",
+  foreignField: "purchase_id",
+});
 
 export const PurchaseModel =
   mongoose.models.Purchase ||

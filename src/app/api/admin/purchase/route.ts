@@ -14,10 +14,11 @@ import { PurchaseModel } from "@/features/admin/purchase/schema/purchaseSchema";
 import { paginationSchema } from "@/features/auth/validation/user.validation";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
 import { ProductVariantModel } from "@/database/models";
+import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 
 export async function GET(request: NextRequest) {
   try {
-    // ✅ Authenticate user (only admin/superadmin can fetch purchases)
+    // ✅ Authenticate user (only admin/superadmin)
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
@@ -28,35 +29,67 @@ export async function GET(request: NextRequest) {
 
     // ✅ Parse query params
     const searchParams = new URL(request.url).searchParams;
-    const { page, limit, sort, order } = validateSearchParams(
+    const { page, limit, sort, order, search } = validateSearchParams(
       searchParams,
       paginationSchema
     );
 
     const skip = (page - 1) * limit;
 
+    // ✅ Extract extra filters
+    const supplierId = searchParams.get("supplier_id");
+    const startDate = searchParams.get("start_date"); // ISO string
+    const endDate = searchParams.get("end_date"); // ISO string
+
     // ✅ Build sort object
     const sortObj: Record<string, 1 | -1> = sort
       ? { [sort]: order === "asc" ? 1 : -1 }
       : { created_at: -1 };
 
-    // ✅ Build search filter (example: by invoice_no or purchase_note)
+    // ✅ Build filter
     const filter: Record<string, any> = {};
-    // if (search) {
-    //   filter.$or = [
-    //     { invoice_no: { $regex: search, $options: "i" } },
-    //     { purchase_note: { $regex: search, $options: "i" } },
-    //   ];
-    // }
+
+    if (search) {
+      const isNumeric = /^\d+$/.test(search); // check if search is all digits
+      if (isNumeric) {
+        filter.$or = [
+          { invoice_no: parseInt(search, 10) }, // number match
+          { purchase_note: { $regex: search, $options: "i" } },
+        ];
+      } else {
+        filter.$or = [{ purchase_note: { $regex: search, $options: "i" } }];
+      }
+    }
+
+    if (supplierId) {
+      filter.supplier_id = supplierId;
+    }
+
+    if (startDate || endDate) {
+      filter.purchase_date = {};
+      if (startDate) {
+        filter.purchase_date.$gte = new Date(startDate);
+      }
+      if (endDate) {
+        filter.purchase_date.$lte = new Date(endDate);
+      }
+    }
 
     // ✅ Fetch purchases
     const purchases = await PurchaseModel.find(filter)
-      .populate({ path: "supplier_id", model: SupplierModel, select: "-__v" }) // adjust if you want product info
       .populate({
-        path: "product_variant_id",
-        model: ProductVariantModel,
+        path: "supplier_id",
+        model: SupplierModel,
         select: "-__v",
-      }) // adjust if you want supplier info
+      })
+      .populate({
+        path: "items", // virtual from Purchase → PurchaseItem
+        populate: {
+          path: "product_variant_id",
+          model: ProductVariantModel,
+          select: "-__v",
+        },
+      })
       .select("-__v")
       .sort(sortObj)
       .skip(skip)
@@ -77,7 +110,7 @@ export async function GET(request: NextRequest) {
       },
     };
 
-    return createSuccessResponse(response);
+    return createSuccessResponse(response, StatusCodes.OK);
   } catch (error) {
     return handleApiError(error);
   }
@@ -85,7 +118,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Authenticate user and require admin or superadmin role
+    // Authenticate user (admin/superadmin required)
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
@@ -94,22 +127,55 @@ export async function POST(request: NextRequest) {
     // Validate request body
     const purchaseData = await validateRequestBody(request, purchaseSchema);
 
-    // Connect to database
+    /**
+     * purchaseData structure should look like:
+     * {
+     *   supplier_id: "...",
+     *   purchase_date: "...",
+     *   invoice_no: 123,
+     *   product_total: 2000,
+     *   discount_amount: 100,
+     *   supplier_payable_amount: 1900,
+     *   supplier_paid_amount: 1000,
+     *   supplier_due_now: 900,
+     *   supplier_total_due: 5000,
+     *   other_cost: 50,
+     *   grand_total: 1950,
+     *   purchase_note: "Second order",
+     *   items: [
+     *     { product_variant_id: "...", unit_cost: 100, purchase_unit: 5, subtotal: 500 },
+     *     { product_variant_id: "...", unit_cost: 200, purchase_unit: 3, subtotal: 600 }
+     *   ]
+     * }
+     */
+
     await connectToDatabase();
 
-    // Create role using Mongoose model
-    const purchase = await PurchaseModel.create(purchaseData);
-    // .populate({ path: "supplier_id", model: SupplierModel })
-    // .populate({ path: "product_variant_id", model: ProductVariantModel });
+    // Extract items and purchase core fields
+    const { items, ...purchaseCore } = purchaseData;
 
-    // Only populate permissions if they exist
-    // if (purchase.length > 0) {
-    // await purchase
-    //   .populate({ path: "supplier_id", model: SupplierModel })
-    //   .populate({ path: "product_variant_id", model: ProductVariantModel });
-    // }
+    // Create the purchase (without items)
+    const purchase = await PurchaseModel.create(purchaseCore);
 
-    return createSuccessResponse(purchase.toJSON(), StatusCodes.CREATED);
+    // Create purchase items linked to purchase._id
+    if (items && items.length > 0) {
+      const purchaseItems = items.map((item: any) => ({
+        ...item,
+        purchase_id: purchase._id,
+      }));
+
+      await PurchaseItemModel.insertMany(purchaseItems);
+    }
+
+    // Return purchase with populated items
+    const purchaseWithItems = await PurchaseModel.findById(purchase._id)
+      .populate("items") // virtual
+      .exec();
+
+    return createSuccessResponse(
+      purchaseWithItems?.toJSON(),
+      StatusCodes.CREATED
+    );
   } catch (error) {
     return handleApiError(error);
   }

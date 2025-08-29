@@ -33,6 +33,7 @@ export const paginationSchema = z.object({
     .default(10),
   sort: z.string().optional(),
   order: z.enum(["asc", "desc"]).default("desc"),
+  search: z.string().optional(),
 });
 
 export const idParamSchema = z.object({
