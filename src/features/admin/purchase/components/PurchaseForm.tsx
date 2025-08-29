@@ -135,7 +135,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
     append({
       id: product.product_id._id,
       name: product.product_id.title,
-      image: product.variant_wise_image[0] || "/productPlaceholder.png",
+      image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
       variation: product.variant_type,
       sku: product.SKU,
       unitCost: 0,
@@ -145,35 +145,45 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
     setShowProductSearch(false);
   };
 
-  const handleBulkProductSelect = (products: any[]) => {
+  const handleBulkProductSelect = (products: ProductWithVariant[]) => {
     products.forEach((product) => {
-      if (product.variants && product.variants.length > 0) {
-        product.variants.forEach((variant: any) => {
-          append({
-            id: variant.id,
-            name: product.name,
-            image: product.image,
-            variation: variant.attributes
-              .map((attr: any) => `${attr.name}: ${attr.value}`)
-              .join(", "),
-            sku: variant.sku,
-            unitCost: 0,
-            purchaseUnit: 1,
-            subtotal: 0,
-          });
-        });
-      } else {
-        append({
-          id: product.id,
-          name: product.name,
-          image: product.image,
-          variation: "Simple",
-          sku: product.sku,
-          unitCost: 0,
-          purchaseUnit: 1,
-          subtotal: 0,
-        });
-      }
+      // if (product.variants && product.variants.length > 0) {
+      //   product.variants.forEach((variant: any) => {
+      //     append({
+      //       id: variant.id,
+      //       name: product.name,
+      //       image: product.image,
+      //       variation: variant.attributes
+      //         .map((attr: any) => `${attr.name}: ${attr.value}`)
+      //         .join(", "),
+      //       sku: variant.sku,
+      //       unitCost: 0,
+      //       purchaseUnit: 1,
+      //       subtotal: 0,
+      //     });
+      //   });
+      // } else {
+      //   append({
+      //     id: product.id,
+      //     name: product.name,
+      //     image: product.image,
+      //     variation: "Simple",
+      //     sku: product.sku,
+      //     unitCost: 0,
+      //     purchaseUnit: 1,
+      //     subtotal: 0,
+      //   });
+      // }
+      append({
+        id: product.product_id._id,
+        name: product.product_id.title,
+        image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
+        variation: product.variant_type,
+        sku: product.SKU,
+        unitCost: 0,
+        purchaseUnit: 1,
+        subtotal: 0,
+      });
     });
   };
 
