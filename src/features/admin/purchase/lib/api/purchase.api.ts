@@ -29,28 +29,6 @@ export const deletePurchase = async (
   return response.data;
 };
 
-// Product Variants API (Client-side query)
-// export const getProductVariants = async (
-//   page: number = 1,
-//   limit: number = 10,
-//   sort: string = "created_at",
-//   order: "asc" | "desc" = "desc",
-//   productId?: string
-// ): Promise<ProductVariantsResponse> => {
-//   const params = new URLSearchParams({
-//     page: page.toString(),
-//     limit: limit.toString(),
-//     sort,
-//     order,
-//   });
-
-//   if (productId) {
-//     params.append("product_id", productId);
-//   }
-
-//   const response = await api.get(`/products/variants?${params.toString()}`);
-//   return response.data;
-// };
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
 

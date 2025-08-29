@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, use } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,39 +18,60 @@ import { toast } from "sonner";
 import type { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "./DatePickerWithRange";
 import { PurchaseDataTable } from "./PurchaseDataTable";
-import { PurchaseHistoryDataTable } from "./paymentHistory/PurchaseHistoryDataTable";
+import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
 import { AddPurchaseHistoryDialog } from "./paymentHistory/AddPurchaseHistoryDialog";
 import { useDebounce } from "@/hook/useDebounce";
 import Pagination from "@/components/Shared/Pagination";
 import { Purchase, PurchasesPartialResponse } from "../types/purchase.types";
 import { SuppliersPartialResponse } from "../../suppliers/types/supplier.types";
-import { PurchaseHistory } from "../types/purchaseHistory.type";
+import {
+  PaymentHistory,
+  PaymentHistoryResponse,
+} from "../../paymentHistory/types/paymentHistoryTypes";
 
 interface PurchasesPageProps {
   purchasesData: PurchasesPartialResponse;
   suppliersData: SuppliersPartialResponse;
   // purchaseSummaryResponse: Promise<PurchaseSummaryResponse>;
+  paymentHistoryResponse: Promise<PaymentHistoryResponse>;
 }
 
 export default function PurchasesPage({
   purchasesData,
   suppliersData,
+  paymentHistoryResponse,
 }: // purchaseSummaryResponse,
 PurchasesPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const paymentHistoryData = use(paymentHistoryResponse);
+  console.log(paymentHistoryData, "paymentHistoryData");
 
   // Initialize filter states from query params
-  const search = searchParams.get("search") || "";
+  const purchaseSearch = searchParams.get("purchase_search") || "";
+  const historySearch = searchParams.get("history_search") || "";
   const supplierFilter = searchParams.get("supplier_id") || "all";
-  const startDate = searchParams.get("start_date");
-  const endDate = searchParams.get("end_date");
+  const purchaseStartDate = searchParams.get("purchase_start_date");
+  const purchaseEndDate = searchParams.get("purchase_end_date");
+  const historyStartDate = searchParams.get("history_start_date");
+  const historyEndDate = searchParams.get("history_end_date");
 
-  // Validate and initialize date range
-  const initialDateRange = (() => {
-    if (startDate && endDate) {
-      const from = new Date(startDate);
-      const to = new Date(endDate);
+  // Validate and initialize date ranges
+  const purchaseInitialDateRange = (() => {
+    if (purchaseStartDate && purchaseEndDate) {
+      const from = new Date(purchaseStartDate);
+      const to = new Date(purchaseEndDate);
+      if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
+        return { from, to };
+      }
+    }
+    return undefined;
+  })();
+
+  const historyInitialDateRange = (() => {
+    if (historyStartDate && historyEndDate) {
+      const from = new Date(historyStartDate);
+      const to = new Date(historyEndDate);
       if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
         return { from, to };
       }
@@ -59,88 +80,118 @@ PurchasesPageProps) {
   })();
 
   // State management
-  const [searchInput, setSearchInput] = useState(search);
+  const [purchaseSearchInput, setPurchaseSearchInput] =
+    useState(purchaseSearch);
+  const [historySearchInput, setHistorySearchInput] = useState(historySearch);
   const [supplier, setSupplier] = useState(supplierFilter);
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(
-    initialDateRange
-  );
+  const [purchaseDateRange, setPurchaseDateRange] = useState<
+    DateRange | undefined
+  >(purchaseInitialDateRange);
+  const [historyDateRange, setHistoryDateRange] = useState<
+    DateRange | undefined
+  >(historyInitialDateRange);
   const [isAddHistoryDialogOpen, setIsAddHistoryDialogOpen] = useState(false);
   const [viewPurchase, setViewPurchase] = useState<Purchase | null>(null);
   const [editPurchase, setEditPurchase] = useState<Purchase | null>(null);
   const [deletePurchase, setDeletePurchase] = useState<Purchase | null>(null);
-  const [viewHistory, setViewHistory] = useState<PurchaseHistory | null>(null);
-  const [editHistory, setEditHistory] = useState<PurchaseHistory | null>(null);
-  const [deleteHistory, setDeleteHistory] = useState<PurchaseHistory | null>(
+  const [viewHistory, setViewHistory] = useState<PaymentHistory | null>(null);
+  const [editHistory, setEditHistory] = useState<PaymentHistory | null>(null);
+  const [deleteHistory, setDeleteHistory] = useState<PaymentHistory | null>(
     null
   );
   const [isPending, startTransition] = useTransition();
 
-  const debouncedSearch = useDebounce(searchInput, 300);
+  const purchaseDebouncedSearch = useDebounce(purchaseSearchInput, 300);
+  const historyDebouncedSearch = useDebounce(historySearchInput, 300);
   const purchases = purchasesData.purchases;
-  const pagination = purchasesData.pagination;
+  const purchasesPagination = purchasesData.pagination;
+  const historyPagination = paymentHistoryData.data.pagination;
   const suppliers = suppliersData.suppliers;
 
-  // Update query params
-  const updateQuery = (key: string, value: string | null | undefined) => {
+  // Update query params with prefix
+  const updateQuery = (
+    prefix: string | "",
+    key: string,
+    value: string | null | undefined
+  ) => {
     const params = new URLSearchParams(searchParams.toString());
+    const prefixedKey = prefix ? `${prefix}_${key}` : key;
     if (!value || value === "all") {
-      params.delete(key);
+      params.delete(prefixedKey);
     } else {
-      params.set(key, value);
+      params.set(prefixedKey, value);
     }
-    params.delete("page"); // Reset to page 1 on filter change
+    params.delete(prefix ? `${prefix}_page` : "page"); // Reset page
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });
   };
 
-  // Sync debounced search with query params
+  const updateQueries = (
+    prefix: string,
+    entries: Record<string, string | null | undefined>
+  ) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(entries).forEach(([key, value]) => {
+      const prefixedKey = `${prefix}_${key}`;
+      if (!value || value === "all") {
+        params.delete(prefixedKey);
+      } else {
+        params.set(prefixedKey, value);
+      }
+    });
+    params.delete(`${prefix}_page`); // Reset page
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
+  };
+
+  // Sync debounced searches
   useEffect(() => {
-    if (debouncedSearch !== search) {
-      updateQuery("search", debouncedSearch);
+    if (purchaseDebouncedSearch !== purchaseSearch) {
+      updateQuery("purchase", "search", purchaseDebouncedSearch);
     }
-  }, [debouncedSearch]);
+  }, [purchaseDebouncedSearch]);
+
+  useEffect(() => {
+    if (historyDebouncedSearch !== historySearch) {
+      updateQuery("history", "search", historyDebouncedSearch);
+    }
+  }, [historyDebouncedSearch]);
 
   // Handle filter changes
   const handleSupplierChange = (value: string) => {
     setSupplier(value);
-    updateQuery("supplier_id", value);
+    updateQuery("", "supplier_id", value);
   };
 
-  const updateQueries = (
-    entries: Record<string, string | null | undefined>
-  ) => {
-    const params = new URLSearchParams(searchParams.toString());
-
-    Object.entries(entries).forEach(([key, value]) => {
-      if (!value || value === "all") {
-        params.delete(key);
-      } else {
-        params.set(key, value);
-      }
-    });
-
-    params.delete("page"); // Reset pagination
-    startTransition(() => {
-      router.push(`?${params.toString()}`, { scroll: false });
-    });
-  };
-
-  const handleDateRangeChange = (range: DateRange | undefined) => {
-    setDateRange(range);
-
+  const handlePurchaseDateRangeChange = (range: DateRange | undefined) => {
+    setPurchaseDateRange(range);
     if (!range || !range.from) {
-      updateQueries({ start_date: null, end_date: null });
+      updateQueries("purchase", { start_date: null, end_date: null });
       return;
     }
-
     const startDate = new Date(range.from);
     startDate.setHours(0, 0, 0, 0);
-
     const endDate = range.to ? new Date(range.to) : new Date(range.from);
     endDate.setHours(23, 59, 59, 999);
+    updateQueries("purchase", {
+      start_date: startDate.toISOString(),
+      end_date: endDate.toISOString(),
+    });
+  };
 
-    updateQueries({
+  const handleHistoryDateRangeChange = (range: DateRange | undefined) => {
+    setHistoryDateRange(range);
+    if (!range || !range.from) {
+      updateQueries("history", { start_date: null, end_date: null });
+      return;
+    }
+    const startDate = new Date(range.from);
+    startDate.setHours(0, 0, 0, 0);
+    const endDate = range.to ? new Date(range.to) : new Date(range.from);
+    endDate.setHours(23, 59, 59, 999);
+    updateQueries("history", {
       start_date: startDate.toISOString(),
       end_date: endDate.toISOString(),
     });
@@ -170,17 +221,17 @@ PurchasesPageProps) {
     toast.success("Purchase deleted successfully");
   };
 
-  const handleViewHistory = (history: PurchaseHistory) => {
+  const handleViewHistory = (history: PaymentHistory) => {
     console.log("[v0] Viewing history:", history);
     setViewHistory(history);
   };
 
-  const handleEditHistory = (history: PurchaseHistory) => {
+  const handleEditHistory = (history: PaymentHistory) => {
     console.log("[v0] Editing history:", history);
     setEditHistory(history);
   };
 
-  const handleDeleteHistory = (history: PurchaseHistory) => {
+  const handleDeleteHistory = (history: PaymentHistory) => {
     console.log("[v0] Deleting history:", history);
     setDeleteHistory(history);
     router.refresh();
@@ -240,14 +291,14 @@ PurchasesPageProps) {
                       <Search className="h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Search purchases..."
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
+                        value={purchaseSearchInput}
+                        onChange={(e) => setPurchaseSearchInput(e.target.value)}
                         className="max-w-sm cursor-pointer"
                       />
                     </div>
                     <DatePickerWithRange
-                      date={dateRange}
-                      setDate={handleDateRangeChange}
+                      date={purchaseDateRange}
+                      setDate={handlePurchaseDateRangeChange}
                       className="w-auto"
                     />
                     <Select
@@ -284,9 +335,11 @@ PurchasesPageProps) {
                   loading={isPending}
                 />
                 <Pagination
-                  pagination={pagination}
-                  currentPage={pagination.page}
-                  updateQuery={updateQuery}
+                  pagination={purchasesPagination}
+                  currentPage={purchasesPagination.page}
+                  updateQuery={(key, value) =>
+                    updateQuery("purchase", key, value)
+                  }
                 />
               </CardContent>
             </Card>
@@ -313,14 +366,14 @@ PurchasesPageProps) {
                       <Search className="h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Search payment history..."
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
+                        value={historySearchInput}
+                        onChange={(e) => setHistorySearchInput(e.target.value)}
                         className="max-w-sm cursor-pointer"
                       />
                     </div>
                     <DatePickerWithRange
-                      date={dateRange}
-                      setDate={handleDateRangeChange}
+                      date={historyDateRange}
+                      setDate={handleHistoryDateRangeChange}
                       className="w-auto"
                     />
                   </div>
@@ -328,10 +381,18 @@ PurchasesPageProps) {
               </CardHeader>
               <CardContent>
                 <PurchaseHistoryDataTable
-                  data={[]} // Note: Payment history is not fetched in this example
+                  data={paymentHistoryData.data.payments}
                   onView={handleViewHistory}
                   onEdit={handleEditHistory}
                   onDelete={handleDeleteHistory}
+                  loading={isPending}
+                />
+                <Pagination
+                  pagination={historyPagination}
+                  currentPage={historyPagination.page}
+                  updateQuery={(key, value) =>
+                    updateQuery("history", key, value)
+                  }
                 />
               </CardContent>
             </Card>

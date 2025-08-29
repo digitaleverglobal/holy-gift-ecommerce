@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { getPaymentHistory } from "@/features/admin/paymentHistory/lib/api/paymentHistoryServer.api";
 import PurchasesPage from "@/features/admin/purchase/components/PurchasesPage";
 import {
   getPurchases,
@@ -19,29 +20,37 @@ export default async function Page({
 
   // Fetch purchases with pagination and filters
   const purchasesResponse = await getPurchases({
-    page: Number(params.page) || 1,
-    limit: Number(params.limit) || 10,
-    sort: (params.sort as string) || "created_at",
-    order: (params.order as "asc" | "desc") || "desc",
-    search: params.search as string,
+    page: Number(params.purchase_page) || 1,
+    limit: Number(params.purchase_limit) || 10,
+    sort: (params.purchase_sort as string) || "created_at",
+    order: (params.purchase_order as "asc" | "desc") || "desc",
+    search: params.purchase_search as string,
     supplier_id: params.supplier_id as string,
     // payment_status: params.payment_status as string,
     // status: params.status as string,
-    start_date: params.start_date as string,
-    end_date: params.end_date as string,
+    start_date: params.purchase_start_date as string,
+    end_date: params.purchase_end_date as string,
   });
 
   // Fetch suppliers for the filter dropdown
   const suppliersResponse = await getSuppliers({
-    search: params.search as string,
-    page: Number(params.page) || 1,
-    limit: Number(params.limit) || 10,
-    sort: (params.sort as string) || "created_at",
-    order: (params.order as "asc" | "desc") || "desc",
+    search: params.purchase_search as string,
+    page: 1,
+    limit: 100, // Set high limit to get all suppliers for dropdown
+    sort: "name",
+    order: "asc",
   });
 
-  console.log(suppliersResponse, purchasesResponse);
-  console.log(purchaseSummaryResponse);
+  const paymentHistoryResponse = getPaymentHistory({
+    page: Number(params.history_page) || 1,
+    limit: Number(params.history_limit) || 10,
+    sort: (params.history_sort as string) || "created_at",
+    order: (params.history_order as "asc" | "desc") || "desc",
+    search: params.history_search as string,
+    start_date: params.history_start_date as string,
+    end_date: params.history_end_date as string,
+  });
+  console.log(paymentHistoryResponse, "paymentHistory");
 
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
@@ -58,6 +67,7 @@ export default async function Page({
         purchasesData={purchasesResponse.data}
         suppliersData={suppliersResponse.data}
         // purchaseSummaryResponse={purchaseSummaryResponse}
+        paymentHistoryResponse={paymentHistoryResponse}
       />
     </>
   );
