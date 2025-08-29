@@ -157,6 +157,15 @@ export async function POST(request: NextRequest) {
     // Create the purchase (without items)
     const purchase = await PurchaseModel.create(purchaseCore);
 
+    // ✅ updating due for supplier
+    // if (purchaseCore.supplier_due_now > 0) {
+    await SupplierModel.findByIdAndUpdate(
+      purchaseCore.supplier_id,
+      { $inc: { previous_due: purchaseCore.supplier_due_now } },
+      { new: true }
+    );
+    // }
+
     // Create purchase items linked to purchase._id
     if (items && items.length > 0) {
       const purchaseItems = items.map((item: any) => ({

@@ -76,6 +76,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
   const watchedDiscount = form.watch("discount");
   const watchedOtherCost = form.watch("otherCost");
   const watchedSupplierPaidAmount = form.watch("supplierPaidAmount");
+  const watchedSupplierId = form.watch("supplierId");
 
   const recalculateTotals = useCallback(() => {
     try {
@@ -86,14 +87,29 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
       const supplierPayableAmount = productTotal - (watchedDiscount || 0);
       const supplierDueNow =
         supplierPayableAmount - (watchedSupplierPaidAmount || 0);
-      const grandTotal = supplierPayableAmount + (watchedOtherCost || 0);
+
+      // Find the selected supplier to get their previous_due
+      const selectedSupplier = suppliers.find(
+        (supplier) => supplier._id === watchedSupplierId
+      );
+      const supplierTotalDue =
+        supplierDueNow + (selectedSupplier?.previous_due || 0);
 
       form.setValue("productTotal", productTotal, { shouldValidate: true });
       form.setValue("supplierPayableAmount", supplierPayableAmount, {
         shouldValidate: true,
       });
       form.setValue("supplierDueNow", supplierDueNow, { shouldValidate: true });
-      form.setValue("grandTotal", grandTotal, { shouldValidate: true });
+      form.setValue("supplierTotalDue", supplierTotalDue, {
+        shouldValidate: true,
+      });
+      form.setValue(
+        "grandTotal",
+        supplierPayableAmount + (watchedOtherCost || 0),
+        {
+          shouldValidate: true,
+        }
+      );
     } catch (error) {
       console.error("Error recalculating totals:", error);
       toast.error("Error updating totals. Please try again.");
@@ -103,6 +119,8 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
     watchedDiscount,
     watchedOtherCost,
     watchedSupplierPaidAmount,
+    watchedSupplierId,
+    suppliers,
     form,
   ]);
 
