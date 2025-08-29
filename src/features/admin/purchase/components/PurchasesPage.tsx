@@ -14,11 +14,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "./DatePickerWithRange";
 import { PurchaseDataTable } from "./PurchaseDataTable";
-import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
 import { AddPurchaseHistoryDialog } from "./paymentHistory/AddPurchaseHistoryDialog";
 import { useDebounce } from "@/hook/useDebounce";
 import Pagination from "@/components/Shared/Pagination";
@@ -28,11 +35,12 @@ import {
   PaymentHistory,
   PaymentHistoryResponse,
 } from "../../paymentHistory/types/paymentHistoryTypes";
+import { deletePurchase } from "../lib/api/purchase.api";
+import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
 
 interface PurchasesPageProps {
   purchasesData: PurchasesPartialResponse;
   suppliersData: SuppliersPartialResponse;
-  // purchaseSummaryResponse: Promise<PurchaseSummaryResponse>;
   paymentHistoryResponse: Promise<PaymentHistoryResponse>;
 }
 
@@ -40,12 +48,10 @@ export default function PurchasesPage({
   purchasesData,
   suppliersData,
   paymentHistoryResponse,
-}: // purchaseSummaryResponse,
-PurchasesPageProps) {
+}: PurchasesPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paymentHistoryData = use(paymentHistoryResponse);
-  console.log(paymentHistoryData, "paymentHistoryData");
 
   // Initialize filter states from query params
   const purchaseSearch = searchParams.get("purchase_search") || "";
@@ -93,13 +99,16 @@ PurchasesPageProps) {
   const [isAddHistoryDialogOpen, setIsAddHistoryDialogOpen] = useState(false);
   const [viewPurchase, setViewPurchase] = useState<Purchase | null>(null);
   const [editPurchase, setEditPurchase] = useState<Purchase | null>(null);
-  const [deletePurchase, setDeletePurchase] = useState<Purchase | null>(null);
   const [viewHistory, setViewHistory] = useState<PaymentHistory | null>(null);
   const [editHistory, setEditHistory] = useState<PaymentHistory | null>(null);
   const [deleteHistory, setDeleteHistory] = useState<PaymentHistory | null>(
     null
   );
   const [isPending, startTransition] = useTransition();
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [purchaseToDelete, setPurchaseToDelete] = useState<Purchase | null>(
+    null
+  );
 
   const purchaseDebouncedSearch = useDebounce(purchaseSearchInput, 300);
   const historyDebouncedSearch = useDebounce(historySearchInput, 300);
@@ -206,19 +215,27 @@ PurchasesPageProps) {
   };
 
   const handleViewPurchase = (purchase: Purchase) => {
-    console.log("[v0] Viewing purchase:", purchase);
     router.push(`/admin/inventory/purchase/${purchase._id}/view`);
   };
 
   const handleEditPurchase = (purchase: Purchase) => {
-    console.log("[v0] Editing purchase:", purchase);
     router.push(`/admin/inventory/purchase/${purchase._id}/edit`);
   };
 
   const handleDeletePurchase = (purchase: Purchase) => {
-    console.log("[v0] Deleting purchase:", purchase);
-    router.refresh();
-    toast.success("Purchase deleted successfully");
+    console.log("[v0] Initiating delete for purchase:", purchase);
+    setPurchaseToDelete(purchase);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const confirmDeletePurchase = async () => {
+    if (purchaseToDelete) {
+      await deletePurchase(purchaseToDelete._id);
+      setIsDeleteDialogOpen(false);
+      setPurchaseToDelete(null);
+      router.refresh();
+      toast.success("Purchase deleted successfully");
+    }
   };
 
   const handleViewHistory = (history: PaymentHistory) => {
@@ -252,11 +269,6 @@ PurchasesPageProps) {
             </p>
           </div>
         </div>
-
-        {/* Summary Cards */}
-        {/* <Suspense fallback={<StatsCardsSkeleton />}>
-          <PurchaseSummaryCards summaryResponse={purchaseSummaryResponse} />
-        </Suspense> */}
 
         {/* Main Content */}
         <Tabs defaultValue="purchases" className="space-y-6">
@@ -406,6 +418,33 @@ PurchasesPageProps) {
         onOpenChange={setIsAddHistoryDialogOpen}
         onSubmit={handleAddHistory}
       />
+
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Purchase Deletion</DialogTitle>
+            <DialogDescription>
+              If you delete this purchase, related purchase products stock will
+              also be adjusted. Are you sure you want to proceed?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDeletePurchase}
+              disabled={isPending}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

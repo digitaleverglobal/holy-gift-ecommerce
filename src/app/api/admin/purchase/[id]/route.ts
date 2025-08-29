@@ -285,7 +285,21 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new NotFoundError("Purchase not found");
     }
 
-    // Delete all related purchase items
+    // ✅ Get all related purchase items
+    const purchaseItems = await PurchaseItemModel.find({
+      purchase_id: purchase._id,
+    });
+
+    // ✅ Decrement stock for each product variant
+    for (const item of purchaseItems) {
+      await ProductVariantModel.findByIdAndUpdate(
+        item.product_variant_id,
+        { $inc: { stock: -item.purchase_unit } }, // subtract purchased qty
+        { new: true }
+      );
+    }
+
+    // ✅ Delete purchase items
     await PurchaseItemModel.deleteMany({ purchase_id: purchase._id });
 
     return createSuccessResponse({
