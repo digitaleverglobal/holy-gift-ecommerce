@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect, useCallback } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -13,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Trash2,
+  Plus,
   Search,
   ShoppingCart,
   Package,
@@ -20,8 +20,7 @@ import {
   Calendar,
   FileText,
   Wallet,
-  ArrowLeft,
-  Save,
+  Loader2,
 } from "lucide-react";
 import {
   Select,
@@ -30,41 +29,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-import Image from "next/image";
-import { mockPurchases } from "../mockdata/mockPurchases";
 import ProductSearch from "./ProductSearch";
-import { mockProducts, mockSuppliers } from "../mockdata/mock-data";
-import { PurchaseForView, Supplier } from "../types/purchase.types";
-
-const purchaseSchema = z.object({
-  products: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        image: z.string().optional(),
-        variation: z.string(),
-        sku: z.string(),
-        unitCost: z.number().min(0.01, "Unit cost must be greater than 0"),
-        purchaseUnit: z.number().min(1, "Purchase unit must be at least 1"),
-        subtotal: z.number(),
-      })
-    )
-    .min(1, "At least one product is required"),
-  supplierId: z.string().min(1, "Supplier is required"),
-  date: z.string().min(1, "Date is required"),
-  invoiceNo: z.string().optional(),
-  productTotal: z.number(),
-  discount: z.number().min(0, "Discount cannot be negative"),
-  supplierPayableAmount: z.number(),
-  supplierPaidAmount: z.number().min(0, "Paid amount cannot be negative"),
-  supplierDueNow: z.number(),
-  supplierTotalDue: z.number(),
-  otherCost: z.number().min(0, "Other cost cannot be negative"),
-  grandTotal: z.number(),
-  note: z.string().optional(),
-});
+import { purchaseSchema } from "../validations/purchase.validation";
+import Image from "next/image";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { Supplier } from "../../suppliers/types/supplier.types";
+import { ProductWithVariant, PurchaseForView } from "../types/purchase.types";
+import { updatePaymentHistory } from "../../paymentHistory/lib/api/paymentHistory.api";
+import { updatePurchase } from "../lib/api/purchase.api";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
@@ -75,29 +48,40 @@ export default function EditPurchasePage({
   purchase: PurchaseForView;
   suppliers: Supplier[];
 }) {
-  const params = useParams();
-  const router = useRouter();
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [searchMode, setSearchMode] = useState<"single" | "bulk">("single");
-  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter();
 
   const form = useForm<PurchaseFormData>({
     resolver: zodResolver(purchaseSchema),
     defaultValues: {
-      products: [],
-      supplierId: "",
-      date: new Date().toISOString().split("T")[0],
-      invoiceNo: "",
-      productTotal: 0,
-      discount: 0,
-      supplierPayableAmount: 0,
-      supplierPaidAmount: 0,
-      supplierDueNow: 0,
-      supplierTotalDue: 0,
-      otherCost: 0,
-      grandTotal: 0,
-      note: "",
+      products: purchase.items.map((item) => ({
+        id: item.product_variant_id._id,
+        name: item.product_variant_id?.product_id.title || "Unknown Product",
+        image:
+          item.product_variant_id?.variant_wise_image?.[0] ||
+          "/productPlaceholder.png",
+        variation: item.product_variant_id?.variant_type || "Simple",
+        sku: item.product_variant_id?.SKU || "N/A",
+        unitCost: item.unit_cost || 0,
+        purchaseUnit: item.purchase_unit || 1,
+        subtotal: item.subtotal || 0,
+      })),
+      supplierId: purchase.supplier_id._id,
+      date: new Date(purchase.purchase_date).toISOString().split("T")[0],
+      invoiceNo: purchase.invoice_no || 0,
+      productTotal: purchase.product_total || 0,
+      discount: purchase.discount_amount || 0,
+      supplierPayableAmount: purchase.supplier_payable_amount || 0,
+      supplierPaidAmount: purchase.supplier_paid_amount || 0,
+      supplierDueNow: purchase.supplier_due_now || 0,
+      supplierTotalDue: purchase.supplier_total_due || 0,
+      otherCost: purchase.other_cost || 0,
+      grandTotal: purchase.grand_total || 0,
+      note: purchase.purchase_note || "",
     },
+    mode: "onChange",
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -110,53 +94,27 @@ export default function EditPurchasePage({
   const watchedOtherCost = form.watch("otherCost");
   const watchedSupplierPaidAmount = form.watch("supplierPaidAmount");
 
-  // Load purchase data
-  useEffect(() => {
-    const loadPurchase = () => {
-      const purchase = mockPurchases.find((p) => p._id === params.id);
-      if (purchase) {
-        form.setValue("supplierId", purchase.supplier._id);
-        form.setValue("date", purchase.purchase_date);
-        form.setValue("invoiceNo", purchase.invoice_number);
-        form.setValue("discount", purchase.discount);
-        form.setValue("supplierPaidAmount", purchase.supplier_paid_amount);
-        form.setValue("otherCost", purchase.other_cost);
-        form.setValue("note", purchase.note || "");
+  const recalculateTotals = useCallback(() => {
+    try {
+      const productTotal = watchedProducts.reduce(
+        (sum, product) => sum + (product.subtotal || 0),
+        0
+      );
+      const supplierPayableAmount = productTotal - (watchedDiscount || 0);
+      const supplierDueNow =
+        supplierPayableAmount - (watchedSupplierPaidAmount || 0);
+      const grandTotal = supplierPayableAmount + (watchedOtherCost || 0);
 
-        // Load products
-        purchase.products.forEach((product) => {
-          append({
-            id: product.product_id,
-            name: product.name,
-            image: product.image,
-            variation: product.variation || "Simple",
-            sku: product.sku,
-            unitCost: product.unit_cost,
-            purchaseUnit: product.purchase_unit,
-            subtotal: product.subtotal,
-          });
-        });
-      }
-      setLoading(false);
-    };
-
-    loadPurchase();
-  }, [params.id, form, append]);
-
-  // Calculate totals whenever products, discount, or other costs change
-  useEffect(() => {
-    const productTotal = watchedProducts.reduce(
-      (sum, product) => sum + (product.subtotal || 0),
-      0
-    );
-    const supplierPayableAmount = productTotal - watchedDiscount;
-    const supplierDueNow = supplierPayableAmount - watchedSupplierPaidAmount;
-    const grandTotal = supplierPayableAmount + watchedOtherCost;
-
-    form.setValue("productTotal", productTotal);
-    form.setValue("supplierPayableAmount", supplierPayableAmount);
-    form.setValue("supplierDueNow", supplierDueNow);
-    form.setValue("grandTotal", grandTotal);
+      form.setValue("productTotal", productTotal, { shouldValidate: true });
+      form.setValue("supplierPayableAmount", supplierPayableAmount, {
+        shouldValidate: true,
+      });
+      form.setValue("supplierDueNow", supplierDueNow, { shouldValidate: true });
+      form.setValue("grandTotal", grandTotal, { shouldValidate: true });
+    } catch (error) {
+      console.error("Error recalculating totals:", error);
+      toast.error("Error updating totals. Please try again.");
+    }
   }, [
     watchedProducts,
     watchedDiscount,
@@ -165,154 +123,154 @@ export default function EditPurchasePage({
     form,
   ]);
 
-  const updateSubtotal = (index: number) => {
-    const product = watchedProducts[index];
-    if (product && product.unitCost && product.purchaseUnit) {
-      const subtotal = product.unitCost * product.purchaseUnit;
-      form.setValue(`products.${index}.subtotal`, subtotal);
-    }
-  };
+  useEffect(() => {
+    recalculateTotals();
+  }, [recalculateTotals]);
 
-  const handleProductSelect = (product: any) => {
-    if (product.variants && product.variants.length > 0) {
-      product.variants.forEach((variant: any) => {
+  const updateSubtotal = useCallback(
+    (index: number) => {
+      try {
+        const product = form.getValues(`products.${index}`);
+        if (
+          product &&
+          product.unitCost !== undefined &&
+          product.purchaseUnit !== undefined
+        ) {
+          const subtotal = product.unitCost * product.purchaseUnit;
+          form.setValue(`products.${index}.subtotal`, subtotal, {
+            shouldValidate: true,
+          });
+          recalculateTotals();
+        }
+      } catch (error) {
+        console.error("Error updating subtotal:", error);
+        toast.error("Error updating subtotal. Please try again.");
+      }
+    },
+    [form, recalculateTotals]
+  );
+
+  const handleProductSelect = useCallback(
+    (product: ProductWithVariant) => {
+      try {
         append({
-          id: variant.id,
-          name: product.name,
-          image: product.image,
-          variation: variant.attributes
-            .map((attr: any) => `${attr.name}: ${attr.value}`)
-            .join(", "),
-          sku: variant.sku,
+          id: product._id,
+          name: product.product_id.title,
+          image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
+          variation: product.variant_type || "Simple",
+          sku: product.SKU,
           unitCost: 0,
           purchaseUnit: 1,
           subtotal: 0,
         });
-      });
-    } else {
-      append({
-        id: product.id,
-        name: product.name,
-        image: product.image,
-        variation: "Simple",
-        sku: product.sku,
-        unitCost: 0,
-        purchaseUnit: 1,
-        subtotal: 0,
-      });
-    }
-    setShowProductSearch(false);
-  };
+        setShowProductSearch(false);
+        recalculateTotals();
+      } catch (error) {
+        console.error("Error selecting product:", error);
+        toast.error("Error adding product. Please try again.");
+      }
+    },
+    [append, recalculateTotals]
+  );
 
-  const handleBulkProductSelect = (products: any[]) => {
-    products.forEach((product) => {
-      if (product.variants && product.variants.length > 0) {
-        product.variants.forEach((variant: any) => {
+  const handleBulkProductSelect = useCallback(
+    (products: ProductWithVariant[]) => {
+      try {
+        products.forEach((product) => {
           append({
-            id: variant.id,
-            name: product.name,
-            image: product.image,
-            variation: variant.attributes
-              .map((attr: any) => `${attr.name}: ${attr.value}`)
-              .join(", "),
-            sku: variant.sku,
+            id: product._id,
+            name: product.product_id.title,
+            image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
+            variation: product.variant_type || "Simple",
+            sku: product.SKU,
             unitCost: 0,
             purchaseUnit: 1,
             subtotal: 0,
           });
         });
-      } else {
-        append({
-          id: product.id,
-          name: product.name,
-          image: product.image,
-          variation: "Simple",
-          sku: product.sku,
-          unitCost: 0,
-          purchaseUnit: 1,
-          subtotal: 0,
-        });
+        setShowProductSearch(false);
+        recalculateTotals();
+      } catch (error) {
+        console.error("Error selecting bulk products:", error);
+        toast.error("Error adding bulk products. Please try again.");
       }
-    });
-  };
+    },
+    [append, recalculateTotals]
+  );
 
-  const onSubmit = (data: PurchaseFormData) => {
-    console.log("Updated Purchase Data:", {
-      id: params.id,
-      ...data,
-      purchase: {
+  const onSubmit = async (data: PurchaseFormData) => {
+    setIsSubmitting(true);
+    try {
+      const purchaseData = {
         supplier_id: data.supplierId,
-        purchase_date: data.date,
-        invoice_no: data.invoiceNo,
+        purchase_date: new Date(data.date).toISOString(),
+        invoice_no: Number(data.invoiceNo) || 0,
         product_total: data.productTotal,
-        discount_amount: data.discount,
+        discount_amount: data.discount || 0,
         supplier_payable_amount: data.supplierPayableAmount,
-        supplier_paid_amount: data.supplierPaidAmount,
+        supplier_paid_amount: data.supplierPaidAmount || 0,
         supplier_due_now: data.supplierDueNow,
-        supplier_total_due: data.supplierTotalDue,
-        other_cost: data.otherCost,
+        supplier_total_due: data.supplierTotalDue || 0,
+        other_cost: data.otherCost || 0,
         grand_total: data.grandTotal,
-        purchase_note: data.note,
-      },
-      purchaseItems: data.products.map((product) => ({
-        product_id: product.id,
-        sku: product.sku,
-        unit_cost: product.unitCost,
-        purchase_quantity: product.purchaseUnit,
-        subtotal: product.subtotal,
-      })),
-    });
+        purchase_note: data.note || "",
+        items: data.products.map((product) => ({
+          product_variant_id: product.id,
+          unit_cost: product.unitCost || 0,
+          purchase_unit: product.purchaseUnit || 1,
+          subtotal: product.subtotal || 0,
+        })),
+      };
 
-    // Redirect back to purchases page
-    router.push("/purchases");
+      await updatePurchase(purchase._id, purchaseData);
+
+      if (data.supplierPaidAmount > 0) {
+        const paymentData = {
+          supplier_id: data.supplierId,
+          payment_date: new Date(data.date).toISOString(),
+          amount: data.supplierPaidAmount,
+          payment_note: data.note || "",
+        };
+        await updatePaymentHistory(purchase._id, paymentData);
+      }
+
+      toast.success("Purchase updated successfully!");
+      router.push("/admin/inventory/purchase");
+    } catch (error: any) {
+      console.error("Error during submission:", error);
+      toast.error(
+        error.response?.data?.error.message ||
+          "Error updating purchase. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-primary/5 ">
-        <div className="max-w-7xl mx-auto">
-          <div className="animate-pulse space-y-6">
-            <div className="h-32 bg-muted rounded-lg"></div>
-            <div className="h-96 bg-muted rounded-lg"></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-primary/5 p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="relative rounded-lg p-8 text-center bg-gradient-to-br from-blue-500 to-purple-600 transform hover:scale-[1.02] transition-all duration-300 overflow-hidden">
-          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <Button
-                onClick={() => router.back()}
-                variant="secondary"
-                className="bg-white/20 hover:bg-white/30 text-white border-white/30"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
-              </Button>
+    <div className="bg-gradient-to-br from-background via-muted/20 to-primary/5">
+      <div className="container mx-auto px-4 py-6">
+        <div className="mb-4">
+          <div className="relative rounded p-8 text-center bg-gradient-to-br from-orange-500 to-rose-500 transform hover:scale-[1.02] transition-all duration-300 overflow-hidden">
+            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+            <div className="relative z-10">
+              <h1 className="text-4xl font-extrabold text-white mb-3 tracking-tight drop-shadow-md">
+                Edit Purchase
+              </h1>
+              <div className="mt-4 h-1 w-24 bg-white/30 mx-auto rounded-full"></div>
             </div>
-            <h1 className="text-4xl font-extrabold text-white mb-3 tracking-tight drop-shadow-md">
-              Edit Purchase Order
-            </h1>
-            <div className="mt-4 h-1 w-24 bg-white/30 mx-auto rounded-full"></div>
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
           </div>
         </div>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          {/* Search Products Section */}
-          <Card className="gradient-card shadow-card overflow-hidden border-dashed border-primary/30 border-2">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-8">
+          <Card className="gradient-card shadow-card border-dashed border-primary/30 border-2 py-2">
             <CardHeader className="border-b border-border/50">
               <CardTitle className="flex items-center gap-3 text-2xl">
                 <div className="p-2 rounded-lg bg-primary/20">
                   <Search className="h-6 w-6 text-primary" />
                 </div>
-                Add More Products
+                Search Products
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6">
@@ -370,8 +328,7 @@ export default function EditPurchasePage({
             />
           )}
 
-          {/* Products Table */}
-          <Card className="gradient-card shadow-card overflow-hidden border-2 border-dashed border-primary/30">
+          <Card className="gradient-card shadow-card border-2 border-dashed border-primary/30 pt-2 pb-0">
             <CardHeader className="border-b border-border/50">
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-3 text-2xl">
@@ -438,6 +395,14 @@ export default function EditPurchasePage({
                                 add products to your purchase order.
                               </p>
                             </div>
+                            <Button
+                              type="button"
+                              onClick={() => setShowProductSearch(true)}
+                              className="gradient-primary text-primary-foreground hover:opacity-90 hover:scale-105 transition-all duration-300 shadow-elevated"
+                            >
+                              <Plus className="h-4 w-4 mr-2" />
+                              Add Your First Product
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -455,11 +420,8 @@ export default function EditPurchasePage({
                           <td className="p-4">
                             <div className="relative">
                               <Image
-                                src={
-                                  field.image ||
-                                  "/placeholder.svg?height=60&width=60"
-                                }
-                                alt={field.name}
+                                src={field.image || "/productPlaceholder.png"}
+                                alt={field.name || "Product Image"}
                                 height={60}
                                 width={60}
                                 className="w-12 h-12 object-cover rounded-lg shadow-sm border-2 border-primary/20"
@@ -471,12 +433,14 @@ export default function EditPurchasePage({
                               variant="outline"
                               className="bg-gradient-to-r from-primary/10 to-primary/10 border-primary/30"
                             >
-                              {field.variation}
+                              {field.variation || "Simple"}
                             </Badge>
                           </td>
                           <td className="p-4">
                             <code className="text-sm bg-muted px-2 py-1 rounded font-mono">
-                              {field.sku}
+                              {field.sku.length > 10
+                                ? field.sku.substring(0, 10) + "..."
+                                : field.sku}
                             </code>
                           </td>
                           <td className="p-4">
@@ -484,6 +448,7 @@ export default function EditPurchasePage({
                               <Input
                                 type="number"
                                 step="0.01"
+                                min="0"
                                 className="w-28 border-2 focus:border-primary/50 bg-background"
                                 placeholder="0.00"
                                 {...form.register(
@@ -543,7 +508,10 @@ export default function EditPurchasePage({
                               type="button"
                               variant="destructive"
                               size="sm"
-                              onClick={() => remove(index)}
+                              onClick={() => {
+                                remove(index);
+                                recalculateTotals();
+                              }}
                               className="hover:scale-105 transition-transform"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -555,11 +523,17 @@ export default function EditPurchasePage({
                   </tbody>
                 </table>
               </div>
+              {form.formState.errors.products?.root && (
+                <div className="mt-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                  <p className="text-destructive font-medium">
+                    {form.formState.errors.products.root.message}
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          {/* Purchase Details */}
-          <Card className="gradient-card shadow-card overflow-hidden border-2 border-dashed border-primary/30">
+          <Card className="gradient-card shadow-card border-2 border-dashed border-primary/30 pt-2">
             <CardHeader className="border-b border-border/50">
               <CardTitle className="flex items-center gap-3 text-2xl">
                 <div className="p-2 rounded-lg bg-primary/20">
@@ -568,9 +542,8 @@ export default function EditPurchasePage({
                 Purchase Details
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-6 space-y-8">
-              {/* Basic Information */}
-              <div className="space-y-4">
+            <CardContent className="px-6 space-y-8">
+              <div className="space-y-2">
                 <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
                   <Calendar className="h-5 w-5 text-primary" />
                   Basic Information
@@ -582,16 +555,18 @@ export default function EditPurchasePage({
                     </Label>
                     <Select
                       onValueChange={(value) =>
-                        form.setValue("supplierId", value)
+                        form.setValue("supplierId", value, {
+                          shouldValidate: true,
+                        })
                       }
-                      value={form.watch("supplierId")}
+                      defaultValue={purchase.supplier_id._id}
                     >
-                      <SelectTrigger className="h-12 border-2 focus:border-primary/50 bg-background">
+                      <SelectTrigger className="h-12 border-2 focus:border-primary/50 bg-background w-full py-5">
                         <SelectValue placeholder="Choose a supplier..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {mockSuppliers.map((supplier) => (
-                          <SelectItem key={supplier.id} value={supplier.id}>
+                        {suppliers?.map((supplier) => (
+                          <SelectItem key={supplier._id} value={supplier._id}>
                             {supplier.name}
                           </SelectItem>
                         ))}
@@ -610,7 +585,9 @@ export default function EditPurchasePage({
                     <Input
                       type="date"
                       className="h-12 border-2 focus:border-primary/50 bg-background"
-                      {...form.register("date")}
+                      {...form.register("date", {
+                        onChange: () => form.trigger("date"),
+                      })}
                     />
                     {form.formState.errors.date && (
                       <p className="text-destructive text-sm font-medium">
@@ -626,15 +603,20 @@ export default function EditPurchasePage({
                       Invoice/Chalan No
                     </Label>
                     <Input
+                      type="number"
                       className="h-12 border-2 focus:border-primary/50 bg-background"
-                      {...form.register("invoiceNo")}
                       placeholder="Enter invoice number..."
+                      {...form.register("invoiceNo", { valueAsNumber: true })}
                     />
+                    {form.formState.errors.invoiceNo && (
+                      <p className="text-destructive text-sm font-medium">
+                        {form.formState.errors.invoiceNo.message}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Financial Details */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
                   <DollarSign className="h-5 w-5 text-primary" />
@@ -663,7 +645,10 @@ export default function EditPurchasePage({
                       min="0"
                       className="h-12 border-2 focus:border-primary/50 bg-background"
                       placeholder="0.00"
-                      {...form.register("discount", { valueAsNumber: true })}
+                      {...form.register("discount", {
+                        valueAsNumber: true,
+                        onChange: () => recalculateTotals(),
+                      })}
                     />
                     {form.formState.errors.discount && (
                       <p className="text-destructive text-sm font-medium">
@@ -701,6 +686,7 @@ export default function EditPurchasePage({
                       placeholder="0.00"
                       {...form.register("supplierPaidAmount", {
                         valueAsNumber: true,
+                        onChange: () => recalculateTotals(),
                       })}
                     />
                     {form.formState.errors.supplierPaidAmount && (
@@ -749,7 +735,10 @@ export default function EditPurchasePage({
                       min="0"
                       className="h-12 border-2 focus:border-primary/50 bg-background"
                       placeholder="0.00"
-                      {...form.register("otherCost", { valueAsNumber: true })}
+                      {...form.register("otherCost", {
+                        valueAsNumber: true,
+                        onChange: () => recalculateTotals(),
+                      })}
                     />
                     <p className="text-sm text-muted-foreground bg-muted/30 p-3 rounded-lg border border-border/50">
                       <strong>Note:</strong> The Other Cost will distribute to
@@ -778,7 +767,6 @@ export default function EditPurchasePage({
                 </div>
               </div>
 
-              {/* Additional Notes */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-foreground">
                   Additional Notes
@@ -798,16 +786,32 @@ export default function EditPurchasePage({
             </CardContent>
           </Card>
 
-          <div className="flex flex-col items-center space-y-6">
+          <div className="flex flex-col items-center space-y-6 pb-8">
             <Button
               type="submit"
               size="lg"
-              className="gradient-primary text-primary-foreground px-12 py-4 text-lg font-semibold hover:opacity-90 hover:scale-105 transition-all duration-300 shadow-elevated"
-              disabled={fields.length === 0}
+              className="gradient-primary text-primary-foreground px-12 py-4 text-lg font-medium hover:opacity-90 hover:scale-105 transition-all duration-300 shadow-elevated"
+              disabled={fields.length === 0 || isSubmitting}
             >
-              <Save className="h-5 w-5 mr-2" />
-              Update Purchase Order
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                  Updating Purchase...
+                </>
+              ) : (
+                <>
+                  <ShoppingCart className="h-5 w-5 mr-2" />
+                  Update Purchase Order
+                </>
+              )}
             </Button>
+
+            <div className="text-center space-y-2">
+              <p className="text-sm text-muted-foreground bg-muted/30 px-4 py-2 rounded-lg border border-border/50">
+                <strong>Required Fields:</strong> Fields marked with * are
+                mandatory to complete the purchase order.
+              </p>
+            </div>
           </div>
         </form>
       </div>
