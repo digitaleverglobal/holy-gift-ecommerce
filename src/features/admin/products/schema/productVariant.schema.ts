@@ -7,7 +7,7 @@ export interface IProductVariant extends Document {
   regular_price: number;
   special_price?: number;
   unit_price: number;
-  stock: string;
+  stock: number;
   variant_type: "base" | "variant";
   variant_wise_image: string[];
   product_unit: string;
@@ -55,9 +55,9 @@ const productVariantSchema = new Schema<IProductVariant>(
       min: [0, "Unit price must be at least 0"],
     },
     stock: {
-      type: String,
+      type: Number,
       required: [true, "Stock is required"],
-      default: "0",
+      default: 0,
     },
     variant_type: {
       type: String,
@@ -81,8 +81,19 @@ const productVariantSchema = new Schema<IProductVariant>(
       type: String,
       required: [true, "Product unit is required"],
       enum: {
-        values: ["kg", "gram", "liter", "ml", "piece", "box", "pack", "meter", "cm"],
-        message: "Product unit must be one of: kg, gram, liter, ml, piece, box, pack, meter, cm",
+        values: [
+          "kg",
+          "gram",
+          "liter",
+          "ml",
+          "piece",
+          "box",
+          "pack",
+          "meter",
+          "cm",
+        ],
+        message:
+          "Product unit must be one of: kg, gram, liter, ml, piece, box, pack, meter, cm",
       },
       default: "piece",
     },
