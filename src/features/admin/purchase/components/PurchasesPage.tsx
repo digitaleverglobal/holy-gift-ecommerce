@@ -26,7 +26,6 @@ import { toast } from "sonner";
 import type { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "./DatePickerWithRange";
 import { PurchaseDataTable } from "./PurchaseDataTable";
-import { AddPurchaseHistoryDialog } from "./paymentHistory/AddPurchaseHistoryDialog";
 import { useDebounce } from "@/hook/useDebounce";
 import Pagination from "@/components/Shared/Pagination";
 import { Purchase, PurchasesPartialResponse } from "../types/purchase.types";
@@ -37,6 +36,8 @@ import {
 } from "../../paymentHistory/types/paymentHistoryTypes";
 import { deletePurchase } from "../lib/api/purchase.api";
 import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
+import { AddPaymentHistoryDialog } from "./paymentHistory/AddPaymentHistoryDialog";
+import { createPaymentHistory } from "../../paymentHistory/lib/api/paymentHistory.api";
 
 interface PurchasesPageProps {
   purchasesData: PurchasesPartialResponse;
@@ -207,8 +208,9 @@ export default function PurchasesPage({
   };
 
   // Action handlers
-  const handleAddHistory = (data: any) => {
+  const handleAddHistory = async (data: any) => {
     console.log("Adding payment history:", data);
+    await createPaymentHistory(data);
     setIsAddHistoryDialogOpen(false);
     router.refresh();
     toast.success("Payment history added successfully");
@@ -413,10 +415,12 @@ export default function PurchasesPage({
       </div>
 
       {/* Dialogs */}
-      <AddPurchaseHistoryDialog
+
+      <AddPaymentHistoryDialog
         open={isAddHistoryDialogOpen}
         onOpenChange={setIsAddHistoryDialogOpen}
         onSubmit={handleAddHistory}
+        suppliers={suppliersData.suppliers}
       />
 
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
