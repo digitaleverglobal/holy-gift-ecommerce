@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar, DollarSign, User, Wallet } from "lucide-react";
+import { Calendar, User, Wallet } from "lucide-react";
 import { Supplier } from "../../types/purchase.types";
 
 const paymentHistorySchema = z.object({

@@ -35,9 +35,15 @@ import {
   PaymentHistoryResponse,
 } from "../../paymentHistory/types/paymentHistoryTypes";
 import { deletePurchase } from "../lib/api/purchase.api";
-import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
 import { AddPaymentHistoryDialog } from "./paymentHistory/AddPaymentHistoryDialog";
-import { createPaymentHistory } from "../../paymentHistory/lib/api/paymentHistory.api";
+import { ViewPaymentHistoryDialog } from "./paymentHistory/ViewPaymentHistoryDialog";
+import { EditPaymentHistoryDialog } from "./paymentHistory/EditPaymentHistoryDialog";
+import {
+  createPaymentHistory,
+  updatePaymentHistory,
+  deletePaymentHistory,
+} from "../../paymentHistory/lib/api/paymentHistory.api";
+import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
 
 interface PurchasesPageProps {
   purchasesData: PurchasesPartialResponse;
@@ -98,11 +104,14 @@ export default function PurchasesPage({
     DateRange | undefined
   >(historyInitialDateRange);
   const [isAddHistoryDialogOpen, setIsAddHistoryDialogOpen] = useState(false);
-  const [viewPurchase, setViewPurchase] = useState<Purchase | null>(null);
-  const [editPurchase, setEditPurchase] = useState<Purchase | null>(null);
+  const [isViewHistoryDialogOpen, setIsViewHistoryDialogOpen] = useState(false);
+  const [isEditHistoryDialogOpen, setIsEditHistoryDialogOpen] = useState(false);
+  const [isDeleteHistoryDialogOpen, setIsDeleteHistoryDialogOpen] =
+    useState(false);
+
   const [viewHistory, setViewHistory] = useState<PaymentHistory | null>(null);
   const [editHistory, setEditHistory] = useState<PaymentHistory | null>(null);
-  const [deleteHistory, setDeleteHistory] = useState<PaymentHistory | null>(
+  const [historyToDelete, setHistoryToDelete] = useState<PaymentHistory | null>(
     null
   );
   const [isPending, startTransition] = useTransition();
@@ -209,7 +218,6 @@ export default function PurchasesPage({
 
   // Action handlers
   const handleAddHistory = async (data: any) => {
-    console.log("Adding payment history:", data);
     await createPaymentHistory(data);
     setIsAddHistoryDialogOpen(false);
     router.refresh();
@@ -225,7 +233,6 @@ export default function PurchasesPage({
   };
 
   const handleDeletePurchase = (purchase: Purchase) => {
-    console.log("[v0] Initiating delete for purchase:", purchase);
     setPurchaseToDelete(purchase);
     setIsDeleteDialogOpen(true);
   };
@@ -241,20 +248,36 @@ export default function PurchasesPage({
   };
 
   const handleViewHistory = (history: PaymentHistory) => {
-    console.log("[v0] Viewing history:", history);
     setViewHistory(history);
+    setIsViewHistoryDialogOpen(true);
   };
 
   const handleEditHistory = (history: PaymentHistory) => {
-    console.log("[v0] Editing history:", history);
     setEditHistory(history);
+    setIsEditHistoryDialogOpen(true);
+  };
+
+  const handleUpdateHistory = async (data: any, id: string) => {
+    await updatePaymentHistory(id, data);
+    setIsEditHistoryDialogOpen(false);
+    setEditHistory(null);
+    router.refresh();
+    toast.success("Payment history updated successfully");
   };
 
   const handleDeleteHistory = (history: PaymentHistory) => {
-    console.log("[v0] Deleting history:", history);
-    setDeleteHistory(history);
-    router.refresh();
-    toast.success("Payment history deleted successfully");
+    setHistoryToDelete(history);
+    setIsDeleteHistoryDialogOpen(true);
+  };
+
+  const confirmDeleteHistory = async () => {
+    if (historyToDelete) {
+      await deletePaymentHistory(historyToDelete._id);
+      setIsDeleteHistoryDialogOpen(false);
+      setHistoryToDelete(null);
+      router.refresh();
+      toast.success("Payment history deleted successfully");
+    }
   };
 
   return (
@@ -415,11 +438,25 @@ export default function PurchasesPage({
       </div>
 
       {/* Dialogs */}
-
       <AddPaymentHistoryDialog
         open={isAddHistoryDialogOpen}
         onOpenChange={setIsAddHistoryDialogOpen}
         onSubmit={handleAddHistory}
+        suppliers={suppliersData.suppliers}
+      />
+
+      <ViewPaymentHistoryDialog
+        open={isViewHistoryDialogOpen}
+        onOpenChange={setIsViewHistoryDialogOpen}
+        history={viewHistory}
+        suppliers={suppliersData.suppliers}
+      />
+
+      <EditPaymentHistoryDialog
+        open={isEditHistoryDialogOpen}
+        onOpenChange={setIsEditHistoryDialogOpen}
+        onSubmit={handleUpdateHistory}
+        history={editHistory}
         suppliers={suppliersData.suppliers}
       />
 
@@ -442,6 +479,36 @@ export default function PurchasesPage({
             <Button
               variant="destructive"
               onClick={confirmDeletePurchase}
+              disabled={isPending}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isDeleteHistoryDialogOpen}
+        onOpenChange={setIsDeleteHistoryDialogOpen}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Payment History Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this payment history record? This
+              action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteHistoryDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDeleteHistory}
               disabled={isPending}
             >
               Delete
