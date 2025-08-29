@@ -86,13 +86,34 @@ export interface PurchasesResponse {
   };
   timestamp: string;
 }
+export interface PurchasesPartialResponse {
+  purchases: Purchase[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  filters?: {
+    search?: string;
+    supplier_id?: string;
+    payment_status?: string;
+    status?: string;
+    has_due?: string;
+    start_date?: string | null;
+    end_date?: string | null;
+  };
+}
 
 export interface PurchaseSummaryResponse {
   success: boolean;
   data: {
     total_purchases: number;
+    completed_purchases: number;
+    pending_purchases: number;
     total_amount: number;
-    pending_payments: number;
+    paid_amount: number;
+    due_amount: number;
   };
   timestamp: string;
 }

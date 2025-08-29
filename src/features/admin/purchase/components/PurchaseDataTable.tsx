@@ -5,7 +5,6 @@ import {
   flexRender,
   getCoreRowModel,
   useReactTable,
-  getPaginationRowModel,
   getSortedRowModel,
   type SortingState,
 } from "@tanstack/react-table";
@@ -29,7 +28,6 @@ import {
   Trash2,
   DollarSign,
   Calendar,
-  Package,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -41,7 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Purchase } from "../mockdata/mockPurchases";
+import { Purchase } from "../types/purchase.types";
 
 interface PurchaseDataTableProps {
   data: Purchase[];
@@ -62,7 +60,7 @@ export function PurchaseDataTable({
 
   const columns: ColumnDef<Purchase>[] = [
     {
-      accessorKey: "invoice_number",
+      accessorKey: "invoice_no",
       header: ({ column }) => {
         return (
           <Button
@@ -70,7 +68,7 @@ export function PurchaseDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            Invoice Number
+            Invoice
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "asc" ? (
@@ -83,36 +81,7 @@ export function PurchaseDataTable({
       },
       cell: ({ row }) => (
         <div className="cursor-pointer hover:text-primary transition-colors">
-          <div className="font-medium">{row.getValue("invoice_number")}</div>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "supplier.name",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="cursor-pointer hover:bg-muted"
-          >
-            Supplier
-            {column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-4 w-4" />
-            ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-4 w-4" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
-            )}
-          </Button>
-        );
-      },
-      cell: ({ row }) => (
-        <div className="cursor-pointer hover:text-primary transition-colors">
-          <div className="font-medium">{row.original.supplier.name}</div>
-          <div className="text-sm text-muted-foreground">
-            {row.original.supplier.email}
-          </div>
+          <div className="font-medium">{row.getValue("invoice_no")}</div>
         </div>
       ),
     },
@@ -125,7 +94,7 @@ export function PurchaseDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            <Calendar className="mr-2 h-4 w-4" />
+            <Calendar className=" h-4 w-4" />
             Date
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="ml-2 h-4 w-4" />
@@ -150,28 +119,114 @@ export function PurchaseDataTable({
         );
       },
     },
-    // {
-    //   accessorKey: "products",
-    //   header: "Products",
-    //   cell: ({ row }) => {
-    //     const products = row.original.products;
-    //     return (
-    //       <div className="cursor-pointer hover:text-primary transition-colors">
-    //         <div className="flex items-center gap-2">
-    //           <Package className="h-4 w-4 text-muted-foreground" />
-    //           <span className="font-medium">{products.length} items</span>
-    //         </div>
-    //         <div className="text-sm text-muted-foreground">
-    //           {products
-    //             .slice(0, 2)
-    //             .map((p) => p.name)
-    //             .join(", ")}
-    //           {products.length > 2 && "..."}
-    //         </div>
-    //       </div>
-    //     );
-    //   },
-    // },
+    {
+      accessorKey: "supplier_id.name",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted"
+          >
+            Supplier
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-4 w-4" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
+      cell: ({ row }) => (
+        <div className="cursor-pointer hover:text-primary transition-colors">
+          <div className="font-medium">{row.original.supplier_id.name}</div>
+          {/* <div className="text-sm text-muted-foreground">
+            {row.original.supplier_id.email}
+          </div> */}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "product_total",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted"
+          >
+            Prod. Amount
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-4 w-4" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
+      cell: ({ row }) => (
+        <div className="cursor-pointer hover:text-primary transition-colors text-center">
+          <div className="font-medium">{row.original.product_total}</div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "other_cost",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted"
+          >
+            Other Cost
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-4 w-4" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
+      cell: ({ row }) => (
+        <div className="cursor-pointer hover:text-primary transition-colors text-center">
+          <div className="font-medium">{row.original.other_cost ?? 0}</div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "discount_amount",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted"
+          >
+            Discount
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-4 w-4" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
+      cell: ({ row }) => (
+        <div className="cursor-pointer hover:text-primary transition-colors text-center">
+          <div className="font-medium">{row.original.discount_amount ?? 0}</div>
+        </div>
+      ),
+    },
+
     {
       accessorKey: "grand_total",
       header: ({ column }) => {
@@ -194,87 +249,12 @@ export function PurchaseDataTable({
         );
       },
       cell: ({ row }) => (
-        <div className="font-medium cursor-pointer hover:text-primary transition-colors">
+        <div className="font-medium cursor-pointer hover:text-primary transition-colors text-center">
           ${row.getValue<number>("grand_total").toFixed(2)}
         </div>
       ),
     },
-    {
-      accessorKey: "payment_status",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="cursor-pointer hover:bg-muted"
-          >
-            Payment Status
-            {column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-4 w-4" />
-            ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-4 w-4" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
-            )}
-          </Button>
-        );
-      },
-      cell: ({ row }) => {
-        const status = row.getValue("payment_status") as string;
-        return (
-          <Badge
-            variant={
-              status === "paid"
-                ? "default"
-                : status === "partial"
-                ? "secondary"
-                : "destructive"
-            }
-            className="capitalize cursor-pointer hover:bg-opacity-80 transition-colors"
-          >
-            {status}
-          </Badge>
-        );
-      },
-    },
-    {
-      accessorKey: "status",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="cursor-pointer hover:bg-muted"
-          >
-            Status
-            {column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-4 w-4" />
-            ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-4 w-4" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
-            )}
-          </Button>
-        );
-      },
-      cell: ({ row }) => {
-        const status = row.getValue("status") as string;
-        return (
-          <Badge
-            variant={
-              status === "completed"
-                ? "default"
-                : status === "pending"
-                ? "secondary"
-                : "destructive"
-            }
-            className="capitalize cursor-pointer hover:bg-opacity-80 transition-colors"
-          >
-            {status}
-          </Badge>
-        );
-      },
-    },
+
     {
       id: "actions",
       header: "Actions",
@@ -327,16 +307,10 @@ export function PurchaseDataTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
+    onSortingChange: setSorting,
     state: {
       sorting,
-    },
-    initialState: {
-      pagination: {
-        pageSize: 10,
-      },
     },
   });
 
@@ -344,28 +318,35 @@ export function PurchaseDataTable({
     <div className="space-y-4">
       <div className="rounded-md border">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-muted/60">
+            {" "}
+            {/* Header background */}
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
-                    </TableHead>
-                  );
-                })}
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className="font-semibold text-gray-700" // text style
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                  </TableHead>
+                ))}
               </TableRow>
             ))}
           </TableHeader>
+
           <TableBody>
             {loading ? (
               Array.from({ length: 5 }).map((_, index) => (
-                <TableRow key={index}>
+                <TableRow
+                  key={index}
+                  className={index % 2 === 1 ? "bg-yellow-100" : ""}
+                >
                   {columns.map((_, colIndex) => (
                     <TableCell key={colIndex}>
                       <Skeleton className="h-4 w-full" />
@@ -374,11 +355,13 @@ export function PurchaseDataTable({
                 </TableRow>
               ))
             ) : table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
+              table.getRowModel().rows.map((row, rowIndex) => (
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="hover:bg-muted/50"
+                  className={`hover:bg-muted/50 ${
+                    rowIndex % 2 === 1 ? "bg-yellow-100" : ""
+                  }`}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
@@ -402,34 +385,6 @@ export function PurchaseDataTable({
             )}
           </TableBody>
         </Table>
-      </div>
-
-      {/* Pagination */}
-      <div className="flex items-center justify-end space-x-2">
-        <div className="flex-1 text-sm text-muted-foreground">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected.
-        </div>
-        <div className="space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-            className="cursor-pointer"
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-            className="cursor-pointer"
-          >
-            Next
-          </Button>
-        </div>
       </div>
     </div>
   );

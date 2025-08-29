@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -15,31 +15,55 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-
 import type { DateRange } from "react-day-picker";
-import {
-  mockPurchaseHistory,
-  mockPurchases,
-  mockPurchaseSummary,
-  mockSuppliers,
-  Purchase,
-  PurchaseHistory,
-} from "../mockdata/mockPurchases";
+import { DatePickerWithRange } from "./DatePickerWithRange";
 import { PurchaseDataTable } from "./PurchaseDataTable";
 import { PurchaseHistoryDataTable } from "./paymentHistory/PurchaseHistoryDataTable";
 import { AddPurchaseHistoryDialog } from "./paymentHistory/AddPurchaseHistoryDialog";
-import { DatePickerWithRange } from "./DatePickerWithRange";
-import { PurchaseSummaryCards } from "./PurchaseSummaryCards";
+import { useDebounce } from "@/hook/useDebounce";
+import Pagination from "@/components/Shared/Pagination";
+import { Purchase, PurchasesPartialResponse } from "../types/purchase.types";
+import { SuppliersPartialResponse } from "../../suppliers/types/supplier.types";
+import { PurchaseHistory } from "../types/purchaseHistory.type";
 
-export default function PurchasesPage() {
-  // Filter states
-  const [searchInput, setSearchInput] = useState("");
-  const [supplierFilter, setSupplierFilter] = useState("all");
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+interface PurchasesPageProps {
+  purchasesData: PurchasesPartialResponse;
+  suppliersData: SuppliersPartialResponse;
+  // purchaseSummaryResponse: Promise<PurchaseSummaryResponse>;
+}
 
-  // Dialog states
+export default function PurchasesPage({
+  purchasesData,
+  suppliersData,
+}: // purchaseSummaryResponse,
+PurchasesPageProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Initialize filter states from query params
+  const search = searchParams.get("search") || "";
+  const supplierFilter = searchParams.get("supplier_id") || "all";
+  const startDate = searchParams.get("start_date");
+  const endDate = searchParams.get("end_date");
+
+  // Validate and initialize date range
+  const initialDateRange = (() => {
+    if (startDate && endDate) {
+      const from = new Date(startDate);
+      const to = new Date(endDate);
+      if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
+        return { from, to };
+      }
+    }
+    return undefined;
+  })();
+
+  // State management
+  const [searchInput, setSearchInput] = useState(search);
+  const [supplier, setSupplier] = useState(supplierFilter);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(
+    initialDateRange
+  );
   const [isAddHistoryDialogOpen, setIsAddHistoryDialogOpen] = useState(false);
   const [viewPurchase, setViewPurchase] = useState<Purchase | null>(null);
   const [editPurchase, setEditPurchase] = useState<Purchase | null>(null);
@@ -49,90 +73,84 @@ export default function PurchasesPage() {
   const [deleteHistory, setDeleteHistory] = useState<PurchaseHistory | null>(
     null
   );
+  const [isPending, startTransition] = useTransition();
 
-  // Router for navigation
-  const router = useRouter();
+  const debouncedSearch = useDebounce(searchInput, 300);
+  const purchases = purchasesData.purchases;
+  const pagination = purchasesData.pagination;
+  const suppliers = suppliersData.suppliers;
 
-  // Filter purchases
-  const filteredPurchases = useMemo(() => {
-    return mockPurchases.filter((purchase) => {
-      // Search filter
-      if (searchInput) {
-        const searchLower = searchInput.toLowerCase();
-        const matchesSearch =
-          purchase.invoice_number.toLowerCase().includes(searchLower) ||
-          purchase.supplier.name.toLowerCase().includes(searchLower) ||
-          purchase.products.some((p) =>
-            p.name.toLowerCase().includes(searchLower)
-          );
-        if (!matchesSearch) return false;
-      }
-
-      // Supplier filter
-      if (
-        supplierFilter !== "all" &&
-        purchase.supplier._id !== supplierFilter
-      ) {
-        return false;
-      }
-
-      // Payment status filter
-      if (
-        paymentStatusFilter !== "all" &&
-        purchase.payment_status !== paymentStatusFilter
-      ) {
-        return false;
-      }
-
-      // Status filter
-      if (statusFilter !== "all" && purchase.status !== statusFilter) {
-        return false;
-      }
-
-      // Date range filter
-      if (dateRange?.from || dateRange?.to) {
-        const purchaseDate = new Date(purchase.purchase_date);
-        if (dateRange.from && purchaseDate < dateRange.from) return false;
-        if (dateRange.to && purchaseDate > dateRange.to) return false;
-      }
-
-      return true;
+  // Update query params
+  const updateQuery = (key: string, value: string | null | undefined) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!value || value === "all") {
+      params.delete(key);
+    } else {
+      params.set(key, value);
+    }
+    params.delete("page"); // Reset to page 1 on filter change
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
     });
-  }, [
-    searchInput,
-    supplierFilter,
-    paymentStatusFilter,
-    statusFilter,
-    dateRange,
-  ]);
+  };
 
-  // Filter purchase history
-  const filteredHistory = useMemo(() => {
-    return mockPurchaseHistory.filter((history) => {
-      // Search filter
-      if (searchInput) {
-        const searchLower = searchInput.toLowerCase();
-        const matchesSearch =
-          history.purchase_invoice.toLowerCase().includes(searchLower) ||
-          history.supplier_name.toLowerCase().includes(searchLower);
-        if (!matchesSearch) return false;
+  // Sync debounced search with query params
+  useEffect(() => {
+    if (debouncedSearch !== search) {
+      updateQuery("search", debouncedSearch);
+    }
+  }, [debouncedSearch]);
+
+  // Handle filter changes
+  const handleSupplierChange = (value: string) => {
+    setSupplier(value);
+    updateQuery("supplier_id", value);
+  };
+
+  const updateQueries = (
+    entries: Record<string, string | null | undefined>
+  ) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    Object.entries(entries).forEach(([key, value]) => {
+      if (!value || value === "all") {
+        params.delete(key);
+      } else {
+        params.set(key, value);
       }
-
-      // Date range filter
-      if (dateRange?.from || dateRange?.to) {
-        const paymentDate = new Date(history.payment_date);
-        if (dateRange.from && paymentDate < dateRange.from) return false;
-        if (dateRange.to && paymentDate > dateRange.to) return false;
-      }
-
-      return true;
     });
-  }, [searchInput, dateRange]);
+
+    params.delete("page"); // Reset pagination
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
+  };
+
+  const handleDateRangeChange = (range: DateRange | undefined) => {
+    setDateRange(range);
+
+    if (!range || !range.from) {
+      updateQueries({ start_date: null, end_date: null });
+      return;
+    }
+
+    const startDate = new Date(range.from);
+    startDate.setHours(0, 0, 0, 0);
+
+    const endDate = range.to ? new Date(range.to) : new Date(range.from);
+    endDate.setHours(23, 59, 59, 999);
+
+    updateQueries({
+      start_date: startDate.toISOString(),
+      end_date: endDate.toISOString(),
+    });
+  };
 
   // Action handlers
   const handleAddHistory = (data: any) => {
     console.log("Adding payment history:", data);
     setIsAddHistoryDialogOpen(false);
+    router.refresh();
     toast.success("Payment history added successfully");
   };
 
@@ -148,7 +166,7 @@ export default function PurchasesPage() {
 
   const handleDeletePurchase = (purchase: Purchase) => {
     console.log("[v0] Deleting purchase:", purchase);
-    // In a real app, you would make an API call here
+    router.refresh();
     toast.success("Purchase deleted successfully");
   };
 
@@ -165,11 +183,12 @@ export default function PurchasesPage() {
   const handleDeleteHistory = (history: PurchaseHistory) => {
     console.log("[v0] Deleting history:", history);
     setDeleteHistory(history);
+    router.refresh();
     toast.success("Payment history deleted successfully");
   };
 
   return (
-    <div className="container mx-auto ">
+    <div className="container mx-auto">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -182,9 +201,11 @@ export default function PurchasesPage() {
             </p>
           </div>
         </div>
-        <div className="flex gap-2 justify-end"></div>
+
         {/* Summary Cards */}
-        <PurchaseSummaryCards summary={mockPurchaseSummary} />
+        {/* <Suspense fallback={<StatsCardsSkeleton />}>
+          <PurchaseSummaryCards summaryResponse={purchaseSummaryResponse} />
+        </Suspense> */}
 
         {/* Main Content */}
         <Tabs defaultValue="purchases" className="space-y-6">
@@ -226,12 +247,12 @@ export default function PurchasesPage() {
                     </div>
                     <DatePickerWithRange
                       date={dateRange}
-                      setDate={setDateRange}
+                      setDate={handleDateRangeChange}
                       className="w-auto"
                     />
                     <Select
-                      value={supplierFilter}
-                      onValueChange={setSupplierFilter}
+                      value={supplier}
+                      onValueChange={handleSupplierChange}
                     >
                       <SelectTrigger className="w-[200px] cursor-pointer">
                         <SelectValue placeholder="Filter by supplier" />
@@ -240,7 +261,7 @@ export default function PurchasesPage() {
                         <SelectItem value="all" className="cursor-pointer">
                           All Suppliers
                         </SelectItem>
-                        {mockSuppliers.map((supplier) => (
+                        {suppliers.map((supplier) => (
                           <SelectItem
                             key={supplier._id}
                             value={supplier._id}
@@ -251,65 +272,21 @@ export default function PurchasesPage() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <Select
-                      value={paymentStatusFilter}
-                      onValueChange={setPaymentStatusFilter}
-                    >
-                      <SelectTrigger className="w-[200px] cursor-pointer">
-                        <SelectValue placeholder="Payment status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all" className="cursor-pointer">
-                          All Status
-                        </SelectItem>
-                        <SelectItem value="paid" className="cursor-pointer">
-                          Paid
-                        </SelectItem>
-                        <SelectItem value="partial" className="cursor-pointer">
-                          Partial
-                        </SelectItem>
-                        <SelectItem value="due" className="cursor-pointer">
-                          Due
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      value={statusFilter}
-                      onValueChange={setStatusFilter}
-                    >
-                      <SelectTrigger className="w-[200px] cursor-pointer">
-                        <SelectValue placeholder="Order status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all" className="cursor-pointer">
-                          All Status
-                        </SelectItem>
-                        <SelectItem
-                          value="completed"
-                          className="cursor-pointer"
-                        >
-                          Completed
-                        </SelectItem>
-                        <SelectItem value="pending" className="cursor-pointer">
-                          Pending
-                        </SelectItem>
-                        <SelectItem
-                          value="cancelled"
-                          className="cursor-pointer"
-                        >
-                          Cancelled
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
                 <PurchaseDataTable
-                  data={filteredPurchases}
+                  data={purchases}
                   onView={handleViewPurchase}
                   onEdit={handleEditPurchase}
                   onDelete={handleDeletePurchase}
+                  loading={isPending}
+                />
+                <Pagination
+                  pagination={pagination}
+                  currentPage={pagination.page}
+                  updateQuery={updateQuery}
                 />
               </CardContent>
             </Card>
@@ -343,7 +320,7 @@ export default function PurchasesPage() {
                     </div>
                     <DatePickerWithRange
                       date={dateRange}
-                      setDate={setDateRange}
+                      setDate={handleDateRangeChange}
                       className="w-auto"
                     />
                   </div>
@@ -351,7 +328,7 @@ export default function PurchasesPage() {
               </CardHeader>
               <CardContent>
                 <PurchaseHistoryDataTable
-                  data={filteredHistory}
+                  data={[]} // Note: Payment history is not fetched in this example
                   onView={handleViewHistory}
                   onEdit={handleEditHistory}
                   onDelete={handleDeleteHistory}
