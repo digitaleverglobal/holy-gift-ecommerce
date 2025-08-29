@@ -35,6 +35,7 @@ import Image from "next/image";
 import { mockPurchases } from "../mockdata/mockPurchases";
 import ProductSearch from "./ProductSearch";
 import { mockProducts, mockSuppliers } from "../mockdata/mock-data";
+import { PurchaseForView, Supplier } from "../types/purchase.types";
 
 const purchaseSchema = z.object({
   products: z
@@ -67,7 +68,13 @@ const purchaseSchema = z.object({
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
-export default function EditPurchasePage() {
+export default function EditPurchasePage({
+  purchase,
+  suppliers,
+}: {
+  purchase: PurchaseForView;
+  suppliers: Supplier[];
+}) {
   const params = useParams();
   const router = useRouter();
   const [showProductSearch, setShowProductSearch] = useState(false);
@@ -356,7 +363,6 @@ export default function EditPurchasePage() {
 
           {showProductSearch && (
             <ProductSearch
-              products={mockProducts}
               onSelect={handleProductSelect}
               onSelectMultiple={handleBulkProductSelect}
               onClose={() => setShowProductSearch(false)}
