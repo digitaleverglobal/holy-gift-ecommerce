@@ -549,7 +549,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
                       <SelectContent>
                         {suppliers?.map((supplier) => (
                           <SelectItem key={supplier._id} value={supplier._id}>
-                            {supplier.name}
+                            {supplier.name} ({supplier.previous_due})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -601,7 +601,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
 
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-primary" />
+                  <Wallet className="h-5 w-5 text-primary" />
                   Financial Details
                 </h3>
                 <div className="grid md:grid-cols-3 gap-6">
