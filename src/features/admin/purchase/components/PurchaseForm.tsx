@@ -37,6 +37,7 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Supplier } from "../../suppliers/types/supplier.types";
 import { ProductWithVariant } from "../types/purchase.types";
+import { createPaymentHistory } from "../../paymentHistory/lib/api/paymentHistory.api";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
@@ -51,7 +52,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
       products: [],
       supplierId: "",
       date: new Date().toISOString().split("T")[0],
-      invoiceNo: "",
+      invoiceNo: 0,
       productTotal: 0,
       discount: 0,
       supplierPayableAmount: 0,
@@ -105,35 +106,8 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
   };
 
   const handleProductSelect = (product: ProductWithVariant) => {
-    // if (product.variants && product.variants.length > 0) {
-    //   product.variants.forEach((variant: any) => {
-    //     append({
-    //       id: variant.id,
-    //       name: product.name,
-    //       image: product.image,
-    //       variation: variant.attributes
-    //         .map((attr: any) => `${attr.name}: ${attr.value}`)
-    //         .join(", "),
-    //       sku: variant.sku,
-    //       unitCost: 0,
-    //       purchaseUnit: 1,
-    //       subtotal: 0,
-    //     });
-    //   });
-    // } else {
-    //   append({
-    //     id: product.id,
-    //     name: product.name,
-    //     image: product.image,
-    //     variation: "Simple",
-    //     sku: product.sku,
-    //     unitCost: 0,
-    //     purchaseUnit: 1,
-    //     subtotal: 0,
-    //   });
-    // }
     append({
-      id: product.product_id._id,
+      id: product._id,
       name: product.product_id.title,
       image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
       variation: product.variant_type,
@@ -147,35 +121,9 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
 
   const handleBulkProductSelect = (products: ProductWithVariant[]) => {
     products.forEach((product) => {
-      // if (product.variants && product.variants.length > 0) {
-      //   product.variants.forEach((variant: any) => {
-      //     append({
-      //       id: variant.id,
-      //       name: product.name,
-      //       image: product.image,
-      //       variation: variant.attributes
-      //         .map((attr: any) => `${attr.name}: ${attr.value}`)
-      //         .join(", "),
-      //       sku: variant.sku,
-      //       unitCost: 0,
-      //       purchaseUnit: 1,
-      //       subtotal: 0,
-      //     });
-      //   });
-      // } else {
-      //   append({
-      //     id: product.id,
-      //     name: product.name,
-      //     image: product.image,
-      //     variation: "Simple",
-      //     sku: product.sku,
-      //     unitCost: 0,
-      //     purchaseUnit: 1,
-      //     subtotal: 0,
-      //   });
-      // }
       append({
-        id: product.product_id._id,
+        id: product._id,
+
         name: product.product_id.title,
         image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
         variation: product.variant_type,
@@ -188,13 +136,12 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
   };
 
   const onSubmit = async (data: PurchaseFormData) => {
-    console.log("Purchase Form Data:", {
-      ...data,
-      // Transform data according to schema structure
-      purchase: {
+    for (const product of data.products) {
+      const purchaseData = {
+        product_variant_id: product.id,
         supplier_id: data.supplierId,
-        purchase_date: data.date,
-        invoice_no: data.invoiceNo,
+        purchase_date: new Date(data.date).toISOString(),
+        invoice_no: Number(data.invoiceNo) || 0,
         product_total: data.productTotal,
         discount_amount: data.discount,
         supplier_payable_amount: data.supplierPayableAmount,
@@ -203,42 +150,40 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
         supplier_total_due: data.supplierTotalDue,
         other_cost: data.otherCost,
         grand_total: data.grandTotal,
-        purchase_note: data.note,
-      },
-      purchaseItems: data.products.map((product) => ({
-        product_id: product.id,
-        sku: product.sku,
-        unit_cost: product.unitCost,
-        purchase_quantity: product.purchaseUnit,
-        subtotal: product.subtotal,
-      })),
-    });
-    // {
-    //   "product_variant_id": "68a3962b7a602c56d8861399",
-    //   "supplier_id": "688fc1144d24ce927d6025a5",
-    //   "purchase_date": "2025-08-27T12:00:00.000Z",
-    //   "invoice_no": 1001,
-    //   "product_total": 5000,
-    //   "discount_amount": 500,
-    //   "supplier_payable_amount": 4500,
-    //   "supplier_paid_amount": 2000,
-    //   "supplier_due_now": 2500,
-    //   "supplier_total_due": 7000,
-    //   "other_cost": 200,
-    //   "grand_total": 4700,
-    //   "purchase_note": "First batch purchase from supplier"
-    // }
+        purchase_note: data.note || "",
+      };
 
-    // try {
-    //         await createPurchase(collectionData);
-    //         toast.success("Purchase created successfully!");
-    //         router.push("/admin/promotion-management/collection/collection-list");
-    //       } catch (error: any) {
-    //         console.error("Error creating collection:", error);
-    //         toast.error(
-    //           error.response?.data?.error.message ||
-    //             "Error creating collection. Please try again."
-    //         );
+      try {
+        await createPurchase(purchaseData);
+        // toast.success("Purchase created successfully!");
+      } catch (error: any) {
+        console.error("Error creating collection:", error);
+        toast.error(
+          error.response?.data?.error.message ||
+            "Error creating collection. Please try again."
+        );
+      }
+    }
+
+    if (data.supplierPaidAmount) {
+      const paymentData = {
+        supplier_id: data.supplierId,
+        payment_date: new Date(data.date).toISOString(),
+        amount: data.supplierPaidAmount,
+        payment_note: data.note || "",
+      };
+      try {
+        await createPaymentHistory(paymentData);
+      } catch (error: any) {
+        console.error("Error creating payment:", error);
+        toast.error(
+          error.response?.data?.error.message ||
+            "Error creating payment. Please try again."
+        );
+      }
+    }
+    toast.success("Purchase created successfully!");
+    router.push("/admin/inventory/purchase");
   };
 
   return (
@@ -590,9 +535,10 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
                     Invoice/Chalan No
                   </Label>
                   <Input
+                    type="number"
                     className="h-12 border-2 focus:border-primary/50 bg-background"
-                    {...form.register("invoiceNo")}
                     placeholder="Enter invoice number..."
+                    {...form.register("invoiceNo", { valueAsNumber: true })}
                   />
                 </div>
               </div>
