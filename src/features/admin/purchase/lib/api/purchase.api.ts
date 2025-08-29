@@ -149,31 +149,3 @@ export const getProductVariants = async (
   console.log(response);
   return response.data;
 };
-
-// Transform API response to match component interface
-// export const transformVariantsToProducts = (variants: ProductVariant[]) => {
-//   return variants
-//     .filter(
-//       (variant) =>
-//         variant.variant_type === "variant" && Number.parseInt(variant.stock) > 0
-//     ) // Only sellable variants
-//     .map((variant) => ({
-//       id: variant._id,
-//       name: `${variant.product_id.title} - ${variant.SKU.split("-")
-//         .slice(1)
-//         .join("-")}`,
-//       image:
-//         variant.variant_wise_image[0] || "/placeholder.svg?height=60&width=60",
-//       sku: variant.SKU,
-//       category: variant.product_id.category_id,
-//       brand: variant.product_id.brand,
-//       variation: variant.variant_type,
-//       price: variant.unit_price,
-//       stock: Number.parseInt(variant.stock),
-//       product_title: variant.product_id.title,
-//       variant_type: variant.variant_type,
-//       product_unit: variant.product_unit,
-//       regular_price: variant.regular_price,
-//       special_price: variant.special_price,
-//     }));
-// };
