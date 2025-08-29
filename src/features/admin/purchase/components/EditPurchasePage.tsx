@@ -16,7 +16,6 @@ import {
   Search,
   ShoppingCart,
   Package,
-  DollarSign,
   Calendar,
   FileText,
   Wallet,
@@ -36,7 +35,6 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Supplier } from "../../suppliers/types/supplier.types";
 import { ProductWithVariant, PurchaseForView } from "../types/purchase.types";
-import { updatePaymentHistory } from "../../paymentHistory/lib/api/paymentHistory.api";
 import { updatePurchase } from "../lib/api/purchase.api";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
@@ -223,16 +221,6 @@ export default function EditPurchasePage({
       };
 
       await updatePurchase(purchase._id, purchaseData);
-
-      if (data.supplierPaidAmount > 0) {
-        const paymentData = {
-          supplier_id: data.supplierId,
-          payment_date: new Date(data.date).toISOString(),
-          amount: data.supplierPaidAmount,
-          payment_note: data.note || "",
-        };
-        await updatePaymentHistory(purchase._id, paymentData);
-      }
 
       toast.success("Purchase updated successfully!");
       router.push("/admin/inventory/purchase");
@@ -560,6 +548,7 @@ export default function EditPurchasePage({
                         })
                       }
                       defaultValue={purchase.supplier_id._id}
+                      disabled
                     >
                       <SelectTrigger className="h-12 border-2 focus:border-primary/50 bg-background w-full py-5">
                         <SelectValue placeholder="Choose a supplier..." />
@@ -567,7 +556,7 @@ export default function EditPurchasePage({
                       <SelectContent>
                         {suppliers?.map((supplier) => (
                           <SelectItem key={supplier._id} value={supplier._id}>
-                            {supplier.name}
+                            {supplier.name} ({supplier.previous_due ?? 0})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -619,7 +608,7 @@ export default function EditPurchasePage({
 
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-primary" />
+                  <Wallet className="h-5 w-5 text-primary" />
                   Financial Details
                 </h3>
                 <div className="grid md:grid-cols-3 gap-6">
@@ -670,7 +659,7 @@ export default function EditPurchasePage({
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-6">
+                {/* <div className="grid md:grid-cols-3 gap-6">
                   <div className="space-y-2">
                     <Label
                       htmlFor="supplierPaidAmount"
@@ -719,7 +708,7 @@ export default function EditPurchasePage({
                       value={form.watch("supplierTotalDue").toFixed(2)}
                     />
                   </div>
-                </div>
+                </div> */}
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">

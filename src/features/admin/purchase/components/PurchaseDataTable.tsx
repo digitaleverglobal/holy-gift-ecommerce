@@ -26,7 +26,6 @@ import {
   Eye,
   Edit,
   Trash2,
-  DollarSign,
   Calendar,
   Wallet,
 } from "lucide-react";
@@ -320,7 +319,6 @@ export function PurchaseDataTable({
       <div className="rounded-md border">
         <Table>
           <TableHeader className="bg-muted/60">
-            {" "}
             {/* Header background */}
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

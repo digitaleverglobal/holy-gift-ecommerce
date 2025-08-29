@@ -83,6 +83,32 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Separate purchase core fields and items
     const { items, ...purchaseCore } = updateData;
 
+    // Get the existing purchase to compare supplier_payable_amount
+    const existingPurchase = await PurchaseModel.findById(paramsResolved.id);
+    if (!existingPurchase) {
+      throw new NotFoundError("Purchase not found");
+    }
+
+    // Calculate difference in supplier_payable_amount
+    const amountDifference =
+      Number(purchaseCore.supplier_payable_amount) -
+      Number(existingPurchase.supplier_payable_amount);
+
+    // Update supplier's previous_due, supplier_due_now, and supplier_total_due
+    if (amountDifference !== 0) {
+      await SupplierModel.findByIdAndUpdate(
+        purchaseCore.supplier_id,
+        {
+          $inc: {
+            previous_due: amountDifference,
+            supplier_due_now: amountDifference,
+            supplier_total_due: amountDifference,
+          },
+        },
+        { new: true }
+      );
+    }
+
     // Update purchase (without items)
     const purchase = await PurchaseModel.findByIdAndUpdate(
       paramsResolved.id,
