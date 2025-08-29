@@ -56,7 +56,6 @@ export interface Purchase {
 }
 
 export interface CreatePurchaseData {
-  product_variant_id: string;
   supplier_id: string;
   purchase_date: string;
   invoice_no: number;
@@ -69,6 +68,12 @@ export interface CreatePurchaseData {
   other_cost: number;
   grand_total: number;
   purchase_note: string;
+  items: {
+    product_variant_id: string;
+    unit_cost: number;
+    purchase_unit: number;
+    subtotal: number;
+  }[];
 }
 
 export interface UpdatePurchaseData extends CreatePurchaseData {}

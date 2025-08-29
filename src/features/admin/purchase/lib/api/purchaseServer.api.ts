@@ -16,6 +16,8 @@ export const getPurchases = async (params?: {
   search?: string;
   supplier_id?: string;
   status?: string;
+  start_date?: string;
+  end_date?: string;
 }): Promise<PurchasesResponse> => {
   const queryString = params
     ? "?" +

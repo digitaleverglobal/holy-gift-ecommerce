@@ -28,6 +28,7 @@ import {
   Trash2,
   DollarSign,
   Calendar,
+  Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -236,7 +237,7 @@ export function PurchaseDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            <DollarSign className="mr-2 h-4 w-4" />
+            <Wallet className="h-4 w-4" />
             Total
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="ml-2 h-4 w-4" />

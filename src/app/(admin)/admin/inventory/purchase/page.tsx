@@ -27,8 +27,8 @@ export default async function Page({
     supplier_id: params.supplier_id as string,
     // payment_status: params.payment_status as string,
     // status: params.status as string,
-    // start_date: params.start_date as string,
-    // end_date: params.end_date as string,
+    start_date: params.start_date as string,
+    end_date: params.end_date as string,
   });
 
   // Fetch suppliers for the filter dropdown

@@ -44,7 +44,7 @@ type PurchaseFormData = z.infer<typeof purchaseSchema>;
 export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [searchMode, setSearchMode] = useState<"single" | "bulk">("single");
-  const [isSubmitting, setIsSubmitting] = useState(false); // New loading state
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
   const form = useForm<PurchaseFormData>({
@@ -64,7 +64,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
       grandTotal: 0,
       note: "",
     },
-    mode: "onChange", // Enable onChange for immediate updates
+    mode: "onChange",
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -171,7 +171,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
             subtotal: 0,
           });
         });
-        setShowProductSearch(false); // Close ProductSearch after bulk selection
+        setShowProductSearch(false);
         recalculateTotals();
       } catch (error) {
         console.error("Error selecting bulk products:", error);
@@ -182,30 +182,30 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
   );
 
   const onSubmit = async (data: PurchaseFormData) => {
-    setIsSubmitting(true); // Start loading
+    setIsSubmitting(true);
     try {
-      for (const product of data.products) {
-        const purchaseData = {
+      const purchaseData = {
+        supplier_id: data.supplierId,
+        purchase_date: new Date(data.date).toISOString(),
+        invoice_no: Number(data.invoiceNo) || 0,
+        product_total: data.productTotal,
+        discount_amount: data.discount || 0,
+        supplier_payable_amount: data.supplierPayableAmount,
+        supplier_paid_amount: data.supplierPaidAmount || 0,
+        supplier_due_now: data.supplierDueNow,
+        supplier_total_due: data.supplierTotalDue || 0,
+        other_cost: data.otherCost || 0,
+        grand_total: data.grandTotal,
+        purchase_note: data.note || "",
+        items: data.products.map((product) => ({
           product_variant_id: product.id,
-          supplier_id: data.supplierId,
-          purchase_date: new Date(data.date).toISOString(),
-          invoice_no: Number(data.invoiceNo) || 0,
-          product_total: product.subtotal || 0,
-          discount_amount: data.discount / data.products.length || 0,
-          supplier_payable_amount:
-            (product.subtotal || 0) -
-            (data.discount / data.products.length || 0),
-          supplier_paid_amount:
-            data.supplierPaidAmount / data.products.length || 0,
-          supplier_due_now: data.supplierDueNow / data.products.length || 0,
-          supplier_total_due: data.supplierTotalDue / data.products.length || 0,
-          other_cost: data.otherCost / data.products.length || 0,
-          grand_total: data.grandTotal / data.products.length || 0,
-          purchase_note: data.note || "",
-        };
+          unit_cost: product.unitCost || 0,
+          purchase_unit: product.purchaseUnit || 0,
+          subtotal: product.subtotal || 0,
+        })),
+      };
 
-        await createPurchase(purchaseData);
-      }
+      await createPurchase(purchaseData);
 
       if (data.supplierPaidAmount > 0) {
         const paymentData = {
@@ -226,7 +226,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
           "Error creating purchase. Please try again."
       );
     } finally {
-      setIsSubmitting(false); // Stop loading
+      setIsSubmitting(false);
     }
   };
 
