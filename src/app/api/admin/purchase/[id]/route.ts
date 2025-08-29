@@ -15,9 +15,10 @@ import {
 import { updatePurchaseSchema } from "@/features/admin/purchase/validation/purchaseValidation";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
 import { ProductVariantModel } from "@/database/models";
+import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 // ✅ GET /api/admin/purchase/:id
@@ -30,11 +31,23 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     await connectToDatabase();
+    const { id } = await params;
 
-    // Find purchase by ID with product + supplier populated
-    const purchase = await PurchaseModel.findById(params.id)
-      .populate("product_id")
-      .populate("supplier_id")
+    // Find purchase by ID
+    const purchase = await PurchaseModel.findById(id)
+      .populate({
+        path: "supplier_id",
+        model: SupplierModel,
+        select: "-__v",
+      })
+      .populate({
+        path: "items", // virtual field from Purchase -> PurchaseItem
+        populate: {
+          path: "product_variant_id",
+          model: ProductVariantModel,
+          select: "-__v",
+        },
+      })
       .lean();
 
     if (!purchase) {
@@ -56,32 +69,52 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Validate request body against Zod schema
+    // Validate request body
     const updateData = await validateRequestBody(request, updatePurchaseSchema);
 
     await connectToDatabase();
+    const paramsResolved = await params;
 
-    // Update purchase
+    // Separate purchase core fields and items
+    const { items, ...purchaseCore } = updateData;
+
+    // Update purchase (without items)
     const purchase = await PurchaseModel.findByIdAndUpdate(
-      params.id,
-      updateData,
-      {
-        new: true,
-        runValidators: true,
-      }
-    )
-      .populate({ path: "supplier_id", model: SupplierModel, select: "-__v" })
-      .populate({
-        path: "product_variant_id",
-        model: ProductVariantModel,
-        select: "-__v",
-      });
+      paramsResolved.id,
+      purchaseCore,
+      { new: true, runValidators: true }
+    );
 
     if (!purchase) {
       throw new NotFoundError("Purchase not found");
     }
 
-    return createSuccessResponse(purchase.toJSON());
+    // If items provided → replace all purchase items
+    if (items && items.length > 0) {
+      // Delete old items
+      await PurchaseItemModel.deleteMany({ purchase_id: purchase._id });
+
+      // Insert new items
+      const newItems = items.map((item: any) => ({
+        ...item,
+        purchase_id: purchase._id,
+      }));
+      await PurchaseItemModel.insertMany(newItems);
+    }
+
+    // Populate supplier + items + product variants
+    const updatedPurchase = await PurchaseModel.findById(purchase._id)
+      .populate({ path: "supplier_id", model: SupplierModel, select: "-__v" })
+      .populate({
+        path: "items",
+        populate: {
+          path: "product_variant_id",
+          model: ProductVariantModel,
+          select: "-__v",
+        },
+      });
+
+    return createSuccessResponse(updatedPurchase?.toJSON());
   } catch (error) {
     return handleApiError(error);
   }
@@ -97,18 +130,21 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     await connectToDatabase();
+    const { id } = await params;
 
-    // ⚠️ Example: If you want to block deleting purchases that are linked somewhere,
-    // you’d check references here (similar to how you checked Role in UserModel).
-    // For now we allow direct delete.
-
-    const purchase = await PurchaseModel.findByIdAndDelete(params.id);
+    // Find and delete the purchase
+    const purchase = await PurchaseModel.findByIdAndDelete(id);
 
     if (!purchase) {
       throw new NotFoundError("Purchase not found");
     }
 
-    return createSuccessResponse({ message: "Purchase deleted successfully" });
+    // Delete all related purchase items
+    await PurchaseItemModel.deleteMany({ purchase_id: purchase._id });
+
+    return createSuccessResponse({
+      message: "Purchase and its items deleted successfully",
+    });
   } catch (error) {
     return handleApiError(error);
   }

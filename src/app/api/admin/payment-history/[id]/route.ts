@@ -11,7 +11,7 @@ import { validateRequestBody } from "@/utils/validation";
 import { updatePaymentHistorySchema } from "@/features/admin/paymentHistory/validation/paymentValidation";
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -20,8 +20,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     if (!session || !session.user) throw new AuthorizationError("Unauthorized");
 
     await connectToDatabase();
+    const resolvedParams = await params;
 
-    const payment = await PaymentHistoryModel.findById(params.id)
+    const payment = await PaymentHistoryModel.findById(resolvedParams.id)
       .populate("supplier_id")
       .lean();
 
@@ -44,9 +45,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     );
 
     await connectToDatabase();
+    const resolvedParams = await params;
 
     const payment = await PaymentHistoryModel.findByIdAndUpdate(
-      params.id,
+      resolvedParams.id,
       updateData,
       {
         new: true,
@@ -68,8 +70,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     if (!session || !session.user) throw new AuthorizationError("Unauthorized");
 
     await connectToDatabase();
+    const resolvedParams = await params;
 
-    const payment = await PaymentHistoryModel.findByIdAndDelete(params.id);
+    const payment = await PaymentHistoryModel.findByIdAndDelete(
+      resolvedParams.id
+    );
 
     if (!payment) throw new NotFoundError("Payment history not found");
 
