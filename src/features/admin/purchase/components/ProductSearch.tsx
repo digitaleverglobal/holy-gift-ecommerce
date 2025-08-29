@@ -34,11 +34,10 @@ export default function ProductSearch({
     ProductWithVariant[]
   >([]);
   const [products, setProducts] = useState<ProductWithVariant[]>([]);
-  const [loading, setLoading] = useState(false); // Initialize to false
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isOpen, setIsOpen] = useState(true); // Control Dialog open state
+  const [isOpen, setIsOpen] = useState(true);
 
-  // Memoize fetchProducts to prevent unnecessary re-creations
   const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
@@ -51,7 +50,7 @@ export default function ProductSearch({
         undefined,
         searchTerm
       );
-      console.log("fetchproducts ", response.data.variants);
+      console.log("Fetched products:", response.data.variants);
       setProducts(response.data.variants);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch products");
@@ -62,12 +61,12 @@ export default function ProductSearch({
   }, [searchTerm]);
 
   useEffect(() => {
-    const debounceTimer = setTimeout(fetchProducts, 300); // Debounce search
+    const debounceTimer = setTimeout(fetchProducts, 300);
     return () => clearTimeout(debounceTimer);
   }, [fetchProducts]);
 
-  // Handle dialog close
   const handleClose = useCallback(() => {
+    console.log("Dialog closing");
     setIsOpen(false);
     onClose();
   }, [onClose]);
@@ -82,18 +81,33 @@ export default function ProductSearch({
 
   const handleProductToggle = useCallback(
     (product: ProductWithVariant, checked: boolean) => {
-      if (checked) {
-        setSelectedProducts((prev) => [...prev, product]);
-      } else {
-        setSelectedProducts((prev) =>
-          prev.filter((p) => p.product_id._id !== product.product_id._id)
-        );
-      }
+      console.log(
+        "Before toggle - selectedProducts:",
+        selectedProducts.map((p) => p.SKU)
+      );
+      setSelectedProducts((prev) => {
+        if (checked) {
+          // Only add if not already selected, using SKU as unique key
+          if (!prev.some((p) => p.SKU === product.SKU)) {
+            return [...prev, product];
+          }
+          return prev;
+        }
+        return prev.filter((p) => p.SKU !== product.SKU);
+      });
+      console.log(
+        "After toggle - selectedProducts:",
+        selectedProducts.map((p) => p.SKU)
+      );
     },
-    []
+    [selectedProducts]
   );
 
   const handleAddSelected = useCallback(() => {
+    console.log(
+      "Bulk select:",
+      selectedProducts.map((p) => p.SKU)
+    );
     if (onSelectMultiple && selectedProducts.length > 0) {
       onSelectMultiple(selectedProducts);
       setSelectedProducts([]);
@@ -103,6 +117,7 @@ export default function ProductSearch({
 
   const handleSingleSelect = useCallback(
     (product: ProductWithVariant) => {
+      console.log("Single select:", product.SKU);
       onSelect(product);
       handleClose();
     },
@@ -115,11 +130,7 @@ export default function ProductSearch({
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             <span className="flex items-center gap-3">
-              <div
-                className={`p-2 rounded-lg ${
-                  isBulkMode ? "bg-primary/20" : "bg-primary/20"
-                }`}
-              >
+              <div className="p-2 rounded-lg bg-primary/20">
                 {isBulkMode ? (
                   <ShoppingCart className="h-5 w-5 text-primary" />
                 ) : (
@@ -152,9 +163,23 @@ export default function ProductSearch({
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-12 min-h-[60vh]">
-              <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
-              <span className="ml-2 text-gray-500">Loading products...</span>
+            <div className="flex flex-col items-center justify-center py-12 min-h-[60vh] bg-gradient-to-br from-background to-muted/20 rounded-lg">
+              <div className="relative h-12 w-12">
+                {/* Outer ring with subtle pulse */}
+                <div className="absolute inset-0 rounded-full bg-primary/10 animate-pulse"></div>
+                {/* Spinner with gradient */}
+                <div className="h-12 w-12 rounded-full border-4 border-t-4 border-primary/30 border-t-primary animate-spin"></div>
+              </div>
+              <div className="mt-4 flex items-center gap-2">
+                <span className="text-sm font-medium text-foreground animate-fade-in">
+                  Loading products
+                </span>
+                <div className="flex gap-1">
+                  <span className="h-1 w-1 bg-primary rounded-full animate-bounce [animation-delay:0ms]"></span>
+                  <span className="h-1 w-1 bg-primary rounded-full animate-bounce [animation-delay:150ms]"></span>
+                  <span className="h-1 w-1 bg-primary rounded-full animate-bounce [animation-delay:300ms]"></span>
+                </div>
+              </div>
             </div>
           ) : error ? (
             <div className="text-center py-12 text-red-500">
@@ -173,8 +198,8 @@ export default function ProductSearch({
               {isBulkMode && (
                 <div className="flex items-center justify-between p-4 bg-gradient-to-r from-secondary/10 to-accent/10 rounded-lg border border-secondary/20">
                   <div className="flex items-center gap-2">
-                    <Package className="h-5 w-5 text-secondary" />
-                    <span className="font-medium">
+                    <Package className="h-5 w-5 text-primary" />
+                    <span className="font-medium text-xs">
                       {selectedProducts.length} product
                       {selectedProducts.length !== 1 ? "s" : ""} selected
                     </span>
@@ -219,7 +244,7 @@ export default function ProductSearch({
                 ) : (
                   filteredProducts.map((product, index) => {
                     const isSelected = selectedProducts.some(
-                      (p) => p.product_id._id === product.product_id._id
+                      (p) => p.SKU === product.SKU
                     );
 
                     return (
@@ -229,15 +254,13 @@ export default function ProductSearch({
                           isBulkMode
                             ? `cursor-pointer hover:bg-secondary/5 ${
                                 isSelected
-                                  ? "bg-secondary/10 border-secondary/30"
+                                  ? "bg-secondary border-secondary/30"
                                   : "hover:bg-gray-50"
                               }`
                             : "hover:bg-gray-50 cursor-pointer"
                         }`}
                         onClick={() => {
-                          if (isBulkMode) {
-                            handleProductToggle(product, !isSelected);
-                          } else {
+                          if (!isBulkMode) {
                             handleSingleSelect(product);
                           }
                         }}
@@ -245,10 +268,11 @@ export default function ProductSearch({
                         {isBulkMode && (
                           <Checkbox
                             checked={isSelected}
-                            onCheckedChange={(checked) =>
-                              handleProductToggle(product, checked as boolean)
-                            }
-                            className="data-[state=checked]:bg-secondary data-[state=checked]:border-secondary"
+                            onCheckedChange={(checked) => {
+                              handleProductToggle(product, checked as boolean);
+                              event?.stopPropagation();
+                            }}
+                            className={`data-[state=checked]:bg-amber-600 data-[state=checked]:border-secondary `}
                           />
                         )}
 
@@ -292,6 +316,10 @@ export default function ProductSearch({
                             variant="outline"
                             size="sm"
                             className="hover:bg-primary hover:text-primary-foreground bg-transparent"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSingleSelect(product);
+                            }}
                           >
                             Select
                           </Button>
