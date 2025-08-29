@@ -96,3 +96,24 @@ export interface PurchaseSummaryResponse {
   };
   timestamp: string;
 }
+
+export interface ProductWithVariant {
+  _id: string;
+  product_id: {
+    _id: string;
+    title: string;
+    category_id: string;
+    brand: string;
+    SKU: string;
+  };
+  SKU: string;
+  regular_price: number;
+  special_price: number;
+  unit_price?: number;
+  stock: string;
+  variant_type: string;
+  variant_wise_image: string[];
+  product_unit: string;
+  created_at: string;
+  updated_at: string;
+}

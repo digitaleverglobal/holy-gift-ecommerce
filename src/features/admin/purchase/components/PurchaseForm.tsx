@@ -36,6 +36,7 @@ import { createPurchase } from "../lib/api/purchase.api";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Supplier } from "../../suppliers/types/supplier.types";
+import { ProductWithVariant } from "../types/purchase.types";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
@@ -103,34 +104,44 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
     }
   };
 
-  const handleProductSelect = (product: any) => {
-    if (product.variants && product.variants.length > 0) {
-      product.variants.forEach((variant: any) => {
-        append({
-          id: variant.id,
-          name: product.name,
-          image: product.image,
-          variation: variant.attributes
-            .map((attr: any) => `${attr.name}: ${attr.value}`)
-            .join(", "),
-          sku: variant.sku,
-          unitCost: 0,
-          purchaseUnit: 1,
-          subtotal: 0,
-        });
-      });
-    } else {
-      append({
-        id: product.id,
-        name: product.name,
-        image: product.image,
-        variation: "Simple",
-        sku: product.sku,
-        unitCost: 0,
-        purchaseUnit: 1,
-        subtotal: 0,
-      });
-    }
+  const handleProductSelect = (product: ProductWithVariant) => {
+    // if (product.variants && product.variants.length > 0) {
+    //   product.variants.forEach((variant: any) => {
+    //     append({
+    //       id: variant.id,
+    //       name: product.name,
+    //       image: product.image,
+    //       variation: variant.attributes
+    //         .map((attr: any) => `${attr.name}: ${attr.value}`)
+    //         .join(", "),
+    //       sku: variant.sku,
+    //       unitCost: 0,
+    //       purchaseUnit: 1,
+    //       subtotal: 0,
+    //     });
+    //   });
+    // } else {
+    //   append({
+    //     id: product.id,
+    //     name: product.name,
+    //     image: product.image,
+    //     variation: "Simple",
+    //     sku: product.sku,
+    //     unitCost: 0,
+    //     purchaseUnit: 1,
+    //     subtotal: 0,
+    //   });
+    // }
+    append({
+      id: product.product_id._id,
+      name: product.product_id.title,
+      image: product.variant_wise_image[0] || "/productPlaceholder.png",
+      variation: product.variant_type,
+      sku: product.SKU,
+      unitCost: 0,
+      purchaseUnit: 1,
+      subtotal: 0,
+    });
     setShowProductSearch(false);
   };
 
@@ -302,7 +313,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
 
         {showProductSearch && (
           <ProductSearch
-            products={mockProducts}
+            // products={mockProducts}
             onSelect={handleProductSelect}
             onSelectMultiple={handleBulkProductSelect}
             onClose={() => setShowProductSearch(false)}
@@ -403,7 +414,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
                           <div className="relative">
                             <Image
                               src={field.image || "/productPlaceholder.png"}
-                              alt={field.name}
+                              alt={field.name || "Product Image"}
                               height={60}
                               width={60}
                               className="w-12 h-12 object-cover rounded-lg shadow-sm border-2 border-primary/20"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,38 +12,88 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Search, ShoppingCart, Package } from "lucide-react";
-import { Product } from "../types/purchase.types";
+// import { Product } from "../types/purchase.types";
 import Image from "next/image";
+import { getProductVariants } from "../lib/api/purchase.api";
+import { ProductWithVariant } from "../types/purchase.types";
 
 interface ProductSearchProps {
-  products: Product[];
-  onSelect: (product: Product) => void;
-  onSelectMultiple?: (products: Product[]) => void; // Added bulk selection callback
+  products?: ProductWithVariant[];
+  onSelect: (product: ProductWithVariant) => void;
+  onSelectMultiple?: (products: ProductWithVariant[]) => void; // Added bulk selection callback
   onClose: () => void;
   isBulkMode?: boolean; // Added bulk mode flag
 }
 
 export default function ProductSearch({
-  products,
+  // products,
   onSelect,
   onSelectMultiple,
   onClose,
   isBulkMode = false,
 }: ProductSearchProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedProducts, setSelectedProducts] = useState<Product[]>([]); // Added selected products state
+  const [selectedProducts, setSelectedProducts] = useState<
+    ProductWithVariant[]
+  >([]);
+  const [products, setProducts] = useState<ProductWithVariant[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await getProductVariants(
+          1,
+          100,
+          "created_at",
+          "desc",
+          undefined,
+          searchTerm
+        );
+        console.log("fetchproducts ", response.data.variants);
+        setProducts(response.data.variants);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Failed to fetch products"
+        );
+        console.error("Error fetching products:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const debounceTimer = setTimeout(fetchProducts, 300); // Debounce search
+    return () => clearTimeout(debounceTimer);
+  }, [searchTerm]);
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+  if (error) {
+    return <div>Error: {error}</div>;
+  }
 
   const filteredProducts = products.filter(
     (product) =>
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.sku.toLowerCase().includes(searchTerm.toLowerCase())
+      product.product_id.title
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      product.SKU.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleProductToggle = (product: Product, checked: boolean) => {
+  const handleProductToggle = (
+    product: ProductWithVariant,
+    checked: boolean
+  ) => {
     if (checked) {
       setSelectedProducts((prev) => [...prev, product]);
     } else {
-      setSelectedProducts((prev) => prev.filter((p) => p.id !== product.id));
+      setSelectedProducts((prev) =>
+        prev.filter((p) => p.product_id._id !== product.product_id._id)
+      );
     }
   };
 
@@ -55,7 +105,7 @@ export default function ProductSearch({
     }
   };
 
-  const handleSingleSelect = (product: Product) => {
+  const handleSingleSelect = (product: ProductWithVariant) => {
     onSelect(product);
     onClose();
   };
@@ -150,14 +200,14 @@ export default function ProductSearch({
                 </div>
               </div>
             ) : (
-              filteredProducts.map((product) => {
+              filteredProducts.map((product, index) => {
                 const isSelected = selectedProducts.some(
-                  (p) => p.id === product.id
+                  (p) => p.product_id._id === product.product_id._id
                 );
 
                 return (
                   <div
-                    key={product.id}
+                    key={`product-${product.product_id._id}-${index}`}
                     className={`flex items-center gap-4 p-4 border rounded-lg transition-all duration-200 ${
                       isBulkMode
                         ? `cursor-pointer hover:bg-secondary/5 ${
@@ -186,29 +236,35 @@ export default function ProductSearch({
                     )}
 
                     <Image
-                      src={product.image || "/productPlaceholder.png"}
+                      src={
+                        product?.variant_wise_image?.[0] ||
+                        "/productPlaceholder.png"
+                      }
                       height={60}
                       width={60}
-                      alt={product.name}
+                      alt={product.product_id.title || "Product"}
                       className="w-15 h-15 object-cover rounded-lg shadow-sm border-2 border-primary/20"
                     />
                     <div className="flex-1">
                       <h3 className="font-semibold text-foreground">
-                        {product.name}
+                        {product.product_id?.title}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        SKU: {product.sku}
+                        SKU: {product?.SKU}
                       </p>
                       <div className="flex items-center gap-2 mt-2">
                         <Badge
                           variant="outline"
                           className="bg-gradient-to-r from-accent/10 to-primary/10 border-accent/30"
                         >
-                          {product.category}
+                          {product.product_unit}
                         </Badge>
-                        {product.variants && product.variants.length > 0 && (
-                          <Badge variant="secondary" className="text-xs">
-                            {product.variants.length} variants
+                        {product.variant_type && (
+                          <Badge
+                            variant="secondary"
+                            className="text-xs bg-purple-500 text-white "
+                          >
+                            {product.variant_type}
                           </Badge>
                         )}
                       </div>
