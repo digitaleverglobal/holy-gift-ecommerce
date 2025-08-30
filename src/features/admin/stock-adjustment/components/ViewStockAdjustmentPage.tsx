@@ -1,5 +1,6 @@
 "use client";
-import { useParams, useRouter } from "next/navigation";
+
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -11,17 +12,56 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Edit, Calendar, User, FileText } from "lucide-react";
-import { mockStockAdjustments } from "../mock-data/mockStockData";
+import {
+  ArrowLeft,
+  Edit,
+  Calendar,
+  User,
+  FileText,
+  Trash2,
+} from "lucide-react";
 
-export default function ViewStockAdjustmentPage() {
-  const params = useParams();
+interface ProductVariant {
+  _id: string;
+  product_id: { title: string };
+  SKU: string;
+  stock: number;
+  variant_type: string;
+  variant_wise_image?: string[];
+}
+
+interface AdjustmentItem {
+  _id: string;
+  product_variant_id: ProductVariant;
+  adjustment_type: "increase" | "decrease";
+  adjustment_quantity: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface StockAdjustment {
+  _id: string;
+  note: string;
+  is_deleted: boolean;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string;
+  deleted_by?: {
+    _id: string;
+    email: string;
+    name: string;
+  };
+  items: AdjustmentItem[];
+}
+
+interface ViewStockAdjustmentPageProps {
+  adjustment: StockAdjustment | null;
+}
+
+export default function ViewStockAdjustmentPage({
+  adjustment,
+}: ViewStockAdjustmentPageProps) {
   const router = useRouter();
-  const adjustmentId = params.id as string;
-
-  const adjustment = mockStockAdjustments.find(
-    (adj) => adj.id === adjustmentId
-  );
 
   if (!adjustment) {
     return (
@@ -31,6 +71,7 @@ export default function ViewStockAdjustmentPage() {
             Stock Adjustment Not Found
           </h1>
           <Button onClick={() => router.push("/stock-adjustments")}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Stock Adjustments
           </Button>
         </div>
@@ -46,16 +87,25 @@ export default function ViewStockAdjustmentPage() {
             <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
               Stock Adjustment Details
             </h1>
+            {adjustment.is_deleted && (
+              <Badge
+                variant="destructive"
+                className="bg-red-100 text-red-800 hover:bg-red-200"
+              >
+                Deleted
+              </Badge>
+            )}
           </div>
-          <Button
+          {/* <Button
             onClick={() =>
-              router.push(`/stock-adjustments/${adjustmentId}/edit`)
+              router.push(`/stock-adjustments/${adjustment._id}/edit`)
             }
             className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg"
+            disabled={adjustment.is_deleted}
           >
             <Edit className="mr-2 h-4 w-4" />
             Edit Adjustment
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -75,7 +125,9 @@ export default function ViewStockAdjustmentPage() {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">Adjustment ID</p>
-                  <p className="font-semibold text-gray-900">{adjustment.id}</p>
+                  <p className="font-semibold text-gray-900">
+                    {adjustment._id}
+                  </p>
                 </div>
               </div>
 
@@ -86,7 +138,7 @@ export default function ViewStockAdjustmentPage() {
                 <div>
                   <p className="text-sm text-gray-600">Date</p>
                   <p className="font-semibold text-gray-900">
-                    {new Date(adjustment.date).toLocaleDateString()}
+                    {new Date(adjustment.created_at).toLocaleDateString()}
                   </p>
                 </div>
               </div>
@@ -98,7 +150,7 @@ export default function ViewStockAdjustmentPage() {
                 <div>
                   <p className="text-sm text-gray-600">Added By</p>
                   <p className="font-semibold text-gray-900">
-                    {adjustment.addedBy}
+                    {adjustment.deleted_by?.name || "Unknown"}
                   </p>
                 </div>
               </div>
@@ -110,10 +162,26 @@ export default function ViewStockAdjustmentPage() {
                 <div>
                   <p className="text-sm text-gray-600">Total Items</p>
                   <p className="font-semibold text-gray-900">
-                    {adjustment.items}
+                    {adjustment.items.length}
                   </p>
                 </div>
               </div>
+
+              {adjustment.is_deleted && (
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-red-100 rounded-lg">
+                    <Trash2 className="h-5 w-5 text-red-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Deleted At</p>
+                    <p className="font-semibold text-gray-900">
+                      {adjustment.deleted_at
+                        ? new Date(adjustment.deleted_at).toLocaleDateString()
+                        : "-"}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             {adjustment.note && (
@@ -141,6 +209,9 @@ export default function ViewStockAdjustmentPage() {
                       Name
                     </TableHead>
                     <TableHead className="font-semibold text-gray-700">
+                      Image
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-700">
                       Variation
                     </TableHead>
                     <TableHead className="font-semibold text-gray-700">
@@ -155,61 +226,77 @@ export default function ViewStockAdjustmentPage() {
                     <TableHead className="font-semibold text-gray-700">
                       Type
                     </TableHead>
-                    <TableHead className="font-semibold text-gray-700">
-                      Note
-                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {adjustment.products.map((product) => (
-                    <TableRow key={product.id} className="hover:bg-gray-50">
+                  {adjustment.items.map((item) => (
+                    <TableRow key={item._id} className="hover:bg-gray-50">
                       <TableCell>
-                        <div className="font-medium">{product.name}</div>
+                        <div className="font-medium">
+                          {item.product_variant_id.product_id.title}
+                        </div>
                       </TableCell>
-                      <TableCell>{product.variation}</TableCell>
+                      <TableCell>
+                        <div className="relative">
+                          <img
+                            src={
+                              item.product_variant_id.variant_wise_image?.[0] ||
+                              "/productPlaceholder.png"
+                            }
+                            alt={item.product_variant_id.product_id.title}
+                            className="w-12 h-12 object-cover rounded-lg shadow-sm border-2 border-primary/20"
+                          />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className="bg-gradient-to-r from-primary/10 to-primary/10 border-primary/30"
+                        >
+                          {item.product_variant_id.variant_type || "Simple"}
+                        </Badge>
+                      </TableCell>
                       <TableCell>
                         <code className="px-2 py-1 bg-gray-100 rounded text-sm">
-                          {product.sku}
+                          {item.product_variant_id.SKU.length > 10
+                            ? item.product_variant_id.SKU.substring(0, 10) +
+                              "..."
+                            : item.product_variant_id.SKU}
                         </code>
                       </TableCell>
                       <TableCell>
                         <span
                           className={`font-medium ${
-                            product.available < 0
+                            item.product_variant_id.stock < 0
                               ? "text-red-600"
                               : "text-green-600"
                           }`}
                         >
-                          {product.available}
+                          {item.product_variant_id.stock}
                         </span>
                       </TableCell>
                       <TableCell>
                         <span className="font-medium text-blue-600">
-                          {product.adjustmentQuantity}
+                          {item.adjustment_quantity}
                         </span>
                       </TableCell>
                       <TableCell>
                         <Badge
                           variant={
-                            product.adjustmentType === "addition"
+                            item.adjustment_type === "increase"
                               ? "default"
                               : "destructive"
                           }
                           className={
-                            product.adjustmentType === "addition"
+                            item.adjustment_type === "increase"
                               ? "bg-green-100 text-green-800 hover:bg-green-200"
                               : "bg-red-100 text-red-800 hover:bg-red-200"
                           }
                         >
-                          {product.adjustmentType === "addition"
+                          {item.adjustment_type === "increase"
                             ? "Addition"
                             : "Subtraction"}
                         </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-gray-600">
-                          {product.note || "-"}
-                        </span>
                       </TableCell>
                     </TableRow>
                   ))}
