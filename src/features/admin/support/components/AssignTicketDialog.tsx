@@ -65,7 +65,8 @@ export function AssignTicketDialog({
 }: AssignTicketDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [allAdmins, setAllAdmins] = useState<any[]>([]);
+  const [filteredAdmins, setFilteredAdmins] = useState<any[]>([]);
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -74,7 +75,9 @@ export function AssignTicketDialog({
     const fetchAdmins = async () => {
       try {
         const response = await getAdminsForAssignTicket();
-        setSearchResults(response.data.users);
+        const users = response.data.users || [];
+        setAllAdmins(users);
+        setFilteredAdmins(users);
       } catch (error) {
         console.error("Failed to fetch admins:", error);
         toast.error("Failed to load admin users");
@@ -83,27 +86,30 @@ export function AssignTicketDialog({
     fetchAdmins();
   }, []);
 
+  // Handle search input
   const handleSearch = (query: string) => {
     setSearchQuery(query);
+    const lowerQuery = query.toLowerCase();
     if (query.length > 0) {
-      const filteredResults = searchResults.filter(
+      const filtered = allAdmins.filter(
         (user) =>
-          user.name?.toLowerCase().includes(query.toLowerCase()) ||
-          user.email.toLowerCase().includes(query.toLowerCase())
+          (user.name && user.name.toLowerCase().includes(lowerQuery)) ||
+          user.email.toLowerCase().includes(lowerQuery)
       );
-      setSearchResults(filteredResults);
+      setFilteredAdmins(filtered);
     } else {
-      // Reset to original list when query is empty
-      getAdminsForAssignTicket().then((response) => {
-        setSearchResults(response.data.users);
-      });
+      setFilteredAdmins(allAdmins);
     }
   };
 
-  const handleUserSelect = (user: any) => {
-    setSelectedUser(user);
-    form.setValue("assign_to", user._id);
-    setIsSearchOpen(false);
+  // Handle user selection
+  const handleUserSelect = (userId: string) => {
+    const user = allAdmins.find((u) => u._id === userId);
+    if (user) {
+      setSelectedUser(user);
+      form.setValue("assign_to", user._id);
+      setIsSearchOpen(false);
+    }
   };
 
   const form = useForm<AssignTicketInput>({
@@ -121,6 +127,8 @@ export function AssignTicketDialog({
       await assignSupportTicket(ticket.id, { assign_to: data.assign_to });
       form.reset();
       setSelectedUser(null);
+      setSearchQuery("");
+      setFilteredAdmins(allAdmins);
       onSuccess();
     } catch (error: any) {
       toast.error(
@@ -136,10 +144,7 @@ export function AssignTicketDialog({
       form.reset();
       setSelectedUser(null);
       setSearchQuery("");
-      // Reset search results to original list
-      getAdminsForAssignTicket().then((response) => {
-        setSearchResults(response.data.users);
-      });
+      setFilteredAdmins(allAdmins);
     }
     onOpenChange(newOpen);
   };
@@ -193,7 +198,7 @@ export function AssignTicketDialog({
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-full p-0">
-                        <Command>
+                        <Command shouldFilter={false}>
                           <CommandInput
                             placeholder="Search users..."
                             value={searchQuery}
@@ -202,11 +207,11 @@ export function AssignTicketDialog({
                           <CommandList>
                             <CommandEmpty>No users found.</CommandEmpty>
                             <CommandGroup>
-                              {searchResults.map((user) => (
+                              {filteredAdmins.map((user) => (
                                 <CommandItem
                                   key={user._id}
                                   value={user._id}
-                                  onSelect={() => handleUserSelect(user)}
+                                  onSelect={() => handleUserSelect(user._id)}
                                 >
                                   <div className="flex items-center gap-2 w-full">
                                     <User className="h-4 w-4" />

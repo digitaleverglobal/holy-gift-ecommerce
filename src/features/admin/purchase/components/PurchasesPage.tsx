@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Plus, Search } from "lucide-react";
+import { Landmark, Plus, Search, ShoppingBag } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -304,11 +304,19 @@ export default function PurchasesPage({
 
         {/* Main Content */}
         <Tabs defaultValue="purchases" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="purchases" className="cursor-pointer">
+          <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
+            <TabsTrigger
+              value="purchases"
+              className="flex items-center gap-2 cursor-pointer"
+            >
+              <ShoppingBag className="h-4 w-4" />
               Purchase List
             </TabsTrigger>
-            <TabsTrigger value="history" className="cursor-pointer">
+            <TabsTrigger
+              value="history"
+              className="flex items-center gap-2 cursor-pointer"
+            >
+              <Landmark className="h-4 w-4" />
               Payment History
             </TabsTrigger>
           </TabsList>
