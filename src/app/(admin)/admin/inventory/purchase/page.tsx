@@ -1,10 +1,57 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import ComingSoon from "@/components/Shared/ComingSoon";
+import { getPaymentHistory } from "@/features/admin/paymentHistory/lib/api/paymentHistoryServer.api";
 import PurchasesPage from "@/features/admin/purchase/components/PurchasesPage";
-import Link from "next/link";
+import {
+  getPurchases,
+  getPurchasesSummary,
+} from "@/features/admin/purchase/lib/api/purchaseServer.api";
+import { getSuppliers } from "@/features/admin/suppliers/lib/api/getSupplierServer";
 import React from "react";
 
-const page = () => {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+
+  // Fetch purchase summary
+  const purchaseSummaryResponse = getPurchasesSummary();
+
+  // Fetch purchases with pagination and filters
+  const purchasesResponse = await getPurchases({
+    page: Number(params.purchase_page) || 1,
+    limit: Number(params.purchase_limit) || 10,
+    sort: (params.purchase_sort as string) || "created_at",
+    order: (params.purchase_order as "asc" | "desc") || "desc",
+    search: params.purchase_search as string,
+    supplier_id: params.supplier_id as string,
+    // payment_status: params.payment_status as string,
+    // status: params.status as string,
+    start_date: params.purchase_start_date as string,
+    end_date: params.purchase_end_date as string,
+  });
+
+  // Fetch suppliers for the filter dropdown
+  const suppliersResponse = await getSuppliers({
+    search: params.purchase_search as string,
+    page: 1,
+    limit: 100, // Set high limit to get all suppliers for dropdown
+    sort: "name",
+    order: "asc",
+  });
+
+  const paymentHistoryResponse = getPaymentHistory({
+    page: Number(params.history_page) || 1,
+    limit: Number(params.history_limit) || 10,
+    sort: (params.history_sort as string) || "created_at",
+    order: (params.history_order as "asc" | "desc") || "desc",
+    search: params.history_search as string,
+    start_date: params.history_start_date as string,
+    end_date: params.history_end_date as string,
+  });
+  console.log(paymentHistoryResponse, "paymentHistory");
+
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
     {
@@ -12,13 +59,16 @@ const page = () => {
       href: "/admin/inventory/purchase",
     },
   ];
-  return (
-    <div>
-      {/* <ComingSoon feature="Purchase Inventory" /> */}
-      <Breadcrumbs items={breadcrumbsItems} />
-      <PurchasesPage />
-    </div>
-  );
-};
 
-export default page;
+  return (
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
+      <PurchasesPage
+        purchasesData={purchasesResponse.data}
+        suppliersData={suppliersResponse.data}
+        // purchaseSummaryResponse={purchaseSummaryResponse}
+        paymentHistoryResponse={paymentHistoryResponse}
+      />
+    </>
+  );
+}

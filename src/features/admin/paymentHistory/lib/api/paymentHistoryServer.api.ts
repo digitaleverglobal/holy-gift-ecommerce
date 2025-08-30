@@ -15,8 +15,8 @@ export const getPaymentHistory = async (params?: {
   order?: "asc" | "desc";
   search?: string;
   supplier_id?: string;
-  date_from?: string;
-  date_to?: string;
+  start_date?: string;
+  end_date?: string;
 }): Promise<PaymentHistoryResponse> => {
   const queryString = params
     ? "?" +

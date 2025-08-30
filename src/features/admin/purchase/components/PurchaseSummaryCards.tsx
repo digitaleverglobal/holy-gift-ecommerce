@@ -9,13 +9,19 @@ import {
   CreditCard,
   AlertCircle,
 } from "lucide-react";
-import { PurchaseSummary } from "../mockdata/mockPurchases";
+import { use } from "react";
+import { PurchaseSummaryResponse } from "../types/purchase.types";
 
 interface PurchaseSummaryCardsProps {
-  summary: PurchaseSummary;
+  summaryResponse: Promise<PurchaseSummaryResponse>;
 }
 
-export function PurchaseSummaryCards({ summary }: PurchaseSummaryCardsProps) {
+export function PurchaseSummaryCards({
+  summaryResponse,
+}: PurchaseSummaryCardsProps) {
+  const summaryData = use(summaryResponse);
+  const summary = summaryData.data;
+  console.log("summary", summary);
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
       <Card className="cursor-pointer hover:shadow-md transition-shadow">
@@ -62,7 +68,7 @@ export function PurchaseSummaryCards({ summary }: PurchaseSummaryCardsProps) {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-blue-600">
-            ${summary.total_amount.toFixed(2)}
+            ${(Number(summary?.total_amount) ?? 0).toFixed(2)}
           </div>
           <p className="text-xs text-muted-foreground">Grand total</p>
         </CardContent>

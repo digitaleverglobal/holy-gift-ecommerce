@@ -23,51 +23,46 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar, DollarSign, FileText, User } from "lucide-react";
-import { mockSuppliers } from "../../mockdata/mock-data";
+import { Calendar, User, Wallet } from "lucide-react";
+import { Supplier } from "../../types/purchase.types";
+import { createPaymentHistorySchema } from "@/features/admin/paymentHistory/validation/paymentValidation";
 
-const paymentHistorySchema = z.object({
-  supplierId: z.string().min(1, "Supplier is required"),
-  amount: z.number().min(0.01, "Amount must be greater than 0"),
-  paymentDate: z.string().min(1, "Payment date is required"),
-  paymentMethod: z.enum(["cash", "bank_transfer", "check", "card"], {
-    error: "Payment method is required",
-  }),
-  reference: z.string().optional(),
-  note: z.string().optional(),
-});
-
-type PaymentHistoryFormData = z.infer<typeof paymentHistorySchema>;
+type PaymentHistoryFormData = z.infer<typeof createPaymentHistorySchema>;
 
 interface AddPaymentHistoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: PaymentHistoryFormData) => void;
+  suppliers: Supplier[];
 }
 
 export function AddPaymentHistoryDialog({
   open,
   onOpenChange,
   onSubmit,
+  suppliers,
 }: AddPaymentHistoryDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<PaymentHistoryFormData>({
-    resolver: zodResolver(paymentHistorySchema),
+    resolver: zodResolver(createPaymentHistorySchema),
     defaultValues: {
-      supplierId: "",
+      supplier_id: "",
       amount: 0,
-      paymentDate: new Date().toISOString().split("T")[0],
-      paymentMethod: "cash",
-      reference: "",
-      note: "",
+      payment_date: new Date().toISOString().split("T")[0],
+      payment_note: "",
     },
   });
 
   const handleSubmit = async (data: PaymentHistoryFormData) => {
     setIsSubmitting(true);
     try {
-      await onSubmit(data);
+      const payload = {
+        ...data,
+        payment_date: new Date(data.payment_date).toISOString(), // ensure ISO format
+      };
+
+      await onSubmit(payload);
       form.reset();
       onOpenChange(false);
     } catch (error) {
@@ -83,7 +78,7 @@ export function AddPaymentHistoryDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-2xl">
             <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10">
-              <DollarSign className="h-6 w-6 text-primary" />
+              <Wallet className="h-6 w-6 text-primary" />
             </div>
             Add Payment History
           </DialogTitle>
@@ -94,7 +89,7 @@ export function AddPaymentHistoryDialog({
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Supplier Selection */}
             <div className="space-y-2">
               <Label className="text-base font-medium flex items-center gap-2">
@@ -102,28 +97,27 @@ export function AddPaymentHistoryDialog({
                 Supplier*
               </Label>
               <Select
-                onValueChange={(value) => form.setValue("supplierId", value)}
-                value={form.watch("supplierId")}
+                onValueChange={(value) => form.setValue("supplier_id", value)}
+                value={form.watch("supplier_id")}
               >
-                <SelectTrigger className="h-12 border-2 focus:border-primary/50">
+                <SelectTrigger className="h-12 border-2 focus:border-primary/50 w-full ">
                   <SelectValue placeholder="Select supplier..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {mockSuppliers.map((supplier) => (
-                    <SelectItem key={supplier.id} value={supplier.id}>
+                  {suppliers?.map((supplier) => (
+                    <SelectItem key={supplier._id} value={supplier._id}>
                       <div className="flex flex-col">
-                        <span className="font-medium">{supplier.name}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {supplier.email}
+                        <span className="font-medium">
+                          {supplier.name} ({supplier.previous_due})
                         </span>
                       </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {form.formState.errors.supplierId && (
+              {form.formState.errors.supplier_id && (
                 <p className="text-destructive text-sm font-medium">
-                  {form.formState.errors.supplierId.message}
+                  {form.formState.errors.supplier_id.message}
                 </p>
               )}
             </div>
@@ -131,14 +125,14 @@ export function AddPaymentHistoryDialog({
             {/* Payment Amount */}
             <div className="space-y-2">
               <Label className="text-base font-medium flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-primary" />
+                <Wallet className="h-4 w-4 text-primary" />
                 Amount*
               </Label>
               <Input
                 type="number"
                 step="0.01"
                 min="0"
-                className="h-12 border-2 focus:border-primary/50"
+                className="h-9 border-2 focus:border-primary/50"
                 placeholder="0.00"
                 {...form.register("amount", { valueAsNumber: true })}
               />
@@ -157,65 +151,25 @@ export function AddPaymentHistoryDialog({
               </Label>
               <Input
                 type="date"
-                className="h-12 border-2 focus:border-primary/50"
-                {...form.register("paymentDate")}
+                className="h-9 border-2 focus:border-primary/50"
+                {...form.register("payment_date")}
               />
-              {form.formState.errors.paymentDate && (
+              {form.formState.errors.payment_date && (
                 <p className="text-destructive text-sm font-medium">
-                  {form.formState.errors.paymentDate.message}
+                  {form.formState.errors.payment_date.message}
                 </p>
               )}
             </div>
-
-            {/* Payment Method */}
+            {/* Payment Note */}
             <div className="space-y-2">
-              <Label className="text-base font-medium">Payment Method*</Label>
-              <Select
-                onValueChange={(value) =>
-                  form.setValue("paymentMethod", value as any)
-                }
-                value={form.watch("paymentMethod")}
-              >
-                <SelectTrigger className="h-12 border-2 focus:border-primary/50">
-                  <SelectValue placeholder="Select payment method..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="check">Check</SelectItem>
-                  <SelectItem value="card">Card</SelectItem>
-                </SelectContent>
-              </Select>
-              {form.formState.errors.paymentMethod && (
-                <p className="text-destructive text-sm font-medium">
-                  {form.formState.errors.paymentMethod.message}
-                </p>
-              )}
+              <Label className="text-base font-medium">Payment Note</Label>
+              <Textarea
+                className="min-h-9 border-2 focus:border-primary/50 resize-none"
+                placeholder="Notes (optional)..."
+                {...form.register("payment_note")}
+                rows={3}
+              />
             </div>
-          </div>
-
-          {/* Reference Number */}
-          <div className="space-y-2">
-            <Label className="text-base font-medium flex items-center gap-2">
-              <FileText className="h-4 w-4 text-primary" />
-              Reference Number
-            </Label>
-            <Input
-              className="h-12 border-2 focus:border-primary/50"
-              placeholder="Enter reference number (optional)..."
-              {...form.register("reference")}
-            />
-          </div>
-
-          {/* Note */}
-          <div className="space-y-2">
-            <Label className="text-base font-medium">Note</Label>
-            <Textarea
-              className="min-h-20 border-2 focus:border-primary/50 resize-none"
-              placeholder="Enter any additional notes (optional)..."
-              {...form.register("note")}
-              rows={3}
-            />
           </div>
 
           <DialogFooter className="gap-3">

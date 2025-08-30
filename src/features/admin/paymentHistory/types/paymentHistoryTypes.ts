@@ -44,6 +44,12 @@ export interface PaymentHistoryResponse {
       total: number;
       totalPages: number;
     };
+    filters?: {
+      search?: string;
+      supplier_id?: string;
+      start_date?: string;
+      end_date?: string;
+    };
   };
   timestamp: string;
 }

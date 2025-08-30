@@ -5,7 +5,6 @@ import {
   flexRender,
   getCoreRowModel,
   useReactTable,
-  getPaginationRowModel,
   getSortedRowModel,
   type SortingState,
 } from "@tanstack/react-table";
@@ -27,11 +26,9 @@ import {
   Eye,
   Edit,
   Trash2,
-  DollarSign,
   Calendar,
-  CreditCard,
+  Wallet,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,13 +38,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PurchaseHistory } from "../../mockdata/mockPurchases";
+import { PaymentHistory } from "@/features/admin/paymentHistory/types/paymentHistoryTypes";
 
 interface PurchaseHistoryDataTableProps {
-  data: PurchaseHistory[];
-  onView: (history: PurchaseHistory) => void;
-  onEdit: (history: PurchaseHistory) => void;
-  onDelete: (history: PurchaseHistory) => void;
+  data: PaymentHistory[];
+  onView: (history: PaymentHistory) => void;
+  onEdit: (history: PaymentHistory) => void;
+  onDelete: (history: PaymentHistory) => void;
   loading?: boolean;
 }
 
@@ -60,35 +57,9 @@ export function PurchaseHistoryDataTable({
 }: PurchaseHistoryDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const columns: ColumnDef<PurchaseHistory>[] = [
+  const columns: ColumnDef<PaymentHistory>[] = [
     {
-      accessorKey: "purchase_invoice",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="cursor-pointer hover:bg-muted"
-          >
-            Purchase Invoice
-            {column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-4 w-4" />
-            ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-4 w-4" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
-            )}
-          </Button>
-        );
-      },
-      cell: ({ row }) => (
-        <div className="cursor-pointer hover:text-primary transition-colors">
-          <div className="font-medium">{row.getValue("purchase_invoice")}</div>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "supplier_name",
+      accessorKey: "supplier_id.name",
       header: ({ column }) => {
         return (
           <Button
@@ -109,12 +80,17 @@ export function PurchaseHistoryDataTable({
       },
       cell: ({ row }) => (
         <div className="cursor-pointer hover:text-primary transition-colors">
-          <div className="font-medium">{row.getValue("supplier_name")}</div>
+          <div className="font-medium">
+            {typeof row.original.supplier_id === "object" &&
+            "name" in row.original.supplier_id
+              ? row.original.supplier_id.name
+              : row.original.supplier_id}
+          </div>
         </div>
       ),
     },
     {
-      accessorKey: "payment_amount",
+      accessorKey: "amount",
       header: ({ column }) => {
         return (
           <Button
@@ -122,7 +98,7 @@ export function PurchaseHistoryDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            <DollarSign className="mr-2 h-4 w-4" />
+            <Wallet className=" h-4 w-4" />
             Amount
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="ml-2 h-4 w-4" />
@@ -136,7 +112,7 @@ export function PurchaseHistoryDataTable({
       },
       cell: ({ row }) => (
         <div className="font-medium cursor-pointer hover:text-primary transition-colors">
-          ${row.getValue<number>("payment_amount").toFixed(2)}
+          ${row.getValue<number>("amount").toFixed(2)}
         </div>
       ),
     },
@@ -149,7 +125,7 @@ export function PurchaseHistoryDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            <Calendar className="mr-2 h-4 w-4" />
+            <Calendar className=" h-4 w-4" />
             Payment Date
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="ml-2 h-4 w-4" />
@@ -175,38 +151,11 @@ export function PurchaseHistoryDataTable({
       },
     },
     {
-      accessorKey: "payment_method",
-      header: "Payment Method",
-      cell: ({ row }) => {
-        const method = row.getValue("payment_method") as string;
-        return (
-          <div className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors">
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
-            <Badge variant="outline" className="capitalize">
-              {method}
-            </Badge>
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "reference_number",
-      header: "Reference",
-      cell: ({ row }) => {
-        const ref = row.getValue("reference_number") as string;
-        return (
-          <div className="text-sm text-muted-foreground cursor-pointer hover:text-primary transition-colors">
-            {ref || "N/A"}
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "created_by",
-      header: "Created By",
+      accessorKey: "payment_note",
+      header: "Note",
       cell: ({ row }) => (
-        <div className="text-sm cursor-pointer hover:text-primary transition-colors">
-          {row.getValue("created_by")}
+        <div className="text-sm text-muted-foreground cursor-pointer hover:text-primary transition-colors">
+          {row.getValue("payment_note") || "N/A"}
         </div>
       ),
     },
@@ -262,16 +211,10 @@ export function PurchaseHistoryDataTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
     state: {
       sorting,
-    },
-    initialState: {
-      pagination: {
-        pageSize: 10,
-      },
     },
   });
 
@@ -279,7 +222,7 @@ export function PurchaseHistoryDataTable({
     <div className="space-y-4">
       <div className="rounded-md border">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-muted/60">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -309,11 +252,13 @@ export function PurchaseHistoryDataTable({
                 </TableRow>
               ))
             ) : table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
+              table.getRowModel().rows.map((row, index) => (
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="hover:bg-muted/50"
+                  className={
+                    index % 2 === 1 ? "bg-yellow-100" : "hover:bg-muted/50"
+                  }
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
@@ -337,34 +282,6 @@ export function PurchaseHistoryDataTable({
             )}
           </TableBody>
         </Table>
-      </div>
-
-      {/* Pagination */}
-      <div className="flex items-center justify-end space-x-2">
-        <div className="flex-1 text-sm text-muted-foreground">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected.
-        </div>
-        <div className="space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-            className="cursor-pointer"
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-            className="cursor-pointer"
-          >
-            Next
-          </Button>
-        </div>
       </div>
     </div>
   );

@@ -20,7 +20,7 @@ export const purchaseSchema = z.object({
   discount_amount: z.number().nonnegative().default(0),
   supplier_payable_amount: z.number().nonnegative(),
   supplier_paid_amount: z.number().nonnegative().default(0),
-  supplier_due_now: z.number().nonnegative(),
+  supplier_due_now: z.number(),
   supplier_total_due: z.number().nonnegative(),
   other_cost: z.number().nonnegative().default(0),
   grand_total: z.number().nonnegative(),
