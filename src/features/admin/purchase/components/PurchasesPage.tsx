@@ -402,7 +402,7 @@ export default function PurchasesPage({
                     <div className="flex items-center space-x-2">
                       <Search className="h-4 w-4 text-muted-foreground" />
                       <Input
-                        placeholder="Search payment history..."
+                        placeholder="Search by note"
                         value={historySearchInput}
                         onChange={(e) => setHistorySearchInput(e.target.value)}
                         className="max-w-sm cursor-pointer"
@@ -511,7 +511,7 @@ export default function PurchasesPage({
               onClick={confirmDeleteHistory}
               disabled={isPending}
             >
-              Delete
+              {isPending ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>

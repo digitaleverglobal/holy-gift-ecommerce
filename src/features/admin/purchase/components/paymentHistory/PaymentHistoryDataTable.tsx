@@ -26,7 +26,6 @@ import {
   Eye,
   Edit,
   Trash2,
-  DollarSign,
   Calendar,
   Wallet,
 } from "lucide-react";

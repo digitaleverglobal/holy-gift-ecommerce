@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -52,17 +52,51 @@ export function EditPaymentHistoryDialog({
   suppliers,
 }: EditPaymentHistoryDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  console.log(history);
-  if (!history) return null;
+
   const form = useForm<PaymentHistoryFormData>({
     resolver: zodResolver(paymentHistorySchema),
     defaultValues: {
-      supplier_id: history.supplier_id.toString(),
-      amount: history.amount,
-      payment_date: new Date(history.payment_date).toISOString().split("T")[0],
-      payment_note: history.payment_note || "",
+      supplier_id: "",
+      amount: 0,
+      payment_date: new Date().toISOString().split("T")[0],
+      payment_note: "",
     },
   });
+
+  // Reset form when history changes
+  useEffect(() => {
+    console.log("History prop:", history);
+    if (history) {
+      const supplierId =
+        typeof history.supplier_id === "string"
+          ? history.supplier_id
+          : history.supplier_id?._id || "";
+      form.reset({
+        supplier_id: supplierId,
+        amount: history.amount,
+        payment_date: new Date(history.payment_date)
+          .toISOString()
+          .split("T")[0],
+        payment_note: history.payment_note || "",
+      });
+      console.log("Form reset with values:", {
+        supplier_id: supplierId,
+        amount: history.amount,
+        payment_date: new Date(history.payment_date)
+          .toISOString()
+          .split("T")[0],
+        payment_note: history.payment_note || "",
+      });
+    } else {
+      form.reset({
+        supplier_id: "",
+        amount: 0,
+        payment_date: new Date().toISOString().split("T")[0],
+        payment_note: "",
+      });
+      console.log("Form reset to default values (history is null)");
+    }
+  }, [history, form]);
 
   const handleSubmit = async (data: PaymentHistoryFormData) => {
     if (!history) return;
@@ -72,6 +106,7 @@ export function EditPaymentHistoryDialog({
         ...data,
         payment_date: new Date(data.payment_date).toISOString(),
       };
+      console.log("Submitting form with payload:", payload);
       await onSubmit(payload, history._id);
       form.reset();
       onOpenChange(false);
@@ -81,6 +116,37 @@ export function EditPaymentHistoryDialog({
       setIsSubmitting(false);
     }
   };
+
+  // If no history, show a message instead of the form
+  if (!history) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-2xl">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10">
+                <Wallet className="h-6 w-6 text-primary" />
+              </div>
+              Edit Payment History
+            </DialogTitle>
+            <DialogDescription>
+              No payment history selected. Please select a payment record to
+              edit.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -106,7 +172,10 @@ export function EditPaymentHistoryDialog({
                 Supplier*
               </Label>
               <Select
-                onValueChange={(value) => form.setValue("supplier_id", value)}
+                onValueChange={(value) => {
+                  form.setValue("supplier_id", value);
+                  console.log("Supplier selected:", value);
+                }}
                 value={form.watch("supplier_id")}
               >
                 <SelectTrigger className="h-12 border-2 focus:border-primary/50 w-full">

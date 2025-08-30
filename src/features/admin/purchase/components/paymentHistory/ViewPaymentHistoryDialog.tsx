@@ -26,7 +26,7 @@ export function ViewPaymentHistoryDialog({
 }: ViewPaymentHistoryDialogProps) {
   if (!history) return null;
 
-  const supplier = suppliers.find((s) => s._id === history.supplier_id);
+  // const supplier = suppliers.find((s) => s._id === history.supplier_id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -49,7 +49,14 @@ export function ViewPaymentHistoryDialog({
                 Supplier
               </Label>
               <div className="h-9 flex items-center border-2 rounded-md px-3 bg-muted/50">
-                <span className="font-medium">{supplier?.name || "N/A"}</span>
+                <span className="font-medium">
+                  {typeof history.supplier_id === "object" &&
+                  "name" in history.supplier_id
+                    ? history.supplier_id.name
+                    : typeof history.supplier_id === "string"
+                    ? history.supplier_id
+                    : "N/A"}
+                </span>
               </div>
             </div>
 
@@ -86,7 +93,7 @@ export function ViewPaymentHistoryDialog({
             {/* Payment Note */}
             <div className="space-y-2">
               <Label className="text-base font-medium">Payment Note</Label>
-              <div className="min-h-9 border-2 rounded-md px-3 py-2 bg-muted/50">
+              <div className="h-9 border-2 rounded-md px-3  bg-muted/50 flex items-center">
                 <span className="font-medium">
                   {history.payment_note || "N/A"}
                 </span>
