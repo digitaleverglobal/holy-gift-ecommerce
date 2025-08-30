@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Loader2, Search, User } from "lucide-react";
-
 import {
   Command,
   CommandEmpty,
@@ -39,8 +38,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import {
   assignSupportTicket,
-  mockUsers,
-  searchUsers,
+  getAdminsForAssignTicket,
 } from "../lib/api/support-tickets";
 import { toast } from "sonner";
 import { SupportTicket } from "../types/supportType";
@@ -67,11 +65,46 @@ export function AssignTicketDialog({
 }: AssignTicketDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState(mockUsers);
-  const [selectedUser, setSelectedUser] = useState<
-    (typeof mockUsers)[0] | null
-  >(null);
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [selectedUser, setSelectedUser] = useState<any | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  // Fetch admins when component mounts
+  useEffect(() => {
+    const fetchAdmins = async () => {
+      try {
+        const response = await getAdminsForAssignTicket();
+        setSearchResults(response.data.users);
+      } catch (error) {
+        console.error("Failed to fetch admins:", error);
+        toast.error("Failed to load admin users");
+      }
+    };
+    fetchAdmins();
+  }, []);
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    if (query.length > 0) {
+      const filteredResults = searchResults.filter(
+        (user) =>
+          user.name?.toLowerCase().includes(query.toLowerCase()) ||
+          user.email.toLowerCase().includes(query.toLowerCase())
+      );
+      setSearchResults(filteredResults);
+    } else {
+      // Reset to original list when query is empty
+      getAdminsForAssignTicket().then((response) => {
+        setSearchResults(response.data.users);
+      });
+    }
+  };
+
+  const handleUserSelect = (user: any) => {
+    setSelectedUser(user);
+    form.setValue("assign_to", user._id);
+    setIsSearchOpen(false);
+  };
 
   const form = useForm<AssignTicketInput>({
     resolver: zodResolver(assignTicketValidationSchema),
@@ -79,26 +112,6 @@ export function AssignTicketDialog({
       assign_to: "",
     },
   });
-
-  const handleSearch = async (query: string) => {
-    setSearchQuery(query);
-    if (query.length > 0) {
-      try {
-        const results = await searchUsers(query);
-        setSearchResults(results);
-      } catch (error) {
-        console.error("Search error:", error);
-      }
-    } else {
-      setSearchResults(mockUsers);
-    }
-  };
-
-  const handleUserSelect = (user: (typeof mockUsers)[0]) => {
-    setSelectedUser(user);
-    form.setValue("assign_to", user._id);
-    setIsSearchOpen(false);
-  };
 
   const handleSubmit = async (data: AssignTicketInput) => {
     if (!ticket) return;
@@ -123,7 +136,10 @@ export function AssignTicketDialog({
       form.reset();
       setSelectedUser(null);
       setSearchQuery("");
-      setSearchResults(mockUsers);
+      // Reset search results to original list
+      getAdminsForAssignTicket().then((response) => {
+        setSearchResults(response.data.users);
+      });
     }
     onOpenChange(newOpen);
   };
@@ -163,7 +179,9 @@ export function AssignTicketDialog({
                           {selectedUser ? (
                             <div className="flex items-center gap-2">
                               <User className="h-4 w-4" />
-                              <span>{selectedUser.name}</span>
+                              <span>
+                                {selectedUser.name || selectedUser.email}
+                              </span>
                               <Badge variant="secondary" className="text-xs">
                                 {selectedUser.role}
                               </Badge>
@@ -194,7 +212,7 @@ export function AssignTicketDialog({
                                     <User className="h-4 w-4" />
                                     <div className="flex-1">
                                       <div className="font-medium">
-                                        {user.name}
+                                        {user.name || user.email}
                                       </div>
                                       <div className="text-sm text-muted-foreground">
                                         {user.email}
