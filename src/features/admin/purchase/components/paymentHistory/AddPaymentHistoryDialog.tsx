@@ -113,7 +113,9 @@ export function AddPaymentHistoryDialog({
                   {suppliers?.map((supplier) => (
                     <SelectItem key={supplier._id} value={supplier._id}>
                       <div className="flex flex-col">
-                        <span className="font-medium">{supplier.name}</span>
+                        <span className="font-medium">
+                          {supplier.name} ({supplier.previous_due})
+                        </span>
                       </div>
                     </SelectItem>
                   ))}

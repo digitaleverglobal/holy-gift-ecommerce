@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { DateRange } from "react-day-picker";
-import { DatePickerWithRange } from "./DatePickerWithRange";
 import { PurchaseDataTable } from "./PurchaseDataTable";
 import { useDebounce } from "@/hook/useDebounce";
 import Pagination from "@/components/Shared/Pagination";
@@ -43,6 +42,7 @@ import {
   updatePaymentHistory,
   deletePaymentHistory,
 } from "../../paymentHistory/lib/api/paymentHistory.api";
+import { DatePickerWithRange } from "./DatePickerWithRange";
 import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
 
 interface PurchasesPageProps {
@@ -108,7 +108,6 @@ export default function PurchasesPage({
   const [isEditHistoryDialogOpen, setIsEditHistoryDialogOpen] = useState(false);
   const [isDeleteHistoryDialogOpen, setIsDeleteHistoryDialogOpen] =
     useState(false);
-
   const [viewHistory, setViewHistory] = useState<PaymentHistory | null>(null);
   const [editHistory, setEditHistory] = useState<PaymentHistory | null>(null);
   const [historyToDelete, setHistoryToDelete] = useState<PaymentHistory | null>(
@@ -127,6 +126,10 @@ export default function PurchasesPage({
   const historyPagination = paymentHistoryData.data.pagination;
   const suppliers = suppliersData.suppliers;
 
+  // Derive current page from URL
+  const purchaseCurrentPage = Number(searchParams.get("purchase_page") || 1);
+  const historyCurrentPage = Number(searchParams.get("history_page") || 1);
+
   // Update query params with prefix
   const updateQuery = (
     prefix: string | "",
@@ -140,7 +143,10 @@ export default function PurchasesPage({
     } else {
       params.set(prefixedKey, value);
     }
-    params.delete(prefix ? `${prefix}_page` : "page"); // Reset page
+    // Only reset page when non-page parameters change
+    if (key !== "page") {
+      params.delete(prefix ? `${prefix}_page` : "page");
+    }
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });
@@ -159,7 +165,8 @@ export default function PurchasesPage({
         params.set(prefixedKey, value);
       }
     });
-    params.delete(`${prefix}_page`); // Reset page
+    // Reset page when date range changes
+    params.delete(`${prefix}_page`);
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });
@@ -373,7 +380,7 @@ export default function PurchasesPage({
                 />
                 <Pagination
                   pagination={purchasesPagination}
-                  currentPage={purchasesPagination.page}
+                  currentPage={purchaseCurrentPage}
                   updateQuery={(key, value) =>
                     updateQuery("purchase", key, value)
                   }
@@ -426,7 +433,7 @@ export default function PurchasesPage({
                 />
                 <Pagination
                   pagination={historyPagination}
-                  currentPage={historyPagination.page}
+                  currentPage={historyCurrentPage}
                   updateQuery={(key, value) =>
                     updateQuery("history", key, value)
                   }
@@ -511,7 +518,7 @@ export default function PurchasesPage({
               onClick={confirmDeleteHistory}
               disabled={isPending}
             >
-              {isPending ? "Deleting..." : "Delete"}
+              Delete
             </Button>
           </DialogFooter>
         </DialogContent>
