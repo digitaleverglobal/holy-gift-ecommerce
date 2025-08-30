@@ -3,19 +3,21 @@
 import * as React from "react";
 import {
   type ColumnDef,
-  type ColumnFiltersState,
-  type SortingState,
-  type VisibilityState,
   flexRender,
   getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
+  SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowUpDown, Eye, Edit, Trash2, Plus } from "lucide-react";
+import {
+  ArrowUpDown,
+  Eye,
+  Edit,
+  Trash2,
+  Plus,
+  MoreHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -31,90 +33,111 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-import { useRouter } from "next/navigation";
-import type { DateRange } from "react-day-picker";
-import { StockAdjustment } from "../mock-data/mockStockData";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
-
-interface StockAdjustmentDataTableProps {
-  data: StockAdjustment[];
-}
+import type { DateRange } from "react-day-picker";
+import {
+  IStockAdjustment,
+  StockAdjustmentDataTableProps,
+} from "../types/stockTypes";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { deleteStockAdjustment } from "../lib/stockMutation";
+import { toast } from "sonner";
 
 export function StockAdjustmentDataTable({
   data,
+  total,
+  page,
+  limit,
+  totalPages,
 }: StockAdjustmentDataTableProps) {
   const router = useRouter();
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  );
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
-  const [dateRange, setDateRange] = React.useState<DateRange | undefined>();
-  const [productFilter, setProductFilter] = React.useState("");
-  const [typeFilter, setTypeFilter] = React.useState("all");
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
 
-  const columns: ColumnDef<StockAdjustment>[] = [
+  const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
+    from: searchParams.get("start_date")
+      ? new Date(searchParams.get("start_date")!)
+      : undefined,
+    to: searchParams.get("end_date")
+      ? new Date(searchParams.get("end_date")!)
+      : undefined,
+  });
+  const [typeFilter, setTypeFilter] = React.useState<string>(
+    searchParams.get("type") || "all"
+  );
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+
+  const columns: ColumnDef<IStockAdjustment>[] = [
     {
-      accessorKey: "id",
+      accessorKey: "created_at",
       header: ({ column }) => {
         return (
-          <Button
-            variant="ghost"
+          <div
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-8 px-2 lg:px-3"
-          >
-            SL
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-      cell: ({ row }) => (
-        <div className="font-medium">{row.getValue("id")}</div>
-      ),
-    },
-    {
-      accessorKey: "date",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-8 px-2 lg:px-3"
+            className="flex cursor-pointer items-center gap-2"
           >
             Date
             <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
+          </div>
         );
       },
       cell: ({ row }) => (
-        <div>{new Date(row.getValue("date")).toLocaleDateString()}</div>
+        <div>{new Date(row.getValue("created_at")).toLocaleDateString()}</div>
       ),
+      enableSorting: true,
     },
     {
       accessorKey: "items",
       header: ({ column }) => {
         return (
-          <Button
-            variant="ghost"
+          <div
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-8 px-2 lg:px-3"
+            className="flex cursor-pointer items-center gap-2"
           >
             Items
             <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
+          </div>
         );
       },
       cell: ({ row }) => (
-        <div className="text-center">{row.getValue("items")}</div>
+        <div className="text-center">
+          {Array.isArray(row.getValue("items"))
+            ? (row.getValue("items") as unknown[]).length
+            : 0}
+        </div>
       ),
+      enableSorting: true,
     },
     {
       accessorKey: "addedBy",
       header: "Added By",
-      cell: ({ row }) => <div>{row.getValue("addedBy")}</div>,
+      cell: ({ row }) => {
+        const stock = row.original;
+        return (
+          <div>
+            {stock.is_deleted ? (
+              <p className="text-yellow-600">
+                The item is deleted by{" "}
+                {typeof stock.deleted_by === "object" &&
+                stock.deleted_by !== null &&
+                "name" in stock.deleted_by
+                  ? (stock.deleted_by as { name?: string }).name || "N/A"
+                  : "N/A"}
+              </p>
+            ) : (
+              row.getValue("addedBy")
+            )}
+          </div>
+        );
+      },
     },
     {
       accessorKey: "note",
@@ -125,141 +148,145 @@ export function StockAdjustmentDataTable({
     },
     {
       id: "actions",
-      header: "Action",
+      header: "Actions",
       cell: ({ row }) => {
-        const adjustment = row.original;
-
+        const stock = row.original;
         return (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                router.push(
-                  `/admin/inventory/stock-adjustment/${adjustment.id}/view`
-                )
-              }
-              className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-            >
-              <Eye className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                router.push(
-                  `/admin/inventory/stock-adjustment/${adjustment.id}/edit`
-                )
-              }
-              className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => handleDelete(adjustment.id)}
-              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="h-8 w-8 p-0 cursor-pointer hover:bg-muted"
+              >
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(
+                    `/admin/inventory/stock-adjustment/${stock._id}/view`
+                  )
+                }
+                className="cursor-pointer"
+              >
+                <Eye className="mr-2 h-4 w-4" />
+                View Details
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => handleDelete(String(stock._id))}
+                className="text-destructive cursor-pointer"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         );
       },
     },
   ];
-
-  const handleDelete = (id: string) => {
-    console.log("[v0] Deleting stock adjustment:", id);
-    // Implement delete logic here
+  const handleDelete = async (id: string) => {
+    const response = await deleteStockAdjustment(id);
+    if (response?.success) {
+      router.refresh();
+      toast.success("Stock adjustment deleted successfully");
+    } else {
+      toast.error("Failed to delete stock adjustment");
+    }
   };
 
-  const filteredData = React.useMemo(() => {
-    return data.filter((adjustment) => {
-      // Date range filter
-      if (dateRange?.from && dateRange?.to) {
-        const adjustmentDate = new Date(adjustment.date);
-        if (adjustmentDate < dateRange.from || adjustmentDate > dateRange.to) {
-          return false;
-        }
+  const updateSearchParams = (
+    newParams: Record<string, string | number | undefined>
+  ) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(newParams).forEach(([key, value]) => {
+      if (value === undefined || value === "") {
+        params.delete(key);
+      } else {
+        params.set(key, String(value));
       }
-
-      // Product filter
-      if (productFilter) {
-        const hasMatchingProduct = adjustment.products.some((product) =>
-          product.name.toLowerCase().includes(productFilter.toLowerCase())
-        );
-        if (!hasMatchingProduct) return false;
-      }
-
-      // Type filter
-      if (typeFilter !== "all") {
-        const hasMatchingType = adjustment.products.some(
-          (product) => product.adjustmentType === typeFilter
-        );
-        if (!hasMatchingType) return false;
-      }
-
-      return true;
     });
-  }, [data, dateRange, productFilter, typeFilter]);
-
-  const table = useReactTable({
-    data: filteredData,
-    columns,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
-    state: {
-      sorting,
-      columnFilters,
-      columnVisibility,
-      rowSelection,
-    },
-  });
+    router.push(`${pathname}?${params.toString()}`);
+  };
 
   const resetFilters = () => {
     setDateRange(undefined);
-    setProductFilter("");
     setTypeFilter("all");
+    updateSearchParams({
+      start_date: undefined,
+      end_date: undefined,
+      type: undefined,
+      page: "1",
+    });
   };
 
+  const table = useReactTable({
+    data,
+    columns,
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(), // Disable client-side sorting
+    manualPagination: true, // Server-side pagination
+    pageCount: totalPages,
+    state: {
+      sorting,
+      pagination: {
+        pageIndex: page - 1,
+        pageSize: limit,
+      },
+    },
+    onPaginationChange: (updater) => {
+      const newState =
+        typeof updater === "function"
+          ? updater(table.getState().pagination)
+          : updater;
+      updateSearchParams({
+        page: String(newState.pageIndex + 1),
+        limit: String(newState.pageSize),
+      });
+    },
+  });
   return (
     <div className="w-full space-y-6">
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4  bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border border-purple-100">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border border-purple-100">
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
             Date Range
           </label>
-          <DatePickerWithRange date={dateRange} setDate={setDateRange} />
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Product</label>
-          <Input
-            placeholder="Search Product"
-            value={productFilter}
-            onChange={(e) => setProductFilter(e.target.value)}
-            className="bg-white border-purple-200 focus:border-purple-400"
+          <DatePickerWithRange
+            date={dateRange}
+            setDate={(newDate) => {
+              setDateRange(newDate);
+              updateSearchParams({
+                start_date: newDate?.from?.toISOString().split("T")[0],
+                end_date: newDate?.to?.toISOString().split("T")[0],
+              });
+            }}
           />
         </div>
 
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Type</label>
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <Select
+            value={typeFilter}
+            onValueChange={(value) => {
+              setTypeFilter(value);
+              updateSearchParams({ type: value === "all" ? undefined : value });
+            }}
+          >
             <SelectTrigger className="bg-white border-purple-200 focus:border-purple-400">
               <SelectValue placeholder="All" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All</SelectItem>
-              <SelectItem value="addition">Addition</SelectItem>
-              <SelectItem value="subtraction">Subtraction</SelectItem>
+              <SelectItem value="increase">Increase</SelectItem>
+              <SelectItem value="decrease">Decrease</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -297,15 +324,13 @@ export function StockAdjustmentDataTable({
           <div className="flex items-center space-x-2">
             <span className="text-sm text-gray-600">Show</span>
             <Select
-              value={`${table.getState().pagination.pageSize}`}
+              value={(limit || 10).toString()}
               onValueChange={(value) => {
-                table.setPageSize(Number(value));
+                updateSearchParams({ limit: value, page: "1" });
               }}
             >
               <SelectTrigger className="h-8 w-[70px]">
-                <SelectValue
-                  placeholder={table.getState().pagination.pageSize}
-                />
+                <SelectValue placeholder={limit} />
               </SelectTrigger>
               <SelectContent side="top">
                 {[10, 20, 30, 40, 50].map((pageSize) => (
@@ -323,21 +348,19 @@ export function StockAdjustmentDataTable({
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="bg-gray-50">
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead
-                      key={header.id}
-                      className="font-semibold text-gray-700"
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
-                    </TableHead>
-                  );
-                })}
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className="font-semibold text-gray-700"
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                  </TableHead>
+                ))}
               </TableRow>
             ))}
           </TableHeader>
@@ -374,32 +397,23 @@ export function StockAdjustmentDataTable({
 
         <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
           <div className="text-sm text-gray-600">
-            Showing{" "}
-            {table.getState().pagination.pageIndex *
-              table.getState().pagination.pageSize +
-              1}{" "}
-            to{" "}
-            {Math.min(
-              (table.getState().pagination.pageIndex + 1) *
-                table.getState().pagination.pageSize,
-              table.getFilteredRowModel().rows.length
-            )}{" "}
-            of {table.getFilteredRowModel().rows.length} entries
+            Showing {(page - 1) * limit + 1} to {Math.min(page * limit, total)}{" "}
+            of {total} entries
           </div>
           <div className="flex items-center space-x-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
+              onClick={() => updateSearchParams({ page: String(page - 1) })}
+              disabled={page === 1}
             >
               Previous
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
+              onClick={() => updateSearchParams({ page: String(page + 1) })}
+              disabled={page === totalPages}
             >
               Next
             </Button>

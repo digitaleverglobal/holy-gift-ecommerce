@@ -121,7 +121,7 @@ export interface ProductWithVariant {
   regular_price: number;
   special_price: number;
   unit_price?: number;
-  stock: string;
+  stock: number;
   variant_type: string;
   variant_wise_image: string[];
   product_unit: string;
