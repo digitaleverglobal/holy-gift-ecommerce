@@ -3,7 +3,7 @@ const HeaderPurchase = ({
   subtitle,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
 }) => {
   return (
     <div className="relative rounded p-8 bg-gradient-to-br from-green-500 to-teal-600 transform  transition-all duration-300 overflow-hidden">

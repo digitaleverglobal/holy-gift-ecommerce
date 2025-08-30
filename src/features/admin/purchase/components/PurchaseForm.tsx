@@ -38,6 +38,7 @@ import { useRouter } from "next/navigation";
 import { Supplier } from "../../suppliers/types/supplier.types";
 import { ProductWithVariant } from "../types/purchase.types";
 import { createPaymentHistory } from "../../paymentHistory/lib/api/paymentHistory.api";
+import HeaderPurchase from "./HeaderPurchase";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
@@ -251,20 +252,9 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
   return (
     <div className="bg-gradient-to-br from-background via-muted/20 to-primary/5 ">
       <div className="container mx-auto px-4 py-6">
-        <div className="mb-4">
-          <div className="relative rounded p-8 text-center bg-gradient-to-br from-orange-500 to-rose-500 transform hover:scale-[1.02] transition-all duration-300 overflow-hidden">
-            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
-            <div className="relative z-10">
-              <h1 className="text-4xl font-extrabold text-white mb-3 tracking-tight drop-shadow-md">
-                Purchase Create
-              </h1>
-              <div className="mt-4 h-1 w-24 bg-white/30 mx-auto rounded-full"></div>
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
-          </div>
-        </div>
+        <HeaderPurchase title="Purchase Create" />
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-8">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
           <Card className="gradient-card shadow-card border-dashed border-primary/30 border-2 py-2">
             <CardHeader className="border-b border-border/50">
               <CardTitle className="flex items-center gap-3 text-2xl">
