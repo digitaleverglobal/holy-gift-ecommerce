@@ -25,15 +25,9 @@ import {
 } from "@/components/ui/select";
 import { Calendar, User, Wallet } from "lucide-react";
 import { Supplier } from "../../types/purchase.types";
+import { createPaymentHistorySchema } from "@/features/admin/paymentHistory/validation/paymentValidation";
 
-const paymentHistorySchema = z.object({
-  supplier_id: z.string().min(1, "Supplier is required"),
-  amount: z.number().min(0.01, "Amount must be greater than 0"),
-  payment_date: z.string().min(1, "Payment date is required"),
-  payment_note: z.string().optional(),
-});
-
-type PaymentHistoryFormData = z.infer<typeof paymentHistorySchema>;
+type PaymentHistoryFormData = z.infer<typeof createPaymentHistorySchema>;
 
 interface AddPaymentHistoryDialogProps {
   open: boolean;
@@ -51,7 +45,7 @@ export function AddPaymentHistoryDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<PaymentHistoryFormData>({
-    resolver: zodResolver(paymentHistorySchema),
+    resolver: zodResolver(createPaymentHistorySchema),
     defaultValues: {
       supplier_id: "",
       amount: 0,

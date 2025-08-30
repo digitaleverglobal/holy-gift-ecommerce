@@ -15,18 +15,14 @@ interface ViewPaymentHistoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   history: PaymentHistory | null;
-  suppliers: Supplier[];
 }
 
 export function ViewPaymentHistoryDialog({
   open,
   onOpenChange,
   history,
-  suppliers,
 }: ViewPaymentHistoryDialogProps) {
   if (!history) return null;
-
-  // const supplier = suppliers.find((s) => s._id === history.supplier_id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

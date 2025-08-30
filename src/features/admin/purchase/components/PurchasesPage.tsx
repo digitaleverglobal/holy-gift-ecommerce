@@ -334,7 +334,7 @@ export default function PurchasesPage({
                     <div className="flex items-center space-x-2">
                       <Search className="h-4 w-4 text-muted-foreground" />
                       <Input
-                        placeholder="Search purchases..."
+                        placeholder="Search by invoice & note"
                         value={purchaseSearchInput}
                         onChange={(e) => setPurchaseSearchInput(e.target.value)}
                         className="max-w-sm cursor-pointer"
@@ -456,7 +456,7 @@ export default function PurchasesPage({
         open={isViewHistoryDialogOpen}
         onOpenChange={setIsViewHistoryDialogOpen}
         history={viewHistory}
-        suppliers={suppliersData.suppliers}
+        // suppliers={suppliersData.suppliers}
       />
 
       <EditPaymentHistoryDialog
