@@ -40,7 +40,7 @@ function StandardTemplate({ template, settings }: any) {
 
   return (
     <div
-      className="p-8 max-w-2xl mx-auto"
+      className="p-8 max-w-4xl mx-auto"
       style={{ color: settings.invoiceColor }}
     >
       {/* Header */}
@@ -298,7 +298,7 @@ function StickerTemplate({ template, settings }: any) {
 function MultipleTemplate({ template, settings }: any) {
   return (
     <div className="p-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-rows-2 gap-4">
         {[1, 2].map((index) => (
           <div key={index} className="border p-3 text-xs">
             <StandardTemplate template={template} settings={settings} />

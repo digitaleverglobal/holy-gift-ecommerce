@@ -27,31 +27,12 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Eye, Settings, Printer, Download } from "lucide-react";
-import Link from "next/link";
+import { Eye, Settings, Download, FileText } from "lucide-react";
 import { invoiceSettings, invoiceTemplates } from "../lib/invoice-data";
 import InvoicePreview from "./InvoicePreview";
-type Settings = {
-  printDouble: boolean;
-  alertSecondPrint: boolean;
-  invoiceColor: string;
-  enableLogo: boolean;
-  enableCourierName: boolean;
-  enableBarcode: boolean;
-  enableBarcodeNumber: boolean;
-  hideCustomerAddress: boolean;
-  showInvoiceSerial: boolean;
-  showDeliveryNote: boolean;
-  showPackingNote: boolean;
-  showProductInfo: boolean;
-  showProductSKU: boolean;
-  orderBy: string;
-  orderPrefix: string;
-  headerText: string;
-  footerText: string;
-};
+import { ISettings } from "../types/invoice.types";
+
 export default function InvoiceSettings() {
   const [settings, setSettings] = useState(invoiceSettings);
   const [templates, setTemplates] = useState(invoiceTemplates);
@@ -82,18 +63,12 @@ export default function InvoiceSettings() {
   return (
     <div className="min-h-screen ">
       {/* Header */}
-      <header className="bg-white/70 border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <header className="bg-white/70 border border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 ">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <Link href="/">
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back to Dashboard
-                </Button>
-              </Link>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Invoice Settings
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-1">
+                <FileText /> Invoice Settings
               </h1>
             </div>
             <Button>
@@ -199,7 +174,7 @@ export default function InvoiceSettings() {
                   >
                     <Label>{option.label}</Label>
                     <Switch
-                      checked={Boolean(settings[option.key as keyof Settings])}
+                      checked={Boolean(settings[option.key as keyof ISettings])}
                       onCheckedChange={(checked) =>
                         updateSetting(option.key, checked)
                       }
@@ -351,7 +326,7 @@ export default function InvoiceSettings() {
 
       {/* Preview Dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-7xl  max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Invoice Template Preview</DialogTitle>
             <DialogDescription>
