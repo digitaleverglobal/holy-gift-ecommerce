@@ -1,6 +1,7 @@
 import api from "@/lib/api";
 import { SupportTicket, SupportTicketsResponse } from "../../types/supportType";
 import { CreateSupportTicketData } from "../../types/supportCategoryTypes";
+import { AdminsResponse } from "@/features/admin/employees/types/employee";
 
 export interface UpdateSupportTicketData {
   priority?: "low" | "medium" | "high";
@@ -130,4 +131,9 @@ export const searchUsers = async (query: string) => {
       user.name.toLowerCase().includes(query.toLowerCase()) ||
       user.email.toLowerCase().includes(query.toLowerCase())
   );
+};
+
+export const getAdminsForAssignTicket = async (): Promise<AdminsResponse> => {
+  const response = await api.get("/admins");
+  return response.data;
 };

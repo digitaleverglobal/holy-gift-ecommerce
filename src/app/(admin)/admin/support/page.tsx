@@ -43,6 +43,7 @@ export default async function Page({
       href: "/admin/support",
     },
   ];
+  console.log(supportsResponse);
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />

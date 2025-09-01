@@ -296,9 +296,9 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/shipping",
       },
       {
-        id: "tax-settings",
-        label: "Tax Settings",
-        href: "/admin/settings/tax",
+        id: "invoice-settings",
+        label: "Invoice Settings",
+        href: "/admin/settings/invoice",
       },
     ],
   },
