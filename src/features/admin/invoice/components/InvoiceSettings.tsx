@@ -1,6 +1,5 @@
 // features/admin/invoice/components/InvoiceSettings.tsx
 "use client";
-
 import { useState } from "react";
 import {
   Card,
@@ -25,7 +24,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -217,7 +215,9 @@ export default function InvoiceSettings({
                   >
                     <Label>{option.label}</Label>
                     <Switch
-                      checked={Boolean(settings[option.key as keyof IInvoiceSettings])}
+                      checked={Boolean(
+                        settings[option.key as keyof IInvoiceSettings]
+                      )}
                       onCheckedChange={(checked) =>
                         updateSetting(
                           option.key as keyof IInvoiceSettings,
