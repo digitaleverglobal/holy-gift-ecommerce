@@ -1,6 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { sampleInvoiceData } from "../lib/invoice-data";
-
 function hexToRgba(hex: string | undefined | null, alpha: number): string {
   if (!hex || typeof hex !== "string") {
     return `rgba(0, 0, 0, ${alpha})`; // Fallback to black
@@ -16,6 +15,48 @@ function hexToRgba(hex: string | undefined | null, alpha: number): string {
   const b = parseInt(hex.substring(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
+
+// Convert template size to [width, height] in points (1mm = 2.83465 points)
+
+const getPageSize = (size: string | undefined) => {
+  const mmToPoints = (mm: number) => mm * 2.83465;
+  const inchToPoints = (inch: number) => inch * 72;
+
+  switch (size) {
+    case "A4":
+      return "A4";
+    case "A5":
+      return "A5";
+    case "A5 Landscape":
+      return [mmToPoints(210), mmToPoints(148)];
+    case "80mm":
+      return [mmToPoints(80), mmToPoints(297)];
+    case "58mm":
+      return [mmToPoints(58), mmToPoints(297)];
+    case '4x6"':
+      return [inchToPoints(4), inchToPoints(6)];
+    case '3x4"':
+      return [inchToPoints(3), inchToPoints(4)];
+    case '2x3"':
+      return [inchToPoints(2), inchToPoints(3)];
+    case '4x2"':
+      return [inchToPoints(4), inchToPoints(2)];
+    case '2x1"':
+      return [inchToPoints(2), inchToPoints(1)];
+    case '3x2"':
+      return [inchToPoints(3), inchToPoints(2)];
+    case '2x2"':
+      return [inchToPoints(2), inchToPoints(2)];
+    case '4x3"':
+      return [inchToPoints(4), inchToPoints(3)];
+    case '3x1"':
+      return [inchToPoints(3), inchToPoints(1)];
+    case '3x3"':
+      return [inchToPoints(3), inchToPoints(3)];
+    default:
+      return "A4";
+  }
+};
 
 type TextAlign = "left" | "center" | "right";
 const styles = StyleSheet.create({
@@ -67,6 +108,13 @@ const styles = StyleSheet.create({
   compact: {
     fontSize: 10,
   },
+  dashedBorder: {
+    borderTopWidth: 1,
+    borderColor: "#4b5563",
+    borderStyle: "solid", // @react-pdf/renderer does not support 'dashed', simulate with styling
+    marginVertical: 5,
+    paddingTop: 5,
+  },
 });
 
 interface PDFInvoiceProps {
@@ -81,6 +129,7 @@ export default function PDFInvoice({
   orderData,
 }: PDFInvoiceProps) {
   const data = orderData ?? sampleInvoiceData;
+  const pageSize = getPageSize(template?.size);
 
   const renderPDFTemplate = () => {
     if (!template || !settings) {
@@ -137,11 +186,11 @@ export default function PDFInvoice({
 
   return (
     <Document>
-      <Page size={template.size || "A4"} style={styles.page}>
+      <Page size={pageSize as any} style={styles.page}>
         {renderPDFTemplate()}
       </Page>
       {settings.print_double && (
-        <Page size={template.size || "A4"} style={styles.page}>
+        <Page size={pageSize as any} style={styles.page}>
           {renderPDFTemplate()}
         </Page>
       )}
@@ -427,7 +476,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
       </View>
 
       <View style={styles.section}>
-        {settings.showDeliveryNote && data.notes.delivery && (
+        {settings.show_delivery_note && data.notes.delivery && (
           <View style={{ marginBottom: 10 }}>
             <Text style={styles.bold}>Delivery Instructions:</Text>
             <Text style={{ fontSize: 10, color: "#4b5563" }}>
@@ -435,7 +484,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
             </Text>
           </View>
         )}
-        {settings.showPackingNote && data.notes.packing && (
+        {settings.show_packing_note && data.notes.packing && (
           <View>
             <Text style={styles.bold}>Packing Notes:</Text>
             <Text style={{ fontSize: 10, color: "#4b5563" }}>
@@ -445,7 +494,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
         )}
       </View>
 
-      {settings.enableBarcode && (
+      {settings.enable_barcode && (
         <View style={[styles.section, styles.textCenter]}>
           <View style={{ width: 170 }}>
             <View
@@ -459,7 +508,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
             >
               <Text style={{ color: "white", fontSize: 8 }}>BARCODE</Text>
             </View>
-            {settings.enableBarcodeNumber && (
+            {settings.enable_barcode_number && (
               <Text style={{ fontSize: 8, color: "#4b5563" }}>
                 {data.barcode}
               </Text>
@@ -468,7 +517,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
         </View>
       )}
 
-      {settings.footerText && (
+      {settings.footer_text && (
         <View
           style={{
             borderTopWidth: 1,
@@ -478,7 +527,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
             color: "#4b5563",
           }}
         >
-          <Text>{settings.footerText}</Text>
+          <Text>{settings.footer_text}</Text>
         </View>
       )}
     </View>
@@ -494,14 +543,7 @@ function PDFPOSTemplate({ template, settings, data }: any) {
           {data.company.address.replace("\n", ", ")}
         </Text>
         <Text style={{ fontSize: 8 }}>{data.company.phone}</Text>
-        <View
-          style={{
-            borderTopWidth: 1,
-            borderStyle: "dashed",
-            marginTop: 5,
-            paddingTop: 5,
-          }}
-        >
+        <View style={styles.dashedBorder}>
           <Text style={styles.bold}>RECEIPT</Text>
           <Text style={{ fontSize: 8 }}>#{data.orderNumber}</Text>
         </View>
@@ -531,7 +573,7 @@ function PDFPOSTemplate({ template, settings, data }: any) {
         ))}
       </View>
 
-      <View style={{ borderTopWidth: 1, borderStyle: "dashed", paddingTop: 5 }}>
+      <View style={styles.dashedBorder}>
         <View
           style={{
             flexDirection: "row",
@@ -586,7 +628,7 @@ function PDFStickerTemplate({ template, settings, data }: any) {
           <Text style={{ color: "#4b5563" }}>{data.customer.address}</Text>
           <Text style={{ fontFamily: "Courier" }}>{data.orderNumber}</Text>
         </View>
-        {settings.enableBarcode && (
+        {settings.enable_barcode && (
           <View
             style={{
               backgroundColor: "black",
@@ -676,7 +718,7 @@ function PDFCourierTemplate({ template, settings, data }: any) {
         </Text>
       </View>
 
-      {settings.enableBarcode && (
+      {settings.enable_barcode && (
         <View style={styles.textCenter}>
           <View
             style={{
@@ -771,7 +813,7 @@ function PDFCompactTemplate({ template, settings, data }: any) {
         </View>
       </View>
 
-      {settings.footerText && (
+      {settings.footer_text && (
         <View
           style={{
             marginTop: 10,
@@ -780,7 +822,7 @@ function PDFCompactTemplate({ template, settings, data }: any) {
             color: "#4b5563",
           }}
         >
-          <Text>{settings.footerText}</Text>
+          <Text>{settings.footer_text}</Text>
         </View>
       )}
     </View>
