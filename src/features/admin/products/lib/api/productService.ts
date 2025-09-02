@@ -63,6 +63,27 @@ export const getProductBySlug = async (
       }
     }
 
+    // If no products found with search, try getting all products to see what exists
+    const allProductsResponse = await api.get(`/products`, {
+      params: {
+        limit: 50,
+        status: "active",
+      },
+    });
+
+    if (
+      allProductsResponse.data.success &&
+      allProductsResponse.data.data.products.length > 0
+    ) {
+      // Try to find the product by slug in all products
+      const product = allProductsResponse.data.data.products.find(
+        (p: Product) => p.slug === slug
+      );
+      if (product) {
+        return { success: true, data: product };
+      }
+    }
+
     // If not found by slug, try by ID (if it looks like an ObjectId)
     if (slug.match(/^[0-9a-fA-F]{24}$/)) {
       const directResponse = await api.get(`/products/${slug}`);

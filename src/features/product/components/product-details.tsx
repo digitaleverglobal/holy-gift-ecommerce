@@ -44,9 +44,9 @@ import {
   VariantAttributeData,
 } from "@/features/admin/products/types/products.types";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { 
-  getProductVariants, 
-  getVariantAttributes 
+import {
+  getProductVariants,
+  getVariantAttributes,
 } from "@/features/admin/products/lib/api/productService";
 import { toast } from "sonner";
 
@@ -127,9 +127,7 @@ export function ProductDetails({
 
     setLoadingVariants(true);
     try {
-      const response = await getProductVariants(
-        product._id
-      );
+      const response = await getProductVariants(product._id);
       const variantsData = response.data.variants || [];
 
       // Fetch attributes for each variant
@@ -137,8 +135,9 @@ export function ProductDetails({
         variantsData.map(async (variant) => {
           try {
             if (variant.variant_type === "variant") {
-              const attributesResponse =
-                await getVariantAttributes(variant._id);
+              const attributesResponse = await getVariantAttributes(
+                variant._id
+              );
               return {
                 ...variant,
                 attributes: attributesResponse.data.attributes || [],
@@ -238,7 +237,11 @@ export function ProductDetails({
                 typeof product.category_id === "object"
                   ? product.category_id.title
                   : "Products",
-              href: `/categories/${product.category_id}`,
+              href: `/categories/${
+                typeof product.category_id === "object"
+                  ? product.category_id._id
+                  : product.category_id
+              }`,
             },
             { label: product.title, href: `/products/${product.slug}` },
           ]}
