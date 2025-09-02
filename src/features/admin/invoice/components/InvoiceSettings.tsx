@@ -28,10 +28,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Eye, Settings, Download, FileText } from "lucide-react";
+import { Eye, Settings, Download, FileText, Printer } from "lucide-react";
 import { invoiceSettings, invoiceTemplates } from "../lib/invoice-data";
 import InvoicePreview from "./InvoicePreview";
 import { ISettings } from "../types/invoice.types";
+import { PDFDownloadLink } from "@react-pdf/renderer";
+import PDFInvoice from "./PDFInvoice";
 
 export default function InvoiceSettings() {
   const [settings, setSettings] = useState(invoiceSettings);
@@ -326,8 +328,8 @@ export default function InvoiceSettings() {
 
       {/* Preview Dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-7xl  max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className=" max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="no-print">
             <DialogTitle>Invoice Template Preview</DialogTitle>
             <DialogDescription>
               {selectedTemplate?.name ?? ""} - Preview with sample data
@@ -336,14 +338,29 @@ export default function InvoiceSettings() {
           {selectedTemplate && (
             <InvoicePreview template={selectedTemplate} settings={settings} />
           )}
-          <div className="flex justify-end space-x-2 mt-4">
+          <div className="flex justify-end space-x-2 mt-4 no-print">
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
               Close
             </Button>
-            <Button>
-              <Download className="h-4 w-4 mr-2" />
-              Download PDF
+            <Button onClick={() => window.print()}>
+              <Printer className="h-4 w-4 mr-2" />
+              Print
             </Button>
+            {selectedTemplate && (
+              <PDFDownloadLink
+                document={
+                  <PDFInvoice template={selectedTemplate} settings={settings} />
+                }
+                fileName={`invoice-${selectedTemplate.name}.pdf`}
+              >
+                {({ loading }) => (
+                  <Button disabled={loading}>
+                    <Download className="h-4 w-4 mr-2" />
+                    {loading ? "Generating PDF..." : "Download PDF"}
+                  </Button>
+                )}
+              </PDFDownloadLink>
+            )}
           </div>
         </DialogContent>
       </Dialog>

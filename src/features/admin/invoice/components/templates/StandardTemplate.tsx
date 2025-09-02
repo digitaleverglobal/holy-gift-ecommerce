@@ -1,0 +1,177 @@
+export default function StandardTemplate({ template, settings, data }: any) {
+  return (
+    <div
+      className="p-8 max-w-4xl mx-auto"
+      style={{ color: settings.invoiceColor }}
+    >
+      {/* Header */}
+      <div
+        className="border-b-2 pb-6 mb-6"
+        style={{ borderColor: settings.invoiceColor }}
+      >
+        <div className="flex justify-between items-start">
+          <div>
+            {settings.enableLogo && (
+              <div className="w-16 h-16 bg-gray-200 rounded mb-4 flex items-center justify-center">
+                <span className="text-xs text-gray-500">LOGO</span>
+              </div>
+            )}
+            <h1
+              className="text-3xl font-bold"
+              style={{ color: settings.invoiceColor }}
+            >
+              {settings.headerText || "INVOICE"}
+            </h1>
+            {settings.showInvoiceSerial && (
+              <p className="text-gray-600">Invoice #{data.invoiceNumber}</p>
+            )}
+          </div>
+          <div className="text-right">
+            <h2 className="text-xl font-semibold">{data.company.name}</h2>
+            <p className="text-sm text-gray-600 whitespace-pre-line">
+              {data.company.address}
+            </p>
+            <p className="text-sm text-gray-600">{data.company.phone}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Customer Info */}
+      {!settings.hideCustomerAddress && (
+        <div className="grid grid-cols-2 gap-6 mb-6">
+          <div>
+            <h3 className="font-semibold mb-2">Bill To:</h3>
+            <p className="font-medium">{data.customer.name}</p>
+            <p className="text-sm text-gray-600 whitespace-pre-line">
+              {data.customer.address}
+            </p>
+            <p className="text-sm text-gray-600">{data.customer.phone}</p>
+          </div>
+          <div className="text-right">
+            <p>
+              <span className="font-medium">Order Date:</span>{" "}
+              {new Date(data.orderDate).toLocaleDateString()}
+            </p>
+            <p>
+              <span className="font-medium">Order #:</span> {data.orderNumber}
+            </p>
+            {settings.enableCourierName && (
+              <p>
+                <span className="font-medium">Courier:</span> Express Delivery
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Products Table */}
+      {settings.showProductInfo && (
+        <div className="mb-6">
+          <table className="w-full border-collapse border border-gray-300">
+            <thead>
+              <tr style={{ backgroundColor: settings.invoiceColor + "20" }}>
+                <th className="border border-gray-300 p-2 text-left">Item</th>
+                {settings.showProductSKU && (
+                  <th className="border border-gray-300 p-2">SKU</th>
+                )}
+                <th className="border border-gray-300 p-2 text-center">Qty</th>
+                <th className="border border-gray-300 p-2 text-right">Price</th>
+                <th className="border border-gray-300 p-2 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.products.map((product: any) => (
+                <tr key={product.id}>
+                  <td className="border border-gray-300 p-2">{product.name}</td>
+                  {settings.showProductSKU && (
+                    <td className="border border-gray-300 p-2 text-center">
+                      {product.sku}
+                    </td>
+                  )}
+                  <td className="border border-gray-300 p-2 text-center">
+                    {product.quantity}
+                  </td>
+                  <td className="border border-gray-300 p-2 text-right">
+                    ${product.price.toFixed(2)}
+                  </td>
+                  <td className="border border-gray-300 p-2 text-right">
+                    ${product.total.toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Totals */}
+      <div className="flex justify-end mb-6">
+        <div className="w-64">
+          <div className="flex justify-between py-1">
+            <span>Subtotal:</span>
+            <span>${data.subtotal.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between py-1">
+            <span>Tax:</span>
+            <span>${data.tax.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between py-1">
+            <span>Shipping:</span>
+            <span>${data.shipping.toFixed(2)}</span>
+          </div>
+          {data.discount > 0 && (
+            <div className="flex justify-between py-1 text-green-600">
+              <span>Discount:</span>
+              <span>-${data.discount.toFixed(2)}</span>
+            </div>
+          )}
+          <div className="border-t pt-2 mt-2">
+            <div className="flex justify-between font-bold text-lg">
+              <span>Total:</span>
+              <span>${data.total.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Notes */}
+      <div className="space-y-3">
+        {settings.showDeliveryNote && data.notes.delivery && (
+          <div>
+            <h4 className="font-medium">Delivery Instructions:</h4>
+            <p className="text-sm text-gray-600">{data.notes.delivery}</p>
+          </div>
+        )}
+        {settings.showPackingNote && data.notes.packing && (
+          <div>
+            <h4 className="font-medium">Packing Notes:</h4>
+            <p className="text-sm text-gray-600">{data.notes.packing}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Barcode */}
+      {settings.enableBarcode && (
+        <div className="mt-6 text-center">
+          <div className="inline-block">
+            <div className="bg-black h-12 w-48 mb-2 relative">
+              <div className="absolute inset-0 bg-black bg-opacity-80 flex items-center justify-center">
+                <span className="text-white text-xs">BARCODE</span>
+              </div>
+            </div>
+            {settings.enableBarcodeNumber && (
+              <p className="text-xs text-gray-600">{data.barcode}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      {settings.footerText && (
+        <div className="mt-8 pt-4 border-t text-center text-sm text-gray-600">
+          {settings.footerText}
+        </div>
+      )}
+    </div>
+  );
+}

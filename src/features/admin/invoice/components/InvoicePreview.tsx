@@ -5,44 +5,75 @@ import { sampleInvoiceData } from "../lib/invoice-data";
 interface InvoicePreviewProps {
   template: any;
   settings: any;
+  orderData?: typeof sampleInvoiceData; // Optional order data prop
 }
 
 export default function InvoicePreview({
   template,
   settings,
+  orderData,
 }: InvoicePreviewProps) {
+  const data = orderData ?? sampleInvoiceData; // Use provided order data or sample
+
   const renderTemplate = () => {
     switch (template.type) {
       case "pos":
-        return <POSTemplate template={template} settings={settings} />;
+        return (
+          <POSTemplate template={template} settings={settings} data={data} />
+        );
       case "sticker":
-        return <StickerTemplate template={template} settings={settings} />;
+        return (
+          <StickerTemplate
+            template={template}
+            settings={settings}
+            data={data}
+          />
+        );
       case "multiple":
-        return <MultipleTemplate template={template} settings={settings} />;
+        return (
+          <MultipleTemplate
+            template={template}
+            settings={settings}
+            data={data}
+          />
+        );
       case "courier":
-        return <CourierTemplate template={template} settings={settings} />;
+        return (
+          <CourierTemplate
+            template={template}
+            settings={settings}
+            data={data}
+          />
+        );
       case "compact":
-        return <CompactTemplate template={template} settings={settings} />;
+        return (
+          <CompactTemplate
+            template={template}
+            settings={settings}
+            data={data}
+          />
+        );
       default:
-        return <StandardTemplate template={template} settings={settings} />;
+        return (
+          <StandardTemplate
+            template={template}
+            settings={settings}
+            data={data}
+          />
+        );
     }
   };
 
   return (
-    <div className="bg-white border rounded-lg overflow-hidden ">
+    <div className="bg-white border rounded-lg overflow-hidden print:border-0 print:overflow-visible">
       {renderTemplate()}
     </div>
   );
 }
 
-function StandardTemplate({ template, settings }: any) {
-  const data = sampleInvoiceData;
-
+export function StandardTemplate({ template, settings, data }: any) {
   return (
-    <div
-      className="p-8 max-w-4xl mx-auto"
-      style={{ color: settings.invoiceColor }}
-    >
+    <div className="p-8  mx-auto" style={{ color: settings.invoiceColor }}>
       {/* Header */}
       <div
         className="border-b-2 pb-6 mb-6"
@@ -119,7 +150,7 @@ function StandardTemplate({ template, settings }: any) {
               </tr>
             </thead>
             <tbody>
-              {data.products.map((product) => (
+              {data.products.map((product: any) => (
                 <tr key={product.id}>
                   <td className="border border-gray-300 p-2">{product.name}</td>
                   {settings.showProductSKU && (
@@ -215,9 +246,7 @@ function StandardTemplate({ template, settings }: any) {
   );
 }
 
-function POSTemplate({ template, settings }: any) {
-  const data = sampleInvoiceData;
-
+export function POSTemplate({ template, settings, data }: any) {
   return (
     <div className="p-4 max-w-xs mx-auto font-mono text-sm">
       <div className="text-center mb-4">
@@ -231,7 +260,7 @@ function POSTemplate({ template, settings }: any) {
       </div>
 
       <div className="space-y-1 mb-4">
-        {data.products.map((product, index) => (
+        {data.products.map((product: any, index: number) => (
           <div key={index}>
             <div className="flex justify-between">
               <span className="text-xs">{product.name}</span>
@@ -269,9 +298,7 @@ function POSTemplate({ template, settings }: any) {
   );
 }
 
-function StickerTemplate({ template, settings }: any) {
-  const data = sampleInvoiceData;
-
+export function StickerTemplate({ template, settings, data }: any) {
   return (
     <div className="p-3 max-w-sm mx-auto border-2 border-dashed border-gray-400">
       <div className="text-center">
@@ -295,13 +322,17 @@ function StickerTemplate({ template, settings }: any) {
   );
 }
 
-function MultipleTemplate({ template, settings }: any) {
+export function MultipleTemplate({ template, settings, data }: any) {
   return (
     <div className="p-4">
       <div className="grid grid-rows-2 gap-4">
         {[1, 2].map((index) => (
           <div key={index} className="border p-3 text-xs">
-            <StandardTemplate template={template} settings={settings} />
+            <StandardTemplate
+              template={template}
+              settings={settings}
+              data={data}
+            />
           </div>
         ))}
       </div>
@@ -309,9 +340,7 @@ function MultipleTemplate({ template, settings }: any) {
   );
 }
 
-function CourierTemplate({ template, settings }: any) {
-  const data = sampleInvoiceData;
-
+export function CourierTemplate({ template, settings, data }: any) {
   return (
     <div className="p-6 max-w-lg mx-auto">
       <div className="text-center mb-4">
@@ -363,9 +392,7 @@ function CourierTemplate({ template, settings }: any) {
   );
 }
 
-function CompactTemplate({ template, settings }: any) {
-  const data = sampleInvoiceData;
-
+export function CompactTemplate({ template, settings, data }: any) {
   return (
     <div className="p-4 max-w-md mx-auto text-sm">
       <div className="text-center mb-3">
@@ -394,7 +421,7 @@ function CompactTemplate({ template, settings }: any) {
       </div>
 
       <div className="border-t border-b py-2 mb-2">
-        {data.products.map((product, index) => (
+        {data.products.map((product: any, index: number) => (
           <div key={index} className="flex justify-between text-xs mb-1">
             <span>
               {product.quantity}x {product.name}
