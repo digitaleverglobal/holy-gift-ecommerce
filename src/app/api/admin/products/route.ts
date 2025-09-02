@@ -23,12 +23,6 @@ import {
 
 export async function GET(request: NextRequest) {
   try {
-    // Authenticate user and require admin or superadmin role
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
-
     // Connect to database
     await connectToDatabase();
 
@@ -103,7 +97,11 @@ export async function GET(request: NextRequest) {
 
     // Search functionality
     if (search) {
-      filter.$text = { $search: search };
+      filter.$or = [
+        { title: { $regex: search, $options: "i" } },
+        { short_description: { $regex: search, $options: "i" } },
+        { long_description: { $regex: search, $options: "i" } },
+      ];
     }
 
     // Filter by status

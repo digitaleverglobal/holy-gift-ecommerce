@@ -14,14 +14,6 @@ import { revalidatePath } from "next/cache";
 
 export async function GET(request: NextRequest) {
   try {
-    // Authenticate user
-    // const user = await authenticateRequest(request);
-    // requireRole(user, "superadmin", "admin");
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
-
     // Connect to database
     await connectToDatabase();
 
