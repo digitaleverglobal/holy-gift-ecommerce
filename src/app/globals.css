@@ -10,6 +10,55 @@
   -ms-overflow-style: none; /* for Internet Explorer and Edge */
   scrollbar-width: none; /* for Firefox */
 }
+.preview-content {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Optional: Reset print styles to avoid conflicts */
+@media print {
+  body * {
+    visibility: visible;
+  }
+}
+
+/* @media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-content,
+  .print-content * {
+    visibility: visible;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: white;
+  }
+ 
+  .print-content > div {
+    width: 210mm; 
+    min-height: 297mm;
+    padding: 10mm;
+    box-sizing: border-box;
+  }
+  
+  .print-content .overflow-hidden {
+    overflow: visible !important;
+  }
+} */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
