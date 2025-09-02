@@ -1,23 +1,3 @@
-export const invoiceSettings = {
-  printDouble: false,
-  alertSecondPrint: true,
-  invoiceColor: "#3B82F6",
-  enableLogo: true,
-  enableCourierName: true,
-  enableBarcode: true,
-  enableBarcodeNumber: true,
-  hideCustomerAddress: false,
-  showInvoiceSerial: true,
-  showDeliveryNote: true,
-  showPackingNote: true,
-  showProductInfo: true,
-  showProductSKU: true,
-  orderBy: "invoice_id",
-  orderPrefix: "kf-",
-  headerText: "Thank you for your business!",
-  footerText: "For any questions, contact our customer service.",
-};
-
 export const invoiceTemplates = [
   {
     id: "custom",

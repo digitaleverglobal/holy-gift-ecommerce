@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Card,
   CardContent,
@@ -24,43 +24,32 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Eye, Settings, Printer, Download } from "lucide-react";
-import Link from "next/link";
-import { invoiceSettings, invoiceTemplates } from "../lib/invoice-data";
+import { Eye, Settings, Download, FileText, Printer } from "lucide-react";
 import InvoicePreview from "./InvoicePreview";
-type Settings = {
-  printDouble: boolean;
-  alertSecondPrint: boolean;
-  invoiceColor: string;
-  enableLogo: boolean;
-  enableCourierName: boolean;
-  enableBarcode: boolean;
-  enableBarcodeNumber: boolean;
-  hideCustomerAddress: boolean;
-  showInvoiceSerial: boolean;
-  showDeliveryNote: boolean;
-  showPackingNote: boolean;
-  showProductInfo: boolean;
-  showProductSKU: boolean;
-  orderBy: string;
-  orderPrefix: string;
-  headerText: string;
-  footerText: string;
-};
-export default function InvoiceSettings() {
-  const [settings, setSettings] = useState(invoiceSettings);
+import { PDFDownloadLink, pdf } from "@react-pdf/renderer";
+import PDFInvoice from "./PDFInvoice";
+import { IInvoiceSettings } from "../types/invoice.types";
+import { invoiceTemplates } from "../lib/invoice-data";
+import { updateInvoiceSettings } from "../lib/api/invoiceSettings.api";
+import { toast } from "sonner";
+
+export default function InvoiceSettings({
+  invoiceSettings,
+}: {
+  invoiceSettings: IInvoiceSettings;
+}) {
+  const [settings, setSettings] = useState<IInvoiceSettings>(invoiceSettings);
   const [templates, setTemplates] = useState(invoiceTemplates);
   const [selectedTemplate, setSelectedTemplate] = useState<
     (typeof invoiceTemplates)[0] | null
   >(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const updateSetting = (key: string, value: any) => {
+  const updateSetting = (key: keyof IInvoiceSettings, value: any) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -79,26 +68,86 @@ export default function InvoiceSettings() {
     setPreviewOpen(true);
   };
 
+  const handleSaveChanges = async () => {
+    setIsSaving(true);
+    try {
+      const updateData: Partial<IInvoiceSettings> = {
+        print_double: settings.print_double,
+        alert_second_print: settings.alert_second_print,
+        invoice_color: settings.invoice_color,
+        order_prefix: settings.order_prefix,
+        enable_logo: settings.enable_logo,
+        enable_courier_name: settings.enable_courier_name,
+        enable_barcode: settings.enable_barcode,
+        enable_barcode_number: settings.enable_barcode_number,
+        hide_customer_address: settings.hide_customer_address,
+        show_invoice_serial: settings.show_invoice_serial,
+        show_delivery_note: settings.show_delivery_note,
+        show_packing_note: settings.show_packing_note,
+        show_product_info: settings.show_product_info,
+        show_product_sku: settings.show_product_sku,
+        header_text: settings.header_text,
+        footer_text: settings.footer_text,
+        order_by: settings.order_by,
+      };
+
+      const response = await updateInvoiceSettings(updateData);
+      setSettings(response.data);
+      toast.success("Invoice settings updated successfully");
+    } catch (error) {
+      toast.error("Failed to update invoice settings");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    if (!selectedTemplate) return;
+
+    try {
+      // Generate PDF blob
+      const doc = (
+        <PDFInvoice template={selectedTemplate} settings={settings} />
+      );
+      const blob = await pdf(doc).toBlob();
+
+      // Create URL for the blob
+      const blobUrl = URL.createObjectURL(blob);
+
+      // Open the PDF in a new window and trigger print
+      const printWindow = window.open(blobUrl);
+      if (printWindow) {
+        printWindow.onload = () => {
+          printWindow.print();
+          // Optionally close the window after printing
+          printWindow.onafterprint = () => {
+            printWindow.close();
+            URL.revokeObjectURL(blobUrl);
+          };
+        };
+      } else {
+        toast.error("Failed to open print window");
+      }
+    } catch (error) {
+      console.error("Print error:", error);
+      toast.error("Failed to generate print preview");
+    }
+  };
+
   return (
-    <div className="min-h-screen ">
+    <div className="min-h-screen">
       {/* Header */}
-      <header className="bg-white/70 border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <header className="bg-white/70 border border-gray-200">
+        <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <Link href="/">
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back to Dashboard
-                </Button>
-              </Link>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Invoice Settings
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-1">
+                <FileText /> Invoice Settings
               </h1>
             </div>
-            <Button>
+            <Button onClick={handleSaveChanges} disabled={isSaving}>
               <Settings className="h-4 w-4 mr-2" />
-              Save Changes
+              {isSaving ? "Saving..." : "Save Changes"}
             </Button>
           </div>
         </div>
@@ -120,9 +169,9 @@ export default function InvoiceSettings() {
                   <Label htmlFor="double-print">Print Double Invoice</Label>
                   <Switch
                     id="double-print"
-                    checked={settings.printDouble}
+                    checked={settings.print_double}
                     onCheckedChange={(checked) =>
-                      updateSetting("printDouble", checked)
+                      updateSetting("print_double", checked)
                     }
                   />
                 </div>
@@ -133,9 +182,9 @@ export default function InvoiceSettings() {
                   </Label>
                   <Switch
                     id="second-print-alert"
-                    checked={settings.alertSecondPrint}
+                    checked={settings.alert_second_print}
                     onCheckedChange={(checked) =>
-                      updateSetting("alertSecondPrint", checked)
+                      updateSetting("alert_second_print", checked)
                     }
                   />
                 </div>
@@ -145,9 +194,9 @@ export default function InvoiceSettings() {
                   <Input
                     id="invoice-color"
                     type="color"
-                    value={settings.invoiceColor}
+                    value={settings.invoice_color || "#000000"}
                     onChange={(e) =>
-                      updateSetting("invoiceColor", e.target.value)
+                      updateSetting("invoice_color", e.target.value)
                     }
                     className="h-10"
                   />
@@ -157,11 +206,11 @@ export default function InvoiceSettings() {
                   <Label htmlFor="order-prefix">Order ID Prefix</Label>
                   <Input
                     id="order-prefix"
-                    value={settings.orderPrefix}
+                    value={settings.order_prefix}
                     onChange={(e) =>
-                      updateSetting("orderPrefix", e.target.value)
+                      updateSetting("order_prefix", e.target.value)
                     }
-                    placeholder="kf-"
+                    placeholder="INV-"
                   />
                 </div>
               </CardContent>
@@ -176,22 +225,22 @@ export default function InvoiceSettings() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {[
-                  { key: "enableLogo", label: "Enable Logo" },
-                  { key: "enableCourierName", label: "Enable Courier Name" },
-                  { key: "enableBarcode", label: "Enable Barcode" },
+                  { key: "enable_logo", label: "Enable Logo" },
+                  { key: "enable_courier_name", label: "Enable Courier Name" },
+                  { key: "enable_barcode", label: "Enable Barcode" },
                   {
-                    key: "enableBarcodeNumber",
+                    key: "enable_barcode_number",
                     label: "Enable Barcode Number",
                   },
                   {
-                    key: "hideCustomerAddress",
+                    key: "hide_customer_address",
                     label: "Hide Customer Address",
                   },
-                  { key: "showInvoiceSerial", label: "Show Invoice Serial" },
-                  { key: "showDeliveryNote", label: "Show Delivery Note" },
-                  { key: "showPackingNote", label: "Show Packing Note" },
-                  { key: "showProductInfo", label: "Show Product Info" },
-                  { key: "showProductSKU", label: "Show Product SKU" },
+                  { key: "show_invoice_serial", label: "Show Invoice Serial" },
+                  { key: "show_delivery_note", label: "Show Delivery Note" },
+                  { key: "show_packing_note", label: "Show Packing Note" },
+                  { key: "show_product_info", label: "Show Product Info" },
+                  { key: "show_product_sku", label: "Show Product SKU" },
                 ].map((option) => (
                   <div
                     key={option.key}
@@ -199,9 +248,14 @@ export default function InvoiceSettings() {
                   >
                     <Label>{option.label}</Label>
                     <Switch
-                      checked={Boolean(settings[option.key as keyof Settings])}
+                      checked={Boolean(
+                        settings[option.key as keyof IInvoiceSettings]
+                      )}
                       onCheckedChange={(checked) =>
-                        updateSetting(option.key, checked)
+                        updateSetting(
+                          option.key as keyof IInvoiceSettings,
+                          checked
+                        )
                       }
                     />
                   </div>
@@ -221,9 +275,9 @@ export default function InvoiceSettings() {
                   <Label htmlFor="header-text">Invoice Header Text</Label>
                   <Textarea
                     id="header-text"
-                    value={settings.headerText}
+                    value={settings.header_text}
                     onChange={(e) =>
-                      updateSetting("headerText", e.target.value)
+                      updateSetting("header_text", e.target.value)
                     }
                     placeholder="Enter header text..."
                     rows={3}
@@ -234,9 +288,9 @@ export default function InvoiceSettings() {
                   <Label htmlFor="footer-text">Invoice Footer Text</Label>
                   <Textarea
                     id="footer-text"
-                    value={settings.footerText}
+                    value={settings.footer_text}
                     onChange={(e) =>
-                      updateSetting("footerText", e.target.value)
+                      updateSetting("footer_text", e.target.value)
                     }
                     placeholder="Enter footer text..."
                     rows={3}
@@ -246,8 +300,8 @@ export default function InvoiceSettings() {
                 <div className="space-y-2">
                   <Label htmlFor="order-by">Multiple Invoice Order by</Label>
                   <Select
-                    value={settings.orderBy}
-                    onValueChange={(value) => updateSetting("orderBy", value)}
+                    value={settings.order_by}
+                    onValueChange={(value) => updateSetting("order_by", value)}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -351,24 +405,41 @@ export default function InvoiceSettings() {
 
       {/* Preview Dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Invoice Template Preview</DialogTitle>
-            <DialogDescription>
+            <CardDescription>
               {selectedTemplate?.name ?? ""} - Preview with sample data
-            </DialogDescription>
+            </CardDescription>
           </DialogHeader>
-          {selectedTemplate && (
-            <InvoicePreview template={selectedTemplate} settings={settings} />
-          )}
+          <div className="preview-content">
+            {selectedTemplate && (
+              <InvoicePreview template={selectedTemplate} settings={settings} />
+            )}
+          </div>
           <div className="flex justify-end space-x-2 mt-4">
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
               Close
             </Button>
-            <Button>
-              <Download className="h-4 w-4 mr-2" />
-              Download PDF
+            <Button onClick={handlePrint} disabled={!selectedTemplate}>
+              <Printer className="h-4 w-4 mr-2" />
+              Print
             </Button>
+            {selectedTemplate && (
+              <PDFDownloadLink
+                document={
+                  <PDFInvoice template={selectedTemplate} settings={settings} />
+                }
+                fileName={`invoice-${selectedTemplate.name}.pdf`}
+              >
+                {({ loading }) => (
+                  <Button disabled={loading}>
+                    <Download className="h-4 w-4 mr-2" />
+                    {loading ? "Generating PDF..." : "Download PDF"}
+                  </Button>
+                )}
+              </PDFDownloadLink>
+            )}
           </div>
         </DialogContent>
       </Dialog>

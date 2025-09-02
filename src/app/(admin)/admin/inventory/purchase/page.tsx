@@ -50,7 +50,6 @@ export default async function Page({
     start_date: params.history_start_date as string,
     end_date: params.history_end_date as string,
   });
-  console.log(paymentHistoryResponse, "paymentHistory");
 
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
