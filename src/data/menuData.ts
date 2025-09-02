@@ -286,9 +286,9 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/general",
       },
       {
-        id: "payment-settings",
-        label: "Payment Settings",
-        href: "/admin/settings/payment",
+        id: "gateway",
+        label: "Gateway",
+        href: "/admin/settings/gateway",
       },
       {
         id: "shipping-settings",
