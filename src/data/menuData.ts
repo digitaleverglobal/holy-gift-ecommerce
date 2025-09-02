@@ -198,11 +198,11 @@ export const menuData: MenuItem[] = [
     label: "User Management",
     icon: "Users",
     children: [
-      // {
-      //   id: "customers",
-      //   label: "Customers",
-      //   href: "/admin/user-management/customers",
-      // },
+      {
+        id: "customers",
+        label: "Customers",
+        href: "/admin/user-management/customers",
+      },
       {
         id: "admins",
         label: "Admins",
