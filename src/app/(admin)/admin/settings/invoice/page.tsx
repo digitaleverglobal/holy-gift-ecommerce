@@ -1,8 +1,9 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import InvoiceSettings from "@/features/admin/invoice/components/InvoiceSettings";
+import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import React from "react";
 
-const page = () => {
+const page = async () => {
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
     {
@@ -10,10 +11,11 @@ const page = () => {
       href: "/admin/settings/invoice",
     },
   ];
+  const invoiceSettings = await getOrCreateInvoiceSettings();
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />
-      <InvoiceSettings />
+      <InvoiceSettings invoiceSettings={invoiceSettings.data} />
     </>
   );
 };
