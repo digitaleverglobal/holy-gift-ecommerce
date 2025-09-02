@@ -1,13 +1,23 @@
+// features/admin/invoice/components/PDFInvoice.tsx
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { sampleInvoiceData } from "../lib/invoice-data";
 
-function hexToRgba(hex: string, alpha: number) {
+function hexToRgba(hex: string | undefined | null, alpha: number): string {
+  if (!hex || typeof hex !== "string") {
+    return `rgba(0, 0, 0, ${alpha})`; // Fallback to black
+  }
+
   hex = hex.replace("#", "");
+  if (hex.length !== 6) {
+    return `rgba(0, 0, 0, ${alpha})`; // Fallback if hex is invalid
+  }
+
   const r = parseInt(hex.substring(0, 2), 16);
   const g = parseInt(hex.substring(2, 4), 16);
   const b = parseInt(hex.substring(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
+
 type TextAlign = "left" | "center" | "right";
 const styles = StyleSheet.create({
   page: {
@@ -74,6 +84,10 @@ export default function PDFInvoice({
   const data = orderData ?? sampleInvoiceData;
 
   const renderPDFTemplate = () => {
+    if (!template || !settings) {
+      return <Text>Error: Missing template or settings</Text>;
+    }
+
     switch (template.type) {
       case "pos":
         return (
@@ -132,23 +146,22 @@ export default function PDFInvoice({
 }
 
 function PDFStandardTemplate({ template, settings, data }: any) {
-  const hasSKU = settings.showProductSKU;
+  const invoiceColor = settings.invoice_color || "#000000";
+  const hasSKU = settings.show_product_sku ?? false;
   const columnWidths = hasSKU ? [200, 80, 50, 75, 75] : [280, 50, 75, 75];
   const alignments = hasSKU
     ? ["left", "center", "center", "right", "right"]
     : ["left", "center", "right", "right"];
-  const headBg = hexToRgba(settings.invoiceColor, 0.125);
+  const headBg = hexToRgba(invoiceColor, 0.125);
 
   let colIndex = 0;
 
   return (
-    <View style={{ color: settings.invoiceColor }}>
-      <View
-        style={[styles.header, { borderBottomColor: settings.invoiceColor }]}
-      >
+    <View style={{ color: invoiceColor }}>
+      <View style={[styles.header, { borderBottomColor: invoiceColor }]}>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <View>
-            {settings.enableLogo && (
+            {settings.enable_logo && (
               <View
                 style={{
                   width: 60,
@@ -166,12 +179,12 @@ function PDFStandardTemplate({ template, settings, data }: any) {
               style={{
                 fontSize: 24,
                 fontWeight: "bold",
-                color: settings.invoiceColor,
+                color: invoiceColor,
               }}
             >
-              {settings.headerText || "INVOICE"}
+              {settings.header_text || "INVOICE"}
             </Text>
-            {settings.showInvoiceSerial && (
+            {settings.show_invoice_serial && (
               <Text style={{ fontSize: 10, color: "#4b5563" }}>
                 Invoice #{data.invoiceNumber}
               </Text>
@@ -191,7 +204,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
         </View>
       </View>
 
-      {!settings.hideCustomerAddress && (
+      {!settings.hide_customer_address && (
         <View style={[styles.section, { flexDirection: "row" }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.bold, { marginBottom: 5 }]}>Bill To:</Text>
@@ -211,7 +224,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
             <Text>
               <Text style={styles.bold}>Order #:</Text> {data.orderNumber}
             </Text>
-            {settings.enableCourierName && (
+            {settings.enable_courier_name && (
               <Text>
                 <Text style={styles.bold}>Courier:</Text> Express Delivery
               </Text>
@@ -220,7 +233,7 @@ function PDFStandardTemplate({ template, settings, data }: any) {
         </View>
       )}
 
-      {settings.showProductInfo && (
+      {settings.show_product_info && (
         <View style={styles.section}>
           <View style={[styles.tableRow, { backgroundColor: headBg }]}>
             <View
@@ -611,6 +624,8 @@ function PDFMultipleTemplate({ template, settings, data }: any) {
 }
 
 function PDFCourierTemplate({ template, settings, data }: any) {
+  const invoiceColor = settings.invoice_color || "#000000";
+
   return (
     <View style={{ maxWidth: 400 }}>
       <View style={[styles.textCenter, { marginBottom: 15 }]}>
@@ -618,7 +633,7 @@ function PDFCourierTemplate({ template, settings, data }: any) {
           style={{
             fontSize: 16,
             fontWeight: "bold",
-            color: settings.invoiceColor,
+            color: invoiceColor,
           }}
         >
           COURIER DELIVERY
@@ -681,6 +696,8 @@ function PDFCourierTemplate({ template, settings, data }: any) {
 }
 
 function PDFCompactTemplate({ template, settings, data }: any) {
+  const invoiceColor = settings.invoice_color || "#000000";
+
   return (
     <View style={{ maxWidth: 300, fontSize: 10 }}>
       <View style={[styles.textCenter, { marginBottom: 10 }]}>
@@ -688,7 +705,7 @@ function PDFCompactTemplate({ template, settings, data }: any) {
           style={{
             fontSize: 14,
             fontWeight: "bold",
-            color: settings.invoiceColor,
+            color: invoiceColor,
           }}
         >
           INVOICE

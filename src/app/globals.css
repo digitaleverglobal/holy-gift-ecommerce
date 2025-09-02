@@ -10,6 +10,43 @@
   -ms-overflow-style: none; /* for Internet Explorer and Edge */
   scrollbar-width: none; /* for Firefox */
 }
+
+@media print {
+  /* Hide everything except the printable content */
+  body * {
+    visibility: hidden;
+  }
+  .print-content,
+  .print-content * {
+    visibility: visible;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: white;
+  }
+  /* Ensure the invoice container fits the A4 page */
+  .print-content > div {
+    width: 210mm; /* A4 width */
+    min-height: 297mm; /* A4 height */
+    padding: 10mm;
+    box-sizing: border-box;
+  }
+  /* Remove any overflow restrictions */
+  .print-content .overflow-hidden {
+    overflow: visible !important;
+  }
+}
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

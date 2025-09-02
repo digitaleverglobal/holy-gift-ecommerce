@@ -1,5 +1,6 @@
 // features/admin/invoice/components/InvoiceSettings.tsx
 "use client";
+
 import { useState } from "react";
 import {
   Card,
@@ -161,7 +162,7 @@ export default function InvoiceSettings({
                   <Input
                     id="invoice-color"
                     type="color"
-                    value={settings.invoice_color}
+                    value={settings.invoice_color || "#000000"}
                     onChange={(e) =>
                       updateSetting("invoice_color", e.target.value)
                     }
@@ -372,16 +373,18 @@ export default function InvoiceSettings({
 
       {/* Preview Dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto print:hidden">
           <DialogHeader className="no-print">
             <DialogTitle>Invoice Template Preview</DialogTitle>
             <CardDescription>
               {selectedTemplate?.name ?? ""} - Preview with sample data
             </CardDescription>
           </DialogHeader>
-          {selectedTemplate && (
-            <InvoicePreview template={selectedTemplate} settings={settings} />
-          )}
+          <div className="print-content print:m-0 print:p-0 print:border-0 print:shadow-none">
+            {selectedTemplate && (
+              <InvoicePreview template={selectedTemplate} settings={settings} />
+            )}
+          </div>
           <div className="flex justify-end space-x-2 mt-4 no-print">
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
               Close

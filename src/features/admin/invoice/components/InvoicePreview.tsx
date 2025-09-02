@@ -1,3 +1,4 @@
+// features/admin/invoice/components/InvoicePreview.tsx
 "use client";
 
 import { sampleInvoiceData } from "../lib/invoice-data";
@@ -8,14 +9,34 @@ interface InvoicePreviewProps {
   orderData?: typeof sampleInvoiceData; // Optional order data prop
 }
 
+function hexToRgba(hex: string | undefined | null, alpha: number): string {
+  if (!hex || typeof hex !== "string") {
+    return `rgba(0, 0, 0, ${alpha})`; // Fallback to black
+  }
+
+  hex = hex.replace("#", "");
+  if (hex.length !== 6) {
+    return `rgba(0, 0, 0, ${alpha})`; // Fallback if hex is invalid
+  }
+
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export default function InvoicePreview({
   template,
   settings,
   orderData,
 }: InvoicePreviewProps) {
-  const data = orderData ?? sampleInvoiceData; // Use provided order data or sample
+  const data = orderData ?? sampleInvoiceData;
 
   const renderTemplate = () => {
+    if (!template || !settings) {
+      return <div>Error: Missing template or settings</div>;
+    }
+
     switch (template.type) {
       case "pos":
         return (
@@ -65,19 +86,22 @@ export default function InvoicePreview({
   };
 
   return (
-    <div className="bg-white border rounded-lg overflow-hidden print:border-0 print:overflow-visible">
+    <div className="bg-white border rounded-lg overflow-hidden print:border-0 print:overflow-visible print:p-0 print:a4-container">
       {renderTemplate()}
     </div>
   );
 }
 
 export function StandardTemplate({ template, settings, data }: any) {
+  const invoiceColor = settings.invoiceColor || "#000000";
+  const headBg = hexToRgba(invoiceColor, 0.125);
+
   return (
-    <div className="p-8  mx-auto" style={{ color: settings.invoiceColor }}>
+    <div className="p-8 mx-auto" style={{ color: invoiceColor }}>
       {/* Header */}
       <div
         className="border-b-2 pb-6 mb-6"
-        style={{ borderColor: settings.invoiceColor }}
+        style={{ borderColor: invoiceColor }}
       >
         <div className="flex justify-between items-start">
           <div>
@@ -86,10 +110,7 @@ export function StandardTemplate({ template, settings, data }: any) {
                 <span className="text-xs text-gray-500">LOGO</span>
               </div>
             )}
-            <h1
-              className="text-3xl font-bold"
-              style={{ color: settings.invoiceColor }}
-            >
+            <h1 className="text-3xl font-bold" style={{ color: invoiceColor }}>
               {settings.headerText || "INVOICE"}
             </h1>
             {settings.showInvoiceSerial && (
@@ -139,7 +160,7 @@ export function StandardTemplate({ template, settings, data }: any) {
         <div className="mb-6">
           <table className="w-full border-collapse border border-gray-300">
             <thead>
-              <tr style={{ backgroundColor: settings.invoiceColor + "20" }}>
+              <tr style={{ backgroundColor: headBg }}>
                 <th className="border border-gray-300 p-2 text-left">Item</th>
                 {settings.showProductSKU && (
                   <th className="border border-gray-300 p-2">SKU</th>
@@ -341,13 +362,12 @@ export function MultipleTemplate({ template, settings, data }: any) {
 }
 
 export function CourierTemplate({ template, settings, data }: any) {
+  const invoiceColor = settings.invoiceColor || "#000000";
+
   return (
     <div className="p-6 max-w-lg mx-auto">
       <div className="text-center mb-4">
-        <h2
-          className="text-xl font-bold"
-          style={{ color: settings.invoiceColor }}
-        >
+        <h2 className="text-xl font-bold" style={{ color: invoiceColor }}>
           COURIER DELIVERY
         </h2>
         <p className="text-sm text-gray-600">Package Delivery Instructions</p>
@@ -393,13 +413,12 @@ export function CourierTemplate({ template, settings, data }: any) {
 }
 
 export function CompactTemplate({ template, settings, data }: any) {
+  const invoiceColor = settings.invoiceColor || "#000000";
+
   return (
     <div className="p-4 max-w-md mx-auto text-sm">
       <div className="text-center mb-3">
-        <h2
-          className="font-bold text-lg"
-          style={{ color: settings.invoiceColor }}
-        >
+        <h2 className="font-bold text-lg" style={{ color: invoiceColor }}>
           INVOICE
         </h2>
         <p className="text-xs">#{data.invoiceNumber}</p>
