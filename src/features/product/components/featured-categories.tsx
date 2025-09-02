@@ -16,7 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import {
   Navigation,
@@ -32,7 +32,20 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 import "swiper/css/effect-coverflow";
 import Image from "next/image";
-import { categories } from "../lib/mock-data";
+
+// Define the category interface based on our API response
+interface Category {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  fullDescription: string;
+  banners: string[];
+  subcategories: any[];
+  productCount: number;
+  color: string;
+  accent: string;
+}
 
 const FloatingParticles = ({ isHovered }: { isHovered: boolean }) => {
   return (
@@ -69,7 +82,7 @@ const CategoryCard = ({
   category,
   index,
 }: {
-  category: any;
+  category: Category;
   index: number;
 }) => {
   const [isHovered, setIsHovered] = useState(false);
@@ -289,6 +302,164 @@ export function FeaturedCategories() {
   const swiperRef = useRef<SwiperType>(null);
   const [isBeginning, setIsBeginning] = useState(true);
   const [isEnd, setIsEnd] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        const response = await fetch('/api/admin/category');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        if (result.success && result.data?.categories) {
+          // Transform categories to match frontend expectations
+          const transformedCategories = result.data.categories.map((category: any) => ({
+            id: category._id.toString(),
+            slug: category.slug,
+            title: category.title,
+            description: category.short_description || category.description || "",
+            fullDescription: category.description || "",
+            banners: category.image_url ? [category.image_url] : ["/placeholder.svg"],
+            subcategories: [],
+            productCount: 0, // We'll need to calculate this separately if needed
+            color: getCategoryColor(category.title),
+            accent: getCategoryAccent(category.title)
+          }));
+          
+          setCategories(transformedCategories);
+        } else if (Array.isArray(result)) {
+          // Fallback: if the API returns an array directly
+          setCategories(result);
+        } else {
+          throw new Error('Invalid response format');
+        }
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+        setError('Failed to load categories');
+        
+        // Set some fallback categories so the component doesn't look broken
+        setCategories([
+          {
+            id: "fallback-1",
+            slug: "electronics",
+            title: "Electronics",
+            description: "Latest gadgets and tech",
+            fullDescription: "Discover the latest in technology",
+            banners: ["/modern-electronics.png"],
+            subcategories: [],
+            productCount: 0,
+            color: "from-blue-500/20 to-cyan-500/20",
+            accent: "#3B82F6"
+          },
+          {
+            id: "fallback-2",
+            slug: "fashion",
+            title: "Fashion",
+            description: "Trendy clothing and accessories",
+            fullDescription: "Stay stylish with our curated fashion collection",
+            banners: ["/stylish-fashion.png"],
+            subcategories: [],
+            productCount: 0,
+            color: "from-pink-500/20 to-rose-500/20",
+            accent: "#EC4899"
+          }
+        ]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
+  // Helper function to assign colors to categories
+  const getCategoryColor = (categoryTitle: string): string => {
+    const colorMap: { [key: string]: string } = {
+      electronics: "from-blue-500/20 to-cyan-500/20",
+      fashion: "from-pink-500/20 to-rose-500/20",
+      "home-garden": "from-green-500/20 to-emerald-500/20",
+      sports: "from-orange-500/20 to-red-500/20",
+      beauty: "from-purple-500/20 to-violet-500/20",
+      books: "from-amber-500/20 to-yellow-500/20",
+      toys: "from-indigo-500/20 to-blue-500/20",
+      automotive: "from-gray-500/20 to-slate-500/20"
+    };
+
+    const lowerTitle = categoryTitle.toLowerCase();
+    for (const [key, value] of Object.entries(colorMap)) {
+      if (lowerTitle.includes(key) || key.includes(lowerTitle)) {
+        return value;
+      }
+    }
+
+    // Default colors for unknown categories
+    const defaultColors = [
+      "from-blue-500/20 to-cyan-500/20",
+      "from-pink-500/20 to-rose-500/20",
+      "from-green-500/20 to-emerald-500/20",
+      "from-orange-500/20 to-red-500/20",
+      "from-purple-500/20 to-violet-500/20",
+      "from-amber-500/20 to-yellow-500/20",
+      "from-indigo-500/20 to-blue-500/20",
+      "from-gray-500/20 to-slate-500/20"
+    ];
+
+    // Use hash of title to consistently assign colors
+    const hash = categoryTitle.split('').reduce((a, b) => {
+      a = ((a << 5) - a + b.charCodeAt(0)) & 0xffffffff;
+      return a;
+    }, 0);
+    
+    return defaultColors[Math.abs(hash) % defaultColors.length];
+  };
+
+  // Helper function to assign accent colors to categories
+  const getCategoryAccent = (categoryTitle: string): string => {
+    const accentMap: { [key: string]: string } = {
+      electronics: "#3B82F6",
+      fashion: "#EC4899",
+      "home-garden": "#10B981",
+      sports: "#F59E0B",
+      beauty: "#8B5CF6",
+      books: "#F59E0B",
+      toys: "#6366F1",
+      automotive: "#6B7280"
+    };
+
+    const lowerTitle = categoryTitle.toLowerCase();
+    for (const [key, value] of Object.entries(accentMap)) {
+      if (lowerTitle.includes(key) || key.includes(lowerTitle)) {
+        return value;
+      }
+    }
+
+    // Default accent colors
+    const defaultAccents = [
+      "#3B82F6", // blue
+      "#EC4899", // pink
+      "#10B981", // green
+      "#F59E0B", // amber
+      "#8B5CF6", // purple
+      "#F59E0B", // amber
+      "#6366F1", // indigo
+      "#6B7280"  // gray
+    ];
+
+    // Use hash of title to consistently assign accents
+    const hash = categoryTitle.split('').reduce((a, b) => {
+      a = ((a << 5) - a + b.charCodeAt(0)) & 0xffffffff;
+      return a;
+    }, 0);
+    
+    return defaultAccents[Math.abs(hash) % defaultAccents.length];
+  };
 
   const handlePrev = () => {
     swiperRef.current?.slidePrev();
@@ -326,65 +497,77 @@ export function FeaturedCategories() {
           className="text-center mb-12"
         >
           <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
-            Discover by Category
+            {loading ? "Loading Categories..." : 
+             error && categories.length === 0 ? "Categories Unavailable" :
+             categories.length === 0 ? "No Categories Available" :
+             "Discover by Category"}
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Explore our meticulously curated collections designed to elevate
-            your lifestyle with premium quality.
+            {loading ? "Please wait while we load our product categories..." :
+             error && categories.length === 0 ? "We're experiencing some technical difficulties. Please try again later." :
+             categories.length === 0 ? "We're currently setting up our product categories. Please check back soon." :
+             "Explore our meticulously curated collections designed to elevate your lifestyle with premium quality."}
           </p>
+          {error && categories.length > 0 && (
+            <p className="text-sm text-amber-600 mt-2">
+              Showing sample categories while we resolve the connection issue
+            </p>
+          )}
         </motion.div>
 
         {/* Navigation Controls */}
-        <div className="flex justify-between items-center mb-8">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-            className="flex items-center gap-2 text-sm text-gray-600"
-          >
-            <span>Swipe to explore</span>
+        {categories.length > 0 && (
+          <div className="flex justify-between items-center mb-8">
             <motion.div
-              animate={{ x: [0, 5, 0] }}
-              transition={{ repeat: Infinity, duration: 2 }}
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: 0.5 }}
+              className="flex items-center gap-2 text-sm text-gray-600"
             >
-              <ArrowRight className="w-4 h-4" />
+              <span>Swipe to explore</span>
+              <motion.div
+                animate={{ x: [0, 5, 0] }}
+                transition={{ repeat: Infinity, duration: 2 }}
+              >
+                <ArrowRight className="w-4 h-4" />
+              </motion.div>
             </motion.div>
-          </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-            className="flex gap-2"
-          >
-            <motion.button
-              onClick={handlePrev}
-              disabled={isBeginning}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className={`p-3 rounded-full border-2 transition-all duration-300 ${
-                isBeginning
-                  ? "border-gray-200 text-gray-400 cursor-not-allowed"
-                  : "border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300"
-              }`}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: 0.5 }}
+              className="flex gap-2"
             >
-              <ChevronLeft className="w-5 h-5" />
-            </motion.button>
-            <motion.button
-              onClick={handleNext}
-              disabled={isEnd}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className={`p-3 rounded-full border-2 transition-all duration-300 ${
-                isEnd
-                  ? "border-gray-200 text-gray-400 cursor-not-allowed"
-                  : "border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300"
-              }`}
-            >
-              <ChevronRight className="w-5 h-5" />
-            </motion.button>
-          </motion.div>
-        </div>
+              <motion.button
+                onClick={handlePrev}
+                disabled={isBeginning}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                className={`p-3 rounded-full border-2 transition-all duration-300 ${
+                  isBeginning
+                    ? "border-gray-200 text-gray-400 cursor-not-allowed"
+                    : "border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300"
+                }`}
+              >
+                <ChevronLeft className="w-5 h-5" />
+                </motion.button>
+              <motion.button
+                onClick={handleNext}
+                disabled={isEnd}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                className={`p-3 rounded-full border-2 transition-all duration-300 ${
+                  isEnd
+                    ? "border-gray-200 text-gray-400 cursor-not-allowed"
+                    : "border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300"
+                }`}
+              >
+                <ChevronRight className="w-5 h-5" />
+              </motion.button>
+            </motion.div>
+          </div>
+        )}
 
         {/* Swiper Container */}
         <motion.div
@@ -394,75 +577,101 @@ export function FeaturedCategories() {
           viewport={{ once: true }}
           className="relative"
         >
-          <Swiper
-            modules={[Navigation, Pagination, Autoplay, EffectCoverflow]}
-            spaceBetween={32}
-            slidesPerView={1}
-            centeredSlides={false}
-            autoplay={{
-              delay: 4000,
-              disableOnInteraction: false,
-              pauseOnMouseEnter: true,
-            }}
-            speed={800}
-            breakpoints={{
-              640: {
-                slidesPerView: 2,
-                spaceBetween: 24,
-              },
-              768: {
-                slidesPerView: 2.5,
-                spaceBetween: 28,
-              },
-              1024: {
-                slidesPerView: 3,
-                spaceBetween: 32,
-              },
-              1280: {
-                slidesPerView: 3.5,
-                spaceBetween: 36,
-              },
-              1536: {
-                slidesPerView: 4,
-                spaceBetween: 40,
-              },
-            }}
-            onSwiper={(swiper) => {
-              swiperRef.current = swiper;
-            }}
-            onSlideChange={(swiper) => {
-              setIsBeginning(swiper.isBeginning);
-              setIsEnd(swiper.isEnd);
-            }}
-            className="!overflow-visible"
-          >
-            {categories.map((category, index) => (
-              <SwiperSlide key={category.id} className="!h-auto">
-                <CategoryCard category={category} index={index} />
-              </SwiperSlide>
-            ))}
-          </Swiper>
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            </div>
+          ) : error && categories.length === 0 ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="text-center">
+                <p className="text-red-500 mb-4">{error}</p>
+                <button 
+                  onClick={() => window.location.reload()} 
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Try Again
+                </button>
+              </div>
+            </div>
+          ) : categories.length === 0 ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="text-center">
+                <p className="text-gray-500 mb-4">No categories found</p>
+              </div>
+            </div>
+          ) : (
+            <Swiper
+              modules={[Navigation, Pagination, Autoplay, EffectCoverflow]}
+              spaceBetween={32}
+              slidesPerView={1}
+              centeredSlides={false}
+              autoplay={{
+                delay: 4000,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: true,
+              }}
+              speed={800}
+              breakpoints={{
+                640: {
+                  slidesPerView: 2,
+                  spaceBetween: 24,
+                },
+                768: {
+                  slidesPerView: 2.5,
+                  spaceBetween: 28,
+                },
+                1024: {
+                  slidesPerView: 3,
+                  spaceBetween: 32,
+                },
+                1280: {
+                  slidesPerView: 3.5,
+                  spaceBetween: 36,
+                },
+                1536: {
+                  slidesPerView: 4,
+                  spaceBetween: 40,
+                },
+              }}
+              onSwiper={(swiper) => {
+                swiperRef.current = swiper;
+              }}
+              onSlideChange={(swiper) => {
+                setIsBeginning(swiper.isBeginning);
+                setIsEnd(swiper.isEnd);
+              }}
+              className="!overflow-visible"
+            >
+              {categories.map((category, index) => (
+                <SwiperSlide key={category.id} className="!h-auto">
+                  <CategoryCard category={category} index={index} />
+                </SwiperSlide>
+              ))}
+            </Swiper>
+          )}
         </motion.div>
 
         {/* Pagination Dots */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.8 }}
-          className="flex justify-center mt-12 gap-2"
-        >
-          {categories.map((_, index) => (
-            <motion.div
-              key={index}
-              className="w-2 h-2 rounded-full bg-gray-300"
-              whileHover={{ scale: 1.2 }}
-              animate={{
-                backgroundColor: index === 0 ? "#3B82F6" : "#D1D5DB",
-              }}
-              transition={{ duration: 0.3 }}
-            />
-          ))}
-        </motion.div>
+        {categories.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.8 }}
+            className="flex justify-center mt-12 gap-2"
+          >
+            {categories.map((_, index) => (
+              <motion.div
+                key={index}
+                className="w-2 h-2 rounded-full bg-gray-300"
+                whileHover={{ scale: 1.2 }}
+                animate={{
+                  backgroundColor: index === 0 ? "#3B82F6" : "#D1D5DB",
+                }}
+                transition={{ duration: 0.3 }}
+              />
+            ))}
+          </motion.div>
+        )}
 
         {/* Bottom CTA */}
         {/* <motion.div
@@ -490,75 +699,3 @@ export function FeaturedCategories() {
     </section>
   );
 }
-
-// "use client";
-
-// import { Card, CardContent } from "@/components/ui/card";
-// import Link from "next/link";
-// import { motion } from "framer-motion";
-// import { ArrowRight } from "lucide-react";
-// import { categories } from "../lib/product-data";
-
-// export function FeaturedCategories() {
-//   return (
-//     <section className="py-16 lg:py-24 bg-muted/30">
-//       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-//         <motion.div
-//           initial={{ opacity: 0, y: 20 }}
-//           whileInView={{ opacity: 1, y: 0 }}
-//           transition={{ duration: 0.6 }}
-//           viewport={{ once: true }}
-//           className="text-center mb-12"
-//         >
-//           <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
-//             Shop by Category
-//           </h2>
-//           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-//             Discover our carefully curated categories, each filled with premium
-//             products selected just for you.
-//           </p>
-//         </motion.div>
-
-//         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-//           {categories.map((category, index) => (
-//             <motion.div
-//               key={category.id}
-//               initial={{ opacity: 0, y: 30 }}
-//               whileInView={{ opacity: 1, y: 0 }}
-//               transition={{ duration: 0.6, delay: index * 0.1 }}
-//               viewport={{ once: true }}
-//               whileHover={{ y: -5 }}
-//             >
-//               <Link href={`/categories/${category.slug}`}>
-//                 <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 ">
-//                   <CardContent className="p-0">
-//                     <div className="relative overflow-hidden">
-//                       <img
-//                         src={category.image || "/placeholder.svg"}
-//                         alt={category.title}
-//                         className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
-//                       />
-//                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-//                       <div className="absolute bottom-4 left-4 right-4">
-//                         <h3 className="text-xl font-bold text-white mb-1">
-//                           {category.title}
-//                         </h3>
-//                         <p className="text-white/80 text-sm mb-2">
-//                           {category.productCount} products
-//                         </p>
-//                         <div className="flex items-center text-white text-sm group-hover:text-accent transition-colors">
-//                           <span>Shop now</span>
-//                           <ArrowRight className="ml-1 w-4 h-4 transition-transform group-hover:translate-x-1" />
-//                         </div>
-//                       </div>
-//                     </div>
-//                   </CardContent>
-//                 </Card>
-//               </Link>
-//             </motion.div>
-//           ))}
-//         </div>
-//       </div>
-//     </section>
-//   );
-// }

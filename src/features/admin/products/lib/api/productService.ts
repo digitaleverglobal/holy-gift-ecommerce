@@ -41,6 +41,41 @@ export const getProduct = async (
   return response.data;
 };
 
+export const getProductBySlug = async (
+  slug: string
+): Promise<{ success: boolean; data: Product }> => {
+  try {
+    // First try to get by slug, searching through products
+    const response = await api.get(`/products`, {
+      params: {
+        search: slug,
+        limit: 50,
+        status: "active",
+      },
+    });
+
+    if (response.data.success && response.data.data.products.length > 0) {
+      const product = response.data.data.products.find(
+        (p: Product) => p.slug === slug
+      );
+      if (product) {
+        return { success: true, data: product };
+      }
+    }
+
+    // If not found by slug, try by ID (if it looks like an ObjectId)
+    if (slug.match(/^[0-9a-fA-F]{24}$/)) {
+      const directResponse = await api.get(`/products/${slug}`);
+      return directResponse.data;
+    }
+
+    throw new Error("Product not found");
+  } catch (error) {
+    console.error("Error fetching product:", error);
+    throw error;
+  }
+};
+
 export const createProduct = async (
   data: CreateProductData
 ): Promise<{ success: boolean; data: Product }> => {

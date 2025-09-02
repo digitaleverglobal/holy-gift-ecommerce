@@ -6,20 +6,82 @@ import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Star } from "lucide-react";
-import { getProductsByCategory } from "../lib/mock-data";
+import { useEffect, useState } from "react";
 
 interface RelatedProductsProps {
   currentProductId: string;
   category: string;
 }
 
+interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  basePrice: number;
+  images: string[];
+  rating: number;
+  reviewCount: number;
+  variants?: any[]; // Make variants optional
+}
+
 export function RelatedProducts({
   currentProductId,
   category,
 }: RelatedProductsProps) {
-  const relatedProducts = getProductsByCategory(category)
-    .filter((product) => product.id !== currentProductId)
-    .slice(0, 4);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchRelatedProducts = async () => {
+      try {
+        setLoading(true);
+        // First, we need to get the category ID based on the category title using admin category API
+        const categoriesResponse = await fetch("/api/admin/category");
+        const categoriesResult = await categoriesResponse.json();
+
+        if (categoriesResult.success && categoriesResult.data?.categories) {
+          const targetCategory = categoriesResult.data.categories.find(
+            (cat: any) => cat.title.toLowerCase() === category.toLowerCase()
+          );
+
+          if (targetCategory) {
+            // Fetch products from the same category using admin products API
+            const productsResponse = await fetch(
+              `/api/admin/products?category_id=${targetCategory._id}&limit=8&status=active`
+            );
+            const productsResult = await productsResponse.json();
+
+            if (productsResult.success && productsResult.data?.products) {
+              // Transform products to match frontend expectations
+              const transformedProducts = productsResult.data.products
+                .filter((product: any) => product._id.toString() !== currentProductId)
+                .slice(0, 4)
+                .map((product: any) => ({
+                  id: product._id.toString(),
+                  name: product.title,
+                  slug: product.slug,
+                  basePrice: product.regular_price,
+                  images: product.images || [],
+                  rating: 4.5, // Default rating since it's not in the admin API
+                  reviewCount: 0, // Default review count since it's not in the admin API
+                  variants: product.variants || []
+                }));
+              
+              setRelatedProducts(transformedProducts);
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching related products:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (category && currentProductId) {
+      fetchRelatedProducts();
+    }
+  }, [category, currentProductId]);
 
   if (relatedProducts.length === 0) {
     return null;
@@ -56,14 +118,14 @@ export function RelatedProducts({
               <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300">
                 <CardContent className="p-0">
                   <div className="relative overflow-hidden">
-                    <Link href={`/products/${product.id}`}>
+                    <Link href={`/products/${product.slug}`}>
                       <img
                         src={product.images[0] || "/placeholder.svg"}
                         alt={product.name}
                         className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </Link>
-                    {product.variants.length > 1 && (
+                    {product.variants && product.variants.length > 1 && (
                       <Badge className="absolute top-3 left-3 bg-accent text-accent-foreground">
                         {product.variants.length} variants
                       </Badge>
@@ -87,7 +149,7 @@ export function RelatedProducts({
                         ({product.reviewCount})
                       </span>
                     </div>
-                    <Link href={`/products/${product.id}`}>
+                    <Link href={`/products/${product.slug}`}>
                       <h3 className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors line-clamp-2">
                         {product.name}
                       </h3>
@@ -97,7 +159,7 @@ export function RelatedProducts({
                         ${product.basePrice}
                       </span>
                       <Button asChild size="sm" variant="outline">
-                        <Link href={`/products/${product.id}`}>View</Link>
+                        <Link href={`/products/${product.slug}`}>View</Link>
                       </Button>
                     </div>
                   </div>
