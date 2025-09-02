@@ -1,4 +1,3 @@
-// features/admin/invoice/components/PDFInvoice.tsx
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { sampleInvoiceData } from "../lib/invoice-data";
 
@@ -138,9 +137,14 @@ export default function PDFInvoice({
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size={template.size || "A4"} style={styles.page}>
         {renderPDFTemplate()}
       </Page>
+      {settings.print_double && (
+        <Page size={template.size || "A4"} style={styles.page}>
+          {renderPDFTemplate()}
+        </Page>
+      )}
     </Document>
   );
 }

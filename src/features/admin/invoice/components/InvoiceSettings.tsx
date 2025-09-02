@@ -1,7 +1,6 @@
-// features/admin/invoice/components/InvoiceSettings.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Card,
   CardContent,
@@ -30,7 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { Eye, Settings, Download, FileText, Printer } from "lucide-react";
 import InvoicePreview from "./InvoicePreview";
-import { PDFDownloadLink } from "@react-pdf/renderer";
+import { PDFDownloadLink, pdf } from "@react-pdf/renderer";
 import PDFInvoice from "./PDFInvoice";
 import { IInvoiceSettings } from "../types/invoice.types";
 import { invoiceTemplates } from "../lib/invoice-data";
@@ -99,6 +98,39 @@ export default function InvoiceSettings({
       toast.error("Failed to update invoice settings");
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    if (!selectedTemplate) return;
+
+    try {
+      // Generate PDF blob
+      const doc = (
+        <PDFInvoice template={selectedTemplate} settings={settings} />
+      );
+      const blob = await pdf(doc).toBlob();
+
+      // Create URL for the blob
+      const blobUrl = URL.createObjectURL(blob);
+
+      // Open the PDF in a new window and trigger print
+      const printWindow = window.open(blobUrl);
+      if (printWindow) {
+        printWindow.onload = () => {
+          printWindow.print();
+          // Optionally close the window after printing
+          printWindow.onafterprint = () => {
+            printWindow.close();
+            URL.revokeObjectURL(blobUrl);
+          };
+        };
+      } else {
+        toast.error("Failed to open print window");
+      }
+    } catch (error) {
+      console.error("Print error:", error);
+      toast.error("Failed to generate print preview");
     }
   };
 
@@ -373,23 +405,23 @@ export default function InvoiceSettings({
 
       {/* Preview Dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto print:hidden">
-          <DialogHeader className="no-print">
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
             <DialogTitle>Invoice Template Preview</DialogTitle>
             <CardDescription>
               {selectedTemplate?.name ?? ""} - Preview with sample data
             </CardDescription>
           </DialogHeader>
-          <div className="print-content print:m-0 print:p-0 print:border-0 print:shadow-none">
+          <div className="preview-content">
             {selectedTemplate && (
               <InvoicePreview template={selectedTemplate} settings={settings} />
             )}
           </div>
-          <div className="flex justify-end space-x-2 mt-4 no-print">
+          <div className="flex justify-end space-x-2 mt-4">
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
               Close
             </Button>
-            <Button onClick={() => window.print()}>
+            <Button onClick={handlePrint} disabled={!selectedTemplate}>
               <Printer className="h-4 w-4 mr-2" />
               Print
             </Button>
