@@ -1,7 +1,7 @@
 import React from "react";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Clock, User, Activity } from "lucide-react";
 
 interface ActivityLogItemProps {
@@ -10,6 +10,7 @@ interface ActivityLogItemProps {
     user_id: {
       name: string;
       email: string;
+      image?: string;
     };
     action_type: string;
     entity_type: string;
@@ -70,6 +71,7 @@ const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ log }) => {
   return (
     <div className="flex items-start space-x-4 p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors duration-200">
       <Avatar className="h-10 w-10 flex-shrink-0">
+        <AvatarImage src={log.user_id.image} alt={log.user_id.name} />
         <AvatarFallback className="bg-blue-100 text-blue-600 font-medium">
           {getUserInitials(log.user_id.name)}
         </AvatarFallback>

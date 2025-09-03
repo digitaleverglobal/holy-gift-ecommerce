@@ -17,27 +17,14 @@ const page = async () => {
     <>
       <Breadcrumbs items={breadcrumbsItems} />
       <TemplateSelectionForm templateSelection={templateSelection.data} />
-      {/* Activity Log Section */}
-      <section className="space-y-4">
-        <div className="border-t pt-8">
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-2">
-              Recent Activity
-            </h2>
-            <p className="text-sm text-gray-600">
-              Track all changes and activities related to template selection
-              settings
-            </p>
-          </div>
 
-          <ActivityLog
-            entityType="template-selection"
-            entityId={templateSelection.data._id || ""}
-            title="Template Selection Activity"
-            className="shadow-sm"
-          />
-        </div>
-      </section>
+      {/* Activity Log Section */}
+      <ActivityLog
+        entityType="template-selection"
+        entityId={templateSelection.data._id || ""}
+        title="Template Selection Activity"
+        className="shadow-sm"
+      />
     </>
   );
 };

@@ -158,7 +158,7 @@ const ActivityLog: React.FC<ActivityLogProps> = ({
   }
 
   return (
-    <Card className={`w-full ${className}`}>
+    <Card className={`w-full mt-4 rounded pb-0 ${className}`}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
@@ -208,12 +208,12 @@ const ActivityLog: React.FC<ActivityLogProps> = ({
             </ScrollArea>
 
             {hasMoreData && (
-              <div className="p-4 border-t border-gray-100 bg-gray-50">
+              <div className="p-4 border-t border-gray-100 bg-gray-50 flex items-center justify-center">
                 <Button
                   variant="outline"
                   onClick={handleLoadMore}
                   disabled={loadingMore}
-                  className="w-full flex items-center justify-center space-x-2"
+                  className="w-28 flex items-center justify-center space-x-2 bg-slate-600 text-white"
                 >
                   {loadingMore ? (
                     <>
@@ -222,7 +222,8 @@ const ActivityLog: React.FC<ActivityLogProps> = ({
                     </>
                   ) : (
                     <span>
-                      Load More ({pagination.total - logs.length} remaining)
+                      {/* Load More ({pagination.total - logs.length} remaining) */}
+                      Load More
                     </span>
                   )}
                 </Button>
