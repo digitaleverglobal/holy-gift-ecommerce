@@ -85,12 +85,6 @@ const activityLogSchema = new Schema<IActivityLog>(
   }
 );
 
-// Update updated_at on save
-activityLogSchema.pre("save", function (next) {
-  this.updated_at = new Date();
-  next();
-});
-
 // Safe model export (Next.js hot-reload fix)
 export const ActivityLogModel =
   mongoose.models.ActivityLog ||
