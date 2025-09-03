@@ -8,6 +8,8 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { querySchema } from "@/features/admin/activityLog/validation/activityLog.validation";
+import { UserModel } from "@/features/auth/schema/user.schema";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 
 export async function GET(request: NextRequest) {
   try {
@@ -42,10 +44,14 @@ export async function GET(request: NextRequest) {
     const page = query.page;
     const limit = query.limit;
     const skip = (page - 1) * limit;
-
+    // { path: "admin_role", model: RoleModel }
     // Fetch logs with pagination and populate user_id
     const logs = await ActivityLogModel.find(filter)
-      .populate("user_id", "name email") // Populate user details (adjust fields as needed)
+      .populate({
+        path: "user_id",
+        select: "name email image",
+        model: AdminModel,
+      }) // Populate user details (adjust fields as needed)
       .sort({ created_at: -1 }) // Sort by most recent
       .skip(skip)
       .limit(limit)
