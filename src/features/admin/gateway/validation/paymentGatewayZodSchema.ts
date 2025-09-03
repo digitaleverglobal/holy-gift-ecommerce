@@ -35,4 +35,9 @@ const bkashSchema = baseSchema.extend({
 
 export const PaymentGatewaySchema = z.union([sslcommerzSchema, bkashSchema]);
 
+export const UpdateGatewaySchema = z.union([
+  sslcommerzSchema.partial(),
+  bkashSchema.partial(),
+]);
+
 export type PaymentGatewayInput = z.infer<typeof PaymentGatewaySchema>;

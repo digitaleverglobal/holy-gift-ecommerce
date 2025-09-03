@@ -1,42 +1,49 @@
+// import GatewayPage from "@/features/admin/gateway/components/GatewayPage";
+// import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+// import { getAllGateways } from "@/features/admin/gateway/lib/getGateway";
+
+// export default async function Page() {
+//   const breadcrumbsItems = [
+//     { label: "Dashboard", href: "/admin/dashboard" },
+//     { label: "Gateway", href: "/admin/settings/gateway" },
+//   ];
+//   let gatewayData = [];
+//   try {
+//     const res = await getAllGateways();
+//     gatewayData = res?.data?.gateways || [];
+//   } catch (error) {
+//     gatewayData = [];
+//   }
+//   return (
+//     <div>
+//       <Breadcrumbs items={breadcrumbsItems} />
+//       <GatewayPage data={gatewayData} />
+//     </div>
+//   );
+// }
+
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import GatewayPage from "@/features/admin/gateway/components/GatewayPage";
-import React from "react";
+import GatewayTable from "@/features/admin/gateway/components/GatewayPage";
+import { getAllGateways } from "@/features/admin/gateway/lib/getGateway";
+import { IPaymentGateway } from "@/features/admin/gateway/types/gatewayTypes";
 
-export type IGateway = {
-  _id: string;
-  title: string;
-  status: string;
-  description: string;
-  type: string;
-};
-
-const page = () => {
+export default async function Page() {
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
     { label: "Gateway", href: "/admin/settings/gateway" },
   ];
-  const gatewayData: IGateway[] = [
-    {
-      _id: "1",
-      title: "Stripe",
-      status: "Active",
-      description: "Stripe payment gateway",
-      type: "stripe",
-    },
-    {
-      _id: "2",
-      title: "PayPal",
-      status: "Inactive",
-      description: "PayPal payment gateway",
-      type: "paypal",
-    },
-  ];
+  let gatewayData: IPaymentGateway[] = [];
+  try {
+    const res = await getAllGateways();
+    gatewayData = res?.data || [];
+  } catch (error) {
+    gatewayData = [];
+  }
+
   return (
     <div>
       <Breadcrumbs items={breadcrumbsItems} />
-      <GatewayPage data={gatewayData} />
+      <GatewayTable data={gatewayData} />
     </div>
   );
-};
-
-export default page;
+}

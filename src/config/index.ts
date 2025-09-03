@@ -2,6 +2,7 @@ export const env = {
   MONGODB_URI: process.env.MONGODB_URI as string,
   NODE_ENV: process.env.NODE_ENV as string,
   NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET as string,
+  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL as string,
 
   // MONGO_USERNAME: process.env.DATABASE_USER as string,
   // MONGO_PASSWORD: process.env.DATABASE_PASSWORD as string,
