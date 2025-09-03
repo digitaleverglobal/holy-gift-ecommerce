@@ -3,12 +3,7 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import {
-  AuthorizationError,
-  BadRequestError,
-  NotFoundError,
-} from "@/lib/errors/custom-errors";
-import { getServerAuthSession } from "@/lib/authOptions";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
 import { validateSearchParams } from "@/utils/validation";
 import { paginationSchema } from "@/features/admin/products/validation/variantAttribute.validation";
@@ -21,12 +16,6 @@ interface RouteParams {
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    // Authenticate user and require admin or superadmin role
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
-
     // Await params and extract ID
     const { id } = await params;
 
@@ -39,7 +28,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     await connectToDatabase();
 
     // Ensure all models are registered
-    const { VariantAttributeModel, ProductVariantModel } = ensureModelsRegistered();
+    const { VariantAttributeModel, ProductVariantModel } =
+      ensureModelsRegistered();
 
     // Check if variant exists
     const variant = await ProductVariantModel.findById(id);

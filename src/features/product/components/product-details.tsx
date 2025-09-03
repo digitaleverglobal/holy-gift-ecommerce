@@ -3,41 +3,9 @@
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Star,
-  Heart,
-  Share2,
-  Truck,
-  Shield,
-  RotateCcw,
-  User,
-  Package,
-  CreditCard,
-  Phone,
-  CircleUserRound,
-  MapPinHouse,
-  Rocket,
-  HandCoins,
-  Landmark,
-  Smartphone,
-  Loader2,
-  Info,
-  Layers,
-  BarChart3,
-  ImageIcon,
-  Tag,
-  DollarSign,
-  Calendar,
-  ShoppingCart,
-} from "lucide-react";
-import { motion } from "framer-motion";
+import { Share2, ShoppingCart, Star, ImageIcon, Loader2 } from "lucide-react";
 import {
   Product as AdminProduct,
   ProductVariant as AdminProductVariant,
@@ -96,13 +64,13 @@ interface ProductDetailsProps {
 export function ProductDetails({
   product: initialProduct,
 }: ProductDetailsProps) {
+  console.log(initialProduct, "initialProduct");
   const [product, setProduct] = useState<AdminProduct>(initialProduct);
   const [selectedImage, setSelectedImage] = useState(0);
   const [variants, setVariants] = useState<VariantWithAttributes[]>([]);
   const [selectedVariant, setSelectedVariant] =
     useState<VariantWithAttributes | null>(null);
   const [loadingVariants, setLoadingVariants] = useState(false);
-  const [selectedVariantImage, setSelectedVariantImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
   // Order form state
@@ -158,7 +126,6 @@ export function ProductDetails({
       // Set the first variant as selected by default
       if (variantsWithAttributes.length > 0) {
         setSelectedVariant(variantsWithAttributes[0]);
-        setSelectedVariantImage(0);
       }
     } catch (error) {
       console.error("Error fetching variants:", error);
@@ -186,11 +153,15 @@ export function ProductDetails({
   const currentPrice = selectedVariant
     ? selectedVariant.special_price || selectedVariant.regular_price
     : product.regular_price;
+  const originalPrice = selectedVariant
+    ? selectedVariant.regular_price
+    : product.regular_price;
   const isOnSale = selectedVariant
     ? selectedVariant.special_price &&
       selectedVariant.special_price < selectedVariant.regular_price
     : product.special_price && product.special_price < product.regular_price;
 
+  const savings = originalPrice - currentPrice;
   const totalPrice = currentPrice * quantity;
   const courierFee = orderForm.courierOption === "outside-dhaka" ? 120 : 60;
   const finalTotal = totalPrice + courierFee;
@@ -239,7 +210,7 @@ export function ProductDetails({
                   : "Products",
               href: `/categories/${
                 typeof product.category_id === "object"
-                  ? product.category_id._id
+                  ? product.category_id.slug
                   : product.category_id
               }`,
             },
@@ -247,331 +218,420 @@ export function ProductDetails({
           ]}
         />
 
-        {/* Product Header */}
-        <div className="mt-8 mb-6">
-          <div className="flex items-center gap-3 mb-4">
-            <h1 className="text-3xl font-bold text-foreground">
-              {enhancedName}
-            </h1>
-            <Badge
-              variant={product.status === "active" ? "default" : "secondary"}
-            >
-              {product.status}
-            </Badge>
-            {product.is_landing && (
-              <Badge
-                variant="outline"
-                className="bg-blue-50 text-blue-700 border-blue-200"
-              >
-                Landing Product
-              </Badge>
+        {/* Main Product Layout */}
+        <div className="mt-8 grid gap-8 lg:grid-cols-2">
+          {/* Left Column - Product Images */}
+          <div className="space-y-4">
+            {/* Main Product Image */}
+            <div className="aspect-square w-full bg-gray-100 rounded-lg overflow-hidden">
+              {product.images && product.images.length > 0 ? (
+                <img
+                  src={product.images[selectedImage] || product.images[0]}
+                  alt={product.title}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                  <ImageIcon className="h-16 w-16" />
+                </div>
+              )}
+            </div>
+
+            {/* Thumbnail Images */}
+            {product.images && product.images.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto">
+                {product.images.map((image, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedImage(index)}
+                    className={`flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 ${
+                      selectedImage === index
+                        ? "border-primary"
+                        : "border-gray-200"
+                    }`}
+                  >
+                    <img
+                      src={image}
+                      alt={`${product.title} ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
             )}
           </div>
 
-          {product.subtitle && (
-            <p className="text-lg text-muted-foreground">{product.subtitle}</p>
-          )}
-        </div>
-
-        <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="overview" className="flex items-center gap-2">
-              <Info className="h-4 w-4" />
-              Overview
-            </TabsTrigger>
-            <TabsTrigger value="variants" className="flex items-center gap-2">
-              <Layers className="h-4 w-4" />
-              Variants ({variants.length})
-            </TabsTrigger>
-            <TabsTrigger value="details" className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4" />
-              Details
-            </TabsTrigger>
-            <TabsTrigger value="order" className="flex items-center gap-2">
-              <ShoppingCart className="h-4 w-4" />
-              Place Order
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid gap-6 lg:grid-cols-2">
-              {/* Left Column - Main Product Info */}
-              <div className="space-y-6">
-                {/* Product Images */}
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="space-y-4">
-                      <div className="aspect-square w-full bg-gray-100 rounded-lg overflow-hidden">
-                        {product.images && product.images.length > 0 ? (
-                          <img
-                            src={
-                              product.images[selectedImage] || product.images[0]
-                            }
-                            alt={product.title}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-400">
-                            <ImageIcon className="h-16 w-16" />
-                          </div>
-                        )}
-                      </div>
-
-                      {product.images && product.images.length > 1 && (
-                        <div className="flex gap-2 overflow-x-auto">
-                          {product.images.map((image, index) => (
-                            <button
-                              key={index}
-                              onClick={() => setSelectedImage(index)}
-                              className={`flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 ${
-                                selectedImage === index
-                                  ? "border-primary"
-                                  : "border-gray-200"
-                              }`}
-                            >
-                              <img
-                                src={image}
-                                alt={`${product.title} ${index + 1}`}
-                                className="w-full h-full object-cover"
-                              />
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Product Information */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Tag className="h-5 w-5" />
-                      Product Information
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div>
-                      <h3 className="font-semibold text-lg mb-2">
-                        {product.title}
-                      </h3>
-                      <div className="flex items-center gap-2 mb-2">
-                        <Badge variant="outline">{product.SKU}</Badge>
-                        <Badge variant="outline">
-                          {typeof product.brand === "object"
-                            ? product.brand.title
-                            : product.brand}
-                        </Badge>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="text-muted-foreground">Category:</span>
-                        <p className="font-medium">
-                          {typeof product.category_id === "object"
-                            ? product.category_id.title
-                            : "N/A"}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Type:</span>
-                        <p className="font-medium capitalize">{product.type}</p>
-                      </div>
-                    </div>
-
-                    {product.short_description && (
-                      <div>
-                        <span className="text-muted-foreground text-sm">
-                          Short Description:
-                        </span>
-                        <p className="text-sm leading-relaxed mt-1">
-                          {product.short_description}
-                        </p>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+          {/* Right Column - Product Details & Actions */}
+          <div className="space-y-6">
+            {/* Status & Title */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant="outline"
+                  className="bg-green-50 text-green-700 border-green-200"
+                >
+                  In Stock
+                </Badge>
+                {product.is_landing && (
+                  <Badge
+                    variant="outline"
+                    className="bg-blue-50 text-blue-700 border-blue-200"
+                  >
+                    Upcoming
+                  </Badge>
+                )}
+                {product.status === "inactive" && (
+                  <Badge
+                    variant="outline"
+                    className="bg-orange-50 text-orange-700 border-orange-200"
+                  >
+                    Pre-order
+                  </Badge>
+                )}
               </div>
 
-              {/* Right Column - Pricing & Actions */}
-              <div className="space-y-6">
-                {/* Pricing */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <DollarSign className="h-5 w-5" />
-                      Pricing
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        <span className="text-2xl font-bold">
-                          {formatPrice(currentPrice)}
-                        </span>
-                        {isOnSale && (
-                          <span className="text-lg text-muted-foreground line-through">
-                            {formatPrice(
-                              selectedVariant?.regular_price ||
-                                product.regular_price
-                            )}
-                          </span>
-                        )}
-                      </div>
+              <h1 className="text-3xl font-bold text-foreground">
+                {enhancedName}
+              </h1>
 
-                      {priceRange && variants.length > 1 && (
-                        <p className="text-sm text-muted-foreground">
-                          Price range: {formatPrice(priceRange.minPrice)} -{" "}
-                          {formatPrice(priceRange.maxPrice)}
-                        </p>
-                      )}
-
-                      {variants.length > 0 && (
-                        <p className="text-sm text-muted-foreground">
-                          Total stock: {totalStock} units
-                        </p>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Quick Actions */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" className="flex-1">
-                        <Heart className="w-4 h-4 mr-2" />
-                        Add to Wishlist
-                      </Button>
-                      <Button variant="outline" size="sm" className="flex-1">
-                        <Share2 className="w-4 h-4 mr-2" />
-                        Share
-                      </Button>
-                    </div>
-
-                    {/* Quantity Selector */}
-                    <div className="space-y-2">
-                      <Label>Quantity</Label>
-                      <div className="flex items-center border rounded-md">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                          disabled={quantity <= 1}
-                        >
-                          -
-                        </Button>
-                        <span className="px-4 py-2 text-sm">{quantity}</span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            const maxStock = selectedVariant
-                              ? Number(selectedVariant.stock)
-                              : 1;
-                            setQuantity(Math.min(maxStock, quantity + 1));
-                          }}
-                          disabled={
-                            selectedVariant
-                              ? quantity >= Number(selectedVariant.stock)
-                              : false
-                          }
-                        >
-                          +
-                        </Button>
-                      </div>
-                      {selectedVariant && (
-                        <p className="text-xs text-muted-foreground">
-                          {selectedVariant.stock} units available
-                        </p>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Features */}
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="grid grid-cols-1 gap-4">
-                      <div className="flex items-center space-x-3">
-                        <Truck className="w-5 h-5 text-blue-600" />
-                        <span className="text-sm">
-                          Free shipping on orders over $50
-                        </span>
-                      </div>
-                      <div className="flex items-center space-x-3">
-                        <Shield className="w-5 h-5 text-green-600" />
-                        <span className="text-sm">
-                          2-year warranty included
-                        </span>
-                      </div>
-                      <div className="flex items-center space-x-3">
-                        <RotateCcw className="w-5 h-5 text-orange-600" />
-                        <span className="text-sm">30-day return policy</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Timeline */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Calendar className="h-5 w-5" />
-                      Product Timeline
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Created:</span>
-                      <span>{formatDate(product.created_at)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        Last Updated:
-                      </span>
-                      <span>{formatDate(product.updated_at)}</span>
-                    </div>
-                  </CardContent>
-                </Card>
+              {/* Rating */}
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      className={`h-4 w-4 ${
+                        star <= 4
+                          ? "text-yellow-400 fill-current"
+                          : "text-gray-300"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-sm text-muted-foreground">
+                  4.0 (5 reviews)
+                </span>
               </div>
             </div>
-          </TabsContent>
 
-          {/* Variants Tab */}
-          <TabsContent value="variants" className="space-y-6">
-            {loadingVariants ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="flex items-center gap-3">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                  <p className="text-lg text-muted-foreground">
-                    Loading variants...
-                  </p>
+            {/* Pricing */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <span className="text-3xl font-bold">
+                  {formatPrice(currentPrice)}
+                </span>
+                {isOnSale && (
+                  <span className="text-xl text-muted-foreground line-through">
+                    {formatPrice(originalPrice)}
+                  </span>
+                )}
+              </div>
+              {isOnSale && (
+                <Badge variant="destructive" className="w-fit">
+                  Save {formatPrice(savings)}
+                </Badge>
+              )}
+            </div>
+
+            {/* Variant Selection */}
+            {variants.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">
+                    Variant: {selectedVariant?.SKU || "N/A"}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedVariant(null)}
+                    disabled={!selectedVariant}
+                  >
+                    Clear Selection
+                  </Button>
+                </div>
+
+                {/* Color Options */}
+                {variants.some((v) =>
+                  v.attributes?.some((attr) =>
+                    attr.attribute_item_id?.item_name
+                      ?.toLowerCase()
+                      .includes("color")
+                  )
+                ) && (
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Color</Label>
+                    <div className="flex gap-2">
+                      {variants
+                        .filter((v) =>
+                          v.attributes?.some((attr) =>
+                            attr.attribute_item_id?.item_name
+                              ?.toLowerCase()
+                              .includes("color")
+                          )
+                        )
+                        .map((variant) => {
+                          const colorAttr = variant.attributes?.find((attr) =>
+                            attr.attribute_item_id?.item_name
+                              ?.toLowerCase()
+                              .includes("color")
+                          );
+                          const colorName =
+                            colorAttr?.attribute_item_id?.item_name || "N/A";
+                          const isSelected =
+                            selectedVariant?._id === variant._id;
+
+                          return (
+                            <button
+                              key={variant._id}
+                              onClick={() => setSelectedVariant(variant)}
+                              className={`px-4 py-2 rounded-md border text-sm transition-colors ${
+                                isSelected
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : "border-gray-200 hover:border-gray-300"
+                              }`}
+                            >
+                              {colorName}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Quantity & Stock */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Quantity</Label>
+              <div className="flex items-center border rounded-md w-fit">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  disabled={quantity <= 1}
+                  className="px-3"
+                >
+                  -
+                </Button>
+                <span className="px-4 py-2 text-sm min-w-[3rem] text-center">
+                  {quantity}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const maxStock = selectedVariant
+                      ? Number(selectedVariant.stock)
+                      : totalStock;
+                    setQuantity(Math.min(maxStock, quantity + 1));
+                  }}
+                  disabled={
+                    selectedVariant
+                      ? quantity >= Number(selectedVariant.stock)
+                      : quantity >= totalStock
+                  }
+                  className="px-3"
+                >
+                  +
+                </Button>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {selectedVariant ? selectedVariant.stock : totalStock} items
+                available
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3">
+              <Button size="lg" className="flex-1">
+                <ShoppingCart className="w-5 h-5 mr-2" />
+                Add to Cart
+              </Button>
+              <Button size="lg" variant="outline" className="flex-1">
+                Buy Now
+              </Button>
+            </div>
+
+            {/* Social Sharing */}
+            <div className="flex items-center gap-3 pt-4">
+              <span className="text-sm text-muted-foreground">Share:</span>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
+                  <span className="text-green-600 text-lg">📱</span>
+                </Button>
+                <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
+                  <span className="text-blue-600 text-lg">📘</span>
+                </Button>
+                <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
+                  <Share2 className="w-5 h-5" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Product Features */}
+            <div className="space-y-3 pt-4">
+              <div className="grid grid-cols-1 gap-3">
+                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                    <span className="text-blue-600 text-sm">👤</span>
+                  </div>
+                  <span className="text-sm">
+                    Ea deleniti cumque ad voluptatum quo.
+                  </span>
+                </div>
+                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                  <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                    <span className="text-green-600 text-sm">🏷️</span>
+                  </div>
+                  <span className="text-sm">
+                    Quo laudantium accusamus veritatis expedita omnis.
+                  </span>
+                </div>
+                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                  <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                    <span className="text-purple-600 text-sm">✨</span>
+                  </div>
+                  <span className="text-sm">
+                    Soluta omnis autem accusantium rerum qui veniam.
+                  </span>
                 </div>
               </div>
-            ) : variants.length === 0 ? (
-              <div className="text-center py-12">
-                <Layers className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
-                <h3 className="text-lg font-medium mb-2">No Variants Found</h3>
-                <p className="text-muted-foreground">
-                  This product doesn't have any variants configured.
-                </p>
+            </div>
+
+            {/* Certifications */}
+            <div className="space-y-3 pt-4">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="text-center p-3 bg-gray-50 rounded-lg">
+                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <span className="text-blue-600 text-lg font-bold">ISO</span>
+                  </div>
+                  <span className="text-xs font-medium">ISO Certified</span>
+                </div>
+                <div className="text-center p-3 bg-gray-50 rounded-lg">
+                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <span className="text-green-600 text-lg font-bold">✓</span>
+                  </div>
+                  <span className="text-xs font-medium">Quality Assured</span>
+                </div>
+                <div className="text-center p-3 bg-gray-50 rounded-lg">
+                  <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <span className="text-orange-600 text-lg font-bold">
+                      10
+                    </span>
+                  </div>
+                  <span className="text-xs font-medium">
+                    10 Years of Service
+                  </span>
+                </div>
               </div>
-            ) : (
-              <div className="grid gap-6 lg:grid-cols-2">
-                {/* Variants List */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>
-                      Available Variants ({variants.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
+            </div>
+          </div>
+        </div>
+
+        {/* Additional Product Information */}
+        <div className="mt-16 space-y-8">
+          {/* Product Description */}
+          <Card>
+            <CardContent className="p-6">
+              <h2 className="text-xl font-semibold mb-4">
+                Product Description
+              </h2>
+              {product.long_description ? (
+                <div className="prose max-w-none">
+                  <p className="text-muted-foreground leading-relaxed">
+                    {product.long_description}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-muted-foreground">
+                  {product.short_description ||
+                    "No detailed description available for this product."}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Product Specifications */}
+          <Card>
+            <CardContent className="p-6">
+              <h2 className="text-xl font-semibold mb-4">Specifications</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between py-2 border-b">
+                    <span className="text-muted-foreground">SKU</span>
+                    <span className="font-medium">{product.SKU}</span>
+                  </div>
+                  <div className="flex justify-between py-2 border-b">
+                    <span className="text-muted-foreground">Brand</span>
+                    <span className="font-medium">
+                      {typeof product.brand === "object"
+                        ? product.brand.title
+                        : product.brand}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-2 border-b">
+                    <span className="text-muted-foreground">Category</span>
+                    <span className="font-medium">
+                      {typeof product.category_id === "object"
+                        ? product.category_id.title
+                        : "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-2 border-b">
+                    <span className="text-muted-foreground">Type</span>
+                    <span className="font-medium capitalize">
+                      {product.type}
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex justify-between py-2 border-b">
+                    <span className="text-muted-foreground">Status</span>
+                    <Badge
+                      variant={
+                        product.status === "active" ? "default" : "secondary"
+                      }
+                    >
+                      {product.status}
+                    </Badge>
+                  </div>
+                  <div className="flex justify-between py-2 border-b">
+                    <span className="text-muted-foreground">Created</span>
+                    <span className="font-medium">
+                      {formatDate(product.created_at)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-2 border-b">
+                    <span className="text-muted-foreground">Updated</span>
+                    <span className="font-medium">
+                      {formatDate(product.updated_at)}
+                    </span>
+                  </div>
+                  {product.barcode && (
+                    <div className="flex justify-between py-2 border-b">
+                      <span className="text-muted-foreground">Barcode</span>
+                      <span className="font-medium">{product.barcode}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Variants Information */}
+          {variants.length > 0 && (
+            <Card>
+              <CardContent className="p-6">
+                <h2 className="text-xl font-semibold mb-4">
+                  Available Variants
+                </h2>
+                {loadingVariants ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                    <span>Loading variants...</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {variants.map((variant) => (
                       <div
                         key={variant._id}
@@ -582,31 +642,28 @@ export function ProductDetails({
                         }`}
                         onClick={() => setSelectedVariant(variant)}
                       >
-                        <div className="flex justify-between items-start">
-                          <div className="space-y-1">
-                            <h4 className="font-medium">
-                              {variant.variant_type === "base"
-                                ? "Base Variant"
-                                : "Variant"}
-                            </h4>
-                            {variant.attributes &&
-                              variant.attributes.length > 0 && (
-                                <div className="flex flex-wrap gap-1">
-                                  {variant.attributes.map((attr, index) => (
-                                    <Badge
-                                      key={index}
-                                      variant="outline"
-                                      className="text-xs"
-                                    >
-                                      {attr.attribute_item_id?.item_name ||
-                                        "N/A"}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              )}
-                          </div>
+                        <div className="space-y-2">
+                          <h4 className="font-medium text-sm">
+                            {variant.variant_type === "base"
+                              ? "Base Variant"
+                              : "Variant"}
+                          </h4>
+                          {variant.attributes &&
+                            variant.attributes.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {variant.attributes.map((attr, index) => (
+                                  <Badge
+                                    key={index}
+                                    variant="outline"
+                                    className="text-xs"
+                                  >
+                                    {attr.attribute_item_id?.item_name || "N/A"}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
                           <div className="text-right">
-                            <p className="font-semibold">
+                            <p className="font-semibold text-sm">
                               {formatPrice(
                                 variant.special_price || variant.regular_price
                               )}
@@ -618,576 +675,12 @@ export function ProductDetails({
                         </div>
                       </div>
                     ))}
-                  </CardContent>
-                </Card>
-
-                {/* Selected Variant Details */}
-                <div className="space-y-6">
-                  {selectedVariant ? (
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Variant Details</CardTitle>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4 text-sm">
-                          <div>
-                            <span className="text-muted-foreground">SKU:</span>
-                            <p className="font-medium">{selectedVariant.SKU}</p>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">Type:</span>
-                            <p className="font-medium capitalize">
-                              {selectedVariant.variant_type}
-                            </p>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">
-                              Regular Price:
-                            </span>
-                            <p className="font-medium">
-                              {formatPrice(selectedVariant.regular_price)}
-                            </p>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">
-                              Special Price:
-                            </span>
-                            <p className="font-medium">
-                              {selectedVariant.special_price
-                                ? formatPrice(selectedVariant.special_price)
-                                : "N/A"}
-                            </p>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">
-                              Stock:
-                            </span>
-                            <p className="font-medium">
-                              {selectedVariant.stock} units
-                            </p>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">Unit:</span>
-                            <p className="font-medium">
-                              {selectedVariant.product_unit || "piece"}
-                            </p>
-                          </div>
-                        </div>
-
-                        {selectedVariant.attributes &&
-                          selectedVariant.attributes.length > 0 && (
-                            <div>
-                              <span className="text-muted-foreground text-sm">
-                                Attributes:
-                              </span>
-                              <div className="flex flex-wrap gap-2 mt-1">
-                                {selectedVariant.attributes.map(
-                                  (attr, index) => (
-                                    <Badge key={index} variant="secondary">
-                                      {attr.attribute_item_id?.item_name ||
-                                        "N/A"}
-                                    </Badge>
-                                  )
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                        {selectedVariant.variant_wise_image &&
-                          selectedVariant.variant_wise_image.length > 0 && (
-                            <div>
-                              <span className="text-muted-foreground text-sm mb-2 block">
-                                Variant Images:
-                              </span>
-                              <div className="grid grid-cols-4 gap-2">
-                                {selectedVariant.variant_wise_image.map(
-                                  (image, index) => (
-                                    <div
-                                      key={index}
-                                      className="aspect-square bg-gray-100 rounded-lg overflow-hidden"
-                                    >
-                                      <img
-                                        src={image}
-                                        alt={`Variant ${index + 1}`}
-                                        className="w-full h-full object-cover"
-                                      />
-                                    </div>
-                                  )
-                                )}
-                              </div>
-                            </div>
-                          )}
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <Card>
-                      <CardContent className="p-12 text-center">
-                        <p className="text-muted-foreground">
-                          Select a variant to view details
-                        </p>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-              </div>
-            )}
-          </TabsContent>
-
-          {/* Details Tab */}
-          <TabsContent value="details" className="space-y-6">
-            <div className="grid gap-6 lg:grid-cols-2">
-              {/* Product Details */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Info className="h-5 w-5" />
-                    Detailed Information
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4">
-                    <div>
-                      <span className="text-muted-foreground text-sm">
-                        Product Title:
-                      </span>
-                      <p className="font-medium">{product.title}</p>
-                    </div>
-
-                    {product.short_description && (
-                      <div>
-                        <span className="text-muted-foreground text-sm">
-                          Short Description:
-                        </span>
-                        <p className="text-sm leading-relaxed">
-                          {product.short_description}
-                        </p>
-                      </div>
-                    )}
-
-                    {product.long_description && (
-                      <div>
-                        <span className="text-muted-foreground text-sm">
-                          Long Description:
-                        </span>
-                        <p className="text-sm leading-relaxed">
-                          {product.long_description}
-                        </p>
-                      </div>
-                    )}
-
-                    <div>
-                      <span className="text-muted-foreground text-sm">
-                        Brand:
-                      </span>
-                      <p className="font-medium">
-                        {typeof product.brand === "object"
-                          ? product.brand.title
-                          : product.brand}
-                      </p>
-                    </div>
-
-                    <div>
-                      <span className="text-muted-foreground text-sm">
-                        Category:
-                      </span>
-                      <p className="font-medium">
-                        {typeof product.category_id === "object"
-                          ? product.category_id.title
-                          : "N/A"}
-                      </p>
-                    </div>
                   </div>
-                </CardContent>
-              </Card>
-
-              {/* Technical Information */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5" />
-                    Technical Information
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">SKU:</span>
-                      <span className="font-medium">{product.SKU}</span>
-                    </div>
-
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Slug:</span>
-                      <span className="font-medium">{product.slug}</span>
-                    </div>
-
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Type:</span>
-                      <span className="font-medium capitalize">
-                        {product.type}
-                      </span>
-                    </div>
-
-                    <Separator />
-
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Regular Price:
-                      </span>
-                      <span className="font-medium">
-                        {formatPrice(product.regular_price)}
-                      </span>
-                    </div>
-
-                    {product.special_price && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          Special Price:
-                        </span>
-                        <span className="font-medium">
-                          {formatPrice(product.special_price)}
-                        </span>
-                      </div>
-                    )}
-
-                    {product.barcode && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Barcode:</span>
-                        <span className="font-medium">{product.barcode}</span>
-                      </div>
-                    )}
-
-                    {product.shipping_weight && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          Shipping Weight:
-                        </span>
-                        <span className="font-medium">
-                          {product.shipping_weight} kg
-                        </span>
-                      </div>
-                    )}
-
-                    <Separator />
-
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Status:</span>
-                      <Badge
-                        variant={
-                          product.status === "active" ? "default" : "secondary"
-                        }
-                      >
-                        {product.status}
-                      </Badge>
-                    </div>
-
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Landing Product:
-                      </span>
-                      <span className="font-medium">
-                        {product.is_landing ? "Yes" : "No"}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
-          {/* Order Tab */}
-          <TabsContent value="order" className="space-y-6">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="max-w-4xl mx-auto"
-            >
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-2xl font-bold text-center">
-                    Place Your Order
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    {/* Customer Information */}
-                    <div className="space-y-6">
-                      <h3 className="text-lg font-semibold flex items-center gap-2">
-                        <User className="w-5 h-5" />
-                        Customer Information
-                      </h3>
-
-                      <div className="space-y-4">
-                        <div>
-                          <Label
-                            htmlFor="userName"
-                            className="flex items-center gap-2"
-                          >
-                            <CircleUserRound className="w-4 h-4" />
-                            Full Name *
-                          </Label>
-                          <Input
-                            id="userName"
-                            placeholder="Enter your full name"
-                            value={orderForm.userName}
-                            onChange={(e) =>
-                              handleOrderFormChange("userName", e.target.value)
-                            }
-                          />
-                        </div>
-
-                        <div>
-                          <Label
-                            htmlFor="phoneNumber"
-                            className="flex items-center gap-2"
-                          >
-                            <Phone className="w-4 h-4" />
-                            Phone Number *
-                          </Label>
-                          <Input
-                            id="phoneNumber"
-                            placeholder="Enter your phone number"
-                            value={orderForm.phoneNumber}
-                            onChange={(e) =>
-                              handleOrderFormChange(
-                                "phoneNumber",
-                                e.target.value
-                              )
-                            }
-                          />
-                        </div>
-
-                        <div>
-                          <Label
-                            htmlFor="address"
-                            className="flex items-center gap-2"
-                          >
-                            <MapPinHouse className="w-4 h-4" />
-                            Address *
-                          </Label>
-                          <Textarea
-                            id="address"
-                            placeholder="Enter your full address"
-                            value={orderForm.address}
-                            onChange={(e) =>
-                              handleOrderFormChange("address", e.target.value)
-                            }
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        <h4 className="font-medium flex items-center gap-2">
-                          <Rocket className="w-4 h-4" />
-                          Delivery Options
-                        </h4>
-                        <div className="space-y-2">
-                          <label className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              name="courier"
-                              value="inside-dhaka"
-                              checked={
-                                orderForm.courierOption === "inside-dhaka"
-                              }
-                              onChange={(e) =>
-                                handleOrderFormChange(
-                                  "courierOption",
-                                  e.target.value
-                                )
-                              }
-                            />
-                            <span>Inside Dhaka (৳60)</span>
-                          </label>
-                          <label className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              name="courier"
-                              value="outside-dhaka"
-                              checked={
-                                orderForm.courierOption === "outside-dhaka"
-                              }
-                              onChange={(e) =>
-                                handleOrderFormChange(
-                                  "courierOption",
-                                  e.target.value
-                                )
-                              }
-                            />
-                            <span>Outside Dhaka (৳120)</span>
-                          </label>
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        <h4 className="font-medium flex items-center gap-2">
-                          <HandCoins className="w-4 h-4" />
-                          Payment Method
-                        </h4>
-                        <div className="space-y-2">
-                          <label className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              name="payment"
-                              value="cash-on-delivery"
-                              checked={
-                                orderForm.paymentMethod === "cash-on-delivery"
-                              }
-                              onChange={(e) =>
-                                handleOrderFormChange(
-                                  "paymentMethod",
-                                  e.target.value
-                                )
-                              }
-                            />
-                            <span className="flex items-center gap-2">
-                              <Package className="w-4 h-4" />
-                              Cash on Delivery
-                            </span>
-                          </label>
-                          <label className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              name="payment"
-                              value="bkash"
-                              checked={orderForm.paymentMethod === "bkash"}
-                              onChange={(e) =>
-                                handleOrderFormChange(
-                                  "paymentMethod",
-                                  e.target.value
-                                )
-                              }
-                            />
-                            <span className="flex items-center gap-2">
-                              <Smartphone className="w-4 h-4" />
-                              bKash
-                            </span>
-                          </label>
-                          <label className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              name="payment"
-                              value="bank-transfer"
-                              checked={
-                                orderForm.paymentMethod === "bank-transfer"
-                              }
-                              onChange={(e) =>
-                                handleOrderFormChange(
-                                  "paymentMethod",
-                                  e.target.value
-                                )
-                              }
-                            />
-                            <span className="flex items-center gap-2">
-                              <Landmark className="w-4 h-4" />
-                              Bank Transfer
-                            </span>
-                          </label>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Order Summary */}
-                    <div className="space-y-6">
-                      <h3 className="text-lg font-semibold">Order Summary</h3>
-
-                      <Card>
-                        <CardContent className="p-4 space-y-4">
-                          <div className="flex justify-between">
-                            <span>Product:</span>
-                            <span className="font-medium">{enhancedName}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Price:</span>
-                            <span className="font-medium">
-                              {formatPrice(currentPrice)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Quantity:</span>
-                            <span className="font-medium">{quantity}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Subtotal:</span>
-                            <span className="font-medium">
-                              {formatPrice(totalPrice)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Delivery Fee:</span>
-                            <span className="font-medium">
-                              {orderForm.courierOption
-                                ? `৳${courierFee}`
-                                : "Select delivery option"}
-                            </span>
-                          </div>
-                          <Separator />
-                          <div className="flex justify-between text-lg font-bold">
-                            <span>Total:</span>
-                            <span>
-                              {orderForm.courierOption
-                                ? `${formatPrice(totalPrice)} + ৳${courierFee}`
-                                : "Select delivery option"}
-                            </span>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      <div className="flex items-start space-x-2">
-                        <Checkbox
-                          id="terms"
-                          checked={orderForm.agreeToTerms}
-                          onCheckedChange={(checked) =>
-                            handleOrderFormChange(
-                              "agreeToTerms",
-                              checked as boolean
-                            )
-                          }
-                        />
-                        <Label
-                          htmlFor="terms"
-                          className="text-sm leading-relaxed"
-                        >
-                          I agree to the{" "}
-                          <a
-                            href="/terms"
-                            className="text-primary hover:underline"
-                          >
-                            Terms and Conditions
-                          </a>{" "}
-                          and{" "}
-                          <a
-                            href="/privacy"
-                            className="text-primary hover:underline"
-                          >
-                            Privacy Policy
-                          </a>
-                        </Label>
-                      </div>
-
-                      <Button
-                        size="lg"
-                        className="w-full"
-                        onClick={handlePlaceOrder}
-                        disabled={
-                          !orderForm.userName ||
-                          !orderForm.phoneNumber ||
-                          !orderForm.address ||
-                          !orderForm.courierOption ||
-                          !orderForm.paymentMethod ||
-                          !orderForm.agreeToTerms
-                        }
-                      >
-                        <CreditCard className="w-5 h-5 mr-2" />
-                        Confirm Order
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          </TabsContent>
-        </Tabs>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   );

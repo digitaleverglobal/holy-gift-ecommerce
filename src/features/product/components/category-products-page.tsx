@@ -199,7 +199,7 @@ export function CategoryProductsPage({
       transition={{ duration: 0.5, delay: index * 0.1 }}
       className={viewMode === "grid" ? "w-full" : "w-full"}
     >
-      <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300">
+      <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 py-0">
         <CardContent className="p-0">
           <div className={`${viewMode === "grid" ? "block" : "flex"}`}>
             <div
@@ -245,7 +245,7 @@ export function CategoryProductsPage({
                 </p>
               )}
 
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col items-center justify-between">
                 <div className="flex items-center gap-2">
                   {product.salePrice ? (
                     <>

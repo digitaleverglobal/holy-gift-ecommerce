@@ -104,7 +104,7 @@ export function ProductGrid({ products }: ProductGridProps) {
                     )}
                   </div>
                   <Button asChild size="sm" variant="outline">
-                    <Link href={`/products/${product.id}`}>View Details</Link>
+                    <Link href={`/products/${product.slug}`}>View Details</Link>
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-1 mt-3">
