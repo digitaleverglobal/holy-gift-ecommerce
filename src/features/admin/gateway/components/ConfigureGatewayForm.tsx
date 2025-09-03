@@ -1,7 +1,6 @@
 "use client";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,12 +28,16 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { useTransition } from "react";
 import {
   PaymentGatewayInput,
   PaymentGatewaySchema,
 } from "../validation/paymentGatewayZodSchema";
+import api from "@/lib/api";
 
 const ConfigureGatewayForm = () => {
+  const [isPending, startTransition] = useTransition();
+
   const form = useForm<PaymentGatewayInput>({
     resolver: zodResolver(PaymentGatewaySchema),
     defaultValues: {
@@ -47,9 +50,24 @@ const ConfigureGatewayForm = () => {
 
   const watchedType = form.watch("type");
 
-  const onSubmit = (data: PaymentGatewayInput) => {
-    console.log("Form submitted:", data);
-    toast.success("Gateway Configuration Saved");
+  const onSubmit = async (data: PaymentGatewayInput) => {
+    startTransition(async () => {
+      try {
+        const res = await api.post("/gateway", data);
+        if (res.data?.success) {
+          toast.success(res.data.message || "Gateway created successfully");
+          form.reset();
+        } else {
+          toast.error(res.data?.error?.message || "Failed to create gateway");
+        }
+      } catch (error: any) {
+        if (error.response?.data?.error?.message) {
+          toast.error(error.response.data.error.message);
+        } else {
+          toast.error("Network error. Please try again.");
+        }
+      }
+    });
   };
 
   return (
@@ -295,8 +313,8 @@ const ConfigureGatewayForm = () => {
               </div>
             )}
 
-            <Button type="submit" className="w-full">
-              Save Gateway Configuration
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? "Saving..." : "Save Gateway Configuration"}
             </Button>
           </form>
         </Form>
