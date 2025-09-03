@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { updateTemplateSelection } from "../lib/api/templateApiClient";
 import { ITemplateSelection } from "../types/templateSelection.type";
+import { Button } from "@/components/ui/button";
 
 const TemplateSelectionForm: React.FC<{
   templateSelection: ITemplateSelection;
@@ -13,7 +14,6 @@ const TemplateSelectionForm: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Handle template selection update
   const handleUpdate = async () => {
     setLoading(true);
     setError(null);
@@ -36,35 +36,70 @@ const TemplateSelectionForm: React.FC<{
   };
 
   return (
-    <div className="max-w-md mx-auto p-6 bg-white rounded-lg shadow-md">
-      <h2 className="text-2xl font-bold mb-4 text-gray-800">
-        Select Landing Page Template
+    <div className="mx-auto  p-8 bg-gradient-to-br from-white via-gray-50 to-gray-100 rounded border border-gray-200">
+      <h2 className="text-xl font-bold mb-6 text-gray-900 tracking-tight">
+        🎨 Select Landing Page Template
       </h2>
-      <div className="mb-4">
-        <label className="block text-gray-700 font-medium mb-2">
-          Template Number Eroor handling failed (no such file or directory)
-          Template Number
-        </label>
-        <select
-          value={templateNumber}
-          onChange={(e) => setTemplateNumber(parseInt(e.target.value) as 1 | 2)}
-          className="block w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+
+      {/* Template Options */}
+      <div className="grid grid-cols-2 gap-6 mb-8">
+        {/* Template 1 Card */}
+        <div
+          onClick={() => setTemplateNumber(1)}
+          className={`cursor-pointer rounded-xl border-2 transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md ${
+            templateNumber === 1
+              ? "border-red-200 ring-1 ring-red-200"
+              : "border-gray-200"
+          }`}
         >
-          <option value="1">Template 1</option>
-          <option value="2">Template 2</option>
-        </select>
+          <div className="h-32 bg-gradient-to-r from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-lg">
+            Template 1
+          </div>
+          <div className="p-3 text-center font-medium text-gray-700">
+            Clean & Modern
+          </div>
+        </div>
+
+        {/* Template 2 Card */}
+        <div
+          onClick={() => setTemplateNumber(2)}
+          className={`cursor-pointer rounded-xl border-2 transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md ${
+            templateNumber === 2
+              ? "border-red-200 ring-1 ring-red-200"
+              : "border-gray-200"
+          }`}
+        >
+          <div className="h-32 bg-gradient-to-r from-slate-400 to-amber-600 flex items-center justify-center text-white font-bold text-lg">
+            Template 2
+          </div>
+          <div className="p-3 text-center font-medium text-gray-700">
+            Bold & Stylish
+          </div>
+        </div>
       </div>
-      <div className="mt-4">
-        <button
+
+      {/* Update Button */}
+      <div>
+        <Button
           onClick={handleUpdate}
           disabled={loading}
-          className={`w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed`}
+          className="w-40 py-3 px-5 bg-emerald-600 text-white font-semibold rounded shadow-md hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300 disabled:bg-emerald-400 disabled:cursor-not-allowed transition-all"
         >
           {loading ? "Updating..." : "Update Template"}
-        </button>
+        </Button>
       </div>
-      {success && <p className="mt-4 text-green-600">{success}</p>}
-      {error && <p className="mt-4 text-red-600">{error}</p>}
+
+      {/* Feedback Messages */}
+      {success && (
+        <p className="mt-5 text-green-600 font-medium bg-green-50 border border-green-200 p-3 rounded">
+          ✅ {success}
+        </p>
+      )}
+      {error && (
+        <p className="mt-5 text-red-600 font-medium bg-red-50 border border-red-200 p-3 rounded">
+          ⚠️ {error}
+        </p>
+      )}
     </div>
   );
 };
