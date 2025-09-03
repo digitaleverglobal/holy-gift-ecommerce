@@ -37,7 +37,7 @@ const TemplateSelectionForm: React.FC<{
 
   return (
     <div className="mx-auto  p-8 bg-gradient-to-br from-white via-gray-50 to-gray-100 rounded border border-gray-200">
-      <h2 className="text-xl font-bold mb-6 text-gray-900 tracking-tight">
+      <h2 className="text-xl font-semibold mb-6 text-gray-900 tracking-tight">
         🎨 Select Landing Page Template
       </h2>
 
