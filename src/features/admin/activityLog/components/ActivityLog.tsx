@@ -218,7 +218,7 @@ const ActivityLog: React.FC<ActivityLogProps> = ({
                   {loadingMore ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Loading more...</span>
+                      <span>Loading...</span>
                     </>
                   ) : (
                     <span>

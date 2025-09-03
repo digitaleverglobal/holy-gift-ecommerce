@@ -23,7 +23,7 @@ interface ActivityLogItemProps {
 
 const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ log }) => {
   const getActionColor = (action: string) => {
-    switch (action) {
+    switch (action.toLowerCase()) {
       case "create":
         return "bg-green-100 text-green-800 border-green-200";
       case "update":
@@ -38,15 +38,15 @@ const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ log }) => {
   };
 
   const getStatusColor = (status: string) => {
-    switch (status) {
+    switch (status.toLowerCase()) {
       case "success":
-        return "bg-green-100 text-green-800";
+        return "bg-green-500";
       case "failed":
-        return "bg-red-100 text-red-800";
+        return "bg-red-500";
       case "pending":
-        return "bg-yellow-100 text-yellow-800";
+        return "bg-yellow-500";
       default:
-        return "bg-gray-100 text-gray-800";
+        return "bg-gray-500";
     }
   };
 
@@ -69,25 +69,49 @@ const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ log }) => {
   };
 
   return (
-    <div className="flex items-start space-x-4 p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors duration-200">
-      <div className="flex-1 min-w-0">
-        <div className="text-sm text-gray-600 mb-2 leading-relaxed flex items-center justify-between ">
-          <div className="">
-            <Badge
-              variant="outline"
-              className={`text-xs font-medium ${getActionColor(
-                log.action_type
-              )}`}
-            >
-              <Activity className="w-3 h-3 mr-1" />
-              {log.action_type}
-            </Badge>{" "}
-            {log.description}
+    <div className="relative flex items-start space-x-4 p-4 hover:bg-gray-50 transition-colors duration-200">
+      {/* Timeline Marker and Line */}
+      <div className="absolute left-8 top-0 h-full flex flex-col items-center">
+        <div className="w-0.5 bg-gray-200 flex-1" />
+        <div
+          className={`w-3 h-3 rounded-full ${getStatusColor(log.status)} `}
+        />
+        <div className="w-0.5 bg-gray-200 flex-1" />
+      </div>
+
+      {/* Content */}
+      <div className="flex items-start space-x-4 pl-12 w-full">
+        {/* Avatar */}
+        <Avatar className="h-8 w-8">
+          <AvatarImage src={log.user_id.image} alt={log.user_id.name} />
+          <AvatarFallback className="bg-blue-100 text-blue-800">
+            {getUserInitials(log.user_id.name)}
+          </AvatarFallback>
+        </Avatar>
+
+        {/* Log Details */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center space-x-2">
+              <Badge
+                variant="outline"
+                className={`text-xs font-medium ${getActionColor(
+                  log.action_type
+                )}`}
+              >
+                <Activity className="w-3 h-3 mr-1" />
+                {log.action_type.toUpperCase()}
+              </Badge>
+              <span className="text-sm font-medium text-gray-900">
+                {log.user_id.name}
+              </span>
+            </div>
+            <div className="flex items-center space-x-1 text-xs text-gray-500">
+              <Clock className="w-3 h-3" />
+              <span>{formatTime(log.created_at)}</span>
+            </div>
           </div>
-          <div className="flex items-center space-x-1">
-            <Clock className="w-3 h-3" />
-            <span>{formatTime(log.created_at)}</span>
-          </div>
+          <p className="text-sm text-gray-600">{log.description}</p>
         </div>
       </div>
     </div>
