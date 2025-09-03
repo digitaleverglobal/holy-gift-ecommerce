@@ -25,3 +25,17 @@ export interface IActivityLog {
   created_at: Date;
   updated_at: Date;
 }
+
+export interface IActivityLogItem {
+  _id: string;
+  user_id: {
+    name: string;
+    email: string;
+  };
+  action_type: string;
+  entity_type: string;
+  entity_id: string;
+  description: string;
+  status: string;
+  created_at: string;
+}

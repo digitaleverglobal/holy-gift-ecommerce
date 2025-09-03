@@ -9,12 +9,10 @@ const activityLogSchema = new Schema<IActivityLog>(
       ref: "Admin",
       required: true,
       index: true,
-      // Note: The user who performed the action (can be buyer, seller, or admin)
     },
     role: {
       type: String,
       required: true,
-      //   enum: ["buyer", "seller", "admin"],
     },
     action_type: {
       type: String,

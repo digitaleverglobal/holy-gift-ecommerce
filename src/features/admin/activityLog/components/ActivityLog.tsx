@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, History, RefreshCw } from "lucide-react";
 import ActivityLogItem from "./ActivityLogItem";
 import { fetchActivityLogs } from "../lib/api/activityLogClient";
+import { Pagination } from "../../support/types/supportType";
+import { IActivityLogItem } from "../types/activityLog.types";
 
 interface ActivityLogProps {
   entityType: string;
@@ -15,34 +17,13 @@ interface ActivityLogProps {
   className?: string;
 }
 
-interface ActivityLog {
-  _id: string;
-  user_id: {
-    name: string;
-    email: string;
-  };
-  action_type: string;
-  entity_type: string;
-  entity_id: string;
-  description: string;
-  status: string;
-  created_at: string;
-}
-
-interface Pagination {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
 const ActivityLog: React.FC<ActivityLogProps> = ({
   entityType,
   entityId,
   title = "Activity Log",
   className = "",
 }) => {
-  const [logs, setLogs] = useState<ActivityLog[]>([]);
+  const [logs, setLogs] = useState<IActivityLogItem[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: 5,
