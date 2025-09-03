@@ -70,19 +70,9 @@ const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ log }) => {
 
   return (
     <div className="flex items-start space-x-4 p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors duration-200">
-      <Avatar className="h-10 w-10 flex-shrink-0">
-        <AvatarImage src={log.user_id.image} alt={log.user_id.name} />
-        <AvatarFallback className="bg-blue-100 text-blue-600 font-medium">
-          {getUserInitials(log.user_id.name)}
-        </AvatarFallback>
-      </Avatar>
-
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center space-x-2">
-            <h4 className="text-sm font-medium text-gray-900 truncate">
-              {log.user_id.name}
-            </h4>
+        <div className="text-sm text-gray-600 mb-2 leading-relaxed flex items-center justify-between ">
+          <div className="">
             <Badge
               variant="outline"
               className={`text-xs font-medium ${getActionColor(
@@ -91,24 +81,8 @@ const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ log }) => {
             >
               <Activity className="w-3 h-3 mr-1" />
               {log.action_type}
-            </Badge>
-          </div>
-          <Badge
-            variant="outline"
-            className={`text-xs font-medium ${getStatusColor(log.status)}`}
-          >
-            {log.status}
-          </Badge>
-        </div>
-
-        <p className="text-sm text-gray-600 mb-2 leading-relaxed">
-          {log.description}
-        </p>
-
-        <div className="flex items-center space-x-4 text-xs text-gray-500">
-          <div className="flex items-center space-x-1">
-            <User className="w-3 h-3" />
-            <span>{log.user_id.email}</span>
+            </Badge>{" "}
+            {log.description}
           </div>
           <div className="flex items-center space-x-1">
             <Clock className="w-3 h-3" />

@@ -199,7 +199,7 @@ const ActivityLog: React.FC<ActivityLogProps> = ({
           </div>
         ) : (
           <>
-            <ScrollArea className="h-96">
+            <ScrollArea className="h-60">
               <div className="divide-y divide-gray-100">
                 {logs.map((log) => (
                   <ActivityLogItem key={log._id} log={log} />
