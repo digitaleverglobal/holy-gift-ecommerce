@@ -4,8 +4,16 @@ import { Types } from "mongoose";
 export type ObjectId = Types.ObjectId | string;
 
 export const ORDER_SOURCES = [
+  "landing_page",
+  "mobile_call",
   "messenger",
   "whatsapp",
+  "facebook_group",
+  "bulk_sms",
+  "failed_orders",
+  "wordpress_website",
+  "titok",
+  "google",
   "website",
   "phone",
   "in_store",
