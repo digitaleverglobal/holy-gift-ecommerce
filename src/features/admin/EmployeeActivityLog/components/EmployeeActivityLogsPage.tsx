@@ -158,9 +158,9 @@ export function EmployeeActivityLogsPage({
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight flex items-center space-x-2">
-              <Activity className="h-8 w-8" />
+            <h1 className="text-2xl font-semibold tracking-tight flex items-center space-x-2">
               <span>Employee Activity Logs</span>
+              <Activity className="h-8 w-8" />
             </h1>
             <p className="text-muted-foreground">
               Monitor and track all employee activities across the system.
