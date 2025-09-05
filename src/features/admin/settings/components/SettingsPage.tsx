@@ -1,13 +1,27 @@
+"use server";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import React, { Suspense } from "react";
 import { ITemplateSelectionResponse } from "../../theme/types/templateSelection.type";
 import TemplateSettings from "../../theme/components/TemplateSettings";
 import TemplateLoader from "../../theme/components/TemplateSkeleton";
+import OrderSettings from "../../OrderSettings/components/OrderSettings";
+import { ICustomerTagResponse } from "../../generalSettings/customerTag/types/customerTagTypes";
+import { IOrderSourceResponse } from "../../generalSettings/orderSource/types/orderSourceTypes";
+import { IOrderTagResponse } from "../../generalSettings/orderTag/types/orderTagTypes";
+import { ICancelReasonResponse } from "../../generalSettings/cancelReason/types/cancelReasonTypes";
 
 const SettingsPage = async ({
   templateSelectionResponse,
+  customerTagsResponse,
+  orderSourcesResponse,
+  orderTagsResponse,
+  cancelReasonsResponse,
 }: {
   templateSelectionResponse: Promise<ITemplateSelectionResponse>;
+  customerTagsResponse: Promise<ICustomerTagResponse>;
+  orderSourcesResponse: Promise<IOrderSourceResponse>;
+  orderTagsResponse: Promise<IOrderTagResponse>;
+  cancelReasonsResponse: Promise<ICancelReasonResponse>;
 }) => {
   return (
     <div className="container mx-auto p-6">
@@ -30,17 +44,12 @@ const SettingsPage = async ({
         </TabsContent>
 
         <TabsContent value="order" className="mt-2">
-          <div className="space-y-6">
-            {/* <h2 className="text-2xl font-bold">Order Settings</h2> */}
-            <div className="p-6 bg-white rounded-lg shadow-sm">
-              {/* Placeholder for Order Settings content */}
-              <p className="text-gray-600">
-                Order settings configuration will be implemented here. This
-                section can include options for order processing, payment
-                methods, shipping settings, etc.
-              </p>
-            </div>
-          </div>
+          <OrderSettings
+            customerTagsResponse={customerTagsResponse}
+            orderSourcesResponse={orderSourcesResponse}
+            orderTagsResponse={orderTagsResponse}
+            cancelReasonsResponse={cancelReasonsResponse}
+          />
         </TabsContent>
       </Tabs>
     </div>

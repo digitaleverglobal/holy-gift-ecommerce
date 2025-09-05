@@ -6,3 +6,8 @@ export interface IOrderTag {
   createdAt?: Date;
   updatedAt?: Date;
 }
+export interface IOrderTagResponse {
+  success: boolean;
+  data: IOrderTag[];
+  message?: string;
+}

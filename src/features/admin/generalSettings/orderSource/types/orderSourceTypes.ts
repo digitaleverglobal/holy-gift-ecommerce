@@ -6,3 +6,8 @@ export interface IOrderSource {
   createdAt?: Date;
   updatedAt?: Date;
 }
+export interface IOrderSourceResponse {
+  success: boolean;
+  data: IOrderSource[];
+  message?: string;
+}
