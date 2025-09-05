@@ -37,6 +37,7 @@ const activityLogSchema = new Schema<IActivityLog>(
         "User",
         "Other",
         "template-selection",
+        "support-ticket",
       ],
     },
     entity_id: {
