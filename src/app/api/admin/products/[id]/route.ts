@@ -13,6 +13,7 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateProductSchema } from "@/features/admin/products/validation/product.validation";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { ensureModelsRegistered } from "@/database/models";
 import mongoose from "mongoose";
 
 interface RouteParams {
@@ -138,14 +139,70 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
-    // Delete product
-    const product = await ProductModel.findByIdAndDelete(id);
+    // Ensure all models are registered
+    const { 
+      ProductVariantModel, 
+      VariantAttributeModel, 
+      ProductComboModel, 
+      PurchaseItemModel, 
+      StockAdjustmentItemModel 
+    } = ensureModelsRegistered();
 
-    if (!product) {
-      throw new NotFoundError("Product not found");
+    // Start a session for transaction
+    const session_db = await mongoose.startSession();
+    
+    try {
+      await session_db.withTransaction(async () => {
+        // First, find all variants associated with this product
+        const variants = await ProductVariantModel.find({ product_id: id }).session(session_db);
+        
+        if (variants.length > 0) {
+          // Get all variant IDs
+          const variantIds = variants.map(variant => variant._id);
+          
+          // Delete all variant attributes associated with these variants
+          await VariantAttributeModel.deleteMany({ 
+            variant_id: { $in: variantIds } 
+          }).session(session_db);
+          
+          // Delete all purchase items associated with these variants
+          await PurchaseItemModel.deleteMany({ 
+            product_variant_id: { $in: variantIds } 
+          }).session(session_db);
+          
+          // Delete all stock adjustment items associated with these variants
+          await StockAdjustmentItemModel.deleteMany({ 
+            product_variant_id: { $in: variantIds } 
+          }).session(session_db);
+          
+          // Delete all variants associated with this product
+          await ProductVariantModel.deleteMany({ 
+            product_id: id 
+          }).session(session_db);
+        }
+        
+        // Delete all combo relationships where this product is either the combo or included product
+        await ProductComboModel.deleteMany({
+          $or: [
+            { combo_product_id: id },
+            { product_id: id }
+          ]
+        }).session(session_db);
+        
+        // Finally, delete the product
+        const product = await ProductModel.findByIdAndDelete(id).session(session_db);
+        
+        if (!product) {
+          throw new NotFoundError("Product not found");
+        }
+      });
+      
+      return createSuccessResponse({ 
+        message: "Product and all associated data deleted successfully" 
+      });
+    } finally {
+      await session_db.endSession();
     }
-
-    return createSuccessResponse({ message: "Product deleted successfully" });
   } catch (error) {
     return handleApiError(error);
   }

@@ -13,6 +13,7 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateProductVariantSchema } from "@/features/admin/products/validation/productVariant.validation";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ensureModelsRegistered } from "@/database/models";
 import mongoose from "mongoose";
 
 interface RouteParams {
@@ -129,16 +130,33 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
-    // Delete variant
-    const variant = await ProductVariantModel.findByIdAndDelete(id);
+    // Ensure all models are registered
+    const { VariantAttributeModel } = ensureModelsRegistered();
 
-    if (!variant) {
-      throw new NotFoundError("Product variant not found");
+    // Start a session for transaction
+    const session_db = await mongoose.startSession();
+    
+    try {
+      await session_db.withTransaction(async () => {
+        // First, delete all variant attributes associated with this variant
+        await VariantAttributeModel.deleteMany({ 
+          variant_id: id 
+        }).session(session_db);
+        
+        // Then delete the variant
+        const variant = await ProductVariantModel.findByIdAndDelete(id).session(session_db);
+        
+        if (!variant) {
+          throw new NotFoundError("Product variant not found");
+        }
+      });
+      
+      return createSuccessResponse({
+        message: "Product variant and all associated attributes deleted successfully",
+      });
+    } finally {
+      await session_db.endSession();
     }
-
-    return createSuccessResponse({
-      message: "Product variant deleted successfully",
-    });
   } catch (error) {
     return handleApiError(error);
   }
