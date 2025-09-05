@@ -25,7 +25,7 @@ export default async function RootLayout({
         {/* <AuthProvider>
           <Navbar /> */}
         <AuthProvider>
-          <div className=" ">{children}</div>
+          <div>{children}</div>
         </AuthProvider>
         {/* <Footer />
         </AuthProvider> */}

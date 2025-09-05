@@ -7,26 +7,23 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Loader2 } from "lucide-react";
 
-// Define the category interface based on our API response
+// Define the category interface based on our admin API response
 interface Category {
-  id: string;
+  _id: string;
   slug: string;
   title: string;
-  description: string;
-  fullDescription: string;
-  banners: string[];
-  subcategories: any[];
-  productCount: number;
-  color: string;
-  accent: string;
+  short_description?: string;
+  description?: string;
+  image_url?: string;
 }
 
 interface Product {
-  id: string;
-  name: string;
+  _id: string;
+  title: string;
   images: string[];
   slug: string;
-  price: number;
+  regular_price: number;
+  special_price?: number;
 }
 
 export function CategoriesGrid() {
@@ -43,8 +40,8 @@ export function CategoriesGrid() {
         setLoading(true);
         setError(null);
 
-        // Fetch categories
-        const categoriesResponse = await fetch("/api/categories");
+        // Fetch categories from admin API
+        const categoriesResponse = await fetch("/api/admin/category");
         if (!categoriesResponse.ok) {
           throw new Error(`HTTP error! status: ${categoriesResponse.status}`);
         }
@@ -62,19 +59,19 @@ export function CategoriesGrid() {
           async (category: Category) => {
             try {
               const productsResponse = await fetch(
-                `/api/products?category_id=${category.id}&limit=3&status=active`
+                `/api/admin/products?category_id=${category._id}&limit=3&status=active`
               );
               if (productsResponse.ok) {
                 const productsResult = await productsResponse.json();
                 if (productsResult.success && productsResult.data?.products) {
                   return {
-                    categoryId: category.id,
+                    categoryId: category._id,
                     products: productsResult.data.products,
                   };
                 }
               }
               return {
-                categoryId: category.id,
+                categoryId: category._id,
                 products: [],
               };
             } catch (error) {
@@ -83,7 +80,7 @@ export function CategoriesGrid() {
                 error
               );
               return {
-                categoryId: category.id,
+                categoryId: category._id,
                 products: [],
               };
             }
@@ -99,6 +96,24 @@ export function CategoriesGrid() {
       } catch (error) {
         console.error("Failed to fetch categories and products:", error);
         setError("Failed to load categories");
+        
+        // Set some fallback categories so the component doesn't look broken
+        setCategories([
+          {
+            _id: "fallback-1",
+            slug: "electronics",
+            title: "Electronics",
+            short_description: "Latest gadgets and tech",
+            image_url: "/modern-electronics.png"
+          },
+          {
+            _id: "fallback-2",
+            slug: "fashion",
+            title: "Fashion",
+            short_description: "Trendy clothing and accessories",
+            image_url: "/stylish-fashion.png"
+          }
+        ]);
       } finally {
         setLoading(false);
       }
@@ -146,11 +161,11 @@ export function CategoriesGrid() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
       {categories.map((category, index) => {
-        const featuredProducts = categoryProducts[category.id] || [];
+        const featuredProducts = categoryProducts[category._id] || [];
 
         return (
           <motion.div
-            key={category.id}
+            key={category._id}
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: index * 0.1 }}
@@ -159,7 +174,7 @@ export function CategoriesGrid() {
               <CardContent className="p-0">
                 <div className="relative overflow-hidden">
                   <img
-                    src={category.banners[0] || "/placeholder.svg"}
+                    src={category.image_url || "/placeholder.svg"}
                     alt={category.title}
                     className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
                   />
@@ -169,7 +184,7 @@ export function CategoriesGrid() {
                       {category.title}
                     </h2>
                     <p className="text-white/80 text-sm">
-                      {category.productCount} products available
+                      {featuredProducts.length > 0 ? `${featuredProducts.length} products available` : "No products yet"}
                     </p>
                   </div>
                 </div>
@@ -183,13 +198,13 @@ export function CategoriesGrid() {
                       {featuredProducts.length > 0
                         ? featuredProducts.map((product) => (
                             <Link
-                              key={product.id}
+                              key={product._id}
                               href={`/products/${product.slug}`}
                             >
                               <div className="aspect-square rounded-lg overflow-hidden bg-muted hover:opacity-80 transition-opacity">
                                 <img
-                                  src={product.images[0] || "/placeholder.svg"}
-                                  alt={product.name}
+                                  src={product.images?.[0] || "/placeholder.svg"}
+                                  alt={product.title}
                                   className="w-full h-full object-cover"
                                 />
                               </div>

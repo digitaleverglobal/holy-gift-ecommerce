@@ -1,7 +1,7 @@
 export interface Product {
   _id: string;
   title: string;
-  category_id: string | { _id: string; title: string };
+  category_id: string | { _id: string; title: string; slug: string };
   brand: string | { _id: string; title: string };
   subtitle?: string;
   short_description?: string;

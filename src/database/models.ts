@@ -7,8 +7,11 @@ import { AttributeItemModel } from "@/features/admin/attributes/schema/attribute
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
+import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
+import { StockAdjustmentItemModel } from "@/features/admin/stock-adjustment/schema/stockAdjustmentItemModel";
 
 // Export all models for use in other files
 export {
@@ -17,8 +20,11 @@ export {
   ProductVariantModel,
   VariantAttributeModel,
   ProductModel,
+  ProductComboModel,
   CategoryModel,
   BrandModel,
+  PurchaseItemModel,
+  StockAdjustmentItemModel,
 };
 
 // This function ensures all models are registered
@@ -31,7 +37,10 @@ export function ensureModelsRegistered() {
     ProductVariantModel,
     VariantAttributeModel,
     ProductModel,
+    ProductComboModel,
     CategoryModel,
     BrandModel,
+    PurchaseItemModel,
+    StockAdjustmentItemModel,
   };
 } 

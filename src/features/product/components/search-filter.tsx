@@ -36,9 +36,10 @@ export function SearchFilters({
   const clearFilters = () => {
     onFiltersChange({
       categories: [],
-      priceRange: [0, 1000],
-      rating: 0,
-      sortBy: "name",
+      priceRange: [0, 1000000], // Increased to handle prices in cents
+      status: [],
+      type: [],
+      sortBy: "title",
     });
   };
 
@@ -46,7 +47,8 @@ export function SearchFilters({
     filters.categories.length > 0 ||
     filters.priceRange[0] > 0 ||
     filters.priceRange[1] < 1000 ||
-    filters.rating > 0;
+    filters.status.length > 0 ||
+    filters.type.length > 0;
 
   const maxPrice = Math.max(...products.map((p) => p.basePrice));
 
@@ -85,15 +87,40 @@ export function SearchFilters({
                   />
                 </Badge>
               ))}
-              {filters.rating > 0 && (
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  {filters.rating}+ Stars
+              {filters.status.length > 0 && filters.status.map((status) => (
+                <Badge
+                  key={status}
+                  variant="secondary"
+                  className="flex items-center gap-1"
+                >
+                  {status}
                   <X
                     className="w-3 h-3 cursor-pointer"
-                    onClick={() => updateFilters({ rating: 0 })}
+                    onClick={() =>
+                      updateFilters({
+                        status: filters.status.filter((s) => s !== status),
+                      })
+                    }
                   />
                 </Badge>
-              )}
+              ))}
+              {filters.type.length > 0 && filters.type.map((type) => (
+                <Badge
+                  key={type}
+                  variant="secondary"
+                  className="flex items-center gap-1"
+                >
+                  {type}
+                  <X
+                    className="w-3 h-3 cursor-pointer"
+                    onClick={() =>
+                      updateFilters({
+                        type: filters.type.filter((t) => t !== type),
+                      })
+                    }
+                  />
+                </Badge>
+              ))}
             </div>
           </CardContent>
         </Card>
@@ -115,10 +142,9 @@ export function SearchFilters({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="name">Name (A-Z)</SelectItem>
+              <SelectItem value="title">Title (A-Z)</SelectItem>
               <SelectItem value="price-low">Price (Low to High)</SelectItem>
               <SelectItem value="price-high">Price (High to Low)</SelectItem>
-              <SelectItem value="rating">Highest Rated</SelectItem>
               <SelectItem value="newest">Newest</SelectItem>
             </SelectContent>
           </Select>
@@ -188,7 +214,7 @@ export function SearchFilters({
         </CardContent>
       </Card>
 
-      {/* Rating */}
+      {/* Rating - Temporarily disabled */}
       <Card>
         <CardHeader>
           <CardTitle className="text-sm">Minimum Rating</CardTitle>
@@ -199,9 +225,9 @@ export function SearchFilters({
               <div key={rating} className="flex items-center space-x-2">
                 <Checkbox
                   id={`rating-${rating}`}
-                  checked={filters.rating === rating}
+                  checked={false}
                   onCheckedChange={(checked) => {
-                    updateFilters({ rating: checked ? rating : 0 });
+                    // updateFilters({ rating: checked ? rating : 0 });
                   }}
                 />
                 <Label

@@ -149,7 +149,7 @@ export async function GET(request: NextRequest) {
     // Fetch products with pagination and populate references
     const [products, total] = await Promise.all([
       ProductModel.find(filter)
-        .populate("category_id", "title")
+        .populate("category_id", "title slug")
         .populate("brand", "title")
         .sort(sortObj)
         .skip(skip)
@@ -233,29 +233,25 @@ export async function POST(request: NextRequest) {
       SKU: finalSKU,
     };
 
-    console.log("Creating product with SKU:", finalSKU);
     const createdProduct = await ProductModel.create(productDataWithSKU);
-    console.log("Product created with ID:", createdProduct._id);
 
     // Automatically create a base variant for the product (both single and combo products)
     const baseVariantSKU = await generateBaseVariantSKU(finalSKU);
-    console.log("Generated base variant SKU:", baseVariantSKU);
     
     const baseVariantData = {
       product_id: createdProduct._id,
       SKU: baseVariantSKU,
-      regular_price: 0, // Base variant starts with 0 price
-      special_price: 0, // Base variant starts with 0 special price
-      unit_price: 0, // Base variant starts with 0 unit price
-      stock: "0", // Base variant starts with 0 stock
+      regular_price: createdProduct.regular_price,
+      special_price: createdProduct.special_price,
+      unit_price: createdProduct.regular_price,
+      stock: "0",
       variant_type: "base",
-      variant_wise_image: [], // Base variant starts with no images
-      product_unit: "piece", // Default unit
-      barcode: undefined, // No barcode initially
-      shipping_weight: undefined, // No shipping weight initially
+      variant_wise_image: [],
+      product_unit: "piece",
+      barcode: undefined,
+      shipping_weight: undefined,
     };
 
-    console.log("Creating base variant with data:", baseVariantData);
     
     // Create base variant
     const baseVariant = await ProductVariantModel.create(baseVariantData);
