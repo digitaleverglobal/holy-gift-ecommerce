@@ -1,5 +1,20 @@
 export const invoiceTemplates = [
   {
+    id: "default",
+    name: "Default",
+    description: "Professional invoice with green accent and clean layout",
+    size: "A4",
+    type: "standard",
+    isActive: false,
+    preview: {
+      title: "INVOICE",
+      subtitle: "Professional",
+      bgColor: "bg-green-50",
+      textColor: "text-green-800",
+      lineColor: "bg-green-300",
+    },
+  },
+  {
     id: "style-8-sticker",
     name: "Style 8 Sticker",
     description: "Simple sticker format with company info and courier details",
@@ -29,21 +44,7 @@ export const invoiceTemplates = [
       lineColor: "bg-blue-300",
     },
   },
-  {
-    id: "default",
-    name: "Default",
-    description: "Professional invoice with green accent and clean layout",
-    size: "A4",
-    type: "standard",
-    isActive: false,
-    preview: {
-      title: "INVOICE",
-      subtitle: "Professional",
-      bgColor: "bg-green-50",
-      textColor: "text-green-800",
-      lineColor: "bg-green-300",
-    },
-  },
+
   {
     id: "style-3",
     name: "Style 3",

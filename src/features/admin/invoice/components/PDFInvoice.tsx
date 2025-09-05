@@ -601,7 +601,7 @@ function PDFDefaultTemplate({ template, settings, data }: any) {
             🌲
           </Text>
         </View>
-        <View>
+        <View style={{ marginLeft: 10 }}>
           <Text style={{ fontSize: 16, fontWeight: "bold" }}>
             {data.company.name}
           </Text>

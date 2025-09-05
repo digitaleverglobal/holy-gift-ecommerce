@@ -28,15 +28,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Eye, Settings, Download, FileText, Printer } from "lucide-react";
-
 import { PDFDownloadLink, pdf } from "@react-pdf/renderer";
-
 import type { IInvoiceSettings } from "../types/invoice.types";
-
 import { toast } from "sonner";
 import { invoiceTemplates, sampleInvoiceData } from "../lib/invoice-data";
 import PDFInvoice from "./PDFInvoice";
 import InvoicePreview from "./InvoicePreview";
+import { updateInvoiceSettings } from "../lib/api/invoiceSettings.api";
 
 export default function InvoiceSettings({
   invoiceSettings,
@@ -70,11 +68,43 @@ export default function InvoiceSettings({
     setPreviewOpen(true);
   };
 
+  // const handleSaveChanges = async () => {
+  //   setIsSaving(true);
+  //   try {
+  //     // Simulate API call
+  //     await new Promise((resolve) => setTimeout(resolve, 1000));
+  //     toast.success("Invoice settings updated successfully");
+  //   } catch (error) {
+  //     toast.error("Failed to update invoice settings");
+  //   } finally {
+  //     setIsSaving(false);
+  //   }
+  // };
   const handleSaveChanges = async () => {
     setIsSaving(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const updateData: Partial<IInvoiceSettings> = {
+        print_double: settings.print_double,
+        alert_second_print: settings.alert_second_print,
+        invoice_color: settings.invoice_color,
+        order_prefix: settings.order_prefix,
+        enable_logo: settings.enable_logo,
+        enable_courier_name: settings.enable_courier_name,
+        enable_barcode: settings.enable_barcode,
+        enable_barcode_number: settings.enable_barcode_number,
+        hide_customer_address: settings.hide_customer_address,
+        show_invoice_serial: settings.show_invoice_serial,
+        show_delivery_note: settings.show_delivery_note,
+        show_packing_note: settings.show_packing_note,
+        show_product_info: settings.show_product_info,
+        show_product_sku: settings.show_product_sku,
+        header_text: settings.header_text,
+        footer_text: settings.footer_text,
+        order_by: settings.order_by,
+      };
+
+      const response = await updateInvoiceSettings(updateData);
+      setSettings(response.data);
       toast.success("Invoice settings updated successfully");
     } catch (error) {
       toast.error("Failed to update invoice settings");

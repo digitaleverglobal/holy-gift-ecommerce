@@ -208,6 +208,7 @@ export const sampleInvoiceData = {
     phone: "+880 1700-000000",
     email: "info@yourcompany.com",
     website: "www.yourcompany.com",
+    // logo: "https://cdn.pixabay.com/photo/2017/03/16/21/18/logo-2150297_1280.png",
   },
   products: [
     {
