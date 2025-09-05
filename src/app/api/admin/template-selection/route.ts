@@ -19,10 +19,10 @@ import axios from "axios";
 export async function GET(request: NextRequest) {
   try {
     // Authenticate user and require admin role
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
+    // const session = await getServerAuthSession();
+    // if (!session || !session.user) {
+    //   throw new AuthorizationError("Unauthorized");
+    // }
 
     // Connect to database
     await connectToDatabase();
@@ -83,9 +83,7 @@ export async function PUT(request: NextRequest) {
 
     // Parse device info from user-agent
     const userAgent = request.headers.get("user-agent") || "unknown";
-    console.log("User-Agent:", userAgent);
     const parser = new UAParser(userAgent);
-    console.log("Parsed UA:", parser);
     const deviceResult = parser.getDevice();
     const device_info = {
       type: deviceResult.type || "unknown", // mobile, tablet, desktop, or unknown
@@ -96,7 +94,6 @@ export async function PUT(request: NextRequest) {
     // Fetch location info from IP address
     const ip_address =
       request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
-    console.log("IP Address:", ip_address);
     let location_info: { city?: string; country?: string } = {};
     if (
       ip_address !== "unknown" &&
@@ -110,7 +107,6 @@ export async function PUT(request: NextRequest) {
             timeout: 5000,
           }
         );
-        console.log("Geolocation Response:", response.data);
         if (response.data.status === "success") {
           location_info = {
             city: response.data.city || undefined,

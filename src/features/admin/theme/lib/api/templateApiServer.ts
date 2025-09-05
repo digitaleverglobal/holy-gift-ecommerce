@@ -1,4 +1,3 @@
-"use server";
 import { cookies } from "next/headers";
 import { ITemplateSelection } from "../../types/templateSelection.type";
 
