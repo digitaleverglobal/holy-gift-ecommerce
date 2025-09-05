@@ -8,7 +8,6 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { querySchema } from "@/features/admin/activityLog/validation/activityLog.validation";
-import { UserModel } from "@/features/auth/schema/user.schema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 
 export async function GET(request: NextRequest) {
