@@ -9,47 +9,51 @@ import { ICustomerTagResponse } from "../../generalSettings/customerTag/types/cu
 import { IOrderSourceResponse } from "../../generalSettings/orderSource/types/orderSourceTypes";
 import { IOrderTagResponse } from "../../generalSettings/orderTag/types/orderTagTypes";
 import { ICancelReasonResponse } from "../../generalSettings/cancelReason/types/cancelReasonTypes";
+import OrderSettingsLoader from "../../OrderSettings/components/OrderSettingsLoader";
+import { Palette, ShoppingCart } from "lucide-react";
 
 const SettingsPage = async ({
-  templateSelectionResponse,
-  customerTagsResponse,
-  orderSourcesResponse,
-  orderTagsResponse,
-  cancelReasonsResponse,
+  templateSelection,
+  customerTags,
+  orderSources,
+  orderTags,
+  cancelReasons,
 }: {
-  templateSelectionResponse: Promise<ITemplateSelectionResponse>;
-  customerTagsResponse: Promise<ICustomerTagResponse>;
-  orderSourcesResponse: Promise<IOrderSourceResponse>;
-  orderTagsResponse: Promise<IOrderTagResponse>;
-  cancelReasonsResponse: Promise<ICancelReasonResponse>;
+  templateSelection: ITemplateSelectionResponse;
+  customerTags: ICustomerTagResponse;
+  orderSources: IOrderSourceResponse;
+  orderTags: IOrderTagResponse;
+  cancelReasons: ICancelReasonResponse;
 }) => {
   return (
     <div className="container mx-auto p-6">
       <Tabs defaultValue="template">
-        <TabsList className="grid w-full grid-cols-2 max-w-md">
+        <TabsList className="grid w-full grid-cols-2 max-w-sm">
           <TabsTrigger className="cursor-pointer" value="template">
-            Template Settings
+            <Palette /> Template Settings
           </TabsTrigger>
           <TabsTrigger className="cursor-pointer" value="order">
-            Order Settings
+            <ShoppingCart /> Order Settings
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="template" className="mt-2">
           <Suspense fallback={<TemplateLoader />}>
             <TemplateSettings
-              templateSelectionResponse={templateSelectionResponse}
+              templateSelectionResponse={Promise.resolve(templateSelection)}
             />
           </Suspense>
         </TabsContent>
 
         <TabsContent value="order" className="mt-2">
-          <OrderSettings
-            customerTagsResponse={customerTagsResponse}
-            orderSourcesResponse={orderSourcesResponse}
-            orderTagsResponse={orderTagsResponse}
-            cancelReasonsResponse={cancelReasonsResponse}
-          />
+          <Suspense fallback={<OrderSettingsLoader />}>
+            <OrderSettings
+              customerTags={customerTags}
+              orderSources={orderSources}
+              orderTags={orderTags}
+              cancelReasons={cancelReasons}
+            />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </div>

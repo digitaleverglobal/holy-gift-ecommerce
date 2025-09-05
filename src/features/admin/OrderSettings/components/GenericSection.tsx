@@ -4,53 +4,66 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { use, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { CirclePlus, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-interface SectionProps<T> {
+import {
+  createCancelReason,
+  createCustomerTag,
+  createOrderSource,
+  createOrderTag,
+  updateCancelReasonStatus,
+  updateCustomerTagStatus,
+  updateOrderSourceStatus,
+  updateOrderTagStatus,
+} from "../lib/api/orderSettingsClient";
+
+interface SectionProps {
   title: string;
-  fetchData: Promise<{ success: boolean; data: T[] }>;
-  createItem: (data: {
-    name: string;
-  }) => Promise<{ success: boolean; data: T }>;
-  updateStatus: (
-    id: string,
-    data: { is_active: boolean }
-  ) => Promise<{ success: boolean; data: T }>;
-  getId: (item: T) => string;
-  getName: (item: T) => string;
-  getActive: (item: T) => boolean;
+  data: any[];
+  createItem: string;
+  updateStatus: string;
+  type: "customerTag" | "orderSource" | "orderTag" | "cancelReason";
 }
 
-export const GenericSection = <
-  T extends { _id?: string; name: string; is_active: boolean }
->({
+export const GenericSection = ({
   title,
-  fetchData,
+  data,
   createItem,
   updateStatus,
-  getId,
-  getName,
-  getActive,
-}: SectionProps<T>) => {
+  type,
+}: SectionProps) => {
   const [newNames, setNewNames] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [statusLoading, setStatusLoading] = useState<string | null>(null);
-  const response = use(fetchData);
-  const data = response.success ? response.data : [];
   const router = useRouter();
+
+  const createFunctions = {
+    createCustomerTag,
+    createOrderSource,
+    createOrderTag,
+    createCancelReason,
+  };
+
+  const updateFunctions = {
+    updateCustomerTagStatus,
+    updateOrderSourceStatus,
+    updateOrderTagStatus,
+    updateCancelReasonStatus,
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNames.trim()) return;
     setSubmitting(true);
     try {
-      const response = await createItem({ name: newNames });
+      const createFn =
+        createFunctions[createItem as keyof typeof createFunctions];
+      const response = await createFn({ name: newNames });
       if (response.success) {
         toast.success("Items added successfully.");
         setNewNames("");
-        // await loadData();
         router.refresh();
       } else {
         throw new Error("Failed to add items");
@@ -62,11 +75,13 @@ export const GenericSection = <
     }
   };
 
-  const handleToggle = async (item: T) => {
-    const id = getId(item);
+  const handleToggle = async (item: any) => {
+    const id = item._id || "";
     setStatusLoading(id);
     try {
-      const response = await updateStatus(id, { is_active: !getActive(item) });
+      const updateFn =
+        updateFunctions[updateStatus as keyof typeof updateFunctions];
+      const response = await updateFn(id, { is_active: !item.is_active });
       if (response.success) {
         toast.success("Status updated successfully.");
         router.refresh();
@@ -81,7 +96,7 @@ export const GenericSection = <
   };
 
   return (
-    <Card>
+    <Card className="bg-slate-50">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
@@ -92,14 +107,22 @@ export const GenericSection = <
             value={newNames}
             onChange={(e) => setNewNames(e.target.value)}
             disabled={submitting}
+            className="bg-white"
           />
           <Button type="submit" disabled={submitting}>
-            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Add"}
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <div className="flex items-center gap-1">
+                <CirclePlus />
+                Add
+              </div>
+            )}
           </Button>
         </form>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-max table-auto text-left">
-            <thead>
+          <table className="w-full min-w-max table-auto text-left border border-slate-300 ">
+            <thead className="rounded-t-md bg-gray-500 text-white">
               <tr className="border-b">
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Status</th>
@@ -108,18 +131,19 @@ export const GenericSection = <
             </thead>
             <tbody>
               {data.map((item) => (
-                <tr key={getId(item)} className="border-b">
-                  <td className="px-4 py-2">{getName(item)}</td>
+                <tr key={item._id || ""} className="border-b">
+                  <td className="px-4 py-2">{item.name}</td>
                   <td className="px-4 py-2">
-                    <Badge variant={getActive(item) ? "default" : "secondary"}>
-                      {getActive(item) ? "Active" : "Inactive"}
+                    <Badge variant={item.is_active ? "default" : "secondary"}>
+                      {item.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </td>
                   <td className="px-4 py-2">
                     <Switch
-                      checked={getActive(item)}
+                      checked={item.is_active}
                       onCheckedChange={() => handleToggle(item)}
-                      disabled={statusLoading === getId(item)}
+                      disabled={statusLoading === (item._id || "")}
+                      className="cursor-pointer"
                     />
                   </td>
                 </tr>
