@@ -17,6 +17,7 @@ import {
   getVariantAttributes,
 } from "@/features/admin/products/lib/api/productService";
 import { toast } from "sonner";
+import { OrderForm } from "./order-form";
 
 // Helper functions
 const formatPrice = (price: number) => {
@@ -126,6 +127,8 @@ export function ProductDetails({
       // Set the first variant as selected by default
       if (variantsWithAttributes.length > 0) {
         setSelectedVariant(variantsWithAttributes[0]);
+        // Reset selected image when variant changes
+        setSelectedImage(0);
       }
     } catch (error) {
       console.error("Error fetching variants:", error);
@@ -137,6 +140,18 @@ export function ProductDetails({
 
   const priceRange = calculatePriceRange(variants);
   const totalStock = getTotalStock(variants);
+
+  // Get current images based on selected variant
+  const currentImages = useMemo(() => {
+    if (
+      selectedVariant &&
+      selectedVariant.variant_wise_image &&
+      selectedVariant.variant_wise_image.length > 0
+    ) {
+      return selectedVariant.variant_wise_image;
+    }
+    return product.images || [];
+  }, [selectedVariant, product.images]);
 
   // Enhanced product name based on selected variant
   const enhancedName = useMemo(() => {
@@ -168,6 +183,12 @@ export function ProductDetails({
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
     setOrderForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleVariantSelection = (variant: VariantWithAttributes) => {
+    setSelectedVariant(variant);
+    // Reset selected image to 0 when variant changes
+    setSelectedImage(0);
   };
 
   const handlePlaceOrder = () => {
@@ -223,13 +244,27 @@ export function ProductDetails({
           {/* Left Column - Product Images */}
           <div className="space-y-4">
             {/* Main Product Image */}
-            <div className="aspect-square w-full bg-gray-100 rounded-lg overflow-hidden">
-              {product.images && product.images.length > 0 ? (
-                <img
-                  src={product.images[selectedImage] || product.images[0]}
-                  alt={product.title}
-                  className="w-full h-full object-cover"
-                />
+            <div className="aspect-square w-full bg-gray-100 rounded-lg overflow-hidden relative">
+              {currentImages && currentImages.length > 0 ? (
+                <>
+                  <img
+                    src={currentImages[selectedImage] || currentImages[0]}
+                    alt={product.title}
+                    className="w-full h-full object-cover"
+                  />
+                  {selectedVariant &&
+                    selectedVariant.variant_wise_image &&
+                    selectedVariant.variant_wise_image.length > 0 && (
+                      <div className="absolute top-2 left-2">
+                        <Badge
+                          variant="outline"
+                          className="bg-white/90 text-xs"
+                        >
+                          Variant Image
+                        </Badge>
+                      </div>
+                    )}
+                </>
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-400">
                   <ImageIcon className="h-16 w-16" />
@@ -238,9 +273,9 @@ export function ProductDetails({
             </div>
 
             {/* Thumbnail Images */}
-            {product.images && product.images.length > 1 && (
+            {currentImages && currentImages.length > 1 && (
               <div className="flex gap-2 overflow-x-auto">
-                {product.images.map((image, index) => (
+                {currentImages.map((image, index) => (
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
@@ -343,7 +378,10 @@ export function ProductDetails({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setSelectedVariant(null)}
+                    onClick={() => {
+                      setSelectedVariant(null);
+                      setSelectedImage(0);
+                    }}
                     disabled={!selectedVariant}
                   >
                     Clear Selection
@@ -383,7 +421,7 @@ export function ProductDetails({
                           return (
                             <button
                               key={variant._id}
-                              onClick={() => setSelectedVariant(variant)}
+                              onClick={() => handleVariantSelection(variant)}
                               className={`px-4 py-2 rounded-md border text-sm transition-colors ${
                                 isSelected
                                   ? "border-primary bg-primary/10 text-primary"
@@ -441,14 +479,83 @@ export function ProductDetails({
               </p>
             </div>
 
+            {/* Available Variants */}
+            {variants.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-lg font-semibold">Available Variants</h3>
+                {loadingVariants ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    <span className="text-sm">Loading variants...</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {variants.map((variant) => (
+                      <div
+                        key={variant._id}
+                        className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                          selectedVariant?._id === variant._id
+                            ? "border-primary bg-primary/5"
+                            : "border-gray-200 hover:border-gray-300"
+                        }`}
+                        onClick={() => handleVariantSelection(variant)}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex justify-between items-start">
+                            <h4 className="font-medium text-sm">
+                              {variant.variant_type === "base"
+                                ? "Base Variant"
+                                : "Variant"}
+                            </h4>
+                            <p className="font-semibold text-sm">
+                              {formatPrice(
+                                variant.special_price || variant.regular_price
+                              )}
+                            </p>
+                          </div>
+                          {variant.attributes &&
+                            variant.attributes.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {variant.attributes.map((attr, index) => (
+                                  <Badge
+                                    key={index}
+                                    variant="outline"
+                                    className="text-xs"
+                                  >
+                                    {attr.attribute_item_id?.item_name || "N/A"}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+                          <p className="text-xs text-muted-foreground">
+                            Stock: {variant.stock}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Action Buttons */}
             <div className="flex gap-3">
               <Button size="lg" className="flex-1">
                 <ShoppingCart className="w-5 h-5 mr-2" />
                 Add to Cart
               </Button>
-              <Button size="lg" variant="outline" className="flex-1">
-                Buy Now
+              <Button
+                size="lg"
+                variant="outline"
+                className="flex-1"
+                onClick={() => {
+                  // Scroll to order form
+                  const orderSection =
+                    document.getElementById("order-form-section");
+                  orderSection?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                Order Now
               </Button>
             </div>
 
@@ -538,15 +645,22 @@ export function ProductDetails({
               </h2>
               {product.long_description ? (
                 <div className="prose max-w-none">
-                  <p className="text-muted-foreground leading-relaxed">
-                    {product.long_description}
-                  </p>
+                  <p
+                    className="text-muted-foreground leading-relaxed"
+                    dangerouslySetInnerHTML={{
+                      __html: product.long_description,
+                    }}
+                  />
                 </div>
               ) : (
-                <p className="text-muted-foreground">
-                  {product.short_description ||
-                    "No detailed description available for this product."}
-                </p>
+                <p
+                  className="text-muted-foreground"
+                  dangerouslySetInnerHTML={{
+                    __html:
+                      product.short_description ||
+                      "No detailed description available for this product.",
+                  }}
+                />
               )}
             </CardContent>
           </Card>
@@ -618,68 +732,17 @@ export function ProductDetails({
             </CardContent>
           </Card>
 
-          {/* Variants Information */}
-          {variants.length > 0 && (
-            <Card>
-              <CardContent className="p-6">
-                <h2 className="text-xl font-semibold mb-4">
-                  Available Variants
-                </h2>
-                {loadingVariants ? (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin mr-2" />
-                    <span>Loading variants...</span>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {variants.map((variant) => (
-                      <div
-                        key={variant._id}
-                        className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                          selectedVariant?._id === variant._id
-                            ? "border-primary bg-primary/5"
-                            : "border-gray-200 hover:border-gray-300"
-                        }`}
-                        onClick={() => setSelectedVariant(variant)}
-                      >
-                        <div className="space-y-2">
-                          <h4 className="font-medium text-sm">
-                            {variant.variant_type === "base"
-                              ? "Base Variant"
-                              : "Variant"}
-                          </h4>
-                          {variant.attributes &&
-                            variant.attributes.length > 0 && (
-                              <div className="flex flex-wrap gap-1">
-                                {variant.attributes.map((attr, index) => (
-                                  <Badge
-                                    key={index}
-                                    variant="outline"
-                                    className="text-xs"
-                                  >
-                                    {attr.attribute_item_id?.item_name || "N/A"}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                          <div className="text-right">
-                            <p className="font-semibold text-sm">
-                              {formatPrice(
-                                variant.special_price || variant.regular_price
-                              )}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              Stock: {variant.stock}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
+          {/* Order Form Component */}
+          <OrderForm
+            enhancedName={enhancedName}
+            currentPrice={currentPrice}
+            quantity={quantity}
+            totalPrice={totalPrice}
+            courierFee={courierFee}
+            orderForm={orderForm}
+            onOrderFormChange={handleOrderFormChange}
+            onPlaceOrder={handlePlaceOrder}
+          />
         </div>
       </div>
     </div>
