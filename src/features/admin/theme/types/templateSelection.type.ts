@@ -5,3 +5,8 @@ export interface ITemplateSelection {
   created_at?: Date;
   updated_at?: Date;
 }
+export interface ITemplateSelectionResponse {
+  success: boolean;
+  data: ITemplateSelection;
+  timestamp?: string;
+}

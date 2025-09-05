@@ -1,6 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import ActivityLog from "@/features/admin/activityLog/components/ActivityLog";
-import TemplateSelectionForm from "@/features/admin/theme/components/TemplateSelectionForm";
+import SettingsPage from "@/features/admin/settings/components/SettingsPage";
 import { getOrCreateTemplateSelection } from "@/features/admin/theme/lib/api/templateApiServer";
 import React from "react";
 
@@ -12,19 +11,11 @@ const page = async () => {
       href: "/admin/settings/general",
     },
   ];
-  const templateSelection = await getOrCreateTemplateSelection();
+  const templateSelection = getOrCreateTemplateSelection();
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />
-      <TemplateSelectionForm templateSelection={templateSelection.data} />
-
-      {/* Activity Log Section */}
-      <ActivityLog
-        entityType="template-selection"
-        entityId={templateSelection.data._id || ""}
-        title="Template Selection Activity"
-        className="shadow-sm"
-      />
+      <SettingsPage templateSelectionResponse={templateSelection} />
     </>
   );
 };
