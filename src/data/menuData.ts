@@ -221,6 +221,18 @@ export const menuData: MenuItem[] = [
     ],
   },
   {
+    id: "reports",
+    label: "Reports",
+    icon: "BarChart",
+    children: [
+      {
+        id: "employee-activities",
+        label: "Employee Activities",
+        href: "/admin/reports/employee-activities",
+      },
+    ],
+  },
+  {
     id: "promotion-management",
     label: "Promotion Management",
     icon: "Gift",
