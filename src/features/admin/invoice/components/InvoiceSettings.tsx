@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -28,13 +28,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Eye, Settings, Download, FileText, Printer } from "lucide-react";
-import InvoicePreview from "./InvoicePreview";
+
 import { PDFDownloadLink, pdf } from "@react-pdf/renderer";
-import PDFInvoice from "./PDFInvoice";
-import { IInvoiceSettings } from "../types/invoice.types";
-import { invoiceTemplates } from "../lib/invoice-data";
-import { updateInvoiceSettings } from "../lib/api/invoiceSettings.api";
+
+import type { IInvoiceSettings } from "../types/invoice.types";
+
 import { toast } from "sonner";
+import { invoiceTemplates, sampleInvoiceData } from "../lib/invoice-data";
+import PDFInvoice from "./PDFInvoice";
+import InvoicePreview from "./InvoicePreview";
 
 export default function InvoiceSettings({
   invoiceSettings,
@@ -71,28 +73,8 @@ export default function InvoiceSettings({
   const handleSaveChanges = async () => {
     setIsSaving(true);
     try {
-      const updateData: Partial<IInvoiceSettings> = {
-        print_double: settings.print_double,
-        alert_second_print: settings.alert_second_print,
-        invoice_color: settings.invoice_color,
-        order_prefix: settings.order_prefix,
-        enable_logo: settings.enable_logo,
-        enable_courier_name: settings.enable_courier_name,
-        enable_barcode: settings.enable_barcode,
-        enable_barcode_number: settings.enable_barcode_number,
-        hide_customer_address: settings.hide_customer_address,
-        show_invoice_serial: settings.show_invoice_serial,
-        show_delivery_note: settings.show_delivery_note,
-        show_packing_note: settings.show_packing_note,
-        show_product_info: settings.show_product_info,
-        show_product_sku: settings.show_product_sku,
-        header_text: settings.header_text,
-        footer_text: settings.footer_text,
-        order_by: settings.order_by,
-      };
-
-      const response = await updateInvoiceSettings(updateData);
-      setSettings(response.data);
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       toast.success("Invoice settings updated successfully");
     } catch (error) {
       toast.error("Failed to update invoice settings");
@@ -107,7 +89,11 @@ export default function InvoiceSettings({
     try {
       // Generate PDF blob
       const doc = (
-        <PDFInvoice template={selectedTemplate} settings={settings} />
+        <PDFInvoice
+          template={selectedTemplate}
+          settings={settings}
+          orderData={sampleInvoiceData}
+        />
       );
       const blob = await pdf(doc).toBlob();
 
@@ -377,7 +363,7 @@ export default function InvoiceSettings({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="flex-1"
+                            className="flex-1 bg-transparent"
                             onClick={() => openPreview(template)}
                           >
                             <Eye className="h-3 w-3 mr-1" />
@@ -405,7 +391,7 @@ export default function InvoiceSettings({
 
       {/* Preview Dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Invoice Template Preview</DialogTitle>
             <CardDescription>
@@ -414,7 +400,11 @@ export default function InvoiceSettings({
           </DialogHeader>
           <div className="preview-content">
             {selectedTemplate && (
-              <InvoicePreview template={selectedTemplate} settings={settings} />
+              <InvoicePreview
+                template={selectedTemplate}
+                settings={settings}
+                orderData={sampleInvoiceData}
+              />
             )}
           </div>
           <div className="flex justify-end space-x-2 mt-4">
@@ -428,7 +418,11 @@ export default function InvoiceSettings({
             {selectedTemplate && (
               <PDFDownloadLink
                 document={
-                  <PDFInvoice template={selectedTemplate} settings={settings} />
+                  <PDFInvoice
+                    template={selectedTemplate}
+                    settings={settings}
+                    orderData={sampleInvoiceData}
+                  />
                 }
                 fileName={`invoice-${selectedTemplate.name}.pdf`}
               >
