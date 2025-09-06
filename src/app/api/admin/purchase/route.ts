@@ -16,6 +16,7 @@ import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema"
 import { ProductVariantModel } from "@/database/models";
 import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 import mongoose from "mongoose";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 export async function GET(request: NextRequest) {
   try {
@@ -139,7 +140,7 @@ export async function POST(request: NextRequest) {
     const purchaseDoc = purchase[0]; // create([]) returns array when session is passed
 
     // 💰 2. Update supplier due
-    await SupplierModel.findByIdAndUpdate(
+    const supplierdue = await SupplierModel.findByIdAndUpdate(
       purchaseCore.supplier_id,
       { $inc: { previous_due: purchaseCore.supplier_due_now } },
       { session }
@@ -169,6 +170,26 @@ export async function POST(request: NextRequest) {
     // ✅ Commit transaction
     await session.commitTransaction();
     session.endSession();
+
+    // 📜 Log user activity
+    await logUserActivity(request, {
+      userId: auth.user._id,
+      role: auth.user.role,
+      actionType: "create",
+      entityType: "purchase",
+      entityId: purchaseDoc._id.toString(),
+      description: `${auth.user.name} created purchase for supplier ${supplierdue.name}`,
+      ipAddress:
+        request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+        "unknown",
+      userAgent: request.headers.get("user-agent") || "unknown",
+      metadata: {
+        purchase_id: purchaseDoc._id.toString(),
+        supplier_name: supplierdue.name,
+        item_count: items?.length || 0,
+        items,
+      },
+    });
 
     // 📤 Return purchase with populated items
     const purchaseWithItems = await PurchaseModel.findById(purchaseDoc._id)
