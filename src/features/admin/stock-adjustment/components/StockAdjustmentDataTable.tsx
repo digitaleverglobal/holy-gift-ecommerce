@@ -252,10 +252,25 @@ export function StockAdjustmentDataTable({
     },
   });
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+          Adjustments
+        </h2>
+        <Button
+          onClick={() =>
+            router.push("/admin/inventory/stock-adjustment/create")
+          }
+          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg"
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Create Adjustment
+        </Button>
+      </div>
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border border-purple-100">
-        <div className="space-y-2">
+      <div className=" flex items-end  gap-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border border-purple-100">
+        <div className="space-y-2 col-span-1 ">
           <label className="text-sm font-medium text-gray-700">
             Date Range
           </label>
@@ -271,7 +286,7 @@ export function StockAdjustmentDataTable({
           />
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2 ">
           <label className="text-sm font-medium text-gray-700">Type</label>
           <Select
             value={typeFilter}
@@ -280,7 +295,7 @@ export function StockAdjustmentDataTable({
               updateSearchParams({ type: value === "all" ? undefined : value });
             }}
           >
-            <SelectTrigger className="bg-white border-purple-200 focus:border-purple-400">
+            <SelectTrigger className="bg-white border-purple-200 focus:border-purple-400 w-28">
               <SelectValue placeholder="All" />
             </SelectTrigger>
             <SelectContent>
@@ -291,7 +306,7 @@ export function StockAdjustmentDataTable({
           </Select>
         </div>
 
-        <div className="flex items-end">
+        <div className="flex items-end col-span-1">
           <Button
             variant="outline"
             onClick={resetFilters}
@@ -300,22 +315,6 @@ export function StockAdjustmentDataTable({
             Reset Filter
           </Button>
         </div>
-      </div>
-
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-          Adjustments
-        </h2>
-        <Button
-          onClick={() =>
-            router.push("/admin/inventory/stock-adjustment/create")
-          }
-          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Create Adjustment
-        </Button>
       </div>
 
       {/* Table */}
