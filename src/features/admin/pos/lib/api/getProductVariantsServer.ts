@@ -9,7 +9,7 @@ export const getProductVariants = async (
   order: "asc" | "desc" = "desc",
   productId?: string,
   search?: string
-): Promise<ProductVariantsResponse> => {
+) => {
   const params = {
     page,
     limit,
