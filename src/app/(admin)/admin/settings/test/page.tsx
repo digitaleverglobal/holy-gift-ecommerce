@@ -1,5 +1,4 @@
 import TestOrderTable from "@/features/admin/invoice/components/TestOrderTable";
-import OrderTable from "@/features/admin/invoice/components/TestOrderTable";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import React from "react";
 

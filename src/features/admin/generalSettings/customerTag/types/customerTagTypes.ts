@@ -6,3 +6,8 @@ export interface ICustomerTag {
   createdAt?: Date;
   updatedAt?: Date;
 }
+export interface ICustomerTagResponse {
+  success: boolean;
+  data: ICustomerTag[];
+  message?: string;
+}

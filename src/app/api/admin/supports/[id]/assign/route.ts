@@ -15,6 +15,9 @@ import {
   NotFoundError,
 } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { UAParser } from "ua-parser-js";
+import axios from "axios";
+import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 
 interface RouteParams {
   params: { id: string };
@@ -78,6 +81,88 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     // Ensure all user fields are properly included in the response
     const response = support?.toJSON();
+
+    if (!support) {
+      throw new NotFoundError("Support ticket not found after update");
+    }
+
+    // Parse device info from user-agent
+    const userAgent = request.headers.get("user-agent") || "unknown";
+    const parser = new UAParser(userAgent);
+    const deviceResult = parser.getDevice();
+    const device_info = {
+      type: deviceResult.type || "unknown", // mobile, tablet, desktop, or unknown
+      brand: deviceResult.vendor || undefined,
+      model: deviceResult.model || undefined,
+    };
+
+    // Fetch location info from IP address
+    const ip_address =
+      request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+    let location_info: { city?: string; country?: string } = {};
+    if (
+      ip_address !== "unknown" &&
+      ip_address !== "::1" &&
+      ip_address !== "127.0.0.1"
+    ) {
+      try {
+        const response = await axios.get(
+          `http://ip-api.com/json/${ip_address}`,
+          {
+            timeout: 5000,
+          }
+        );
+        if (response.data.status === "success") {
+          location_info = {
+            city: response.data.city || undefined,
+            country: response.data.country || undefined,
+          };
+        }
+      } catch (error) {
+        console.error("Failed to fetch location info:", error);
+        // Fallback to empty location_info
+      }
+    } else {
+      console.log("Skipping geolocation for non-routable IP:", ip_address);
+    }
+
+    await ActivityLogModel.create({
+      user_id: session.user._id,
+      role: session.user.role,
+      action_type: "update",
+      entity_type: "support-ticket",
+      entity_id: support._id.toString(),
+      description: `${session.user.name} assigned support ticket ${
+        support.ticket_number
+      } to ${
+        typeof support.assign_to === "object" && "name" in support.assign_to
+          ? (support.assign_to as any).name
+          : "Unknown"
+      }`,
+      ip_address,
+      user_agent: userAgent,
+      device_info,
+      location_info,
+      status: "success",
+      metadata: {
+        assigned_to: {
+          id: support.assign_to,
+          name:
+            typeof support.assign_to === "object" && "name" in support.assign_to
+              ? (support.assign_to as any).name
+              : "Unknown",
+          email:
+            typeof support.assign_to === "object" &&
+            "email" in support.assign_to
+              ? (support.assign_to as any).email
+              : "Unknown",
+          role:
+            typeof support.assign_to === "object" && "role" in support.assign_to
+              ? (support.assign_to as any).role
+              : "Unknown",
+        },
+      },
+    });
 
     return createSuccessResponse({
       message: "Support ticket assigned successfully",
