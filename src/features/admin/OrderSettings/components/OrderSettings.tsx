@@ -1,20 +1,8 @@
 import React from "react";
-import {
-  ICustomerTag,
-  ICustomerTagResponse,
-} from "../../generalSettings/customerTag/types/customerTagTypes";
-import {
-  IOrderSource,
-  IOrderSourceResponse,
-} from "../../generalSettings/orderSource/types/orderSourceTypes";
-import {
-  IOrderTag,
-  IOrderTagResponse,
-} from "../../generalSettings/orderTag/types/orderTagTypes";
-import {
-  ICancelReason,
-  ICancelReasonResponse,
-} from "../../generalSettings/cancelReason/types/cancelReasonTypes";
+import { ICustomerTagResponse } from "../../generalSettings/customerTag/types/customerTagTypes";
+import { IOrderSourceResponse } from "../../generalSettings/orderSource/types/orderSourceTypes";
+import { IOrderTagResponse } from "../../generalSettings/orderTag/types/orderTagTypes";
+import { ICancelReasonResponse } from "../../generalSettings/cancelReason/types/cancelReasonTypes";
 import { GenericSection } from "./GenericSection";
 
 const OrderSettings = ({
