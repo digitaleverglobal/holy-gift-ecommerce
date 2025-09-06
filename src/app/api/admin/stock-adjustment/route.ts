@@ -19,6 +19,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { paginationSchema } from "@/features/auth/validation/user.validation";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 export async function GET(request: NextRequest) {
   try {
@@ -173,6 +174,26 @@ export async function POST(request: NextRequest) {
         }
 
         await productVariant.save();
+        // Log user activity using the reusable function
+        await logUserActivity(request, {
+          userId: session.user._id,
+          role: session.user.role,
+          actionType: "update",
+          entityType: "stock-adjustment",
+          entityId: stockAdjustment._id,
+          description: `Adjusted stock for variant ${productVariant.title} (${item.adjustment_type} by ${item.adjustment_quantity})`,
+          ipAddress:
+            request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+            "unknown",
+          userAgent: request.headers.get("user-agent") || "unknown",
+          metadata: {
+            adjustmentItems: adjustmentItems.map((item) => ({
+              product_variant_title: item.product_variant_id.title,
+              adjustment_type: item.adjustment_type,
+              adjustment_quantity: item.adjustment_quantity,
+            })),
+          },
+        });
 
         // Create StockAdjustmentItem
         return StockAdjustmentItemModel.create({
