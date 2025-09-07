@@ -25,13 +25,21 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, Save, Package, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import { MultiImageUpload } from "./MultiImageUpload";
 import ProductVariantsManager from "./ProductVariantsManager";
-import { getProduct, updateProduct } from "../lib/api/productService";
+import ProductSelector from "./ProductSelector";
+import {
+  getProduct,
+  updateProduct,
+  getProductCombos,
+  createComboItem,
+  deleteComboItem,
+} from "../lib/api/productService";
 import { Product } from "../types/products.types";
 import {
   getCategories,
@@ -39,7 +47,10 @@ import {
 } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
 import { Brand } from "../../brands/types/brands.types";
-import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
+import {
+  Attribute,
+  AttributeItem,
+} from "../../attributes/types/attribute.types";
 import { ProductValidation } from "../validation/product.validation";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
@@ -49,13 +60,18 @@ interface EditProductPageProps {
   attributeItems: AttributeItem[];
 }
 
-export default function EditProductPage({ attributes, attributeItems }: EditProductPageProps) {
+export default function EditProductPage({
+  attributes,
+  attributeItems,
+}: EditProductPageProps) {
   const params = useParams();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [product, setProduct] = useState<Product | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [comboItems, setComboItems] = useState<{ product_id: string }[]>([]);
+  const [loadingComboItems, setLoadingComboItems] = useState(false);
 
   const form = useForm<ProductInput>({
     resolver: zodResolver(ProductValidation.productValidationSchema),
@@ -76,10 +92,12 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
       shipping_weight: "",
       type: "single",
       is_landing: false,
+      combo_items: [],
     },
   });
 
   const watchTitle = form.watch("title");
+  const watchType = form.watch("type");
 
   // Auto-generate slug from title
   useEffect(() => {
@@ -93,6 +111,29 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
       form.setValue("slug", slug);
     }
   }, [watchTitle, form]);
+
+  // Fetch combo items if product is a combo type
+  const fetchComboItems = async (
+    productId: string
+  ): Promise<{ product_id: string }[]> => {
+    if (!productId) return [];
+
+    setLoadingComboItems(true);
+    try {
+      const response = await getProductCombos(productId);
+      const items = response.data.combo_items || [];
+      const comboItemsData = items.map((item: any) => ({
+        product_id: item.product_id._id || item.product_id,
+      }));
+      setComboItems(comboItemsData);
+      return comboItemsData;
+    } catch (error) {
+      console.error("Error fetching combo items:", error);
+      return [];
+    } finally {
+      setLoadingComboItems(false);
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -115,6 +156,12 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
           setProduct(foundProduct);
           setCategories(categoriesData);
           setBrands(brandsData);
+
+          // Fetch combo items if it's a combo product
+          let fetchedComboItems: { product_id: string }[] = [];
+          if (foundProduct.type === "combo") {
+            fetchedComboItems = await fetchComboItems(foundProduct._id);
+          }
 
           // Update form with product data
           form.reset({
@@ -144,6 +191,7 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
             shipping_weight: foundProduct.shipping_weight?.toString() || "",
             type: foundProduct.type || "single",
             is_landing: foundProduct.is_landing || false,
+            combo_items: fetchedComboItems,
           });
         } else {
           toast.error("Product not found");
@@ -158,6 +206,65 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
 
     fetchData();
   }, [params.id, router, form]);
+
+  // Helper function to update combo items
+  const updateComboItems = async (data: ProductInput, productId: string) => {
+    try {
+      // Get current combo items
+      const currentResponse = await getProductCombos(productId);
+      const currentComboItems = currentResponse.data.combo_items || [];
+
+      // Get new combo items from form
+      const newComboItems = data.combo_items || [];
+
+      // Get current product IDs
+      const currentProductIds = currentComboItems.map(
+        (item: any) => item.product_id._id || item.product_id
+      );
+
+      // Get new product IDs
+      const newProductIds = newComboItems.map((item) => item.product_id);
+
+      // Find items to remove (in current but not in new)
+      const itemsToRemove = currentComboItems.filter((item: any) => {
+        const productIdStr = item.product_id._id || item.product_id;
+        return !newProductIds.includes(productIdStr);
+      });
+
+      // Find items to add (in new but not in current)
+      const itemsToAdd = newProductIds.filter(
+        (productId) => !currentProductIds.includes(productId)
+      );
+
+      // Remove items
+      for (const item of itemsToRemove) {
+        try {
+          await deleteComboItem(item._id);
+        } catch (error) {
+          console.error(`Failed to delete combo item ${item._id}:`, error);
+        }
+      }
+
+      // Add new items
+      for (const productIdToAdd of itemsToAdd) {
+        try {
+          await createComboItem({
+            combo_product_id: productId, // The current product is the combo
+            product_id: productIdToAdd, // The product to add to the combo
+          });
+        } catch (error) {
+          console.error(
+            `Failed to create combo item for product ${productIdToAdd}:`,
+            error
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Error updating combo items:", error);
+      // Don't throw here, let the main update succeed
+      toast.error("Failed to update some combo items");
+    }
+  };
 
   const handleSubmit = async (data: ProductInput) => {
     setIsLoading(true);
@@ -189,6 +296,11 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
 
       // Update product via API
       await updateProduct(params.id as string, updateData);
+
+      // Handle combo items updates if this is a combo product
+      if (data.type === "combo" && product) {
+        await updateComboItems(data, product._id);
+      }
 
       toast.success("Product updated successfully");
 
@@ -351,10 +463,67 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
                 </CardContent>
               </Card>
 
+              {/* Combo Products Selection */}
+              {watchType === "combo" && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Package className="h-5 w-5" />
+                      Combo Products
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                      Select the products that will be included in this combo
+                      package. Only active single products can be added to
+                      combos.
+                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <FormField
+                      control={form.control}
+                      name="combo_items"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            {loadingComboItems ? (
+                              <div className="flex items-center justify-center py-8">
+                                <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                                <span className="text-sm">
+                                  Loading combo items...
+                                </span>
+                              </div>
+                            ) : (
+                              <ProductSelector
+                                selectedProducts={
+                                  field.value?.map((item) => item.product_id) ||
+                                  []
+                                }
+                                onSelectionChange={(productIds) => {
+                                  field.onChange(
+                                    productIds.map((id) => ({ product_id: id }))
+                                  );
+                                }}
+                                excludeId={product?._id}
+                              />
+                            )}
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Pricing */}
               <Card>
                 <CardHeader>
                   <CardTitle>Pricing & Inventory</CardTitle>
+                  {watchType === "combo" && (
+                    <p className="text-sm text-muted-foreground">
+                      Set the combo price. This will be the total price for all
+                      included products.
+                    </p>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -562,6 +731,11 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
                             <SelectItem value="combo">Combo Product</SelectItem>
                           </SelectContent>
                         </Select>
+                        <FormDescription>
+                          {field.value === "combo"
+                            ? "A combo product contains multiple single products bundled together"
+                            : "A single standalone product"}
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -588,6 +762,26 @@ export default function EditProductPage({ attributes, attributeItems }: EditProd
                           </SelectContent>
                         </Select>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="is_landing"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="cursor-pointer">
+                            Show on landing page
+                          </FormLabel>
+                        </div>
                       </FormItem>
                     )}
                   />

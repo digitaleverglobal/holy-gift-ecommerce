@@ -14,6 +14,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
 import { AttributeItemValidation } from "@/features/admin/attributes/validation/attributeItem.validation";
+import { StatusCodes } from "http-status-codes";
 
 export async function GET() {
   try {
@@ -28,7 +29,7 @@ export async function GET() {
 
     // Fetch all attributes
     const attributes = await AttributeItemModel.find({})
-      .sort({ createdAt: -1 })
+      .sort({ created_at: -1 })
       .lean();
 
     return createSuccessResponse({ attributes });
@@ -88,7 +89,11 @@ export async function POST(request: NextRequest) {
     // Revalidate path
     revalidatePath("/admin/product-management/attributes");
 
-    return createSuccessResponse({ created: createdItems }, 201);
+    return createSuccessResponse(
+      { created: createdItems },
+      "Attribute items created successfully",
+      StatusCodes.CREATED
+    );
   } catch (error) {
     console.log(error);
     return handleApiError(error);

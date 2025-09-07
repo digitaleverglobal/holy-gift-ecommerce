@@ -72,6 +72,7 @@ export interface CreateProductData {
   type?: "single" | "combo";
   status?: "active" | "inactive";
   is_landing?: boolean;
+  combo_items?: { product_id: string }[];
 }
 
 export interface UpdateProductData {
@@ -99,13 +100,10 @@ export interface ProductVariant {
   SKU: string;
   regular_price: number;
   special_price?: number;
-  unit_price: number;
   stock: string;
-  variant_type: "base" | "variant";
-  variant_wise_image: string[];
-  product_unit: string;
+  varient_type: "base" | "variant";
+  image_url: string[];
   barcode?: number;
-  shipping_weight?: number;
   created_at: string;
   updated_at: string;
   __v: number;
@@ -175,13 +173,10 @@ export interface CreateVariantData {
   attributes: VariantAttribute[];
   regular_price: number;
   special_price?: number;
-  unit_price: number;
   stock: string;
-  variant_type: "variant";
-  variant_wise_image?: string[];
-  product_unit: string;
+  varient_type: "variant";
+  image_url?: string[];
   barcode?: number;
-  shipping_weight?: number;
 }
 
 export interface CreateProductVariantsData {

@@ -3,7 +3,7 @@ import { IAttribute } from "../types/attribute.types";
 
 const attributeSchema = new Schema<IAttribute>(
   {
-    name: {
+    attribute_name: {
       type: String,
       required: [true, "Attribute name is required"],
       unique: true,
@@ -11,7 +11,7 @@ const attributeSchema = new Schema<IAttribute>(
     },
   },
   {
-    timestamps: true,
+    timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
     toJSON: {
       virtuals: true,
       transform: (doc, ret) => {

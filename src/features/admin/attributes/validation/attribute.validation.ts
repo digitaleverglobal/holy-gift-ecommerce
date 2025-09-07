@@ -1,10 +1,10 @@
 import z from "zod";
 
 const createAttributeSchema = z.object({
-  name: z.string().min(1, "Attribute name is required"),
+  attribute_name: z.string().min(1, "Attribute name is required"),
 });
 const updateAttributeSchema = z.object({
-  name: z.string().min(1, "Attribute name is required").optional(),
+  attribute_name: z.string().min(1, "Attribute name is required").optional(),
 });
 
 export const AttributeValidation = {

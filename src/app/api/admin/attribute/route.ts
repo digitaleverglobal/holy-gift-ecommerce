@@ -25,7 +25,7 @@ export async function GET() {
 
     // Fetch all attributes
     const attributes = await AttributeModel.find({})
-      .sort({ createdAt: -1 })
+      .sort({ created_at: -1 })
       .lean();
 
     return createSuccessResponse({ attributes });
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
     const isExist = await AttributeModel.findOne({
-      name: attributeData.name,
+      attribute_name: attributeData.attribute_name,
     });
     if (isExist) {
       throw new AlreadyExistsError("Attribute already exists");

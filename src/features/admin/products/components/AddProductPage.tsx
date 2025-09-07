@@ -32,13 +32,17 @@ import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import { MultiImageUpload } from "./MultiImageUpload";
 import ProductVariantsManager from "./ProductVariantsManager";
-import { createProduct } from "../lib/api/productService";
+import ProductSelector from "./ProductSelector";
+import { createProduct, createComboProduct } from "../lib/api/productService";
 import { CreateProductData } from "../types/products.types";
 import { getCategories } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
 import { Category } from "../../categories/lib/api/categoryService";
 import { Brand } from "../../brands/types/brands.types";
-import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
+import {
+  Attribute,
+  AttributeItem,
+} from "../../attributes/types/attribute.types";
 import { ProductValidation } from "../validation/product.validation";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
@@ -48,7 +52,10 @@ interface AddProductPageProps {
   attributeItems: AttributeItem[];
 }
 
-export default function AddProductPage({ attributes, attributeItems }: AddProductPageProps) {
+export default function AddProductPage({
+  attributes,
+  attributeItems,
+}: AddProductPageProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -75,10 +82,12 @@ export default function AddProductPage({ attributes, attributeItems }: AddProduc
       shipping_weight: "",
       type: "single",
       is_landing: false,
+      combo_items: [],
     },
   });
 
   const watchTitle = form.watch("title");
+  const watchType = form.watch("type");
 
   // Auto-generate slug from title
   useEffect(() => {
@@ -139,10 +148,30 @@ export default function AddProductPage({ attributes, attributeItems }: AddProduc
         is_landing: data.is_landing,
       };
 
-      // Create product via API
-      const response = await createProduct(productData);
+      let response;
 
-      toast.success("Product created successfully!");
+      // Check if it's a combo product and has combo items
+      if (data.type === "combo") {
+        if (!data.combo_items || data.combo_items.length === 0) {
+          toast.error("Please select at least one product for the combo");
+          return;
+        }
+
+        // Use the combo creation endpoint
+        response = await createComboProduct({
+          ...productData,
+          combo_items: data.combo_items,
+        });
+      } else {
+        // Create regular single product
+        response = await createProduct(productData);
+      }
+
+      toast.success(
+        `${
+          data.type === "combo" ? "Combo product" : "Product"
+        } created successfully!`
+      );
 
       // Set the created product ID and move to variants step
       setCreatedProductId(response.data._id);
@@ -220,11 +249,13 @@ export default function AddProductPage({ attributes, attributeItems }: AddProduc
           <h1 className="text-3xl font-bold tracking-tight">
             {createdProductId
               ? "Product Created Successfully"
-              : "Add New Product"}
+              : `Add New ${watchType === "combo" ? "Combo " : ""}Product`}
           </h1>
           <p className="text-muted-foreground">
             {createdProductId
               ? "Your product has been created. You can now add variants or finish."
+              : watchType === "combo"
+              ? "Create a new combo product by bundling multiple products together"
               : "Create a new product for your inventory"}
           </p>
         </div>
@@ -343,10 +374,58 @@ export default function AddProductPage({ attributes, attributeItems }: AddProduc
                 </CardContent>
               </Card>
 
+              {/* Combo Products Selection */}
+              {watchType === "combo" && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Package className="h-5 w-5" />
+                      Combo Products
+                    </CardTitle>
+                    <p className="text-sm text-muted-foreground">
+                      Select the products that will be included in this combo
+                      package. Only active single products can be added to
+                      combos.
+                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <FormField
+                      control={form.control}
+                      name="combo_items"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <ProductSelector
+                              selectedProducts={
+                                field.value?.map((item) => item.product_id) ||
+                                []
+                              }
+                              onSelectionChange={(productIds) => {
+                                field.onChange(
+                                  productIds.map((id) => ({ product_id: id }))
+                                );
+                              }}
+                              excludeId={createdProductId || undefined}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Pricing */}
               <Card>
                 <CardHeader>
                   <CardTitle>Pricing & Inventory</CardTitle>
+                  {watchType === "combo" && (
+                    <p className="text-sm text-muted-foreground">
+                      Set the combo price. This will be the total price for all
+                      included products.
+                    </p>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -554,6 +633,11 @@ export default function AddProductPage({ attributes, attributeItems }: AddProduc
                             <SelectItem value="combo">Combo Product</SelectItem>
                           </SelectContent>
                         </Select>
+                        <FormDescription>
+                          {field.value === "combo"
+                            ? "A combo product contains multiple single products bundled together"
+                            : "A single standalone product"}
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -621,7 +705,11 @@ export default function AddProductPage({ attributes, attributeItems }: AddProduc
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           )}
                           <Save className="mr-2 h-4 w-4" />
-                          {isLoading ? "Creating..." : "Create Product"}
+                          {isLoading
+                            ? "Creating..."
+                            : `Create ${
+                                watchType === "combo" ? "Combo " : ""
+                              }Product`}
                         </Button>
                         <Button
                           type="button"

@@ -237,22 +237,18 @@ export async function POST(request: NextRequest) {
 
     // Automatically create a base variant for the product (both single and combo products)
     const baseVariantSKU = await generateBaseVariantSKU(finalSKU);
-    
+
     const baseVariantData = {
       product_id: createdProduct._id,
       SKU: baseVariantSKU,
       regular_price: createdProduct.regular_price,
       special_price: createdProduct.special_price,
-      unit_price: createdProduct.regular_price,
       stock: "0",
-      variant_type: "base",
-      variant_wise_image: [],
-      product_unit: "piece",
+      varient_type: "base",
+      image_url: undefined,
       barcode: undefined,
-      shipping_weight: undefined,
     };
 
-    
     // Create base variant
     const baseVariant = await ProductVariantModel.create(baseVariantData);
     console.log("Base variant created with ID:", baseVariant._id);
@@ -262,7 +258,7 @@ export async function POST(request: NextRequest) {
       { path: "brand", select: "title" },
     ]);
 
-    return createSuccessResponse(product.toJSON(), StatusCodes.CREATED);
+    return createSuccessResponse(product.toJSON(), "Product created successfully", StatusCodes.CREATED);
   } catch (error) {
     return handleApiError(error);
   }

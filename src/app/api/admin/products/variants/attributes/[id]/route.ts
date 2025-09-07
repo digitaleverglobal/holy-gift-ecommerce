@@ -44,7 +44,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Find variant attribute by ID with populated references
     const variantAttribute = await VariantAttributeModel.findById(id)
       .populate("variant_id", "SKU regular_price special_price")
-      .populate("attribute_id", "name")
+      .populate("attribute_id", "attribute_name")
       .populate("attribute_item_id", "item_name")
       .lean();
 
@@ -111,7 +111,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       }
     ).populate([
       { path: "variant_id", select: "SKU regular_price special_price" },
-      { path: "attribute_id", select: "name" },
+      { path: "attribute_id", select: "attribute_name" },
       { path: "attribute_item_id", select: "item_name" },
     ]);
 
