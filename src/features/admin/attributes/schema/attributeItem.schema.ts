@@ -16,7 +16,7 @@ const attributeItemSchema = new Schema<IAttributeItem>(
     },
   },
   {
-    timestamps: true,
+    timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
     toJSON: {
       virtuals: true,
       transform: (doc, ret) => {

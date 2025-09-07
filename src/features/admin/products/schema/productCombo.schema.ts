@@ -4,7 +4,6 @@ export interface IProductCombo extends Document {
   _id: mongoose.Types.ObjectId;
   combo_product_id: mongoose.Types.ObjectId;
   product_id: mongoose.Types.ObjectId;
-  quantity: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -20,12 +19,6 @@ const productComboSchema = new Schema<IProductCombo>(
       type: Schema.Types.ObjectId,
       ref: "Product",
       required: [true, "Product ID is required"],
-    },
-    quantity: {
-      type: Number,
-      required: [true, "Quantity is required"],
-      min: [1, "Quantity must be at least 1"],
-      default: 1,
     },
   },
   {

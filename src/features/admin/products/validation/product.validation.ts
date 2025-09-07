@@ -1,24 +1,45 @@
 import { z } from "zod";
 
 // Product validation schema for form inputs
-const productValidationSchema = z.object({
-  title: z.string().min(1, "Product title is required"),
-  subtitle: z.string().optional(),
-  category_id: z.string().min(1, "Category is required"),
-  brand: z.string().min(1, "Brand is required"),
-  status: z.enum(["active", "inactive"]),
-  short_description: z.string().optional(),
-  long_description: z.string().optional(),
-  images: z.array(z.string()),
-  slug: z.string().min(1, "Slug is required"),
-  SKU: z.string().optional(),
-  regular_price: z.string().min(1, "Regular price is required"),
-  special_price: z.string().optional(),
-  barcode: z.string().optional(),
-  shipping_weight: z.string().optional(),
-  type: z.enum(["single", "combo"]),
-  is_landing: z.boolean(),
-});
+const productValidationSchema = z
+  .object({
+    title: z.string().min(1, "Product title is required"),
+    subtitle: z.string().optional(),
+    category_id: z.string().min(1, "Category is required"),
+    brand: z.string().min(1, "Brand is required"),
+    status: z.enum(["active", "inactive"]),
+    short_description: z.string().optional(),
+    long_description: z.string().optional(),
+    images: z.array(z.string()),
+    slug: z.string().min(1, "Slug is required"),
+    SKU: z.string().optional(),
+    regular_price: z.string().min(1, "Regular price is required"),
+    special_price: z.string().optional(),
+    barcode: z.string().optional(),
+    shipping_weight: z.string().optional(),
+    type: z.enum(["single", "combo"]),
+    is_landing: z.boolean(),
+    combo_items: z
+      .array(
+        z.object({
+          product_id: z.string(),
+        })
+      )
+      .optional(),
+  })
+  .refine(
+    (data) => {
+      // If it's a combo product, it must have combo items
+      if (data.type === "combo") {
+        return data.combo_items && data.combo_items.length > 0;
+      }
+      return true;
+    },
+    {
+      message: "Combo products must have at least one product selected",
+      path: ["combo_items"],
+    }
+  );
 
 export const createProductSchema = z
   .object({

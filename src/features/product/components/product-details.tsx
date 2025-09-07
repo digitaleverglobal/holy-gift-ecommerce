@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +16,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import {
   getProductVariants,
   getVariantAttributes,
+  getProductCombos,
 } from "@/features/admin/products/lib/api/productService";
 import { toast } from "sonner";
 import { OrderForm } from "./order-form";
@@ -58,6 +60,22 @@ interface VariantWithAttributes extends AdminProductVariant {
   attributes?: VariantAttributeData[];
 }
 
+interface ComboItem {
+  _id: string;
+  combo_product_id: string;
+  product_id: {
+    _id: string;
+    title: string;
+    SKU: string;
+    regular_price: number;
+    special_price?: number;
+    images?: string[];
+    slug?: string;
+  };
+  created_at: string;
+  updated_at: string;
+}
+
 interface ProductDetailsProps {
   product: AdminProduct;
 }
@@ -74,6 +92,10 @@ export function ProductDetails({
   const [loadingVariants, setLoadingVariants] = useState(false);
   const [quantity, setQuantity] = useState(1);
 
+  // Combo items state
+  const [comboItems, setComboItems] = useState<ComboItem[]>([]);
+  const [loadingComboItems, setLoadingComboItems] = useState(false);
+
   // Order form state
   const [orderForm, setOrderForm] = useState({
     userName: "",
@@ -84,12 +106,15 @@ export function ProductDetails({
     agreeToTerms: false,
   });
 
-  // Fetch variants when component mounts
+  // Fetch variants and combo items when component mounts
   useEffect(() => {
     if (product._id) {
       fetchProductVariants();
+      if (product.type === "combo") {
+        fetchComboItems();
+      }
     }
-  }, [product._id]);
+  }, [product._id, product.type]);
 
   const fetchProductVariants = async () => {
     if (!product) return;
@@ -103,7 +128,7 @@ export function ProductDetails({
       const variantsWithAttributes = await Promise.all(
         variantsData.map(async (variant) => {
           try {
-            if (variant.variant_type === "variant") {
+            if (variant.varient_type === "variant") {
               const attributesResponse = await getVariantAttributes(
                 variant._id
               );
@@ -138,6 +163,21 @@ export function ProductDetails({
     }
   };
 
+  const fetchComboItems = async () => {
+    if (!product || product.type !== "combo") return;
+
+    setLoadingComboItems(true);
+    try {
+      const response = await getProductCombos(product._id);
+      setComboItems(response.data.combo_items || []);
+    } catch (error) {
+      console.error("Error fetching combo items:", error);
+      toast.error("Failed to load combo items");
+    } finally {
+      setLoadingComboItems(false);
+    }
+  };
+
   const priceRange = calculatePriceRange(variants);
   const totalStock = getTotalStock(variants);
 
@@ -145,10 +185,10 @@ export function ProductDetails({
   const currentImages = useMemo(() => {
     if (
       selectedVariant &&
-      selectedVariant.variant_wise_image &&
-      selectedVariant.variant_wise_image.length > 0
+      selectedVariant.image_url &&
+      selectedVariant.image_url.length > 0
     ) {
-      return selectedVariant.variant_wise_image;
+      return selectedVariant.image_url;
     }
     return product.images || [];
   }, [selectedVariant, product.images]);
@@ -253,8 +293,8 @@ export function ProductDetails({
                     className="w-full h-full object-cover"
                   />
                   {selectedVariant &&
-                    selectedVariant.variant_wise_image &&
-                    selectedVariant.variant_wise_image.length > 0 && (
+                    selectedVariant.image_url &&
+                    selectedVariant.image_url.length > 0 && (
                       <div className="absolute top-2 left-2">
                         <Badge
                           variant="outline"
@@ -275,7 +315,7 @@ export function ProductDetails({
             {/* Thumbnail Images */}
             {currentImages && currentImages.length > 1 && (
               <div className="flex gap-2 overflow-x-auto">
-                {currentImages.map((image, index) => (
+                {currentImages.map((image: string, index: number) => (
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
@@ -321,6 +361,14 @@ export function ProductDetails({
                     className="bg-orange-50 text-orange-700 border-orange-200"
                   >
                     Pre-order
+                  </Badge>
+                )}
+                {product.type === "combo" && (
+                  <Badge
+                    variant="outline"
+                    className="bg-purple-50 text-purple-700 border-purple-200"
+                  >
+                    Combo Package
                   </Badge>
                 )}
               </div>
@@ -503,7 +551,7 @@ export function ProductDetails({
                         <div className="space-y-2">
                           <div className="flex justify-between items-start">
                             <h4 className="font-medium text-sm">
-                              {variant.variant_type === "base"
+                              {variant.varient_type === "base"
                                 ? "Base Variant"
                                 : "Variant"}
                             </h4>
@@ -533,6 +581,144 @@ export function ProductDetails({
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Combo Items Display - Only show for combo products */}
+            {product.type === "combo" && (
+              <div className="space-y-3">
+                <h3 className="text-lg font-semibold">Combo Items</h3>
+                {loadingComboItems ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    <span className="text-sm">Loading combo items...</span>
+                  </div>
+                ) : comboItems.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-4">
+                    {comboItems.map((item) => (
+                      <div
+                        key={item._id}
+                        className="p-4 border rounded-lg hover:shadow-md transition-shadow"
+                      >
+                        <div className="flex gap-3">
+                          {/* Product Image */}
+                          <div className="w-16 h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
+                            {item.product_id.images &&
+                            item.product_id.images.length > 0 ? (
+                              <img
+                                src={item.product_id.images[0]}
+                                alt={item.product_id.title}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                <ImageIcon className="h-6 w-6" />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Product Details */}
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-medium text-sm mb-1 truncate">
+                              {item.product_id.title}
+                            </h4>
+                            <p className="text-xs text-muted-foreground mb-2">
+                              SKU: {item.product_id.SKU}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-sm">
+                                {formatPrice(
+                                  item.product_id.special_price ||
+                                    item.product_id.regular_price
+                                )}
+                              </span>
+                              {item.product_id.special_price &&
+                                item.product_id.special_price <
+                                  item.product_id.regular_price && (
+                                  <span className="text-xs text-muted-foreground line-through">
+                                    {formatPrice(item.product_id.regular_price)}
+                                  </span>
+                                )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* View Product Link */}
+                        {item.product_id.slug && (
+                          <div className="mt-3 pt-3 border-t">
+                            <Link
+                              href={`/products/${item.product_id.slug}`}
+                              className="text-xs text-primary hover:underline"
+                            >
+                              View Individual Product →
+                            </Link>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <span className="text-2xl">📦</span>
+                    </div>
+                    <p className="text-sm">No combo items found</p>
+                  </div>
+                )}
+
+                {/* Combo Pricing Summary */}
+                {comboItems.length > 0 && (
+                  <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <h4 className="font-semibold text-sm text-blue-900 mb-2">
+                      Combo Package Benefits
+                    </h4>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-blue-700">Individual Total:</span>
+                        <span className="text-blue-700">
+                          {formatPrice(
+                            comboItems.reduce(
+                              (total, item) =>
+                                total +
+                                (item.product_id.special_price ||
+                                  item.product_id.regular_price),
+                              0
+                            )
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex justify-between font-semibold">
+                        <span className="text-blue-900">Combo Price:</span>
+                        <span className="text-blue-900">
+                          {formatPrice(currentPrice)}
+                        </span>
+                      </div>
+                      {currentPrice <
+                        comboItems.reduce(
+                          (total, item) =>
+                            total +
+                            (item.product_id.special_price ||
+                              item.product_id.regular_price),
+                          0
+                        ) && (
+                        <div className="flex justify-between text-green-600 font-semibold">
+                          <span>You Save:</span>
+                          <span>
+                            {formatPrice(
+                              comboItems.reduce(
+                                (total, item) =>
+                                  total +
+                                  (item.product_id.special_price ||
+                                    item.product_id.regular_price),
+                                0
+                              ) - currentPrice
+                            )}
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

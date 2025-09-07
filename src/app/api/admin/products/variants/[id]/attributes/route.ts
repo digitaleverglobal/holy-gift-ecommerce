@@ -3,11 +3,20 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  BadRequestError,
+  NotFoundError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
-import { validateSearchParams } from "@/utils/validation";
-import { paginationSchema } from "@/features/admin/products/validation/variantAttribute.validation";
+import { validateRequestBody, validateSearchParams } from "@/utils/validation";
+import {
+  createVariantAttributeSchema,
+  paginationSchema,
+} from "@/features/admin/products/validation/variantAttribute.validation";
 import { ensureModelsRegistered } from "@/database/models";
+import { StatusCodes } from "http-status-codes";
 import mongoose from "mongoose";
 
 interface RouteParams {
@@ -16,6 +25,12 @@ interface RouteParams {
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
     // Await params and extract ID
     const { id } = await params;
 
@@ -55,7 +70,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Fetch attributes for this variant
     const [attributes, total] = await Promise.all([
       VariantAttributeModel.find({ variant_id: id })
-        .populate("attribute_id", "name")
+        .populate("attribute_id", "attribute_name")
         .populate("attribute_item_id", "item_name")
         .sort(sortObj)
         .skip(skip)
@@ -81,6 +96,102 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     };
 
     return createSuccessResponse(response);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(request: NextRequest, { params }: RouteParams) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    // Await params and extract ID
+    const { id } = await params;
+
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestError("Invalid variant ID format");
+    }
+
+    // Validate request body
+    const attributeData = await validateRequestBody(
+      request,
+      createVariantAttributeSchema.omit({ variant_id: true })
+    );
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Ensure all models are registered
+    const {
+      ProductVariantModel,
+      VariantAttributeModel,
+      AttributeModel,
+      AttributeItemModel,
+    } = ensureModelsRegistered();
+
+    // Check if variant exists
+    const variant = await ProductVariantModel.findById(id);
+    if (!variant) {
+      throw new NotFoundError("Product variant not found");
+    }
+
+    // Check if attribute exists
+    const attribute = await AttributeModel.findById(attributeData.attribute_id);
+    if (!attribute) {
+      throw new BadRequestError("Attribute not found");
+    }
+
+    // Check if attribute item exists and belongs to the attribute
+    const attributeItem = await AttributeItemModel.findOne({
+      _id: attributeData.attribute_item_id,
+      attribute_id: attributeData.attribute_id,
+    });
+    if (!attributeItem) {
+      throw new BadRequestError(
+        "Attribute item not found or doesn't belong to the specified attribute"
+      );
+    }
+
+    // Check if this combination already exists
+    const existingVariantAttribute = await VariantAttributeModel.findOne({
+      variant_id: id,
+      attribute_id: attributeData.attribute_id,
+      attribute_item_id: attributeData.attribute_item_id,
+    });
+
+    if (existingVariantAttribute) {
+      throw new BadRequestError(
+        "This attribute combination already exists for this variant"
+      );
+    }
+
+    // Create variant attribute
+    const variantAttributeData = {
+      variant_id: id,
+      attribute_id: attributeData.attribute_id,
+      attribute_item_id: attributeData.attribute_item_id,
+    };
+
+    const createdVariantAttribute = await VariantAttributeModel.create(
+      variantAttributeData
+    );
+
+    // Populate references before returning
+    await createdVariantAttribute.populate([
+      { path: "attribute_id", select: "attribute_name" },
+      { path: "attribute_item_id", select: "item_name" },
+    ]);
+
+    return createSuccessResponse(
+      createdVariantAttribute.toJSON(),
+      "Variant attribute created successfully",
+      StatusCodes.CREATED
+    );
   } catch (error) {
     return handleApiError(error);
   }
