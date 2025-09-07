@@ -112,6 +112,43 @@ export const getProductsForCombo = async (params?: {
   return response.data;
 };
 
+export const getProductsForSearch = async (params?: {
+  limit?: number;
+  status?: string;
+  search?: string;
+  category_id?: string;
+  type?: string;
+}): Promise<ProductsResponse> => {
+  const response = await api.get("/products", {
+    params: {
+      limit: 100,
+      status: "active",
+      ...params,
+    },
+  });
+  return response.data;
+};
+
+export const searchProducts = async (params?: {
+  query?: string;
+  limit?: number;
+  status?: string;
+  category_id?: string;
+  type?: string;
+  sort?: string;
+  order?: "asc" | "desc";
+}): Promise<ProductsResponse> => {
+  const response = await api.get("/products", {
+    params: {
+      limit: 100,
+      status: "active",
+      search: params?.query,
+      ...params,
+    },
+  });
+  return response.data;
+};
+
 export const createProduct = async (
   data: CreateProductData
 ): Promise<{ success: boolean; data: Product }> => {
