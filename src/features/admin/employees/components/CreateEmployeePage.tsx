@@ -183,7 +183,7 @@ export default function CreateEmployeePage({
           </Button>
         </Link> */}
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Create New Admin
           </h1>
           <p className="text-muted-foreground">

@@ -287,56 +287,61 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
+        <Card className="border-l-4 border-l-blue-500 cursor-pointer hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Roles</CardTitle>
-            <Shield className="h-4 w-4 text-muted-foreground" />
+            <Shield className="h-4 w-4 text-blue-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{roles.length}</div>
+            <div className="text-2xl font-bold text-blue-600">
+              {roles.length}
+            </div>
             <p className="text-xs text-muted-foreground">
               {roles.filter((r) => r.status === "active").length} active
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-green-500 cursor-pointer hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <Users className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {roles.reduce((sum, role) => sum + role.usersCount!, 0)}
+            <div className="text-2xl font-bold text-green-600">
+              {roles.reduce((sum, role) => sum + (role.usersCount || 0), 0)}
             </div>
             <p className="text-xs text-muted-foreground">Across all roles</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-purple-500 cursor-pointer hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Roles</CardTitle>
-            <Badge variant="default" className="text-xs">
+            <Badge
+              variant="default"
+              className="text-xs bg-purple-500 text-white"
+            >
               Active
             </Badge>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-purple-600">
               {roles.filter((r) => r.status === "active").length}
             </div>
             <p className="text-xs text-muted-foreground">Currently in use</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-orange-500 cursor-pointer hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Avg Permissions
             </CardTitle>
-            <Eye className="h-4 w-4 text-muted-foreground" />
+            <Eye className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-orange-600">
               {roles.length
                 ? Math.round(
                     roles.reduce(
@@ -350,7 +355,6 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
           </CardContent>
         </Card>
       </div>
-
       {/* Filters Section */}
       <Card>
         <CardHeader>
