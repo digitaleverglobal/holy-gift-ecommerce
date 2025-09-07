@@ -1,34 +1,10 @@
-// src/features/orders/types/order.types.ts
 import { Types } from "mongoose";
 
 export type ObjectId = Types.ObjectId | string;
 
-export const ORDER_SOURCES = [
-  "landing_page",
-  "mobile_call",
-  "messenger",
-  "whatsapp",
-  "facebook_group",
-  "bulk_sms",
-  "failed_orders",
-  "wordpress_website",
-  "titok",
-  "google",
-  "website",
-  "phone",
-  "in_store",
-] as const;
-export type OrderSource = (typeof ORDER_SOURCES)[number];
-
-export const ORDER_STATUSES = [
-  "pending",
-  "processing",
-  "in_courier",
-  "delivered",
-  "cancelled",
-  "returned",
-] as const;
-export type OrderStatus = (typeof ORDER_STATUSES)[number];
+// ----- ENUMS -----
+export const DISCOUNT_TYPES = ["percentage", "amount", "none"] as const;
+export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 
 export const PAYMENT_METHODS = ["cod", "bkash", "sslcommerz", "nagad"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
@@ -41,9 +17,6 @@ export const PAYMENT_STATUSES = [
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export const DISCOUNT_TYPES = ["percentage", "amount", "none"] as const;
-export type DiscountType = (typeof DISCOUNT_TYPES)[number];
-
 export const COURIERS = [
   "steadfast",
   "redx",
@@ -53,18 +26,20 @@ export const COURIERS = [
 ] as const;
 export type Courier = (typeof COURIERS)[number];
 
+// ----- ORDER ITEM -----
 export interface IOrderItem {
   _id?: ObjectId;
   order_id: ObjectId;
   product_variant_id: ObjectId;
-  quantity: number; // >= 1
-  unit_price: number; // integer minor units (e.g., paisa)
-  subtotal: number; // quantity * unit_price
+  quantity: number;
+  unit_price: number;
+  subtotal: number;
   discount_type?: DiscountType;
-  discount_amount?: number; // integer minor units
-  grand_total: number; // subtotal - discount
+  discount_amount?: number;
+  grand_total: number;
 }
 
+// ----- ORDER -----
 export interface IOrder {
   _id?: ObjectId;
 
@@ -76,37 +51,38 @@ export interface IOrder {
   district?: string;
   user_ip?: string;
 
-  // classification
-  order_source?: OrderSource;
-  order_tag?: string | null;
-  customer_tag?: string | null;
+  // classification (FKs)
+  order_source?: ObjectId | null; // ref orderSource._id
+  order_tag?: ObjectId | null; // ref orderTag._id
+  customer_tag?: ObjectId | null; // ref customerTag._id
 
   // status & payment
-  order_status: OrderStatus;
+  order_status: string; // free text now
   payment_method: PaymentMethod;
   payment_status?: PaymentStatus;
 
-  // notes & refs
+  // notes
   attachment?: string | null;
   order_note?: string | null;
   staff_note?: string | null;
   packaging_note?: string | null;
   customer_note?: string | null;
   reference_no?: string | null;
-  invoice_id?: string | null;
 
-  // assignment & courier
+  // invoice & assignment
+  invoice_id?: string | null;
   courier_submitted_at?: Date | null;
   assigned_to?: ObjectId | null;
   assign_by?: ObjectId | null;
   assigned_at?: Date | null;
 
-  courier?: Courier | "others" | null;
+  // courier
+  courier?: Courier | null;
   courier_inv_id?: string | null;
   courier_status?: string | null;
 
-  // money (all integers, minor units)
-  shipping_charge?: number; // e.g., 10000 = 100.00 BDT
+  // money
+  shipping_charge?: number;
   subtotal: number;
   discount_type?: DiscountType;
   discount_amount?: number;
@@ -121,7 +97,7 @@ export interface IOrder {
   coupon_amount?: number;
   created_by?: ObjectId | null;
 
-  // derived/relations
+  // relations
   items?: IOrderItem[];
 
   createdAt?: Date;

@@ -67,15 +67,15 @@ export async function POST(request: NextRequest) {
       if (skipped.length > 0) {
         message += ` Skipped existing: ${skipped.join(", ")}`;
       }
-      return createSuccessResponse(created, message, StatusCodes.CREATED);
+      return createSuccessResponse(created, StatusCodes.CREATED, message);
     } else {
       // Single
       const exists = await OrderSourceModel.findOne({ name: sources[0] });
       if (exists) {
         return createSuccessResponse(
           null,
-          "Order source already exists.",
-          StatusCodes.CONFLICT
+          StatusCodes.CONFLICT,
+          "Order source already exists."
         );
       }
       const validated = await validateRequestBody(
@@ -86,8 +86,8 @@ export async function POST(request: NextRequest) {
       await orderSource.save();
       return createSuccessResponse(
         orderSource.toJSON(),
-        "Order source created.",
-        StatusCodes.CREATED
+        StatusCodes.CREATED,
+        "Order source created."
       );
     }
   } catch (error) {

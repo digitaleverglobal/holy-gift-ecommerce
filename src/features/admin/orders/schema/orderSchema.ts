@@ -1,12 +1,9 @@
-// src/features/orders/models/order.model.ts
 import mongoose, { Schema, Model, Document } from "mongoose";
 import {
   COURIERS,
   DISCOUNT_TYPES,
   IOrder,
   IOrderItem,
-  ORDER_SOURCES,
-  ORDER_STATUSES,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
 } from "../types/orderType";
@@ -18,6 +15,7 @@ export interface IOrderItemDoc extends Omit<IOrderItem, "_id">, Document {
   _id: mongoose.Types.ObjectId;
 }
 
+// ----- ORDER ITEM SCHEMA -----
 const OrderItemSchema = new Schema<IOrderItemDoc>(
   {
     order_id: {
@@ -41,23 +39,9 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
   { timestamps: true }
 );
 
-OrderItemSchema.pre("validate", function (next) {
-  if (this.subtotal === undefined) {
-    this.subtotal = this.quantity * this.unit_price;
-  }
-  if (this.discount_type === "none" || !this.discount_type) {
-    this.discount_amount = 0;
-    this.discount_type = "none";
-  }
-  if (this.grand_total === undefined) {
-    this.grand_total = Math.max(0, this.subtotal - (this.discount_amount || 0));
-  }
-  next();
-});
-
+// ----- ORDER SCHEMA -----
 const OrderSchema = new Schema<IOrderDoc>(
   {
-    // customer
     phone: { type: String, index: true },
     name: { type: String },
     email: { type: String, lowercase: true, trim: true },
@@ -65,24 +49,18 @@ const OrderSchema = new Schema<IOrderDoc>(
     district: { type: String },
     user_ip: { type: String },
 
-    // classification
-    order_source: {
-      type: String,
-      enum: ORDER_SOURCES,
-      default: "website",
-      index: true,
-    },
-    order_tag: { type: String },
-    customer_tag: { type: String },
+    // classification (FK refs)
+    order_source: { type: Schema.Types.ObjectId, ref: "OrderSource" },
+    order_tag: { type: Schema.Types.ObjectId, ref: "OrderTag" },
+    customer_tag: { type: Schema.Types.ObjectId, ref: "CustomerTag" },
 
     // status & payment
     order_status: {
       type: String,
-      enum: ORDER_STATUSES,
+      enum: ["pending", "processing", "confirmed", "hold", "cancelled"],
       required: true,
       index: true,
-      default: "pending",
-    },
+    }, // now free text
     payment_method: { type: String, enum: PAYMENT_METHODS, required: true },
     payment_status: {
       type: String,
@@ -91,28 +69,28 @@ const OrderSchema = new Schema<IOrderDoc>(
       index: true,
     },
 
-    // notes & refs
+    // notes
     attachment: { type: String },
     order_note: { type: String },
     staff_note: { type: String },
     packaging_note: { type: String },
     customer_note: { type: String },
-    reference_no: { type: String, index: true, unique: false },
+    reference_no: { type: String, index: true },
     invoice_id: { type: String, index: true },
 
-    // assignment & courier
+    // assignment
     courier_submitted_at: { type: Date },
     assigned_to: { type: Schema.Types.ObjectId, ref: "User" },
     assign_by: { type: Schema.Types.ObjectId, ref: "User" },
     assigned_at: { type: Date },
 
+    // courier
     courier: { type: String, enum: [...COURIERS, "others"], default: "others" },
     courier_inv_id: { type: String },
     courier_status: { type: String },
 
-    // money (integers, minor units)
+    // money
     shipping_charge: { type: Number, default: 0, min: 0 },
-
     subtotal: { type: Number, required: true, min: 0 },
     discount_type: { type: String, enum: DISCOUNT_TYPES, default: "none" },
     discount_amount: { type: Number, default: 0, min: 0 },
@@ -124,7 +102,7 @@ const OrderSchema = new Schema<IOrderDoc>(
 
     coupon_id: { type: Schema.Types.ObjectId, ref: "Coupon" },
     coupon_amount: { type: Number, default: 0, min: 0 },
-    created_by: { type: Schema.Types.ObjectId, ref: "User" },
+    created_by: { type: Schema.Types.ObjectId, ref: "Admins" },
   },
   {
     timestamps: true,
@@ -133,36 +111,14 @@ const OrderSchema = new Schema<IOrderDoc>(
   }
 );
 
-// Derived money fields sanity
-OrderSchema.pre("validate", function (next) {
-  if (this.discount_type === "none" || !this.discount_type) {
-    this.discount_amount = 0;
-    this.discount_type = "none";
-  }
-  if (this.grand_total === undefined || this.grand_total < 0) {
-    this.grand_total = Math.max(
-      0,
-      (this.subtotal || 0) -
-        (this.discount_amount || 0) +
-        (this.shipping_charge || 0)
-    );
-  }
-  // due = grand - advance (never negative)
-  this.due_amount = Math.max(
-    0,
-    (this.grand_total || 0) - (this.advance_payment || 0)
-  );
-  next();
-});
-
-// Virtual populate: order.items
+// Virtual items
 OrderSchema.virtual("items", {
   ref: "OrderItem",
   localField: "_id",
   foreignField: "order_id",
 });
 
-// Helpful indexes
+// Indexes
 OrderSchema.index({ createdAt: -1 });
 OrderSchema.index({ phone: 1, createdAt: -1 });
 
