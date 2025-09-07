@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Model } from "mongoose";
+import mongoose, { Schema, Model } from "mongoose";
 import { IOrderSource } from "../types/orderSourceTypes";
 
 const OrderSourceSchema = new Schema<IOrderSource>(
@@ -10,6 +10,7 @@ const OrderSourceSchema = new Schema<IOrderSource>(
   { timestamps: true }
 );
 
+// Always register the model, even if it exists
 export const OrderSourceModel: Model<IOrderSource> =
   mongoose.models.OrderSource ||
   mongoose.model<IOrderSource>("OrderSource", OrderSourceSchema);

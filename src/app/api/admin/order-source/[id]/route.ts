@@ -28,14 +28,14 @@ export async function PATCH(
     if (!updated) {
       return createSuccessResponse(
         null,
-        "Order source not found.",
-        StatusCodes.NOT_FOUND
+        StatusCodes.NOT_FOUND,
+        "Order source not found."
       );
     }
     return createSuccessResponse(
       updated,
-      "Order source inactivated.",
-      StatusCodes.OK
+      StatusCodes.OK,
+      "Order source inactivated."
     );
   } catch (error) {
     return handleApiError(error);

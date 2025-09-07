@@ -1,7 +1,7 @@
 export interface ApiResponse<T = any> {
   success: boolean;
-  message?: string;
   data?: T;
+  message?: string;
   error?: {
     message: string;
     code: string;

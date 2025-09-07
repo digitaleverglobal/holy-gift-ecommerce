@@ -28,14 +28,14 @@ export async function PATCH(
     if (!updated) {
       return createSuccessResponse(
         null,
-        "Cancel reason not found.",
-        StatusCodes.NOT_FOUND
+        StatusCodes.NOT_FOUND,
+        "Cancel reason not found."
       );
     }
     return createSuccessResponse(
       updated,
-      "Cancel reason inactivated.",
-      StatusCodes.OK
+      StatusCodes.OK,
+      "Cancel reason inactivated."
     );
   } catch (error) {
     return handleApiError(error);

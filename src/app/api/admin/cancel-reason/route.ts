@@ -67,15 +67,15 @@ export async function POST(request: NextRequest) {
       if (skipped.length > 0) {
         message += ` Skipped existing: ${skipped.join(", ")}`;
       }
-      return createSuccessResponse(created, message, StatusCodes.CREATED);
+      return createSuccessResponse(created, StatusCodes.CREATED, message);
     } else {
       // Single
       const exists = await CancelReasonModel.findOne({ name: reasons[0] });
       if (exists) {
         return createSuccessResponse(
           null,
-          "Cancel reason already exists.",
-          StatusCodes.CONFLICT
+          StatusCodes.CONFLICT,
+          "Cancel reason already exists."
         );
       }
       const validated = await validateRequestBody(
@@ -86,8 +86,8 @@ export async function POST(request: NextRequest) {
       await cancelReason.save();
       return createSuccessResponse(
         cancelReason.toJSON(),
-        "Cancel reason created.",
-        StatusCodes.CREATED
+        StatusCodes.CREATED,
+        "Cancel reason created."
       );
     }
   } catch (error) {
