@@ -194,7 +194,11 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
                 <Eye className="mr-2 h-4 w-4" />
                 View Details
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(`/admin/user-management/admins/${admin._id}/edit`)
+                }
+              >
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Admin
               </DropdownMenuItem>
