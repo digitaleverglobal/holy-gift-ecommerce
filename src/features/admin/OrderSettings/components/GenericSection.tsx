@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CirclePlus, Loader2 } from "lucide-react";
+import { CirclePlus, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   createCancelReason,
@@ -83,7 +83,9 @@ export const GenericSection = ({
         updateFunctions[updateStatus as keyof typeof updateFunctions];
       const response = await updateFn(id, { is_active: !item.is_active });
       if (response.success) {
-        toast.success("Status updated successfully.");
+        toast.success(
+          `Item ${item.is_active ? "removed" : "activated"} successfully.`
+        );
         router.refresh();
       } else {
         throw new Error("Failed to update status");
@@ -120,46 +122,30 @@ export const GenericSection = ({
             )}
           </Button>
         </form>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-max table-auto text-left border border-slate-300 ">
-            <thead className="rounded-t-md bg-gray-500 text-white">
-              <tr className="border-b">
-                <th className="px-4 py-2">Name</th>
-                <th className="px-4 py-2">Status</th>
-                <th className="px-4 py-2">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((item) => (
-                <tr key={item._id || ""} className="border-b">
-                  <td className="px-4 py-2">{item.name}</td>
-                  <td className="px-4 py-2">
-                    <Badge variant={item.is_active ? "default" : "secondary"}>
-                      {item.is_active ? "Active" : "Inactive"}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-2">
-                    <Switch
-                      checked={item.is_active}
-                      onCheckedChange={() => handleToggle(item)}
-                      disabled={statusLoading === (item._id || "")}
-                      className="cursor-pointer"
-                    />
-                  </td>
-                </tr>
-              ))}
-              {data.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="px-4 py-2 text-center text-gray-500"
-                  >
-                    No items found
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="flex flex-wrap gap-1">
+          {data.map((item) => (
+            <Badge
+              key={item._id || ""}
+              variant={item.is_active ? "default" : "secondary"}
+              className="flex items-center gap-1"
+            >
+              {item.name}
+              <Button
+                variant="ghost"
+                className="h-4 w-4 cursor-pointer"
+                onClick={() => {
+                  console.log("Toggle clicked for:", item.name);
+                  handleToggle(item);
+                }}
+                disabled={statusLoading === item._id}
+              >
+                <X className="h-4 w-4 cursor-pointer" />
+              </Button>
+            </Badge>
+          ))}
+          {data.length === 0 && (
+            <p className="text-center text-gray-500">No items found</p>
+          )}
         </div>
       </CardContent>
     </Card>

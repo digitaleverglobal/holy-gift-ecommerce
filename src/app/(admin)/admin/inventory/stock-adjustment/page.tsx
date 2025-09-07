@@ -48,6 +48,8 @@ const page = async ({
       })),
     })
   );
+  console.log(stockAdjustments?.data.adjustments);
+  console.log("mappedData", mappedData);
   return (
     <div>
       <Breadcrumbs items={breadcrumbsItems} />
