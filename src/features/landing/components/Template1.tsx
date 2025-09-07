@@ -15,7 +15,7 @@ const Template1 = () => {
   return (
     <div className="min-h-screen">
       <Navigation />
-      <main>
+      <main className="bg-gradient-to-b from-gray-50 to-blue-50">
         <HeroSection
           selectedCategory={selectedCategory}
           setSelectedCategory={setSelectedCategory}

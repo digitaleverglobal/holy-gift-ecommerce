@@ -92,31 +92,32 @@ export function Navigation() {
         </div>
       </nav>
 
-      <nav className="bg-gradient-to-r from-amber-50 to-amber-100  border-b border-amber-100 ">
+      {/* <nav className="bg-gradient-to-r from-amber-50 to-amber-100  border-b border-amber-100 "> */}
+      <nav className="bg-gradient-to-r from-gray-50 to-gray-100  border-b border-gray-200 ">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-center h-12">
             <div className="hidden md:flex items-center space-x-8">
               <Link
                 href="/brands"
-                className="text-gray-700 hover:text-emerald-600 transition-colors font-medium"
+                className=" hover:text-emerald-600 transition-colors font-medium"
               >
                 Brands
               </Link>
               <Link
                 href="/about"
-                className="text-gray-700 hover:text-emerald-600 transition-colors font-medium"
+                className=" hover:text-emerald-600 transition-colors font-medium"
               >
                 About Us
               </Link>
               <Link
                 href="/support"
-                className="text-gray-700 hover:text-emerald-600 transition-colors font-medium"
+                className=" hover:text-emerald-600 transition-colors font-medium"
               >
                 Support
               </Link>
               <Link
                 href="/privacy"
-                className="text-gray-700 hover:text-emerald-600 transition-colors font-medium"
+                className=" hover:text-emerald-600 transition-colors font-medium"
               >
                 Privacy Policy
               </Link>
@@ -128,28 +129,28 @@ export function Navigation() {
                 <div className="max-w-7xl mx-auto px-4 space-y-2">
                   <Link
                     href="/brands"
-                    className="block py-2 text-gray-700 hover:text-emerald-600 transition-colors font-medium"
+                    className="block py-2  hover:text-emerald-600 transition-colors font-medium"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Brands
                   </Link>
                   <Link
                     href="/about"
-                    className="block py-2 text-gray-700 hover:text-emerald-600 transition-colors font-medium"
+                    className="block py-2  hover:text-emerald-600 transition-colors font-medium"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     About Us
                   </Link>
                   <Link
                     href="/support"
-                    className="block py-2 text-gray-700 hover:text-emerald-600 transition-colors font-medium"
+                    className="block py-2  hover:text-emerald-600 transition-colors font-medium"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Support
                   </Link>
                   <Link
                     href="/privacy"
-                    className="block py-2 text-gray-700 hover:text-emerald-600 transition-colors font-medium"
+                    className="block py-2  hover:text-emerald-600 transition-colors font-medium"
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Privacy Policy

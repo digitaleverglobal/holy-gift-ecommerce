@@ -89,7 +89,7 @@ export default function HeroSection({
   };
 
   return (
-    <section className="bg-amber-50">
+    <section className="">
       <div className="container mx-auto pb-8">
         {/* Desktop View */}
         <div className="hidden md:grid grid-cols-5 h-[450px] ">
