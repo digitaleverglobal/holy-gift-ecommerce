@@ -24,29 +24,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { Printer, Download } from "lucide-react";
 import { PDFDownloadLink } from "@react-pdf/renderer";
+
+import type { IInvoiceSettings } from "../types/invoice.types";
+
+import { toast } from "sonner";
+import { IOrder, IOrderItem } from "../../orders/types/orderType";
+import { invoiceTemplates, sampleInvoiceData } from "../lib/invoice-data";
+import { mockOrders } from "../lib/order-data";
 import InvoicePreview from "./InvoicePreview";
 import PDFInvoice from "./PDFInvoice";
-import { IInvoiceSettings } from "../types/invoice.types";
-import { invoiceTemplates, sampleInvoiceData } from "../lib/invoice-data";
-import { toast } from "sonner";
-import { orders } from "../lib/order-data";
 
 interface OrderTableProps {
   invoiceSettings: IInvoiceSettings;
 }
 
-export default function TestOrderTable({ invoiceSettings }: OrderTableProps) {
-  const [selectedOrder, setSelectedOrder] = useState<(typeof orders)[0] | null>(
-    null
-  );
+export default function OrderTable({ invoiceSettings }: OrderTableProps) {
+  const [selectedOrder, setSelectedOrder] = useState<
+    (IOrder & { items: IOrderItem[] }) | null
+  >(null);
   const [selectedTemplate, setSelectedTemplate] = useState<
     (typeof invoiceTemplates)[0] | null
   >(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const handlePrintDialog = (order: (typeof orders)[0]) => {
+  const handlePrintDialog = (order: IOrder & { items: IOrderItem[] }) => {
     setSelectedOrder(order);
     setSelectedTemplate(
       invoiceTemplates.find((t) => t.isActive) || invoiceTemplates[0]
@@ -62,44 +66,65 @@ export default function TestOrderTable({ invoiceSettings }: OrderTableProps) {
     window.print();
   };
 
-  // Convert order data to match sampleInvoiceData structure for InvoicePreview and PDFInvoice
-  const getInvoiceData = (order: (typeof orders)[0]) => {
+  // Convert order data to match invoice data structure
+  const getInvoiceData = (order: IOrder & { items: IOrderItem[] }) => {
     return {
       ...sampleInvoiceData,
-      orderNumber: order.orderNumber,
-      invoiceNumber: order.orderNumber.replace("kf-ORD-", "INV-"),
-      orderDate: order.orderDate,
+      orderNumber: order.invoice_id || `ORD-${order._id}`,
+      invoiceNumber: order.invoice_id || `INV-${order._id}`,
+      orderDate: order.createdAt?.toISOString() || new Date().toISOString(),
       customer: {
-        name: order.customerName,
-        email: order.email,
-        phone: order.phone,
-        address: order.address,
+        name: order.name || "N/A",
+        email: order.email || "",
+        phone: order.phone || "",
+        address: order.address || "",
       },
-      products: order.products.map((product) => ({
-        ...product,
-        sku: `SKU-${product.id}`,
-        total: product.quantity * product.price,
+      products: order.items.map((item, index) => ({
+        id: item._id?.toString() || index.toString(),
+        name: `Product ${item.product_variant_id}`, // In real app, you'd fetch product name
+        sku: `SKU-${item.product_variant_id}`,
+        quantity: item.quantity,
+        price: item.unit_price,
+        total: item.grand_total,
       })),
-      subtotal: order.products.reduce(
-        (sum, p) => sum + p.quantity * p.price,
-        0
-      ),
-      tax:
-        order.total -
-        order.products.reduce((sum, p) => sum + p.quantity * p.price, 0),
-      shipping: order.shippingCharge,
-      discount: order.discountAmount,
-      total: order.total,
-      barcode: `BARCODE-${order.orderNumber}`,
+      subtotal: order.subtotal,
+      tax: 0,
+      shipping: order.shipping_charge || 0,
+      discount: order.discount_amount || 0,
+      total: order.grand_total,
+      barcode: `BARCODE-${order.invoice_id || order._id}`,
       notes: {
-        delivery:
-          order.orderTag === "express"
-            ? "Express delivery requested"
-            : "Standard delivery",
-        packing: "Pack securely",
-        staff: "Customer requested express shipping",
+        delivery: order.order_note || "Standard delivery",
+        packing: order.packaging_note || "Pack securely",
+        staff: order.staff_note || "",
       },
     };
+  };
+
+  const formatCurrency = (amount: number) => {
+    return `৳${(amount / 100).toFixed(2)}`;
+  };
+
+  const getStatusColor = (status: string) => {
+    const colors: Record<string, string> = {
+      pending: "bg-yellow-100 text-yellow-800",
+      processing: "bg-blue-100 text-blue-800",
+      in_courier: "bg-purple-100 text-purple-800",
+      delivered: "bg-green-100 text-green-800",
+      cancelled: "bg-red-100 text-red-800",
+      returned: "bg-gray-100 text-gray-800",
+    };
+    return colors[status] || "bg-gray-100 text-gray-800";
+  };
+
+  const getPaymentStatusColor = (status: string) => {
+    const colors: Record<string, string> = {
+      paid: "bg-green-100 text-green-800",
+      unpaid: "bg-red-100 text-red-800",
+      partial: "bg-yellow-100 text-yellow-800",
+      refunded: "bg-gray-100 text-gray-800",
+    };
+    return colors[status] || "bg-gray-100 text-gray-800";
   };
 
   return (
@@ -107,73 +132,87 @@ export default function TestOrderTable({ invoiceSettings }: OrderTableProps) {
       <div className="bg-white border rounded-lg shadow-sm">
         <div className="p-6">
           <h2 className="text-2xl font-bold mb-4">Orders</h2>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Order #</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {orders.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell>{order.orderNumber}</TableCell>
-                  <TableCell>{order.customerName}</TableCell>
-                  <TableCell>
-                    {new Date(order.orderDate).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>${order.total.toFixed(2)}</TableCell>
-                  <TableCell>
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        order.status === "processing"
-                          ? "bg-blue-100 text-blue-800"
-                          : order.status === "pending"
-                          ? "bg-yellow-100 text-yellow-800"
-                          : order.status === "shipped"
-                          ? "bg-green-100 text-green-800"
-                          : order.status === "delivered"
-                          ? "bg-purple-100 text-purple-800"
-                          : "bg-red-100 text-red-800"
-                      }`}
-                    >
-                      {order.status}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handlePrintDialog(order)}
-                    >
-                      <Printer className="h-4 w-4 mr-2" />
-                      Print Invoice
-                    </Button>
-                  </TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice ID</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Items</TableHead>
+                  <TableHead>Total</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Payment</TableHead>
+                  <TableHead>Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {mockOrders.map((order) => (
+                  <TableRow key={`order-${order._id}`}>
+                    <TableCell className="font-medium">
+                      {order.invoice_id || `ORD-${order._id}`}
+                    </TableCell>
+                    <TableCell>{order.name || "N/A"}</TableCell>
+                    <TableCell>{order.phone || "N/A"}</TableCell>
+                    <TableCell>
+                      {order.createdAt
+                        ? new Date(order.createdAt).toLocaleDateString()
+                        : "N/A"}
+                    </TableCell>
+                    <TableCell>{order.items.length} items</TableCell>
+                    <TableCell className="font-medium">
+                      {formatCurrency(order.grand_total)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={getStatusColor(order.order_status)}>
+                        {order.order_status.replace("_", " ")}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        className={getPaymentStatusColor(
+                          order.payment_status || "unpaid"
+                        )}
+                      >
+                        {order.payment_status || "unpaid"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handlePrintDialog(order)}
+                        >
+                          <Printer className="h-4 w-4 mr-1" />
+                          Invoice
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
       </div>
 
       {/* Print Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader className="no-print">
             <DialogTitle>Print Invoice</DialogTitle>
             <DialogDescription>
-              Select a template to preview and print the invoice for order{" "}
-              {selectedOrder?.orderNumber || ""}.
+              Select a template to preview and print the invoice for{" "}
+              {selectedOrder?.invoice_id ||
+                (selectedOrder?._id ? selectedOrder._id.toString() : "")}
+              .
             </DialogDescription>
           </DialogHeader>
           {selectedOrder && (
             <div className="space-y-4">
-              <div className="space-y-2">
+              <div className="space-y-2 no-print">
                 <label className="text-sm font-medium">Select Template</label>
                 <Select
                   value={selectedTemplate?.id || ""}
@@ -196,13 +235,17 @@ export default function TestOrderTable({ invoiceSettings }: OrderTableProps) {
                   </SelectContent>
                 </Select>
               </div>
+
               {selectedTemplate && (
-                <InvoicePreview
-                  template={selectedTemplate}
-                  settings={invoiceSettings}
-                  orderData={getInvoiceData(selectedOrder)}
-                />
+                <div className="border rounded-lg p-4">
+                  <InvoicePreview
+                    template={selectedTemplate}
+                    settings={invoiceSettings}
+                    orderData={getInvoiceData(selectedOrder)}
+                  />
+                </div>
               )}
+
               <div className="flex justify-end space-x-2 mt-4 no-print">
                 <Button variant="outline" onClick={() => setDialogOpen(false)}>
                   Cancel
@@ -220,7 +263,9 @@ export default function TestOrderTable({ invoiceSettings }: OrderTableProps) {
                         orderData={getInvoiceData(selectedOrder)}
                       />
                     }
-                    fileName={`invoice-${selectedOrder.orderNumber}-${selectedTemplate.name}.pdf`}
+                    fileName={`invoice-${
+                      selectedOrder.invoice_id || selectedOrder._id
+                    }-${selectedTemplate.name}.pdf`}
                   >
                     {({ loading }) => (
                       <Button disabled={loading}>

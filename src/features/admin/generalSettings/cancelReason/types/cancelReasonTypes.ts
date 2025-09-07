@@ -6,3 +6,8 @@ export interface ICancelReason {
   createdAt?: Date;
   updatedAt?: Date;
 }
+export interface ICancelReasonResponse {
+  success: boolean;
+  data: ICancelReason[];
+  message?: string;
+}

@@ -143,7 +143,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
   return (
     <header
       className={cn(
-        "bg-card border-b border-border px-4 sm:px-6 py-[14px] flex items-center justify-between",
+        " border-b border-border px-4 sm:px-6 py-[14px] flex items-center justify-between bg-[#212222]/90 text-white",
         className
       )}
     >
@@ -160,7 +160,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
         </Button>
 
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground">
+          <h1 className="text-xl sm:text-2xl font-semibold text-white">
             Dashboard
           </h1>
           {/* <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
@@ -181,7 +181,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
             placeholder="Search anything..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 bg-background/50 border-border/50 focus:bg-background"
+            className="pl-9 bg-white border-border/50 focus:bg-background text-black"
           />
         </div>
       </div>
@@ -339,9 +339,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
               </Avatar>
               <div className="hidden lg:flex flex-col items-start">
                 <span className="text-sm font-medium">John Doe</span>
-                <span className="text-xs text-muted-foreground">
-                  Administrator
-                </span>
+                <span className="text-xs text-white/80">Administrator</span>
               </div>
               <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:block" />
             </Button>

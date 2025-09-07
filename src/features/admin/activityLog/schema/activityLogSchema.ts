@@ -6,7 +6,7 @@ const activityLogSchema = new Schema<IActivityLog>(
   {
     user_id: {
       type: Schema.Types.ObjectId,
-      ref: "Admin",
+      ref: "Admins",
       required: true,
       index: true,
     },
@@ -37,6 +37,8 @@ const activityLogSchema = new Schema<IActivityLog>(
         "User",
         "Other",
         "template-selection",
+        "support-ticket",
+        "stock-adjustment",
       ],
     },
     entity_id: {

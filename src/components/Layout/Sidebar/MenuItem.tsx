@@ -94,7 +94,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
             {item.badge && (
               <Badge
                 variant={isActive ? "secondary" : "outline"}
-                className="ml-auto flex-shrink-0 text-xs "
+                className="ml-auto flex-shrink-0 text-xs bg-amber-200 "
               >
                 {item.badge}
               </Badge>
@@ -124,7 +124,7 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
   );
 
   return (
-    <div className="w-full">
+    <div className="w-full ">
       {isCollapsed && level === 0 ? (
         <TooltipProvider>
           <Tooltip>
@@ -139,11 +139,11 @@ export const MenuItem: React.FC<MenuItemProps & { currentPath: string }> = ({
       )}
 
       {hasChildren && isExpanded && !isCollapsed && (
-        <div className="mt-1 space-y-2 overflow-hidden">
+        <div className="mt-1 space-y-2 overflow-hidden ">
           <div
             className={cn(
-              "animate-in slide-in-from-top-2 duration-200",
-              "border-l border-border",
+              "animate-in slide-in-from-top-2 duration-200 ",
+              "border-l border-border ",
               level > 0 ? "ml-6" : "",
               level > 2 ? "ml-4" : ""
             )}
