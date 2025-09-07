@@ -1,26 +1,18 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { menuData } from "@/data/menuData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -36,7 +28,6 @@ import {
 import {
   ArrowLeft,
   Save,
-  Upload,
   User,
   Mail,
   Phone,
@@ -51,6 +42,7 @@ import { toast } from "sonner";
 import { adminService } from "../service/adminService";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { IRole } from "../../role/types/role.types";
+import { useRouter } from "next/navigation";
 
 // Form validation schema
 const createAdminSchema = z
@@ -90,10 +82,10 @@ export default function CreateEmployeePage({
 }: {
   adminRoles: IRole[];
 }) {
-  const [profileImage, setProfileImage] = useState<string | null>(null); // Cloudinary URL
-  const [imageFile, setImageFile] = useState<File | null>(null); // local file for preview only
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
-
+  const router = useRouter();
   const form = useForm<CreateAdminForm>({
     resolver: zodResolver(createAdminSchema),
     defaultValues: {
@@ -107,20 +99,17 @@ export default function CreateEmployeePage({
     },
   });
 
-  // Handle profile image upload
   const handleImageUpload = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
     if (!file.type.startsWith("image/")) {
       toast.error("Please select a valid image file");
       return;
     }
 
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Image size must be less than 5MB");
       return;
@@ -128,20 +117,18 @@ export default function CreateEmployeePage({
 
     setImageFile(file);
 
-    // Preview for UI
     const reader = new FileReader();
     reader.onload = (e) => {
-      setProfileImage(e.target?.result as string); // local preview (optional)
+      setProfileImage(e.target?.result as string);
     };
     reader.readAsDataURL(file);
 
-    // Upload to Cloudinary
     try {
       setUploading(true);
       const cloudinaryRes = await uploadToCloudinary(file);
 
       if (cloudinaryRes) {
-        setProfileImage(cloudinaryRes); // ✅ use Cloudinary URL instead of local
+        setProfileImage(cloudinaryRes);
       }
     } catch (err: any) {
       toast.error("Image upload failed");
@@ -150,7 +137,6 @@ export default function CreateEmployeePage({
     }
   };
 
-  // Remove profile image
   const removeImage = () => {
     setProfileImage(null);
     setImageFile(null);
@@ -166,74 +152,68 @@ export default function CreateEmployeePage({
       const response = await adminService.create(formData);
       if (response.success) {
         toast.success("Admin created successfully!");
-        form.reset(); // reset form fields
-        removeImage(); // clear image state
+        router.push("/admin/user-management/admins");
+        form.reset();
+        removeImage();
       }
     } catch (err: any) {
       toast.error(err.message || "Something went wrong");
     }
   };
+
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-center gap-4">
-        {/* <Link href="/admin/user-management/admins/admins-list">
-          <Button variant="outline" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link> */}
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Create New Admin
-          </h1>
-          <p className="text-muted-foreground">
-            Add a new administrator to the system
-          </p>
+    <div className="container mx-auto ">
+      <div className="space-y-6">
+        {/* Page Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-gray-900">
+              Create New Admin
+            </h1>
+            <p className="text-sm text-gray-600 mt-1">
+              Add a new administrator to the system
+            </p>
+          </div>
+          <Link href="/admins">
+            <Button
+              variant="outline"
+              className="border-gray-300 text-gray-700 hover:bg-gray-100 rounded-md"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+          </Link>
         </div>
-      </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Profile Picture Section */}
-            <div className="lg:col-span-1">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Profile Picture</CardTitle>
-                  <CardDescription>
-                    Upload a profile picture for the admin
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex flex-col items-center space-y-4">
-                    {/* Avatar Preview */}
-                    <div className="relative">
-                      <Avatar className="h-32 w-32">
-                        <AvatarImage src={profileImage || undefined} />
-                        <AvatarFallback className="text-2xl">
-                          <User className="h-16 w-16" />
-                        </AvatarFallback>
-                      </Avatar>
-
-                      {profileImage && (
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="icon"
-                          className="absolute -top-2 -right-2 h-8 w-8 rounded-full"
-                          onClick={removeImage}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-
-                    {/* Upload Button */}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Card className="border border-gray-200 rounded-lg shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl font-semibold text-gray-900">
+                  Admin Details
+                </CardTitle>
+                <p className="text-sm text-gray-600">
+                  Provide the necessary information to create a new admin
+                  account
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Profile Picture Section */}
+                  <div className="md:col-span-1 flex flex-col items-center space-y-4">
+                    <Avatar className="h-24 w-24 border-2 border-gray-200">
+                      <AvatarImage src={profileImage || undefined} />
+                      <AvatarFallback className="bg-gray-100 text-gray-400">
+                        <User className="h-12 w-12" />
+                      </AvatarFallback>
+                    </Avatar>
                     <div className="flex flex-col items-center space-y-2">
                       <Label htmlFor="profile-image" className="cursor-pointer">
-                        <div className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors">
+                        <div className="flex items-center gap-2 px-3 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors">
                           <Camera className="h-4 w-4" />
-                          <span>Choose Image</span>
+                          <span>
+                            {uploading ? "Uploading..." : "Upload Image"}
+                          </span>
                         </div>
                       </Label>
                       <Input
@@ -242,238 +222,241 @@ export default function CreateEmployeePage({
                         accept="image/*"
                         className="hidden"
                         onChange={handleImageUpload}
+                        disabled={uploading}
                       />
-                      <p className="text-xs text-muted-foreground text-center">
-                        Supported formats: JPG, PNG, GIF
-                        <br />
-                        Maximum size: 5MB
+                      {profileImage && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="text-red-600 hover:text-red-700 border-red-300"
+                          onClick={removeImage}
+                        >
+                          <X className="h-4 w-4 mr-1" />
+                          Remove
+                        </Button>
+                      )}
+                      <p className="text-xs text-gray-500 text-center">
+                        JPG, PNG, GIF (Max 5MB)
                       </p>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
 
-            {/* Form Fields */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Personal Information */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Personal Information</CardTitle>
-                  <CardDescription>
-                    Basic details about the admin
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Name *</FormLabel>
-                          <FormControl>
-                            <div className="relative">
-                              <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                placeholder="Enter full name"
-                                className="pl-10"
-                                {...field}
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email Address *</FormLabel>
-                          <FormControl>
-                            <div className="relative">
-                              <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                placeholder="Enter email address"
-                                className="pl-10"
-                                {...field}
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="phone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Phone Number *</FormLabel>
-                          <FormControl>
-                            <div className="relative">
-                              <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                placeholder="+8801234567891"
-                                className="pl-10"
-                                {...field}
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="admin_role"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Role *</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
+                  {/* Form Fields */}
+                  <div className="md:col-span-2 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Full Name *
+                            </FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <div className="flex items-center gap-2">
-                                  <Shield className="h-4 w-4 text-muted-foreground" />
-                                  <SelectValue placeholder="Select a role" />
-                                </div>
-                              </SelectTrigger>
+                              <div className="relative">
+                                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                <Input
+                                  placeholder="Enter full name"
+                                  className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  {...field}
+                                />
+                              </div>
                             </FormControl>
-                            <SelectContent>
-                              {adminRoles.map((role) => (
-                                <SelectItem
-                                  key={String(role._id)}
-                                  value={String(role._id)}
-                                >
-                                  {role.role_name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
 
-                  <FormField
-                    control={form.control}
-                    name="address"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Address *</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                            <Textarea
-                              placeholder="Enter full address"
-                              className="pl-10 min-h-[80px]"
-                              {...field}
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Email Address *
+                            </FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                <Input
+                                  placeholder="Enter email address"
+                                  className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  {...field}
+                                />
+                              </div>
+                            </FormControl>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
-              {/* Security Information */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Security Information</CardTitle>
-                  <CardDescription>
-                    Set up login credentials for the admin
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 place-content-baseline">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Phone Number *
+                            </FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                <Input
+                                  placeholder="+8801234567891"
+                                  className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  {...field}
+                                />
+                              </div>
+                            </FormControl>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="admin_role"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Role *
+                            </FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="border-gray-200 w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md">
+                                  <div className="flex items-center gap-2">
+                                    <Shield className="h-4 w-4 text-gray-400" />
+                                    <SelectValue placeholder="Select a role" />
+                                  </div>
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {adminRoles.map((role) => (
+                                  <SelectItem
+                                    key={String(role._id)}
+                                    value={String(role._id)}
+                                  >
+                                    {role.role_name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
                     <FormField
                       control={form.control}
-                      name="password"
+                      name="address"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Password *</FormLabel>
+                          <FormLabel className="text-sm font-medium text-gray-700">
+                            Address *
+                          </FormLabel>
                           <FormControl>
                             <div className="relative">
-                              <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                type="password"
-                                placeholder="Enter password"
-                                className="pl-10"
+                              <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                              <Textarea
+                                placeholder="Enter full address"
+                                className="pl-10 min-h-[80px] border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
                                 {...field}
                               />
                             </div>
                           </FormControl>
-                          <FormDescription>
-                            Password must be at least 8 characters with
-                            uppercase, lowercase, and number
-                          </FormDescription>
-                          <FormMessage />
+                          <FormMessage className="text-xs text-red-600" />
                         </FormItem>
                       )}
                     />
 
-                    <FormField
-                      control={form.control}
-                      name="confirmPassword"
-                      render={({ field }) => (
-                        <FormItem className="self-baseline">
-                          <FormLabel>Confirm Password *</FormLabel>
-                          <FormControl>
-                            <div className="relative">
-                              <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                type="password"
-                                placeholder="Confirm password"
-                                className="pl-10"
-                                {...field}
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                      <FormField
+                        control={form.control}
+                        name="password"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Password *
+                            </FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                <Input
+                                  type="password"
+                                  placeholder="Enter password"
+                                  className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  {...field}
+                                />
+                              </div>
+                            </FormControl>
+                            <p className="text-xs text-gray-600 mt-1">
+                              At least 8 characters with uppercase, lowercase,
+                              and number
+                            </p>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="confirmPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Confirm Password *
+                            </FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                <Input
+                                  type="password"
+                                  placeholder="Confirm password"
+                                  className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  {...field}
+                                />
+                              </div>
+                            </FormControl>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+                </div>
+              </CardContent>
+            </Card>
 
-          {/* Form Actions */}
-          <div className="flex flex-col sm:flex-row justify-end gap-4 pt-6 border-t">
-            <Link href="/admins">
+            {/* Form Actions */}
+            <div className="flex justify-end gap-4 pt-4">
+              <Link href="/admins">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-gray-300 text-gray-700 hover:bg-gray-100 rounded-md px-4 py-2"
+                >
+                  Cancel
+                </Button>
+              </Link>
               <Button
-                type="button"
-                variant="outline"
-                className="w-full sm:w-auto"
+                type="submit"
+                className="bg-blue-600 text-white hover:bg-blue-700 rounded-md px-4 py-2 transition-colors"
+                disabled={form.formState.isSubmitting || uploading}
               >
-                Cancel
+                <Save className="w-4 h-4 mr-2" />
+                {form.formState.isSubmitting ? "Creating..." : "Create Admin"}
               </Button>
-            </Link>
-            <Button
-              type="submit"
-              className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-              disabled={form.formState.isSubmitting}
-            >
-              <Save className="w-4 h-4 mr-2" />
-              {form.formState.isSubmitting ? "Creating..." : "Create Admin"}
-            </Button>
-          </div>
-        </form>
-      </Form>
+            </div>
+          </form>
+        </Form>
+      </div>
     </div>
   );
 }

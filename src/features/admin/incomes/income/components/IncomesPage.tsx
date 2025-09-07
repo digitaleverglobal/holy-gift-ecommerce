@@ -5,7 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search, FileText } from "lucide-react";
+import {
+  Plus,
+  Search,
+  FileText,
+  SquareChartGantt,
+  BanknoteArrowUp,
+} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -255,12 +261,12 @@ export function IncomesPage({
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-fit grid-cols-2">
             <TabsTrigger value="incomes" className="cursor-pointer">
-              Incomes
+              <BanknoteArrowUp /> Incomes
             </TabsTrigger>
             <TabsTrigger value="purposes" className="cursor-pointer">
-              Manage Purposes
+              <SquareChartGantt /> Manage Purposes
             </TabsTrigger>
           </TabsList>
 

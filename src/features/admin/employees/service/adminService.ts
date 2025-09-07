@@ -52,6 +52,29 @@ export const adminService = {
     }
   },
 
+  async update(
+    adminId: string,
+    payload: PartialAdmin
+  ): Promise<{ success: boolean; data?: PartialAdmin; message?: string }> {
+    try {
+      const { data } = await api.put(`/admins/${adminId}`, payload);
+      return data;
+    } catch (error: any) {
+      if (error.response) {
+        throw {
+          success: false,
+          status: error.response.status,
+          message: error.response.data?.error?.message || "Request failed",
+        };
+      }
+      throw {
+        success: false,
+        status: 500,
+        message: error.message || "Unknown error",
+      };
+    }
+  },
+
   async delete(
     adminId: string
   ): Promise<{ success: boolean; message?: string }> {

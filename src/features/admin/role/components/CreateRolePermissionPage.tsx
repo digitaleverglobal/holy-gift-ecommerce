@@ -171,7 +171,9 @@ export default function CreateRolePage() {
           </Button>
         </Link> */}
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Create New Role</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Create New Role
+          </h1>
           <p className="text-muted-foreground">
             Define a new role and assign permissions
           </p>

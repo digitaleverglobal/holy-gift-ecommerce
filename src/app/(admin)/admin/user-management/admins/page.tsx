@@ -15,7 +15,6 @@ const page = async () => {
     <>
       <Breadcrumbs items={breadcrumbsItems} />
       <EmployesslistPage admins={admins.data.users as IAdmin[]} />
-      Employes
     </>
   );
 };
