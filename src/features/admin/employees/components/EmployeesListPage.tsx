@@ -19,6 +19,16 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   MoreHorizontal,
   Edit,
   Trash2,
@@ -27,17 +37,20 @@ import {
   ArrowUpDown,
   Phone,
   Mail,
-  Clock,
   UserPlus,
+  Loader2,
 } from "lucide-react";
 import { adminService } from "../service/adminService";
 import { toast } from "sonner";
 import { IAdmin } from "../../admins/types/admin.types";
 
-export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
+export default function EmployeesListPage({ admins }: { admins: IAdmin[] }) {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [adminToDelete, setAdminToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const router = useRouter();
 
@@ -61,11 +74,6 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
           return (a.name || "").localeCompare(b.name || "");
         case "role":
           return (a.role || "").localeCompare(b.role || "");
-        // case "lastSeen":
-        //   return (
-        //     new Date(b.lastSeen || 0).getTime() -
-        //     new Date(a.lastSeen || 0).getTime()
-        //   );
         case "created":
           return (
             new Date(b.createdAt || 0).getTime() -
@@ -77,7 +85,7 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
     });
 
     return filtered;
-  }, [admins, statusFilter, roleFilter, sortBy]); // ✅ added adminsData here
+  }, [admins, statusFilter, roleFilter, sortBy]);
 
   // Get unique roles for filter
   const uniqueRoles = Array.from(
@@ -85,35 +93,47 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
   );
 
   const handleDelete = async (id: string) => {
+    setIsDeleting(true);
     try {
       const res = await adminService.delete(id);
-      toast.success(res.message || "Admin deleted successfully!");
-      // setAdminsData((prev) => prev.filter((admin) => admin._id !== id));
+      if (res.success) {
+        toast.success("Admin deleted successfully!");
+        router.refresh();
+      }
     } catch (err: any) {
       toast.error(err.message || "Failed to delete admin");
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteDialogOpen(false);
+      setAdminToDelete(null);
     }
   };
+
+  // Open delete confirmation dialog
+  const openDeleteDialog = (id: string) => {
+    setAdminToDelete(id);
+    setIsDeleteDialogOpen(true);
+  };
+
   // Define columns for DataTable
   const columns: ColumnDef<IAdmin>[] = [
     {
       accessorKey: "name",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium"
-          >
-            Admin Info
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="h-auto p-0 font-medium text-gray-700 hover:text-gray-900"
+        >
+          Admin Info
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      ),
       cell: ({ row }) => {
         const admin = row.original;
         return (
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10">
+            <Avatar className="h-10 w-10 border border-gray-200">
               <AvatarImage
                 src={admin.image || ""}
                 alt={admin.name || admin.email || "Admin"}
@@ -127,12 +147,12 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
               </AvatarFallback> */}
             </Avatar>
             <div className="min-w-0">
-              <p className="font-medium truncate">{admin.name}</p>
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <p className="font-medium text-gray-900 truncate">{admin.name}</p>
+              <div className="flex items-center gap-1 text-xs text-gray-500">
                 <Mail className="h-3 w-3" />
                 <span className="truncate">{admin.email}</span>
               </div>
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1 text-xs text-gray-500">
                 <Phone className="h-3 w-3" />
                 <span>{admin.phone}</span>
               </div>
@@ -143,33 +163,33 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
     },
     {
       accessorKey: "admin_role",
-      header: ({ column }) => {
-        return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium"
-          >
-            Role
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="h-auto p-0 font-medium text-gray-700 hover:text-gray-900"
+        >
+          Role
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      ),
       cell: ({ row }) => {
         const admin = row.original as unknown as {
           admin_role: { role_name: string } | null;
         };
         return (
           <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-muted-foreground" />
-            <Badge variant="outline" className="text-xs capitalize">
+            <Shield className="h-4 w-4 text-gray-400" />
+            <Badge
+              variant="outline"
+              className="text-xs capitalize border-gray-300 text-gray-700"
+            >
               {admin.admin_role ? admin.admin_role.role_name : "No Role"}
             </Badge>
           </div>
         );
       },
     },
-
     {
       id: "actions",
       header: "Actions",
@@ -178,18 +198,21 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <MoreHorizontal className="h-4 w-4" />
+              <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-gray-100">
+                <MoreHorizontal className="h-4 w-4 text-gray-500" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+            <DropdownMenuContent align="end" className="bg-white shadow-sm">
+              <DropdownMenuLabel className="text-gray-700">
+                Actions
+              </DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() =>
                   router.push(
                     `/admin/user-management/admins/${admin._id}/activity`
                   )
                 }
+                className="text-gray-700 hover:bg-gray-100"
               >
                 <Eye className="mr-2 h-4 w-4" />
                 View Details
@@ -198,19 +221,20 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
                 onClick={() =>
                   router.push(`/admin/user-management/admins/${admin._id}/edit`)
                 }
+                className="text-gray-700 hover:bg-gray-100"
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Admin
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem className="text-gray-700 hover:bg-gray-100">
                 <Mail className="mr-2 h-4 w-4" />
                 Send Email
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => handleDelete(String(admin?._id))}
-                className="text-red-600"
-                disabled={admin.role === "superadmin"}
+                onClick={() => openDeleteDialog(String(admin?._id))}
+                className="text-red-600 hover:bg-red-50"
+                disabled={admin.role === "superadmin" || isDeleting}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete Admin
@@ -223,19 +247,19 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="container mx-auto space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold text-gray-900">
             Admin Management
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm text-gray-600 mt-1">
             Manage admin users and their permissions
           </p>
         </div>
         <Link href="/admin/user-management/admins/create-admin">
-          <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+          <Button className="bg-blue-600 text-white hover:bg-blue-700 rounded-md">
             <UserPlus className="w-4 h-4 mr-2" />
             Add New Admin
           </Button>
@@ -263,6 +287,43 @@ export default function EmployesslistPage({ admins }: { admins: IAdmin[] }) {
         filteredCount={filteredAdmins.length}
         totalCount={admins.length}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+      >
+        <AlertDialogContent className="bg-white rounded-lg shadow-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-lg font-semibold text-gray-900">
+              Are you sure?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-gray-600">
+              This action cannot be undone. This will permanently delete the
+              admin account.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-gray-300 text-gray-700 hover:bg-gray-100 rounded-md">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => adminToDelete && handleDelete(adminToDelete)}
+              className="bg-red-600 text-white hover:bg-red-700 rounded-md"
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                "Confirm Delete"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
