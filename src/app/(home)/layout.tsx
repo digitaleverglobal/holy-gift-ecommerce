@@ -23,7 +23,7 @@ export default async function RootLayout({
       <body className={`${inter.className} no-scrollbar antialiased`}>
         <AuthProvider>
           {/* <Navbar /> */}
-          <div className="container mx-auto ">{children}</div>
+          <div className=" mx-auto ">{children}</div>
           {/* <Footer /> */}
         </AuthProvider>
         <GlobalToaster />
