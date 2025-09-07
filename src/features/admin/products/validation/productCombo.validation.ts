@@ -3,7 +3,6 @@ import { z } from "zod";
 export const createProductComboSchema = z.object({
   combo_product_id: z.string().min(1, "Combo product ID is required"),
   product_id: z.string().min(1, "Product ID is required"),
-  quantity: z.number().min(1, "Quantity must be at least 1").default(1),
 });
 
 export const createComboProductSchema = z
@@ -62,7 +61,6 @@ export const createComboProductSchema = z
       .array(
         z.object({
           product_id: z.string().min(1, "Product ID is required"),
-          quantity: z.number().min(1, "Quantity must be at least 1").default(1),
         })
       )
       .min(1, "At least one combo item is required"),

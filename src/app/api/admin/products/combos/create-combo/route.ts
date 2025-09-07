@@ -11,19 +11,25 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import { StatusCodes } from "http-status-codes";
-import { BadRequestError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
 import {
   generateUniqueProductSKU,
   generateBaseVariantSKU,
 } from "@/utils/skuGenerator";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export async function POST(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
-    const user = await authenticateRequest(request);
-    requireRole(user, "superadmin", "admin");
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
     // Validate request body
     const comboData = await validateRequestBody(
@@ -100,7 +106,7 @@ export async function POST(request: NextRequest) {
       regular_price: comboData.regular_price,
       special_price: comboData.special_price,
       stock: "0",
-      variant_type: "base",
+      varient_type: "base",
     };
 
     await ProductVariantModel.create(baseVariantData);
@@ -111,7 +117,6 @@ export async function POST(request: NextRequest) {
       const comboItem = await ProductComboModel.create({
         combo_product_id: createdComboProduct._id,
         product_id: item.product_id,
-        quantity: item.quantity || 1,
       });
       comboItems.push(comboItem);
     }
@@ -127,7 +132,11 @@ export async function POST(request: NextRequest) {
       combo_items: comboItems,
     };
 
-    return createSuccessResponse(response, StatusCodes.CREATED);
+    return createSuccessResponse(
+      response,
+      "Product combo created successfully",
+      StatusCodes.CREATED
+    );
   } catch (error) {
     return handleApiError(error);
   }

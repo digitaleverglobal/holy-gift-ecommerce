@@ -40,15 +40,13 @@ export async function GET(request: NextRequest) {
         await Promise.all([
           ProductComboModel.countDocuments(),
           ProductComboModel.distinct("combo_product_id"),
-          ProductComboModel.aggregate([
-            { $group: { _id: null, totalItems: { $sum: "$quantity" } } },
-          ]),
+          ProductComboModel.countDocuments(),
         ]);
 
       const summaryData = {
         total_combo_items: totalCombos,
         combo_products: uniqueComboProducts.length,
-        total_items_in_combos: totalComboItems[0]?.totalItems || 0,
+        total_items_in_combos: totalComboItems,
       };
 
       return createSuccessResponse(summaryData);
@@ -179,7 +177,7 @@ export async function POST(request: NextRequest) {
       { path: "product_id", select: "title SKU regular_price" },
     ]);
 
-    return createSuccessResponse(productCombo.toJSON(), StatusCodes.CREATED);
+    return createSuccessResponse(productCombo.toJSON(), "Product combo created successfully", StatusCodes.CREATED);
   } catch (error) {
     return handleApiError(error);
   }
