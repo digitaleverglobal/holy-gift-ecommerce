@@ -177,16 +177,6 @@ export default function CreateRolePage() {
     setSelectedPermissions(new Set());
   };
 
-  // Preselect requested permissions
-  // useEffect(() => {
-  //   const permissionIds = [
-  //     "689658bba7280df4b1b9bf34", // OTHERS_DASHBOARD_GRAPH
-  //     "689658bca7280df4b1b9bf37", // OTHERS_DASHBOARD_PROFIT
-  //     "689658bca7280df4b1b9bf3d", // OTHERS_DATA_EXPORT
-  //   ];
-  //   setSelectedPermissions(new Set(permissionIds));
-  // }, []);
-
   if (isLoading) {
     return <div>Loading permissions...</div>;
   }
