@@ -229,7 +229,13 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(
+                    `/admin/user-management/roles-permissions/view/${role._id}`
+                  )
+                }
+              >
                 <Eye className="mr-2 h-4 w-4" />
                 View Details
               </DropdownMenuItem>
@@ -243,10 +249,7 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Role
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Copy className="mr-2 h-4 w-4" />
-                Duplicate Role
-              </DropdownMenuItem>
+
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-red-600">
                 <Trash2 className="mr-2 h-4 w-4" />
