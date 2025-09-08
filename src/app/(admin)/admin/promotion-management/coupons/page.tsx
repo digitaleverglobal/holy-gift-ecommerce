@@ -2,6 +2,7 @@
 import React from "react";
 import CouponsPage from "@/features/admin/coupons/components/CouponsPage";
 import { getCoupons } from "@/features/admin/coupons/lib/api/getCoupons";
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 
 interface PageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -29,11 +30,18 @@ const Page = async ({ searchParams }: PageProps) => {
     search,
     status,
   });
-
+  const breadcrumbsItems = [
+    { label: "Dasboard", href: "/admin/dashboard" },
+    {
+      label: "Coupons",
+      href: "/admin/promotion-management/coupons/coupons-list",
+    },
+  ];
   return (
-    <div>
-      <CouponsPage />
-    </div>
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
+      <CouponsPage couponsData={couponsData.data} />
+    </>
   );
 };
 
