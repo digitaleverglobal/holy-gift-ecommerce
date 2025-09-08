@@ -1,5 +1,5 @@
 import api from "@/lib/api";
-import { Role } from "../types/roles";
+import { IUpdateRole, Role } from "../types/roles";
 import { IRole } from "../types/role.types";
 
 export const getRoleById = async (
@@ -18,7 +18,7 @@ export const createRole = async (
 
 export const updateRole = async (
   id: string,
-  data: { name: string; permissions: string[] }
+  data: IUpdateRole
 ): Promise<{ success: boolean; data: Role }> => {
   const response = await api.put(`/roles/${id}`, data);
   return response.data;

@@ -6,7 +6,6 @@ import React from "react";
 const page = async () => {
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },
-    // { label: "User Management", href: "/admin/user-management" },
     {
       label: "Roles & Permissions",
       href: "/admin/user-management/roles-permissions",

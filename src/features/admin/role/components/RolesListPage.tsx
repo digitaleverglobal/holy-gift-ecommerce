@@ -42,6 +42,7 @@ import {
 import Link from "next/link";
 import { IRole } from "../types/role.types";
 import { Types } from "mongoose";
+import { useRouter } from "next/navigation";
 
 type ExtendedRole = IRole & {
   usersCount?: number; // 👈 extra property only for this case
@@ -53,7 +54,7 @@ interface RolesListPageProps {
 export default function RolesListPage({ roles }: RolesListPageProps) {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
-
+  const router = useRouter();
   const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString("en-US", {
       year: "numeric",
@@ -121,20 +122,7 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
         );
       },
     },
-    // {
-    //   accessorKey: "description",
-    //   header: "Description",
-    //   cell: ({ row }) => {
-    //     const role = row.original;
-    //     return (
-    //       <div className="max-w-xs">
-    //         <p className="truncate text-sm text-muted-foreground">
-    //           {role.description}
-    //         </p>
-    //       </div>
-    //     );
-    //   },
-    // },
+
     {
       accessorKey: "permissions",
       header: "Permissions",
@@ -245,7 +233,13 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
                 <Eye className="mr-2 h-4 w-4" />
                 View Details
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(
+                    `/admin/user-management/roles-permissions/edit/${role._id}`
+                  )
+                }
+              >
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Role
               </DropdownMenuItem>
