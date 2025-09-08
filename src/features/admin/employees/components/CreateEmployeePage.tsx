@@ -162,7 +162,7 @@ export default function CreateEmployeePage({
   };
 
   return (
-    <div className="container mx-auto ">
+    <div className=" mx-auto ">
       <div className="space-y-6">
         {/* Page Header */}
         <div className="flex items-center justify-between">
@@ -174,15 +174,6 @@ export default function CreateEmployeePage({
               Add a new administrator to the system
             </p>
           </div>
-          <Link href="/admins">
-            <Button
-              variant="outline"
-              className="border-gray-300 text-gray-700 hover:bg-gray-100 rounded-md"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-          </Link>
         </div>
 
         <Form {...form}>

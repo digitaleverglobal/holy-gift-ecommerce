@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { menuData } from "@/data/menuData";
-import { menuPermissions } from "@/features/admin/role/data/rolesData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,7 +20,6 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import {
-  ArrowLeft,
   Save,
   ChevronDown,
   ChevronRight,
@@ -32,9 +29,10 @@ import {
   Minus,
 } from "lucide-react";
 import Link from "next/link";
-import { MenuPermission } from "../types/roles";
 import { getAllPermissions } from "../server/actions";
-// import { getAllPermissions } from "../server/actions";
+import { createRole } from "../lib/rolesMutation";
+import { toast } from "sonner";
+import { MenuPermission } from "../types/roles";
 
 // Dynamic icon import helper
 const getIcon = (iconName: string) => {
@@ -54,12 +52,28 @@ export default function CreateRolePage() {
     new Set()
   );
   const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set());
-  const [permissionsData, setPermissionsData] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [permissionsData, setPermissionsData] = useState<MenuPermission[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
+  // Transform JSON data into menuPermissions structure
   useEffect(() => {
+    setIsLoading(true);
     getAllPermissions().then((data) => {
-      setPermissionsData(data);
+      // Transform the fetched JSON into the MenuPermission structure
+      const transformedPermissions: MenuPermission[] = Object.keys(data).map(
+        (featureName) => ({
+          id: featureName,
+          name: featureName,
+          icon: featureName, // Use featureName as a fallback icon
+          permissions: data[featureName].map((perm: any) => ({
+            id: perm._id,
+            name: perm.permission,
+            description: perm.permission_code,
+            module: featureName,
+          })),
+        })
+      );
+      setPermissionsData(transformedPermissions);
       setIsLoading(false);
     });
   }, []);
@@ -94,15 +108,11 @@ export default function CreateRolePage() {
     );
 
     const newSelected = new Set(selectedPermissions);
-
     if (allSelected) {
-      // Remove all menu permissions
       menuPermissionIds.forEach((id) => newSelected.delete(id));
     } else {
-      // Add all menu permissions
       menuPermissionIds.forEach((id) => newSelected.add(id));
     }
-
     setSelectedPermissions(newSelected);
   };
 
@@ -119,25 +129,34 @@ export default function CreateRolePage() {
   };
 
   // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const newRole = {
-      name: roleName,
-      description: roleDescription,
-      permissions: Array.from(selectedPermissions),
+      role_name: roleName,
+      permissions: Array.from(selectedPermissions), // Contains _id values
+      status: "active" as "active",
     };
+    try {
+      const response = await createRole(newRole);
 
-    console.log("Creating new role:", newRole);
-    // Here you would typically send the data to your API
-
-    // For demo purposes, show success message
-    alert("Role created successfully!");
+      if (response.success) {
+        toast.success("Role created successfully!");
+        setRoleName("");
+        setRoleDescription("");
+        setSelectedPermissions(new Set());
+      } else {
+        toast.error("Failed to create role. Please try again.");
+      }
+    } catch (error) {
+      console.error("Error creating role:", error);
+      toast.error("An error occurred while creating the role.");
+    }
   };
 
   // Expand all menus
   const expandAll = () => {
-    setExpandedMenus(new Set(menuPermissions.map((menu) => menu.id)));
+    setExpandedMenus(new Set(permissionsData.map((menu) => menu.id)));
   };
 
   // Collapse all menus
@@ -147,7 +166,7 @@ export default function CreateRolePage() {
 
   // Select all permissions
   const selectAll = () => {
-    const allPermissions = menuPermissions.flatMap((menu) =>
+    const allPermissions = permissionsData.flatMap((menu) =>
       menu.permissions.map((p) => p.id)
     );
     setSelectedPermissions(new Set(allPermissions));
@@ -158,18 +177,24 @@ export default function CreateRolePage() {
     setSelectedPermissions(new Set());
   };
 
+  // Preselect requested permissions
+  // useEffect(() => {
+  //   const permissionIds = [
+  //     "689658bba7280df4b1b9bf34", // OTHERS_DASHBOARD_GRAPH
+  //     "689658bca7280df4b1b9bf37", // OTHERS_DASHBOARD_PROFIT
+  //     "689658bca7280df4b1b9bf3d", // OTHERS_DATA_EXPORT
+  //   ];
+  //   setSelectedPermissions(new Set(permissionIds));
+  // }, []);
+
+  if (isLoading) {
+    return <div>Loading permissions...</div>;
+  }
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex items-center gap-4">
-        {/* <Link
-          className="cursor-pointer"
-          href="/admin/user-management/roles-permissions/roles-list"
-        >
-          <Button variant="outline" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link> */}
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             Create New Role
@@ -201,17 +226,6 @@ export default function CreateRolePage() {
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="roleDescription">Description</Label>
-                  <Textarea
-                    id="roleDescription"
-                    placeholder="Describe the role and its purpose"
-                    value={roleDescription}
-                    onChange={(e) => setRoleDescription(e.target.value)}
-                    rows={4}
-                  />
-                </div>
-
                 {/* Permission Summary */}
                 <div className="pt-4 border-t">
                   <h4 className="font-medium mb-2">Permission Summary</h4>
@@ -225,7 +239,7 @@ export default function CreateRolePage() {
                     <div className="flex justify-between text-sm">
                       <span>Total Available:</span>
                       <Badge variant="outline">
-                        {menuPermissions.reduce(
+                        {permissionsData.reduce(
                           (sum, menu) => sum + menu.permissions.length,
                           0
                         )}
@@ -288,7 +302,7 @@ export default function CreateRolePage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {menuPermissions.map((menu) => {
+                  {permissionsData.map((menu) => {
                     const isExpanded = expandedMenus.has(menu.id);
                     const selectionState = getMenuSelectionState(menu);
 
