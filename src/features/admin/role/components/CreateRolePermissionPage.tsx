@@ -190,7 +190,7 @@ export default function CreateRolePage() {
         <h1 className="text-2xl font-semibold text-gray-900">
           Create New Role
         </h1>
-        <p className="mt-2 text-sm text-gray-600">
+        <p className=" text-sm text-gray-600">
           Define a new role and assign permissions with ease
         </p>
       </div>
