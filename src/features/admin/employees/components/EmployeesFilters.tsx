@@ -85,12 +85,6 @@ const EmployeesFilters: React.FC<EmployeesFiltersProps> = ({
               <SelectItem value="created">Created Date</SelectItem>
             </SelectContent>
           </Select>
-
-          {/* Export Button */}
-          <Button variant="outline" className="w-full sm:w-auto ml-auto">
-            <Download className="w-4 h-4 mr-2" />
-            Export
-          </Button>
         </div>
       </CardContent>
     </Card>
