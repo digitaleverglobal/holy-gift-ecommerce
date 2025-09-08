@@ -47,7 +47,6 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { useDebounce } from "@/hook/useDebounce";
 import Pagination from "@/components/Shared/Pagination";
-// import { Coupon, CouponsPartialResponse } from "../types/coupon.types";
 import { Coupon, deleteCoupon, getCoupons } from "../lib/api/couponServices";
 import { AddCouponDialog } from "./AddCouponModal";
 import { ViewCouponDialog } from "./ViewCouponModal";
@@ -66,6 +65,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import CouponSummary from "./CouponSummary";
 
 interface CouponsPageProps {
   couponsData: {
@@ -107,7 +107,27 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
   const coupons = couponsData.coupons;
   const pagination = couponsData.pagination;
 
-  // Statistics calculation
+  // Coupon status helper
+  const isCouponExpired = (expiryDate: string) => {
+    return new Date(expiryDate) < new Date();
+  };
+
+  const getCouponStatus = (coupon: Coupon) => {
+    if (isCouponExpired(coupon.expiry_date)) return "expired";
+    if (coupon.maximum_use <= coupon.used_count) return "exhausted";
+    return "active";
+  };
+
+  // Client-side status filtering
+  const filteredCoupons =
+    status === "all"
+      ? coupons
+      : coupons.filter((coupon) => {
+          const couponStatus = getCouponStatus(coupon);
+          return couponStatus === status;
+        });
+
+  // Statistics calculation based on filtered coupons
   const stats = {
     total: coupons.length,
     active: coupons.filter(
@@ -146,17 +166,6 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
       updateQuery("search", debouncedSearch);
     }
   }, [debouncedSearch]);
-
-  // Coupon status helper
-  const isCouponExpired = (expiryDate: string) => {
-    return new Date(expiryDate) < new Date();
-  };
-
-  const getCouponStatus = (coupon: Coupon) => {
-    if (isCouponExpired(coupon.expiry_date)) return "expired";
-    if (coupon.maximum_use <= coupon.used_count) return "exhausted";
-    return "active";
-  };
 
   // Action handlers
   const handleCopyCouponCode = async (couponCode: string) => {
@@ -213,68 +222,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
         </div>
 
         {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Coupons
-              </CardTitle>
-              <Percent className="h-4 w-4 text-blue-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-blue-600">
-                {stats.total}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                All coupons in system
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Active Coupons
-              </CardTitle>
-              <Calendar className="h-4 w-4 text-green-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {stats.active}
-              </div>
-              <p className="text-xs text-muted-foreground">Currently usable</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Expired Coupons
-              </CardTitle>
-              <AlertCircle className="h-4 w-4 text-red-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-600">
-                {stats.expired}
-              </div>
-              <p className="text-xs text-muted-foreground">Past expiry date</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Exhausted Coupons
-              </CardTitle>
-              <TrendingUp className="h-4 w-4 text-orange-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600">
-                {stats.exhausted}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Maximum uses reached
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <CouponSummary stats={stats} />
 
         {/* Filters and Search */}
         <Card className="mb-6">
@@ -326,7 +274,6 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                 value={status}
                 onValueChange={(value) => {
                   setStatus(value);
-                  updateQuery("status", value);
                 }}
               >
                 <SelectTrigger className="w-full md:w-[200px] cursor-pointer">
@@ -363,7 +310,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
           <CardHeader>
             <CardTitle>Coupons List</CardTitle>
             <CardDescription>
-              Showing {coupons.length} of {pagination.total} coupons
+              Showing {filteredCoupons.length} of {pagination.total} coupons
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -441,7 +388,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {coupons.map((coupon) => {
+                  {filteredCoupons.map((coupon) => {
                     const status = getCouponStatus(coupon);
                     const usagePercentage =
                       (coupon.used_count / coupon.maximum_use) * 100;

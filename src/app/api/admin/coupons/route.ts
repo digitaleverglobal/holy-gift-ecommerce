@@ -47,6 +47,11 @@ export async function GET(request: NextRequest) {
     if (discount_type && ["percentage", "amount"].includes(discount_type)) {
       filter.discount_type = discount_type;
     }
+    // ✅ Search by coupon_code (case-insensitive, partial match)
+    if (search) {
+      filter.coupon_code = { $regex: new RegExp(search, "i") };
+    }
+
     // Calculate skip value for pagination
     const skip = (page - 1) * limit;
 
