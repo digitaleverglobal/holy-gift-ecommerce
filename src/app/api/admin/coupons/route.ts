@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     // Get filter parameters
     const status = searchParams.get("status");
     const discount_type = searchParams.get("discount_type");
-
+    const search = searchParams.get("search") || undefined;
     // Build filter object
     const filter: any = {};
     if (status && ["active", "inactive", "expired"].includes(status)) {
@@ -47,7 +47,6 @@ export async function GET(request: NextRequest) {
     if (discount_type && ["percentage", "amount"].includes(discount_type)) {
       filter.discount_type = discount_type;
     }
-
     // Calculate skip value for pagination
     const skip = (page - 1) * limit;
 

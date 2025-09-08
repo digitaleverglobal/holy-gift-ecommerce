@@ -19,8 +19,8 @@ const Page = async ({ searchParams }: PageProps) => {
     params.order === "asc" || params.order === "desc" ? params.order : "desc";
   const search = typeof params.search === "string" ? params.search : undefined;
   const status = typeof params.status === "string" ? params.status : undefined;
-
-  console.log("params", params);
+  const discount_type =
+    typeof params.discount_type === "string" ? params.discount_type : undefined;
 
   const couponsData = await getCoupons({
     page,
@@ -29,6 +29,7 @@ const Page = async ({ searchParams }: PageProps) => {
     order,
     search,
     status,
+    discount_type,
   });
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },
