@@ -33,15 +33,17 @@ import { getAllPermissions } from "../server/actions";
 import { createRole } from "../lib/rolesMutation";
 import { toast } from "sonner";
 import { MenuPermission } from "../types/roles";
+import { useRouter } from "next/navigation";
+import CreateRoleSkeleton from "./CreateRoleSkeleton";
 
 // Dynamic icon import helper
 const getIcon = (iconName: string) => {
   try {
     const lucideIcons = require("lucide-react");
     const IconComponent = lucideIcons[iconName];
-    return IconComponent ? <IconComponent size={18} /> : <Shield size={18} />;
+    return IconComponent ? <IconComponent size={16} /> : <Shield size={16} />;
   } catch (error) {
-    return <Shield size={18} />;
+    return <Shield size={16} />;
   }
 };
 
@@ -54,17 +56,16 @@ export default function CreateRolePage() {
   const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set());
   const [permissionsData, setPermissionsData] = useState<MenuPermission[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-
+  const router = useRouter();
   // Transform JSON data into menuPermissions structure
   useEffect(() => {
     setIsLoading(true);
     getAllPermissions().then((data) => {
-      // Transform the fetched JSON into the MenuPermission structure
       const transformedPermissions: MenuPermission[] = Object.keys(data).map(
         (featureName) => ({
           id: featureName,
           name: featureName,
-          icon: featureName, // Use featureName as a fallback icon
+          icon: featureName,
           permissions: data[featureName].map((perm: any) => ({
             id: perm._id,
             name: perm.permission,
@@ -134,7 +135,7 @@ export default function CreateRolePage() {
 
     const newRole = {
       role_name: roleName,
-      permissions: Array.from(selectedPermissions), // Contains _id values
+      permissions: Array.from(selectedPermissions),
       status: "active" as "active",
     };
     try {
@@ -142,6 +143,7 @@ export default function CreateRolePage() {
 
       if (response.success) {
         toast.success("Role created successfully!");
+        router.push("/admin/user-management/roles-permissions");
         setRoleName("");
         setRoleDescription("");
         setSelectedPermissions(new Set());
@@ -178,57 +180,73 @@ export default function CreateRolePage() {
   };
 
   if (isLoading) {
-    return <div>Loading permissions...</div>;
+    return <CreateRoleSkeleton />;
   }
 
   return (
-    <div className="space-y-6">
+    <div className=" mx-auto ">
       {/* Page Header */}
-      <div className="flex items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Create New Role
-          </h1>
-          <p className="text-muted-foreground">
-            Define a new role and assign permissions
-          </p>
-        </div>
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold text-gray-900">
+          Create New Role
+        </h1>
+        <p className="mt-2 text-sm text-gray-600">
+          Define a new role and assign permissions with ease
+        </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Role Information */}
           <div className="lg:col-span-1">
-            <Card>
-              <CardHeader>
-                <CardTitle>Role Information</CardTitle>
-                <CardDescription>Basic details about the role</CardDescription>
+            <Card className="border-none shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-semibold text-gray-900">
+                  Role Information
+                </CardTitle>
+                <CardDescription className="text-sm text-gray-500">
+                  Enter basic details for the new role
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
                 <div className="space-y-2">
-                  <Label htmlFor="roleName">Role Name *</Label>
+                  <Label
+                    htmlFor="roleName"
+                    className="text-sm font-medium text-gray-700"
+                  >
+                    Role Name *
+                  </Label>
                   <Input
                     id="roleName"
                     placeholder="Enter role name"
                     value={roleName}
                     onChange={(e) => setRoleName(e.target.value)}
                     required
+                    className="border-gray-300 focus:ring-2 focus:ring-blue-500 transition-all"
                   />
                 </div>
 
                 {/* Permission Summary */}
-                <div className="pt-4 border-t">
-                  <h4 className="font-medium mb-2">Permission Summary</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Selected Permissions:</span>
-                      <Badge variant="secondary">
+                <div className="pt-4 border-t border-gray-200">
+                  <h4 className="text-sm font-medium text-gray-900 mb-3">
+                    Permission Summary
+                  </h4>
+                  <div className="space-y-3 text-sm text-gray-600">
+                    <div className="flex justify-between items-center">
+                      <span>Selected Permissions</span>
+                      <Badge
+                        variant="secondary"
+                        className="bg-blue-100 text-blue-800"
+                      >
                         {selectedPermissions.size}
                       </Badge>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Total Available:</span>
-                      <Badge variant="outline">
+                    <div className="flex justify-between items-center">
+                      <span>Total Available</span>
+                      <Badge
+                        variant="outline"
+                        className="border-gray-300 text-gray-600"
+                      >
                         {permissionsData.reduce(
                           (sum, menu) => sum + menu.permissions.length,
                           0
@@ -243,23 +261,24 @@ export default function CreateRolePage() {
 
           {/* Permissions */}
           <div className="lg:col-span-2">
-            <Card>
-              <CardHeader>
+            <Card className="border-none shadow-sm">
+              <CardHeader className="pb-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div>
-                    <CardTitle>Permissions</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-lg font-semibold text-gray-900">
+                      Permissions
+                    </CardTitle>
+                    <CardDescription className="text-sm text-gray-500">
                       Select permissions for this role
                     </CardDescription>
                   </div>
-
-                  {/* Bulk Actions */}
                   <div className="flex flex-wrap gap-2">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={expandAll}
+                      className="text-gray-600 border-gray-300 hover:bg-gray-100"
                     >
                       Expand All
                     </Button>
@@ -268,6 +287,7 @@ export default function CreateRolePage() {
                       variant="outline"
                       size="sm"
                       onClick={collapseAll}
+                      className="text-gray-600 border-gray-300 hover:bg-gray-100"
                     >
                       Collapse All
                     </Button>
@@ -276,6 +296,7 @@ export default function CreateRolePage() {
                       variant="outline"
                       size="sm"
                       onClick={selectAll}
+                      className="text-gray-600 border-gray-300 hover:bg-gray-100"
                     >
                       Select All
                     </Button>
@@ -284,151 +305,150 @@ export default function CreateRolePage() {
                       variant="outline"
                       size="sm"
                       onClick={clearAll}
+                      className="text-gray-600 border-gray-300 hover:bg-gray-100"
                     >
                       Clear All
                     </Button>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {permissionsData.map((menu) => {
-                    const isExpanded = expandedMenus.has(menu.id);
-                    const selectionState = getMenuSelectionState(menu);
+              <CardContent className="space-y-3">
+                {permissionsData.map((menu) => {
+                  const isExpanded = expandedMenus.has(menu.id);
+                  const selectionState = getMenuSelectionState(menu);
 
-                    return (
-                      <Collapsible
-                        key={menu.id}
-                        open={isExpanded}
-                        onOpenChange={() => toggleMenu(menu.id)}
-                      >
-                        <div className="border rounded-lg">
-                          {/* Menu Header */}
-                          <CollapsibleTrigger asChild>
-                            <div className="flex items-center justify-between p-4 hover:bg-accent/50 cursor-pointer transition-colors">
-                              <div className="flex items-center gap-3">
-                                <div className="flex items-center gap-2">
-                                  {isExpanded ? (
-                                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                                  ) : (
-                                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                                  )}
-                                  {getIcon(menu.icon)}
-                                </div>
-
-                                <div>
-                                  <h3 className="font-medium">{menu.name}</h3>
-                                  <p className="text-sm text-muted-foreground">
-                                    {menu.permissions.length} permissions
-                                    available
-                                  </p>
-                                </div>
-                              </div>
-
+                  return (
+                    <Collapsible
+                      key={menu.id}
+                      open={isExpanded}
+                      onOpenChange={() => toggleMenu(menu.id)}
+                    >
+                      <div className="border border-gray-200 rounded-lg transition-all hover:shadow-sm">
+                        <CollapsibleTrigger asChild>
+                          <div className="flex items-center justify-between p-4 cursor-pointer transition-colors hover:bg-gray-50">
+                            <div className="flex items-center gap-3">
                               <div className="flex items-center gap-2">
-                                <Badge
-                                  variant={
-                                    selectionState === "all"
-                                      ? "default"
-                                      : "secondary"
-                                  }
-                                  className="text-xs"
-                                >
-                                  {
-                                    menu.permissions.filter((p) =>
-                                      selectedPermissions.has(p.id)
-                                    ).length
-                                  }{" "}
-                                  / {menu.permissions.length}
-                                </Badge>
-
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleMenuPermissions(menu);
-                                  }}
-                                  className="h-8 w-8 p-0"
-                                >
-                                  {selectionState === "all" ? (
-                                    <CheckSquare className="h-4 w-4" />
-                                  ) : selectionState === "partial" ? (
-                                    <Minus className="h-4 w-4" />
-                                  ) : (
-                                    <Square className="h-4 w-4" />
-                                  )}
-                                </Button>
+                                {isExpanded ? (
+                                  <ChevronDown className="h-4 w-4 text-gray-500" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4 text-gray-500" />
+                                )}
+                                {getIcon(menu.icon)}
+                              </div>
+                              <div>
+                                <h3 className="text-sm font-medium text-gray-900">
+                                  {menu.name}
+                                </h3>
+                                <p className="text-xs text-gray-500">
+                                  {menu.permissions.length} permissions
+                                  available
+                                </p>
                               </div>
                             </div>
-                          </CollapsibleTrigger>
-
-                          {/* Menu Permissions */}
-                          <CollapsibleContent>
-                            <div className="border-t bg-muted/20">
-                              <div className="p-4 space-y-3">
-                                {menu.permissions.map((permission) => (
-                                  <div
-                                    key={permission.id}
-                                    className="flex items-start gap-3 p-3 rounded-lg border bg-card hover:bg-accent/30 transition-colors"
-                                  >
-                                    <Checkbox
-                                      id={permission.id}
-                                      checked={selectedPermissions.has(
-                                        permission.id
-                                      )}
-                                      onCheckedChange={() =>
-                                        togglePermission(permission.id)
-                                      }
-                                      className="mt-0.5"
-                                    />
-                                    <div className="flex-1 min-w-0">
-                                      <Label
-                                        htmlFor={permission.id}
-                                        className="text-sm font-medium cursor-pointer"
-                                      >
-                                        {permission.name}
-                                      </Label>
-                                      <p className="text-xs text-muted-foreground mt-1">
-                                        {permission.description}
-                                      </p>
-                                      <Badge
-                                        variant="outline"
-                                        className="text-xs mt-2"
-                                      >
-                                        {permission.module}
-                                      </Badge>
-                                    </div>
+                            <div className="flex items-center gap-2">
+                              <Badge
+                                variant={
+                                  selectionState === "all"
+                                    ? "default"
+                                    : "secondary"
+                                }
+                                className={
+                                  selectionState === "all"
+                                    ? "bg-blue-600 text-white"
+                                    : "bg-gray-100 text-gray-600"
+                                }
+                              >
+                                {
+                                  menu.permissions.filter((p) =>
+                                    selectedPermissions.has(p.id)
+                                  ).length
+                                }{" "}
+                                / {menu.permissions.length}
+                              </Badge>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleMenuPermissions(menu);
+                                }}
+                                className="h-8 w-8 p-0 text-gray-500 hover:text-gray-700"
+                              >
+                                {selectionState === "all" ? (
+                                  <CheckSquare className="h-4 w-4" />
+                                ) : selectionState === "partial" ? (
+                                  <Minus className="h-4 w-4" />
+                                ) : (
+                                  <Square className="h-4 w-4" />
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <div className="border-t border-gray-200 bg-gray-50">
+                            <div className="p-4 space-y-2">
+                              {menu.permissions.map((permission) => (
+                                <div
+                                  key={permission.id}
+                                  className="flex items-start gap-3 p-3 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 transition-colors"
+                                >
+                                  <Checkbox
+                                    id={permission.id}
+                                    checked={selectedPermissions.has(
+                                      permission.id
+                                    )}
+                                    onCheckedChange={() =>
+                                      togglePermission(permission.id)
+                                    }
+                                    className="mt-0.5 border-gray-300"
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <Label
+                                      htmlFor={permission.id}
+                                      className="text-sm font-medium text-gray-900 cursor-pointer"
+                                    >
+                                      {permission.name}
+                                    </Label>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                      {permission.description}
+                                    </p>
+                                    <Badge
+                                      variant="outline"
+                                      className="text-xs mt-2 border-gray-300 text-gray-600"
+                                    >
+                                      {permission.module}
+                                    </Badge>
                                   </div>
-                                ))}
-                              </div>
+                                </div>
+                              ))}
                             </div>
-                          </CollapsibleContent>
-                        </div>
-                      </Collapsible>
-                    );
-                  })}
-                </div>
+                          </div>
+                        </CollapsibleContent>
+                      </div>
+                    </Collapsible>
+                  );
+                })}
               </CardContent>
             </Card>
           </div>
         </div>
 
         {/* Form Actions */}
-        <div className="flex flex-col sm:flex-row justify-end gap-4 pt-6 border-t">
+        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
           <Link href="/roles">
             <Button
               type="button"
               variant="outline"
-              className="w-full sm:w-auto"
+              className="w-full sm:w-auto border-gray-300 text-gray-600 hover:bg-gray-100"
             >
               Cancel
             </Button>
           </Link>
           <Button
             type="submit"
-            className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+            className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white transition-colors"
             disabled={!roleName.trim() || selectedPermissions.size === 0}
           >
             <Save className="w-4 h-4 mr-2" />
