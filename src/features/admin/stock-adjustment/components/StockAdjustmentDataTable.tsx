@@ -98,7 +98,6 @@ export function StockAdjustmentDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            <Calendar className="h-4 w-4 mr-2" />
             Date
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="h-4 w-4" />
@@ -159,7 +158,7 @@ export function StockAdjustmentDataTable({
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="cursor-pointer hover:bg-muted"
+            className="cursor-pointer hover:bg-muted "
           >
             Adjustment Type
             {column.getIsSorted() === "desc" ? (
@@ -175,7 +174,7 @@ export function StockAdjustmentDataTable({
       cell: ({ row }) => {
         const items = row.getValue("items") as any[];
         return (
-          <div className="cursor-pointer hover:text-primary transition-colors">
+          <div className="cursor-pointer hover:text-primary transition-colors ">
             {items[0]?.adjustment_type
               ? items[0].adjustment_type.charAt(0).toUpperCase() +
                 items[0].adjustment_type.slice(1)
@@ -209,7 +208,7 @@ export function StockAdjustmentDataTable({
       cell: ({ row }) => {
         const items = row.getValue("items") as any[];
         return (
-          <div className="text-center cursor-pointer hover:text-primary transition-colors">
+          <div className="text-left cursor-pointer hover:text-primary transition-colors">
             {items[0]?.adjustment_quantity || 0}
           </div>
         );
@@ -458,7 +457,7 @@ export function StockAdjustmentDataTable({
                     {headerGroup.headers.map((header) => (
                       <TableHead
                         key={header.id}
-                        className="font-semibold text-gray-700"
+                        className="font-semibold text-gray-700 !text-left"
                       >
                         {header.isPlaceholder
                           ? null
@@ -482,7 +481,7 @@ export function StockAdjustmentDataTable({
                       }`}
                     >
                       {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
+                        <TableCell key={cell.id} className="text-left">
                           {flexRender(
                             cell.column.columnDef.cell,
                             cell.getContext()
@@ -495,7 +494,7 @@ export function StockAdjustmentDataTable({
                   <TableRow>
                     <TableCell
                       colSpan={columns.length}
-                      className="h-24 text-center"
+                      className="h-24 text-left"
                     >
                       No data available in table
                     </TableCell>
