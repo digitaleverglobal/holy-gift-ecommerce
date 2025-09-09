@@ -65,14 +65,24 @@ export function StockAdjustmentDataTable({
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
-  const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
-    from: searchParams.get("start_date")
-      ? new Date(searchParams.get("start_date")!)
-      : undefined,
-    to: searchParams.get("end_date")
-      ? new Date(searchParams.get("end_date")!)
-      : undefined,
-  });
+  // Initialize date range from query params with validation
+  const initialDateRange = (() => {
+    const startDate = searchParams.get("start_date");
+    const endDate = searchParams.get("end_date");
+    if (startDate && endDate) {
+      const from = new Date(startDate);
+      const to = new Date(endDate);
+      // Ensure dates are valid
+      if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
+        return { from, to };
+      }
+    }
+    return undefined;
+  })();
+
+  const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
+    initialDateRange
+  );
   const [typeFilter, setTypeFilter] = React.useState<string>(
     searchParams.get("type") || "all"
   );
@@ -298,7 +308,28 @@ export function StockAdjustmentDataTable({
         params.set(key, String(value));
       }
     });
-    router.push(`${pathname}?${params.toString()}`);
+    params.delete("page"); // Reset to page 1 on filter change
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const handleDateRangeChange = (range: DateRange | undefined) => {
+    setDateRange(range);
+
+    if (!range || !range.from) {
+      updateSearchParams({ start_date: undefined, end_date: undefined });
+      return;
+    }
+
+    const startDate = new Date(range.from);
+    startDate.setHours(0, 0, 0, 0);
+
+    const endDate = range.to ? new Date(range.to) : new Date(range.from);
+    endDate.setHours(23, 59, 59, 999);
+
+    updateSearchParams({
+      start_date: startDate.toISOString(),
+      end_date: endDate.toISOString(),
+    });
   };
 
   const resetFilters = () => {
@@ -373,13 +404,7 @@ export function StockAdjustmentDataTable({
                 </label>
                 <DatePickerWithRange
                   date={dateRange}
-                  setDate={(newDate) => {
-                    setDateRange(newDate);
-                    updateSearchParams({
-                      start_date: newDate?.from?.toISOString().split("T")[0],
-                      end_date: newDate?.to?.toISOString().split("T")[0],
-                    });
-                  }}
+                  setDate={handleDateRangeChange}
                   className="w-auto"
                 />
               </div>
