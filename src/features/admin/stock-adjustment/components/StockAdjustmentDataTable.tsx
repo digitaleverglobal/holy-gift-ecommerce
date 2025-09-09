@@ -11,11 +11,13 @@ import {
 } from "@tanstack/react-table";
 import {
   ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   Eye,
-  Edit,
   Trash2,
   Plus,
   MoreHorizontal,
+  Calendar,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,6 +52,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { deleteStockAdjustment } from "../lib/stockMutation";
 import { toast } from "sonner";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
 export function StockAdjustmentDataTable({
   data,
@@ -80,17 +83,31 @@ export function StockAdjustmentDataTable({
       accessorKey: "created_at",
       header: ({ column }) => {
         return (
-          <div
+          <Button
+            variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="flex cursor-pointer items-center gap-2"
+            className="cursor-pointer hover:bg-muted"
           >
+            <Calendar className="h-4 w-4 mr-2" />
             Date
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </div>
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className=" h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className=" h-4 w-4" />
+            ) : (
+              <ArrowUpDown className=" h-4 w-4 opacity-50" />
+            )}
+          </Button>
         );
       },
       cell: ({ row }) => (
-        <div>{new Date(row.getValue("created_at")).toLocaleDateString()}</div>
+        <div className="cursor-pointer hover:text-primary transition-colors">
+          {new Date(row.getValue("created_at")).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          })}
+        </div>
       ),
       enableSorting: true,
     },
@@ -98,17 +115,24 @@ export function StockAdjustmentDataTable({
       accessorKey: "items",
       header: ({ column }) => {
         return (
-          <div
+          <Button
+            variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="flex cursor-pointer items-center gap-2"
+            className="cursor-pointer hover:bg-muted"
           >
             Items
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </div>
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className=" h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className=" h-4 w-4" />
+            ) : (
+              <ArrowUpDown className=" h-4 w-4 opacity-50" />
+            )}
+          </Button>
         );
       },
       cell: ({ row }) => (
-        <div className="text-center">
+        <div className="text-start cursor-pointer hover:text-primary transition-colors">
           {Array.isArray(row.getValue("items"))
             ? (row.getValue("items") as unknown[]).length
             : 0}
@@ -118,11 +142,28 @@ export function StockAdjustmentDataTable({
     },
     {
       accessorKey: "addedBy",
-      header: "Added By",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted"
+          >
+            Added By
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className=" h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className=" h-4 w-4" />
+            ) : (
+              <ArrowUpDown className=" h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
       cell: ({ row }) => {
         const stock = row.original;
         return (
-          <div>
+          <div className="cursor-pointer hover:text-primary transition-colors">
             {stock.is_deleted ? (
               <p className="text-yellow-600">
                 The item is deleted by{" "}
@@ -141,9 +182,28 @@ export function StockAdjustmentDataTable({
     },
     {
       accessorKey: "note",
-      header: "Note",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted"
+          >
+            Note
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className=" h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className=" h-4 w-4" />
+            ) : (
+              <ArrowUpDown className=" h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
       cell: ({ row }) => (
-        <div className="max-w-[200px] truncate">{row.getValue("note")}</div>
+        <div className="max-w-[200px] truncate cursor-pointer hover:text-primary transition-colors">
+          {row.getValue("note")}
+        </div>
       ),
     },
     {
@@ -190,6 +250,7 @@ export function StockAdjustmentDataTable({
       },
     },
   ];
+
   const handleDelete = async (id: string) => {
     const response = await deleteStockAdjustment(id);
     if (response?.success) {
@@ -230,8 +291,8 @@ export function StockAdjustmentDataTable({
     columns,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(), // Disable client-side sorting
-    manualPagination: true, // Server-side pagination
+    getSortedRowModel: getSortedRowModel(),
+    manualPagination: true,
     pageCount: totalPages,
     state: {
       sorting,
@@ -251,174 +312,175 @@ export function StockAdjustmentDataTable({
       });
     },
   });
+
   return (
-    <div className="w-full space-y-4">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-          Adjustments
-        </h2>
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+            Stock Adjustments
+          </h2>
+          <p className="text-muted-foreground">
+            Manage your stock adjustments effectively.
+          </p>
+        </div>
         <Button
           onClick={() =>
             router.push("/admin/inventory/stock-adjustment/create")
           }
-          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg"
+          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg cursor-pointer"
         >
           <Plus className="mr-2 h-4 w-4" />
           Create Adjustment
         </Button>
       </div>
+
       {/* Filters */}
-      <div className=" flex items-end  gap-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border border-purple-100">
-        <div className="space-y-2 col-span-1 ">
-          <label className="text-sm font-medium text-gray-700">
-            Date Range
-          </label>
-          <DatePickerWithRange
-            date={dateRange}
-            setDate={(newDate) => {
-              setDateRange(newDate);
-              updateSearchParams({
-                start_date: newDate?.from?.toISOString().split("T")[0],
-                end_date: newDate?.to?.toISOString().split("T")[0],
-              });
-            }}
-          />
-        </div>
-
-        <div className="space-y-2 ">
-          <label className="text-sm font-medium text-gray-700">Type</label>
-          <Select
-            value={typeFilter}
-            onValueChange={(value) => {
-              setTypeFilter(value);
-              updateSearchParams({ type: value === "all" ? undefined : value });
-            }}
-          >
-            <SelectTrigger className="bg-white border-purple-200 focus:border-purple-400 w-28">
-              <SelectValue placeholder="All" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="increase">Increase</SelectItem>
-              <SelectItem value="decrease">Decrease</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex items-end col-span-1">
-          <Button
-            variant="outline"
-            onClick={resetFilters}
-            className="w-full bg-white border-purple-200 text-purple-700 hover:bg-purple-50"
-          >
-            Reset Filter
-          </Button>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b border-gray-200">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-600">Show</span>
-            <Select
-              value={(limit || 10).toString()}
-              onValueChange={(value) => {
-                updateSearchParams({ limit: value, page: "1" });
-              }}
-            >
-              <SelectTrigger className="h-8 w-[70px]">
-                <SelectValue placeholder={limit} />
-              </SelectTrigger>
-              <SelectContent side="top">
-                {[10, 20, 30, 40, 50].map((pageSize) => (
-                  <SelectItem key={pageSize} value={`${pageSize}`}>
-                    {pageSize}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="text-sm text-gray-600">entries</span>
-          </div>
-        </div>
-
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="bg-gray-50">
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    className="font-semibold text-gray-700"
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                  className="hover:bg-gray-50"
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Date Range
+                </label>
+                <DatePickerWithRange
+                  date={dateRange}
+                  setDate={(newDate) => {
+                    setDateRange(newDate);
+                    updateSearchParams({
+                      start_date: newDate?.from?.toISOString().split("T")[0],
+                      end_date: newDate?.to?.toISOString().split("T")[0],
+                    });
+                  }}
+                  className="w-auto"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Type
+                </label>
+                <Select
+                  value={typeFilter}
+                  onValueChange={(value) => {
+                    setTypeFilter(value);
+                    updateSearchParams({
+                      type: value === "all" ? undefined : value,
+                    });
+                  }}
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
+                  <SelectTrigger className="w-[200px] cursor-pointer">
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="cursor-pointer">
+                      All
+                    </SelectItem>
+                    <SelectItem value="increase" className="cursor-pointer">
+                      Increase
+                    </SelectItem>
+                    <SelectItem value="decrease" className="cursor-pointer">
+                      Decrease
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end">
+                <Button
+                  variant="outline"
+                  onClick={resetFilters}
+                  className="w-full bg-white border-purple-200 text-purple-700 hover:bg-purple-50 cursor-pointer"
+                >
+                  Reset Filter
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader className="bg-muted/60">
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => (
+                      <TableHead
+                        key={header.id}
+                        className="font-semibold text-gray-700"
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {table.getRowModel().rows?.length ? (
+                  table.getRowModel().rows.map((row, rowIndex) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && "selected"}
+                      className={`hover:bg-muted/50 ${
+                        rowIndex % 2 === 1 ? "bg-yellow-100" : ""
+                      }`}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell
+                      colSpan={columns.length}
+                      className="h-24 text-center"
+                    >
+                      No data available in table
                     </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center text-gray-500"
-                >
-                  No data available in table
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
-          <div className="text-sm text-gray-600">
-            Showing {(page - 1) * limit + 1} to {Math.min(page * limit, total)}{" "}
-            of {total} entries
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
           </div>
-          <div className="flex items-center space-x-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => updateSearchParams({ page: String(page - 1) })}
-              disabled={page === 1}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => updateSearchParams({ page: String(page + 1) })}
-              disabled={page === totalPages}
-            >
-              Next
-            </Button>
+          <div className="flex items-center justify-between px-4 py-3">
+            <div className="text-sm text-gray-600">
+              Showing {(page - 1) * limit + 1} to{" "}
+              {Math.min(page * limit, total)} of {total} entries
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => updateSearchParams({ page: String(page - 1) })}
+                disabled={page === 1}
+                className="cursor-pointer"
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => updateSearchParams({ page: String(page + 1) })}
+                disabled={page === totalPages}
+                className="cursor-pointer"
+              >
+                Next
+              </Button>
+            </div>
           </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
