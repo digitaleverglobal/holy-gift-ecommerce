@@ -34,22 +34,8 @@ const page = async ({
         ? String(params.type)
         : undefined,
   });
+  console.log(stockAdjustments, "stockAdjustments");
 
-  // const mappedData = stockAdjustments?.data.adjustments.map(
-  //   (adjustment: any) => ({
-  //     _id: adjustment._id, // or adjustment._id if you want
-  //     date: adjustment.created_at,
-  //     items: adjustment.items.length,
-  //     addedBy: adjustment.added_by?.name ?? "N/A",
-  //     note: adjustment.note,
-  //     products: adjustment.items.map((item: any) => ({
-  //       name: item.product_variant_id?.name,
-  //       adjustmentType: item.adjustment_type,
-  //     })),
-  //   })
-  // );
-  // console.log(stockAdjustments?.data.adjustments);
-  // console.log("mappedData", mappedData);
   return (
     <div>
       <Breadcrumbs items={breadcrumbsItems} />
