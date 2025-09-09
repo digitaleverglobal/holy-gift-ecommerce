@@ -6,7 +6,7 @@ export interface IProductVariant extends Document {
   SKU: string;
   regular_price: number;
   special_price?: number;
-  stock: string;
+  stock: number;
   image_url?: string[];
   barcode?: string;
   varient_type: "base" | "variant";
@@ -47,9 +47,9 @@ const productVariantSchema = new Schema<IProductVariant>(
       },
     },
     stock: {
-      type: String,
+      type: Number,
       required: [true, "Stock is required"],
-      default: "0",
+      default: 0,
     },
     varient_type: {
       type: String,
