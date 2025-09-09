@@ -91,11 +91,11 @@ export function StockAdjustmentDataTable({
             <Calendar className="h-4 w-4 mr-2" />
             Date
             {column.getIsSorted() === "desc" ? (
-              <ArrowDown className=" h-4 w-4" />
+              <ArrowDown className="h-4 w-4" />
             ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className=" h-4 w-4" />
+              <ArrowUp className="h-4 w-4" />
             ) : (
-              <ArrowUpDown className=" h-4 w-4 opacity-50" />
+              <ArrowUpDown className="h-4 w-4 opacity-50" />
             )}
           </Button>
         );
@@ -120,28 +120,30 @@ export function StockAdjustmentDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            Items
+            Product SKU
             {column.getIsSorted() === "desc" ? (
-              <ArrowDown className=" h-4 w-4" />
+              <ArrowDown className="h-4 w-4" />
             ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className=" h-4 w-4" />
+              <ArrowUp className="h-4 w-4" />
             ) : (
-              <ArrowUpDown className=" h-4 w-4 opacity-50" />
+              <ArrowUpDown className="h-4 w-4 opacity-50" />
             )}
           </Button>
         );
       },
-      cell: ({ row }) => (
-        <div className="text-start cursor-pointer hover:text-primary transition-colors">
-          {Array.isArray(row.getValue("items"))
-            ? (row.getValue("items") as unknown[]).length
-            : 0}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const items = row.getValue("items") as any[];
+        return (
+          <div className="cursor-pointer hover:text-primary transition-colors">
+            {items[0]?.product_variant_id?.SKU || "N/A"}
+          </div>
+        );
+      },
       enableSorting: true,
     },
     {
-      accessorKey: "addedBy",
+      accessorKey: "items",
+      id: "adjustment_type",
       header: ({ column }) => {
         return (
           <Button
@@ -149,36 +151,60 @@ export function StockAdjustmentDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            Added By
+            Adjustment Type
             {column.getIsSorted() === "desc" ? (
-              <ArrowDown className=" h-4 w-4" />
+              <ArrowDown className="h-4 w-4" />
             ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className=" h-4 w-4" />
+              <ArrowUp className="h-4 w-4" />
             ) : (
-              <ArrowUpDown className=" h-4 w-4 opacity-50" />
+              <ArrowUpDown className="h-4 w-4 opacity-50" />
             )}
           </Button>
         );
       },
       cell: ({ row }) => {
-        const stock = row.original;
+        const items = row.getValue("items") as any[];
         return (
           <div className="cursor-pointer hover:text-primary transition-colors">
-            {stock.is_deleted ? (
-              <p className="text-yellow-600">
-                The item is deleted by{" "}
-                {typeof stock.deleted_by === "object" &&
-                stock.deleted_by !== null &&
-                "name" in stock.deleted_by
-                  ? (stock.deleted_by as { name?: string }).name || "N/A"
-                  : "N/A"}
-              </p>
-            ) : (
-              row.getValue("addedBy")
-            )}
+            {items[0]?.adjustment_type
+              ? items[0].adjustment_type.charAt(0).toUpperCase() +
+                items[0].adjustment_type.slice(1)
+              : "N/A"}
           </div>
         );
       },
+      enableSorting: true,
+    },
+    {
+      accessorKey: "items",
+      id: "adjustment_quantity",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted"
+          >
+            Quantity
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className="h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className="h-4 w-4" />
+            ) : (
+              <ArrowUpDown className="h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
+      cell: ({ row }) => {
+        const items = row.getValue("items") as any[];
+        return (
+          <div className="text-center cursor-pointer hover:text-primary transition-colors">
+            {items[0]?.adjustment_quantity || 0}
+          </div>
+        );
+      },
+      enableSorting: true,
     },
     {
       accessorKey: "note",
@@ -191,18 +217,18 @@ export function StockAdjustmentDataTable({
           >
             Note
             {column.getIsSorted() === "desc" ? (
-              <ArrowDown className=" h-4 w-4" />
+              <ArrowDown className="h-4 w-4" />
             ) : column.getIsSorted() === "asc" ? (
-              <ArrowUp className=" h-4 w-4" />
+              <ArrowUp className="h-4 w-4" />
             ) : (
-              <ArrowUpDown className=" h-4 w-4 opacity-50" />
+              <ArrowUpDown className="h-4 w-4 opacity-50" />
             )}
           </Button>
         );
       },
       cell: ({ row }) => (
         <div className="max-w-[200px] truncate cursor-pointer hover:text-primary transition-colors">
-          {row.getValue("note")}
+          {row.getValue("note") || "N/A"}
         </div>
       ),
     },
