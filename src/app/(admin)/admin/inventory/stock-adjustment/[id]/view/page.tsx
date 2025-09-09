@@ -22,7 +22,7 @@ export default async function Page({ params }: PageProps) {
   ];
 
   const adjustment = await fetchStockAdjustment(id);
-
+  console.log(adjustment, "adjustment");
   return (
     <div>
       <Breadcrumbs items={breadcrumbsItems} />
