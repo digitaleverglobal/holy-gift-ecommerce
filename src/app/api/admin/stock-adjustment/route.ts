@@ -53,7 +53,9 @@ export async function GET(request: NextRequest) {
       : { created_at: -1 };
 
     // ✅ Build adjustment filter (for StockAdjustment)
-    const adjustmentFilter: Record<string, any> = {};
+    const adjustmentFilter: Record<string, any> = {
+      is_deleted: false, // 🚀 only active records
+    };
     if (startDate || endDate) {
       adjustmentFilter.created_at = {};
       if (startDate) adjustmentFilter.created_at.$gte = new Date(startDate);
@@ -112,9 +114,9 @@ export async function GET(request: NextRequest) {
       (adj) => adj.items.length > 0
     );
 
-    // ✅ Count total for pagination
+    // ✅ Count total for pagination (respect is_deleted filter too)
     const total = await StockAdjustmentModel.countDocuments(adjustmentFilter);
-    console.log(filteredAdjustments, "filteredAdjustments");
+
     // ✅ Response
     const response = {
       adjustments: filteredAdjustments,

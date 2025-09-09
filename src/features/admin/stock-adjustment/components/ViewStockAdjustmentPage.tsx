@@ -105,15 +105,6 @@ export default function ViewStockAdjustmentPage({
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex items-start gap-3">
-                <FileText className="h-5 w-5 text-purple-600 mt-1" />
-                <div>
-                  <p className="text-sm text-gray-500">Adjustment ID</p>
-                  <p className="text-base font-medium text-gray-900">
-                    {adjustment._id}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
                 <Calendar className="h-5 w-5 text-blue-600 mt-1" />
                 <div>
                   <p className="text-sm text-gray-500">Date</p>
