@@ -309,9 +309,6 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
         <Card>
           <CardHeader>
             <CardTitle>Coupons List</CardTitle>
-            <CardDescription>
-              Showing {filteredCoupons.length} of {pagination.total} coupons
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="rounded-md border overflow-hidden">

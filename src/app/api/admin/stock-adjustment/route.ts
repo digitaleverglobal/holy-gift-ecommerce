@@ -174,26 +174,6 @@ export async function POST(request: NextRequest) {
         }
 
         await productVariant.save();
-        // Log user activity using the reusable function
-        await logUserActivity(request, {
-          userId: session.user._id,
-          role: session.user.role,
-          actionType: "update",
-          entityType: "stock-adjustment",
-          entityId: stockAdjustment._id,
-          description: `Adjusted stock for variant ${productVariant.title} (${item.adjustment_type} by ${item.adjustment_quantity})`,
-          ipAddress:
-            request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-            "unknown",
-          userAgent: request.headers.get("user-agent") || "unknown",
-          metadata: {
-            adjustmentItems: adjustmentItems.map((item) => ({
-              product_variant_title: item.product_variant_id.title,
-              adjustment_type: item.adjustment_type,
-              adjustment_quantity: item.adjustment_quantity,
-            })),
-          },
-        });
 
         // Create StockAdjustmentItem
         return StockAdjustmentItemModel.create({
@@ -204,6 +184,27 @@ export async function POST(request: NextRequest) {
         });
       })
     );
+
+    // 🔹 After adjustmentItems is available, log the activity
+    await logUserActivity(request, {
+      userId: session.user._id,
+      role: session.user.role,
+      actionType: "update",
+      entityType: "stock-adjustment",
+      entityId: stockAdjustment._id,
+      description: `Adjusted stock for ${adjustmentItems.length} variants`,
+      ipAddress:
+        request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+        "unknown",
+      userAgent: request.headers.get("user-agent") || "unknown",
+      metadata: {
+        adjustmentItems: data.items.map((item) => ({
+          product_variant_id: item.product_variant_id,
+          adjustment_type: item.adjustment_type,
+          adjustment_quantity: item.adjustment_quantity,
+        })),
+      },
+    });
 
     // 6. Populate virtual items
     const populatedAdjustment = await StockAdjustmentModel.findById(
