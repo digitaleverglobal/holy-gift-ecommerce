@@ -35,12 +35,15 @@ import { ICategoriesResponse, ICategory } from "../types/categoryType";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteCategoryById } from "../server/action/deleteCategory";
 import { useRouter } from "next/navigation";
+import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 interface CategoriesPageProps {
   categoriesPromise: Promise<ICategoriesResponse>;
+  user: IUserSession;
 }
 
-function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
+function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
   const categoriesResponse = use(categoriesPromise);
   const categories = categoriesResponse.data.categories || [];
   const router = useRouter();
@@ -51,7 +54,11 @@ function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
   const [editCategory, setEditCategory] = useState<ICategory | null>(null);
   const [deleteCategory, setDeleteCategory] = useState<ICategory | null>(null);
   const [deleteCategoryLoading, setDeleteCategoryLoading] = useState(false);
-
+  //multiple permissions check
+  const { hasPermission, isLoading, error } = useHasPermission(user, [
+    PERMISSIONS.ORDER.EDIT,
+  ]);
+  console.log(hasPermission, "hasPermission");
   // client-side filter only
   const filteredCategories = categories.filter((category) =>
     category.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -66,7 +73,7 @@ function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
         setDeleteCategoryLoading(false);
         return;
       }
-      
+
       toast.success("Category deleted successfully");
       setDeleteCategory(null);
       router.refresh(); // Refresh the page to get updated data
@@ -378,10 +385,11 @@ function CategoriesSkeleton() {
 
 export default function CategoriesPage({
   categoriesPromise,
+  user,
 }: CategoriesPageProps) {
   return (
     <Suspense fallback={<CategoriesSkeleton />}>
-      <CategoriesContent categoriesPromise={categoriesPromise} />
+      <CategoriesContent categoriesPromise={categoriesPromise} user={user} />
     </Suspense>
   );
 }
