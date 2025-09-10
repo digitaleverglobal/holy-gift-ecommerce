@@ -56,8 +56,7 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
   const [deleteCategoryLoading, setDeleteCategoryLoading] = useState(false);
   //multiple permissions check
   const { hasPermission, isLoading, error } = useHasPermission(user, [
-    PERMISSIONS.CATEGORY.VIEW,
-    PERMISSIONS.COUPONS.VIEW,
+    PERMISSIONS.ORDER.EDIT,
   ]);
   console.log(hasPermission, "hasPermission");
   // client-side filter only
