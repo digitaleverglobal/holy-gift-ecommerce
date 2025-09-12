@@ -1,8 +1,12 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import CreateCollectionPage from "@/features/admin/collections/components/CreateCollectionForm";
+import CreateCollectionPageSkeleton from "@/features/admin/collections/components/CreateCollectionPageSkeleton";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
-const page = () => {
+const page = async () => {
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },
     {
@@ -14,10 +18,20 @@ const page = () => {
       href: "/admin/promotion-management/collection/create-collection",
     },
   ];
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <CreateCollectionPage />
+      <AccessWrapper
+        user={session.user}
+        permissionCode={PERMISSIONS.COLLECTION.MANAGE}
+        loader={<CreateCollectionPageSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <CreateCollectionPage />
+      </AccessWrapper>
     </>
   );
 };

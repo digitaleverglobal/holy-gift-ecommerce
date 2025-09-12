@@ -1,6 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import CampaignSkeleton from "@/features/admin/campaigns/components/CampaignSkeleton";
 import ViewCampaignPage from "@/features/admin/campaigns/components/ViewCampaignPage";
 import { getCampaignById } from "@/features/admin/campaigns/lib/api/getCampaignsServer";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 interface PageProps {
   params: {
@@ -22,10 +26,20 @@ export default async function Page({ params }: PageProps) {
       href: `/admin/promotion-management/campaign/view/${id}`,
     },
   ];
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <ViewCampaignPage campaign={response.data} />
+      <AccessWrapper
+        user={session.user}
+        permissionCode={PERMISSIONS.CAMPAIGN.MANAGE}
+        loader={<CampaignSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <ViewCampaignPage campaign={response.data} />
+      </AccessWrapper>
     </>
   );
 }

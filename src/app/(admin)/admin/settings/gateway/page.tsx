@@ -1,31 +1,11 @@
-// import GatewayPage from "@/features/admin/gateway/components/GatewayPage";
-// import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-// import { getAllGateways } from "@/features/admin/gateway/lib/getGateway";
-
-// export default async function Page() {
-//   const breadcrumbsItems = [
-//     { label: "Dashboard", href: "/admin/dashboard" },
-//     { label: "Gateway", href: "/admin/settings/gateway" },
-//   ];
-//   let gatewayData = [];
-//   try {
-//     const res = await getAllGateways();
-//     gatewayData = res?.data?.gateways || [];
-//   } catch (error) {
-//     gatewayData = [];
-//   }
-//   return (
-//     <div>
-//       <Breadcrumbs items={breadcrumbsItems} />
-//       <GatewayPage data={gatewayData} />
-//     </div>
-//   );
-// }
-
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import GatewayTable from "@/features/admin/gateway/components/GatewayPage";
+import GatewayTableSkeleton from "@/features/admin/gateway/components/GatewayTableSkeleton";
 import { getAllGateways } from "@/features/admin/gateway/lib/getGateway";
 import { IPaymentGateway } from "@/features/admin/gateway/types/gatewayTypes";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export default async function Page() {
   const breadcrumbsItems = [
@@ -39,11 +19,20 @@ export default async function Page() {
   } catch (error) {
     gatewayData = [];
   }
-
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
-    <div>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <GatewayTable data={gatewayData} />
-    </div>
+    <>
+      <AccessWrapper
+        permissionCode={PERMISSIONS.SETTINGS.GATEWAY}
+        user={session.user}
+        loader={<GatewayTableSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <GatewayTable data={gatewayData} />
+      </AccessWrapper>
+    </>
   );
 }

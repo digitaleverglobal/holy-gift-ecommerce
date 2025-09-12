@@ -5,6 +5,10 @@ import {
   getExpenses,
   getExpensesSummary,
 } from "@/features/admin/expenses/lib/api/getExpenseServer";
+import IncomeExpenseSkeleton from "@/features/admin/incomes/income/components/IncomeSkeleton";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 import React from "react";
 
@@ -40,14 +44,24 @@ export default async function Page({
       href: "/admin/cashbook/expenses",
     },
   ];
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <ExpensesPage
-        expensesData={expenseResponse.data}
-        expensePurposesData={expensePurposesResponse.data}
-        expenseSummaryResponse={expenseSummaryResponse}
-      />
+      <AccessWrapper
+        permissionCode={PERMISSIONS.OTHER_EXPENSE.VIEW}
+        user={session.user}
+        loader={<IncomeExpenseSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <ExpensesPage
+          expensesData={expenseResponse.data}
+          expensePurposesData={expensePurposesResponse.data}
+          expenseSummaryResponse={expenseSummaryResponse}
+        />
+      </AccessWrapper>
     </>
   );
 }
