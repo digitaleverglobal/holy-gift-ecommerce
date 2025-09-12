@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className=" mx-auto ">
       <div className="space-y-6">
         {/* Header */}
         <Skeleton className="h-8 w-48 md:w-64" />

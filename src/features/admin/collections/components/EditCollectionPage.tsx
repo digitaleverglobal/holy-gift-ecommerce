@@ -325,7 +325,7 @@ export default function EditCollectionPage({
       {/* Page Header */}
       <div className="flex items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-semibold tracking-tight bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
             Edit Collection
           </h1>
           <p className="text-muted-foreground">

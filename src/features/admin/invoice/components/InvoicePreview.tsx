@@ -142,7 +142,7 @@ export function StandardTemplate({ template, settings, data }: any) {
                   </div>
                 )}
                 <h1
-                  className="text-3xl font-bold"
+                  className="text-2xl font-semibold"
                   style={{ color: invoiceColor }}
                 >
                   {settings.headerText || "INVOICE"}

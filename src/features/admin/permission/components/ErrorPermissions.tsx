@@ -159,7 +159,7 @@ export function ErrorPermissions({
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.6, delay: 0.3 }}
               >
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
                   {title}
                 </h1>
                 <p className="text-muted-foreground leading-relaxed max-w-md mx-auto">

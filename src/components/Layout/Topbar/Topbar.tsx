@@ -176,7 +176,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
       </div>
 
       {/* Center Section - Search */}
-      <div className="hidden md:flex flex-1 max-w-md mx-4 lg:mx-8">
+      {/* <div className="hidden md:flex flex-1 max-w-md mx-4 lg:mx-8">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -186,7 +186,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
             className="pl-9 bg-white border-border/50 focus:bg-background text-black"
           />
         </div>
-      </div>
+      </div> */}
 
       {/* Right Section - Actions and Profile */}
       <div className="flex items-center gap-1 sm:gap-2">
@@ -196,7 +196,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
         </Button>
 
         {/* Quick Actions */}
-        <div className="hidden sm:flex items-center gap-1 mr-2">
+        {/* <div className="hidden sm:flex items-center gap-1 mr-2">
           <Button
             variant="ghost"
             size="icon"
@@ -225,7 +225,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               <Moon className="h-4 w-4" />
             )}
           </Button>
-        </div>
+        </div> */}
 
         {/* Notifications */}
         <Popover>

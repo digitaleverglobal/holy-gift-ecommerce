@@ -107,7 +107,9 @@ const LoginForm = () => {
             <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl mb-4 transform hover:scale-110 transition-transform duration-300 shadow-lg">
               <ShoppingBag className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-white mb-2">Admin Portal</h1>
+            <h1 className="text-2xl font-semibold text-white mb-2">
+              Admin Portal
+            </h1>
             <p className="text-green-100">Welcome back to your dashboard</p>
           </div>
 

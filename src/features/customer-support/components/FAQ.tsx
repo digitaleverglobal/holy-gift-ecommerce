@@ -100,7 +100,7 @@ export function FAQ() {
           </div>
         </div>
         <div>
-          <h2 className="text-3xl font-bold mb-2">
+          <h2 className="text-2xl font-semibold mb-2">
             Frequently Asked Questions
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">

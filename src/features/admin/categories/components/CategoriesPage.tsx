@@ -276,12 +276,14 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
   ];
 
   return (
-    <div className="container mx-auto ">
+    <div className=" mx-auto ">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Categories</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Categories
+            </h1>
             <p className="text-muted-foreground">
               Manage your content categories and organize your content
               effectively.
@@ -297,7 +299,7 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
         </div>
 
         {/* Search and Table */}
-        <Card>
+        <Card className="gap-0">
           <CardHeader>
             <div className="flex items-center space-x-2">
               <Search className="h-4 w-4 text-muted-foreground" />
