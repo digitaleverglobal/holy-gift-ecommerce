@@ -12,7 +12,9 @@ interface AccessDeniedProps {
 export function AccessDenied({
   title = "Access Denied",
   description = "You don't have permission to view this page. Please contact your administrator if you believe this is an error.",
-  onGoBack,
+  onGoBack = () => {
+    window.history.back();
+  },
   showContactSupport = true,
 }: AccessDeniedProps) {
   return (
@@ -36,7 +38,7 @@ export function AccessDenied({
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex flex-col  justify-center  sm:flex-row gap-3 pt-2">
               {onGoBack && (
                 <Button
                   variant="outline"
