@@ -3,12 +3,7 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import {
-  AuthorizationError,
-  BadRequestError,
-  NotFoundError,
-} from "@/lib/errors/custom-errors";
-import { getServerAuthSession } from "@/lib/authOptions";
+import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
 import { validateSearchParams } from "@/utils/validation";
 import { paginationSchema } from "@/features/admin/products/validation/productCombo.validation";
