@@ -6,7 +6,6 @@ import {
 } from "@/features/admin/permission/lib/constants";
 import { useEffect, useRef, useState } from "react";
 
-// Define the session type based on your provided session object
 export interface IUserSession {
   _id: string;
   email: string;
@@ -15,13 +14,13 @@ export interface IUserSession {
   createdAt?: string;
   updatedAt?: string;
   address?: string;
-  // name?: string;
-  // image?: string;
   id: string;
   token?: string;
   accessToken?: string;
   first_name?: string;
   last_name?: string;
+  name?: string | null;
+  image?: string | null | undefined;
   phone?: string;
   admin_role?: string;
 }
@@ -76,12 +75,17 @@ export function useHasPermission<T extends PermissionCode | PermissionCode[]>(
       ? boolean
       : Record<PermissionCode, boolean>
   );
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
   const cache = useRef<Map<string, { data: any; timestamp: number }>>(
     new Map()
   );
-  const cacheDuration = 1000 * 60 * 5; // 5 minutes in milliseconds
+  const cacheDuration = 1000 * 60 * 5; // 5 minutes
+
+  // ✅ Create a stable key for dependencies
+  const actionKey = Array.isArray(actionCodes)
+    ? actionCodes.join(",")
+    : actionCodes;
 
   useEffect(() => {
     if (session?.role === "superadmin") {
@@ -104,6 +108,7 @@ export function useHasPermission<T extends PermissionCode | PermissionCode[]>(
       setError(null);
       return;
     }
+
     if (!session || !session.role || !session.token) {
       setHasPermission(
         Array.isArray(actionCodes)
@@ -125,10 +130,9 @@ export function useHasPermission<T extends PermissionCode | PermissionCode[]>(
       return;
     }
 
-    const cacheKey = JSON.stringify([actionCodes, session.id]);
+    const cacheKey = JSON.stringify([actionKey, session.id]);
     const cached = cache.current.get(cacheKey);
 
-    // Check cache
     if (cached && Date.now() - cached.timestamp < cacheDuration) {
       setHasPermission(
         cached.data as T extends PermissionCode
@@ -140,7 +144,6 @@ export function useHasPermission<T extends PermissionCode | PermissionCode[]>(
       return;
     }
 
-    // Fetch permissions
     setIsLoading(true);
     setError(null);
 
@@ -173,7 +176,7 @@ export function useHasPermission<T extends PermissionCode | PermissionCode[]>(
         );
         setIsLoading(false);
       });
-  }, [session, actionCodes]); // Re-run effect if session or actionCodes change
+  }, [session, actionKey]); // ✅ actionKey is stable
 
   return {
     hasPermission,

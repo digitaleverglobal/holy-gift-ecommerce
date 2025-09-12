@@ -1,7 +1,11 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import CreateEmployeePage from "@/features/admin/employees/components/CreateEmployeePage";
+import CreateEmployeePageSkeleton from "@/features/admin/employees/components/CreateEmployeeSkeleton";
 import getRoles from "@/features/admin/employees/lib/getRoles";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { IRole } from "@/features/admin/role/types/role.types";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 const page = async () => {
@@ -14,10 +18,20 @@ const page = async () => {
     },
   ];
   const adminRolesRes = await getRoles();
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <CreateEmployeePage adminRoles={adminRolesRes.data.roles as IRole[]} />
+      <AccessWrapper
+        user={session.user}
+        permissionCode={PERMISSIONS.ADMIN.MANAGE}
+        loader={<CreateEmployeePageSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <CreateEmployeePage adminRoles={adminRolesRes.data.roles as IRole[]} />
+      </AccessWrapper>
     </>
   );
 };

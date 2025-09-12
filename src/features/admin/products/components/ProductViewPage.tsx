@@ -114,7 +114,7 @@ export default function ProductViewPage() {
             </Link>
           </Button>
           <div className="space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight">
               {product.title}
             </h1>
             <p className="text-muted-foreground">{product.subtitle}</p>

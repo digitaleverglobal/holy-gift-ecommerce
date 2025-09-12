@@ -1,10 +1,14 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import IncomeExpenseSkeleton from "@/features/admin/incomes/income/components/IncomeSkeleton";
 import { IncomesPage } from "@/features/admin/incomes/income/components/IncomesPage";
 import {
   getIncomePurposes,
   getIncomes,
   getIncomesSummary,
 } from "@/features/admin/incomes/income/lib/api/getIncomesServer";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 export default async function Page({
@@ -41,14 +45,24 @@ export default async function Page({
       href: "/admin/cashbook/incomes",
     },
   ];
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <IncomesPage
-        incomesData={incomesResponse.data}
-        incomePurposesData={incomePurposesResponse.data}
-        incomesSummaryResponse={incomesSummaryResponse}
-      />
+      <AccessWrapper
+        permissionCode={PERMISSIONS.OTHER_INCOMES.VIEW}
+        user={session.user}
+        loader={<IncomeExpenseSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <IncomesPage
+          incomesData={incomesResponse.data}
+          incomePurposesData={incomePurposesResponse.data}
+          incomesSummaryResponse={incomesSummaryResponse}
+        />
+      </AccessWrapper>
     </>
   );
 }

@@ -223,7 +223,7 @@ export default function SuppliersPage({
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent ">
+            <h1 className="text-2xl font-semibold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent ">
               Supplier Management
             </h1>
             <p className="text-muted-foreground text-base">

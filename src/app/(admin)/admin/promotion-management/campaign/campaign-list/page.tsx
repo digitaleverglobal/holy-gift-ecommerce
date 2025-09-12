@@ -1,8 +1,12 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { CampaignsListPage } from "@/features/admin/campaigns/components/CampaignListPage";
+import CampaignSkeleton from "@/features/admin/campaigns/components/CampaignSkeleton";
 import getCampaigns, {
   getCampaignStats,
 } from "@/features/admin/campaigns/lib/api/getCampaignsServer";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export default async function Page({
   searchParams,
@@ -27,13 +31,23 @@ export default async function Page({
       href: "/admin/promotion-management/campaign/campaign-list",
     },
   ];
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <CampaignsListPage
-        campaignsResponse={campaignsResponse.data}
-        campaignStatsResponse={campaignStatsResponse}
-      />
+      <AccessWrapper
+        user={session.user}
+        permissionCode={PERMISSIONS.CAMPAIGN.MANAGE}
+        loader={<CampaignSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <CampaignsListPage
+          campaignsResponse={campaignsResponse.data}
+          campaignStatsResponse={campaignStatsResponse}
+        />
+      </AccessWrapper>
     </>
   );
 }

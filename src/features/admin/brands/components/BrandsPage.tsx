@@ -29,15 +29,22 @@ import {
   BrandsPartialResponse,
   BrandSummaryResponse,
 } from "../types/brands.types";
+import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { ErrorPermissions } from "../../permission/components/ErrorPermissions";
+import { AccessDenied } from "../../permission/components/AccessDenied";
+import BrandSkeleton from "./BrandSkeleton";
 
 interface BrandsTabProps {
   brandsData: BrandsPartialResponse;
   brandsSummaryResponse: Promise<BrandSummaryResponse>;
+  user: IUserSession;
 }
 
 export function BrandsPage({
   brandsData,
   brandsSummaryResponse,
+  user,
 }: BrandsTabProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -53,8 +60,6 @@ export function BrandsPage({
   const [deleteBrandItem, setDeleteBrandItem] = useState<Brand | null>(null);
   const [searchInput, setSearchInput] = useState(search);
   const [status, setStatus] = useState(statusFilter);
-
-  //   const [activeTab, setActiveTab] = useState("brands");
   const debouncedSearch = useDebounce(searchInput, 300);
   const [isPending, startTransition] = useTransition();
 
@@ -134,7 +139,7 @@ export function BrandsPage({
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Brand Management
             </h1>
             <p className="text-muted-foreground">

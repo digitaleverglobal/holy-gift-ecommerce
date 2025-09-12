@@ -35,7 +35,7 @@ export default function SupportPage({
         {/* Header */}
         <div className="flex flex-col gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Support Management
             </h1>
             <p className="text-muted-foreground">

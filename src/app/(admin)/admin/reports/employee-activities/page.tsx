@@ -1,7 +1,11 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import ActivityLogSkeleton from "@/features/admin/EmployeeActivityLog/components/ActivityLogSkeleton";
 import { EmployeeActivityLogsPage } from "@/features/admin/EmployeeActivityLog/components/EmployeeActivityLogsPage";
 import { getEmployeeActivityLogs } from "@/features/admin/EmployeeActivityLog/lib/api/getEmployeeActivityLogs";
 import getAdmins from "@/features/admin/employees/lib/getEmployee";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export default async function Page({
   searchParams,
@@ -23,7 +27,10 @@ export default async function Page({
     });
 
     const employeesResponse = await getAdmins();
-
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      return <div className="p-4">Unauthorized</div>;
+    }
     const breadcrumbsItems = [
       { label: "Dashboard", href: "/admin/dashboard" },
       {
@@ -53,11 +60,17 @@ export default async function Page({
 
     return (
       <>
-        <Breadcrumbs items={breadcrumbsItems} />
-        <EmployeeActivityLogsPage
-          logsData={logsResponse.data}
-          employeesData={employeesResponse.data}
-        />
+        <AccessWrapper
+          user={session.user}
+          permissionCode={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
+          loader={<ActivityLogSkeleton />}
+        >
+          <Breadcrumbs items={breadcrumbsItems} />
+          <EmployeeActivityLogsPage
+            logsData={logsResponse.data}
+            employeesData={employeesResponse.data}
+          />
+        </AccessWrapper>
       </>
     );
   } catch (error) {
