@@ -39,9 +39,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { IUserSession } from "@/hook/useHasPermission";
 
 interface TopbarProps {
   className?: string;
+  user: IUserSession;
 }
 
 interface Notification {
@@ -96,7 +98,7 @@ const mockNotifications: Notification[] = [
   },
 ];
 
-export const Topbar: React.FC<TopbarProps> = ({ className }) => {
+export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [notifications, setNotifications] = useState(mockNotifications);
@@ -332,14 +334,26 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
         {/* User Profile */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-9 px-1 sm:px-2 gap-1 sm:gap-2">
+            <Button
+              variant="ghost"
+              className="h-9 px-1 sm:px-2 gap-1 sm:gap-2 hover:bg-transparent"
+            >
               <Avatar className="h-7 w-7">
-                <AvatarImage src="https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=64&h=64&dpr=1" />
-                <AvatarFallback>JD</AvatarFallback>
+                <AvatarImage
+                  src={
+                    user?.image ??
+                    "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=64&h=64&dpr=1"
+                  }
+                />
+                <AvatarFallback className="bg-[#3b82f6] text-white">
+                  {user?.name ? user.name.charAt(0).toUpperCase() : "U"}
+                </AvatarFallback>
               </Avatar>
               <div className="hidden lg:flex flex-col items-start">
-                <span className="text-sm font-medium">John Doe</span>
-                <span className="text-xs text-white/80">Administrator</span>
+                <span className="text-sm font-medium text-white/80">
+                  {user?.name ?? ""}
+                </span>
+                <span className="text-xs text-white/80">{user.role ?? ""}</span>
               </div>
               <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:block" />
             </Button>
@@ -347,9 +361,9 @@ export const Topbar: React.FC<TopbarProps> = ({ className }) => {
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium">John Doe</p>
+                <p className="text-sm font-medium">{user?.name ?? ""}</p>
                 <p className="text-xs text-muted-foreground">
-                  admin@company.com
+                  {user?.email ?? ""}
                 </p>
               </div>
             </DropdownMenuLabel>

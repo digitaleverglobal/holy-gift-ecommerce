@@ -37,6 +37,8 @@ import { deleteCategoryById } from "../server/action/deleteCategory";
 import { useRouter } from "next/navigation";
 import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { ErrorPermissions } from "../../permission/components/ErrorPermissions";
+import { AccessDenied } from "../../permission/components/AccessDenied";
 
 interface CategoriesPageProps {
   categoriesPromise: Promise<ICategoriesResponse>;
@@ -56,9 +58,23 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
   const [deleteCategoryLoading, setDeleteCategoryLoading] = useState(false);
   //multiple permissions check
   const { hasPermission, isLoading, error } = useHasPermission(user, [
-    PERMISSIONS.ORDER.EDIT,
+    PERMISSIONS.CATEGORY.VIEW,
   ]);
-  console.log(hasPermission, "hasPermission");
+  if (isLoading) {
+    return <CategoriesSkeleton />;
+  }
+  if (error) {
+    return (
+      <ErrorPermissions
+        onRetry={() => router.refresh()}
+        onGoHome={() => router.push("/admin/dashboard")}
+        error={error}
+      />
+    );
+  }
+  if (!hasPermission.CATEGORY_VIEW) {
+    return <AccessDenied onGoBack={() => router.back()} />;
+  }
   // client-side filter only
   const filteredCategories = categories.filter((category) =>
     category.title.toLowerCase().includes(searchTerm.toLowerCase())

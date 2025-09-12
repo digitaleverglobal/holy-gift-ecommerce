@@ -4,6 +4,7 @@ import {
   getBrands,
   getBrandsSummary,
 } from "@/features/admin/brands/lib/api/getBrandsServer";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 export default async function Page({
@@ -26,13 +27,18 @@ export default async function Page({
     { label: "Dasboard", href: "/admin/dashboard" },
     { label: "Brands", href: "/admin/product-management/brands" },
   ];
+  const session = await getServerAuthSession();
 
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />
       <BrandsPage
         brandsData={brandsResponse.data}
         brandsSummaryResponse={brandsSummaryResponse}
+        user={session?.user}
       />
     </>
   );

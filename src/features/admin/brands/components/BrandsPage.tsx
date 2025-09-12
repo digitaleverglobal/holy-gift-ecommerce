@@ -29,15 +29,22 @@ import {
   BrandsPartialResponse,
   BrandSummaryResponse,
 } from "../types/brands.types";
+import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { ErrorPermissions } from "../../permission/components/ErrorPermissions";
+import { AccessDenied } from "../../permission/components/AccessDenied";
+import BrandSkeleton from "./BrandSkeleton";
 
 interface BrandsTabProps {
   brandsData: BrandsPartialResponse;
   brandsSummaryResponse: Promise<BrandSummaryResponse>;
+  user: IUserSession;
 }
 
 export function BrandsPage({
   brandsData,
   brandsSummaryResponse,
+  user,
 }: BrandsTabProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -53,11 +60,26 @@ export function BrandsPage({
   const [deleteBrandItem, setDeleteBrandItem] = useState<Brand | null>(null);
   const [searchInput, setSearchInput] = useState(search);
   const [status, setStatus] = useState(statusFilter);
-
-  //   const [activeTab, setActiveTab] = useState("brands");
   const debouncedSearch = useDebounce(searchInput, 300);
   const [isPending, startTransition] = useTransition();
-
+  const { hasPermission, isLoading, error } = useHasPermission(user, [
+    PERMISSIONS.BRANDS.VIEW,
+  ]);
+  if (isLoading) {
+    return <BrandSkeleton />;
+  }
+  if (error) {
+    return (
+      <ErrorPermissions
+        onRetry={() => router.refresh()}
+        onGoHome={() => router.push("/admin/dashboard")}
+        error={error}
+      />
+    );
+  }
+  if (!hasPermission.CATEGORY_VIEW) {
+    return <AccessDenied onGoBack={() => router.back()} />;
+  }
   const pagination = brandsData.pagination;
 
   // Update query params

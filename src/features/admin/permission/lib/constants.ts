@@ -6,6 +6,9 @@ export const PERMISSIONS = {
   CATEGORY: {
     VIEW: "CATEGORY_VIEW",
   },
+  BRANDS: {
+    VIEW: "BRANDS_VIEW",
+  },
   ORDER: {
     CREATE: "ORDER_CREATE",
     EDIT: "ORDER_EDIT",
