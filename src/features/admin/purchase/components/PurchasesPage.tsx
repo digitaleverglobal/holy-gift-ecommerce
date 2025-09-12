@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect, useTransition, use } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -44,17 +43,20 @@ import {
 } from "../../paymentHistory/lib/api/paymentHistory.api";
 import { DatePickerWithRange } from "./DatePickerWithRange";
 import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
+import { IUserSession } from "@/hook/useHasPermission";
 
 interface PurchasesPageProps {
   purchasesData: PurchasesPartialResponse;
   suppliersData: SuppliersPartialResponse;
   paymentHistoryResponse: Promise<PaymentHistoryResponse>;
+  user: IUserSession;
 }
 
 export default function PurchasesPage({
   purchasesData,
   suppliersData,
   paymentHistoryResponse,
+  user,
 }: PurchasesPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -385,6 +387,7 @@ export default function PurchasesPage({
                   onEdit={handleEditPurchase}
                   onDelete={handleDeletePurchase}
                   loading={isPending}
+                  user={user}
                 />
                 <Pagination
                   pagination={purchasesPagination}
