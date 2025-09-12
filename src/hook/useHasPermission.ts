@@ -75,7 +75,7 @@ export function useHasPermission<T extends PermissionCode | PermissionCode[]>(
       ? boolean
       : Record<PermissionCode, boolean>
   );
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
   const cache = useRef<Map<string, { data: any; timestamp: number }>>(
     new Map()

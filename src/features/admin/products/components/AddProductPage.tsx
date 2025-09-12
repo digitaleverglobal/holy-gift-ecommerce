@@ -232,21 +232,11 @@ export default function AddProductPage({
   }
 
   return (
-    <div className="container mx-auto space-y-6">
+    <div className=" mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Button
-          variant="outline"
-          size="icon"
-          asChild
-          className="cursor-pointer"
-        >
-          <Link href="/admin/product-management/products/all">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             {createdProductId
               ? "Product Created Successfully"
               : `Add New ${watchType === "combo" ? "Combo " : ""}Product`}

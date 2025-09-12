@@ -1,7 +1,11 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import EditPurchasePage from "@/features/admin/purchase/components/EditPurchasePage";
+import PurchaseFormSkeleton from "@/features/admin/purchase/components/PurchaseFormSkeleton";
 import { getPurchase } from "@/features/admin/purchase/lib/api/purchaseServer.api";
 import { getSuppliers } from "@/features/admin/suppliers/lib/api/getSupplierServer";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 interface PageProps {
@@ -25,14 +29,23 @@ export default async function Page({ params }: PageProps) {
     },
   ];
   const purchaseResponse = await getPurchase(id);
-  console.log("purchaseResponse:", purchaseResponse);
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
-    <div>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <EditPurchasePage
-        purchase={purchaseResponse.data}
-        suppliers={suppliersResponse.data.suppliers}
-      />
-    </div>
+    <>
+      <AccessWrapper
+        user={session?.user}
+        permissionCode={PERMISSIONS.PURCHASE.EDIT}
+        loader={<PurchaseFormSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <EditPurchasePage
+          purchase={purchaseResponse.data}
+          suppliers={suppliersResponse.data.suppliers}
+        />
+      </AccessWrapper>
+    </>
   );
 }

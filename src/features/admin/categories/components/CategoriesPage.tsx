@@ -60,21 +60,7 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
   const { hasPermission, isLoading, error } = useHasPermission(user, [
     PERMISSIONS.CATEGORY.VIEW,
   ]);
-  if (isLoading) {
-    return <CategoriesSkeleton />;
-  }
-  if (error) {
-    return (
-      <ErrorPermissions
-        onRetry={() => router.refresh()}
-        onGoHome={() => router.push("/admin/dashboard")}
-        error={error}
-      />
-    );
-  }
-  if (!hasPermission.CATEGORY_VIEW) {
-    return <AccessDenied onGoBack={() => router.back()} />;
-  }
+
   // client-side filter only
   const filteredCategories = categories.filter((category) =>
     category.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -100,6 +86,22 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
       setDeleteCategoryLoading(false);
     }
   };
+
+  if (isLoading) {
+    return <CategoriesSkeleton />;
+  }
+  if (error) {
+    return (
+      <ErrorPermissions
+        onRetry={() => router.refresh()}
+        onGoHome={() => router.push("/admin/dashboard")}
+        error={error}
+      />
+    );
+  }
+  if (!hasPermission.CATEGORY_VIEW) {
+    return <AccessDenied onGoBack={() => router.back()} />;
+  }
 
   const columns: ColumnDef<ICategory>[] = [
     {

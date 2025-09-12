@@ -1,9 +1,12 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import BrandSkeleton from "@/features/admin/brands/components/BrandSkeleton";
 import { BrandsPage } from "@/features/admin/brands/components/BrandsPage";
 import {
   getBrands,
   getBrandsSummary,
 } from "@/features/admin/brands/lib/api/getBrandsServer";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
@@ -34,12 +37,18 @@ export default async function Page({
   }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <BrandsPage
-        brandsData={brandsResponse.data}
-        brandsSummaryResponse={brandsSummaryResponse}
+      <AccessWrapper
         user={session?.user}
-      />
+        permissionCode={PERMISSIONS.BRANDS.VIEW}
+        loader={<BrandSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <BrandsPage
+          brandsData={brandsResponse.data}
+          brandsSummaryResponse={brandsSummaryResponse}
+          user={session?.user}
+        />
+      </AccessWrapper>
     </>
   );
 }

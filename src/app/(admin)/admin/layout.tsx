@@ -14,7 +14,6 @@ export default async function AdminLayout({
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
-  console.log(session.user, "admin layout user");
   return (
     <div className="flex h-screen bg-background no-scrollbar">
       <div className="hidden md:flex">
