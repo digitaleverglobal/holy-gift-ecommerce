@@ -1,0 +1,41 @@
+import { z } from "zod";
+import mongoose from "mongoose";
+
+export enum SMSProvider {
+  BULK_SMS_DHAKA = "BULK_SMS_DHAKA",
+  BULK_SMS_BD = "BULK_SMS_BD",
+  CUSTOM = "CUSTOM",
+}
+
+// Base interface
+export interface ISMSConfigBase {
+  enabled: boolean;
+  provider: SMSProvider;
+  sendFollowupSMS?: boolean;
+  createdBy?: mongoose.Types.ObjectId;
+}
+
+// Provider-specific interfaces
+export interface IBulkSMSDhakaConfig extends ISMSConfigBase {
+  provider: SMSProvider.BULK_SMS_DHAKA;
+  apiKey: string;
+}
+
+export interface IBulkSMSBDConfig extends ISMSConfigBase {
+  provider: SMSProvider.BULK_SMS_BD;
+  apiKey: string;
+  senderId: string;
+}
+
+export interface ICustomSMSConfig extends ISMSConfigBase {
+  provider: SMSProvider.CUSTOM;
+  apiUrl: string;
+  httpMethod: "GET" | "POST";
+  parameters: string; // placeholders {sms_text}, {mobile_number}, {unique_id}
+  headers?: Record<string, string>;
+}
+
+export type ISMSConfig =
+  | IBulkSMSDhakaConfig
+  | IBulkSMSBDConfig
+  | ICustomSMSConfig;
