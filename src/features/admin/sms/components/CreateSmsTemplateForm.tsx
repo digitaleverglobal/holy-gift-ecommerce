@@ -56,8 +56,8 @@ export default function CreateSmsTemplateForm({
   };
 
   return (
-    <div className="p-6 bg-white rounded-2xl  border mx-auto">
-      <h2 className="text-lg font-semibold mb-4">Create SMS Template</h2>
+    <div className="p-6 bg-white rounded-2xl   mx-auto">
+      <h2 className="text-lg font-semibold mb-4">Create SMS Template </h2>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField

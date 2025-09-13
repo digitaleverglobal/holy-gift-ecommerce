@@ -13,8 +13,8 @@ interface SMSPageProps {
 const SMSPage = ({ initialConfig, smsTemplates }: SMSPageProps) => {
   return (
     <div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        <div className="col-span-1">
+      <div className="grid grid-cols-1 md:grid-cols-2  mb-4 bg-white/60 border  rounded-2xl">
+        <div className="col-span-1  border-r border-gray-300">
           <SMSConfigForm initialConfig={initialConfig} />
         </div>
         <div className="col-span-1">

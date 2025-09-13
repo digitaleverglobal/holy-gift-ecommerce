@@ -25,6 +25,9 @@ import { useState } from "react";
 import { updateSMSConfigSchema } from "../validations/smsConfig.validation";
 import { SMSProvider } from "../types/smsConfig.types";
 import { updateSMSConfig } from "../lib/api/smsConfigClient";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 type SMSConfigFormValues = z.infer<typeof updateSMSConfigSchema>;
 
@@ -34,7 +37,7 @@ interface SMSConfigFormProps {
 
 export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const router = useRouter();
   const form = useForm<SMSConfigFormValues>({
     resolver: zodResolver(updateSMSConfigSchema),
     defaultValues: initialConfig || {
@@ -56,18 +59,29 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
     setIsSubmitting(true);
     try {
       await updateSMSConfig(values);
-      alert("SMS Configuration updated successfully!");
+      router.refresh();
+      toast.success(" SMS configuration updated successfully!");
     } catch (error) {
       console.error("Failed to update SMS config:", error);
-      alert("Failed to update SMS configuration");
+      toast.error("Failed to update SMS configuration.");
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  const getProviderName = (provider: SMSProvider) => {
+    if (provider === "BULK_SMS_DHAKA") return "Bulk SMS Dhaka";
+    else if (provider === "BULK_SMS_BD") return "Bulk SMS BD";
+    else if (provider === "CUSTOM") return "Custom";
+  };
   return (
-    <div className=" mx-auto p-6 bg-white rounded-2xl  border">
-      <h2 className="text-lg font-semibold mb-4">SMS Configuration</h2>
+    <div className=" mx-auto p-6 bg-white rounded-2xl  ">
+      <h2 className="text-lg font-semibold mb-4">
+        SMS Configuration
+        <Badge className="ml-2 bg-emerald-500 text-white" variant="outline">
+          ({getProviderName(initialConfig.provider)})
+        </Badge>
+      </h2>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
