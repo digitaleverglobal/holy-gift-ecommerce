@@ -37,6 +37,8 @@ export function RichTextEditor({
     language: "en",
     toolbarButtonSize: "middle" as const,
     theme: "default",
+    allowPopupOutOfEditor: false, // 👈 keep dropdowns inside editor box
+
     buttons: [
       "bold",
       "italic",
@@ -77,6 +79,20 @@ export function RichTextEditor({
         config={config}
         onBlur={(newContent) => onChange(newContent)}
         onChange={() => {}}
+        {...({
+          onInit: (instance: any) => {
+            instance.e.on("afterOpenPopup", (popup: HTMLElement) => {
+              const editorContainer = instance.container;
+              if (
+                editorContainer &&
+                popup &&
+                popup.parentNode === document.body
+              ) {
+                editorContainer.appendChild(popup);
+              }
+            });
+          },
+        } as any)}
       />
     </div>
   );
