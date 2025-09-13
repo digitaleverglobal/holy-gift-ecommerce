@@ -1,6 +1,8 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import SMSConfigForm from "@/features/admin/sms/components/SMSConfigForm";
+import SMSPage from "@/features/admin/sms/components/SMSPage";
 import { getSMSConfig } from "@/features/admin/sms/lib/api/smsConfigServer";
+import { getSmsTemplates } from "@/features/admin/sms/lib/api/smsTemplateServer";
 import { getServerAuthSession } from "@/lib/authOptions";
 
 export default async function Page() {
@@ -15,12 +17,16 @@ export default async function Page() {
     return <div className="p-4">Unauthorized</div>;
   }
   const smsConfig = await getSMSConfig();
-  console.log(smsConfig);
+  const smsTemplates = await getSmsTemplates();
+  console.log("smsTemplates", smsTemplates);
 
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />
-      <SMSConfigForm initialConfig={smsConfig.data} />
+      <SMSPage
+        initialConfig={smsConfig.data}
+        smsTemplates={smsTemplates ?? []}
+      />
     </>
   );
 }

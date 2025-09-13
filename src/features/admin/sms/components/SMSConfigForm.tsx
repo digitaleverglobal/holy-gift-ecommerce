@@ -66,7 +66,7 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-6 bg-white rounded-2xl shadow-sm border">
+    <div className=" mx-auto p-6 bg-white rounded-2xl  border">
       <h2 className="text-lg font-semibold mb-4">SMS Configuration</h2>
 
       <Form {...form}>
@@ -79,7 +79,7 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
               <FormItem>
                 <FormLabel>SMS Provider</FormLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select provider" />
                   </SelectTrigger>
                   <SelectContent>
@@ -147,41 +147,46 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
 
           {provider === SMSProvider.CUSTOM && (
             <>
-              <FormField
-                control={form.control}
-                name="apiUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>API URL</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://api.example.com/sms"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="httpMethod"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>HTTP Method</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select method" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="GET">GET</SelectItem>
-                        <SelectItem value="POST">POST</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="flex gap-2">
+                <FormField
+                  control={form.control}
+                  name="apiUrl"
+                  render={({ field }) => (
+                    <FormItem className="flex-1">
+                      <FormLabel>API URL</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="https://api.example.com/sms"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="httpMethod"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>HTTP Method</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select method" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="GET">GET</SelectItem>
+                          <SelectItem value="POST">POST</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
               <FormField
                 control={form.control}
                 name="parameters"
@@ -251,8 +256,8 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
             />
           </div>
 
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : "Save SMS Configuration"}
+          <Button type="submit" className="w-fit" disabled={isSubmitting}>
+            {isSubmitting ? "Saving..." : "Save Configuration"}
           </Button>
         </form>
       </Form>
