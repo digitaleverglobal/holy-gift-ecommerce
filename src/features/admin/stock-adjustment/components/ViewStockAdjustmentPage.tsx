@@ -210,7 +210,7 @@ export default function ViewStockAdjustmentPage({
                           {item.product_variant_id.variant_type || "Simple"}
                         </Badge>
                       </div>
-                      <div>
+                      {/* <div>
                         <p className="text-sm text-gray-500">Unit Price</p>
                         <p className="text-base font-medium text-gray-900">
                           ৳
@@ -218,7 +218,7 @@ export default function ViewStockAdjustmentPage({
                             2
                           )}
                         </p>
-                      </div>
+                      </div> */}
                       <div>
                         <p className="text-sm text-gray-500">Available Stock</p>
                         <p

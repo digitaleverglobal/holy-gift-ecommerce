@@ -112,7 +112,7 @@ export function PurchaseHistoryDataTable({
       },
       cell: ({ row }) => (
         <div className="font-medium cursor-pointer hover:text-primary transition-colors">
-          ${row.getValue<number>("amount").toFixed(2)}
+          ৳{row.getValue<number>("amount").toFixed(2)}
         </div>
       ),
     },

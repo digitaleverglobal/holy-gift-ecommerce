@@ -11,7 +11,7 @@ export interface Attribute {
   attribute_name: string;
   created_at: string;
   updated_at: string;
-  name?: string; // For form use only
+  // name?: string; // For form use only
   createdAt?: string; // For form use only
   updatedAt?: string; // For form use only
 }
@@ -41,11 +41,11 @@ export interface AttributeItemsResponse {
 }
 
 export interface CreateAttributeData {
-  name: string;
+  attribute_name: string;
 }
 
 export interface UpdateAttributeData {
-  name?: string;
+  attribute_name?: string;
 }
 
 export interface CreateAttributeItemData {

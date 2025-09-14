@@ -49,7 +49,7 @@ export function AddPaymentHistoryDialog({
     defaultValues: {
       supplier_id: "",
       amount: 0,
-      payment_date: new Date().toISOString().split("T")[0],
+      payment_date: "",
       payment_note: "",
     },
   });
@@ -61,6 +61,7 @@ export function AddPaymentHistoryDialog({
         ...data,
         payment_date: new Date(data.payment_date).toISOString(), // ensure ISO format
       };
+      console.log("Submitting payment history:", payload);
 
       await onSubmit(payload);
       form.reset();
