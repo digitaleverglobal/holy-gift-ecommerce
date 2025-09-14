@@ -54,7 +54,9 @@ export function RelatedProducts({
             if (productsResult.success && productsResult.data?.products) {
               // Transform products to match frontend expectations
               const transformedProducts = productsResult.data.products
-                .filter((product: any) => product._id.toString() !== currentProductId)
+                .filter(
+                  (product: any) => product._id.toString() !== currentProductId
+                )
                 .slice(0, 4)
                 .map((product: any) => ({
                   id: product._id.toString(),
@@ -64,9 +66,9 @@ export function RelatedProducts({
                   images: product.images || [],
                   rating: 4.5, // Default rating since it's not in the admin API
                   reviewCount: 0, // Default review count since it's not in the admin API
-                  variants: product.variants || []
+                  variants: product.variants || [],
                 }));
-              
+
               setRelatedProducts(transformedProducts);
             }
           }
@@ -97,7 +99,7 @@ export function RelatedProducts({
           viewport={{ once: true }}
           className="text-center mb-8"
         >
-          <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-4">
+          <h2 className="text-2xl lg:text-2xl font-semibold text-foreground mb-4">
             You Might Also Like
           </h2>
           <p className="text-muted-foreground">

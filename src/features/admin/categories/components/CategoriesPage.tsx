@@ -37,6 +37,8 @@ import { deleteCategoryById } from "../server/action/deleteCategory";
 import { useRouter } from "next/navigation";
 import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { ErrorPermissions } from "../../permission/components/ErrorPermissions";
+import { AccessDenied } from "../../permission/components/AccessDenied";
 
 interface CategoriesPageProps {
   categoriesPromise: Promise<ICategoriesResponse>;
@@ -56,9 +58,9 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
   const [deleteCategoryLoading, setDeleteCategoryLoading] = useState(false);
   //multiple permissions check
   const { hasPermission, isLoading, error } = useHasPermission(user, [
-    PERMISSIONS.ORDER.EDIT,
+    PERMISSIONS.CATEGORY.VIEW,
   ]);
-  console.log(hasPermission, "hasPermission");
+
   // client-side filter only
   const filteredCategories = categories.filter((category) =>
     category.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -84,6 +86,22 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
       setDeleteCategoryLoading(false);
     }
   };
+
+  if (isLoading) {
+    return <CategoriesSkeleton />;
+  }
+  if (error) {
+    return (
+      <ErrorPermissions
+        onRetry={() => router.refresh()}
+        onGoHome={() => router.push("/admin/dashboard")}
+        error={error}
+      />
+    );
+  }
+  if (!hasPermission.CATEGORY_VIEW) {
+    return <AccessDenied onGoBack={() => router.back()} />;
+  }
 
   const columns: ColumnDef<ICategory>[] = [
     {
@@ -258,12 +276,14 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
   ];
 
   return (
-    <div className="container mx-auto ">
+    <div className=" mx-auto ">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Categories</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Categories
+            </h1>
             <p className="text-muted-foreground">
               Manage your content categories and organize your content
               effectively.
@@ -279,7 +299,7 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
         </div>
 
         {/* Search and Table */}
-        <Card>
+        <Card className="gap-0">
           <CardHeader>
             <div className="flex items-center space-x-2">
               <Search className="h-4 w-4 text-muted-foreground" />

@@ -287,7 +287,7 @@ export default function CreateCampaignPage() {
       {/* Page Header */}
       <div className="flex items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-semibold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
             Create New Campaign
           </h1>
           <p className="text-muted-foreground">

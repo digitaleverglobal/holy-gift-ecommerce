@@ -1,6 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { StockAdjustmentDataTable } from "@/features/admin/stock-adjustment/components/StockAdjustmentDataTable";
+import StockAdjustmentDataTableSkeleton from "@/features/admin/stock-adjustment/components/StockAdjustmentDataTableSkeleton";
 import getStock from "@/features/admin/stock-adjustment/lib/getStockAdjustment";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 const page = async ({
@@ -34,19 +38,27 @@ const page = async ({
         ? String(params.type)
         : undefined,
   });
-  console.log(stockAdjustments, "stockAdjustments");
-
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
-    <div>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <StockAdjustmentDataTable
-        data={stockAdjustments?.data.adjustments}
-        total={stockAdjustments.data.pagination?.total || 0}
-        page={stockAdjustments.data.pagination?.page || 0}
-        limit={stockAdjustments.data.pagination?.limit || 0}
-        totalPages={stockAdjustments.data.pagination?.totalPages || 0}
-      />
-    </div>
+    <>
+      <AccessWrapper
+        user={session.user}
+        permissionCode={PERMISSIONS.STOCK_ADJUSTMENT.VIEW}
+        loader={<StockAdjustmentDataTableSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <StockAdjustmentDataTable
+          data={stockAdjustments?.data.adjustments}
+          total={stockAdjustments.data.pagination?.total || 0}
+          page={stockAdjustments.data.pagination?.page || 0}
+          limit={stockAdjustments.data.pagination?.limit || 0}
+          totalPages={stockAdjustments.data.pagination?.totalPages || 0}
+        />
+      </AccessWrapper>
+    </>
   );
 };
 

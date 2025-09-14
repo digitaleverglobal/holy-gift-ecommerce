@@ -1,6 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import PurchaseFormSkeleton from "@/features/admin/purchase/components/PurchaseFormSkeleton";
 import ViewPurchasePage from "@/features/admin/purchase/components/ViewPurchasePage";
 import { getPurchase } from "@/features/admin/purchase/lib/api/purchaseServer.api";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 interface PageProps {
   params: {
@@ -23,10 +27,20 @@ export default async function Page({ params }: PageProps) {
     },
   ];
   const purchaseResponse = await getPurchase(id);
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
-    <div>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <ViewPurchasePage purchase={purchaseResponse.data} />
-    </div>
+    <>
+      <AccessWrapper
+        user={session?.user}
+        permissionCode={PERMISSIONS.PURCHASE.CREATE_VIEW}
+        loader={<PurchaseFormSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <ViewPurchasePage purchase={purchaseResponse.data} />
+      </AccessWrapper>
+    </>
   );
 }

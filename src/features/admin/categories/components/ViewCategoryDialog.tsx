@@ -35,65 +35,51 @@ export function ViewCategoryDialog({
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Image */}
-          {category.image_url && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <ImageIcon className="h-4 w-4" />
-                Image
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 w-full">
+            {/* Image */}
+            {category.image_url && (
+              <div className="space-y-2 col-span-2">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <ImageIcon className="h-4 w-4" />
+                  Image
+                </div>
+                <Image
+                  src={category.image_url || "/placeholder.svg"}
+                  alt={category.title}
+                  width={200}
+                  height={200}
+                  className="w-full h-56 max-w-md rounded-lg border object-cover"
+                />
               </div>
-              <Image
-                src={category.image_url || "/placeholder.svg"}
-                alt={category.title}
-                width={200}
-                height={200}
-                className="w-full h-56 max-w-md rounded-lg border object-cover"
-              />
-            </div>
-          )}
+            )}
 
-          {/* Basic Info */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Hash className="h-4 w-4" />
-                Slug
+            {/* Basic Info */}
+            <div className="  col-span-1 ">
+              <div className="space-y-2">
+                <div className="">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <Hash className="h-4 w-4" />
+                    Slug
+                  </div>
+                  <Badge variant="secondary" className="font-mono">
+                    {category.slug}
+                  </Badge>
+                </div>
+                {/* Short Description */}
+                {category.short_description && (
+                  <div className="mt-2 w-full">
+                    <h4 className="text-sm font-medium">Short Description</h4>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {category.short_description}
+                    </p>
+                  </div>
+                )}
               </div>
-              <Badge variant="secondary" className="font-mono">
-                {category.slug}
-              </Badge>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Calendar className="h-4 w-4" />
-                Created
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {new Date(category.createdAt).toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </p>
             </div>
           </div>
-
-          {/* Short Description */}
-          {category.short_description && (
-            <div className="space-y-2">
-              <h4 className="text-sm font-medium">Short Description</h4>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                {category.short_description}
-              </p>
-            </div>
-          )}
-
           {/* Description */}
           {category.description && (
-            <div className="space-y-2">
+            <div className="space-y-2 border-t pt-4">
               <h4 className="text-sm font-medium">Description</h4>
               <div
                 className="prose prose-sm max-w-none text-muted-foreground"
@@ -104,14 +90,18 @@ export function ViewCategoryDialog({
 
           {/* Timestamps */}
           <div className="pt-4 border-t">
-            <div className="grid gap-2 text-xs text-muted-foreground">
-              <div>
+            <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+              <div className="col-span-1">
                 <span className="font-medium">Created:</span>{" "}
-                {new Date(category.createdAt).toLocaleString()}
+                {category.createdAt
+                  ? new Date(category.createdAt).toLocaleString()
+                  : "N/A"}
               </div>
-              <div>
+              <div className="col-span-1">
                 <span className="font-medium">Updated:</span>{" "}
-                {new Date(category.updatedAt).toLocaleString()}
+                {category.updatedAt
+                  ? new Date(category.updatedAt).toLocaleString()
+                  : "N/A"}
               </div>
             </div>
           </div>

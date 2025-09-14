@@ -13,7 +13,7 @@ import {
 
 export default function Loading() {
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className=" mx-auto ">
       {/* Breadcrumbs Skeleton */}
       <div className="mb-6">
         <div className="flex items-center gap-2">

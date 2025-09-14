@@ -5,6 +5,13 @@
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
+/* Keep all Jodit dropdowns inside the editor instead of body */
+/* .jodit-container .jodit-toolbar-button__popup {
+  position: absolute !important;
+  top: 100% !important;
+  left: 0 !important;
+  z-index: 9999 !important;
+} */
 
 .hide-scrollbar {
   -ms-overflow-style: none; /* for Internet Explorer and Edge */

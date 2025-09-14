@@ -94,10 +94,10 @@ const LoginForm = () => {
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
         style={{
-          backgroundImage: `url('https://images.pexels.com/photos/7688336/pexels-photo-7688336.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&fit=crop')`,
+          backgroundImage: `url('https://res.cloudinary.com/dlhp1vm7x/image/upload/v1757656335/HOLYGIFT_Cover_qrjmjk.png')`,
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-emerald-900/90 via-green-900/85 to-teal-900/90 backdrop-blur-sm"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-emerald-900/50 via-green-900/45 to-teal-900/9=50 backdrop-blur-xs"></div>
       </div>
 
       {/* Form Container */}
@@ -107,7 +107,9 @@ const LoginForm = () => {
             <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl mb-4 transform hover:scale-110 transition-transform duration-300 shadow-lg">
               <ShoppingBag className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-white mb-2">Admin Portal</h1>
+            <h1 className="text-2xl font-semibold text-white mb-2">
+              Admin Portal
+            </h1>
             <p className="text-green-100">Welcome back to your dashboard</p>
           </div>
 

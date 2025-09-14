@@ -229,7 +229,7 @@ export default function EditRolePage({ roleDetails }: EditRolePageProps) {
                     className="border-gray-300 focus:ring-2 focus:ring-blue-500 transition-all"
                   />
                 </div>
-                <div className="space-y-2">
+                {/* <div className="space-y-2">
                   <Label
                     htmlFor="roleDescription"
                     className="text-sm font-medium text-gray-700"
@@ -243,7 +243,7 @@ export default function EditRolePage({ roleDetails }: EditRolePageProps) {
                     onChange={(e) => setRoleDescription(e.target.value)}
                     className="border-gray-300 focus:ring-2 focus:ring-blue-500 transition-all"
                   />
-                </div>
+                </div> */}
                 {/* Permission Summary */}
                 <div className="pt-4 border-t border-gray-200">
                   <h4 className="text-sm font-medium text-gray-900 mb-3">

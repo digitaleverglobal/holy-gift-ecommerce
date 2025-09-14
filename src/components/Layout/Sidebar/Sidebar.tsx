@@ -12,8 +12,14 @@ import { cn } from "@/lib/utils";
 import { menuData as menuItems } from "@/data/menuData";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
+import { IUserSession } from "@/hook/useHasPermission";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  user: IUserSession;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
@@ -202,14 +208,24 @@ export const Sidebar: React.FC = () => {
           <>
             {/* <Separator className="bg-amber-400" /> */}
             <div className="p-4 flex-shrink-0 bg-[#212222]/90 text-white">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-                  <span className="text-xs font-medium">JD</span>
-                </div>
+              <div className="flex items-center gap-2">
+                <Avatar className="h-7 w-7">
+                  <AvatarImage
+                    src={
+                      user?.image ??
+                      "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=64&h=64&dpr=1"
+                    }
+                  />
+                  <AvatarFallback className="bg-[#3b82f6] text-white">
+                    {user?.name ? user.name.charAt(0).toUpperCase() : "U"}
+                  </AvatarFallback>
+                </Avatar>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">John Doe</p>
+                  <p className="text-sm font-medium truncate">
+                    {user?.name ?? ""}
+                  </p>
                   <p className="text-xs text-muted-foreground truncate">
-                    admin@example.com
+                    {user?.email ?? ""}
                   </p>
                 </div>
               </div>
