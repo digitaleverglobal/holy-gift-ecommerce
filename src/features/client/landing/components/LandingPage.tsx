@@ -1,13 +1,11 @@
 "use client";
 import React, { useState } from "react";
 import { categories, products } from "../data/mockData";
-import Header from "./Header";
-import HeroSection from "./HeroSection";
 import AllCategoriesSection from "./AllCategoriesSection";
 import ProductSlider from "./ProductSlider";
-import Footer from "@/components/Footer/Footer";
 import MobileBottomNav from "./MobileBottomNav";
 import ScrollToTop from "./ScrollToTop";
+import { HeroSection } from "./HeroSection";
 
 function LandingPage() {
   const [selectedCategory, setSelectedCategory] = useState(categories[0]);
@@ -22,16 +20,7 @@ function LandingPage() {
 
   return (
     <div className="min-h-screen bg-white pb-16 md:pb-0">
-      {/* <Header
-        isLoggedIn={isLoggedIn}
-        mobileMenuOpen={mobileMenuOpen}
-        setMobileMenuOpen={setMobileMenuOpen}
-      /> */}
-
-      <HeroSection
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-      />
+      <HeroSection />
 
       <AllCategoriesSection />
 
