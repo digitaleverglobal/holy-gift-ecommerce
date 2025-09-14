@@ -491,7 +491,7 @@ export function FeaturedCategories() {
         className="absolute inset-0"
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div className="container mx-auto px-4 relative">
         {/* Header Section */}
 
         <motion.div
@@ -508,7 +508,7 @@ export function FeaturedCategories() {
               ? "Categories Unavailable"
               : categories.length === 0
               ? "No Categories Available"
-              : "Discover by Category"}
+              : "Shop with Category"}
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             {loading

@@ -22,13 +22,8 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.className} no-scrollbar antialiased`}>
-        {/* <AuthProvider>
-          <Navbar /> */}
-        <AuthProvider>
-          <div>{children}</div>
-        </AuthProvider>
-        {/* <Footer />
-        </AuthProvider> */}
+        <AuthProvider>{children}</AuthProvider>
+
         <GlobalToaster />
       </body>
     </html>

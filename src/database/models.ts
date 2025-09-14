@@ -12,6 +12,8 @@ import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
 import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 import { StockAdjustmentItemModel } from "@/features/admin/stock-adjustment/schema/stockAdjustmentItemModel";
+import { HighlightProductTypeModel } from "@/features/admin/highlight-products/schema/highlightProductType.schema";
+import { HighlightProductModel } from "@/features/admin/highlight-products/schema/highlightProduct.schema";
 
 // Export all models for use in other files
 export {
@@ -25,6 +27,8 @@ export {
   BrandModel,
   PurchaseItemModel,
   StockAdjustmentItemModel,
+  HighlightProductTypeModel,
+  HighlightProductModel,
 };
 
 // This function ensures all models are registered
@@ -42,5 +46,7 @@ export function ensureModelsRegistered() {
     BrandModel,
     PurchaseItemModel,
     StockAdjustmentItemModel,
+    HighlightProductTypeModel,
+    HighlightProductModel,
   };
-} 
+}
