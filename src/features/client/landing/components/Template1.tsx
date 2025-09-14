@@ -1,31 +1,36 @@
 "use client";
-import React, { useState } from "react";
-import { categories, Category } from "../data/mockData";
+
+import React from "react";
+
 import { Navigation } from "@/features/product/components/navigation";
-import HeroSection from "./HeroSection";
 import { FeaturedCategories } from "@/features/product/components/featured-categories";
 import { FeaturedProducts } from "@/features/product/components/featured-products";
 import { NewsletterSection } from "@/features/product/components/newsletter-section";
-import Footer from "@/components/Footer/Footer";
+import { Footer } from "@/components/Footer/Footer";
+import { HeroSection } from "./HeroSection";
+import { BestDeals } from "./BestDeals";
+import { HighlightProducts } from "./HighlightProducts";
 
-const Template1 = () => {
-  const [selectedCategory, setSelectedCategory] = useState<Category>(
-    categories[0]
-  );
+const Template1: React.FC = () => {
   return (
-    <div className="min-h-screen">
+    <>
       <Navigation />
       <main className="bg-gradient-to-b from-gray-50 to-blue-50">
-        <HeroSection
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
-        />
+        <HeroSection />
+
+        <BestDeals />
+
         <FeaturedCategories />
+
         <FeaturedProducts />
+
+        <HighlightProducts />
+
         <NewsletterSection />
       </main>
+
       <Footer />
-    </div>
+    </>
   );
 };
 

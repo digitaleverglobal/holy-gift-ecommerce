@@ -164,6 +164,11 @@ export const menuData: MenuItem[] = [
         label: "Sliders",
         href: "/admin/product-management/sliders",
       },
+      {
+        id: "highlight-products",
+        label: "Highlight Products",
+        href: "/admin/product-management/highlight-products",
+      },
     ],
   },
   {
