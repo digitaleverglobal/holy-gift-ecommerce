@@ -130,17 +130,19 @@ export const GenericSection = ({
               className="flex items-center gap-1"
             >
               {item.name}
-              <Button
-                variant="ghost"
-                className="h-4 w-4 cursor-pointer"
-                onClick={() => {
-                  console.log("Toggle clicked for:", item.name);
-                  handleToggle(item);
-                }}
-                disabled={statusLoading === item._id}
-              >
-                <X className="h-4 w-4 cursor-pointer" />
-              </Button>
+              {!item.is_default && (
+                <Button
+                  variant="ghost"
+                  className="h-4 w-4 cursor-pointer"
+                  onClick={() => {
+                    console.log("Toggle clicked for:", item.name);
+                    handleToggle(item);
+                  }}
+                  disabled={statusLoading === item._id}
+                >
+                  <X className="h-4 w-4 cursor-pointer" />
+                </Button>
+              )}
             </Badge>
           ))}
           {data.length === 0 && (
