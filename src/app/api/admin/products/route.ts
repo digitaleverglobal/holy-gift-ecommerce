@@ -232,7 +232,6 @@ export async function POST(request: NextRequest) {
       ...productData,
       SKU: finalSKU,
     };
-
     const createdProduct = await ProductModel.create(productDataWithSKU);
 
     // Automatically create a base variant for the product (both single and combo products)
@@ -251,14 +250,17 @@ export async function POST(request: NextRequest) {
 
     // Create base variant
     const baseVariant = await ProductVariantModel.create(baseVariantData);
-    console.log("Base variant created with ID:", baseVariant._id);
 
     const product = await createdProduct.populate([
       { path: "category_id", select: "title" },
       { path: "brand", select: "title" },
     ]);
 
-    return createSuccessResponse(product.toJSON(), "Product created successfully", StatusCodes.CREATED);
+    return createSuccessResponse(
+      product.toJSON(),
+      StatusCodes.CREATED,
+      "Product created successfully"
+    );
   } catch (error) {
     return handleApiError(error);
   }

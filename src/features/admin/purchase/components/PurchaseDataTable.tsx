@@ -257,7 +257,7 @@ export function PurchaseDataTable({
       },
       cell: ({ row }) => (
         <div className="font-medium cursor-pointer hover:text-primary transition-colors text-center">
-          ${row.getValue<number>("grand_total").toFixed(2)}
+          ৳{row.getValue<number>("grand_total").toFixed(2)}
         </div>
       ),
     },

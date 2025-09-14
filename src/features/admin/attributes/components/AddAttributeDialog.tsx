@@ -46,7 +46,7 @@ export function AddAttributeDialog({
   const form = useForm<AttributeInput>({
     resolver: zodResolver(AttributeValidation.createAttributeSchema),
     defaultValues: {
-      name: "",
+      attribute_name: "",
     },
   });
 
@@ -54,7 +54,7 @@ export function AddAttributeDialog({
     setIsSubmitting(true);
     try {
       const submitData: CreateAttributeData = {
-        name: data.name,
+        attribute_name: data.attribute_name,
       };
 
       await createAttribute(submitData);
@@ -94,7 +94,7 @@ export function AddAttributeDialog({
           >
             <FormField
               control={form.control}
-              name="name"
+              name="attribute_name"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Attribute Name *</FormLabel>
