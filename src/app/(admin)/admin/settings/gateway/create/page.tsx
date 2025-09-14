@@ -1,5 +1,4 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import ConfigureGatewayForm from "@/features/admin/gateway/components/ConfigureGatewayForm";
 import ConfigureGatewayFormSkeleton from "@/features/admin/gateway/components/ConfigureGatewayFormSkeleton";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -24,7 +23,7 @@ const page = async () => {
         loader={<ConfigureGatewayFormSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
-        <ConfigureGatewayForm />
+        {/* <ConfigureGatewayForm /> */}
       </AccessWrapper>
     </div>
   );
