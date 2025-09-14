@@ -293,6 +293,12 @@ export const menuData: MenuItem[] = [
     href: "/admin/support",
   },
   {
+    id: "fraud-checker",
+    label: "Fraud Checker",
+    icon: "CircleCheckBig",
+    href: "/admin/fraud-checker",
+  },
+  {
     id: "settings",
     label: "Settings",
     icon: "Settings",

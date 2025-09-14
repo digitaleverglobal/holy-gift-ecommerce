@@ -28,6 +28,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Order } from "../types/order";
+import { useRouter } from "next/navigation";
 
 interface OrderTableProps {
   orders: Order[];
@@ -51,6 +52,8 @@ export function OrderTable({
   onSearchChange,
 }: OrderTableProps) {
   const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
+
+  const router = useRouter();
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -176,8 +179,11 @@ export function OrderTable({
               <TableBody>
                 {orders.map((order) => (
                   <TableRow
+                    onClick={() =>
+                      router.push("/admin/order-management/orders/all-orders/1")
+                    }
                     key={order.id}
-                    className="hover:bg-gray-50 transition-colors"
+                    className="hover:bg-gray-50 transition-colors cursor-pointer"
                   >
                     <TableCell>
                       <Checkbox
