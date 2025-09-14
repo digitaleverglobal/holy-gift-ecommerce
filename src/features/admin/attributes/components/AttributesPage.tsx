@@ -40,10 +40,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Attribute, AttributeItem } from "../types/attribute.types";
 import { useRouter } from "next/navigation";
 import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
-import { PERMISSIONS } from "../../permission/lib/constants";
-import { ErrorPermissions } from "../../permission/components/ErrorPermissions";
-import { AccessDenied } from "../../permission/components/AccessDenied";
-import AttributeSkeleton from "./AttributeSkeleton";
 
 export default function AttributesPage({
   attributesData,
@@ -97,8 +93,10 @@ export default function AttributesPage({
     } else {
       const filtered = attributes.filter(
         (attr) =>
-          typeof attr?.name === "string" &&
-          attr.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
+          typeof attr?.attribute_name === "string" &&
+          attr.attribute_name
+            .toLowerCase()
+            .includes(debouncedSearchTerm.toLowerCase())
       );
       setFilteredAttributes(filtered);
     }
@@ -314,7 +312,7 @@ export default function AttributesPage({
                           </div>
                           <div>
                             <CardTitle className="text-lg">
-                              {attribute.name}
+                              {attribute.attribute_name}
                             </CardTitle>
                             <p className="text-sm text-muted-foreground">
                               {items.length} item{items.length !== 1 ? "s" : ""}{" "}

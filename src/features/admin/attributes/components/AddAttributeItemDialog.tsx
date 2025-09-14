@@ -137,7 +137,7 @@ export function AddAttributeItemDialog({
                           value={attribute._id}
                           className="cursor-pointer"
                         >
-                          {attribute.name}
+                          {attribute.attribute_name}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -91,8 +91,8 @@ export async function POST(request: NextRequest) {
 
     return createSuccessResponse(
       { created: createdItems },
-      "Attribute items created successfully",
-      StatusCodes.CREATED
+      StatusCodes.CREATED,
+      "Attribute items created successfully"
     );
   } catch (error) {
     console.log(error);

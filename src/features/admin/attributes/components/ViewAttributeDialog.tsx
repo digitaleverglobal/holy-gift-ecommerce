@@ -31,7 +31,7 @@ export function ViewAttributeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Tag className="h-5 w-5" />
-            {attribute.name}
+            {attribute.attribute_name}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-6">
@@ -74,13 +74,16 @@ export function ViewAttributeDialog({
                   Created
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {new Date(attribute.createdAt).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {new Date(attribute.createdAt ?? "").toLocaleDateString(
+                    "en-US",
+                    {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }
+                  )}
                 </p>
               </div>
               <div className="space-y-2">
@@ -89,13 +92,16 @@ export function ViewAttributeDialog({
                   Last Updated
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {new Date(attribute.updatedAt).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {new Date(attribute.updatedAt ?? "").toLocaleDateString(
+                    "en-US",
+                    {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }
+                  )}
                 </p>
               </div>
             </div>
