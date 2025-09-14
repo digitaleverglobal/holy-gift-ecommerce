@@ -264,9 +264,9 @@ export default function CreateStockAdjustmentPage() {
                         <TableHead className="font-semibold text-gray-700 py-4">
                           Type <span className="text-red-500">*</span>
                         </TableHead>
-                        <TableHead className="font-semibold text-gray-700 py-4">
+                        {/* <TableHead className="font-semibold text-gray-700 py-4">
                           Note
-                        </TableHead>
+                        </TableHead> */}
                         <TableHead className="font-semibold text-gray-700 py-4">
                           Action
                         </TableHead>
@@ -417,13 +417,13 @@ export default function CreateStockAdjustmentPage() {
                                 </SelectContent>
                               </Select>
                             </TableCell>
-                            <TableCell className="py-4">
+                            {/* <TableCell className="py-4">
                               <Input
                                 placeholder="Optional note"
                                 className="w-32 border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
                                 {...form.register(`products.${index}.note`)}
                               />
-                            </TableCell>
+                            </TableCell> */}
                             <TableCell className="py-4">
                               <Button
                                 type="button"
