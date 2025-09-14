@@ -51,7 +51,15 @@ export default function ProductSearch({
         searchTerm
       );
       console.log("Fetched products:", response.data.variants);
-      setProducts(response.data.variants);
+      setProducts(
+        response.data.variants.map((variant: any) => ({
+          ...variant,
+          stock:
+            typeof variant.stock === "string"
+              ? Number(variant.stock)
+              : variant.stock,
+        }))
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch products");
       console.error("Error fetching products:", err);

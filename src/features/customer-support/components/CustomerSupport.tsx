@@ -33,7 +33,7 @@ export function CustomerSupport({
             <div className="p-3 bg-primary/10 rounded-full">
               <Headphones className="h-8 w-8 text-primary" />
             </div>
-            <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-primary via-primary-glow to-primary bg-clip-text text-transparent animate-fade-in">
+            <h1 className="text-2xl md:text-2xl font-semibold bg-gradient-to-r from-primary via-primary-glow to-primary bg-clip-text text-transparent animate-fade-in">
               How can we help you?
             </h1>
           </div>

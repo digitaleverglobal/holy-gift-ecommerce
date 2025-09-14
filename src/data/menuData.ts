@@ -308,6 +308,11 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/shipping",
       },
       {
+        id: "sms-settings",
+        label: "SMS Settings",
+        href: "/admin/settings/sms",
+      },
+      {
         id: "invoice-settings",
         label: "Invoice Settings",
         href: "/admin/settings/invoice",

@@ -373,7 +373,7 @@ export function ProductDetails({
                 )}
               </div>
 
-              <h1 className="text-3xl font-bold text-foreground">
+              <h1 className="text-2xl font-semibold text-foreground">
                 {enhancedName}
               </h1>
 
@@ -400,7 +400,7 @@ export function ProductDetails({
             {/* Pricing */}
             <div className="space-y-2">
               <div className="flex items-center gap-3">
-                <span className="text-3xl font-bold">
+                <span className="text-2xl font-semibold">
                   {formatPrice(currentPrice)}
                 </span>
                 {isOnSale && (

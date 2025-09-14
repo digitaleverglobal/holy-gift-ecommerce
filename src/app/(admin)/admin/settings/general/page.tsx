@@ -1,4 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
   getCachedCancelReasons,
   getCachedCustomerTags,
@@ -9,6 +11,8 @@ import {
 } from "@/features/admin/settings/components/SettingsData";
 
 import SettingsPage from "@/features/admin/settings/components/SettingsPage";
+import SettingsPageSkeleton from "@/features/admin/settings/components/SettingsPageSkeleton";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 export default async function Page() {
@@ -35,17 +39,26 @@ export default async function Page() {
       getCachedOrderTags(),
       getCachedCancelReasons(),
     ]);
-
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      return <div className="p-4">Unauthorized</div>;
+    }
     return (
       <>
-        <Breadcrumbs items={breadcrumbsItems} />
-        <SettingsPage
-          templateSelection={templateSelection}
-          customerTags={customerTags}
-          orderSources={orderSources}
-          orderTags={orderTags}
-          cancelReasons={cancelReasons}
-        />
+        <AccessWrapper
+          permissionCode={PERMISSIONS.SETTINGS.GENERAL}
+          user={session.user}
+          loader={<SettingsPageSkeleton />}
+        >
+          <Breadcrumbs items={breadcrumbsItems} />
+          <SettingsPage
+            templateSelection={templateSelection}
+            customerTags={customerTags}
+            orderSources={orderSources}
+            orderTags={orderTags}
+            cancelReasons={cancelReasons}
+          />
+        </AccessWrapper>
       </>
     );
   } catch (error) {

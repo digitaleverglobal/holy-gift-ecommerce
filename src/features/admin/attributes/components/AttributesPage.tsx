@@ -36,18 +36,23 @@ import {
   deleteAttributeItemById,
 } from "../lib/api/attributeService";
 import { useDebounce } from "@/hook/useDebounce";
-import { PageHeaderSkeleton } from "../../expenses/expense/components/skeletons/PageHeaderSkeleton";
-import { StatsCardsSkeleton } from "../../expenses/expense/components/skeletons/StatsCardsSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Attribute, AttributeItem } from "../types/attribute.types";
 import { useRouter } from "next/navigation";
+import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { ErrorPermissions } from "../../permission/components/ErrorPermissions";
+import { AccessDenied } from "../../permission/components/AccessDenied";
+import AttributeSkeleton from "./AttributeSkeleton";
 
 export default function AttributesPage({
   attributesData,
   attributeItemsData,
+  user,
 }: {
   attributesData: Attribute[];
   attributeItemsData: AttributeItem[];
+  user: IUserSession;
 }) {
   const [attributes, setAttributes] = useState<Attribute[]>(attributesData);
   const [attributeItems, setAttributeItems] =
@@ -90,8 +95,10 @@ export default function AttributesPage({
     if (!debouncedSearchTerm) {
       setFilteredAttributes(attributes);
     } else {
-      const filtered = attributes.filter((attr) =>
-        attr.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
+      const filtered = attributes.filter(
+        (attr) =>
+          typeof attr?.name === "string" &&
+          attr.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
       );
       setFilteredAttributes(filtered);
     }
@@ -156,7 +163,7 @@ export default function AttributesPage({
   const totalAttributes = attributes.length;
   const totalItems = attributeItems.length;
   const recentAttributes = attributes.filter((attr) => {
-    const createdDate = new Date(attr.createdAt);
+    const createdDate = new Date(attr.createdAt ?? "");
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     return createdDate >= weekAgo;
@@ -168,7 +175,7 @@ export default function AttributesPage({
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Product Attributes
             </h1>
             <p className="text-muted-foreground">
@@ -313,7 +320,7 @@ export default function AttributesPage({
                               {items.length} item{items.length !== 1 ? "s" : ""}{" "}
                               • Created{" "}
                               {new Date(
-                                attribute.createdAt
+                                attribute.createdAt ?? ""
                               ).toLocaleDateString()}
                             </p>
                           </div>

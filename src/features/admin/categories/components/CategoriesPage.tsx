@@ -35,12 +35,17 @@ import { ICategoriesResponse, ICategory } from "../types/categoryType";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteCategoryById } from "../server/action/deleteCategory";
 import { useRouter } from "next/navigation";
+import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { ErrorPermissions } from "../../permission/components/ErrorPermissions";
+import { AccessDenied } from "../../permission/components/AccessDenied";
 
 interface CategoriesPageProps {
   categoriesPromise: Promise<ICategoriesResponse>;
+  user: IUserSession;
 }
 
-function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
+function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
   const categoriesResponse = use(categoriesPromise);
   const categories = categoriesResponse.data.categories || [];
   const router = useRouter();
@@ -51,6 +56,10 @@ function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
   const [editCategory, setEditCategory] = useState<ICategory | null>(null);
   const [deleteCategory, setDeleteCategory] = useState<ICategory | null>(null);
   const [deleteCategoryLoading, setDeleteCategoryLoading] = useState(false);
+  //multiple permissions check
+  const { hasPermission, isLoading, error } = useHasPermission(user, [
+    PERMISSIONS.CATEGORY.VIEW,
+  ]);
 
   // client-side filter only
   const filteredCategories = categories.filter((category) =>
@@ -66,7 +75,7 @@ function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
         setDeleteCategoryLoading(false);
         return;
       }
-      
+
       toast.success("Category deleted successfully");
       setDeleteCategory(null);
       router.refresh(); // Refresh the page to get updated data
@@ -77,6 +86,22 @@ function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
       setDeleteCategoryLoading(false);
     }
   };
+
+  if (isLoading) {
+    return <CategoriesSkeleton />;
+  }
+  if (error) {
+    return (
+      <ErrorPermissions
+        onRetry={() => router.refresh()}
+        onGoHome={() => router.push("/admin/dashboard")}
+        error={error}
+      />
+    );
+  }
+  if (!hasPermission.CATEGORY_VIEW) {
+    return <AccessDenied onGoBack={() => router.back()} />;
+  }
 
   const columns: ColumnDef<ICategory>[] = [
     {
@@ -251,12 +276,14 @@ function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
   ];
 
   return (
-    <div className="container mx-auto ">
+    <div className=" mx-auto ">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Categories</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Categories
+            </h1>
             <p className="text-muted-foreground">
               Manage your content categories and organize your content
               effectively.
@@ -272,7 +299,7 @@ function CategoriesContent({ categoriesPromise }: CategoriesPageProps) {
         </div>
 
         {/* Search and Table */}
-        <Card>
+        <Card className="gap-0">
           <CardHeader>
             <div className="flex items-center space-x-2">
               <Search className="h-4 w-4 text-muted-foreground" />
@@ -378,10 +405,11 @@ function CategoriesSkeleton() {
 
 export default function CategoriesPage({
   categoriesPromise,
+  user,
 }: CategoriesPageProps) {
   return (
     <Suspense fallback={<CategoriesSkeleton />}>
-      <CategoriesContent categoriesPromise={categoriesPromise} />
+      <CategoriesContent categoriesPromise={categoriesPromise} user={user} />
     </Suspense>
   );
 }

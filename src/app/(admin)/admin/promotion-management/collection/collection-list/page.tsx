@@ -3,6 +3,9 @@ import { CollectionsListPage } from "@/features/admin/collections/components/Col
 import getCollections, {
   getCollectionStats,
 } from "@/features/admin/collections/lib/apis/getCollectionsServer";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export default async function Page({
   searchParams,
@@ -27,13 +30,22 @@ export default async function Page({
       href: "/admin/promotion-management/collection/collection-list",
     },
   ];
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <CollectionsListPage
-        collectionsResponse={collectionsResponse.data}
-        collectionStatsResponse={collectionStatsResponse}
-      />
+      <AccessWrapper
+        user={session.user}
+        permissionCode={PERMISSIONS.COLLECTION.MANAGE}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <CollectionsListPage
+          collectionsResponse={collectionsResponse.data}
+          collectionStatsResponse={collectionStatsResponse}
+        />
+      </AccessWrapper>
     </>
   );
 }

@@ -1,6 +1,9 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { POSInterface } from "@/features/admin/pos/components/POSInterface";
 import { getProductVariants } from "@/features/admin/pos/lib/api/getProductVariantsServer";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 import React, { Suspense } from "react";
 
@@ -28,18 +31,25 @@ export default async function Page({
       href: "/admin/pos",
     },
   ];
-  console.log(productVariantsResponse.data);
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <Suspense fallback={<div>Loading POS...</div>}>
-        <POSInterface
-          variants={productVariantsResponse?.data.variants}
-          pagination={productVariantsResponse?.data.pagination}
-        />
-      </Suspense>
-      {/* <ProductVariantsPage variantsData={productVariantsResponse.data} /> */}
-      {/* <pre>{JSON.stringify(productVariantsResponse, null, 2)}</pre> */}
+      <AccessWrapper
+        permissionCode={PERMISSIONS.ORDER.POS}
+        user={session.user}
+        loader={<div className="p-4">Loading...</div>}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <Suspense fallback={<div>Loading POS...</div>}>
+          <POSInterface
+            variants={productVariantsResponse?.data.variants}
+            pagination={productVariantsResponse?.data.pagination}
+          />
+        </Suspense>
+      </AccessWrapper>
     </>
   );
 }

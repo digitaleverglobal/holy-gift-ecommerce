@@ -6,6 +6,7 @@ import {
   getPurchasesSummary,
 } from "@/features/admin/purchase/lib/api/purchaseServer.api";
 import { getSuppliers } from "@/features/admin/suppliers/lib/api/getSupplierServer";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 export default async function Page({
@@ -58,7 +59,10 @@ export default async function Page({
       href: "/admin/inventory/purchase",
     },
   ];
-
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />
@@ -67,6 +71,7 @@ export default async function Page({
         suppliersData={suppliersResponse.data}
         // purchaseSummaryResponse={purchaseSummaryResponse}
         paymentHistoryResponse={paymentHistoryResponse}
+        user={session.user}
       />
     </>
   );

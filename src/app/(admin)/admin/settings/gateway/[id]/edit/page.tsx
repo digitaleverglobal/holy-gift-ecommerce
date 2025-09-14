@@ -1,6 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import ConfigureGatewayFormSkeleton from "@/features/admin/gateway/components/ConfigureGatewayFormSkeleton";
 import EditGatewayForm from "@/features/admin/gateway/components/EditGatewayForm";
 import { getGatewayById } from "@/features/admin/gateway/lib/getGateway";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 const page = async ({ params }: { params: Promise<{ id: string }> }) => {
@@ -18,10 +22,20 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
   } catch (error) {
     gatewayData = {};
   }
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <div>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <EditGatewayForm gateway={gatewayData} />
+      <AccessWrapper
+        permissionCode={PERMISSIONS.SETTINGS.GATEWAY}
+        user={session.user}
+        loader={<ConfigureGatewayFormSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <EditGatewayForm gateway={gatewayData} />
+      </AccessWrapper>
     </div>
   );
 };

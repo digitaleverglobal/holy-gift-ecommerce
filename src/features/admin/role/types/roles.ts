@@ -6,15 +6,15 @@ export interface Permission {
 }
 
 export interface Role {
-  id: string;
-  name: string;
-  description: string;
+  role_name: string;
   permissions: string[];
-  usersCount: number;
   status: "active" | "inactive";
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string;
+}
+export interface IUpdateRole {
+  role_id: string;
+  role_name: string;
+  permissions: string[];
+  status: "active" | "inactive";
 }
 
 export interface MenuPermission {

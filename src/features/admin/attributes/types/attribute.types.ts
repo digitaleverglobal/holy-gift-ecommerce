@@ -11,6 +11,9 @@ export interface Attribute {
   attribute_name: string;
   created_at: string;
   updated_at: string;
+  name?: string; // For form use only
+  createdAt?: string; // For form use only
+  updatedAt?: string; // For form use only
 }
 
 export interface AttributeItem {
