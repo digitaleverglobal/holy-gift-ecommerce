@@ -26,14 +26,18 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Save, Package, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, Package, Loader2, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
-import { MultiImageUpload } from "./MultiImageUpload";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
-import { createProduct, createComboProduct } from "../lib/api/productService";
+import {
+  createProduct,
+  createComboProduct,
+  updateProduct,
+} from "../lib/api/productService";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import { CreateProductData } from "../types/products.types";
 import { getCategories } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
@@ -62,6 +66,8 @@ export default function AddProductPage({
   const [brands, setBrands] = useState<Brand[]>([]);
   const [createdProductId, setCreatedProductId] = useState<string | null>(null);
   const [step, setStep] = useState<"product" | "variants">("product");
+  const [files, setFiles] = useState<File[]>([]);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
 
   const form = useForm<ProductInput>({
     resolver: zodResolver(ProductValidation.productValidationSchema),
@@ -112,18 +118,62 @@ export default function AddProductPage({
         ]);
         setCategories(categoriesResponse.data.categories || []);
         setBrands(brandsResponse.data.brands || []);
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error fetching data:", error);
-        toast.error("Failed to load categories and brands");
+        toast.error(
+          `Failed to load categories and brands: ${
+            error.message || "Unknown error"
+          }`
+        );
       }
     };
     fetchData();
   }, []);
 
+  // Clean up object URLs when component unmounts
+  useEffect(() => {
+    return () => {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+    };
+  }, [files]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = event.target.files;
+    if (selectedFiles) {
+      const newFiles = Array.from(selectedFiles).filter((file) =>
+        file.type.startsWith("image/")
+      );
+      if (selectedFiles.length > newFiles.length) {
+        toast.error("Only image files are allowed");
+      }
+      const totalFiles = files.length + newFiles.length;
+      if (totalFiles > 6) {
+        toast.error("Maximum 6 images allowed");
+        return;
+      }
+      setFiles((prev) => [...prev, ...newFiles]);
+      event.target.value = "";
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => {
+      const newFiles = prev.filter((_, i) => i !== index);
+      URL.revokeObjectURL(URL.createObjectURL(prev[index]));
+      return newFiles;
+    });
+  };
+
   const handleSubmit = async (data: ProductInput) => {
     setIsLoading(true);
 
     try {
+      // Validate images
+      if (files.length === 0) {
+        toast.error("Please upload at least one product image");
+        return;
+      }
+
       // Prepare data for API
       const productData: CreateProductData = {
         title: data.title,
@@ -132,10 +182,10 @@ export default function AddProductPage({
         brand: data.brand || undefined,
         short_description: data.short_description || undefined,
         long_description: data.long_description || undefined,
-        images: data.images,
+        images: [], // Images will be uploaded after product creation
         slug: data.slug,
         SKU: data.SKU || undefined,
-        regular_price: parseFloat(data.regular_price) * 100, // Convert to cents
+        regular_price: parseFloat(data.regular_price) * 100,
         special_price: data.special_price
           ? parseFloat(data.special_price) * 100
           : undefined,
@@ -156,15 +206,42 @@ export default function AddProductPage({
           toast.error("Please select at least one product for the combo");
           return;
         }
-
-        // Use the combo creation endpoint
         response = await createComboProduct({
           ...productData,
           combo_items: data.combo_items,
         });
       } else {
-        // Create regular single product
         response = await createProduct(productData);
+      }
+
+      const productId = response.data._id;
+      setCreatedProductId(productId);
+
+      // Upload images to Cloudinary
+      setIsUploadingImages(true);
+      toast.info("Uploading product images...");
+      const uploadPromises = files.map(async (file) => {
+        try {
+          const url = await uploadToCloudinary(file);
+          return url;
+        } catch (error: any) {
+          console.error(`Failed to upload image ${file.name}:`, error);
+          throw new Error(
+            `Failed to upload image ${file.name}: ${error.message}`
+          );
+        }
+      });
+
+      const imageUrls = await Promise.all(uploadPromises);
+
+      // Update product with image URLs
+      try {
+        await updateProduct(productId, { images: imageUrls });
+      } catch (error: any) {
+        console.error("Failed to update product with images:", error);
+        throw new Error(
+          `Failed to update product with images: ${error.message}`
+        );
       }
 
       toast.success(
@@ -173,14 +250,20 @@ export default function AddProductPage({
         } created successfully!`
       );
 
-      // Set the created product ID and move to variants step
-      setCreatedProductId(response.data._id);
+      // Reset form and files
+      form.reset();
+      setFiles([]);
       setStep("variants");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating product:", error);
-      toast.error("Failed to create product. Please try again.");
+      toast.error(
+        error.message ||
+          error.response?.data?.error.message ||
+          "Failed to create product. Please try again."
+      );
     } finally {
       setIsLoading(false);
+      setIsUploadingImages(false);
     }
   };
 
@@ -191,7 +274,6 @@ export default function AddProductPage({
   if (step === "variants") {
     return (
       <div className="container mx-auto space-y-6">
-        {/* Header */}
         <div className="flex items-center gap-4">
           <Button
             variant="outline"
@@ -209,7 +291,6 @@ export default function AddProductPage({
           </div>
         </div>
 
-        {/* Variants Manager */}
         <ProductVariantsManager
           productId={createdProductId || undefined}
           attributes={attributes}
@@ -219,7 +300,6 @@ export default function AddProductPage({
           }}
         />
 
-        {/* Navigation */}
         <div className="flex justify-between">
           <Button variant="outline" onClick={() => setStep("product")}>
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -232,8 +312,7 @@ export default function AddProductPage({
   }
 
   return (
-    <div className=" mx-auto space-y-6">
-      {/* Header */}
+    <div className="container mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -254,9 +333,7 @@ export default function AddProductPage({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-3">
-            {/* Main Content */}
             <div className="lg:col-span-2 space-y-6">
-              {/* Basic Information */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -339,32 +416,65 @@ export default function AddProductPage({
                 </CardContent>
               </Card>
 
-              {/* Product Images */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Product Images</CardTitle>
+                  <CardTitle>Product Images *</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <FormField
-                    control={form.control}
-                    name="images"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <MultiImageUpload
-                            images={field.value}
-                            onChange={field.onChange}
-                            maxImages={6}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                  <div className="space-y-2">
+                    <FormLabel>Upload Images (at least 1 required)</FormLabel>
+                    <div className="flex gap-2">
+                      <Input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleFileChange}
+                        className="max-w-sm"
+                        id="file-input"
+                        disabled={isUploadingImages || isLoading}
+                      />
+                      <Button
+                        type="button"
+                        onClick={() =>
+                          document.getElementById("file-input")?.click()
+                        }
+                        size="sm"
+                        disabled={isUploadingImages || isLoading}
+                      >
+                        <Upload className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    {files.length > 0 && (
+                      <div className="flex gap-4 flex-wrap">
+                        {files.map((file, index) => (
+                          <div key={index} className="relative w-32 h-32">
+                            <img
+                              src={URL.createObjectURL(file)}
+                              alt={file.name}
+                              className="w-full h-full object-cover rounded-md border"
+                            />
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="icon"
+                              className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                              onClick={() => removeFile(index)}
+                              disabled={isUploadingImages || isLoading}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
                     )}
-                  />
+                    <FormDescription>
+                      Upload up to 6 images for the product. At least one image
+                      is required.
+                    </FormDescription>
+                  </div>
                 </CardContent>
               </Card>
 
-              {/* Combo Products Selection */}
               {watchType === "combo" && (
                 <Card>
                   <CardHeader>
@@ -406,138 +516,68 @@ export default function AddProductPage({
                 </Card>
               )}
 
-              {/* Pricing */}
               <Card>
-                <CardHeader>
-                  <CardTitle>Pricing & Inventory</CardTitle>
-                  {watchType === "combo" && (
-                    <p className="text-sm text-muted-foreground">
-                      Set the combo price. This will be the total price for all
-                      included products.
-                    </p>
-                  )}
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <FormField
-                      control={form.control}
-                      name="regular_price"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Regular Price * ($)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              placeholder="0.00"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="special_price"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Special Price ($)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              placeholder="0.00"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <FormField
-                      control={form.control}
-                      name="SKU"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>SKU</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Product SKU" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="barcode"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Barcode</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              placeholder="Product barcode"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="shipping_weight"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Weight (g)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min="0"
-                              step="0.1"
-                              placeholder="0"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <FormField
-                    control={form.control}
-                    name="slug"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>URL Slug</FormLabel>
-                        <FormControl>
-                          <Input placeholder="product-url-slug" {...field} />
-                        </FormControl>
-                        <FormDescription>
-                          Auto-generated from title but can be edited
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
+                <CardContent className="pt-4">
+                  <div className="space-y-4 grid sm:grid-cols-2 gap-4">
+                    {!createdProductId ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          className="w-full"
+                          asChild
+                          disabled={isLoading || isUploadingImages}
+                        >
+                          <Link href="/admin/product-management/products/all">
+                            Cancel
+                          </Link>
+                        </Button>
+                        <Button
+                          type="submit"
+                          className="w-full"
+                          disabled={isLoading || isUploadingImages}
+                        >
+                          {isLoading || isUploadingImages ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Save className="mr-2 h-4 w-4" />
+                          )}
+                          {isLoading || isUploadingImages
+                            ? "Processing..."
+                            : `Create ${
+                                watchType === "combo" ? "Combo " : ""
+                              }Product`}
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          className="w-full"
+                          onClick={() => setStep("variants")}
+                          disabled={isLoading || isUploadingImages}
+                        >
+                          <Package className="mr-2 h-4 w-4" />
+                          Add Variants
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full"
+                          onClick={handleFinish}
+                          disabled={isLoading || isUploadingImages}
+                        >
+                          Finish & Go to Products
+                        </Button>
+                      </>
                     )}
-                  />
+                  </div>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Sidebar */}
             <div className="space-y-6">
-              {/* Category & Brand */}
-              <Card>
+              <Card className="bg-slate-50">
                 <CardHeader>
                   <CardTitle>Organization</CardTitle>
                 </CardHeader>
@@ -680,59 +720,129 @@ export default function AddProductPage({
                 </CardContent>
               </Card>
 
-              {/* Actions */}
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="space-y-4">
-                    {!createdProductId ? (
-                      <>
-                        <Button
-                          type="submit"
-                          className="w-full"
-                          disabled={isLoading}
-                        >
-                          {isLoading && (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          )}
-                          <Save className="mr-2 h-4 w-4" />
-                          {isLoading
-                            ? "Creating..."
-                            : `Create ${
-                                watchType === "combo" ? "Combo " : ""
-                              }Product`}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full"
-                          asChild
-                        >
-                          <Link href="/admin/product-management/products/all">
-                            Cancel
-                          </Link>
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          type="button"
-                          className="w-full"
-                          onClick={() => setStep("variants")}
-                        >
-                          <Package className="mr-2 h-4 w-4" />
-                          Add Variants
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full"
-                          onClick={handleFinish}
-                        >
-                          Finish & Go to Products
-                        </Button>
-                      </>
-                    )}
+              <Card className="bg-slate-50">
+                <CardHeader>
+                  <CardTitle>Pricing & Inventory</CardTitle>
+                  {watchType === "combo" && (
+                    <p className="text-sm text-muted-foreground">
+                      Set the combo price. This will be the total price for all
+                      included products.
+                    </p>
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid gap-4 sm:grid-cols-2 items-start">
+                    <FormField
+                      control={form.control}
+                      name="regular_price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Regular Price * (৳)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="0.00"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="special_price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Special Price (৳)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="0.00"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
+
+                  <div className="grid gap-4 ">
+                    <FormField
+                      control={form.control}
+                      name="SKU"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>SKU</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Product SKU" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="barcode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Barcode</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              placeholder="Product barcode"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="shipping_weight"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Weight (g)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.1"
+                              placeholder="0"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="slug"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>URL Slug</FormLabel>
+                        <FormControl>
+                          <Input placeholder="product-url-slug" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          Auto-generated from title but can be edited
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
               </Card>
             </div>
