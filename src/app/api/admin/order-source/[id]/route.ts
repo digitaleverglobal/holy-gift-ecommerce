@@ -18,22 +18,35 @@ export async function PATCH(
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
     await connectToDatabase();
     const { id } = await params;
-    const updated = await OrderSourceModel.findByIdAndUpdate(
-      id,
-      { is_active: false },
-      { new: true }
-    );
-    if (!updated) {
+
+    // Step 1: Find the order source first
+    const orderSource = await OrderSourceModel.findById(id);
+    if (!orderSource) {
       return createSuccessResponse(
         null,
         StatusCodes.NOT_FOUND,
         "Order source not found."
       );
     }
+
+    // Step 2: Prevent inactivating default source
+    if (orderSource.is_default) {
+      return createSuccessResponse(
+        null,
+        StatusCodes.BAD_REQUEST,
+        "You cannot inactivate the default order source."
+      );
+    }
+
+    // Step 3: Update if not default
+    orderSource.is_active = false;
+    await orderSource.save();
+
     return createSuccessResponse(
-      updated,
+      orderSource,
       StatusCodes.OK,
       "Order source inactivated."
     );

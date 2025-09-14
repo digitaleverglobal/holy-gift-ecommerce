@@ -53,6 +53,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import api from "@/lib/api";
+import Link from "next/link";
 
 const getColumns = (
   router: AppRouterInstance,
@@ -235,6 +236,13 @@ const GatewayTable = ({ data }: GatewayTableProps) => {
               Manage and monitor payment gateways across the system.
             </p>
           </div>
+          <Button
+            onClick={() => {
+              router.push("/admin/settings/gateway/create");
+            }}
+          >
+            Add Gateway
+          </Button>
         </div>
         <Card className="border border-gray-200 shadow-sm">
           <CardHeader>

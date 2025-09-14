@@ -6,6 +6,7 @@ const OrderSourceSchema = new Schema<IOrderSource>(
     name: { type: String, required: true, unique: true, maxlength: 100 },
     description: { type: String, maxlength: 500 },
     is_active: { type: Boolean, default: true },
+    is_default: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

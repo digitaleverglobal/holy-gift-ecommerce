@@ -4,11 +4,7 @@ import {
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import { connectToDatabase } from "@/database/db";
-import { validateRequestBody } from "@/utils/validation";
-import {
-  PaymentGatewaySchema,
-  UpdateGatewaySchema,
-} from "@/features/admin/gateway/validation/paymentGatewayZodSchema";
+import { UpdateGatewaySchema } from "@/features/admin/gateway/validation/paymentGatewayZodSchema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { StatusCodes } from "http-status-codes";
 import { getServerAuthSession } from "@/lib/authOptions";
@@ -29,8 +25,8 @@ export async function GET(
     if (!gateway) {
       return createSuccessResponse(
         null,
-        "Gateway not found",
-        StatusCodes.NOT_FOUND
+        StatusCodes.NOT_FOUND,
+        "Gateway not found"
       );
     }
     return createSuccessResponse(gateway);
@@ -48,25 +44,38 @@ export async function PUT(
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
-    const updateData = await validateRequestBody(request, UpdateGatewaySchema);
+
     await connectToDatabase();
     const { id } = await params;
-    const gateway = await PaymentGatewayModel.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    );
+
+    const body = await request.json();
+    console.log("Body:", body);
+    // Validate request using discriminated union
+    const parsed = UpdateGatewaySchema.parse(body);
+    console.log("Parsed: ", parsed);
+    // Find existing gateway
+    const gateway = await PaymentGatewayModel.findById(id);
     if (!gateway) {
       return createSuccessResponse(
         null,
-        "Gateway not found",
-        StatusCodes.NOT_FOUND
+        StatusCodes.NOT_FOUND,
+        "Payment gateway not found"
       );
     }
+
+    // Merge updates
+    Object.assign(gateway, parsed);
+
+    // Save with Mongoose pre-validate hooks enforcing:
+    // 1. Charge option uniqueness
+    // 2. Required fields for bkash/sslcommerz
+    // 3. percentage_value / fixed_amount rules
+    await gateway.save();
+
     return createSuccessResponse(
-      gateway,
-      "Updated Successfull",
-      StatusCodes.OK
+      gateway.toJSON(),
+      StatusCodes.OK,
+      "Payment gateway updated successfully"
     );
   } catch (error) {
     return handleApiError(error);
@@ -88,8 +97,8 @@ export async function DELETE(
     if (!gateway) {
       return createSuccessResponse(
         null,
-        "Gateway not found",
-        StatusCodes.NOT_FOUND
+        StatusCodes.NOT_FOUND,
+        "Gateway not found"
       );
     }
     return createSuccessResponse({ message: "Gateway deleted" });
