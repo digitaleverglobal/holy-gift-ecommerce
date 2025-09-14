@@ -36,18 +36,19 @@ import {
   deleteAttributeItemById,
 } from "../lib/api/attributeService";
 import { useDebounce } from "@/hook/useDebounce";
-import { PageHeaderSkeleton } from "../../expenses/expense/components/skeletons/PageHeaderSkeleton";
-import { StatsCardsSkeleton } from "../../expenses/expense/components/skeletons/StatsCardsSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Attribute, AttributeItem } from "../types/attribute.types";
 import { useRouter } from "next/navigation";
+import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
 
 export default function AttributesPage({
   attributesData,
   attributeItemsData,
+  user,
 }: {
   attributesData: Attribute[];
   attributeItemsData: AttributeItem[];
+  user: IUserSession;
 }) {
   const [attributes, setAttributes] = useState<Attribute[]>(attributesData);
   const [attributeItems, setAttributeItems] =
@@ -90,8 +91,12 @@ export default function AttributesPage({
     if (!debouncedSearchTerm) {
       setFilteredAttributes(attributes);
     } else {
-      const filtered = attributes.filter((attr) =>
-        attr.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
+      const filtered = attributes.filter(
+        (attr) =>
+          typeof attr?.attribute_name === "string" &&
+          attr.attribute_name
+            .toLowerCase()
+            .includes(debouncedSearchTerm.toLowerCase())
       );
       setFilteredAttributes(filtered);
     }
@@ -156,7 +161,7 @@ export default function AttributesPage({
   const totalAttributes = attributes.length;
   const totalItems = attributeItems.length;
   const recentAttributes = attributes.filter((attr) => {
-    const createdDate = new Date(attr.createdAt);
+    const createdDate = new Date(attr.createdAt ?? "");
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     return createdDate >= weekAgo;
@@ -168,7 +173,7 @@ export default function AttributesPage({
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Product Attributes
             </h1>
             <p className="text-muted-foreground">
@@ -197,27 +202,30 @@ export default function AttributesPage({
 
         {/* Stats Cards */}
         <div className="grid gap-4 md:grid-cols-3">
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Card className="border-l-4 border-l-blue-500 cursor-pointer hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
                 Total Attributes
               </CardTitle>
-              <Package className="h-4 w-4 text-muted-foreground" />
+              <Package className="h-4 w-4 text-blue-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalAttributes}</div>
+              <div className="text-2xl font-bold text-blue-600">
+                {totalAttributes}
+              </div>
               <p className="text-xs text-muted-foreground">
                 All attribute types
               </p>
             </CardContent>
           </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
+
+          <Card className="border-l-4 border-l-green-500 cursor-pointer hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Items</CardTitle>
-              <Tag className="h-4 w-4 text-muted-foreground" />
+              <Tag className="h-4 w-4 text-green-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-blue-600">
+              <div className="text-2xl font-bold text-green-600">
                 {totalItems}
               </div>
               <p className="text-xs text-muted-foreground">
@@ -225,15 +233,16 @@ export default function AttributesPage({
               </p>
             </CardContent>
           </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
+
+          <Card className="border-l-4 border-l-purple-500 cursor-pointer hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
                 Recent Attributes
               </CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              <TrendingUp className="h-4 w-4 text-purple-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
+              <div className="text-2xl font-bold text-purple-600">
                 {recentAttributes}
               </div>
               <p className="text-xs text-muted-foreground">Added this week</p>
@@ -303,13 +312,13 @@ export default function AttributesPage({
                           </div>
                           <div>
                             <CardTitle className="text-lg">
-                              {attribute.name}
+                              {attribute.attribute_name}
                             </CardTitle>
                             <p className="text-sm text-muted-foreground">
                               {items.length} item{items.length !== 1 ? "s" : ""}{" "}
                               • Created{" "}
                               {new Date(
-                                attribute.createdAt
+                                attribute.createdAt ?? ""
                               ).toLocaleDateString()}
                             </p>
                           </div>

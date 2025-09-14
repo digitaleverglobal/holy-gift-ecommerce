@@ -97,10 +97,69 @@ export const getProductBySlug = async (
   }
 };
 
+export const getProductsForCombo = async (params?: {
+  search?: string;
+  limit?: number;
+  excludeId?: string;
+}): Promise<ProductsResponse> => {
+  const response = await api.get("/products", {
+    params: {
+      ...params,
+      type: "single", // Only get single products for combo
+      status: "active", // Only active products
+    },
+  });
+  return response.data;
+};
+
+export const getProductsForSearch = async (params?: {
+  limit?: number;
+  status?: string;
+  search?: string;
+  category_id?: string;
+  type?: string;
+}): Promise<ProductsResponse> => {
+  const response = await api.get("/products", {
+    params: {
+      limit: 100,
+      status: "active",
+      ...params,
+    },
+  });
+  return response.data;
+};
+
+export const searchProducts = async (params?: {
+  query?: string;
+  limit?: number;
+  status?: string;
+  category_id?: string;
+  type?: string;
+  sort?: string;
+  order?: "asc" | "desc";
+}): Promise<ProductsResponse> => {
+  const response = await api.get("/products", {
+    params: {
+      limit: 100,
+      status: "active",
+      search: params?.query,
+      ...params,
+    },
+  });
+  return response.data;
+};
+
 export const createProduct = async (
   data: CreateProductData
 ): Promise<{ success: boolean; data: Product }> => {
   const response = await api.post("/products", data);
+  return response.data;
+};
+
+export const createComboProduct = async (
+  data: CreateProductData & { combo_items: { product_id: string }[] }
+): Promise<{ success: boolean; data: Product; combo_items: any[] }> => {
+  const response = await api.post("/products/combos/create-combo", data);
   return response.data;
 };
 
@@ -189,5 +248,81 @@ export const updateVariantAttribute = async (
     `/products/variants/attributes/${variantAttributeId}`,
     data
   );
+  return response.data;
+};
+
+// Product Combos APIs
+export const getProductCombos = async (
+  productId: string,
+  params?: {
+    page?: number;
+    limit?: number;
+  }
+): Promise<{
+  success: boolean;
+  data: {
+    combo_product: {
+      _id: string;
+      title: string;
+      SKU: string;
+      type: string;
+    };
+    combo_items: Array<{
+      _id: string;
+      combo_product_id: string;
+      product_id: {
+        _id: string;
+        title: string;
+        SKU: string;
+        regular_price: number;
+        special_price?: number;
+      };
+      created_at: string;
+      updated_at: string;
+    }>;
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}> => {
+  const response = await api.get(`/products/${productId}/combos`, { params });
+  return response.data;
+};
+
+// Update combo items for a product
+export const updateComboItems = async (
+  comboProductId: string,
+  comboItems: { product_id: string }[]
+): Promise<{
+  success: boolean;
+  data: {
+    message: string;
+    combo_items: any[];
+  };
+}> => {
+  const response = await api.put(`/products/combos/update-combo`, {
+    combo_product_id: comboProductId,
+    combo_items: comboItems,
+  });
+  return response.data;
+};
+
+// Create individual combo item
+export const createComboItem = async (data: {
+  combo_product_id: string;
+  product_id: string;
+}): Promise<{ success: boolean; data: any }> => {
+  const response = await api.post("/products/combos", data);
+  return response.data;
+};
+
+// Delete combo item
+export const deleteComboItem = async (
+  comboItemId: string
+): Promise<{ success: boolean; data: { message: string } }> => {
+  const response = await api.delete(`/products/combos/${comboItemId}`);
   return response.data;
 };

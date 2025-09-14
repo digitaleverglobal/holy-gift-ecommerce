@@ -16,6 +16,7 @@ import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema"
 import { ProductVariantModel } from "@/database/models";
 import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 import mongoose from "mongoose";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 export async function GET(request: NextRequest) {
   try {
@@ -139,7 +140,7 @@ export async function POST(request: NextRequest) {
     const purchaseDoc = purchase[0]; // create([]) returns array when session is passed
 
     // 💰 2. Update supplier due
-    await SupplierModel.findByIdAndUpdate(
+    const supplierdue = await SupplierModel.findByIdAndUpdate(
       purchaseCore.supplier_id,
       { $inc: { previous_due: purchaseCore.supplier_due_now } },
       { session }
@@ -170,6 +171,51 @@ export async function POST(request: NextRequest) {
     await session.commitTransaction();
     session.endSession();
 
+    // 📜 Log user activity
+    // await logUserActivity(request, {
+    //   userId: auth.user._id,
+    //   role: auth.user.role,
+    //   actionType: "create",
+    //   entityType: "purchase",
+    //   entityId: purchaseDoc._id.toString(),
+    //   description: `${auth.user.name} created purchase for supplier ${supplierdue.name}`,
+    //   ipAddress:
+    //     request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    //     "unknown",
+    //   userAgent: request.headers.get("user-agent") || "unknown",
+    //   metadata: {
+    //     purchase_id: purchaseDoc._id.toString(),
+    //     supplier_name: supplierdue.name,
+    //     item_count: items?.length || 0,
+    //     items,
+    //   },
+    // });
+    // 📜 Log user activity (non-critical, wrapped in try-catch)
+    try {
+      await logUserActivity(request, {
+        userId: auth.user._id,
+        role: auth.user.role,
+        actionType: "create",
+        entityType: "purchase",
+        entityId: purchaseDoc._id.toString(),
+        description: `${auth.user.name} created purchase for supplier ${
+          supplierdue.name || "Unknown"
+        }`,
+        ipAddress:
+          request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+          "unknown",
+        userAgent: request.headers.get("user-agent") || "unknown",
+        metadata: {
+          purchase_id: purchaseDoc._id.toString(),
+          supplier_name: supplierdue.name || "Unknown",
+          item_count: items?.length || 0,
+          items: items ? JSON.parse(JSON.stringify(items)) : [], // Deep copy to avoid issues
+        },
+      });
+    } catch (logError) {
+      console.error("Failed to log user activity:", logError);
+      // Continue execution instead of throwing
+    }
     // 📤 Return purchase with populated items
     const purchaseWithItems = await PurchaseModel.findById(purchaseDoc._id)
       .populate("items")
@@ -186,77 +232,3 @@ export async function POST(request: NextRequest) {
     return handleApiError(error);
   }
 }
-
-// export async function POST(request: NextRequest) {
-//   try {
-//     // Authenticate user (admin/superadmin required)
-//     const session = await getServerAuthSession();
-//     if (!session || !session.user) {
-//       throw new AuthorizationError("Unauthorized");
-//     }
-
-//     // Validate request body
-//     const purchaseData = await validateRequestBody(request, purchaseSchema);
-
-//     /**
-//      * purchaseData structure should look like:
-//      * {
-//      *   supplier_id: "...",
-//      *   purchase_date: "...",
-//      *   invoice_no: 123,
-//      *   product_total: 2000,
-//      *   discount_amount: 100,
-//      *   supplier_payable_amount: 1900,
-//      *   supplier_paid_amount: 1000,
-//      *   supplier_due_now: 900,
-//      *   supplier_total_due: 5000,
-//      *   other_cost: 50,
-//      *   grand_total: 1950,
-//      *   purchase_note: "Second order",
-//      *   items: [
-//      *     { product_variant_id: "...", unit_cost: 100, purchase_unit: 5, subtotal: 500 },
-//      *     { product_variant_id: "...", unit_cost: 200, purchase_unit: 3, subtotal: 600 }
-//      *   ]
-//      * }
-//      */
-
-//     await connectToDatabase();
-
-//     // Extract items and purchase core fields
-//     const { items, ...purchaseCore } = purchaseData;
-
-//     // Create the purchase (without items)
-//     const purchase = await PurchaseModel.create(purchaseCore);
-
-//     // ✅ updating due for supplier
-//     // if (purchaseCore.supplier_due_now > 0) {
-//     await SupplierModel.findByIdAndUpdate(
-//       purchaseCore.supplier_id,
-//       { $inc: { previous_due: purchaseCore.supplier_due_now } },
-//       { new: true }
-//     );
-//     // }
-
-//     // Create purchase items linked to purchase._id
-//     if (items && items.length > 0) {
-//       const purchaseItems = items.map((item: any) => ({
-//         ...item,
-//         purchase_id: purchase._id,
-//       }));
-
-//       await PurchaseItemModel.insertMany(purchaseItems);
-//     }
-
-//     // Return purchase with populated items
-//     const purchaseWithItems = await PurchaseModel.findById(purchase._id)
-//       .populate("items") // virtual
-//       .exec();
-
-//     return createSuccessResponse(
-//       purchaseWithItems?.toJSON(),
-//       StatusCodes.CREATED
-//     );
-//   } catch (error) {
-//     return handleApiError(error);
-//   }
-// }

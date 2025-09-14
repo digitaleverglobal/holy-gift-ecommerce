@@ -224,8 +224,8 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
         })),
       };
 
-      await createPurchase(purchaseData);
-
+      const response = await createPurchase(purchaseData);
+      console.log("Purchase created:", response);
       if (data.supplierPaidAmount > 0) {
         const paymentData = {
           supplier_id: data.supplierId,
@@ -233,7 +233,8 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
           amount: data.supplierPaidAmount,
           payment_note: data.note || "",
         };
-        await createPaymentHistory(paymentData);
+        const response = await createPaymentHistory(paymentData);
+        console.log("Payment history created:", response);
       }
 
       toast.success("Purchase created successfully!");

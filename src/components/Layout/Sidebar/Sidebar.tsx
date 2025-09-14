@@ -12,8 +12,14 @@ import { cn } from "@/lib/utils";
 import { menuData as menuItems } from "@/data/menuData";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
+import { IUserSession } from "@/hook/useHasPermission";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  user: IUserSession;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
@@ -107,10 +113,11 @@ export const Sidebar: React.FC = () => {
         )}
       >
         {/* Top Section */}
-        <div className="flex flex-col flex-shrink-0">
-          <div className="flex items-center justify-between p-4 border-b border-border">
+        <div className="flex flex-col flex-shrink-0 bg-[#212222] text-white">
+          {/* <div className="flex items-center justify-between p-4 border-b border-border"> */}
+          <div className="flex items-center justify-between p-4 bg-[#212222]">
             {!isCollapsed && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 ">
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                   {/* <span className="text-primary-foreground font-bold text-sm">
                     A
@@ -161,7 +168,7 @@ export const Sidebar: React.FC = () => {
                   placeholder="Search menu..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 bg-background"
+                  className="pl-9 h-9 bg-background text-gray-700"
                 />
               </div>
               {searchQuery && (
@@ -173,13 +180,13 @@ export const Sidebar: React.FC = () => {
             </div>
           )}
 
-          <Separator />
+          {/* <Separator className="bg-amber-400" /> */}
         </div>
 
         {/* Menu List */}
-        <div className="flex-1 overflow-y-auto scrollbar-hide">
+        <div className="flex-1 overflow-y-auto scrollbar-hide bg-[#212222] text-white">
           <ScrollArea className="px-2 py-2">
-            <div className="space-y-1">
+            <div className="space-y-1 ">
               {filteredMenuItems.map((item) => (
                 <MenuItem
                   key={item.id}
@@ -199,16 +206,26 @@ export const Sidebar: React.FC = () => {
         {/* Footer */}
         {!isCollapsed && (
           <>
-            <Separator />
-            <div className="p-4 flex-shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-                  <span className="text-xs font-medium">JD</span>
-                </div>
+            {/* <Separator className="bg-amber-400" /> */}
+            <div className="p-4 flex-shrink-0 bg-[#212222]/90 text-white">
+              <div className="flex items-center gap-2">
+                <Avatar className="h-7 w-7">
+                  <AvatarImage
+                    src={
+                      user?.image ??
+                      "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=64&h=64&dpr=1"
+                    }
+                  />
+                  <AvatarFallback className="bg-[#3b82f6] text-white">
+                    {user?.name ? user.name.charAt(0).toUpperCase() : "U"}
+                  </AvatarFallback>
+                </Avatar>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">John Doe</p>
+                  <p className="text-sm font-medium truncate">
+                    {user?.name ?? ""}
+                  </p>
                   <p className="text-xs text-muted-foreground truncate">
-                    admin@example.com
+                    {user?.email ?? ""}
                   </p>
                 </div>
               </div>

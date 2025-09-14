@@ -1,6 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import RolesListPageSkeleton from "@/features/admin/role/components/RoleListPageSkeleton";
 import RolesListPage from "@/features/admin/role/components/RolesListPage";
 import getRoles from "@/features/admin/role/lib/getRoles";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 const page = async () => {
@@ -13,13 +17,23 @@ const page = async () => {
   ];
 
   const roles = await getRoles();
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <RolesListPage
-        roles={roles.data.roles}
-        // pagination={roles.data.pagination}
-      />
+      <AccessWrapper
+        user={session.user}
+        permissionCode={PERMISSIONS.ROLE_PERMISSION.VIEW}
+        loader={<RolesListPageSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <RolesListPage
+          roles={roles.data.roles}
+          // pagination={roles.data.pagination}
+        />
+      </AccessWrapper>
     </>
   );
 };

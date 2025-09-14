@@ -29,7 +29,6 @@ import { Loader2 } from "lucide-react";
 import { ImageUpload } from "./ImageUpload";
 import { RichTextEditor } from "./RichTextEditor";
 import { ICategory } from "../types/categoryType";
-import { updateCategoryById } from "../server/action/updateCategory";
 import { toast } from "sonner";
 import { useCategoriesMutations } from "../lib/useUpdateCategory";
 import { useRouter } from "next/navigation";
@@ -139,7 +138,7 @@ export function EditCategoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto hide-scrollbar">
+      <DialogContent className="min-w-2/3 max-h-[90vh] overflow-y-auto hide-scrollbar">
         <DialogHeader>
           <DialogTitle>Edit Category</DialogTitle>
           <DialogDescription>
@@ -187,6 +186,27 @@ export function EditCategoryDialog({
 
             <FormField
               control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <RichTextEditor
+                      value={field.value || ""}
+                      onChange={field.onChange}
+                      placeholder="Enter detailed description..."
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Detailed description with rich text formatting
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="image_url"
               render={({ field }) => (
                 <FormItem>
@@ -222,27 +242,6 @@ export function EditCategoryDialog({
                   </FormControl>
                   <FormDescription>
                     A brief summary that appears in category listings
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <RichTextEditor
-                      value={field.value || ""}
-                      onChange={field.onChange}
-                      placeholder="Enter detailed description..."
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Detailed description with rich text formatting
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

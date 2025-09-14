@@ -149,7 +149,7 @@ export async function GET(request: NextRequest) {
     // Fetch products with pagination and populate references
     const [products, total] = await Promise.all([
       ProductModel.find(filter)
-        .populate("category_id", "title")
+        .populate("category_id", "title slug")
         .populate("brand", "title")
         .sort(sortObj)
         .skip(skip)
@@ -232,41 +232,35 @@ export async function POST(request: NextRequest) {
       ...productData,
       SKU: finalSKU,
     };
-
-    console.log("Creating product with SKU:", finalSKU);
     const createdProduct = await ProductModel.create(productDataWithSKU);
-    console.log("Product created with ID:", createdProduct._id);
 
     // Automatically create a base variant for the product (both single and combo products)
     const baseVariantSKU = await generateBaseVariantSKU(finalSKU);
-    console.log("Generated base variant SKU:", baseVariantSKU);
-    
+
     const baseVariantData = {
       product_id: createdProduct._id,
       SKU: baseVariantSKU,
-      regular_price: 0, // Base variant starts with 0 price
-      special_price: 0, // Base variant starts with 0 special price
-      unit_price: 0, // Base variant starts with 0 unit price
-      stock: "0", // Base variant starts with 0 stock
-      variant_type: "base",
-      variant_wise_image: [], // Base variant starts with no images
-      product_unit: "piece", // Default unit
-      barcode: undefined, // No barcode initially
-      shipping_weight: undefined, // No shipping weight initially
+      regular_price: createdProduct.regular_price,
+      special_price: createdProduct.special_price,
+      stock: "0",
+      varient_type: "base",
+      image_url: undefined,
+      barcode: undefined,
     };
 
-    console.log("Creating base variant with data:", baseVariantData);
-    
     // Create base variant
     const baseVariant = await ProductVariantModel.create(baseVariantData);
-    console.log("Base variant created with ID:", baseVariant._id);
 
     const product = await createdProduct.populate([
       { path: "category_id", select: "title" },
       { path: "brand", select: "title" },
     ]);
 
-    return createSuccessResponse(product.toJSON(), StatusCodes.CREATED);
+    return createSuccessResponse(
+      product.toJSON(),
+      StatusCodes.CREATED,
+      "Product created successfully"
+    );
   } catch (error) {
     return handleApiError(error);
   }

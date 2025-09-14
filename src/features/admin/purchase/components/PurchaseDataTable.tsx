@@ -40,6 +40,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Purchase } from "../types/purchase.types";
+import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 interface PurchaseDataTableProps {
   data: Purchase[];
@@ -47,6 +49,7 @@ interface PurchaseDataTableProps {
   onEdit: (purchase: Purchase) => void;
   onDelete: (purchase: Purchase) => void;
   loading?: boolean;
+  user: IUserSession;
 }
 
 export function PurchaseDataTable({
@@ -55,9 +58,13 @@ export function PurchaseDataTable({
   onEdit,
   onDelete,
   loading = false,
+  user,
 }: PurchaseDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
-
+  const { hasPermission, isLoading, error } = useHasPermission(user, [
+    PERMISSIONS.PURCHASE.DELETE,
+  ]);
+  const canDelete = hasPermission.PURCHASE_DELETE;
   const columns: ColumnDef<Purchase>[] = [
     {
       accessorKey: "invoice_no",
@@ -250,7 +257,7 @@ export function PurchaseDataTable({
       },
       cell: ({ row }) => (
         <div className="font-medium cursor-pointer hover:text-primary transition-colors text-center">
-          ${row.getValue<number>("grand_total").toFixed(2)}
+          ৳{row.getValue<number>("grand_total").toFixed(2)}
         </div>
       ),
     },
@@ -288,14 +295,19 @@ export function PurchaseDataTable({
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Purchase
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => onDelete(purchase)}
-                className="text-destructive cursor-pointer"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
+
+              {canDelete && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => onDelete(purchase)}
+                    className="text-destructive cursor-pointer"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         );

@@ -311,39 +311,44 @@ export function FeaturedCategories() {
       try {
         setLoading(true);
         setError(null);
-        
-        const response = await fetch('/api/admin/category');
+
+        const response = await fetch("/api/admin/category");
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
-        
+
         const result = await response.json();
         if (result.success && result.data?.categories) {
           // Transform categories to match frontend expectations
-          const transformedCategories = result.data.categories.map((category: any) => ({
-            id: category._id.toString(),
-            slug: category.slug,
-            title: category.title,
-            description: category.short_description || category.description || "",
-            fullDescription: category.description || "",
-            banners: category.image_url ? [category.image_url] : ["/placeholder.svg"],
-            subcategories: [],
-            productCount: 0, // We'll need to calculate this separately if needed
-            color: getCategoryColor(category.title),
-            accent: getCategoryAccent(category.title)
-          }));
-          
+          const transformedCategories = result.data.categories.map(
+            (category: any) => ({
+              id: category._id.toString(),
+              slug: category.slug,
+              title: category.title,
+              description:
+                category.short_description || category.description || "",
+              fullDescription: category.description || "",
+              banners: category.image_url
+                ? [category.image_url]
+                : ["/placeholder.svg"],
+              subcategories: [],
+              productCount: 0, // We'll need to calculate this separately if needed
+              color: getCategoryColor(category.title),
+              accent: getCategoryAccent(category.title),
+            })
+          );
+
           setCategories(transformedCategories);
         } else if (Array.isArray(result)) {
           // Fallback: if the API returns an array directly
           setCategories(result);
         } else {
-          throw new Error('Invalid response format');
+          throw new Error("Invalid response format");
         }
       } catch (error) {
         console.error("Failed to fetch categories:", error);
-        setError('Failed to load categories');
-        
+        setError("Failed to load categories");
+
         // Set some fallback categories so the component doesn't look broken
         setCategories([
           {
@@ -356,7 +361,7 @@ export function FeaturedCategories() {
             subcategories: [],
             productCount: 0,
             color: "from-blue-500/20 to-cyan-500/20",
-            accent: "#3B82F6"
+            accent: "#3B82F6",
           },
           {
             id: "fallback-2",
@@ -368,8 +373,8 @@ export function FeaturedCategories() {
             subcategories: [],
             productCount: 0,
             color: "from-pink-500/20 to-rose-500/20",
-            accent: "#EC4899"
-          }
+            accent: "#EC4899",
+          },
         ]);
       } finally {
         setLoading(false);
@@ -389,7 +394,7 @@ export function FeaturedCategories() {
       beauty: "from-purple-500/20 to-violet-500/20",
       books: "from-amber-500/20 to-yellow-500/20",
       toys: "from-indigo-500/20 to-blue-500/20",
-      automotive: "from-gray-500/20 to-slate-500/20"
+      automotive: "from-gray-500/20 to-slate-500/20",
     };
 
     const lowerTitle = categoryTitle.toLowerCase();
@@ -408,15 +413,15 @@ export function FeaturedCategories() {
       "from-purple-500/20 to-violet-500/20",
       "from-amber-500/20 to-yellow-500/20",
       "from-indigo-500/20 to-blue-500/20",
-      "from-gray-500/20 to-slate-500/20"
+      "from-gray-500/20 to-slate-500/20",
     ];
 
     // Use hash of title to consistently assign colors
-    const hash = categoryTitle.split('').reduce((a, b) => {
+    const hash = categoryTitle.split("").reduce((a, b) => {
       a = ((a << 5) - a + b.charCodeAt(0)) & 0xffffffff;
       return a;
     }, 0);
-    
+
     return defaultColors[Math.abs(hash) % defaultColors.length];
   };
 
@@ -430,7 +435,7 @@ export function FeaturedCategories() {
       beauty: "#8B5CF6",
       books: "#F59E0B",
       toys: "#6366F1",
-      automotive: "#6B7280"
+      automotive: "#6B7280",
     };
 
     const lowerTitle = categoryTitle.toLowerCase();
@@ -449,15 +454,15 @@ export function FeaturedCategories() {
       "#8B5CF6", // purple
       "#F59E0B", // amber
       "#6366F1", // indigo
-      "#6B7280"  // gray
+      "#6B7280", // gray
     ];
 
     // Use hash of title to consistently assign accents
-    const hash = categoryTitle.split('').reduce((a, b) => {
+    const hash = categoryTitle.split("").reduce((a, b) => {
       a = ((a << 5) - a + b.charCodeAt(0)) & 0xffffffff;
       return a;
     }, 0);
-    
+
     return defaultAccents[Math.abs(hash) % defaultAccents.length];
   };
 
@@ -472,7 +477,7 @@ export function FeaturedCategories() {
   return (
     <section className="relative py-20 lg:py-20 overflow-hidden">
       {/* Background Elements */}
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-slate-100" />
+      <div className="absolute inset-0 " />
       <motion.div
         animate={{
           background: [
@@ -486,7 +491,7 @@ export function FeaturedCategories() {
         className="absolute inset-0"
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div className="container mx-auto px-4 relative">
         {/* Header Section */}
 
         <motion.div
@@ -497,16 +502,22 @@ export function FeaturedCategories() {
           className="text-center mb-12"
         >
           <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
-            {loading ? "Loading Categories..." : 
-             error && categories.length === 0 ? "Categories Unavailable" :
-             categories.length === 0 ? "No Categories Available" :
-             "Discover by Category"}
+            {loading
+              ? "Loading Categories..."
+              : error && categories.length === 0
+              ? "Categories Unavailable"
+              : categories.length === 0
+              ? "No Categories Available"
+              : "Shop with Category"}
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            {loading ? "Please wait while we load our product categories..." :
-             error && categories.length === 0 ? "We're experiencing some technical difficulties. Please try again later." :
-             categories.length === 0 ? "We're currently setting up our product categories. Please check back soon." :
-             "Explore our meticulously curated collections designed to elevate your lifestyle with premium quality."}
+            {loading
+              ? "Please wait while we load our product categories..."
+              : error && categories.length === 0
+              ? "We're experiencing some technical difficulties. Please try again later."
+              : categories.length === 0
+              ? "We're currently setting up our product categories. Please check back soon."
+              : "Explore our meticulously curated collections designed to elevate your lifestyle with premium quality."}
           </p>
           {error && categories.length > 0 && (
             <p className="text-sm text-amber-600 mt-2">
@@ -551,7 +562,7 @@ export function FeaturedCategories() {
                 }`}
               >
                 <ChevronLeft className="w-5 h-5" />
-                </motion.button>
+              </motion.button>
               <motion.button
                 onClick={handleNext}
                 disabled={isEnd}
@@ -585,8 +596,8 @@ export function FeaturedCategories() {
             <div className="flex justify-center items-center h-64">
               <div className="text-center">
                 <p className="text-red-500 mb-4">{error}</p>
-                <button 
-                  onClick={() => window.location.reload()} 
+                <button
+                  onClick={() => window.location.reload()}
                   className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                 >
                   Try Again

@@ -1,6 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import PurchaseForm from "@/features/admin/purchase/components/PurchaseForm";
+import PurchaseFormSkeleton from "@/features/admin/purchase/components/PurchaseFormSkeleton";
 import { getSuppliers } from "@/features/admin/suppliers/lib/api/getSupplierServer";
+import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 
 export default async function Page({
@@ -29,10 +33,20 @@ export default async function Page({
       href: "/admin/inventory/purchase/create",
     },
   ];
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
-    <div>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <PurchaseForm suppliers={suppliersResponse.data.suppliers} />
-    </div>
+    <>
+      <AccessWrapper
+        user={session?.user}
+        permissionCode={PERMISSIONS.PURCHASE.CREATE_VIEW}
+        loader={<PurchaseFormSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <PurchaseForm suppliers={suppliersResponse.data.suppliers} />
+      </AccessWrapper>
+    </>
   );
 }

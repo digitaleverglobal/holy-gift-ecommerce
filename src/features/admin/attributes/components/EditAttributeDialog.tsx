@@ -48,7 +48,7 @@ export function EditAttributeDialog({
   const form = useForm<AttributeInput>({
     resolver: zodResolver(AttributeValidation.updateAttributeSchema),
     defaultValues: {
-      name: attribute ? attribute.name : "",
+      attribute_name: attribute ? attribute.attribute_name : "",
     },
   });
 
@@ -56,7 +56,7 @@ export function EditAttributeDialog({
   useEffect(() => {
     if (attribute) {
       form.reset({
-        name: attribute.name,
+        attribute_name: attribute.attribute_name,
       });
     }
   }, [attribute, form]);
@@ -67,7 +67,7 @@ export function EditAttributeDialog({
     setIsSubmitting(true);
     try {
       const submitData: UpdateAttributeData = {
-        name: data.name,
+        attribute_name: data.attribute_name,
       };
 
       await updateAttribute(attribute._id, submitData);
@@ -101,7 +101,7 @@ export function EditAttributeDialog({
           >
             <FormField
               control={form.control}
-              name="name"
+              name="attribute_name"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Attribute Name *</FormLabel>

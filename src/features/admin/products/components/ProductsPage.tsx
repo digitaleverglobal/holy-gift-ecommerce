@@ -64,7 +64,10 @@ import {
   toggleProductStatus,
 } from "../lib/api/productService";
 import { Product } from "../types/products.types";
-import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
+import {
+  Attribute,
+  AttributeItem,
+} from "../../attributes/types/attribute.types";
 
 const filterSchema = z.object({
   search: z.string(),
@@ -81,7 +84,10 @@ interface ProductsPageProps {
   attributeItems: AttributeItem[];
 }
 
-export default function ProductsPage({ attributes, attributeItems }: ProductsPageProps) {
+export default function ProductsPage({
+  attributes,
+  attributeItems,
+}: ProductsPageProps) {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -336,12 +342,12 @@ export default function ProductsPage({ attributes, attributeItems }: ProductsPag
   ];
 
   return (
-    <div className="container mx-auto">
+    <div className=" mx-auto">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Product Management
             </h1>
             <p className="text-muted-foreground">

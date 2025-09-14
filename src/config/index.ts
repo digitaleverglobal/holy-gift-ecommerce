@@ -2,6 +2,10 @@ export const env = {
   MONGODB_URI: process.env.MONGODB_URI as string,
   NODE_ENV: process.env.NODE_ENV as string,
   NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET as string,
+  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL as string,
+  SSLCOMMERZ_STORE_ID: process.env.SSLCOMMERZ_STORE_ID as string,
+  SSLCOMMERZ_STORE_PASSWORD: process.env.SSLCOMMERZ_STORE_PASSWORD as string,
+  BASE_URL: process.env.BASE_URL as string,
 
   // MONGO_USERNAME: process.env.DATABASE_USER as string,
   // MONGO_PASSWORD: process.env.DATABASE_PASSWORD as string,
@@ -12,7 +16,6 @@ export const env = {
   SUPERADMIN_PASSWORD: process.env.SUPERADMIN_PASSWORD as string,
   BCRYPT_SALT_ROUNDS: process.env.BCRYPT_SALT_ROUNDS,
   JWT_SECRET: process.env.JWT_SECRET as string,
-  BASE_URL: process.env.BASE_URL as string,
   AWS_REGION: process.env.AWS_REGION as string,
   AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME as string,
   AWS_ACCESS_KEY_ID: process.env.AWS_KEY_ID as string,

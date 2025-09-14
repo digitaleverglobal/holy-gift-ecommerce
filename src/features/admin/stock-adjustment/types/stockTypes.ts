@@ -1,3 +1,4 @@
+import { IUserSession } from "@/hook/useHasPermission";
 import { Types } from "mongoose";
 import { Document } from "mongoose";
 

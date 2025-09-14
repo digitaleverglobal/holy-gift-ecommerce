@@ -160,11 +160,13 @@ function createErrorResponse(error: AppError): NextResponse<ApiResponse> {
 
 export function createSuccessResponse<T>(
   data: T,
-  statusCode = 200
+  statusCode = 200,
+  message?: string
 ): NextResponse<ApiResponse<T>> {
   const response: ApiResponse<T> = {
     success: true,
     data,
+    message,
     timestamp: new Date().toISOString(),
   };
 

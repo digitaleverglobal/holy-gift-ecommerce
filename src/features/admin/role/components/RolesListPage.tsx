@@ -26,6 +26,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ColumnDef } from "@tanstack/react-table";
 import {
   Plus,
@@ -38,14 +46,19 @@ import {
   Copy,
   Download,
   ArrowUpDown,
+  Loader2,
 } from "lucide-react";
 import Link from "next/link";
 import { IRole } from "../types/role.types";
 import { Types } from "mongoose";
+import { useRouter } from "next/navigation";
+import { deleteRole } from "../lib/rolesMutation"; // Assuming deleteRole is moved to rolesMutation
+import { toast } from "sonner";
 
 type ExtendedRole = IRole & {
-  usersCount?: number; // 👈 extra property only for this case
+  usersCount?: number;
 };
+
 interface RolesListPageProps {
   roles: ExtendedRole[];
 }
@@ -53,6 +66,10 @@ interface RolesListPageProps {
 export default function RolesListPage({ roles }: RolesListPageProps) {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
+  const [roleToDelete, setRoleToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const router = useRouter();
 
   const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString("en-US", {
@@ -64,6 +81,27 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
 
   const getPermissionCount = (permissions: Types.ObjectId[]) => {
     return permissions.length;
+  };
+
+  // Handle delete confirmation
+  const handleDelete = async () => {
+    if (!roleToDelete) return;
+    setIsDeleting(true);
+    try {
+      const response = await deleteRole(roleToDelete);
+      if (response.success) {
+        toast.success("Role deleted successfully!");
+        router.refresh(); // Refresh to update the list
+      } else {
+        toast.error(response.message || "Failed to delete role.");
+      }
+    } catch (error) {
+      toast.error("An error occurred while deleting the role.");
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteDialogOpen(false);
+      setRoleToDelete(null);
+    }
   };
 
   // Filter and sort roles based on status and sortBy
@@ -79,8 +117,8 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
       switch (sortBy) {
         case "name":
           return a.role_name.localeCompare(b.role_name);
-        // case "users":
-        //   return b.usersCount - a.usersCount;
+        case "users":
+          return (b.usersCount || 0) - (a.usersCount || 0);
         case "created":
           return (
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -121,20 +159,6 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
         );
       },
     },
-    // {
-    //   accessorKey: "description",
-    //   header: "Description",
-    //   cell: ({ row }) => {
-    //     const role = row.original;
-    //     return (
-    //       <div className="max-w-xs">
-    //         <p className="truncate text-sm text-muted-foreground">
-    //           {role.description}
-    //         </p>
-    //       </div>
-    //     );
-    //   },
-    // },
     {
       accessorKey: "permissions",
       header: "Permissions",
@@ -241,20 +265,34 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(
+                    `/admin/user-management/roles-permissions/view/${role._id}`
+                  )
+                }
+              >
                 <Eye className="mr-2 h-4 w-4" />
                 View Details
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  router.push(
+                    `/admin/user-management/roles-permissions/edit/${role._id}`
+                  )
+                }
+              >
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Role
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Copy className="mr-2 h-4 w-4" />
-                Duplicate Role
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-600">
+              <DropdownMenuItem
+                onClick={() => {
+                  setRoleToDelete(String(role._id));
+                  setIsDeleteDialogOpen(true);
+                }}
+                className="text-red-600"
+              >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete Role
               </DropdownMenuItem>
@@ -270,7 +308,7 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Roles & Permissions
           </h1>
           <p className="text-muted-foreground">
@@ -287,56 +325,61 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
+        <Card className="border-l-4 border-l-blue-500 cursor-pointer hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Roles</CardTitle>
-            <Shield className="h-4 w-4 text-muted-foreground" />
+            <Shield className="h-4 w-4 text-blue-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{roles.length}</div>
+            <div className="text-2xl font-bold text-blue-600">
+              {roles.length}
+            </div>
             <p className="text-xs text-muted-foreground">
               {roles.filter((r) => r.status === "active").length} active
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-green-500 cursor-pointer hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <Users className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {roles.reduce((sum, role) => sum + role.usersCount!, 0)}
+            <div className="text-2xl font-bold text-green-600">
+              {roles.reduce((sum, role) => sum + (role.usersCount || 0), 0)}
             </div>
             <p className="text-xs text-muted-foreground">Across all roles</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-purple-500 cursor-pointer hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Roles</CardTitle>
-            <Badge variant="default" className="text-xs">
+            <Badge
+              variant="default"
+              className="text-xs bg-purple-500 text-white"
+            >
               Active
             </Badge>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-purple-600">
               {roles.filter((r) => r.status === "active").length}
             </div>
             <p className="text-xs text-muted-foreground">Currently in use</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-orange-500 cursor-pointer hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Avg Permissions
             </CardTitle>
-            <Eye className="h-4 w-4 text-muted-foreground" />
+            <Eye className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-orange-600">
               {roles.length
                 ? Math.round(
                     roles.reduce(
@@ -361,7 +404,6 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row gap-4">
-            {/* Status Filter */}
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder="Filter by status" />
@@ -373,7 +415,6 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
               </SelectContent>
             </Select>
 
-            {/* Sort By */}
             <Select value={sortBy} onValueChange={setSortBy}>
               <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder="Sort by" />
@@ -385,12 +426,6 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
                 <SelectItem value="updated">Updated Date</SelectItem>
               </SelectContent>
             </Select>
-
-            {/* Export Button */}
-            <Button variant="outline" className="w-full sm:w-auto ml-auto">
-              <Download className="w-4 h-4 mr-2" />
-              Export
-            </Button>
           </div>
         </CardContent>
       </Card>
@@ -412,6 +447,48 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
           />
         </CardContent>
       </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent className="rounded-lg max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              Confirm Deletion
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Are you sure you want to delete this role? This action cannot be
+              undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteDialogOpen(false)}
+              className="w-full sm:w-auto"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="w-full sm:w-auto"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

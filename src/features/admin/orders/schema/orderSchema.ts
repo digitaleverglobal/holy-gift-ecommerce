@@ -1,0 +1,130 @@
+import mongoose, { Schema, Model, Document } from "mongoose";
+import {
+  COURIERS,
+  DISCOUNT_TYPES,
+  IOrder,
+  IOrderItem,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+} from "../types/orderType";
+
+export interface IOrderDoc extends Omit<IOrder, "items">, Document {
+  _id: mongoose.Types.ObjectId;
+}
+export interface IOrderItemDoc extends Omit<IOrderItem, "_id">, Document {
+  _id: mongoose.Types.ObjectId;
+}
+
+// ----- ORDER ITEM SCHEMA -----
+const OrderItemSchema = new Schema<IOrderItemDoc>(
+  {
+    order_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Order",
+      required: true,
+      index: true,
+    },
+    product_variant_id: {
+      type: Schema.Types.ObjectId,
+      ref: "ProductVariant",
+      required: true,
+    },
+    quantity: { type: Number, required: true, min: 1 },
+    unit_price: { type: Number, required: true, min: 0 },
+    subtotal: { type: Number, required: true, min: 0 },
+    discount_type: { type: String, enum: DISCOUNT_TYPES, default: "none" },
+    discount_amount: { type: Number, default: 0, min: 0 },
+    grand_total: { type: Number, required: true, min: 0 },
+  },
+  { timestamps: true }
+);
+
+// ----- ORDER SCHEMA -----
+const OrderSchema = new Schema<IOrderDoc>(
+  {
+    phone: { type: String, index: true },
+    name: { type: String },
+    email: { type: String, lowercase: true, trim: true },
+    address: { type: String },
+    district: { type: String },
+    user_ip: { type: String },
+
+    // classification (FK refs)
+    order_source: { type: Schema.Types.ObjectId, ref: "OrderSource" },
+    order_tag: { type: Schema.Types.ObjectId, ref: "OrderTag" },
+    customer_tag: { type: Schema.Types.ObjectId, ref: "CustomerTag" },
+
+    // status & payment
+    order_status: {
+      type: String,
+      enum: ["pending", "processing", "confirmed", "hold", "cancelled"],
+      required: true,
+      index: true,
+    }, // now free text
+    payment_method: { type: String, enum: PAYMENT_METHODS, required: true },
+    payment_status: {
+      type: String,
+      enum: PAYMENT_STATUSES,
+      default: "unpaid",
+      index: true,
+    },
+
+    // notes
+    attachment: { type: String },
+    order_note: { type: String },
+    staff_note: { type: String },
+    packaging_note: { type: String },
+    customer_note: { type: String },
+    reference_no: { type: String, index: true },
+    invoice_id: { type: String, index: true },
+
+    // assignment
+    courier_submitted_at: { type: Date },
+    assigned_to: { type: Schema.Types.ObjectId, ref: "User" },
+    assign_by: { type: Schema.Types.ObjectId, ref: "User" },
+    assigned_at: { type: Date },
+
+    // courier
+    courier: { type: String, enum: [...COURIERS, "others"], default: "others" },
+    courier_inv_id: { type: String },
+    courier_status: { type: String },
+
+    // money
+    shipping_charge: { type: Number, default: 0, min: 0 },
+    subtotal: { type: Number, required: true, min: 0 },
+    discount_type: { type: String, enum: DISCOUNT_TYPES, default: "none" },
+    discount_amount: { type: Number, default: 0, min: 0 },
+    grand_total: { type: Number, required: true, min: 0 },
+
+    advance_payment: { type: Number, default: 0, min: 0 },
+    due_amount: { type: Number, default: 0, min: 0 },
+    courier_charge_to_me: { type: Number, default: 0, min: 0 },
+
+    coupon_id: { type: Schema.Types.ObjectId, ref: "Coupon" },
+    coupon_amount: { type: Number, default: 0, min: 0 },
+    created_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+  },
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
+);
+
+// Virtual items
+OrderSchema.virtual("items", {
+  ref: "OrderItem",
+  localField: "_id",
+  foreignField: "order_id",
+});
+
+// Indexes
+OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ phone: 1, createdAt: -1 });
+
+export const OrderModel: Model<IOrderDoc> =
+  mongoose.models.Order || mongoose.model<IOrderDoc>("Order", OrderSchema);
+
+export const OrderItemModel: Model<IOrderItemDoc> =
+  mongoose.models.OrderItem ||
+  mongoose.model<IOrderItemDoc>("OrderItem", OrderItemSchema);

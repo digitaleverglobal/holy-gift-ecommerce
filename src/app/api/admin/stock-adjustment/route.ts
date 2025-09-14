@@ -19,6 +19,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { paginationSchema } from "@/features/auth/validation/user.validation";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 export async function GET(request: NextRequest) {
   try {
@@ -52,7 +53,9 @@ export async function GET(request: NextRequest) {
       : { created_at: -1 };
 
     // ✅ Build adjustment filter (for StockAdjustment)
-    const adjustmentFilter: Record<string, any> = {};
+    const adjustmentFilter: Record<string, any> = {
+      is_deleted: false, // 🚀 only active records
+    };
     if (startDate || endDate) {
       adjustmentFilter.created_at = {};
       if (startDate) adjustmentFilter.created_at.$gte = new Date(startDate);
@@ -111,9 +114,9 @@ export async function GET(request: NextRequest) {
       (adj) => adj.items.length > 0
     );
 
-    // ✅ Count total for pagination
+    // ✅ Count total for pagination (respect is_deleted filter too)
     const total = await StockAdjustmentModel.countDocuments(adjustmentFilter);
-    console.log(filteredAdjustments, "filteredAdjustments");
+
     // ✅ Response
     const response = {
       adjustments: filteredAdjustments,
@@ -183,6 +186,27 @@ export async function POST(request: NextRequest) {
         });
       })
     );
+
+    // 🔹 After adjustmentItems is available, log the activity
+    await logUserActivity(request, {
+      userId: session.user._id,
+      role: session.user.role,
+      actionType: "update",
+      entityType: "stock-adjustment",
+      entityId: stockAdjustment._id,
+      description: `Adjusted stock for ${adjustmentItems.length} variants`,
+      ipAddress:
+        request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+        "unknown",
+      userAgent: request.headers.get("user-agent") || "unknown",
+      metadata: {
+        adjustmentItems: data.items.map((item) => ({
+          product_variant_id: item.product_variant_id,
+          adjustment_type: item.adjustment_type,
+          adjustment_quantity: item.adjustment_quantity,
+        })),
+      },
+    });
 
     // 6. Populate virtual items
     const populatedAdjustment = await StockAdjustmentModel.findById(

@@ -1,0 +1,105 @@
+import { Types } from "mongoose";
+
+export type ObjectId = Types.ObjectId | string;
+
+// ----- ENUMS -----
+export const DISCOUNT_TYPES = ["percentage", "amount", "none"] as const;
+export type DiscountType = (typeof DISCOUNT_TYPES)[number];
+
+export const PAYMENT_METHODS = ["cod", "bkash", "sslcommerz", "nagad"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const PAYMENT_STATUSES = [
+  "unpaid",
+  "partial",
+  "paid",
+  "refunded",
+] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const COURIERS = [
+  "steadfast",
+  "redx",
+  "pathao",
+  "paperfly",
+  "others",
+] as const;
+export type Courier = (typeof COURIERS)[number];
+
+// ----- ORDER ITEM -----
+export interface IOrderItem {
+  _id?: ObjectId;
+  order_id: ObjectId;
+  product_variant_id: ObjectId;
+  quantity: number;
+  unit_price: number;
+  subtotal: number;
+  discount_type?: DiscountType;
+  discount_amount?: number;
+  grand_total: number;
+}
+
+// ----- ORDER -----
+export interface IOrder {
+  _id?: ObjectId;
+
+  // customer
+  phone?: string;
+  name?: string;
+  email?: string;
+  address?: string;
+  district?: string;
+  user_ip?: string;
+
+  // classification (FKs)
+  order_source?: ObjectId | null; // ref orderSource._id
+  order_tag?: ObjectId | null; // ref orderTag._id
+  customer_tag?: ObjectId | null; // ref customerTag._id
+
+  // status & payment
+  order_status: string; // free text now
+  payment_method: PaymentMethod;
+  payment_status?: PaymentStatus;
+
+  // notes
+  attachment?: string | null;
+  order_note?: string | null;
+  staff_note?: string | null;
+  packaging_note?: string | null;
+  customer_note?: string | null;
+  reference_no?: string | null;
+
+  // invoice & assignment
+  invoice_id?: string | null;
+  courier_submitted_at?: Date | null;
+  assigned_to?: ObjectId | null;
+  assign_by?: ObjectId | null;
+  assigned_at?: Date | null;
+
+  // courier
+  courier?: Courier | null;
+  courier_inv_id?: string | null;
+  courier_status?: string | null;
+
+  // money
+  shipping_charge?: number;
+  subtotal: number;
+  discount_type?: DiscountType;
+  discount_amount?: number;
+  grand_total: number;
+
+  advance_payment?: number;
+  due_amount?: number;
+  courier_charge_to_me?: number;
+
+  // coupon & audit
+  coupon_id?: ObjectId | null;
+  coupon_amount?: number;
+  created_by?: ObjectId | null;
+
+  // relations
+  items?: IOrderItem[];
+
+  createdAt?: Date;
+  updatedAt?: Date;
+}

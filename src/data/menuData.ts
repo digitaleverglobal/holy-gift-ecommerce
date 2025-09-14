@@ -164,6 +164,11 @@ export const menuData: MenuItem[] = [
         label: "Sliders",
         href: "/admin/product-management/sliders",
       },
+      {
+        id: "highlight-products",
+        label: "Highlight Products",
+        href: "/admin/product-management/highlight-products",
+      },
     ],
   },
   {
@@ -217,6 +222,18 @@ export const menuData: MenuItem[] = [
         id: "roles-permissions",
         label: "Roles & Permissions",
         href: "/admin/user-management/roles-permissions",
+      },
+    ],
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    icon: "BarChart",
+    children: [
+      {
+        id: "employee-activities",
+        label: "Employee Activities",
+        href: "/admin/reports/employee-activities",
       },
     ],
   },
@@ -300,6 +317,11 @@ export const menuData: MenuItem[] = [
         id: "shipping-settings",
         label: "Shipping Settings",
         href: "/admin/settings/shipping",
+      },
+      {
+        id: "sms-settings",
+        label: "SMS Settings",
+        href: "/admin/settings/sms",
       },
       {
         id: "invoice-settings",

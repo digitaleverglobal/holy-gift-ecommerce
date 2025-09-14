@@ -1,11 +1,15 @@
 // app/admin/support/page.tsx
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import SupportLoading from "@/features/admin/support/components/skeletons/SupportLoading";
 import SupportPage from "@/features/admin/support/components/SupportPage";
 import getSupports, {
   getSupportCategoriesSummaryV2,
   getSupportCategoriesV2,
   getSupportTicketsSummaryV2,
 } from "@/features/admin/support/lib/api/getSupportsServer";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export default async function Page({
   searchParams,
@@ -43,16 +47,25 @@ export default async function Page({
       href: "/admin/support",
     },
   ];
-  console.log(supportsResponse);
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <SupportPage
-        supportsResponse={supportsResponse.data}
-        supportSummaryResponse={supportSummaryResponse}
-        supportCategoryResponse={supportCategoryResponse.data}
-        supportCategorySummaryResponse={supportCategorySummaryResponse}
-      />
+      <AccessWrapper
+        permissionCode={PERMISSIONS.SUPPORT.MANAGE}
+        user={session.user}
+        loader={<SupportLoading />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <SupportPage
+          supportsResponse={supportsResponse.data}
+          supportSummaryResponse={supportSummaryResponse}
+          supportCategoryResponse={supportCategoryResponse.data}
+          supportCategorySummaryResponse={supportCategorySummaryResponse}
+        />
+      </AccessWrapper>
     </>
   );
 }

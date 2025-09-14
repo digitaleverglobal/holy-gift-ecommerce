@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -28,13 +28,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Eye, Settings, Download, FileText, Printer } from "lucide-react";
-import InvoicePreview from "./InvoicePreview";
 import { PDFDownloadLink, pdf } from "@react-pdf/renderer";
-import PDFInvoice from "./PDFInvoice";
-import { IInvoiceSettings } from "../types/invoice.types";
-import { invoiceTemplates } from "../lib/invoice-data";
-import { updateInvoiceSettings } from "../lib/api/invoiceSettings.api";
+import type { IInvoiceSettings } from "../types/invoice.types";
 import { toast } from "sonner";
+import { invoiceTemplates, sampleInvoiceData } from "../lib/invoice-data";
+import PDFInvoice from "./PDFInvoice";
+import InvoicePreview from "./InvoicePreview";
+import { updateInvoiceSettings } from "../lib/api/invoiceSettings.api";
 
 export default function InvoiceSettings({
   invoiceSettings,
@@ -68,6 +68,18 @@ export default function InvoiceSettings({
     setPreviewOpen(true);
   };
 
+  // const handleSaveChanges = async () => {
+  //   setIsSaving(true);
+  //   try {
+  //     // Simulate API call
+  //     await new Promise((resolve) => setTimeout(resolve, 1000));
+  //     toast.success("Invoice settings updated successfully");
+  //   } catch (error) {
+  //     toast.error("Failed to update invoice settings");
+  //   } finally {
+  //     setIsSaving(false);
+  //   }
+  // };
   const handleSaveChanges = async () => {
     setIsSaving(true);
     try {
@@ -107,7 +119,11 @@ export default function InvoiceSettings({
     try {
       // Generate PDF blob
       const doc = (
-        <PDFInvoice template={selectedTemplate} settings={settings} />
+        <PDFInvoice
+          template={selectedTemplate}
+          settings={settings}
+          orderData={sampleInvoiceData}
+        />
       );
       const blob = await pdf(doc).toBlob();
 
@@ -377,7 +393,7 @@ export default function InvoiceSettings({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="flex-1"
+                            className="flex-1 bg-transparent"
                             onClick={() => openPreview(template)}
                           >
                             <Eye className="h-3 w-3 mr-1" />
@@ -405,7 +421,7 @@ export default function InvoiceSettings({
 
       {/* Preview Dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Invoice Template Preview</DialogTitle>
             <CardDescription>
@@ -414,7 +430,11 @@ export default function InvoiceSettings({
           </DialogHeader>
           <div className="preview-content">
             {selectedTemplate && (
-              <InvoicePreview template={selectedTemplate} settings={settings} />
+              <InvoicePreview
+                template={selectedTemplate}
+                settings={settings}
+                orderData={sampleInvoiceData}
+              />
             )}
           </div>
           <div className="flex justify-end space-x-2 mt-4">
@@ -428,7 +448,11 @@ export default function InvoiceSettings({
             {selectedTemplate && (
               <PDFDownloadLink
                 document={
-                  <PDFInvoice template={selectedTemplate} settings={settings} />
+                  <PDFInvoice
+                    template={selectedTemplate}
+                    settings={settings}
+                    orderData={sampleInvoiceData}
+                  />
                 }
                 fileName={`invoice-${selectedTemplate.name}.pdf`}
               >

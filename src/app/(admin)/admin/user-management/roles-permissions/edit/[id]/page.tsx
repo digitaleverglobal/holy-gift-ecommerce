@@ -1,0 +1,44 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import EditEmployeePage from "@/features/admin/employees/components/EditEmployeePage";
+import getRoles from "@/features/admin/employees/lib/getRoles";
+import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import CreateRolePageSkeleton from "@/features/admin/role/components/CreateRolePageSkeleton";
+import EditRolePage from "@/features/admin/role/components/EditRolePage";
+import { getRoleById } from "@/features/admin/role/lib/getRoles";
+import { getServerAuthSession } from "@/lib/authOptions";
+
+const page = async ({ params }: { params: Promise<{ id: string }> }) => {
+  const { id } = await params;
+  const roleDetails = await getRoleById(id);
+
+  const breadcrumbsItems = [
+    { label: "Dasboard", href: "/admin/dashboard" },
+    {
+      label: "Roles & Permissions",
+      href: "/admin/user-management/roles-permissions",
+    },
+    {
+      label: "Edit Role",
+      href: "/admin/user-management/roles-permissions/edit-role",
+    },
+  ];
+  const session = await getServerAuthSession();
+  if (!session?.user) {
+    return <div className="p-4">Unauthorized</div>;
+  }
+  return (
+    <>
+      <AccessWrapper
+        user={session.user}
+        permissionCode={PERMISSIONS.ROLE_PERMISSION.VIEW}
+        loader={<CreateRolePageSkeleton />}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <EditRolePage roleDetails={roleDetails.data} />
+      </AccessWrapper>
+    </>
+  );
+};
+
+export default page;
