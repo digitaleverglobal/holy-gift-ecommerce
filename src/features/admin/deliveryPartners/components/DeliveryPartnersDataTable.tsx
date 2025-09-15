@@ -39,7 +39,7 @@ export function DeliveryPartnersDataTable() {
 
   const { deliveryPartners, loading, deleteDeliveryPartner, updateStatus } =
     useDeliveryPartnersStore();
-
+  console.log(deliveryPartners);
   const handleCopy = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     toast.success(`${label} copied to clipboard`);
