@@ -44,11 +44,8 @@ export interface IOrder {
   _id?: ObjectId;
 
   // customer
-  phone?: string;
-  name?: string;
-  email?: string;
-  address?: string;
-  district?: string;
+  shipping_address: string;
+  district: string;
   user_ip?: string;
 
   // classification (FKs)
@@ -57,6 +54,7 @@ export interface IOrder {
   customer_tag?: ObjectId | null; // ref customerTag._id
 
   // status & payment
+  is_duplicate?: boolean;
   order_status: string; // free text now
   payment_method: PaymentMethod;
   payment_status?: PaymentStatus;
@@ -82,6 +80,7 @@ export interface IOrder {
   courier_status?: string | null;
 
   // money
+  transaction_id?: string | null;
   shipping_charge?: number;
   subtotal: number;
   discount_type?: DiscountType;
