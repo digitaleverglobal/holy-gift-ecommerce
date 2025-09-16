@@ -158,7 +158,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
         append({
           id: product._id,
           name: product.product_id.title,
-          image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
+          image: product.product_id.images?.[0] || "/productPlaceholder.png",
           variation: product.variant_type || "Simple",
           sku: product.SKU,
           unitCost: 0,
@@ -182,7 +182,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
           append({
             id: product._id,
             name: product.product_id.title,
-            image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
+            image: product.product_id.images?.[0] || "/productPlaceholder.png",
             variation: product.variant_type || "Simple",
             sku: product.SKU,
             unitCost: 0,
@@ -489,8 +489,8 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
                             </div>
                           </td>
                           <td className="p-4">
-                            <div className="font-bold text-lg text-primary">
-                              $
+                            <div className="font-medium text-base text-primary">
+                              ৳
                               {watchedProducts[index]?.subtotal?.toFixed(2) ||
                                 "0.00"}
                             </div>

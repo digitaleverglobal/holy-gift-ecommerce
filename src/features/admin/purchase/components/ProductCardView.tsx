@@ -7,7 +7,7 @@ export default function ProductCardView({ items }: { items: PurchaseItem[] }) {
   return (
     <Card className="gradient-card shadow-card bg-purple-50 ">
       <CardHeader>
-        <CardTitle className="flex items-center gap-3 text-2xl">
+        <CardTitle className="flex items-center gap-3 text-xl">
           <div className="p-2 rounded-lg bg-primary/20">
             <Package className="h-6 w-6 text-primary" />
           </div>
@@ -25,7 +25,7 @@ export default function ProductCardView({ items }: { items: PurchaseItem[] }) {
                 <div className="flex items-start gap-4">
                   <Image
                     src={
-                      item.product_variant_id.variant_wise_image[0] ||
+                      item?.product_variant_id?.product_id?.images[0] ||
                       "/placeholder.svg?height=60&width=60"
                     }
                     alt={item.product_variant_id.SKU}
@@ -56,7 +56,7 @@ export default function ProductCardView({ items }: { items: PurchaseItem[] }) {
                           Unit Cost
                         </p>
                         <p className="font-medium">
-                          ${item.unit_cost.toFixed(2)}
+                          ৳{item.unit_cost.toFixed(2)}
                         </p>
                       </div>
                       <div>
@@ -69,8 +69,8 @@ export default function ProductCardView({ items }: { items: PurchaseItem[] }) {
                         <p className="text-sm font-semibold text-muted-foreground">
                           Subtotal
                         </p>
-                        <p className="font-bold text-primary">
-                          ${item.subtotal.toFixed(2)}
+                        <p className="font-medium text-primary">
+                          ৳{item.subtotal.toFixed(2)}
                         </p>
                       </div>
                     </div>
