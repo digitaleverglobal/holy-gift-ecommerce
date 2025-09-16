@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 import { OrderFilters as OrderFiltersType } from "../types/order";
 import { mockOrders, mockOrderStats, mockQuickActionData } from "../data/order";
@@ -13,8 +12,6 @@ import { OrderTable } from "./order-table";
 const ITEMS_PER_PAGE = 10;
 
 export default function OrdersPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 

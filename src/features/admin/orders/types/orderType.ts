@@ -9,6 +9,26 @@ export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 export const PAYMENT_METHODS = ["cod", "bkash", "sslcommerz", "nagad"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
+// Todo: Sajid Should delete those types
+// Order Sources
+export const ORDER_SOURCES = [
+  "website",
+  "mobile_app",
+  "api",
+  "admin_panel",
+] as const;
+export type OrderSource = (typeof ORDER_SOURCES)[number];
+
+// Order Statuses
+export const ORDER_STATUSES = [
+  "pending",
+  "processing",
+  "confirmed",
+  "hold",
+  "cancelled",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
 export const PAYMENT_STATUSES = [
   "unpaid",
   "partial",
