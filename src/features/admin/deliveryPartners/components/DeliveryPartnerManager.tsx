@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { DeliveryPartnerEditDialog } from "./DeliveryPartnerEditDialog";
 import { updateDeliveryPartner } from "../lib/api/delivery-partnerMutations";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 export function DeliveryPartnerManager({
   deliveryPartners,
@@ -65,7 +66,7 @@ export function DeliveryPartnerManager({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Delivery Partners
           </h1>
           <p className="text-muted-foreground">
@@ -89,9 +90,11 @@ export function DeliveryPartnerManager({
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   {partner.icon ? (
-                    <img
+                    <Image
                       src={partner.icon || "/placeholder.svg"}
                       alt={partner.name}
+                      width={40}
+                      height={40}
                       className="h-10 w-10 rounded-lg object-contain bg-white p-1 border"
                     />
                   ) : (
@@ -122,6 +125,7 @@ export function DeliveryPartnerManager({
                     handleStatusToggle(partner, checked)
                   }
                   disabled={updatingStatus === partner._id}
+                  className="cursor-pointer"
                 />
               </div>
             </CardHeader>

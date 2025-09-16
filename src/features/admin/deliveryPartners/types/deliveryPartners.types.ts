@@ -142,3 +142,27 @@ export interface CreateDeliveryPartnerData {
   username?: string;
   password?: string;
 }
+export interface DeliveryCharge {
+  _id: string;
+  location: "inside_dhaka" | "outside_dhaka";
+  amount: number;
+  refundable: boolean;
+  status: "active" | "inactive";
+  createdAt: string;
+  updatedAt: string;
+  __v: number;
+}
+
+export interface DeliveryChargeResponse {
+  success: boolean;
+  data: DeliveryCharge[];
+  message: string;
+  timestamp: string;
+}
+
+export interface UpdateDeliveryChargeData {
+  location?: "inside_dhaka" | "outside_dhaka";
+  amount?: number;
+  refundable?: boolean;
+  status?: "active" | "inactive";
+}

@@ -397,7 +397,7 @@ export function DeliveryPartnerEditDialog({
                     )}
                   </div>
 
-                  <div className="space-y-2">
+                  {/* <div className="space-y-2">
                     <Label htmlFor="icon">Icon URL</Label>
                     <Input
                       id="icon"
@@ -411,7 +411,7 @@ export function DeliveryPartnerEditDialog({
                         {form.formState.errors.icon.message}
                       </p>
                     )}
-                  </div>
+                  </div> */}
                 </CardContent>
               </Card>
             </TabsContent>

@@ -1,5 +1,4 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import GatewayTable from "@/features/admin/gateway/components/GatewayPage";
 import GatewayTableSkeleton from "@/features/admin/gateway/components/GatewayTableSkeleton";
 import PaymentGatewayManager from "@/features/admin/gateway/components/PaymentGatewayManager";
 import { getAllGateways } from "@/features/admin/gateway/lib/getGateway";
@@ -7,7 +6,6 @@ import { IPaymentGateway } from "@/features/admin/gateway/types/gatewayTypes";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
-import Link from "next/link";
 
 export default async function Page() {
   const breadcrumbsItems = [
@@ -25,7 +23,7 @@ export default async function Page() {
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
-  console.log("Gateway Data: ", gatewayData);
+
   return (
     <>
       <AccessWrapper
