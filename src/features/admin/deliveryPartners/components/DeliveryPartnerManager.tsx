@@ -30,36 +30,59 @@ export function DeliveryPartnerManager({
   );
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
   const router = useRouter();
+
+  // Sync with prop changes
+  useEffect(() => {
+    setPartners(deliveryPartners);
+  }, [deliveryPartners]);
+
   const handleStatusToggle = async (
     partner: DeliveryPartner,
     newStatus: boolean
   ) => {
     try {
       setUpdatingStatus(partner._id);
-      await updateDeliveryPartner(partner._id, { is_active: newStatus });
 
-      setPartners((prev) =>
-        prev.map((p) =>
-          p._id === partner._id ? { ...p, is_active: newStatus } : p
-        )
-      );
+      // Call the API to update the partner status
+      const response = await updateDeliveryPartner(partner._id, {
+        is_active: newStatus,
+      });
 
-      toast.success(
-        `${partner.name} is now ${newStatus ? "active" : "inactive"}`
-      );
-    } catch (error) {
+      // Check if the API call was successful
+      if (response && (response.success || response.data)) {
+        // Update the local state with the new status
+        setPartners((prev) =>
+          prev.map((p) =>
+            p._id === partner._id ? { ...p, is_active: newStatus } : p
+          )
+        );
+
+        toast.success(
+          `${partner.name} is now ${newStatus ? "active" : "inactive"}`
+        );
+      } else {
+        throw new Error("API response indicates failure");
+      }
+    } catch (error: any) {
       console.error("Error updating partner status:", error);
-      toast.error("Failed to update partner status. Please try again.");
+      toast.error(
+        error?.message || "Failed to update partner status. Please try again."
+      );
+
+      // Don't update local state on error - the switch will stay in original position
     } finally {
       setUpdatingStatus(null);
     }
   };
 
   const handlePartnerUpdate = (updatedPartner: DeliveryPartner) => {
-    router.refresh();
+    // Update local state immediately
     setPartners((prev) =>
       prev.map((p) => (p._id === updatedPartner._id ? updatedPartner : p))
     );
+
+    // Refresh router to sync with server state
+    router.refresh();
   };
 
   return (
@@ -121,12 +144,18 @@ export function DeliveryPartnerManager({
                 </div>
                 <Switch
                   checked={partner.is_active}
-                  onCheckedChange={(checked) =>
-                    handleStatusToggle(partner, checked)
-                  }
+                  onCheckedChange={(checked) => {
+                    console.log(
+                      `Switch toggled for ${partner.name}: ${partner.is_active} -> ${checked}`
+                    );
+                    handleStatusToggle(partner, checked);
+                  }}
                   disabled={updatingStatus === partner._id}
                   className="cursor-pointer"
                 />
+                {updatingStatus === partner._id && (
+                  <Loader2 className="h-4 w-4 animate-spin absolute top-4 right-16" />
+                )}
               </div>
             </CardHeader>
 

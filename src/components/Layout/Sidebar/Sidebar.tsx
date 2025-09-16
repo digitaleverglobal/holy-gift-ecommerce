@@ -7,7 +7,6 @@ import { MenuItem } from "./MenuItem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { menuData as menuItems } from "@/data/menuData";
 import { usePathname, useRouter } from "next/navigation";

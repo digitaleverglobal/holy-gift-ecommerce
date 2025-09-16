@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +51,7 @@ export function DeliveryPartnerEditDialog({
   onUpdate,
 }: DeliveryPartnerEditDialogProps) {
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
   // Dynamically set defaultValues based on partner.name to match the schema
   const defaultValues = (() => {
@@ -111,8 +113,14 @@ export function DeliveryPartnerEditDialog({
 
       const response = await updateDeliveryPartner(partner._id, cleanData);
 
+      // Update the parent component with the new data
       onUpdate(response.data);
+
+      // Close the dialog
       onOpenChange(false);
+
+      // Refresh the router to sync with server state
+      router.refresh();
 
       toast.success("Delivery partner updated successfully");
     } catch (error: any) {
@@ -208,7 +216,7 @@ export function DeliveryPartnerEditDialog({
                 id="access_token"
                 {...form.register("access_token")}
                 placeholder="Enter your Redx access token"
-                className="min-h-[100px] max-w-2xl   font-mono text-sm"
+                className="min-h-[100px] max-w-2xl font-mono text-sm"
                 required
               />
               {redxErrors.access_token && (
@@ -424,7 +432,7 @@ export function DeliveryPartnerEditDialog({
                     Configure the API credentials for {partner.name}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className=" ">
+                <CardContent className="">
                   {renderCredentialFields()}
                 </CardContent>
               </Card>

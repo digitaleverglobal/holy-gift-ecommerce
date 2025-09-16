@@ -1,7 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { DeliveryChargeManager } from "@/features/admin/deliveryPartners/components/deliveryCharges/DeliveryChargeManager";
 import { DeliveryPartnerManager } from "@/features/admin/deliveryPartners/components/DeliveryPartnerManager";
-import DeliveryPartnersPage from "@/features/admin/deliveryPartners/components/DeliveryPartnersPage";
 import DeliveryPartnersPageSkeleton from "@/features/admin/deliveryPartners/components/DeliveryPartnersPageSkeleton";
 import { getDeliveryCharges } from "@/features/admin/deliveryPartners/lib/api/delivery-charge";
 import { getDeliveryPartners } from "@/features/admin/deliveryPartners/lib/api/delivery-partner";
@@ -24,7 +23,6 @@ const page = async () => {
   }
   const deliveryPartners = await getDeliveryPartners();
   const deliveryCharges = await getDeliveryCharges();
-  console.log("deliveryCharges:", deliveryCharges);
   return (
     <>
       <AccessWrapper
@@ -33,7 +31,7 @@ const page = async () => {
         loader={<DeliveryPartnersPageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
-        {/* <DeliveryPartnersPage /> */}
+
         <DeliveryPartnerManager
           deliveryPartners={deliveryPartners.data.delivery_partners}
         />
