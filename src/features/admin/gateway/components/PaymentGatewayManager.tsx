@@ -32,6 +32,7 @@ import {
   GATEWAY_TYPES,
   STATUS_CONFIG,
 } from "../utils/gatewayUtils";
+import Image from "next/image";
 
 // Utility functions
 const getGatewayIcon = (type: string) => {
@@ -577,6 +578,7 @@ function GatewayCard({ gateway, onEdit, isSelected }: GatewayCardProps) {
   const statusConfig =
     STATUS_CONFIG[gateway.status as keyof typeof STATUS_CONFIG];
   const StatusIcon = statusConfig?.icon || AlertCircle;
+  const [error, setError] = useState(false);
 
   return (
     <Card
@@ -588,10 +590,25 @@ function GatewayCard({ gateway, onEdit, isSelected }: GatewayCardProps) {
       onClick={() => onEdit(gateway)}
     >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <div className="flex items-center space-x-3 flex-1 min-w-0">
-          {getGatewayIcon(gateway.type)}
+        <div className="flex items-center space-x-2 flex-1 min-w-0">
+          {/* {getGatewayIcon(gateway.type)} */}
+
+          {!error ? (
+            <div className="p-1 border bg-white">
+              <Image
+                src={`/${gateway.type}.png`}
+                alt={`${gateway.type} logo`}
+                width={32}
+                height={32}
+                className="h-8 w-8 object-contain"
+                onError={() => setError(true)}
+              />
+            </div>
+          ) : (
+            getGatewayIcon(gateway.type)
+          )}
           <div className="min-w-0 flex-1">
-            <CardTitle className="text-lg font-semibold text-gray-800 truncate">
+            <CardTitle className="text-base font-semibold text-gray-800 truncate">
               {gateway.title}
             </CardTitle>
             <CardDescription className="text-gray-600 text-xs line-clamp-2">
@@ -768,7 +785,9 @@ export default function PaymentGatewayManager({
       {/* Header */}
       <div className="flex items-center space-x-3">
         <List className="h-6 w-6 text-indigo-600" />
-        <h2 className="text-2xl font-bold text-gray-800">Payment Gateways</h2>
+        <h2 className="text-2xl font-semibold text-gray-800">
+          Payment Gateways
+        </h2>
         <Badge variant="outline" className="bg-indigo-50 text-indigo-700">
           {gateways.length} Total
         </Badge>
