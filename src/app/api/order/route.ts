@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
       {
         name: payload.name,
         email: payload.email || undefined,
+        total_orders: { $inc: 1 },
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );

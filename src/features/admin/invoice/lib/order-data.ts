@@ -149,10 +149,10 @@ export const generateMockOrders = (
 
     orders.push({
       _id: orderId,
-      name: customerNames[Math.floor(Math.random() * customerNames.length)],
-      phone: `01${Math.floor(Math.random() * 900000000) + 100000000}`,
-      email: Math.random() > 0.6 ? `customer${i}@example.com` : undefined,
-      address: `House ${Math.floor(Math.random() * 100) + 1}, Road ${
+      // name: customerNames[Math.floor(Math.random() * customerNames.length)],
+      // phone: `01${Math.floor(Math.random() * 900000000) + 100000000}`,
+      // email: Math.random() > 0.6 ? `customer${i}@example.com` : undefined,
+      shipping_address: `House ${Math.floor(Math.random() * 100) + 1}, Road ${
         Math.floor(Math.random() * 20) + 1
       }, ${districts[Math.floor(Math.random() * districts.length)]}`,
       district: districts[Math.floor(Math.random() * districts.length)],
@@ -200,11 +200,12 @@ export const sampleInvoiceData = {
     name: "Ahmed Rahman",
     email: "ahmed.rahman@example.com",
     phone: "+880 1712-345678",
-    address: "House 25, Road 7, Dhanmondi, Dhaka-1205",
+    shipping_address: "House 25, Road 7, Dhanmondi, Dhaka-1205",
   },
   company: {
     name: "Your Company Name",
-    address: "Company Address Line 1\nCompany Address Line 2",
+    shipping_address:
+      "Company shipping_address Line 1\nCompany shipping_address Line 2",
     phone: "+880 1700-000000",
     email: "info@yourcompany.com",
     website: "www.yourcompany.com",
