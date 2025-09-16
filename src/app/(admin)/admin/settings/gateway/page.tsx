@@ -33,7 +33,6 @@ export default async function Page() {
       >
         <Breadcrumbs items={breadcrumbsItems} />
 
-        {/* <GatewayTable data={gatewayData} /> */}
         <PaymentGatewayManager mockGateways={gatewayData} />
       </AccessWrapper>
     </>
