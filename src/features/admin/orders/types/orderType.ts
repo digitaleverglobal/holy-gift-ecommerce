@@ -89,6 +89,7 @@ export interface IOrder {
 
   advance_payment?: number;
   due_amount?: number;
+  paid_amount?: number;
   courier_charge_to_me?: number;
 
   // coupon & audit

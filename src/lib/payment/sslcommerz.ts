@@ -42,13 +42,19 @@ export const sslCommerzInit = async (
     formData.append("tran_id", tran_id);
     formData.append(
       "success_url",
-      `${env.BASE_URL}/api/payment/success?session_id=${tran_id}`
+      `https://fda229ee5430.ngrok-free.app/api/payment/success?session_id=${tran_id}`
     );
-    formData.append("fail_url", `${env.BASE_URL}/payment/fail`);
-    formData.append("cancel_url", `${env.BASE_URL}/payment/cancel`);
+    formData.append(
+      "fail_url",
+      `https://fda229ee5430.ngrok-free.app/api/payment/fail`
+    );
+    formData.append(
+      "cancel_url",
+      `https://fda229ee5430.ngrok-free.app/api/payment/cancel`
+    );
     formData.append(
       "ipn_url",
-      `https://560f5707847b.ngrok-free.app/api/webhook/ssl`
+      `https://fda229ee5430.ngrok-free.app/api/webhook/ssl`
     );
     formData.append("shipping_method", "Courier");
     formData.append("product_name", "Test Product");

@@ -105,6 +105,7 @@ const OrderSchema = new Schema<IOrderDoc>(
 
     advance_payment: { type: Number, default: 0, min: 0 },
     due_amount: { type: Number, default: 0, min: 0 },
+    paid_amount: { type: Number, default: 0, min: 0 },
     courier_charge_to_me: { type: Number, default: 0, min: 0 },
 
     coupon_id: { type: Schema.Types.ObjectId, ref: "Coupon" },
