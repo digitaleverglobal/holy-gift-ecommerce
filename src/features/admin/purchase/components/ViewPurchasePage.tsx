@@ -5,15 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft,
-  Edit,
   Calendar,
   FileText,
   User,
   Phone,
   Mail,
   MapPin,
-  Printer,
-  Download,
   Wallet,
 } from "lucide-react";
 import { PurchaseForView } from "../types/purchase.types";
