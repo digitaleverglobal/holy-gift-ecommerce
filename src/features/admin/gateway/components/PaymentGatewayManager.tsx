@@ -614,8 +614,6 @@ export default function PaymentGatewayManager({
           gateway._id === updatedGateway._id ? updatedGateway : gateway
         )
       );
-
-      toast.success("Gateway updated successfully");
     } catch (error: any) {
       console.error("[v0] Error in handleUpdateGateway:", error);
       toast.error("Failed to update gateway. Please try again.");
