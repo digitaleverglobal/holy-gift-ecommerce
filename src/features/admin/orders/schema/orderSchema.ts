@@ -7,9 +7,11 @@ import {
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
 } from "../types/orderType";
+import { ICustomerDoc } from "../../customer/types/customerType";
 
 export interface IOrderDoc extends Omit<IOrder, "items">, Document {
   _id: mongoose.Types.ObjectId;
+  customer: mongoose.Types.ObjectId | ICustomerDoc; // relation to Customer
 }
 export interface IOrderItemDoc extends Omit<IOrderItem, "_id">, Document {
   _id: mongoose.Types.ObjectId;
@@ -42,11 +44,14 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
 // ----- ORDER SCHEMA -----
 const OrderSchema = new Schema<IOrderDoc>(
   {
-    phone: { type: String, index: true },
-    name: { type: String },
-    email: { type: String, lowercase: true, trim: true },
-    address: { type: String },
-    district: { type: String },
+    customer: {
+      type: Schema.Types.ObjectId,
+      ref: "Customer",
+      required: true,
+      index: true,
+    },
+    shipping_address: { type: String, required: true },
+    district: { type: String, required: true },
     user_ip: { type: String },
 
     // classification (FK refs)
@@ -55,6 +60,7 @@ const OrderSchema = new Schema<IOrderDoc>(
     customer_tag: { type: Schema.Types.ObjectId, ref: "CustomerTag" },
 
     // status & payment
+    is_duplicate: { type: Boolean, default: false },
     order_status: {
       type: String,
       enum: ["pending", "processing", "confirmed", "hold", "cancelled"],
@@ -90,6 +96,7 @@ const OrderSchema = new Schema<IOrderDoc>(
     courier_status: { type: String },
 
     // money
+    transaction_id: { type: String, index: true },
     shipping_charge: { type: Number, default: 0, min: 0 },
     subtotal: { type: Number, required: true, min: 0 },
     discount_type: { type: String, enum: DISCOUNT_TYPES, default: "none" },

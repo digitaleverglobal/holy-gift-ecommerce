@@ -15,7 +15,9 @@ function generateTranId(prefix = "ORD") {
   return `${prefix}-${date}-${random}`;
 }
 
-export const sslCommerzInit = async (paymentOption: IOrderType) => {
+export const sslCommerzInit = async (
+  paymentOption: IOrderType & { order_id: string }
+) => {
   try {
     if (!env.SSLCOMMERZ_STORE_ID || !env.SSLCOMMERZ_STORE_PASSWORD) {
       return createSuccessResponse(
@@ -44,7 +46,10 @@ export const sslCommerzInit = async (paymentOption: IOrderType) => {
     );
     formData.append("fail_url", `${env.BASE_URL}/payment/fail`);
     formData.append("cancel_url", `${env.BASE_URL}/payment/cancel`);
-    formData.append("ipn_url", `${env.BASE_URL}/api/webhook/ssl`);
+    formData.append(
+      "ipn_url",
+      `https://560f5707847b.ngrok-free.app/api/webhook/ssl`
+    );
     formData.append("shipping_method", "Courier");
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
@@ -72,6 +77,7 @@ export const sslCommerzInit = async (paymentOption: IOrderType) => {
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
     formData.append("product_profile", "general");
+    formData.append("value_a", `${paymentOption.order_id}`);
 
     const requestOptions = {
       method: "POST",
