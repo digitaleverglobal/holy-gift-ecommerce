@@ -208,7 +208,7 @@ export function DeliveryPartnerEditDialog({
                 id="access_token"
                 {...form.register("access_token")}
                 placeholder="Enter your Redx access token"
-                className="min-h-[100px] font-mono text-sm"
+                className="min-h-[100px] max-w-2xl   font-mono text-sm"
                 required
               />
               {redxErrors.access_token && (
@@ -345,7 +345,7 @@ export function DeliveryPartnerEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-1/2 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {partner.icon && (
@@ -424,7 +424,9 @@ export function DeliveryPartnerEditDialog({
                     Configure the API credentials for {partner.name}
                   </CardDescription>
                 </CardHeader>
-                <CardContent>{renderCredentialFields()}</CardContent>
+                <CardContent className=" ">
+                  {renderCredentialFields()}
+                </CardContent>
               </Card>
             </TabsContent>
 
