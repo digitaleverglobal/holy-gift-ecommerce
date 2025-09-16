@@ -65,7 +65,7 @@ export default function ViewPurchasePage({
             {/* Purchase Information */}
             <Card className="gradient-card shadow-card bg-purple-50">
               <CardHeader>
-                <CardTitle className="flex items-center gap-3 text-2xl">
+                <CardTitle className="flex items-center gap-3 text-xl">
                   <div className="p-2 rounded-lg bg-primary/20">
                     <FileText className="h-6 w-6 text-primary" />
                   </div>
