@@ -305,7 +305,7 @@ export const menuData: MenuItem[] = [
     children: [
       {
         id: "general-settings",
-        label: "General Settings",
+        label: "General ",
         href: "/admin/settings/general",
       },
       {
@@ -314,18 +314,18 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/gateway",
       },
       {
-        id: "shipping-settings",
-        label: "Shipping Settings",
+        id: "delivery-settings",
+        label: "Delivery ",
         href: "/admin/settings/shipping",
       },
       {
         id: "sms-settings",
-        label: "SMS Settings",
+        label: "SMS ",
         href: "/admin/settings/sms",
       },
       {
         id: "invoice-settings",
-        label: "Invoice Settings",
+        label: "Invoice ",
         href: "/admin/settings/invoice",
       },
     ],

@@ -146,7 +146,7 @@ export default function ProductSearch({
                 )}
               </div>
               <div>
-                <h2 className="text-xl font-bold">
+                <h2 className="text-xl font-semibold">
                   {isBulkMode ? "Bulk Product Selection" : "Search Products"}
                 </h2>
                 <p className="text-sm text-muted-foreground font-normal">
@@ -286,7 +286,7 @@ export default function ProductSearch({
 
                         <Image
                           src={
-                            product?.variant_wise_image?.[0] ||
+                            product?.product_id?.images?.[0] ||
                             "/productPlaceholder.png"
                           }
                           height={60}
