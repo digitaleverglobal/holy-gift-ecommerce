@@ -136,7 +136,7 @@ export async function GET(request: NextRequest) {
     // Fetch variants with pagination and populate product
     const [variants, total] = await Promise.all([
       ProductVariantModel.find(filter)
-        .populate("product_id", "title category_id brand SKU")
+        .populate("product_id", "title category_id brand SKU images")
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -301,7 +301,11 @@ export async function POST(request: NextRequest) {
         total_attributes: createdAttributes.length,
       };
 
-      return createSuccessResponse(response, 'Successfully created variants', StatusCodes.CREATED);
+      return createSuccessResponse(
+        response,
+        StatusCodes.CREATED,
+        "Successfully created variants"
+      );
     } else {
       // Legacy single variant creation - we need to recreate the request for validation
       // Since we already consumed the body, we'll need to handle this differently
@@ -404,8 +408,8 @@ export async function POST(request: NextRequest) {
 
       return createSuccessResponse(
         variant.toJSON(),
-        "Variant created successfully",
-        StatusCodes.CREATED
+        StatusCodes.CREATED,
+        "Variant created successfully"
       );
     }
   } catch (error) {
