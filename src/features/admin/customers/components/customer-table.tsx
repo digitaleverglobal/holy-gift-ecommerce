@@ -9,173 +9,458 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  CustomerInfo,
-  SuccessRateProgress,
-  ProductList,
-} from "./customer-info";
+  Phone,
+  MessageCircle,
+  Copy,
+  Calendar,
+  Mail,
+  MapPin,
+  Package,
+  TrendingUp,
+} from "lucide-react";
+
+import {
+  formatDate,
+  formatCurrency,
+  formatSuccessRate,
+  getSuccessRateColor,
+  truncateText,
+} from "../utils/customer";
+import { toast } from "sonner";
+import Pagination from "@/components/Shared/Pagination";
 import { Customer } from "../types/customer";
 
 interface CustomerTableProps {
   customers: Customer[];
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  itemsPerPage: number;
-  onPageChange: (page: number) => void;
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+  onPageChange: (key: string, value: string | null | undefined) => void;
 }
 
 export function CustomerTable({
   customers,
-  currentPage,
-  totalPages,
-  totalItems,
-  itemsPerPage,
+  pagination,
   onPageChange,
 }: CustomerTableProps) {
-  const [selectedCustomers, setSelectedCustomers] = useState<string[]>([]);
+  // const [selectedCustomers, setSelectedCustomers] = useState<string[]>([]);
 
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedCustomers(customers.map((customer) => customer.id));
-    } else {
-      setSelectedCustomers([]);
-    }
+  const handleCopyPhone = (phone: string) => {
+    navigator.clipboard.writeText(phone);
+    toast.success("Phone number copied to clipboard");
   };
 
-  const handleSelectCustomer = (customerId: string, checked: boolean) => {
-    if (checked) {
-      setSelectedCustomers((prev) => [...prev, customerId]);
-    } else {
-      setSelectedCustomers((prev) => prev.filter((id) => id !== customerId));
-    }
+  const handleWhatsApp = (phone: string) => {
+    const cleanPhone = phone.replace(/\D/g, "");
+    window.open(`https://wa.me/${cleanPhone}`, "_blank");
   };
 
-  const startItem = (currentPage - 1) * itemsPerPage + 1;
-  const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+  const handleCall = (phone: string) => {
+    window.open(`tel:${phone}`, "_self");
+  };
+
+  const handleEmail = (email: string) => {
+    window.open(`mailto:${email}`, "_self");
+  };
+
+  const getSuccessRateProgress = (successRate: string) => {
+    const rate = parseFloat(successRate.replace("%", ""));
+    return Math.min(Math.max(rate, 0), 100);
+  };
+
+  if (customers.length === 0) {
+    return (
+      <Card>
+        <CardContent className="py-8">
+          <div className="text-center text-gray-500">
+            <Package className="mx-auto h-12 w-12 text-gray-300 mb-4" />
+            <h3 className="text-lg font-medium mb-2">No customers found</h3>
+            <p className="text-sm">
+              Try adjusting your search criteria or filters.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
-    <Card>
+    <Card className=" py-0">
       <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
+        <div className="overflow-x-auto ">
+          <Table className="px-10 ">
+            <TableHeader className="">
               <TableRow className="bg-gray-50">
-                <TableHead className="w-12">
-                  <Checkbox
-                    checked={
-                      selectedCustomers.length === customers.length &&
-                      customers.length > 0
-                    }
-                    onCheckedChange={handleSelectAll}
-                  />
-                </TableHead>
-                <TableHead className="font-semibold">Customer ID</TableHead>
-                <TableHead className="font-semibold min-w-[250px]">
+                <TableHead className="font-semibold min-w-[280px]">
                   Customer Info
                 </TableHead>
-                <TableHead className="font-semibold text-center">
+                <TableHead className="font-semibold text-center min-w-[120px]">
                   Orders
                 </TableHead>
-                <TableHead className="font-semibold text-center">
-                  Delivered/Completed
-                </TableHead>
-                <TableHead className="font-semibold min-w-[200px]">
+                <TableHead className="font-semibold min-w-[180px]">
                   Success Rate
                 </TableHead>
-                <TableHead className="font-semibold min-w-[200px]">
-                  Ordered Products
-                </TableHead>
-                <TableHead className="font-semibold">Tags</TableHead>
                 <TableHead className="font-semibold min-w-[150px]">
-                  Notes
+                  Total Amount
+                </TableHead>
+                <TableHead className="font-semibold min-w-[200px]">
+                  Products
+                </TableHead>
+                <TableHead className="font-semibold min-w-[120px]">
+                  Status
+                </TableHead>
+                <TableHead className="font-semibold min-w-[150px]">
+                  Last Order
+                </TableHead>
+                <TableHead className="font-semibold min-w-[180px]">
+                  Contact Info
                 </TableHead>
                 <TableHead className="font-semibold min-w-[200px]">
                   Address
                 </TableHead>
-                <TableHead className="font-semibold">Email</TableHead>
+                <TableHead className="font-semibold min-w-[120px]">
+                  Tags
+                </TableHead>
+                <TableHead className="font-semibold min-w-[200px]">
+                  Notes
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {customers.map((customer) => (
                 <TableRow
-                  key={customer.id}
+                  key={customer.customer_id}
                   className="hover:bg-gray-50 transition-colors"
                 >
+                  {/* Customer Info */}
                   <TableCell>
-                    <Checkbox
-                      checked={selectedCustomers.includes(customer.id)}
-                      onCheckedChange={(checked) =>
-                        handleSelectCustomer(customer.id, checked as boolean)
-                      }
-                    />
-                  </TableCell>
-                  <TableCell className="font-mono text-sm font-medium">
-                    {customer.id}
-                  </TableCell>
-                  <TableCell>
-                    <CustomerInfo customer={customer} />
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="font-semibold text-blue-600">
-                      {customer.totalOrders}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="space-y-1">
-                      <div className="text-sm">
-                        <span className="font-medium text-green-600">
-                          {customer.deliveredOrders}
-                        </span>
-                        <span className="text-gray-400 mx-1">/</span>
-                        <span className="font-medium text-blue-600">
-                          {customer.completedOrders}
-                        </span>
+                    <div className="space-y-2">
+                      <div>
+                        <div className="font-semibold text-gray-900">
+                          {customer.customer_info.name}
+                        </div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-sm text-blue-600 font-medium">
+                            {customer.customer_info.phone}
+                          </span>
+                          <div className="flex gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 w-6 p-0 hover:bg-blue-50"
+                              onClick={() =>
+                                handleCall(customer.customer_info.phone)
+                              }
+                              title="Call"
+                            >
+                              <Phone className="h-3 w-3 text-blue-600" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 w-6 p-0 hover:bg-green-50"
+                              onClick={() =>
+                                handleWhatsApp(customer.customer_info.phone)
+                              }
+                              title="WhatsApp"
+                            >
+                              <MessageCircle className="h-3 w-3 text-green-600" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 w-6 p-0 hover:bg-gray-50"
+                              onClick={() =>
+                                handleCopyPhone(customer.customer_info.phone)
+                              }
+                              title="Copy Phone"
+                            >
+                              <Copy className="h-3 w-3 text-gray-600" />
+                            </Button>
+                          </div>
+                        </div>
+                        {customer.customer_info.alternative_phone && (
+                          <div className="text-xs text-gray-500 mt-1">
+                            Alt: {customer.customer_info.alternative_phone}
+                          </div>
+                        )}
+                        <div className="flex items-center gap-1 mt-1 text-xs text-gray-500">
+                          <Calendar className="h-3 w-3" />
+                          <span>Joined {formatDate(customer.joined)}</span>
+                        </div>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <SuccessRateProgress
-                      successRate={customer.successRate}
-                      totalOrders={customer.totalOrders}
-                      completedOrders={customer.completedOrders}
-                    />
+
+                  {/* Orders */}
+                  <TableCell className="text-center">
+                    <div className="space-y-1">
+                      <div className="text-2xl font-bold text-blue-600">
+                        {customer.orders.total}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {customer.orders.completed} completed
+                      </div>
+                    </div>
                   </TableCell>
+
+                  {/* Success Rate */}
                   <TableCell>
-                    <ProductList products={customer.orderedProducts} />
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">
+                          {formatSuccessRate(customer.orders.success_rate)}
+                        </span>
+                        <TrendingUp
+                          className={`h-4 w-4 ${getSuccessRateColor(
+                            customer.orders.success_rate
+                          )}`}
+                        />
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div
+                          className={`h-2 rounded-full transition-all duration-300 ${
+                            getSuccessRateProgress(
+                              customer.orders.success_rate
+                            ) >= 80
+                              ? "bg-green-500"
+                              : getSuccessRateProgress(
+                                  customer.orders.success_rate
+                                ) >= 60
+                              ? "bg-yellow-500"
+                              : "bg-red-500"
+                          }`}
+                          style={{
+                            width: `${getSuccessRateProgress(
+                              customer.orders.success_rate
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {customer.orders.success_rate_text}
+                      </div>
+                    </div>
                   </TableCell>
+
+                  {/* Total Amount */}
+                  <TableCell>
+                    <div className="font-semibold text-green-600">
+                      {formatCurrency(customer.total_order_amount)}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      Avg:{" "}
+                      {formatCurrency(
+                        customer.total_order_amount /
+                          (customer.orders.total || 1)
+                      )}
+                    </div>
+                  </TableCell>
+
+                  {/* Products */}
+                  <TableCell>
+                    <div className="space-y-1">
+                      <div className="text-sm font-medium">
+                        {customer.ordered_products.length} product
+                        {customer.ordered_products.length !== 1 ? "s" : ""}
+                      </div>
+                      {customer.ordered_products.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {customer.ordered_products
+                            .slice(0, 2)
+                            .map((product, index) => (
+                              <Badge
+                                key={index}
+                                variant="secondary"
+                                className="text-xs"
+                              >
+                                {truncateText(product, 10)}
+                              </Badge>
+                            ))}
+                          {customer.ordered_products.length > 2 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{customer.ordered_products.length - 2} more
+                            </Badge>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </TableCell>
+
+                  {/* Status */}
+                  <TableCell>
+                    <Badge
+                      variant={
+                        customer.status === "active" ? "default" : "secondary"
+                      }
+                      className="text-xs"
+                    >
+                      {customer.status.charAt(0).toUpperCase() +
+                        customer.status.slice(1)}
+                    </Badge>
+                  </TableCell>
+
+                  {/* Last Order */}
+                  <TableCell>
+                    <div className="text-sm">
+                      {customer.last_order_date ? (
+                        <div className="space-y-1">
+                          <div className="font-medium text-gray-900">
+                            {formatDate(customer.last_order_date)}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            Last order
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-xs text-gray-400 italic">
+                          No orders yet
+                        </div>
+                      )}
+                    </div>
+                  </TableCell>
+
+                  {/* Contact Info */}
+                  <TableCell>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-3 w-3 text-gray-400" />
+                        <span className="text-sm text-blue-600 font-medium">
+                          {customer.customer_info.phone}
+                        </span>
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-5 w-5 p-0 hover:bg-blue-50"
+                            onClick={() =>
+                              handleCall(customer.customer_info.phone)
+                            }
+                            title="Call"
+                          >
+                            <Phone className="h-3 w-3 text-blue-600" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-5 w-5 p-0 hover:bg-green-50"
+                            onClick={() =>
+                              handleWhatsApp(customer.customer_info.phone)
+                            }
+                            title="WhatsApp"
+                          >
+                            <MessageCircle className="h-3 w-3 text-green-600" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-5 w-5 p-0 hover:bg-gray-50"
+                            onClick={() =>
+                              handleCopyPhone(customer.customer_info.phone)
+                            }
+                            title="Copy"
+                          >
+                            <Copy className="h-3 w-3 text-gray-600" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {customer.customer_info.email && (
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-3 w-3 text-gray-400" />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-auto p-0 text-xs hover:underline text-blue-600"
+                            onClick={() =>
+                              handleEmail(customer.customer_info.email!)
+                            }
+                          >
+                            {truncateText(customer.customer_info.email, 20)}
+                          </Button>
+                        </div>
+                      )}
+
+                      {customer.customer_info.alternative_phone && (
+                        <div className="text-xs text-gray-500">
+                          Alt: {customer.customer_info.alternative_phone}
+                        </div>
+                      )}
+                    </div>
+                  </TableCell>
+
+                  {/* Address */}
+                  <TableCell>
+                    <div className="space-y-1">
+                      {customer.customer_info.address && (
+                        <div className="flex items-start gap-2">
+                          <MapPin className="h-3 w-3 text-gray-400 mt-0.5 flex-shrink-0" />
+                          <span className="text-sm text-gray-700">
+                            {truncateText(customer.customer_info.address, 30)}
+                          </span>
+                        </div>
+                      )}
+                      {customer.customer_info.district && (
+                        <div className="text-xs text-gray-500 ml-5">
+                          {customer.customer_info.district}
+                        </div>
+                      )}
+                      {!customer.customer_info.address &&
+                        !customer.customer_info.district && (
+                          <div className="text-xs text-gray-400 italic">
+                            No address provided
+                          </div>
+                        )}
+                    </div>
+                  </TableCell>
+
+                  {/* Tags */}
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
-                      {/* {customer.tags.map((tag, index) => (
-                        <Badge
-                          key={index}
-                          variant="outline"
-                          className="text-xs"
-                        >
-                          {tag}
+                      {customer.tags && customer.tags.length > 0 ? (
+                        customer.tags.slice(0, 2).map((tag, index) => (
+                          <Badge
+                            key={index}
+                            variant="outline"
+                            className="text-xs"
+                          >
+                            {tag.name}
+                          </Badge>
+                        ))
+                      ) : (
+                        <span className="text-xs text-gray-400 italic">
+                          No tags
+                        </span>
+                      )}
+                      {customer.tags.length > 2 && (
+                        <Badge variant="secondary" className="text-xs">
+                          +{customer.tags.length - 2}
                         </Badge>
-                      ))} */}
-                      N/A
+                      )}
                     </div>
                   </TableCell>
+
+                  {/* Notes */}
                   <TableCell>
-                    <div className="text-sm text-gray-600 max-w-[150px] truncate">
-                      {customer.notes}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-sm text-gray-600 max-w-[200px] truncate">
-                      {customer.address}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-sm text-gray-600">
-                      {customer.email}
+                    <div className="max-w-48">
+                      {customer.notes ? (
+                        <span className="text-sm text-gray-700">
+                          {truncateText(customer.notes, 40)}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-400 italic">
+                          No notes
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -184,80 +469,13 @@ export function CustomerTable({
           </Table>
         </div>
 
-        <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-50">
-          <div className="flex items-center gap-4 text-sm text-gray-600">
-            <div>
-              Showing {startItem} to {endItem} of {totalItems} customers
-            </div>
-            {selectedCustomers.length > 0 && (
-              <div className="flex items-center gap-2">
-                <Badge variant="default">
-                  {selectedCustomers.length} selected
-                </Badge>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedCustomers([])}
-                >
-                  Clear selection
-                </Button>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onPageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
-            </Button>
-
-            <div className="flex items-center gap-1">
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                const pageNum = currentPage <= 3 ? i + 1 : currentPage - 2 + i;
-                if (pageNum > totalPages) return null;
-
-                return (
-                  <Button
-                    key={pageNum}
-                    variant={pageNum === currentPage ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => onPageChange(pageNum)}
-                    className="w-8 h-8"
-                  >
-                    {pageNum}
-                  </Button>
-                );
-              })}
-              {totalPages > 5 && currentPage < totalPages - 2 && (
-                <>
-                  <span className="px-2 text-gray-500">...</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onPageChange(totalPages)}
-                    className="w-8 h-8"
-                  >
-                    {totalPages}
-                  </Button>
-                </>
-              )}
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onPageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+        {/* Pagination */}
+        <div className="border-t bg-gray-50 px-6 ">
+          <Pagination
+            pagination={pagination}
+            currentPage={pagination.page}
+            updateQuery={onPageChange}
+          />
         </div>
       </CardContent>
     </Card>

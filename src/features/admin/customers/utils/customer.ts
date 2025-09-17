@@ -1,113 +1,165 @@
-import { format } from "date-fns";
-import { FilterOptions } from "../types/customer";
+// import { format } from "date-fns";
+// import { FilterOptions } from "../types/customer";
 
-export function buildFilterQuery(filters: FilterOptions): string {
-  const params = new URLSearchParams();
+// export function buildFilterQuery(filters: FilterOptions): string {
+//   const params = new URLSearchParams();
 
-  Object.entries(filters).forEach(([key, value]) => {
-    if (value && value !== "all" && value !== "" && value !== "max") {
-      params.set(key, value);
-    }
-  });
+//   Object.entries(filters).forEach(([key, value]) => {
+//     if (value && value !== "all" && value !== "" && value !== "max") {
+//       params.set(key, value);
+//     }
+//   });
 
-  // Handle date ranges
-  if (filters.customerCreateDateRange?.from) {
-    params.set(
-      "customerCreateFrom",
-      format(filters.customerCreateDateRange.from, "yyyy-MM-dd")
-    );
-    if (filters.customerCreateDateRange.to) {
-      params.set(
-        "customerCreateTo",
-        format(filters.customerCreateDateRange.to, "yyyy-MM-dd")
-      );
-    }
+//   // Handle date ranges
+//   if (filters.customerCreateDateRange?.from) {
+//     params.set(
+//       "customerCreateFrom",
+//       format(filters.customerCreateDateRange.from, "yyyy-MM-dd")
+//     );
+//     if (filters.customerCreateDateRange.to) {
+//       params.set(
+//         "customerCreateTo",
+//         format(filters.customerCreateDateRange.to, "yyyy-MM-dd")
+//       );
+//     }
+//   }
+
+//   if (filters.lastOrderDateRange?.from) {
+//     params.set(
+//       "lastOrderFrom",
+//       format(filters.lastOrderDateRange.from, "yyyy-MM-dd")
+//     );
+//     if (filters.lastOrderDateRange.to) {
+//       params.set(
+//         "lastOrderTo",
+//         format(filters.lastOrderDateRange.to, "yyyy-MM-dd")
+//       );
+//     }
+//   }
+
+//   if (filters.orderCountDateRange?.from) {
+//     params.set(
+//       "orderCountFrom",
+//       format(filters.orderCountDateRange.from, "yyyy-MM-dd")
+//     );
+//     if (filters.orderCountDateRange.to) {
+//       params.set(
+//         "orderCountTo",
+//         format(filters.orderCountDateRange.to, "yyyy-MM-dd")
+//       );
+//     }
+//   }
+
+//   return params.toString();
+// }
+
+// export function parseFilterQuery(searchParams: URLSearchParams): FilterOptions {
+//   const filters: FilterOptions = {
+//     customerCreateTime: searchParams.get("customerCreateTime") || "max",
+//     lastOrderRange: searchParams.get("lastOrderRange") || "max",
+//     orderCountRange: searchParams.get("orderCountRange") || "max",
+//     minimumOrders: searchParams.get("minimumOrders") || "",
+//     orderStatus: searchParams.get("orderStatus") || "all",
+//     productList: searchParams.get("productList") || "all",
+//     courierSuccessRate: searchParams.get("courierSuccessRate") || "all",
+//     customerType: searchParams.get("customerType") || "all",
+//     tag: searchParams.get("tag") || "all",
+//     district: searchParams.get("district") || "all",
+//     orderAmountMin: searchParams.get("orderAmountMin") || "",
+//     orderRelation: searchParams.get("orderRelation") || "",
+//   };
+
+//   // Parse date ranges
+//   const customerCreateFrom = searchParams.get("customerCreateFrom");
+//   const customerCreateTo = searchParams.get("customerCreateTo");
+//   if (customerCreateFrom) {
+//     filters.customerCreateDateRange = {
+//       from: new Date(customerCreateFrom),
+//       to: customerCreateTo ? new Date(customerCreateTo) : undefined,
+//     };
+//   }
+
+//   const lastOrderFrom = searchParams.get("lastOrderFrom");
+//   const lastOrderTo = searchParams.get("lastOrderTo");
+//   if (lastOrderFrom) {
+//     filters.lastOrderDateRange = {
+//       from: new Date(lastOrderFrom),
+//       to: lastOrderTo ? new Date(lastOrderTo) : undefined,
+//     };
+//   }
+
+//   const orderCountFrom = searchParams.get("orderCountFrom");
+//   const orderCountTo = searchParams.get("orderCountTo");
+//   if (orderCountFrom) {
+//     filters.orderCountDateRange = {
+//       from: new Date(orderCountFrom),
+//       to: orderCountTo ? new Date(orderCountTo) : undefined,
+//     };
+//   }
+
+//   return filters;
+// }
+
+// export function formatSuccessRate(rate: number): string {
+//   return `${rate.toFixed(1)}%`;
+// }
+
+// export function formatDate(dateString: string): string {
+//   return new Date(dateString).toLocaleDateString("en-BD", {
+//     year: "numeric",
+//     month: "short",
+//     day: "numeric",
+//   });
+// }
+// utils/customer.ts
+import { format, parseISO } from "date-fns";
+
+export const formatDate = (dateString: string): string => {
+  try {
+    return format(parseISO(dateString), "MMM dd, yyyy");
+  } catch {
+    return "Invalid date";
   }
+};
 
-  if (filters.lastOrderDateRange?.from) {
-    params.set(
-      "lastOrderFrom",
-      format(filters.lastOrderDateRange.from, "yyyy-MM-dd")
-    );
-    if (filters.lastOrderDateRange.to) {
-      params.set(
-        "lastOrderTo",
-        format(filters.lastOrderDateRange.to, "yyyy-MM-dd")
-      );
-    }
-  }
+export const formatCurrency = (amount: number): string => {
+  return new Intl.NumberFormat("en-BD", {
+    style: "currency",
+    currency: "BDT",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+};
 
-  if (filters.orderCountDateRange?.from) {
-    params.set(
-      "orderCountFrom",
-      format(filters.orderCountDateRange.from, "yyyy-MM-dd")
-    );
-    if (filters.orderCountDateRange.to) {
-      params.set(
-        "orderCountTo",
-        format(filters.orderCountDateRange.to, "yyyy-MM-dd")
-      );
-    }
-  }
+export const formatSuccessRate = (rate: string): string => {
+  const numericRate = parseFloat(rate.replace("%", ""));
+  return `${numericRate.toFixed(1)}%`;
+};
 
-  return params.toString();
-}
+export const getSuccessRateColor = (rate: string): string => {
+  const numericRate = parseFloat(rate.replace("%", ""));
+  if (numericRate >= 80) return "text-green-600";
+  if (numericRate >= 60) return "text-yellow-600";
+  if (numericRate >= 40) return "text-orange-600";
+  return "text-red-600";
+};
 
-export function parseFilterQuery(searchParams: URLSearchParams): FilterOptions {
-  const filters: FilterOptions = {
-    customerCreateTime: searchParams.get("customerCreateTime") || "max",
-    lastOrderRange: searchParams.get("lastOrderRange") || "max",
-    orderCountRange: searchParams.get("orderCountRange") || "max",
-    minimumOrders: searchParams.get("minimumOrders") || "",
-    orderStatus: searchParams.get("orderStatus") || "all",
-    productList: searchParams.get("productList") || "all",
-    courierSuccessRate: searchParams.get("courierSuccessRate") || "all",
-    customerType: searchParams.get("customerType") || "all",
-    tag: searchParams.get("tag") || "all",
-    district: searchParams.get("district") || "all",
-    orderAmountMin: searchParams.get("orderAmountMin") || "",
-    orderRelation: searchParams.get("orderRelation") || "",
-  };
+export const getSuccessRateVariant = (
+  rate: string
+): "default" | "secondary" | "destructive" => {
+  const numericRate = parseFloat(rate.replace("%", ""));
+  if (numericRate >= 80) return "default";
+  if (numericRate >= 60) return "secondary";
+  return "destructive";
+};
 
-  // Parse date ranges
-  const customerCreateFrom = searchParams.get("customerCreateFrom");
-  const customerCreateTo = searchParams.get("customerCreateTo");
-  if (customerCreateFrom) {
-    filters.customerCreateDateRange = {
-      from: new Date(customerCreateFrom),
-      to: customerCreateTo ? new Date(customerCreateTo) : undefined,
-    };
-  }
+export const getCustomerTypeVariant = (
+  customerType: string
+): "default" | "secondary" => {
+  return customerType === "repeat" ? "default" : "secondary";
+};
 
-  const lastOrderFrom = searchParams.get("lastOrderFrom");
-  const lastOrderTo = searchParams.get("lastOrderTo");
-  if (lastOrderFrom) {
-    filters.lastOrderDateRange = {
-      from: new Date(lastOrderFrom),
-      to: lastOrderTo ? new Date(lastOrderTo) : undefined,
-    };
-  }
-
-  const orderCountFrom = searchParams.get("orderCountFrom");
-  const orderCountTo = searchParams.get("orderCountTo");
-  if (orderCountFrom) {
-    filters.orderCountDateRange = {
-      from: new Date(orderCountFrom),
-      to: orderCountTo ? new Date(orderCountTo) : undefined,
-    };
-  }
-
-  return filters;
-}
-
-export function formatSuccessRate(rate: number): string {
-  return `${rate.toFixed(1)}%`;
-}
-
-export function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString("en-BD", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
+export const truncateText = (text: string, maxLength: number): string => {
+  if (text.length <= maxLength) return text;
+  return text.substring(0, maxLength) + "...";
+};
