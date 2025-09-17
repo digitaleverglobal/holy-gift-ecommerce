@@ -1,178 +1,161 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, ShoppingBag, TrendingUp, Star } from "lucide-react";
-import { FilterOptions } from "../types/customer";
-import { buildFilterQuery, parseFilterQuery } from "../utils/customer";
-import { mockCustomers } from "../data/customer";
-import { CustomerFilters } from "./customer-filter";
+import { CustomerResponse } from "../types/customer";
 import { CustomerTable } from "./customer-table";
+import { formatCurrency } from "../utils/customer";
+import { CustomerFilters } from "./customer-filter";
+import type { DateRange } from "react-day-picker";
 
-const ITEMS_PER_PAGE = 10;
+interface CustomerPageProps {
+  customersData: CustomerResponse["data"];
+}
 
-export default function CustomersPage() {
+export default function CustomerPage({ customersData }: CustomerPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [currentPage, setCurrentPage] = useState(1);
 
-  const [filters, setFilters] = useState<FilterOptions>(() =>
-    parseFilterQuery(searchParams)
+  const { customers, pagination } = customersData;
+
+  // Update URL with new search params
+  const updateQuery = useCallback(
+    (key: string, value: string | null | undefined) => {
+      const params = new URLSearchParams(searchParams.toString());
+
+      if (!value || value === null || value === undefined) {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
+
+      // Reset to page 1 when changing filters (except when changing page)
+      if (key !== "page") {
+        params.delete("page");
+      }
+
+      const newUrl = params.toString()
+        ? `/admin/user-management/customers?${params.toString()}`
+        : "/admin/user-management/customers";
+
+      router.push(newUrl, { scroll: false });
+    },
+    [searchParams, router]
   );
 
-  // Update URL when filters change
-  useEffect(() => {
-    const query = buildFilterQuery(filters);
-    const newUrl = query
-      ? `/admin/user-management/customers?${query}`
-      : "/admin/user-management/customers";
-    router.push(newUrl, { scroll: false });
-  }, [filters, router]);
-
-  // Mock filtering logic (in real app, this would be API calls)
-  const filteredCustomers = mockCustomers.filter((customer) => {
-    if (
-      filters.customerType !== "all" &&
-      customer.customerType !== filters.customerType
-    ) {
-      return false;
-    }
-    if (
-      filters.minimumOrders &&
-      customer.totalOrders < parseInt(filters.minimumOrders)
-    ) {
-      return false;
-    }
-    if (
-      filters.orderRelation &&
-      !customer.id
-        .toLowerCase()
-        .includes(filters.orderRelation.toLowerCase()) &&
-      !customer.phone.includes(filters.orderRelation)
-    ) {
-      return false;
-    }
-    return true;
-  });
-
-  const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE);
-  const paginatedCustomers = filteredCustomers.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
-
-  const handleFiltersChange = (newFilters: FilterOptions) => {
-    setFilters(newFilters);
-    setCurrentPage(1);
+  // Create filters object from search params for CustomerFilters component
+  const filters = {
+    search: searchParams.get("search") || "",
+    phone: searchParams.get("phone") || "",
+    customerType: searchParams.get("customer_type") || "all",
+    courierSuccessRate: searchParams.get("courier_success_rate") || "all",
+    tag: searchParams.get("tag") || "all",
+    district: searchParams.get("district") || "",
+    minOrders: searchParams.get("min_orders") || "",
+    maxOrders: searchParams.get("max_orders") || "",
+    minOrderAmount: searchParams.get("min_order_amount") || "",
+    maxOrderAmount: searchParams.get("max_order_amount") || "",
+    createdDateRange: (() => {
+      const startDate = searchParams.get("created_start_date");
+      const endDate = searchParams.get("created_end_date");
+      if (startDate && endDate) {
+        return {
+          from: new Date(startDate),
+          to: new Date(endDate),
+        };
+      }
+      return undefined;
+    })(),
+    lastOrderDateRange: (() => {
+      const startDate = searchParams.get("last_order_start_date");
+      const endDate = searchParams.get("last_order_end_date");
+      if (startDate && endDate) {
+        return {
+          from: new Date(startDate),
+          to: new Date(endDate),
+        };
+      }
+      return undefined;
+    })(),
   };
 
-  const handleReset = () => {
-    setFilters({
-      customerCreateTime: "max",
-      lastOrderRange: "max",
-      orderCountRange: "max",
-      minimumOrders: "",
-      orderStatus: "all",
-      productList: "all",
-      courierSuccessRate: "all",
-      customerType: "all",
-      tag: "all",
-      district: "all",
-      orderAmountMin: "",
-      orderRelation: "",
-    });
-    setCurrentPage(1);
-  };
+  // Handle filter changes from CustomerFilters component
+  const handleFiltersChange = useCallback(
+    (newFilters: typeof filters) => {
+      const params = new URLSearchParams();
 
-  // Calculate stats
-  const totalCustomers = filteredCustomers.length;
-  const totalOrders = filteredCustomers.reduce(
-    (sum, customer) => sum + customer.totalOrders,
-    0
+      // Add simple filters
+      Object.entries(newFilters).forEach(([key, value]) => {
+        if (key === "createdDateRange" || key === "lastOrderDateRange") {
+          // Handle date ranges separately
+          return;
+        }
+        if (
+          typeof value === "string" &&
+          value &&
+          value !== "all" &&
+          value !== ""
+        ) {
+          // Convert camelCase to snake_case for API
+          const apiKey = key.replace(/([A-Z])/g, "_$1").toLowerCase();
+          params.set(apiKey, value);
+        }
+      });
+
+      // Handle date ranges
+      if (newFilters.createdDateRange?.from) {
+        params.set(
+          "created_start_date",
+          newFilters.createdDateRange.from.toISOString()
+        );
+        if (newFilters.createdDateRange.to) {
+          params.set(
+            "created_end_date",
+            newFilters.createdDateRange.to.toISOString()
+          );
+        }
+      }
+
+      if (newFilters.lastOrderDateRange?.from) {
+        params.set(
+          "last_order_start_date",
+          newFilters.lastOrderDateRange.from.toISOString()
+        );
+        if (newFilters.lastOrderDateRange.to) {
+          params.set(
+            "last_order_end_date",
+            newFilters.lastOrderDateRange.to.toISOString()
+          );
+        }
+      }
+
+      // Navigate with new filters
+      const newUrl = params.toString()
+        ? `/admin/user-management/customers?${params.toString()}`
+        : "/admin/user-management/customers";
+
+      router.push(newUrl, { scroll: false });
+    },
+    [router]
   );
-  const avgSuccessRate =
-    filteredCustomers.reduce((sum, customer) => sum + customer.successRate, 0) /
-      filteredCustomers.length || 0;
-  const repeatedCustomers = filteredCustomers.filter(
-    (customer) => customer.customerType === "repeated"
-  ).length;
+
+  const handleReset = useCallback(() => {
+    router.push("/admin/user-management/customers", { scroll: false });
+  }, [router]);
 
   return (
-    <div className="min-h-screen bg-gray-50 ">
+    <div className="min-h-screen ">
       <div className="w-full mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Customers</h1>
-            <p className="text-gray-600 mt-1">
+            <p className="text-gray-600 ">
               Manage and analyze your customer base
             </p>
           </div>
-        </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
-                Total Customers
-              </CardTitle>
-              <Users className="h-4 w-4 text-blue-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900">
-                {totalCustomers}
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Active customers</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
-                Total Orders
-              </CardTitle>
-              <ShoppingBag className="h-4 w-4 text-green-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900">
-                {totalOrders}
-              </div>
-              <p className="text-xs text-gray-500 mt-1">All time orders</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
-                Avg Success Rate
-              </CardTitle>
-              <TrendingUp className="h-4 w-4 text-orange-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900">
-                {avgSuccessRate.toFixed(1)}%
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Delivery success</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">
-                Repeated Customers
-              </CardTitle>
-              <Star className="h-4 w-4 text-purple-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900">
-                {repeatedCustomers}
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Returning customers</p>
-            </CardContent>
-          </Card>
         </div>
 
         {/* Filters */}
@@ -184,12 +167,9 @@ export default function CustomersPage() {
 
         {/* Customer Table */}
         <CustomerTable
-          customers={paginatedCustomers}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalItems={totalCustomers}
-          itemsPerPage={ITEMS_PER_PAGE}
-          onPageChange={setCurrentPage}
+          customers={customers}
+          pagination={pagination}
+          onPageChange={updateQuery}
         />
       </div>
     </div>

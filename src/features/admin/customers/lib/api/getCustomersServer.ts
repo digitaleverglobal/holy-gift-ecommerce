@@ -1,0 +1,71 @@
+// getCustomerServer.ts
+import { cookies } from "next/headers";
+import {
+  CustomerQueryParams,
+  CustomerResponse,
+  CustomerSummaryResponse,
+} from "../../types/customer";
+
+export const getCustomers = async (
+  params?: CustomerQueryParams
+): Promise<CustomerResponse> => {
+  const queryString = params
+    ? "?" +
+      Object.entries(params)
+        .filter(([_, v]) => v !== undefined && v !== null && v !== "")
+        .map(
+          ([k, v]) =>
+            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`
+        )
+        .join("&")
+    : "";
+
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.toString();
+
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/customers${queryString}`,
+
+    {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader,
+      },
+
+      //   cache: "no-store",
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch customers: ${response.statusText}`);
+  }
+
+  return response.json();
+};
+
+export const getCustomersSummary =
+  async (): Promise<CustomerSummaryResponse> => {
+    const cookieStore = await cookies();
+    const cookieHeader = cookieStore.toString();
+
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/admin/customers?summary=true`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookieHeader,
+        },
+        method: "GET",
+        cache: "no-store",
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch customer summary: ${response.statusText}`
+      );
+    }
+
+    return response.json();
+  };
