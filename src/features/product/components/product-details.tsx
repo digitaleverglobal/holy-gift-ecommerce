@@ -83,7 +83,6 @@ interface ProductDetailsProps {
 export function ProductDetails({
   product: initialProduct,
 }: ProductDetailsProps) {
-  console.log(initialProduct, "initialProduct");
   const [product, setProduct] = useState<AdminProduct>(initialProduct);
   const [selectedImage, setSelectedImage] = useState(0);
   const [variants, setVariants] = useState<VariantWithAttributes[]>([]);
@@ -218,7 +217,7 @@ export function ProductDetails({
 
   const savings = originalPrice - currentPrice;
   const totalPrice = currentPrice * quantity;
-  const courierFee = orderForm.courierOption === "outside-dhaka" ? 120 : 60;
+  const courierFee = orderForm.courierOption === "outside_dhaka" ? 120 : 60;
   const finalTotal = totalPrice + courierFee;
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
@@ -231,7 +230,7 @@ export function ProductDetails({
     setSelectedImage(0);
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (
       !orderForm.userName ||
       !orderForm.phoneNumber ||
@@ -240,21 +239,60 @@ export function ProductDetails({
       !orderForm.paymentMethod ||
       !orderForm.agreeToTerms
     ) {
-      alert(
+      toast.error(
         "Please fill in all required fields and agree to terms and conditions."
       );
       return;
     }
 
-    // Handle order placement logic here
-    console.log("Order placed:", {
-      product: enhancedName,
-      variant: selectedVariant,
-      quantity,
-      totalPrice: finalTotal,
-      orderForm,
-    });
-    alert("Order placed successfully! We will contact you soon.");
+    if (!selectedVariant?._id) {
+      alert("Please select a product variant.");
+      return;
+    }
+
+    try {
+      const payload = {
+        phone: orderForm.phoneNumber,
+        email: "",
+        address: orderForm.address,
+        name: orderForm.userName,
+        product_variant_id: [selectedVariant._id],
+        order_source: null,
+        order_tag: null,
+        customer_tag: null,
+        order_status: "pending",
+        payment_method: orderForm.paymentMethod,
+        payment_status: "unpaid",
+        subtotal: totalPrice,
+        delivery_location:
+          orderForm.courierOption === "inside_dhaka"
+            ? "inside_dhaka"
+            : "outside_dhaka",
+      };
+
+      const res = await fetch("/api/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      console.log("Res json:", json);
+      if (!json?.success) {
+        toast.error(json?.error?.message || "Failed to create order");
+        return;
+      }
+
+      const data = json.data || {};
+      if (data.GatewayPageURL) {
+        window.location.href = data.GatewayPageURL;
+      } else if (data.order_id) {
+        toast.success("Order placed successfully!");
+      } else {
+        toast.info("Order created, but no payment step returned.");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Error placing order");
+    }
   };
 
   return (

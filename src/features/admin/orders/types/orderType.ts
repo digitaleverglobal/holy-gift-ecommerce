@@ -76,7 +76,7 @@ export interface IOrder {
   // status & payment
   is_duplicate?: boolean;
   order_status: string; // free text now
-  payment_method: PaymentMethod;
+  payment_method: ObjectId; // ref paymentMethod._id
   payment_status?: PaymentStatus;
 
   // notes
@@ -95,6 +95,7 @@ export interface IOrder {
   assigned_at?: Date | null;
 
   // courier
+  selected_delivery_option?: ObjectId | null; // ref deliveryOption._id
   courier?: Courier | null;
   courier_inv_id?: string | null;
   courier_status?: string | null;

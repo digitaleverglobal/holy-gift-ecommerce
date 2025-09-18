@@ -15,6 +15,15 @@ const deliveryPartnerSchema = new Schema<IDeliveryPartner>(
       },
       unique: true,
     },
+    partner_code: {
+      type: String,
+      unique: true,
+      sparse: true,
+      uppercase: true,
+      trim: true,
+      enum: ["STEADFAST", "REDX", "PATHAO"],
+      required: [true, "Partner code is required"],
+    },
     description: {
       type: String,
       required: [true, "Description is required"],

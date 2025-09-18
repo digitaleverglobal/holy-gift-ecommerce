@@ -51,7 +51,7 @@ const OrderSchema = new Schema<IOrderDoc>(
       index: true,
     },
     shipping_address: { type: String, required: true },
-    district: { type: String, required: true },
+    district: { type: String },
     user_ip: { type: String },
 
     // classification (FK refs)
@@ -67,7 +67,11 @@ const OrderSchema = new Schema<IOrderDoc>(
       required: true,
       index: true,
     }, // now free text
-    payment_method: { type: String, enum: PAYMENT_METHODS, required: true },
+    payment_method: {
+      type: Schema.Types.ObjectId,
+      ref: "PaymentMethod",
+      required: true,
+    },
     payment_status: {
       type: String,
       enum: PAYMENT_STATUSES,
@@ -91,6 +95,10 @@ const OrderSchema = new Schema<IOrderDoc>(
     assigned_at: { type: Date },
 
     // courier
+    selected_delivery_option: {
+      type: Schema.Types.ObjectId,
+      ref: "DeliveryOption",
+    },
     courier: { type: String, enum: [...COURIERS, "others"], default: "others" },
     courier_inv_id: { type: String },
     courier_status: { type: String },
