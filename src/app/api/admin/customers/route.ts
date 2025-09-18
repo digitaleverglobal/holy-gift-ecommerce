@@ -155,6 +155,100 @@ export async function GET(request: NextRequest) {
   }
 }
 
+// Validation schema for customer creation
+const createCustomerSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100),
+  phone: z.string().min(10, "Phone must be at least 10 digits").max(20),
+  alternative_phone: z.string().min(10).max(20).optional(),
+  email: z.string().email("Invalid email format").optional(),
+  address: z.string().min(1, "Address is required").max(500),
+  district: z.string().min(1, "District is required").max(100),
+  customer_tag: z.string().optional(),
+  notes: z.string().max(1000).optional(),
+});
+
+// POST - Create new customer
+export async function POST(request: NextRequest) {
+  try {
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    const body = await request.json();
+    const validatedData = createCustomerSchema.parse(body);
+
+    await connectToDatabase();
+
+    // Check if phone already exists
+    const phoneExists = await CustomerModel.findOne({
+      phone: validatedData.phone,
+    });
+    if (phoneExists) {
+      return Response.json(
+        { success: false, message: "Phone number already exists" },
+        { status: 400 }
+      );
+    }
+
+    // Check if email already exists (if provided)
+    if (validatedData.email) {
+      const emailExists = await CustomerModel.findOne({
+        email: validatedData.email,
+      });
+      if (emailExists) {
+        return Response.json(
+          { success: false, message: "Email already exists" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Validate customer tag if provided
+    if (validatedData.customer_tag) {
+      const { CustomerTagModel } = await import(
+        "@/features/admin/generalSettings/customerTag/schema/customerTagModel"
+      );
+      const tagExists = await CustomerTagModel.findById(
+        validatedData.customer_tag
+      );
+      if (!tagExists) {
+        return Response.json(
+          { success: false, message: "Customer tag not found" },
+          { status: 400 }
+        );
+      }
+    }
+
+    const newCustomer = new CustomerModel(validatedData);
+    await newCustomer.save();
+
+    const populatedCustomer = await CustomerModel.findById(newCustomer._id)
+      .populate("customer_tag", "name _id")
+      .lean();
+
+    return createSuccessResponse({
+      customer: populatedCustomer,
+      message: "Customer created successfully",
+    });
+  } catch (error) {
+    console.error("Error creating customer:", error);
+
+    if (error instanceof z.ZodError) {
+      return Response.json(
+        {
+          success: false,
+          message: "Validation error",
+          errors: error.issues,
+        },
+        { status: 400 }
+      );
+    }
+
+    return handleApiError(error);
+  }
+}
+
 async function buildCustomerAggregationPipeline(queryParams: any) {
   const pipeline: any[] = [];
 

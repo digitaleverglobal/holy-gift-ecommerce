@@ -8,7 +8,11 @@ export interface ICustomer {
   email?: string;
   joined: Date;
   status: "active" | "inactive" | "blocked" | "blacklisted";
+  customer_tag?: Types.ObjectId;
+  notes?: string;
   total_order: number;
+  address: string;
+  district: string;
   total_completed_order: number;
   createdAt: Date;
   updatedAt: Date;

@@ -3,7 +3,8 @@
 import { useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, ShoppingBag, TrendingUp, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Users, ShoppingBag, TrendingUp, Star, Plus } from "lucide-react";
 import { CustomerResponse } from "../types/customer";
 import { CustomerTable } from "./customer-table";
 import { formatCurrency } from "../utils/customer";
@@ -12,9 +13,13 @@ import type { DateRange } from "react-day-picker";
 
 interface CustomerPageProps {
   customersData: CustomerResponse["data"];
+  customerTags: any[];
 }
 
-export default function CustomerPage({ customersData }: CustomerPageProps) {
+export default function CustomerPage({
+  customersData,
+  customerTags,
+}: CustomerPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -49,7 +54,6 @@ export default function CustomerPage({ customersData }: CustomerPageProps) {
   const filters = {
     search: searchParams.get("search") || "",
     phone: searchParams.get("phone") || "",
-    customerType: searchParams.get("customer_type") || "all",
     courierSuccessRate: searchParams.get("courier_success_rate") || "all",
     tag: searchParams.get("tag") || "all",
     district: searchParams.get("district") || "",
@@ -156,6 +160,13 @@ export default function CustomerPage({ customersData }: CustomerPageProps) {
               Manage and analyze your customer base
             </p>
           </div>
+          <Button
+            onClick={() => router.push("/admin/user-management/customers/add")}
+            className="bg-primary hover:bg-amber-600"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Customer
+          </Button>
         </div>
 
         {/* Filters */}
@@ -163,6 +174,7 @@ export default function CustomerPage({ customersData }: CustomerPageProps) {
           filters={filters}
           onFiltersChange={handleFiltersChange}
           onReset={handleReset}
+          customerTags={customerTags}
         />
 
         {/* Customer Table */}
@@ -170,6 +182,7 @@ export default function CustomerPage({ customersData }: CustomerPageProps) {
           customers={customers}
           pagination={pagination}
           onPageChange={updateQuery}
+          customerTags={customerTags}
         />
       </div>
     </div>

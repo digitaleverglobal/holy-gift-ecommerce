@@ -37,7 +37,6 @@ interface CustomerFiltersProps {
   filters: {
     search: string;
     phone: string;
-    customerType: string;
     courierSuccessRate: string;
     tag: string;
     district: string;
@@ -50,12 +49,14 @@ interface CustomerFiltersProps {
   };
   onFiltersChange: (filters: any) => void;
   onReset: () => void;
+  customerTags: Array<{ _id: string; name: string }>;
 }
 
 export function CustomerFilters({
   filters,
   onFiltersChange,
   onReset,
+  customerTags,
 }: CustomerFiltersProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -236,23 +237,6 @@ export function CustomerFilters({
             />
           </div>
 
-          {/* Customer Type */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Customer Type</label>
-            <Select
-              value={filters.customerType}
-              onValueChange={(value) => updateFilter("customerType", value)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Customers</SelectItem>
-                <SelectItem value="repeat">Repeat Customers</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
           {/* Success Rate */}
           <div className="space-y-2">
             <label className="text-sm font-medium">Success Rate</label>
@@ -364,7 +348,11 @@ export function CustomerFilters({
                   <SelectContent>
                     <SelectItem value="all">All Tags</SelectItem>
                     <SelectItem value="no_tag">No Tag</SelectItem>
-                    {/* Add dynamic tags here if available */}
+                    {customerTags.map((tag) => (
+                      <SelectItem key={tag._id} value={tag._id}>
+                        {tag.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
