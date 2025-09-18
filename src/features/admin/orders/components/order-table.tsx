@@ -180,7 +180,9 @@ export function OrderTable({
                 {orders.map((order) => (
                   <TableRow
                     onClick={() =>
-                      router.push("/admin/order-management/orders/all-orders/1")
+                      router.push(
+                        `/admin/order-management/orders/all-orders/${order.id}`
+                      )
                     }
                     key={order.id}
                     className="hover:bg-gray-50 transition-colors cursor-pointer"

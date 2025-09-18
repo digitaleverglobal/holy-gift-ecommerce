@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { OrderFilters as OrderFiltersType } from "../types/order";
-import { mockOrders, mockOrderStats, mockQuickActionData } from "../data/order";
+import { Order, OrderFilters as OrderFiltersType } from "../types/order";
+import { mockOrderStats, mockQuickActionData } from "../data/order";
 import { OrderStat } from "./order-stats";
 import { OrderFilter } from "./order-filter";
 import { QuickActions } from "./quick-actions";
@@ -37,42 +37,39 @@ export default function OrdersPage() {
     search: "",
   });
 
-  // Mock filtering logic (in real app, this would be API calls)
-  const filteredOrders = mockOrders.filter((order) => {
-    if (filters.status !== "all" && order.status !== filters.status) {
-      return false;
-    }
-    if (
-      filters.employee !== "all" &&
-      order.assignedEmployee !== filters.employee
-    ) {
-      return false;
-    }
-    if (filters.courier !== "all" && order.courier.name !== filters.courier) {
-      return false;
-    }
-    if (
-      filters.paymentStatus !== "all" &&
-      order.paymentStatus !== filters.paymentStatus
-    ) {
-      return false;
-    }
-    if (
-      searchQuery &&
-      !order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) &&
-      !order.customerPhone.includes(searchQuery) &&
-      !order.invoiceId.toLowerCase().includes(searchQuery.toLowerCase())
-    ) {
-      return false;
-    }
-    return true;
-  });
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE);
-  const paginatedOrders = filteredOrders.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
+  const fetchOrders = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const url = new URL("/api/admin/orders-table", window.location.origin);
+      url.searchParams.set("page", String(currentPage));
+      url.searchParams.set("limit", String(ITEMS_PER_PAGE));
+      if (searchQuery) url.searchParams.set("search", searchQuery);
+      const res = await fetch(url.toString(), { cache: "no-store" });
+      const json = await res.json();
+      if (!json?.success)
+        throw new Error(json?.error?.message || "Failed to load orders");
+      setOrders(json.data.orders || []);
+      setTotalItems(json.data.meta.total || 0);
+    } catch (e: any) {
+      setError(e?.message || "Failed to load orders");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOrders();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, searchQuery]);
+
+  // Mock filtering logic (in real app, this would be API calls)
+  const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
 
   const handleFiltersChange = (newFilters: OrderFiltersType) => {
     setFilters(newFilters);
@@ -134,10 +131,10 @@ export default function OrdersPage() {
 
         {/* Order Table */}
         <OrderTable
-          orders={paginatedOrders}
+          orders={orders}
           currentPage={currentPage}
           totalPages={totalPages}
-          totalItems={filteredOrders.length}
+          totalItems={totalItems}
           itemsPerPage={ITEMS_PER_PAGE}
           onPageChange={setCurrentPage}
           searchQuery={searchQuery}

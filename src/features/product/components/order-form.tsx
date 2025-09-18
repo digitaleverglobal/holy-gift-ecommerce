@@ -19,14 +19,23 @@ import {
   Landmark,
   CreditCard,
 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 // Helper function for price formatting
 const formatPrice = (price: number) => {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
-  }).format(price / 100);
+    currency: "BDT",
+  }).format(price);
 };
+
+interface DeliveryCharge {
+  _id: string;
+  location: "inside_dhaka" | "outside_dhaka";
+  amount: number;
+  refundable: boolean;
+  status: "active" | "inactive";
+}
 
 interface OrderFormProps {
   enhancedName: string;
@@ -51,11 +60,112 @@ export function OrderForm({
   currentPrice,
   quantity,
   totalPrice,
-  courierFee,
   orderForm,
   onOrderFormChange,
   onPlaceOrder,
 }: OrderFormProps) {
+  const [deliveryOptions, setDeliveryOptions] = useState<DeliveryCharge[]>([]);
+  const [loadingCharges, setLoadingCharges] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [gateways, setGateways] = useState<
+    {
+      title: string;
+      description?: string;
+      type: "cod" | "bkash" | "sslcommerz";
+      charge_option?:
+        | "full_payment"
+        | "delivery_charge_only"
+        | "percentage"
+        | "fixed_amount";
+      percentage_value?: number;
+      fixed_amount?: number;
+    }[]
+  >([]);
+  const [loadingGateways, setLoadingGateways] = useState(false);
+  const [gatewayError, setGatewayError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchDeliveryCharges = async () => {
+      setLoadingCharges(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/delivery-charge", { cache: "no-store" });
+        const json = await res.json();
+        if (!json?.success) throw new Error(json?.error?.message || "Failed");
+        setDeliveryOptions(json.data || []);
+        // If no courier selected yet, default to the first option
+        if (!orderForm.courierOption && json.data?.length) {
+          onOrderFormChange("courierOption", json.data[0].location);
+        }
+      } catch (e: any) {
+        setError(e?.message || "Failed to load delivery charges");
+      } finally {
+        setLoadingCharges(false);
+      }
+    };
+    const fetchGateways = async () => {
+      setLoadingGateways(true);
+      setGatewayError(null);
+      try {
+        const res = await fetch("/api/gateway", { cache: "no-store" });
+        const json = await res.json();
+        if (!json?.success) throw new Error(json?.error?.message || "Failed");
+        setGateways(json.data || []);
+        if (!orderForm.paymentMethod && json.data?.length) {
+          onOrderFormChange("paymentMethod", json.data[0].type);
+        }
+      } catch (e: any) {
+        setGatewayError(e?.message || "Failed to load payment methods");
+      } finally {
+        setLoadingGateways(false);
+      }
+    };
+    fetchDeliveryCharges();
+    fetchGateways();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const selectedDeliveryAmount = useMemo(() => {
+    const match = deliveryOptions.find(
+      (d) => d.location === orderForm.courierOption
+    );
+    return match ? match.amount : 0;
+  }, [deliveryOptions, orderForm.courierOption]);
+
+  const totalWithDelivery = useMemo(() => {
+    return totalPrice + selectedDeliveryAmount;
+  }, [totalPrice, selectedDeliveryAmount]);
+
+  const selectedGateway = useMemo(() => {
+    return gateways.find((g) => g.type === orderForm.paymentMethod);
+  }, [gateways, orderForm.paymentMethod]);
+  const payableNow = useMemo(() => {
+    if (!selectedGateway) return 0;
+    const full = totalWithDelivery;
+    if (selectedGateway.type === "cod") return 0;
+    const opt = selectedGateway.charge_option;
+    if (!opt || opt === "full_payment") return full;
+    if (opt === "delivery_charge_only") return selectedDeliveryAmount;
+    if (opt === "percentage") {
+      const p = Math.max(
+        0,
+        Math.min(100, selectedGateway.percentage_value || 0)
+      );
+      return Math.round((full * p) / 100);
+    }
+    if (opt === "fixed_amount") {
+      return Math.min(full, Math.max(0, selectedGateway.fixed_amount || 0));
+    }
+    return full;
+  }, [selectedGateway, totalWithDelivery, selectedDeliveryAmount]);
+
+  const dueOnDelivery = useMemo(() => {
+    if (!selectedGateway) return 0;
+    if (selectedGateway.type === "cod") return totalWithDelivery;
+    const due = totalWithDelivery - payableNow;
+    return due < 0 ? 0 : due;
+  }, [totalWithDelivery, payableNow]);
+
   return (
     <div id="order-form-section">
       <Card>
@@ -121,6 +231,21 @@ export function OrderForm({
                     }
                   />
                 </div>
+
+                {/* <div>
+                  <Label htmlFor="district" className="flex items-center gap-2">
+                    <MapPinHouse className="w-4 h-4" />
+                    District *
+                  </Label>
+                  <Input
+                    id="district"
+                    placeholder="Enter your district"
+                    value={orderForm.district}
+                    onChange={(e) =>
+                      onOrderFormChange("district", e.target.value)
+                    }
+                  />
+                </div> */}
               </div>
 
               <div className="space-y-4">
@@ -129,30 +254,43 @@ export function OrderForm({
                   Delivery Options
                 </h4>
                 <div className="space-y-2">
-                  <label className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      name="courier"
-                      value="inside-dhaka"
-                      checked={orderForm.courierOption === "inside-dhaka"}
-                      onChange={(e) =>
-                        onOrderFormChange("courierOption", e.target.value)
-                      }
-                    />
-                    <span>Inside Dhaka (৳60)</span>
-                  </label>
-                  <label className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      name="courier"
-                      value="outside-dhaka"
-                      checked={orderForm.courierOption === "outside-dhaka"}
-                      onChange={(e) =>
-                        onOrderFormChange("courierOption", e.target.value)
-                      }
-                    />
-                    <span>Outside Dhaka (৳120)</span>
-                  </label>
+                  {loadingCharges && (
+                    <span className="text-sm text-muted-foreground">
+                      Loading delivery options...
+                    </span>
+                  )}
+                  {error && (
+                    <span className="text-sm text-red-500">{error}</span>
+                  )}
+                  {deliveryOptions.map((opt) => (
+                    <label
+                      key={opt._id}
+                      className="flex items-center space-x-2"
+                    >
+                      <input
+                        type="radio"
+                        name="courier"
+                        value={opt.location}
+                        checked={orderForm.courierOption === opt.location}
+                        onChange={(e) =>
+                          onOrderFormChange("courierOption", e.target.value)
+                        }
+                      />
+                      <span>
+                        {opt.location === "inside_dhaka"
+                          ? "Inside Dhaka"
+                          : "Outside Dhaka"}{" "}
+                        (৳{opt.amount})
+                      </span>
+                    </label>
+                  ))}
+                  {deliveryOptions.length === 0 &&
+                    !loadingCharges &&
+                    !error && (
+                      <span className="text-sm text-muted-foreground">
+                        No delivery options available
+                      </span>
+                    )}
                 </div>
               </div>
 
@@ -162,51 +300,44 @@ export function OrderForm({
                   Payment Method
                 </h4>
                 <div className="space-y-2">
-                  <label className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="cash-on-delivery"
-                      checked={orderForm.paymentMethod === "cash-on-delivery"}
-                      onChange={(e) =>
-                        onOrderFormChange("paymentMethod", e.target.value)
-                      }
-                    />
-                    <span className="flex items-center gap-2">
-                      <Package className="w-4 h-4" />
-                      Cash on Delivery
+                  {loadingGateways && (
+                    <span className="text-sm text-muted-foreground">
+                      Loading payment methods...
                     </span>
-                  </label>
-                  <label className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="bkash"
-                      checked={orderForm.paymentMethod === "bkash"}
-                      onChange={(e) =>
-                        onOrderFormChange("paymentMethod", e.target.value)
-                      }
-                    />
-                    <span className="flex items-center gap-2">
-                      <Smartphone className="w-4 h-4" />
-                      bKash
-                    </span>
-                  </label>
-                  <label className="flex items-center space-x-2">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="bank-transfer"
-                      checked={orderForm.paymentMethod === "bank-transfer"}
-                      onChange={(e) =>
-                        onOrderFormChange("paymentMethod", e.target.value)
-                      }
-                    />
-                    <span className="flex items-center gap-2">
-                      <Landmark className="w-4 h-4" />
-                      Bank Transfer
-                    </span>
-                  </label>
+                  )}
+                  {gatewayError && (
+                    <span className="text-sm text-red-500">{gatewayError}</span>
+                  )}
+                  {gateways.map((g) => (
+                    <label key={g.type} className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        name="payment"
+                        value={g.type}
+                        checked={orderForm.paymentMethod === g.type}
+                        onChange={(e) =>
+                          onOrderFormChange("paymentMethod", e.target.value)
+                        }
+                      />
+                      <span className="flex items-center gap-2">
+                        {g.type === "cod" && <Package className="w-4 h-4" />}
+                        {g.type === "bkash" && (
+                          <Smartphone className="w-4 h-4" />
+                        )}
+                        {g.type === "sslcommerz" && (
+                          <CreditCard className="w-4 h-4" />
+                        )}
+                        {g.title}
+                      </span>
+                    </label>
+                  ))}
+                  {gateways.length === 0 &&
+                    !loadingGateways &&
+                    !gatewayError && (
+                      <span className="text-sm text-muted-foreground">
+                        No payment methods available
+                      </span>
+                    )}
                 </div>
               </div>
             </div>
@@ -241,8 +372,34 @@ export function OrderForm({
                     <span>Delivery Fee:</span>
                     <span className="font-medium">
                       {orderForm.courierOption
-                        ? `৳${courierFee}`
+                        ? `৳${selectedDeliveryAmount}`
                         : "Select delivery option"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Payment Method:</span>
+                    <span className="font-medium">
+                      {orderForm.paymentMethod
+                        ? gateways.find(
+                            (g) => g.type === orderForm.paymentMethod
+                          )?.title || orderForm.paymentMethod
+                        : "Select payment method"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Payable Now:</span>
+                    <span className="font-medium">
+                      {orderForm.courierOption && orderForm.paymentMethod
+                        ? formatPrice(payableNow)
+                        : "Select delivery & payment"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Due at Delivery:</span>
+                    <span className="font-medium">
+                      {orderForm.courierOption && orderForm.paymentMethod
+                        ? formatPrice(dueOnDelivery)
+                        : "Select delivery & payment"}
                     </span>
                   </div>
                   <Separator />
@@ -250,7 +407,7 @@ export function OrderForm({
                     <span>Total:</span>
                     <span>
                       {orderForm.courierOption
-                        ? `${formatPrice(totalPrice)} + ৳${courierFee}`
+                        ? `৳${formatPrice(totalWithDelivery)}`
                         : "Select delivery option"}
                     </span>
                   </div>

@@ -10,13 +10,16 @@ import { z } from "zod";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { connectToDatabase } from "@/database/db";
+import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
+import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
+import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 
 const orderValidationSchema = z.object({
   phone: z.string().min(11, "Phone number must be at least 11 digits"),
   email: z.string().email("Invalid email address").optional().or(z.literal("")),
   address: z.string().min(5, "Address must be at least 5 characters"),
   name: z.string().min(2, "Name must be at least 2 characters"),
-  district: z.string().min(2, "District must be at least 2 characters"),
+  district: z.string().optional(),
   product_variant_id: z
     .array(z.string())
     .min(1, "At least one item is required"),
@@ -31,21 +34,19 @@ const orderValidationSchema = z.object({
           val
         ),
       "Invalid order status"
-    ),
+    )
+    .default("pending"),
   payment_method: z
     .string()
     .refine(
-      (val) => ["cod", "bkash", "sslcommerz", "nagad"].includes(val),
+      (val) => ["cod", "bkash", "sslcommerz"].includes(val),
       "Invalid payment method"
     ),
   payment_status: z.enum(["unpaid", "partial", "paid", "refunded"]).optional(),
   subtotal: z.number().min(0),
-  shipping_charge: z.number().min(0),
-  advance_payment: z.number().min(0).default(0),
-  grand_total: z.number().min(0),
-
-  payment_option: z.string(),
+  delivery_location: z.enum(["inside_dhaka", "outside_dhaka"]),
 });
+
 export type IOrderType = z.infer<typeof orderValidationSchema>;
 
 export async function POST(request: NextRequest) {
@@ -54,81 +55,149 @@ export async function POST(request: NextRequest) {
 
     const payload = await validateRequestBody(request, orderValidationSchema);
 
-    if (!payload || payload.payment_option !== "sslcommerz") {
-      return createSuccessResponse(
-        null,
-        StatusCodes.BAD_REQUEST,
-        "Invalid or missing payment option."
-      );
-    }
-
-    const phoneRaw = payload.phone;
-    if (phoneRaw.startsWith("0")) {
-      payload.phone = "+88" + phoneRaw;
-    }
-    if (!phoneRaw.match(/^(01[3-9]\d{8})$/)) {
+    // Normalize and validate Bangladeshi phone numbers
+    const localMsisdn = payload.phone.replace(/^\+88/, "");
+    if (!/^(01[3-9]\d{8})$/.test(localMsisdn)) {
       return createSuccessResponse(
         null,
         StatusCodes.BAD_REQUEST,
         "Invalid Bangladeshi phone number."
       );
     }
+    const normalizedPhone = "+88" + localMsisdn;
 
     // Upsert customer by phone
     const customer = await CustomerModel.findOneAndUpdate(
-      { phone: payload.phone },
+      { phone: normalizedPhone },
       {
-        name: payload.name,
-        email: payload.email || undefined,
-        total_orders: { $inc: 1 },
+        $set: { name: payload.name, email: payload.email || undefined },
+        $inc: { total_order: 1 },
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
 
-    // Compute derived amounts
-    const due_amount = Math.max(
-      0,
-      payload.grand_total - (payload.advance_payment ?? 0)
-    );
+    // Resolve payment gateway by type
+    const gateway = await PaymentGatewayModel.findOne({
+      type: payload.payment_method,
+      status: "active",
+    }).lean();
+    if (!gateway) {
+      return createSuccessResponse(
+        null,
+        StatusCodes.BAD_REQUEST,
+        "Selected payment method is unavailable."
+      );
+    }
+
+    // Resolve delivery charge by selected location
+    const delivery = await DeliveryChargeModel.findOne({
+      location: payload.delivery_location,
+      status: "active",
+    }).lean();
+    if (!delivery) {
+      return createSuccessResponse(
+        null,
+        StatusCodes.BAD_REQUEST,
+        "Selected delivery option is unavailable."
+      );
+    }
+
+    // Compute totals and payable split
+    const shipping_charge = Number(delivery.amount || 0);
+    const subtotal = Number(payload.subtotal || 0);
+    const grand_total = Math.max(0, subtotal + shipping_charge);
+
+    let advance_payment = 0;
+    if (gateway.type === "cod") {
+      advance_payment = 0;
+    } else {
+      const opt = gateway.charge_option as
+        | "full_payment"
+        | "delivery_charge_only"
+        | "percentage"
+        | "fixed_amount"
+        | undefined;
+      if (!opt || opt === "full_payment") {
+        advance_payment = grand_total;
+      } else if (opt === "delivery_charge_only") {
+        advance_payment = shipping_charge;
+      } else if (opt === "percentage") {
+        const p = Math.max(
+          0,
+          Math.min(100, Number(gateway.percentage_value || 0))
+        );
+        advance_payment = Math.round((grand_total * p) / 100);
+      } else if (opt === "fixed_amount") {
+        advance_payment = Math.max(
+          0,
+          Math.min(grand_total, Number(gateway.fixed_amount || 0))
+        );
+      }
+    }
+
+    const due_amount = Math.max(0, grand_total - advance_payment);
 
     // Capture client IP
     const clientIp =
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       request.headers.get("x-real-ip") ||
       undefined;
-
+    const orderSource = await OrderSourceModel.findOne({
+      is_default: true,
+    });
     // Create order from body data
     const order = await OrderModel.create({
       customer: customer._id,
       shipping_address: payload.address,
-      district: payload.district,
+      district: payload.district || "",
       user_ip: clientIp,
+      invoice_id: `HG-${Date.now()}`,
 
-      order_source: payload.order_source,
+      order_source: orderSource?._id,
       order_tag: payload.order_tag,
       customer_tag: payload.customer_tag,
 
       is_duplicate: false,
       order_status: payload.order_status,
-      payment_method: payload.payment_method,
+      payment_method: gateway._id,
       payment_status: payload.payment_status || "unpaid",
 
-      shipping_charge: payload.shipping_charge,
-      subtotal: payload.subtotal,
+      shipping_charge,
+      subtotal,
       discount_type: "none",
       discount_amount: 0,
-      grand_total: payload.grand_total,
-      advance_payment: payload.advance_payment ?? 0,
+      grand_total,
+      advance_payment,
       due_amount,
     });
 
-    // Kick off SSLCommerz payment session
-    const result = await sslCommerzInit({
-      ...payload,
-      order_id: order._id.toString(),
-    });
+    // If online payment with advance, initiate SSLCommerz
+    if (gateway.type === "sslcommerz" && advance_payment > 0) {
+      const result = await sslCommerzInit(
+        {
+          ...payload,
+          advance_payment,
+          order_id: order._id.toString(),
+          phone: normalizedPhone,
+          grand_total,
 
-    return createSuccessResponse(result);
+          // Optional
+        },
+        gateway.store_id || "",
+        gateway.store_password || ""
+      );
+      // }, env.SSLCOMMERZ_STORE_ID, env.SSLCOMMERZ_STORE_PASSWORD);
+
+      if (result?.tran_id) {
+        await OrderModel.updateOne(
+          { _id: order._id },
+          { $set: { transaction_id: result.tran_id } }
+        );
+      }
+      return createSuccessResponse(result);
+    }
+
+    return createSuccessResponse({ order_id: order._id });
   } catch (error) {
     return handleApiError(error);
   }

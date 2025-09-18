@@ -1,7 +1,18 @@
 import { env } from "@/config";
 import { createSuccessResponse, handleApiError } from "../errors/error-handler";
-import { IOrderType } from "@/app/api/order/route";
 import crypto from "crypto";
+// Minimal type required for SSLCommerz init
+type SslInitParams = {
+  order_id: string;
+  name: string;
+  email?: string;
+  address: string;
+  district?: string;
+  phone: string;
+  product_variant_id: string[];
+  advance_payment: number;
+  grand_total?: number;
+};
 
 // utils/generateTranId.js
 
@@ -16,10 +27,12 @@ function generateTranId(prefix = "ORD") {
 }
 
 export const sslCommerzInit = async (
-  paymentOption: IOrderType & { order_id: string }
+  paymentOption: SslInitParams,
+  store_id: string,
+  store_password: string
 ) => {
   try {
-    if (!env.SSLCOMMERZ_STORE_ID || !env.SSLCOMMERZ_STORE_PASSWORD) {
+    if (!store_id || !store_password) {
       return createSuccessResponse(
         null,
         500,
@@ -35,33 +48,36 @@ export const sslCommerzInit = async (
 
     const formData = new FormData();
 
-    formData.append("store_id", env.SSLCOMMERZ_STORE_ID);
-    formData.append("store_passwd", env.SSLCOMMERZ_STORE_PASSWORD);
+    formData.append("store_id", store_id);
+    formData.append("store_passwd", store_password);
     formData.append("total_amount", paymentOption.advance_payment.toString());
     formData.append("currency", "BDT");
     formData.append("tran_id", tran_id);
     formData.append(
       "success_url",
-      `https://fda229ee5430.ngrok-free.app/api/payment/success?session_id=${tran_id}`
+      `https://f8ab94e7f044.ngrok-free.app/api/payment/success?session_id=${tran_id}`
     );
     formData.append(
       "fail_url",
-      `https://fda229ee5430.ngrok-free.app/api/payment/fail`
+      `https://f8ab94e7f044.ngrok-free.app/api/payment/fail`
     );
     formData.append(
       "cancel_url",
-      `https://fda229ee5430.ngrok-free.app/api/payment/cancel`
+      `https://f8ab94e7f044.ngrok-free.app/api/payment/cancel`
     );
     formData.append(
       "ipn_url",
-      `https://fda229ee5430.ngrok-free.app/api/webhook/ssl`
+      `https://f8ab94e7f044.ngrok-free.app/api/webhook/ssl`
     );
     formData.append("shipping_method", "Courier");
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
     formData.append("product_profile", "general");
     formData.append("cus_name", `${paymentOption.name}`);
-    formData.append("cus_email", `${paymentOption.email}`);
+    formData.append(
+      "cus_email",
+      `${paymentOption.email || "johndoe@example.com"}`
+    );
     formData.append("cus_add1", `${paymentOption.address || ""}`);
     formData.append("cus_add2", "Customer Address 2");
     formData.append("cus_city", `${paymentOption.district || ""}`);
@@ -92,7 +108,7 @@ export const sslCommerzInit = async (
 
     const SSLRes = await fetch(init_url, requestOptions);
     const SSLResJson = await SSLRes.json();
-    return SSLResJson;
+    return { ...SSLResJson, tran_id } as any;
   } catch (error) {
     return handleApiError(error);
   }

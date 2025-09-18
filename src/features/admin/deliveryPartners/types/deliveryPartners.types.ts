@@ -8,6 +8,7 @@ export interface IDeliveryPartner extends Document {
   description: string;
   icon?: string;
   is_active: boolean;
+  partner_code: "STEADFAST" | "REDX" | "PATHAO";
 
   // Steadfast fields
   api_key?: string;

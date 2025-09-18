@@ -17,6 +17,7 @@ import { PaymentsTrackingSections } from "./payment-tracking-section";
 export default function OrderDetailsPage() {
   const params = useParams();
   const orderId = params.id as string;
+  console.log("orderId:", orderId);
 
   // In a real app, you would fetch the order details based on the ID
   const [orderDetails, setOrderDetails] =
@@ -48,7 +49,7 @@ export default function OrderDetailsPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/orders">
+            <Link href="/admin/order-management/orders/all-orders">
               <Button
                 variant="outline"
                 size="sm"

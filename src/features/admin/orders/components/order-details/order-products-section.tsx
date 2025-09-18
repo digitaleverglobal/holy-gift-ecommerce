@@ -227,6 +227,7 @@ export function OrderProductsSection({
               </div>
             </div>
           </div>
+          <Button variant="default">Send to Stead fast</Button>
         </CardContent>
       </Card>
 
