@@ -28,14 +28,14 @@ export async function PATCH(
     if (!updated) {
       return createSuccessResponse(
         null,
-        "Customer tag not found.",
-        StatusCodes.NOT_FOUND
+        StatusCodes.NOT_FOUND,
+        "Customer tag not found."
       );
     }
     return createSuccessResponse(
       updated,
-      "Customer tag inactivated.",
-      StatusCodes.OK
+      StatusCodes.OK,
+      "Customer tag inactivated."
     );
   } catch (error) {
     return handleApiError(error);
