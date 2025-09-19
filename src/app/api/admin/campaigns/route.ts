@@ -72,9 +72,15 @@ export async function GET(request: NextRequest) {
     // Build filter object
     const filter: any = {};
 
-    // Search functionality
+    // Search functionality - use regex for partial matching with proper escaping
     if (search) {
-      filter.$text = { $search: search };
+      // Escape special regex characters to prevent errors
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      filter.$or = [
+        { title: { $regex: escapedSearch, $options: "i" } },
+        { description: { $regex: escapedSearch, $options: "i" } },
+      ];
     }
 
     // Filter by status

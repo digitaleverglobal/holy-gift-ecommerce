@@ -64,9 +64,9 @@ export async function GET(request: NextRequest) {
     // Build filter object
     const filter: any = {};
 
-    // Search functionality
+    // Search functionality - use regex for partial matching
     if (search) {
-      filter.$text = { $search: search };
+      filter.purpose = { $regex: search, $options: "i" };
     }
 
     // Calculate skip value for pagination

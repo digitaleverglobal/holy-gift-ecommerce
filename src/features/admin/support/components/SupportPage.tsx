@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Ticket, Tag } from "lucide-react";
@@ -27,7 +28,29 @@ export default function SupportPage({
   supportCategoryResponse: SupportCategoriesPartialResponse;
   supportCategorySummaryResponse: Promise<SupportCategorySummaryResponse>;
 }) {
-  const [activeTab, setActiveTab] = useState("tickets");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Get active tab from URL or default to "tickets"
+  const activeTab = searchParams.get("tab") || "tickets";
+
+  // Handle tab change with filter clearing
+  const handleTabChange = (newTab: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    // Set the new tab
+    params.set("tab", newTab);
+
+    // Clear all filters and pagination when switching tabs
+    params.delete("search");
+    params.delete("status");
+    params.delete("priority");
+    params.delete("category");
+    params.delete("page");
+    params.delete("assigned_to");
+
+    router.push(`?${params.toString()}`, { scroll: false });
+  };
 
   return (
     <div className="container mx-auto ">
@@ -50,7 +73,7 @@ export default function SupportPage({
           <CardHeader className="pb-3">
             <Tabs
               value={activeTab}
-              onValueChange={setActiveTab}
+              onValueChange={handleTabChange}
               className="w-full"
             >
               <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">

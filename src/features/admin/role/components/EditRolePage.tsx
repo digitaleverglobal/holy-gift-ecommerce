@@ -153,12 +153,32 @@ export default function EditRolePage({ roleDetails }: EditRolePageProps) {
       if (response.success) {
         toast.success("Role updated successfully!");
         router.push("/admin/user-management/roles-permissions");
-      } else {
-        toast.error("Failed to update role. Please try again.");
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error updating role:", error);
-      toast.error("An error occurred while updating the role.");
+
+      // Extract error message from API response
+      let errorMessage = "An error occurred while updating the role.";
+
+      if (error?.response?.data?.error?.message) {
+        errorMessage = error.response.data.error.message;
+      } else if (error?.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+
+      // Handle specific error cases for better UX
+      if (
+        errorMessage.toLowerCase().includes("already exists") ||
+        errorMessage.toLowerCase().includes("duplicate") ||
+        errorMessage.toLowerCase().includes("role_name_1 dup key")
+      ) {
+        errorMessage =
+          "A role with this name already exists. Please choose a different name.";
+      }
+
+      toast.error(errorMessage);
     }
   };
 
@@ -272,6 +292,29 @@ export default function EditRolePage({ roleDetails }: EditRolePageProps) {
                       </Badge>
                     </div>
                   </div>
+                </div>
+
+                {/* Form Actions */}
+                <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
+                  <Link href="/admin/user-management/roles-permissions">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full sm:w-auto border-gray-300 text-gray-600 hover:bg-gray-100"
+                    >
+                      Cancel
+                    </Button>
+                  </Link>
+                  <Button
+                    type="submit"
+                    className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+                    disabled={
+                      !roleName.trim() || selectedPermissions.size === 0
+                    }
+                  >
+                    <Save className="w-4 h-4 mr-2" />
+                    Update Role
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -451,27 +494,6 @@ export default function EditRolePage({ roleDetails }: EditRolePageProps) {
               </CardContent>
             </Card>
           </div>
-        </div>
-
-        {/* Form Actions */}
-        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-200">
-          <Link href="/admin/user-management/roles-permissions">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full sm:w-auto border-gray-300 text-gray-600 hover:bg-gray-100"
-            >
-              Cancel
-            </Button>
-          </Link>
-          <Button
-            type="submit"
-            className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white transition-colors"
-            disabled={!roleName.trim() || selectedPermissions.size === 0}
-          >
-            <Save className="w-4 h-4 mr-2" />
-            Update Role
-          </Button>
         </div>
       </form>
     </div>

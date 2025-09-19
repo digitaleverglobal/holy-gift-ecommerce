@@ -88,6 +88,12 @@ export function SupportCategoriesTab({
     } else {
       params.set(key, value);
     }
+
+    // Reset page to 1 when searching or filtering (but not when changing page itself)
+    if (key !== "page") {
+      params.delete("page");
+    }
+
     router.push(`?${params.toString()}`, { scroll: false });
   };
 

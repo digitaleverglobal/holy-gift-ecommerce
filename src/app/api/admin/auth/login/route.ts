@@ -10,6 +10,7 @@ import { env } from "@/config";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { AdminLoginLogModel } from "@/features/admin/admins/schema/loginInfo.schema";
 import { connectToDatabase } from "@/database/db";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 const loginSchema = z.object({
   email: z.email("Invalid email"),
@@ -38,18 +39,38 @@ export async function POST(request: NextRequest) {
     // admin.lastLogin = new Date();
     // await admin.save();
     // ✅ Extract IP and User Agent
-    const ip =
-      request.headers.get("x-forwarded-for") ||
-      request.headers.get("x-real-ip") ||
-      "Unknown IP";
-    const userAgent = request.headers.get("user-agent") || "Unknown";
+    // const ip =
+    //   request.headers.get("x-forwarded-for") ||
+    //   request.headers.get("x-real-ip") ||
+    //   "Unknown IP";
+    // const userAgent = request.headers.get("user-agent") || "Unknown";
 
-    await AdminLoginLogModel.create({
-      adminId: admin._id,
-      email: admin.email,
-      ip,
-      userAgent,
-    });
+    // await AdminLoginLogModel.create({
+    //   adminId: admin._id,
+    //   email: admin.email,
+    //   ip,
+    //   userAgent,
+    // });
+
+    // // 🔹 Log user login activity
+    // await logUserActivity(request, {
+    //   userId: admin._id,
+    //   role: admin.role,
+    //   actionType: "login",
+    //   entityType: "user-session",
+    //   entityId: admin._id,
+    //   description: `User logged in successfully`,
+    //   ipAddress:
+    //     request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    //     request.headers.get("x-real-ip") ||
+    //     "unknown",
+    //   userAgent: request.headers.get("user-agent") || "unknown",
+    //   metadata: {
+    //     email: admin.email,
+    //     loginTime: new Date().toISOString(),
+    //     tokenGenerated: true,
+    //   },
+    // });
 
     // const response = NextResponse.json(
     //   {

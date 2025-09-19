@@ -98,7 +98,28 @@ export function IncomesPage({
   );
   const [minAmountInput, setMinAmountInput] = useState(minAmount);
   const [maxAmountInput, setMaxAmountInput] = useState(maxAmount);
-  const [activeTab, setActiveTab] = useState("incomes");
+  // Get active tab from URL or default to "incomes"
+  const activeTab = searchParams.get("tab") || "incomes";
+
+  // Handle tab change with filter clearing
+  const handleTabChange = (newTab: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    // Set the new tab
+    params.set("tab", newTab);
+
+    // Clear all filters and pagination when switching tabs
+    params.delete("search");
+    params.delete("purpose");
+    params.delete("start_date");
+    params.delete("end_date");
+    params.delete("min_amount");
+    params.delete("max_amount");
+    params.delete("page");
+
+    router.push(`?${params.toString()}`, { scroll: false });
+  };
+
   const debouncedSearch = useDebounce(searchInput, 300);
   const [isPending, startTransition] = useTransition();
   // const incomes = incomesData.incomes;
@@ -112,7 +133,12 @@ export function IncomesPage({
     } else {
       params.set(key, value);
     }
-    params.delete("page"); // Reset to page 1 on filter change
+
+    // Reset page to 1 when searching or filtering (but not when changing page itself)
+    if (key !== "page") {
+      params.delete("page");
+    }
+
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });
@@ -144,7 +170,8 @@ export function IncomesPage({
       }
     });
 
-    params.delete("page"); // reset pagination
+    // Reset page to 1 when filtering
+    params.delete("page");
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });
@@ -260,7 +287,11 @@ export function IncomesPage({
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="w-full"
+        >
           <TabsList className="grid w-fit grid-cols-2">
             <TabsTrigger value="incomes" className="cursor-pointer">
               <BanknoteArrowUp /> Incomes
