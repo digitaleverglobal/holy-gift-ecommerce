@@ -1,13 +1,11 @@
-"use client";
-
-import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Suspense } from "react";
+import { unstable_noStore as noStore } from "next/cache";
 
-// Define the category interface based on our admin API response
+// Types
 interface Category {
   _id: string;
   slug: string;
@@ -16,7 +14,6 @@ interface Category {
   description?: string;
   image_url?: string;
 }
-
 interface Product {
   _id: string;
   title: string;
@@ -26,157 +23,108 @@ interface Product {
   special_price?: number;
 }
 
-export function CategoriesGrid() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [categoryProducts, setCategoryProducts] = useState<{
-    [key: string]: Product[];
-  }>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchCategoriesAndProducts = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        // Fetch categories from admin API
-        const categoriesResponse = await fetch("/api/admin/category");
-        if (!categoriesResponse.ok) {
-          throw new Error(`HTTP error! status: ${categoriesResponse.status}`);
-        }
-
-        const categoriesResult = await categoriesResponse.json();
-        if (!categoriesResult.success || !categoriesResult.data?.categories) {
-          throw new Error("Invalid categories response format");
-        }
-
-        const categoriesData = categoriesResult.data.categories;
-        setCategories(categoriesData);
-
-        // Fetch featured products for each category
-        const productsPromises = categoriesData.map(
-          async (category: Category) => {
-            try {
-              const productsResponse = await fetch(
-                `/api/admin/products?category_id=${category._id}&limit=3&status=active`
-              );
-              if (productsResponse.ok) {
-                const productsResult = await productsResponse.json();
-                if (productsResult.success && productsResult.data?.products) {
-                  return {
-                    categoryId: category._id,
-                    products: productsResult.data.products,
-                  };
-                }
-              }
-              return {
-                categoryId: category._id,
-                products: [],
-              };
-            } catch (error) {
-              console.error(
-                `Error fetching products for category ${category.title}:`,
-                error
-              );
-              return {
-                categoryId: category._id,
-                products: [],
-              };
-            }
-          }
-        );
-
-        const productsResults = await Promise.all(productsPromises);
-        const productsMap: { [key: string]: Product[] } = {};
-        productsResults.forEach((result) => {
-          productsMap[result.categoryId] = result.products;
-        });
-        setCategoryProducts(productsMap);
-      } catch (error) {
-        console.error("Failed to fetch categories and products:", error);
-        setError("Failed to load categories");
-        
-        // Set some fallback categories so the component doesn't look broken
-        setCategories([
-          {
-            _id: "fallback-1",
-            slug: "electronics",
-            title: "Electronics",
-            short_description: "Latest gadgets and tech",
-            image_url: "/modern-electronics.png"
-          },
-          {
-            _id: "fallback-2",
-            slug: "fashion",
-            title: "Fashion",
-            short_description: "Trendy clothing and accessories",
-            image_url: "/stylish-fashion.png"
-          }
-        ]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCategoriesAndProducts();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <span className="ml-2 text-muted-foreground">
-          Loading categories...
-        </span>
-      </div>
+// Fetch helpers
+async function fetchCategories(): Promise<Category[]> {
+  noStore();
+  try {
+    const res = await fetch(
+      `${
+        process.env.NEXT_PUBLIC_BASE_URL || ""
+      }/api/admin/category?status=active`,
+      { cache: "no-store" }
     );
+    if (!res.ok) return [];
+    const json = await res.json();
+    if (!json.success || !json.data?.categories) return [];
+    return json.data.categories as Category[];
+  } catch (e) {
+    console.error("Failed to fetch categories (server):", e);
+    return [];
   }
+}
 
-  if (error && categories.length === 0) {
-    return (
-      <div className="text-center py-20">
-        <p className="text-muted-foreground">{error}</p>
-        <Button
-          variant="outline"
-          onClick={() => window.location.reload()}
-          className="mt-4"
+async function fetchProductsForCategory(
+  categoryId: string
+): Promise<Product[]> {
+  try {
+    const res = await fetch(
+      `${
+        process.env.NEXT_PUBLIC_BASE_URL || ""
+      }/api/admin/products?category_id=${categoryId}&limit=3&status=active`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return [];
+    const json = await res.json();
+    if (!json.success || !json.data?.products) return [];
+    return json.data.products as Product[];
+  } catch (e) {
+    console.error(`Failed to fetch products for category ${categoryId}:`, e);
+    return [];
+  }
+}
+
+// Skeleton for streaming fallback
+function CategoriesSkeleton() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      {Array.from({ length: 2 }).map((_, i) => (
+        <div
+          key={i}
+          className="rounded-xl border bg-white p-6 space-y-4 animate-pulse"
         >
-          Try Again
-        </Button>
-      </div>
-    );
-  }
+          <div className="h-48 w-full bg-gray-200 rounded-lg" />
+          <div className="h-6 w-40 bg-gray-200 rounded" />
+          <div className="grid grid-cols-3 gap-2">
+            {Array.from({ length: 3 }).map((_, j) => (
+              <div key={j} className="aspect-square bg-gray-200 rounded" />
+            ))}
+          </div>
+          <div className="h-10 w-full bg-gray-200 rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Inner async content — fetched server-side & streamed
+async function CategoriesContent() {
+  const categories = await fetchCategories();
 
   if (categories.length === 0) {
     return (
-      <div className="text-center py-20">
-        <p className="text-muted-foreground">
-          No categories available at the moment.
-        </p>
+      <div className="text-center py-20 col-span-full text-muted-foreground">
+        No categories available at the moment.
       </div>
     );
   }
 
+  // Kick off product fetches in parallel (do not await sequentially)
+  const productPromises = categories.map((c) =>
+    fetchProductsForCategory(c._id)
+  );
+  const productsResults = await Promise.all(productPromises);
+  const categoryProducts: Record<string, Product[]> = {};
+  categories.forEach((c, idx) => {
+    categoryProducts[c._id] = productsResults[idx];
+  });
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-      {categories.map((category, index) => {
+      {categories.map((category) => {
         const featuredProducts = categoryProducts[category._id] || [];
-
         return (
-          <motion.div
+          <div
             key={category._id}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: index * 0.1 }}
+            className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 rounded-xl bg-white"
           >
-            <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300">
+            <Card className="group overflow-hidden border-0 shadow-none">
               <CardContent className="p-0">
                 <div className="relative overflow-hidden">
                   <img
                     src={category.image_url || "/placeholder.svg"}
                     alt={category.title}
                     className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                   <div className="absolute bottom-4 left-4 right-4">
@@ -184,11 +132,12 @@ export function CategoriesGrid() {
                       {category.title}
                     </h2>
                     <p className="text-white/80 text-sm">
-                      {featuredProducts.length > 0 ? `${featuredProducts.length} products available` : "No products yet"}
+                      {featuredProducts.length > 0
+                        ? `${featuredProducts.length} products available`
+                        : "No products yet"}
                     </p>
                   </div>
                 </div>
-
                 <div className="p-6">
                   <div className="mb-4">
                     <h3 className="text-lg font-semibold text-foreground mb-3">
@@ -203,15 +152,17 @@ export function CategoriesGrid() {
                             >
                               <div className="aspect-square rounded-lg overflow-hidden bg-muted hover:opacity-80 transition-opacity">
                                 <img
-                                  src={product.images?.[0] || "/placeholder.svg"}
+                                  src={
+                                    product.images?.[0] || "/placeholder.svg"
+                                  }
                                   alt={product.title}
                                   className="w-full h-full object-cover"
+                                  loading="lazy"
                                 />
                               </div>
                             </Link>
                           ))
-                        : // Placeholder for when no products are available
-                          [...Array(3)].map((_, i) => (
+                        : Array.from({ length: 3 }).map((_, i) => (
                             <div
                               key={i}
                               className="aspect-square rounded-lg bg-muted animate-pulse"
@@ -219,7 +170,6 @@ export function CategoriesGrid() {
                           ))}
                     </div>
                   </div>
-
                   <Button asChild className="w-full group">
                     <Link href={`/categories/${category.slug}`}>
                       Shop {category.title}
@@ -229,9 +179,20 @@ export function CategoriesGrid() {
                 </div>
               </CardContent>
             </Card>
-          </motion.div>
+          </div>
         );
       })}
     </div>
   );
 }
+
+// Public component (server)
+export async function CategoriesGrid() {
+  return (
+    <Suspense fallback={<CategoriesSkeleton />}>
+      <CategoriesContent />
+    </Suspense>
+  );
+}
+
+export default CategoriesGrid;
