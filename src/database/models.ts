@@ -14,6 +14,11 @@ import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItem
 import { StockAdjustmentItemModel } from "@/features/admin/stock-adjustment/schema/stockAdjustmentItemModel";
 import { HighlightProductTypeModel } from "@/features/admin/highlight-products/schema/highlightProductType.schema";
 import { HighlightProductModel } from "@/features/admin/highlight-products/schema/highlightProduct.schema";
+import {
+  OrderModel,
+  OrderItemModel,
+} from "@/features/admin/orders/schema/orderSchema";
+import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHistorySchema";
 
 // Export all models for use in other files
 export {
@@ -29,6 +34,9 @@ export {
   StockAdjustmentItemModel,
   HighlightProductTypeModel,
   HighlightProductModel,
+  OrderModel,
+  OrderItemModel,
+  TrackingHistoryModel,
 };
 
 // This function ensures all models are registered
@@ -48,5 +56,8 @@ export function ensureModelsRegistered() {
     StockAdjustmentItemModel,
     HighlightProductTypeModel,
     HighlightProductModel,
+    OrderModel,
+    OrderItemModel,
+    TrackingHistoryModel,
   };
 }

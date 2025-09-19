@@ -125,6 +125,17 @@ export interface IOrder {
   coupon_amount?: number;
   created_by?: ObjectId | null;
 
+  // Steadfast delivery fields
+  steadfast_consignment_id?: number;
+  steadfast_tracking_code?: string;
+  steadfast_status?: string;
+  steadfast_sent_at?: Date;
+
+  // Delivery completion tracking
+  delivered_at?: Date;
+  completed_at?: Date;
+  cancelled_at?: Date;
+
   // relations
   items?: IOrderItem[];
 
