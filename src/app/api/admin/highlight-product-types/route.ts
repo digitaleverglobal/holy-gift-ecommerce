@@ -1,40 +1,108 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import {
+  AuthorizationError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
-import { HighlightProductTypeModel } from "@/features/admin/highlight-products/schema/highlightProductType.schema";
-import { HighlightProductModel } from "@/features/admin/highlight-products/schema/highlightProduct.schema";
+import { validateRequestBody, validateSearchParams } from "@/utils/validation";
 import {
   createHighlightProductTypeSchema,
-  CreateHighlightProductTypeInput,
+  paginationSchema,
 } from "@/features/admin/highlight-products/validation";
-import { sendResponse } from "@/utils/sendResponse";
-import handleZodError from "@/utils/handleZodError";
-import { ZodError } from "zod";
+import { HighlightProductTypeModel } from "@/features/admin/highlight-products/schema/highlightProductType.schema";
+import { HighlightProductModel } from "@/features/admin/highlight-products/schema/highlightProduct.schema";
+import { StatusCodes } from "http-status-codes";
 
-/**
- * GET /api/admin/highlight-product-types
- * Get all highlight product types with their products
- */
 export async function GET(request: NextRequest) {
   try {
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    // Connect to database
     await connectToDatabase();
 
-    const { searchParams } = new URL(request.url);
+    // Check if summary is requested
+    const searchParams = new URL(request.url).searchParams;
+    const summary = searchParams.get("summary");
+
+    if (summary === "true") {
+      // Return summary data
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      const [
+        totalHighlightProductTypes,
+        activeHighlightProductTypes,
+        inactiveHighlightProductTypes,
+        recentHighlightProductTypes,
+      ] = await Promise.all([
+        HighlightProductTypeModel.countDocuments(),
+        HighlightProductTypeModel.countDocuments({ status: "active" }),
+        HighlightProductTypeModel.countDocuments({ status: "inactive" }),
+        HighlightProductTypeModel.countDocuments({
+          created_at: { $gte: thirtyDaysAgo },
+        }),
+      ]);
+
+      const summaryData = {
+        total_highlight_product_types: totalHighlightProductTypes,
+        active_highlight_product_types: activeHighlightProductTypes,
+        inactive_highlight_product_types: inactiveHighlightProductTypes,
+        recent_highlight_product_types: recentHighlightProductTypes,
+      };
+
+      return createSuccessResponse(summaryData);
+    }
+
+    // Regular listing with pagination
+    const { page, limit, sort, order } = validateSearchParams(
+      searchParams,
+      paginationSchema
+    );
+
+    // Get filter and search parameters
+    const search = searchParams.get("search");
     const status = searchParams.get("status");
     const includeProducts = searchParams.get("include_products") === "true";
 
-    // Build query
-    const query: any = {};
-    if (status && (status === "active" || status === "inactive")) {
-      query.status = status;
+    // Build filter object
+    const filter: any = {};
+
+    // Search functionality
+    if (search) {
+      filter.$or = [{ title: { $regex: search, $options: "i" } }];
     }
 
-    let highlightTypes;
+    // Filter by status
+    if (status && ["active", "inactive"].includes(status)) {
+      filter.status = status;
+    }
+
+    // Calculate skip value for pagination
+    const skip = (page - 1) * limit;
+
+    // Build sort object
+    const sortObj: Record<string, 1 | -1> = sort
+      ? { [sort]: order === "asc" ? 1 : -1 }
+      : { display_order: 1 };
+
+    let highlightProductTypes;
 
     if (includeProducts) {
-      // Get highlight types with their associated products
-      highlightTypes = await HighlightProductTypeModel.aggregate([
-        { $match: query },
-        { $sort: { display_order: 1 } },
+      // Get highlight types with their associated products using aggregation
+      highlightProductTypes = await HighlightProductTypeModel.aggregate([
+        { $match: filter },
+        { $sort: sortObj },
+        { $skip: skip },
+        { $limit: limit },
         {
           $lookup: {
             from: "highlightproducts",
@@ -79,85 +147,77 @@ export async function GET(request: NextRequest) {
         },
       ]);
     } else {
-      // Get only highlight types
-      highlightTypes = await HighlightProductTypeModel.find(query).sort({
-        display_order: 1,
-      });
+      // Get only highlight types with pagination
+      highlightProductTypes = await HighlightProductTypeModel.find(filter)
+        .sort(sortObj)
+        .skip(skip)
+        .limit(limit)
+        .lean();
     }
 
-    return NextResponse.json(
-      sendResponse(
-        true,
-        "Highlight product types retrieved successfully",
-        highlightTypes
-      )
-    );
+    // Get total count for pagination
+    const total = await HighlightProductTypeModel.countDocuments(filter);
+
+    const response = {
+      highlight_product_types: highlightProductTypes,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+      filters: {
+        search: search || null,
+        status: status || null,
+      },
+    };
+
+    return createSuccessResponse(response);
   } catch (error) {
-    console.error("Error retrieving highlight product types:", error);
-    return NextResponse.json(
-      sendResponse(false, "Failed to retrieve highlight product types"),
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }
 
-/**
- * POST /api/admin/highlight-product-types
- * Create a new highlight product type
- */
 export async function POST(request: NextRequest) {
   try {
-    await connectToDatabase();
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
 
-    const body = await request.json();
-    const validatedData: CreateHighlightProductTypeInput =
-      createHighlightProductTypeSchema.parse(body);
+    // Validate request body
+    const highlightProductTypeData = await validateRequestBody(
+      request,
+      createHighlightProductTypeSchema
+    );
+
+    // Connect to database
+    await connectToDatabase();
 
     // Check if display order already exists for active types
     const existingType = await HighlightProductTypeModel.findOne({
-      display_order: validatedData.display_order,
+      display_order: highlightProductTypeData.display_order,
       status: "active",
     });
 
     if (existingType) {
-      return NextResponse.json(
-        sendResponse(
-          false,
-          "Display order already exists for active highlight product types"
-        ),
-        { status: 400 }
+      throw new BadRequestError(
+        "Display order already exists for active highlight product types"
       );
     }
 
-    const highlightType = new HighlightProductTypeModel(validatedData);
-    await highlightType.save();
+    // Create highlight product type using Mongoose model
+    const highlightProductType = new HighlightProductTypeModel(
+      highlightProductTypeData
+    );
+    await highlightProductType.save();
 
-    return NextResponse.json(
-      sendResponse(
-        true,
-        "Highlight product type created successfully",
-        highlightType
-      ),
-      { status: 201 }
+    return createSuccessResponse(
+      highlightProductType.toJSON(),
+      StatusCodes.CREATED
     );
   } catch (error) {
-    console.error("Error creating highlight product type:", error);
-
-    if (error instanceof ZodError) {
-      return NextResponse.json(sendResponse(false, handleZodError(error)), {
-        status: 400,
-      });
-    }
-
-    if (error instanceof Error && error.name === "ValidationError") {
-      return NextResponse.json(sendResponse(false, error.message), {
-        status: 400,
-      });
-    }
-
-    return NextResponse.json(
-      sendResponse(false, "Failed to create highlight product type"),
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

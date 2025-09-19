@@ -10,6 +10,7 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
+import { HeroSectionModel } from "@/features/admin/hero-section/schema/hero-section.schema";
 import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 import { StockAdjustmentItemModel } from "@/features/admin/stock-adjustment/schema/stockAdjustmentItemModel";
 import { HighlightProductTypeModel } from "@/features/admin/highlight-products/schema/highlightProductType.schema";
@@ -25,6 +26,7 @@ export {
   ProductComboModel,
   CategoryModel,
   BrandModel,
+  HeroSectionModel,
   PurchaseItemModel,
   StockAdjustmentItemModel,
   HighlightProductTypeModel,
@@ -44,6 +46,7 @@ export function ensureModelsRegistered() {
     ProductComboModel,
     CategoryModel,
     BrandModel,
+    HeroSectionModel,
     PurchaseItemModel,
     StockAdjustmentItemModel,
     HighlightProductTypeModel,

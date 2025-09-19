@@ -12,12 +12,13 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { IHighlightProductType } from "../types";
+import { HighlightProductType } from "../types";
+import { deleteHighlightProductType } from "../lib/api/highlightProductService";
 
 interface DeleteConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  highlightType: IHighlightProductType;
+  highlightType: HighlightProductType;
 }
 
 export function DeleteConfirmDialog({
@@ -31,17 +32,10 @@ export function DeleteConfirmDialog({
   const handleDelete = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(
-        `/api/admin/highlight-product-types/${highlightType._id}`,
-        {
-          method: "DELETE",
-        }
-      );
+      const result = await deleteHighlightProductType(highlightType._id);
 
-      const result = await response.json();
-
-      if (!result.status) {
-        toast.error(result.message || "Failed to delete highlight type");
+      if (!result.success) {
+        toast.error("Failed to delete highlight type");
         return;
       }
 

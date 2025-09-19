@@ -32,12 +32,18 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { Trash2, Plus, Search } from "lucide-react";
-import { IHighlightProductType } from "../types";
+import { HighlightProductType } from "../types";
+import {
+  getHighlightProducts,
+  createHighlightProduct,
+  deleteHighlightProduct,
+} from "../lib/api/highlightProductService";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ManageProductsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  highlightType: IHighlightProductType;
+  highlightType: HighlightProductType;
 }
 
 interface Product {
@@ -70,6 +76,7 @@ export function ManageProductsDialog({
   highlightType,
 }: ManageProductsDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
   const [highlightProducts, setHighlightProducts] = useState<
     HighlightProduct[]
   >([]);
@@ -94,16 +101,29 @@ export function ManageProductsDialog({
   }, [open, highlightType._id]);
 
   const fetchHighlightProducts = async () => {
+    setIsFetching(true);
     try {
       const response = await fetch(
         `/api/admin/highlight-products?highlight_type_id=${highlightType._id}&include_product=true`
       );
+
+      console.log(response, "here the response");
       const result = await response.json();
-      if (result.status) {
-        setHighlightProducts(result.data || []);
+      console.log("Full API result:", result);
+
+      if (result.success) {
+        console.log(
+          "Highlight products data:",
+          result.data?.highlight_products
+        );
+        setHighlightProducts(result.data?.highlight_products || []);
+      } else {
+        console.error("API returned error:", result);
       }
     } catch (error) {
       console.error("Error fetching highlight products:", error);
+    } finally {
+      setIsFetching(false);
     }
   };
 
@@ -137,7 +157,7 @@ export function ManageProductsDialog({
 
       const result = await response.json();
 
-      if (!result.status) {
+      if (!result.success) {
         toast.error(result.message || "Failed to add product");
         return;
       }
@@ -153,10 +173,10 @@ export function ManageProductsDialog({
     }
   };
 
-  const removeProduct = async (highlightProductId: string) => {
+  const removeProduct = async (productId: string) => {
     try {
       const response = await fetch(
-        `/api/admin/highlight-products/${highlightProductId}`,
+        `/api/admin/highlight-products/${productId}`,
         {
           method: "DELETE",
         }
@@ -164,7 +184,7 @@ export function ManageProductsDialog({
 
       const result = await response.json();
 
-      if (!result.status) {
+      if (!result.success) {
         toast.error(result.message || "Failed to remove product");
         return;
       }
@@ -222,7 +242,28 @@ export function ManageProductsDialog({
               Current Products ({highlightProducts.length}/
               {highlightType.max_products})
             </h3>
-            {highlightProducts.length > 0 ? (
+            {isFetching ? (
+              // Loading skeleton
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <Card key={index}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <Skeleton className="h-12 w-12 rounded" />
+                          <div className="space-y-1">
+                            <Skeleton className="h-4 w-32" />
+                            <Skeleton className="h-3 w-20" />
+                          </div>
+                          <Skeleton className="h-6 w-16 rounded-full" />
+                        </div>
+                        <Skeleton className="h-8 w-8" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : highlightProducts.length > 0 ? (
               <div className="space-y-2">
                 {highlightProducts
                   .filter((highlightProduct) => highlightProduct.product_id) // Filter out items without product data

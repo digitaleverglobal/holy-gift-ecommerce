@@ -29,12 +29,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
-import { IHighlightProductType } from "../types";
+import { HighlightProductType } from "../types";
+import { updateHighlightProductType } from "../lib/api/highlightProductService";
 
 interface EditHighlightTypeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  highlightType: IHighlightProductType;
+  highlightType: HighlightProductType;
 }
 
 const formSchema = z.object({
@@ -83,19 +84,10 @@ export function EditHighlightTypeDialog({
   const onSubmit = async (data: FormValues) => {
     setIsLoading(true);
     try {
-      const response = await fetch(
-        `/api/admin/highlight-product-types/${highlightType._id}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
-        }
-      );
+      const result = await updateHighlightProductType(highlightType._id, data);
 
-      const result = await response.json();
-
-      if (!result.status) {
-        toast.error(result.message || "Failed to update highlight type");
+      if (!result.success) {
+        toast.error("Failed to update highlight type");
         return;
       }
 

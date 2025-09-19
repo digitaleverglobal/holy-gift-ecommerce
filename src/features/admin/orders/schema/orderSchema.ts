@@ -4,7 +4,6 @@ import {
   DISCOUNT_TYPES,
   IOrder,
   IOrderItem,
-  PAYMENT_METHODS,
   PAYMENT_STATUSES,
 } from "../types/orderType";
 import { ICustomerDoc } from "../../customer/types/customerType";
@@ -31,12 +30,22 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
       ref: "ProductVariant",
       required: true,
     },
+
     quantity: { type: Number, required: true, min: 1 },
     unit_price: { type: Number, required: true, min: 0 },
     subtotal: { type: Number, required: true, min: 0 },
     discount_type: { type: String, enum: DISCOUNT_TYPES, default: "none" },
     discount_amount: { type: Number, default: 0, min: 0 },
     grand_total: { type: Number, required: true, min: 0 },
+
+    // 🔹 Return tracking
+    return_quantity: { type: Number, default: 0, min: 0 },
+    return_reason: { type: String },
+    return_status: {
+      type: String,
+      enum: ["none", "requested", "approved", "rejected", "completed"],
+      default: "none",
+    },
   },
   { timestamps: true }
 );
@@ -53,6 +62,13 @@ const OrderSchema = new Schema<IOrderDoc>(
     shipping_address: { type: String, required: true },
     district: { type: String },
     user_ip: { type: String },
+    order_type: {
+      type: String,
+      enum: ["online", "pos", "pre_order", "dashboard"],
+      default: "online",
+    },
+    pos_id: { type: Schema.Types.ObjectId, ref: "POS" }, // for pos orders
+    pre_order_id: { type: Schema.Types.ObjectId, ref: "PreOrder" }, // for pre-orders
 
     // classification (FK refs)
     order_source: { type: Schema.Types.ObjectId, ref: "OrderSource" },
@@ -98,6 +114,7 @@ const OrderSchema = new Schema<IOrderDoc>(
     selected_delivery_option: {
       type: Schema.Types.ObjectId,
       ref: "DeliveryOption",
+      default: null,
     },
     courier: { type: String, enum: [...COURIERS, "others"], default: "others" },
     courier_inv_id: { type: String },
