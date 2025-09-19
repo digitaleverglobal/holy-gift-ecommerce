@@ -1,0 +1,199 @@
+import { NextRequest, NextResponse } from "next/server";
+import { connectToDatabase } from "@/database/db";
+import { OrderModel, ProductVariantModel } from "@/database/models";
+import SteadfastService from "@/lib/delivery/steadfast";
+import { sendResponse } from "@/utils/sendResponse";
+import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    await connectToDatabase();
+
+    const orderId = (await params).id;
+
+    // Find the order with populated data
+    const order = await OrderModel.findById(orderId)
+      .populate({
+        path: "customer",
+        model: CustomerModel,
+      })
+      .populate({
+        path: "items",
+        model: ProductVariantModel,
+      })
+      .populate({
+        path: "order_source",
+        model: OrderSourceModel,
+      });
+
+    if (!order) {
+      return NextResponse.json(sendResponse(false, "Order not found"), {
+        status: 404,
+      });
+    }
+
+    // Check if order status is confirmed
+    if (order.order_status !== "confirmed") {
+      return NextResponse.json(
+        sendResponse(
+          false,
+          "Order must be confirmed before sending to Steadfast"
+        ),
+        { status: 400 }
+      );
+    }
+
+    // Check if already sent to Steadfast
+    if (order.steadfast_consignment_id) {
+      return NextResponse.json(
+        sendResponse(false, "Order has already been sent to Steadfast", {
+          consignment_id: order.steadfast_consignment_id,
+          tracking_code: order.steadfast_tracking_code,
+        }),
+        { status: 400 }
+      );
+    }
+
+    // Build order request for Steadfast - need to handle that shipping_address is a string
+    const steadfastOrderData = SteadfastService.buildOrderRequest({
+      id: order._id.toString(),
+      invoiceId: order.invoice_id,
+      shippingAddress: {
+        // Since shipping_address is a string in the schema, we need to get customer data
+        name: (order.customer as any)?.name || "Customer Name",
+        mobile: (order.customer as any)?.phone || "",
+        alternativeNumber:
+          (order.customer as any)?.alternative_phone || undefined,
+        email: (order.customer as any)?.email || undefined,
+        address: order.shipping_address,
+        district: order.district,
+      },
+      customer: {
+        name: (order.customer as any)?.name,
+        phone: (order.customer as any)?.phone,
+        email: (order.customer as any)?.email,
+      },
+      orderSummary: {
+        grandTotal: order.grand_total,
+        dueAmount: order.due_amount, // Amount to collect on delivery
+        orderNote: order.order_note,
+      },
+      products:
+        (order as any).items?.map((item: any) => ({
+          name: item.product_variant_id?.product_id?.name || "Product",
+          quantity: item.quantity,
+        })) || [],
+    });
+
+    // Create Steadfast service instance and send order
+    const steadfastService = await SteadfastService.getInstance();
+    const response = await steadfastService.createOrder(steadfastOrderData);
+
+    // Handle Steadfast response
+    if (response.status === 200 && response.consignment) {
+      // Update order with Steadfast consignment details
+      await OrderModel.findByIdAndUpdate(orderId, {
+        steadfast_consignment_id: response.consignment.consignment_id,
+        steadfast_tracking_code: response.consignment.tracking_code,
+        steadfast_status: response.consignment.status,
+        steadfast_sent_at: new Date(),
+        courier: "steadfast", // Update courier field to steadfast
+        courier_inv_id: response.consignment.tracking_code, // Store tracking code as courier invoice ID
+        courier_status: response.consignment.status, // Store Steadfast status as courier status
+        order_status: "in_courier", // Update order status to in_courier when consignment is created
+        courier_submitted_at: new Date(), // Set the time when order was submitted to courier
+      });
+
+      return NextResponse.json(
+        sendResponse(true, "Order successfully sent to Steadfast", {
+          consignment_id: response.consignment.consignment_id,
+          tracking_code: response.consignment.tracking_code,
+          status: response.consignment.status,
+          steadfast_response: response,
+        })
+      );
+    } else {
+      // Handle Steadfast API errors
+      const errorMessage =
+        response.message || "Failed to create Steadfast consignment";
+      const errors = response.errors;
+
+      let detailedError = errorMessage;
+      if (errors) {
+        const errorDetails = Object.entries(errors)
+          .map(
+            ([field, messages]) =>
+              `${field}: ${
+                Array.isArray(messages) ? messages.join(", ") : messages
+              }`
+          )
+          .join("; ");
+        detailedError = `${errorMessage}. Details: ${errorDetails}`;
+      }
+
+      return NextResponse.json(
+        sendResponse(false, detailedError, {
+          steadfast_response: response,
+          order_data: steadfastOrderData,
+        }),
+        { status: response.status || 400 }
+      );
+    }
+  } catch (error: any) {
+    console.error("Error sending order to Steadfast:", error);
+    return NextResponse.json(
+      sendResponse(false, error.message || "Internal server error"),
+      { status: 500 }
+    );
+  }
+}
+
+// GET endpoint to check Steadfast status of an order
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    await connectToDatabase();
+
+    const orderId = (await params).id;
+    const order = await OrderModel.findById(orderId).select(
+      "steadfast_consignment_id steadfast_tracking_code steadfast_status steadfast_sent_at order_status"
+    );
+
+    if (!order) {
+      return NextResponse.json(sendResponse(false, "Order not found"), {
+        status: 404,
+      });
+    }
+
+    const steadfastData = {
+      is_sent_to_steadfast: !!order.steadfast_consignment_id,
+      consignment_id: order.steadfast_consignment_id || null,
+      tracking_code: order.steadfast_tracking_code || null,
+      steadfast_status: order.steadfast_status || null,
+      sent_at: order.steadfast_sent_at || null,
+      order_status: order.order_status,
+      can_send_to_steadfast:
+        order.order_status === "confirmed" && !order.steadfast_consignment_id,
+    };
+
+    return NextResponse.json(
+      sendResponse(
+        true,
+        "Steadfast status retrieved successfully",
+        steadfastData
+      )
+    );
+  } catch (error: any) {
+    console.error("Error getting Steadfast status:", error);
+    return NextResponse.json(
+      sendResponse(false, error.message || "Internal server error"),
+      { status: 500 }
+    );
+  }
+}

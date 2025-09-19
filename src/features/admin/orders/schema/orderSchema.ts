@@ -79,7 +79,22 @@ const OrderSchema = new Schema<IOrderDoc>(
     is_duplicate: { type: Boolean, default: false },
     order_status: {
       type: String,
-      enum: ["pending", "processing", "confirmed", "hold", "cancelled"],
+      enum: [
+        "pending",
+        "processing",
+        "delivered",
+        "completed",
+        "in_courier",
+        "cancelled",
+        "returned",
+        "confirmed",
+        "hold",
+        "pending_return",
+        "demaged",
+        "hand_delivery",
+        "hand_delivery_completed",
+        "other",
+      ],
       required: true,
       index: true,
     }, // now free text
@@ -136,6 +151,17 @@ const OrderSchema = new Schema<IOrderDoc>(
     coupon_id: { type: Schema.Types.ObjectId, ref: "Coupon" },
     coupon_amount: { type: Number, default: 0, min: 0 },
     created_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+
+    // Steadfast delivery fields
+    steadfast_consignment_id: { type: Number },
+    steadfast_tracking_code: { type: String },
+    steadfast_status: { type: String },
+    steadfast_sent_at: { type: Date },
+
+    // Delivery completion tracking
+    delivered_at: { type: Date },
+    completed_at: { type: Date },
+    cancelled_at: { type: Date },
   },
   {
     timestamps: true,

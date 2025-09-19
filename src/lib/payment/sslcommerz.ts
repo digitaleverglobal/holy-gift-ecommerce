@@ -9,7 +9,7 @@ type SslInitParams = {
   address: string;
   district?: string;
   phone: string;
-  product_variant_id: string[];
+  product_variant_id?: string[];
   advance_payment: number;
   grand_total?: number;
 };
@@ -55,20 +55,11 @@ export const sslCommerzInit = async (
     formData.append("tran_id", tran_id);
     formData.append(
       "success_url",
-      `https://f8ab94e7f044.ngrok-free.app/api/payment/success?session_id=${tran_id}`
+      `${env.BASE_URL}/api/payment/success?session_id=${tran_id}`
     );
-    formData.append(
-      "fail_url",
-      `https://f8ab94e7f044.ngrok-free.app/api/payment/fail`
-    );
-    formData.append(
-      "cancel_url",
-      `https://f8ab94e7f044.ngrok-free.app/api/payment/cancel`
-    );
-    formData.append(
-      "ipn_url",
-      `https://f8ab94e7f044.ngrok-free.app/api/webhook/ssl`
-    );
+    formData.append("fail_url", `${env.BASE_URL}/api/payment/fail`);
+    formData.append("cancel_url", `${env.BASE_URL}/api/payment/cancel`);
+    formData.append("ipn_url", `${env.BASE_URL}/api/webhook/ssl`);
     formData.append("shipping_method", "Courier");
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
@@ -95,7 +86,10 @@ export const sslCommerzInit = async (
     formData.append("ship_country", "Bangladesh");
     formData.append("multi_card_name", "mastercard,visa");
     formData.append("num_of_card", "1");
-    formData.append("product_id", paymentOption.product_variant_id.join(","));
+    formData.append(
+      "product_id",
+      paymentOption.product_variant_id?.join(",") || ""
+    );
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
     formData.append("product_profile", "general");
