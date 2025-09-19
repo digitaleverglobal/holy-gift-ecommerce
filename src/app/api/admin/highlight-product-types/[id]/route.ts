@@ -1,195 +1,153 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import {
+  AuthorizationError,
+  BadRequestError,
+  NotFoundError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
+import { validateRequestBody } from "@/utils/validation";
+import { updateHighlightProductTypeSchema } from "@/features/admin/highlight-products/validation";
 import { HighlightProductTypeModel } from "@/features/admin/highlight-products/schema/highlightProductType.schema";
 import { HighlightProductModel } from "@/features/admin/highlight-products/schema/highlightProduct.schema";
-import {
-  updateHighlightProductTypeSchema,
-  UpdateHighlightProductTypeInput,
-} from "@/features/admin/highlight-products/validation";
-import { sendResponse } from "@/utils/sendResponse";
-import handleZodError from "@/utils/handleZodError";
-import { ZodError } from "zod";
 import mongoose from "mongoose";
 
 interface RouteParams {
-  params: {
-    id: string;
-  };
+  params: { id: string };
 }
 
-/**
- * GET /api/admin/highlight-product-types/[id]
- * Get a specific highlight product type by ID
- */
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    // Await params and extract ID
+    const { id } = await params;
+
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestError("Invalid highlight product type ID format");
+    }
+
+    // Connect to database
     await connectToDatabase();
 
-    const { id } = params;
+    // Find highlight product type by ID
+    const highlightProductType = await HighlightProductTypeModel.findById(
+      id
+    ).lean();
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return NextResponse.json(
-        sendResponse(false, "Invalid highlight product type ID"),
-        { status: 400 }
-      );
+    if (!highlightProductType) {
+      throw new NotFoundError("Highlight product type not found");
     }
 
-    const highlightType = await HighlightProductTypeModel.findById(id);
-
-    if (!highlightType) {
-      return NextResponse.json(
-        sendResponse(false, "Highlight product type not found"),
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json(
-      sendResponse(
-        true,
-        "Highlight product type retrieved successfully",
-        highlightType
-      )
-    );
+    return createSuccessResponse(highlightProductType);
   } catch (error) {
-    console.error("Error retrieving highlight product type:", error);
-    return NextResponse.json(
-      sendResponse(false, "Failed to retrieve highlight product type"),
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }
 
-/**
- * PUT /api/admin/highlight-product-types/[id]
- * Update a specific highlight product type
- */
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
-    await connectToDatabase();
-
-    const { id } = params;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return NextResponse.json(
-        sendResponse(false, "Invalid highlight product type ID"),
-        { status: 400 }
-      );
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
     }
 
-    const body = await request.json();
-    const validatedData: UpdateHighlightProductTypeInput =
-      updateHighlightProductTypeSchema.parse(body);
+    // Await params and extract ID
+    const { id } = await params;
 
-    // Check if display order already exists for other active types
-    if (validatedData.display_order) {
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestError("Invalid highlight product type ID format");
+    }
+
+    // Validate request body
+    const updateData = await validateRequestBody(
+      request,
+      updateHighlightProductTypeSchema
+    );
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Check if display order is being updated and already exists
+    if (updateData.display_order !== undefined) {
       const existingType = await HighlightProductTypeModel.findOne({
-        _id: { $ne: id },
-        display_order: validatedData.display_order,
+        display_order: updateData.display_order,
         status: "active",
+        _id: { $ne: id },
       });
 
       if (existingType) {
-        return NextResponse.json(
-          sendResponse(
-            false,
-            "Display order already exists for another active highlight product type"
-          ),
-          { status: 400 }
+        throw new BadRequestError(
+          "Display order already exists for active highlight product types"
         );
       }
     }
 
-    const highlightType = await HighlightProductTypeModel.findByIdAndUpdate(
-      id,
-      validatedData,
-      { new: true, runValidators: true }
-    );
+    // Update highlight product type
+    const highlightProductType =
+      await HighlightProductTypeModel.findByIdAndUpdate(id, updateData, {
+        new: true,
+        runValidators: true,
+      });
 
-    if (!highlightType) {
-      return NextResponse.json(
-        sendResponse(false, "Highlight product type not found"),
-        { status: 404 }
-      );
+    if (!highlightProductType) {
+      throw new NotFoundError("Highlight product type not found");
     }
 
-    return NextResponse.json(
-      sendResponse(
-        true,
-        "Highlight product type updated successfully",
-        highlightType
-      )
-    );
+    return createSuccessResponse(highlightProductType.toJSON());
   } catch (error) {
-    console.error("Error updating highlight product type:", error);
-
-    if (error instanceof ZodError) {
-      return NextResponse.json(sendResponse(false, handleZodError(error)), {
-        status: 400,
-      });
-    }
-
-    if (error instanceof Error && error.name === "ValidationError") {
-      return NextResponse.json(sendResponse(false, error.message), {
-        status: 400,
-      });
-    }
-
-    return NextResponse.json(
-      sendResponse(false, "Failed to update highlight product type"),
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }
 
-/**
- * DELETE /api/admin/highlight-product-types/[id]
- * Delete a specific highlight product type
- */
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
-    await connectToDatabase();
-
-    const { id } = params;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return NextResponse.json(
-        sendResponse(false, "Invalid highlight product type ID"),
-        { status: 400 }
-      );
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
     }
 
-    // Check if there are associated highlight products
-    const associatedProducts = await HighlightProductModel.countDocuments({
+    // Await params and extract ID
+    const { id } = await params;
+
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestError("Invalid highlight product type ID format");
+    }
+
+    // Connect to database
+    await connectToDatabase();
+
+    // First, delete all associated highlight products
+    const deletedProducts = await HighlightProductModel.deleteMany({
       highlight_type_id: id,
     });
 
-    if (associatedProducts > 0) {
-      return NextResponse.json(
-        sendResponse(
-          false,
-          "Cannot delete highlight product type with associated products. Please remove all products first."
-        ),
-        { status: 400 }
-      );
+    // Delete highlight product type
+    const highlightProductType =
+      await HighlightProductTypeModel.findByIdAndDelete(id);
+
+    if (!highlightProductType) {
+      throw new NotFoundError("Highlight product type not found");
     }
 
-    const highlightType = await HighlightProductTypeModel.findByIdAndDelete(id);
-
-    if (!highlightType) {
-      return NextResponse.json(
-        sendResponse(false, "Highlight product type not found"),
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json(
-      sendResponse(true, "Highlight product type deleted successfully")
-    );
+    return createSuccessResponse({
+      message: "Highlight product type deleted successfully",
+      deletedProducts: deletedProducts.deletedCount,
+    });
   } catch (error) {
-    console.error("Error deleting highlight product type:", error);
-    return NextResponse.json(
-      sendResponse(false, "Failed to delete highlight product type"),
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

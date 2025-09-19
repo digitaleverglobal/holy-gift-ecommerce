@@ -29,6 +29,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
+import { createHighlightProductType } from "../lib/api/highlightProductService";
 
 interface AddHighlightTypeDialogProps {
   open: boolean;
@@ -80,16 +81,10 @@ export function AddHighlightTypeDialog({
   const onSubmit = async (data: FormValues) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/admin/highlight-product-types", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
+      const result = await createHighlightProductType(data);
 
-      const result = await response.json();
-
-      if (!result.status) {
-        toast.error(result.message || "Failed to create highlight type");
+      if (!result.success) {
+        toast.error("Failed to create highlight type");
         return;
       }
 
