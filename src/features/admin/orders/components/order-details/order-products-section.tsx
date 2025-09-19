@@ -30,11 +30,15 @@ import { ReturnQtyModal } from "./modal/return-qty-modal";
 interface OrderProductsSectionProps {
   orderDetails: OrderDetails;
   onUpdate: (field: string, value: any) => void;
+  onProductUpdate?: (productId: string, field: string, value: any) => void;
+  onProductDelete?: (productId: string) => void;
 }
 
 export function OrderProductsSection({
   orderDetails,
   onUpdate,
+  onProductUpdate,
+  onProductDelete,
 }: OrderProductsSectionProps) {
   const [selectedProduct, setSelectedProduct] = useState<OrderProduct | null>(
     null
