@@ -1,175 +1,167 @@
+// CLEAN IMPLEMENTATION BELOW (duplicate legacy code removed)
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { CategoryProductsPage } from "@/features/product/components/category-products-page";
 
-interface CategoryPageProps {
-  params: {
-    slug: string;
-  };
-  searchParams: {
-    page?: string;
-    sort?: string;
-    order?: string;
-    min_price?: string;
-    max_price?: string;
-  };
+// Lightweight skeleton while products stream
+function ProductsSkeleton() {
+  return (
+    <div className="py-12">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 animate-pulse">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="space-y-3">
+            <div className="aspect-square w-full bg-gray-200 rounded-md" />
+            <div className="h-4 bg-gray-200 rounded w-3/4" />
+            <div className="h-4 bg-gray-200 rounded w-1/2" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-async function fetchCategoryAndProducts(slug: string, searchParams: any) {
-  const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+interface CategoryPageProps {
+  params: { slug: string } | Promise<{ slug: string }>;
+  searchParams:
+    | {
+        page?: string;
+        sort?: string;
+        order?: string;
+        min_price?: string;
+        max_price?: string;
+      }
+    | Promise<{
+        page?: string;
+        sort?: string;
+        order?: string;
+        min_price?: string;
+        max_price?: string;
+      }>;
+}
 
+async function fetchCategoryStrict(slug: string) {
+  const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
   try {
-    // Fetch category by slug using admin category API structure
-    const categoryResponse = await fetch(`${baseUrl}/api/admin/category`, {
+    const res = await fetch(`${baseUrl}/api/admin/category`, {
       cache: "no-store",
     });
-
-    if (!categoryResponse.ok) {
-      return null;
-    }
-
-    const categoryResult = await categoryResponse.json();
-
-    if (!categoryResult.success) {
-      return null;
-    }
-
-    // Find the category with matching slug
-    const category = categoryResult.data.categories.find((cat: any) => cat.slug === slug);
-
-    if (!category) {
-      return null;
-    }
-
-    // Build query parameters for products using admin products API structure
-    const params = new URLSearchParams({
-      category_id: category._id,
-      status: "active",
-      page: searchParams.page || "1",
-      limit: "12",
-      ...(searchParams.sort && { sort: searchParams.sort }),
-      ...(searchParams.order && { order: searchParams.order }),
-      ...(searchParams.min_price && { min_price: searchParams.min_price }),
-      ...(searchParams.max_price && { max_price: searchParams.max_price }),
-    });
-
-    // Fetch products for this category using admin products API
-    const productsResponse = await fetch(
-      `${baseUrl}/api/admin/products?${params.toString()}`,
-      {
-        cache: "no-store",
-      }
-    );
-
-    if (!productsResponse.ok) {
-      throw new Error("Failed to fetch products");
-    }
-
-    const productsResult = await productsResponse.json();
-
-    // Transform products to match frontend expectations
-    const transformedProducts = productsResult.success && productsResult.data.products 
-      ? productsResult.data.products.map((product: any) => ({
-          id: product._id.toString(),
-          name: product.title,
-          subtitle: product.subtitle,
-          description: product.short_description,
-          images: product.images || [],
-          slug: product.slug,
-          price: product.regular_price,
-          originalPrice:
-            product.special_price && product.special_price < product.regular_price
-              ? product.regular_price
-              : undefined,
-          salePrice:
-            product.special_price && product.special_price < product.regular_price
-              ? product.special_price
-              : undefined,
-          category: product.category_id
-            ? {
-                id: product.category_id._id.toString(),
-                title: product.category_id.title,
-                slug: product.category_id.slug,
-              }
-            : null,
-          brand: product.brand
-            ? {
-                id: product.brand._id.toString(),
-                title: product.brand.title,
-              }
-            : null,
-          createdAt: product.created_at,
-        }))
-      : [];
-
-    return {
-      category,
-      products: transformedProducts,
-      pagination: productsResult.success
-        ? productsResult.data.pagination
-        : null,
-    };
-  } catch (error) {
-    console.error("Error fetching category and products:", error);
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json.success) return null;
+    return json.data.categories.find((c: any) => c.slug === slug) || null;
+  } catch (e) {
+    console.error("Failed to fetch category:", e);
     return null;
   }
+}
+
+async function fetchProductsForCategoryStrict(
+  category: any,
+  searchParams: any
+) {
+  const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+  const params = new URLSearchParams({
+    category_id: category._id,
+    status: "active",
+    page: searchParams.page || "1",
+    limit: "12",
+  });
+  if (searchParams.sort) params.set("sort", searchParams.sort);
+  if (searchParams.order) params.set("order", searchParams.order);
+  if (searchParams.min_price) params.set("min_price", searchParams.min_price);
+  if (searchParams.max_price) params.set("max_price", searchParams.max_price);
+  const res = await fetch(
+    `${baseUrl}/api/admin/products?${params.toString()}`,
+    { cache: "no-store" }
+  );
+  if (!res.ok) throw new Error("Failed to fetch products");
+  const json = await res.json();
+  if (!json.success) return { products: [], pagination: null };
+  const products = (json.data.products || []).map((p: any) => ({
+    id: p._id?.toString(),
+    name: p.title,
+    subtitle: p.subtitle,
+    description: p.short_description,
+    images: p.images || [],
+    slug: p.slug,
+    price: p.regular_price,
+    originalPrice:
+      p.special_price && p.special_price < p.regular_price
+        ? p.regular_price
+        : undefined,
+    salePrice:
+      p.special_price && p.special_price < p.regular_price
+        ? p.special_price
+        : undefined,
+    category: p.category_id
+      ? {
+          id: p.category_id._id?.toString(),
+          title: p.category_id.title,
+          slug: p.category_id.slug,
+        }
+      : null,
+    brand: p.brand
+      ? { id: p.brand._id?.toString(), title: p.brand.title }
+      : null,
+    createdAt: p.created_at,
+  }));
+  return { products, pagination: json.data.pagination };
+}
+
+async function ProductsForCategory({
+  category,
+  searchParams,
+}: {
+  category: any;
+  searchParams: any;
+}) {
+  const { products, pagination } = await fetchProductsForCategoryStrict(
+    category,
+    searchParams
+  );
+  return (
+    <CategoryProductsPage
+      category={category}
+      products={products}
+      pagination={pagination}
+      searchParams={searchParams}
+    />
+  );
 }
 
 export default async function CategoryPage({
   params,
   searchParams,
 }: CategoryPageProps) {
-  const data = await fetchCategoryAndProducts(params.slug, searchParams);
-
-  if (!data) {
-    notFound();
-  }
-
+  const resolvedParams = await Promise.resolve(params);
+  const resolvedSearch = await Promise.resolve(searchParams);
+  const category = await fetchCategoryStrict(resolvedParams.slug);
+  if (!category) notFound();
   return (
-    <CategoryProductsPage
-      category={data.category}
-      products={data.products}
-      pagination={data.pagination}
-      searchParams={searchParams}
-    />
+    <Suspense fallback={<ProductsSkeleton />}>
+      <ProductsForCategory category={category} searchParams={resolvedSearch} />
+    </Suspense>
   );
 }
 
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: { slug: string } | Promise<{ slug: string }>;
 }) {
+  const resolved = await Promise.resolve(params);
   const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
-
   try {
-    // Use admin category API to get category data
-    const response = await fetch(`${baseUrl}/api/admin/category`, {
+    const res = await fetch(`${baseUrl}/api/admin/category`, {
       cache: "no-store",
     });
-
-    if (!response.ok) {
-      return {
-        title: "Category Not Found",
-      };
-    }
-
-    const result = await response.json();
-
-    if (!result.success) {
-      return {
-        title: "Category Not Found",
-      };
-    }
-
-    // Find the category with matching slug
-    const category = result.data.categories.find((cat: any) => cat.slug === params.slug);
-
-    if (!category) {
-      return {
-        title: "Category Not Found",
-      };
-    }
-
+    if (!res.ok) return { title: "Category Not Found" };
+    const json = await res.json();
+    if (!json.success) return { title: "Category Not Found" };
+    const category = json.data.categories.find(
+      (c: any) => c.slug === resolved.slug
+    );
+    if (!category) return { title: "Category Not Found" };
     return {
       title: `${category.title} - Holy Gift Ecommerce`,
       description:
@@ -177,9 +169,7 @@ export async function generateMetadata({
         category.description ||
         `Shop ${category.title} products`,
     };
-  } catch (error) {
-    return {
-      title: "Category",
-    };
+  } catch {
+    return { title: "Category" };
   }
 }
