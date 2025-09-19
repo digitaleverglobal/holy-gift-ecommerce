@@ -83,6 +83,13 @@ export const updateHighlightProductSchema = z.object({
   status: z.enum(["active", "inactive"]).optional(),
 });
 
+export const paginationSchema = z.object({
+  page: z.coerce.number().min(1).default(1),
+  limit: z.coerce.number().min(1).max(100).default(10),
+  sort: z.string().optional(),
+  order: z.enum(["asc", "desc"]).default("desc"),
+});
+
 export type CreateHighlightProductTypeInput = z.infer<
   typeof createHighlightProductTypeSchema
 >;
@@ -95,3 +102,4 @@ export type CreateHighlightProductInput = z.infer<
 export type UpdateHighlightProductInput = z.infer<
   typeof updateHighlightProductSchema
 >;
+export type PaginationInput = z.infer<typeof paginationSchema>;

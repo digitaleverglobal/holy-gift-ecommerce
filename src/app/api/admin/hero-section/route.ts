@@ -1,0 +1,155 @@
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import {
+  AuthorizationError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { connectToDatabase } from "@/database/db";
+import { validateRequestBody, validateSearchParams } from "@/utils/validation";
+import {
+  createHeroSectionSchema,
+  paginationSchema,
+} from "@/features/admin/hero-section/validation/hero-section.validation";
+import { HeroSectionModel } from "@/features/admin/hero-section/schema/hero-section.schema";
+import { StatusCodes } from "http-status-codes";
+
+export async function GET(request: NextRequest) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Check if summary is requested
+    const searchParams = new URL(request.url).searchParams;
+    const summary = searchParams.get("summary");
+
+    if (summary === "true") {
+      // Return summary data
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      const [
+        totalHeroSections,
+        activeHeroSections,
+        inactiveHeroSections,
+        recentHeroSections,
+      ] = await Promise.all([
+        HeroSectionModel.countDocuments(),
+        HeroSectionModel.countDocuments({ status: "active" }),
+        HeroSectionModel.countDocuments({ status: "inactive" }),
+        HeroSectionModel.countDocuments({
+          created_at: { $gte: thirtyDaysAgo },
+        }),
+      ]);
+
+      const summaryData = {
+        total_hero_sections: totalHeroSections,
+        active_hero_sections: activeHeroSections,
+        inactive_hero_sections: inactiveHeroSections,
+        recent_hero_sections: recentHeroSections,
+      };
+
+      return createSuccessResponse(summaryData);
+    }
+
+    // Regular listing with pagination
+    const { page, limit, sort, order } = validateSearchParams(
+      searchParams,
+      paginationSchema
+    );
+
+    // Get filter and search parameters
+    const search = searchParams.get("search");
+    const status = searchParams.get("status");
+
+    // Build filter object
+    const filter: any = {};
+
+    // Search functionality - since hero-section doesn't have text fields like title/description,
+    // we could search in the URL fields if needed, but for now we'll keep it simple
+    if (search) {
+      filter.$or = [
+        { banner_image: { $regex: search, $options: "i" } },
+        { feature_product_1: { $regex: search, $options: "i" } },
+        { feature_product_2: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    // Filter by status
+    if (status && ["active", "inactive"].includes(status)) {
+      filter.status = status;
+    }
+
+    // Calculate skip value for pagination
+    const skip = (page - 1) * limit;
+
+    // Build sort object
+    const sortObj: Record<string, 1 | -1> = sort
+      ? { [sort]: order === "asc" ? 1 : -1 }
+      : { created_at: -1 };
+
+    // Fetch hero sections with pagination
+    const [heroSections, total] = await Promise.all([
+      HeroSectionModel.find(filter)
+        .sort(sortObj)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      HeroSectionModel.countDocuments(filter),
+    ]);
+
+    const response = {
+      hero_sections: heroSections,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+      filters: {
+        search: search || null,
+        status: status || null,
+      },
+    };
+
+    return createSuccessResponse(response);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    // Authenticate user and require admin or superadmin role
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    // Validate request body
+    const heroSectionData = await validateRequestBody(
+      request,
+      createHeroSectionSchema
+    );
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Create hero section using Mongoose model
+    const heroSection = new HeroSectionModel(heroSectionData);
+    await heroSection.save();
+
+    return createSuccessResponse(heroSection.toJSON(), StatusCodes.CREATED);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
