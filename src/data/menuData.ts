@@ -336,6 +336,11 @@ export const menuData: MenuItem[] = [
     icon: "MoreHorizontal",
     children: [
       {
+        id: "hero-sections",
+        label: "Hero Sections",
+        href: "/admin/content-management/hero-sections",
+      },
+      {
         id: "site-map",
         label: "Site Map",
         href: "/admin/others/site-map",

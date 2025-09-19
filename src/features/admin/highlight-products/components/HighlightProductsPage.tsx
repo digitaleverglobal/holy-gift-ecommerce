@@ -14,15 +14,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DataTable } from "@/components/ui/data-table";
-import { toast } from "sonner";
 import { AddHighlightTypeDialog } from "./AddHighlightTypeDialog";
 import { EditHighlightTypeDialog } from "./EditHighlightTypeDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { ManageProductsDialog } from "./ManageProductsDialog";
-import { IHighlightProductType } from "../types";
+import { HighlightProductType } from "../types";
 
 interface HighlightProductsPageProps {
-  highlightTypes: IHighlightProductType[];
+  highlightTypes: HighlightProductType[];
 }
 
 export function HighlightProductsPage({
@@ -30,19 +29,19 @@ export function HighlightProductsPage({
 }: HighlightProductsPageProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [editType, setEditType] = useState<IHighlightProductType | null>(null);
-  const [deleteType, setDeleteType] = useState<IHighlightProductType | null>(
+  const [editType, setEditType] = useState<HighlightProductType | null>(null);
+  const [deleteType, setDeleteType] = useState<HighlightProductType | null>(
     null
   );
   const [manageProductsType, setManageProductsType] =
-    useState<IHighlightProductType | null>(null);
+    useState<HighlightProductType | null>(null);
 
   // Filter highlight types based on search term
   const filteredTypes = highlightTypes.filter((type) =>
     type.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const columns: ColumnDef<IHighlightProductType>[] = [
+  const columns: ColumnDef<HighlightProductType>[] = [
     {
       accessorKey: "display_order",
       header: "Order",
