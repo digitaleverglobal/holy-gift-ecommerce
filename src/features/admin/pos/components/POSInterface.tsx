@@ -262,7 +262,7 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
   };
 
   return (
-    <div className="h-screen flex gap-4  bg-gray-50">
+    <div className="h-screen flex gap-4  ">
       {/* Left Panel - Cart */}
       <div className="w-2/4 min-w-[400px]">
         <Cart
