@@ -1,46 +1,242 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { OrderDetails } from "../../types/order_details";
-import { mockOrderDetails } from "../../data/order-details";
-import { ShippingAddressSection } from "./shipping-address-section";
+import { ShippingAddressSection } from "./shipping-address-section-new";
 import { CourierSuccessSection } from "./courier-success-section";
 import { OrderProductsSection } from "./order-products-section";
 import { OrderSummarySection } from "./order-summary-section";
 import { NotesSections } from "./notes-section";
 import { PaymentsTrackingSections } from "./payment-tracking-section";
+import {
+  updateOrder,
+  updateOrderItem,
+  deleteOrderItem,
+  updateOrderTags,
+  updateOrderNotes,
+  updateOrderPricing,
+  updateShippingAddress,
+} from "@/lib/order-api";
+import { toast } from "sonner";
 
-export default function OrderDetailsPage() {
+interface OrderDetailsPageProps {
+  orderDetails: OrderDetails;
+  additionalData?: {
+    orderTags: any[];
+    customerTags: any[];
+    orderSources: any[];
+  };
+}
+
+export default function OrderDetailsPage({
+  orderDetails: initialOrderDetails,
+  additionalData,
+}: OrderDetailsPageProps) {
   const params = useParams();
   const orderId = params.id as string;
   console.log("orderId:", orderId);
 
-  // In a real app, you would fetch the order details based on the ID
   const [orderDetails, setOrderDetails] =
-    useState<OrderDetails>(mockOrderDetails);
+    useState<OrderDetails>(initialOrderDetails);
 
-  const handleUpdate = (field: string, value: any) => {
-    setOrderDetails((prev) => {
-      if (field.includes(".")) {
-        const [section, subField] = field.split(".");
+  const handleUpdate = async (field: string, value: any) => {
+    try {
+      // Optimistically update the UI
+      setOrderDetails((prev) => {
+        if (field.includes(".")) {
+          const [section, subField] = field.split(".");
 
+          return {
+            ...prev,
+            [section]: {
+              ...(prev[section as keyof OrderDetails] as Record<string, any>), // 👈 assert as object
+              [subField]: value,
+            },
+          };
+        }
         return {
           ...prev,
-          [section]: {
-            ...(prev[section as keyof OrderDetails] as Record<string, any>), // 👈 assert as object
-            [subField]: value,
-          },
+          [field]: value,
         };
+      });
+
+      // Make API call based on field type
+      let apiCall;
+      switch (field) {
+        case "shippingAddress.address":
+          apiCall = updateShippingAddress(orderId, value);
+          break;
+        case "shippingAddress.district":
+          apiCall = updateShippingAddress(
+            orderId,
+            orderDetails.shippingAddress.address,
+            value
+          );
+          break;
+        case "shippingAddress.orderTag":
+          apiCall = updateOrderTags(
+            orderId,
+            value,
+            orderDetails.shippingAddress.customerTag
+          );
+          break;
+        case "shippingAddress.customerTag":
+          apiCall = updateOrderTags(
+            orderId,
+            orderDetails.shippingAddress.orderTag,
+            value
+          );
+          break;
+        case "orderSummary.orderNote":
+          apiCall = updateOrderNotes(orderId, { order_note: value });
+          break;
+        case "orderSummary.deliveryNote":
+          apiCall = updateOrderNotes(orderId, { staff_note: value });
+          break;
+        case "orderSummary.packingNote":
+          apiCall = updateOrderNotes(orderId, { packaging_note: value });
+          break;
+        case "orderSummary.salesNote":
+          apiCall = updateOrderNotes(orderId, { customer_note: value });
+          break;
+        case "orderSummary.shippingCharge":
+          apiCall = updateOrderPricing(orderId, {
+            shipping_charge: Number(value),
+          });
+          break;
+        case "orderSummary.discountAmount":
+          apiCall = updateOrderPricing(orderId, {
+            discount_amount: Number(value),
+          });
+          break;
+        case "orderSummary.courierChargedToMe":
+          apiCall = updateOrderPricing(orderId, {
+            courier_charge_to_me: Number(value),
+          });
+          break;
+        case "orderSummary.couponApply":
+          apiCall = updateOrderPricing(orderId, {
+            coupon_amount: Number(value),
+          });
+          break;
+        case "status":
+          apiCall = updateOrder(orderId, { order_status: value });
+          break;
+        case "referenceNo":
+          apiCall = updateOrder(orderId, { reference_no: value });
+          break;
+        default:
+          console.warn(`Unhandled field update: ${field}`);
+          return;
       }
-      return {
+
+      if (apiCall) {
+        const response = await apiCall;
+        if (response.data?.status) {
+          toast.success("Order updated successfully");
+        } else {
+          throw new Error(response.data?.message || "Failed to update order");
+        }
+      }
+    } catch (error: any) {
+      console.error("Error updating order:", error);
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to update order"
+      );
+
+      // Revert optimistic update on error
+      window.location.reload(); // Simple approach to revert state
+    }
+  };
+
+  const handleProductUpdate = async (
+    productId: string,
+    field: string,
+    value: any
+  ) => {
+    try {
+      // Optimistically update the UI
+      setOrderDetails((prev) => ({
         ...prev,
-        [field]: value,
-      };
-    });
+        products: prev.products.map((product) =>
+          product.id === productId ? { ...product, [field]: value } : product
+        ),
+      }));
+
+      let apiCall;
+      switch (field) {
+        case "quantity":
+          apiCall = updateOrderItem(orderId, productId, {
+            quantity: Number(value),
+          });
+          break;
+        case "unitPrice":
+          apiCall = updateOrderItem(orderId, productId, {
+            unit_price: Number(value),
+          });
+          break;
+        case "discount":
+          apiCall = updateOrderItem(orderId, productId, {
+            discount_amount: Number(value),
+          });
+          break;
+        default:
+          console.warn(`Unhandled product field update: ${field}`);
+          return;
+      }
+
+      if (apiCall) {
+        const response = await apiCall;
+        if (response.data?.status) {
+          toast.success("Product updated successfully");
+          // Refresh page to get updated totals
+          window.location.reload();
+        } else {
+          throw new Error(response.data?.message || "Failed to update product");
+        }
+      }
+    } catch (error: any) {
+      console.error("Error updating product:", error);
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to update product"
+      );
+      window.location.reload();
+    }
+  };
+
+  const handleProductDelete = async (productId: string) => {
+    try {
+      // Optimistically update the UI
+      setOrderDetails((prev) => ({
+        ...prev,
+        products: prev.products.filter((product) => product.id !== productId),
+      }));
+
+      const response = await deleteOrderItem(orderId, productId);
+      if (response.data?.status) {
+        toast.success("Product removed successfully");
+        // Refresh page to get updated totals
+        window.location.reload();
+      } else {
+        throw new Error(response.data?.message || "Failed to remove product");
+      }
+    } catch (error: any) {
+      console.error("Error deleting product:", error);
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to remove product"
+      );
+      window.location.reload();
+    }
   };
 
   return (
@@ -75,6 +271,7 @@ export default function OrderDetailsPage() {
         <ShippingAddressSection
           orderDetails={orderDetails}
           onUpdate={handleUpdate}
+          additionalData={additionalData}
         />
 
         {/* Courier Success Rate Section */}
@@ -84,6 +281,8 @@ export default function OrderDetailsPage() {
         <OrderProductsSection
           orderDetails={orderDetails}
           onUpdate={handleUpdate}
+          onProductUpdate={handleProductUpdate}
+          onProductDelete={handleProductDelete}
         />
 
         {/* Order Summary Section */}
