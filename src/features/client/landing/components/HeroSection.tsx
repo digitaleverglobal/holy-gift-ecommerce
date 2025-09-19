@@ -1,8 +1,7 @@
-"use client";
-
-import { useState, useEffect } from "react";
 import Link from "next/link";
+import { Suspense } from "react";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { unstable_noStore as noStore } from "next/cache";
 
 interface Product {
   _id: string;
@@ -42,83 +41,132 @@ interface HeroSectionResponse {
   timestamp: string;
 }
 
-export function HeroSection() {
-  const [heroSection, setHeroSection] = useState<HeroSectionData | null>(null);
-  const [featuredProducts, setFeaturedProducts] = useState<{
-    product1?: Product;
-    product2?: Product;
-  }>({});
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchHeroSectionData = async () => {
-      try {
-        // Fetch hero section data
-        const heroResponse = await fetch(
-          "/api/admin/hero-section?status=active&limit=1"
-        );
-        const heroData: HeroSectionResponse = await heroResponse.json();
-
-        if (heroData.success && heroData.data.hero_sections.length > 0) {
-          const activeHeroSection = heroData.data.hero_sections[0];
-          setHeroSection(activeHeroSection);
-
-          // Fetch featured products if they exist
-          const productIds = [
-            activeHeroSection.feature_product_1,
-            activeHeroSection.feature_product_2,
-          ].filter(Boolean);
-
-          if (productIds.length > 0) {
-            const productsResponse = await fetch(
-              "/api/admin/products?limit=100&status=active"
-            );
-            const productsData = await productsResponse.json();
-
-            if (productsData.success) {
-              const products = productsData.data?.products || [];
-              const productMap: { product1?: Product; product2?: Product } = {};
-
-              products.forEach((product: Product) => {
-                if (product._id === activeHeroSection.feature_product_1) {
-                  productMap.product1 = product;
-                }
-                if (product._id === activeHeroSection.feature_product_2) {
-                  productMap.product2 = product;
-                }
-              });
-
-              setFeaturedProducts(productMap);
-            }
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching hero section data:", error);
-      } finally {
-        setLoading(false);
+async function getActiveHeroSection(): Promise<HeroSectionData | null> {
+  noStore(); // disable caching for freshest content
+  try {
+    const res = await fetch(
+      `${
+        process.env.NEXT_PUBLIC_BASE_URL || ""
+      }/api/admin/hero-section?status=active&limit=1`,
+      {
+        // Ensure no static caching; adjust revalidate if you want ISR
+        cache: "no-store",
       }
+    );
+    if (!res.ok) return null;
+    const json: HeroSectionResponse = await res.json();
+    return json.success && json.data.hero_sections.length
+      ? json.data.hero_sections[0]
+      : null;
+  } catch (e) {
+    console.error("Failed to fetch hero section (server):", e);
+    return null;
+  }
+}
+
+async function getProduct(productId: string): Promise<Product | null> {
+  try {
+    const res = await fetch(
+      `${
+        process.env.NEXT_PUBLIC_BASE_URL || ""
+      }/api/admin/products/${productId}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    const json = await res.json();
+
+    if (!json.success || !json.data) return null;
+
+    const raw = json.data;
+    const product: Product = {
+      _id: raw._id,
+      title: raw.title,
+      slug: raw.slug,
+      images: Array.isArray(raw.images) ? raw.images : [],
+      regular_price: raw.regular_price,
+      special_price: raw.special_price,
+      status: raw.status,
     };
+    return product;
+  } catch (e) {
+    console.error("Failed to fetch product (server):", e);
+    return null;
+  }
+}
 
-    fetchHeroSectionData();
-  }, []);
+function BannerSkeleton() {
+  return (
+    <div className="lg:col-span-2">
+      <div className="w-full h-[400px] bg-gray-200 rounded-lg animate-pulse" />
+    </div>
+  );
+}
 
-  if (loading) {
+function ProductCardSkeleton() {
+  return (
+    <div className="bg-gray-100 rounded-2xl p-6 h-32 flex items-center justify-center animate-pulse">
+      <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
+        Loading...
+      </div>
+    </div>
+  );
+}
+
+async function FeaturedProductCard({
+  productPromise,
+}: {
+  productPromise: Promise<Product | null>;
+}) {
+  const product = await productPromise;
+  if (!product) {
     return (
-      <section className="bg-gray-50">
-        <div className="container mx-auto px-4 py-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-              <div className="w-full h-[400px] bg-gray-200 rounded-lg animate-pulse" />
-            </div>
-            <div className="space-y-6">
-              <div className="h-32 bg-gray-200 rounded-lg animate-pulse" />
-              <div className="h-32 bg-gray-200 rounded-lg animate-pulse" />
+      <div className="bg-gray-100 rounded-2xl p-6 h-32 flex items-center justify-center">
+        <p className="text-gray-500">No featured product</p>
+      </div>
+    );
+  }
+  const image = product.images?.[0];
+  return (
+    <Link href={`/products/${product.slug}`}>
+      <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer">
+        <div className="flex items-center space-x-4">
+          {image && (
+            <img
+              src={image}
+              alt={product.title}
+              className="w-16 h-16 object-cover rounded-lg"
+              loading="lazy"
+            />
+          )}
+          <div className="flex-1">
+            <h3 className="font-semibold text-gray-800 line-clamp-2">
+              {product.title}
+            </h3>
+            <div className="flex items-center space-x-2 mt-2">
+              {product.special_price ? (
+                <>
+                  <span className="text-lg font-bold text-purple-600">
+                    {formatCurrency(product.special_price)}
+                  </span>
+                  <span className="text-sm text-gray-500 line-through">
+                    {formatCurrency(product.regular_price)}
+                  </span>
+                </>
+              ) : (
+                <span className="text-lg font-bold text-purple-600">
+                  {formatCurrency(product.regular_price)}
+                </span>
+              )}
             </div>
           </div>
         </div>
-      </section>
-    );
-  }
+      </div>
+    </Link>
+  );
+}
+
+export async function HeroSection() {
+  const heroSection = await getActiveHeroSection();
 
   if (!heroSection) {
     return (
@@ -131,6 +179,15 @@ export function HeroSection() {
       </section>
     );
   }
+
+  // Prepare product fetch promises (do not await yet for streaming via Suspense)
+  const product1Promise = heroSection.feature_product_1
+    ? getProduct(heroSection.feature_product_1)
+    : Promise.resolve(null);
+  const product2Promise = heroSection.feature_product_2
+    ? getProduct(heroSection.feature_product_2)
+    : Promise.resolve(null);
+
   return (
     <section className="bg-gray-50">
       <div className="container mx-auto px-4 py-8">
@@ -142,107 +199,21 @@ export function HeroSection() {
                 src={heroSection.banner_image}
                 alt="Hero Banner"
                 className="w-full h-full object-cover"
+                loading="eager"
               />
             </div>
           </div>
 
-          {/* Right Side */}
+          {/* Right Side (streamed) */}
           <div className="grid space-y-6">
-            {/* Feature product 1 */}
-            {featuredProducts.product1 ? (
-              <Link href={`/products/${featuredProducts.product1.slug}`}>
-                <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer">
-                  <div className="flex items-center space-x-4">
-                    {featuredProducts.product1.images?.[0] && (
-                      <img
-                        src={featuredProducts.product1.images[0]}
-                        alt={featuredProducts.product1.title}
-                        className="w-16 h-16 object-cover rounded-lg"
-                      />
-                    )}
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-gray-800 line-clamp-2">
-                        {featuredProducts.product1.title}
-                      </h3>
-                      <div className="flex items-center space-x-2 mt-2">
-                        {featuredProducts.product1.special_price ? (
-                          <>
-                            <span className="text-lg font-bold text-purple-600">
-                              {formatCurrency(
-                                featuredProducts.product1.special_price
-                              )}
-                            </span>
-                            <span className="text-sm text-gray-500 line-through">
-                              {formatCurrency(
-                                featuredProducts.product1.regular_price
-                              )}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-lg font-bold text-purple-600">
-                            {formatCurrency(
-                              featuredProducts.product1.regular_price
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            ) : (
-              <div className="bg-gray-100 rounded-2xl p-6 h-32 flex items-center justify-center">
-                <p className="text-gray-500">No featured product available</p>
-              </div>
-            )}
-
-            {/* Feature product 2 */}
-            {featuredProducts.product2 ? (
-              <Link href={`/products/${featuredProducts.product2.slug}`}>
-                <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer">
-                  <div className="flex items-center space-x-4">
-                    {featuredProducts.product2.images?.[0] && (
-                      <img
-                        src={featuredProducts.product2.images[0]}
-                        alt={featuredProducts.product2.title}
-                        className="w-16 h-16 object-cover rounded-lg"
-                      />
-                    )}
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-gray-800 line-clamp-2">
-                        {featuredProducts.product2.title}
-                      </h3>
-                      <div className="flex items-center space-x-2 mt-2">
-                        {featuredProducts.product2.special_price ? (
-                          <>
-                            <span className="text-lg font-bold text-purple-600">
-                              {formatCurrency(
-                                featuredProducts.product2.special_price
-                              )}
-                            </span>
-                            <span className="text-sm text-gray-500 line-through">
-                              {formatCurrency(
-                                featuredProducts.product2.regular_price
-                              )}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-lg font-bold text-purple-600">
-                            {formatCurrency(
-                              featuredProducts.product2.regular_price
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            ) : (
-              <div className="bg-gray-100 rounded-2xl p-6 h-32 flex items-center justify-center">
-                <p className="text-gray-500">No featured product available</p>
-              </div>
-            )}
+            <Suspense fallback={<ProductCardSkeleton />}>
+              {/* Feature product 1 */}
+              <FeaturedProductCard productPromise={product1Promise} />
+            </Suspense>
+            <Suspense fallback={<ProductCardSkeleton />}>
+              {/* Feature product 2 */}
+              <FeaturedProductCard productPromise={product2Promise} />
+            </Suspense>
           </div>
         </div>
       </div>
