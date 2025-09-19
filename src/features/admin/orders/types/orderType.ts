@@ -57,6 +57,10 @@ export interface IOrderItem {
   discount_type?: DiscountType;
   discount_amount?: number;
   grand_total: number;
+  // 🔹 Return tracking
+  return_quantity?: number;
+  return_reason?: string;
+  return_status?: "none" | "requested" | "approved" | "rejected" | "completed";
 }
 
 // ----- ORDER -----
@@ -67,6 +71,9 @@ export interface IOrder {
   shipping_address: string;
   district: string;
   user_ip?: string;
+  order_type: "online" | "pos" | "pre_order" | "dashboard";
+  pos_id?: ObjectId; // ref pos._id
+  pre_order_id?: ObjectId; // ref preOrder._id
 
   // classification (FKs)
   order_source?: ObjectId | null; // ref orderSource._id
