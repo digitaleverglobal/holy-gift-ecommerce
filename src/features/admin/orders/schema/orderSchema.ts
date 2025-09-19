@@ -67,7 +67,7 @@ const OrderSchema = new Schema<IOrderDoc>(
       enum: ["online", "pos", "pre_order", "dashboard"],
       default: "online",
     },
-    pos_id: { type: Schema.Types.ObjectId, ref: "POS" }, // for pos orders
+    pos_id: { type: Schema.Types.ObjectId, ref: "POSSession" }, // for pos orders
     pre_order_id: { type: Schema.Types.ObjectId, ref: "PreOrder" }, // for pre-orders
 
     // classification (FK refs)

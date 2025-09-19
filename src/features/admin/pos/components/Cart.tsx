@@ -15,6 +15,7 @@ interface CartProps {
   onClearCart: () => void;
   barcodeSearch: string;
   onBarcodeSearchChange: (value: string) => void;
+  onViewReport: () => void;
 }
 
 export function Cart({
@@ -26,6 +27,7 @@ export function Cart({
   onClearCart,
   barcodeSearch,
   onBarcodeSearchChange,
+  onViewReport,
 }: CartProps) {
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-BD", {
@@ -47,8 +49,8 @@ export function Cart({
   const total = calculateTotal();
 
   return (
-    <Card className="h-full flex flex-col gap-0">
-      <CardHeader className="pb-4">
+    <Card className="h-full flex flex-col">
+      <CardHeader className="pb-4 flex-shrink-0">
         <CardTitle className="flex items-center gap-2 text-md">
           <ShoppingCart className="h-5 w-5" />
           Cart ({items.length})
@@ -66,10 +68,10 @@ export function Cart({
         </div> */}
       </CardHeader>
 
-      <CardContent className="flex-1 flex flex-col">
+      <CardContent className="flex-1 flex flex-col p-4 pt-0 overflow-hidden">
         {/* Cart Header */}
         {items.length > 0 && (
-          <div className="grid grid-cols-14 gap-2 text-xs font-semibold text-gray-600 border-b pb-2 mb-4">
+          <div className="grid grid-cols-14 gap-2 text-xs font-semibold text-gray-600 border-b pb-2 mb-4 flex-shrink-0">
             <div className="col-span-4">Product</div>
             <div className="col-span-2">Variation</div>
             <div className="col-span-2">Qty</div>
@@ -78,8 +80,8 @@ export function Cart({
           </div>
         )}
 
-        {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
+        {/* Cart Items - Scrollable with fixed height */}
+        <div className="flex-1 overflow-y-auto space-y-2 min-h-0 max-h-[calc(100vh-400px)]">
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-gray-500">
               <ShoppingCart className="h-16 w-16 mb-4 opacity-50" />
@@ -99,49 +101,62 @@ export function Cart({
           )}
         </div>
 
-        {/* Cart Footer */}
-        {items.length > 0 && (
-          <div className="border-t pt-4 mt-4 space-y-4">
-            {/* Product Total */}
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-              <div className="flex justify-between items-center">
-                <span className="font-medium text-green-800">
-                  Product Total
-                </span>
-                <span className="font-semibold text-md text-green-900">
-                  {formatPrice(total)}
-                </span>
+        {/* Cart Footer - Fixed at Bottom */}
+        <div className="border-t pt-4 mt-4 space-y-4 flex-shrink-0 bg-white">
+          {items.length > 0 && (
+            <>
+              {/* Product Total */}
+              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                <div className="flex justify-between items-center">
+                  <span className="font-medium text-green-800">
+                    Product Total
+                  </span>
+                  <span className="font-semibold text-md text-green-900">
+                    {formatPrice(total)}
+                  </span>
+                </div>
               </div>
-            </div>
 
-            {/* Action Buttons */}
-            <div className="space-y-2">
-              <Button
-                onClick={onOrderNow}
-                className="w-full bg-teal-600 hover:bg-teal-700 text-white"
-                size="lg"
-              >
-                <Receipt className="h-4 w-4 mr-2" />
-                Order Now
-              </Button>
-
-              <div className="grid grid-cols-2 gap-2">
+              {/* Action Buttons */}
+              <div className="space-y-2">
                 <Button
-                  onClick={onClearCart}
-                  variant="outline"
-                  size="sm"
-                  className="text-orange-600 border-orange-300 hover:bg-orange-50"
+                  onClick={onOrderNow}
+                  className="w-full bg-teal-600 hover:bg-teal-700 text-white"
+                  size="lg"
                 >
-                  <RotateCcw className="h-4 w-4 mr-2" />
-                  Return/Exchange
+                  <Receipt className="h-4 w-4 mr-2" />
+                  Order Now
                 </Button>
-                <Button variant="outline" size="sm" className="text-gray-600">
-                  Save Order
-                </Button>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    onClick={onClearCart}
+                    variant="outline"
+                    size="sm"
+                    className="text-orange-600 border-orange-300 hover:bg-orange-50"
+                  >
+                    <RotateCcw className="h-4 w-4 mr-2" />
+                    Return/Exchange
+                  </Button>
+                  <Button variant="outline" size="sm" className="text-gray-600">
+                    Save Order
+                  </Button>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </>
+          )}
+
+          {/* View Current Report - Always visible */}
+          <Button
+            onClick={onViewReport}
+            variant="outline"
+            size="sm"
+            className="w-full text-blue-600 border-blue-300 hover:bg-blue-50"
+          >
+            <Receipt className="h-4 w-4 mr-2" />
+            View Current Report
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
