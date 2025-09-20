@@ -1,7 +1,7 @@
 // CLEAN IMPLEMENTATION BELOW (duplicate legacy code removed)
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CategoryProductsPage } from "@/features/client/category/CategoryProductsPage";
+import { CategoryProductsPage } from "@/features/client/category/components/CategoryProductsPage";
 
 // Lightweight skeleton while products stream
 function ProductsSkeleton() {

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { FeaturedCategories } from "@/features/client/category/FeaturedCategories";
+import { FeaturedCategories } from "@/features/client/category/components/FeaturedCategories";
 import { FeaturedProducts } from "@/features/client/landing/components/FeaturedProducts";
 import { NewsletterSection } from "@/components/Shared/NewsletterSection";
 import { HeroSection } from "./components/HeroSection";
