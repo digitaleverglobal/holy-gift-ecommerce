@@ -1,8 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Navigation } from "@/features/product/components/navigation";
+import { Navigation } from "@/components/Shared/Navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { Footer } from "@/features/product/components/footer";
 
 const brands = [
   {
@@ -58,7 +57,6 @@ const brands = [
 export default function BrandsPage() {
   return (
     <div className="min-h-screen">
-      <Navigation />
       <main className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumbs
@@ -112,7 +110,6 @@ export default function BrandsPage() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

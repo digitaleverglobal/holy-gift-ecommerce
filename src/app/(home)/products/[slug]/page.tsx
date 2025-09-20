@@ -1,7 +1,5 @@
-import { Footer } from "@/features/product/components/footer";
-import { Navigation } from "@/features/product/components/navigation";
-import { ProductDetails } from "@/features/product/components/product-details";
-import { RelatedProducts } from "@/features/product/components/related-products";
+import { ProductDetails } from "@/features/client/product/components/ProductDetails";
+import { RelatedProducts } from "@/features/client/product/components/RelatedProducts";
 import { getProductBySlug } from "@/features/admin/products/lib/api/productService";
 import { notFound } from "next/navigation";
 
@@ -47,7 +45,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <div className="min-h-screen">
-      <Navigation />
       <main>
         <ProductDetails product={product} />
         <RelatedProducts
@@ -59,7 +56,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
           }
         />
       </main>
-      <Footer />
     </div>
   );
 }

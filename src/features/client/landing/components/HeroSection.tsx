@@ -70,7 +70,9 @@ async function getProduct(productId: string): Promise<Product | null> {
       `${
         process.env.NEXT_PUBLIC_BASE_URL || ""
       }/api/admin/products/${productId}`,
-      { cache: "no-store" }
+      {
+        cache: "no-store",
+      }
     );
     if (!res.ok) return null;
     const json = await res.json();
@@ -97,15 +99,15 @@ async function getProduct(productId: string): Promise<Product | null> {
 function BannerSkeleton() {
   return (
     <div className="lg:col-span-2">
-      <div className="w-full h-[400px] bg-gray-200 rounded-lg animate-pulse" />
+      <div className="w-full h-[500px] bg-muted rounded-md animate-pulse" />
     </div>
   );
 }
 
 function ProductCardSkeleton() {
   return (
-    <div className="bg-gray-100 rounded-2xl p-6 h-32 flex items-center justify-center animate-pulse">
-      <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
+    <div className="bg-card rounded-md p-6 h-40 flex items-center justify-center animate-pulse border border-border shadow-sm">
+      <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
         Loading...
       </div>
     </div>
@@ -120,40 +122,45 @@ async function FeaturedProductCard({
   const product = await productPromise;
   if (!product) {
     return (
-      <div className="bg-gray-100 rounded-2xl p-6 h-32 flex items-center justify-center">
-        <p className="text-gray-500">No featured product</p>
+      <div className="bg-card rounded-md p-6 h-40 flex items-center justify-center border border-border shadow-sm">
+        <p className="text-muted-foreground">No featured product</p>
       </div>
     );
   }
   const image = product.images?.[0];
   return (
     <Link href={`/products/${product.slug}`}>
-      <div className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow cursor-pointer">
+      <div className="group bg-card rounded-md p-4 my-2 border border-border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:border-primary/20">
         <div className="flex items-center space-x-4">
           {image && (
-            <img
-              src={image}
-              alt={product.title}
-              className="w-16 h-16 object-cover rounded-lg"
-              loading="lazy"
-            />
+            <div className="relative overflow-hidden rounded-xl">
+              <img
+                src={image || "/placeholder.svg"}
+                alt={product.title}
+                className="w-20 h-20 object-cover transition-transform duration-300 group-hover:scale-110"
+                loading="lazy"
+              />
+            </div>
           )}
-          <div className="flex-1">
-            <h3 className="font-semibold text-gray-800 line-clamp-2">
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-card-foreground line-clamp-2 text-lg mb-2 group-hover:text-primary transition-colors">
               {product.title}
             </h3>
-            <div className="flex items-center space-x-2 mt-2">
+            <div className="flex flex-wrap items-center space-x-2">
               {product.special_price ? (
                 <>
-                  <span className="text-lg font-bold text-purple-600">
+                  <span className="text-xl font-bold text-primary">
                     {formatCurrency(product.special_price)}
                   </span>
-                  <span className="text-sm text-gray-500 line-through">
+                  <span className="text-sm text-muted-foreground line-through">
                     {formatCurrency(product.regular_price)}
+                  </span>
+                  <span className="text-xs bg-accent text-accent-foreground px-2 py-1 rounded-full font-medium">
+                    SALE
                   </span>
                 </>
               ) : (
-                <span className="text-lg font-bold text-purple-600">
+                <span className="text-xl font-bold text-primary">
                   {formatCurrency(product.regular_price)}
                 </span>
               )}
@@ -170,10 +177,12 @@ export async function HeroSection() {
 
   if (!heroSection) {
     return (
-      <section className="bg-gray-50">
-        <div className="container mx-auto px-4 py-8">
-          <div className="text-center py-12">
-            <p className="text-gray-500">No hero section available</p>
+      <section className="bg-background">
+        <div className="container mx-auto px-4 py-12">
+          <div className="text-center py-16">
+            <p className="text-muted-foreground text-lg">
+              No hero section available
+            </p>
           </div>
         </div>
       </section>
@@ -189,29 +198,35 @@ export async function HeroSection() {
     : Promise.resolve(null);
 
   return (
-    <section className="bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <section className="bg-background">
+      <div className="container mx-auto px-4 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Banner - Left Side */}
           <div className="lg:col-span-2">
-            <div className="relative w-full h-[400px] rounded-lg overflow-hidden bg-gray-100">
+            <div className="relative w-full h-[500px] rounded-md overflow-hidden bg-muted shadow-lg group">
               <img
-                src={heroSection.banner_image}
+                src={heroSection.banner_image || "/placeholder.svg"}
                 alt="Hero Banner"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 loading="eager"
               />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
           </div>
 
-          {/* Right Side (streamed) */}
-          <div className="grid space-y-6">
+          {/* Right Side - Featured Products */}
+          <div className="space-y-6">
+            <div className="text-center lg:text-left">
+              <h2 className="text-2xl font-bold text-foreground mb-2">
+                Featured Products
+              </h2>
+              <p className="text-muted-foreground">Discover our top picks</p>
+            </div>
+
             <Suspense fallback={<ProductCardSkeleton />}>
-              {/* Feature product 1 */}
               <FeaturedProductCard productPromise={product1Promise} />
             </Suspense>
             <Suspense fallback={<ProductCardSkeleton />}>
-              {/* Feature product 2 */}
               <FeaturedProductCard productPromise={product2Promise} />
             </Suspense>
           </div>

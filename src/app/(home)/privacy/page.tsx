@@ -1,12 +1,9 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
-import { Footer } from "@/features/product/components/footer";
-import { Navigation } from "@/features/product/components/navigation";
 
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen">
-      <Navigation />
       <main className="py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumbs
@@ -129,7 +126,6 @@ export default function PrivacyPage() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }
