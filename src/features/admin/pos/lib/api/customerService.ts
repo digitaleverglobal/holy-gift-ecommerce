@@ -4,7 +4,7 @@ import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 export interface CustomerSearchResponse {
   success: boolean;
   data: {
-    customer: ICustomerDoc | null;
+    customers: ICustomerDoc | null;
     found: boolean;
   };
 }
@@ -61,6 +61,22 @@ export const createCustomer = async (
       success: false,
       message:
         error.response?.data?.error?.message || "Failed to create customer",
+    };
+  }
+};
+
+// /api/admin/pos-sessions/${activeSession._id}/report
+export const getCurrentSessionReport = async (sessionId: string) => {
+  try {
+    const response = await api.get(`/pos-sessions/${sessionId}/report`);
+
+    return response.data;
+  } catch (error: any) {
+    throw {
+      success: false,
+      message:
+        error.response?.data?.error?.message ||
+        "Failed to fetch session report",
     };
   }
 };

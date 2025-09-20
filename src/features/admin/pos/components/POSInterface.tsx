@@ -375,51 +375,59 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
     );
   }
 
+  // Show session start component when no active session
+  if (!activeSession || showSessionStart) {
+    return (
+      <>
+        <POSSessionStart onSessionStarted={handleSessionStarted} />
+      </>
+    );
+  }
+
+  // Show full POS interface when session is active
   return (
     <>
       <div className="h-screen flex flex-col">
         {/* Session Status Header */}
-        {activeSession && (
-          <div className="bg-teal-50 border-b border-teal-200 px-4 py-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Badge variant="default" className="bg-teal-600">
-                  Session Active
-                </Badge>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <DollarSign className="h-4 w-4" />
-                  <span>
-                    Opening Cash: ৳{activeSession.opening_cash.toFixed(2)}
-                  </span>
-                </div>
-                <div className="text-sm text-gray-600">
-                  Started:{" "}
-                  {new Date(activeSession.start_time).toLocaleTimeString()}
-                </div>
+        <div className="bg-teal-50 border-b border-teal-200 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Badge variant="default" className="bg-teal-600">
+                Session Active
+              </Badge>
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <DollarSign className="h-4 w-4" />
+                <span>
+                  Opening Cash: ৳{activeSession.opening_cash.toFixed(2)}
+                </span>
               </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setShowReturnModal(true)}
-                  className="flex items-center gap-2"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  Returns
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => setShowCloseSessionModal(true)}
-                  className="flex items-center gap-2"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Close Session
-                </Button>
+              <div className="text-sm text-gray-600">
+                Started:{" "}
+                {new Date(activeSession.start_time).toLocaleTimeString()}
               </div>
             </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowReturnModal(true)}
+                className="flex items-center gap-2"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Returns
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => setShowCloseSessionModal(true)}
+                className="flex items-center gap-2"
+              >
+                <LogOut className="h-4 w-4" />
+                Close Session
+              </Button>
+            </div>
           </div>
-        )}
+        </div>
 
         {/* Main Content */}
         <div className="flex-1 flex gap-4 p-4 max-h-[calc(100vh-6rem)]">
@@ -485,10 +493,7 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
         </div>
       </div>
 
-      {/* Modals */}
-      {showSessionStart && (
-        <POSSessionStart onSessionStarted={handleSessionStarted} />
-      )}
+      {/* Modals - Only shown when session is active */}
 
       {activeSession && (
         <OrderModal

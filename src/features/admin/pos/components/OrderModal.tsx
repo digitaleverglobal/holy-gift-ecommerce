@@ -129,23 +129,24 @@ export function OrderModal({
   // Calculate totals
   const calculateTotals = () => {
     const productTotal = cartItems.reduce((total, item) => {
-      const price = item.variant.special_price || item.variant.regular_price;
+      const price =
+        (item.variant.special_price || item.variant.regular_price) / 100; // Convert from cents to money
       const baseSubtotal = price * item.quantity;
       const discountAmount = (baseSubtotal * item.discount) / 100;
       return total + (baseSubtotal - discountAmount);
     }, 0);
 
-    const totalDiscountAmount = (paymentData.totalDiscount || 0) * 100; // Convert to cents
+    const totalDiscountAmount = paymentData.totalDiscount || 0; // Direct money value
     const subtotal = productTotal - totalDiscountAmount;
     const payableAmount = Math.max(0, subtotal);
-    const amountPaidCents = (paymentData.amountPaid || 0) * 100; // Convert to cents
-    const cashReturn = amountPaidCents - payableAmount;
+    const amountPaid = paymentData.amountPaid || 0; // Direct money value
+    const cashReturn = amountPaid - payableAmount;
 
     return {
-      productTotal,
-      subtotal,
-      payableAmount,
-      cashReturn,
+      productTotal: parseFloat(productTotal.toFixed(2)),
+      subtotal: parseFloat(subtotal.toFixed(2)),
+      payableAmount: parseFloat(payableAmount.toFixed(2)),
+      cashReturn: parseFloat(cashReturn.toFixed(2)),
     };
   };
 
@@ -155,8 +156,9 @@ export function OrderModal({
     return new Intl.NumberFormat("en-BD", {
       style: "currency",
       currency: "BDT",
-      minimumFractionDigits: 0,
-    }).format(price / 100);
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(price);
   };
 
   // Search customer by phone
@@ -167,8 +169,13 @@ export function OrderModal({
       setIsSearching(true);
       try {
         const response = await searchCustomerByPhone(phone);
-        if (response.data.found && response.data.customer) {
-          const foundCustomer = response.data.customer;
+
+        // Ensure customers is an array of ICustomerDoc
+        const customers: any[] = Array.isArray(response.data.customers)
+          ? response.data.customers
+          : [];
+        if (customers.length > 0) {
+          const foundCustomer = customers[0].customer_info;
           setCustomer(foundCustomer);
           setCustomerData({
             phone: foundCustomer.phone,
@@ -235,13 +242,19 @@ export function OrderModal({
         items: cartItems.map((item) => ({
           product_variant_id: item.variant._id,
           quantity: item.quantity,
-          unit_price: item.variant.special_price || item.variant.regular_price,
+          unit_price: parseFloat(
+            (
+              (item.variant.special_price || item.variant.regular_price) / 100
+            ).toFixed(2)
+          ), // Convert from cents to money
           discount_percentage: item.discount,
         })),
         payment: {
           method: paymentData.method,
-          amount_paid: paymentData.amountPaid * 100, // Convert to cents
-          total_discount: paymentData.totalDiscount * 100, // Convert to cents
+          amount_paid: parseFloat((paymentData.amountPaid || 0).toFixed(2)), // Direct money value
+          total_discount: parseFloat(
+            (paymentData.totalDiscount || 0).toFixed(2)
+          ), // Direct money value
         },
         staff_note: staffNote.trim() || undefined,
       };
@@ -249,7 +262,7 @@ export function OrderModal({
       const response = await createPOSOrder(orderData);
 
       if (response.success) {
-        toast.success("Order created successfully!");
+        // toast.success("Order created successfully!");
         onOrderCreated();
         onClose();
         resetForm();
@@ -287,7 +300,7 @@ export function OrderModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-3/4 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
             Order Summary
@@ -296,245 +309,258 @@ export function OrderModal({
 
         <div className="space-y-6">
           {/* Customer Information */}
-          <Card>
-            <CardContent className="p-4 space-y-4">
-              <h3 className="font-medium text-gray-900">
-                Customer Information
-              </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className="py-2 col-span-1">
+              <CardContent className="p-4 space-y-4">
+                <h3 className="font-medium text-gray-900">
+                  Customer Information
+                </h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-sm font-medium">
-                    Mobile Number* (Guest)
-                  </Label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="01XXXXXXXXX"
-                      value={customerData.phone}
-                      onChange={(e) => handlePhoneSearch(e.target.value)}
-                      className="pl-10"
-                      disabled={isProcessing}
-                    />
-                    {isSearching && (
-                      <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-gray-400" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="phone" className="text-sm font-medium">
+                      Mobile Number* (Guest)
+                    </Label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="phone"
+                        type="tel"
+                        placeholder="01XXXXXXXXX"
+                        value={customerData.phone}
+                        onChange={(e) => handlePhoneSearch(e.target.value)}
+                        className="pl-10"
+                        disabled={isProcessing}
+                      />
+                      {isSearching && (
+                        <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-gray-400" />
+                      )}
+                    </div>
+                    {customer && (
+                      <p className="text-xs text-green-600">
+                        ✓ Existing customer found
+                      </p>
                     )}
                   </div>
-                  {customer && (
-                    <p className="text-xs text-green-600">
-                      ✓ Existing customer found
-                    </p>
-                  )}
+
+                  <div className="space-y-2">
+                    <Label htmlFor="name" className="text-sm font-medium">
+                      Name*
+                    </Label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="name"
+                        placeholder="Customer Name"
+                        value={customerData.name}
+                        onChange={(e) =>
+                          setCustomerData((prev) => ({
+                            ...prev,
+                            name: e.target.value,
+                          }))
+                        }
+                        className="pl-10"
+                        disabled={isProcessing}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="district" className="text-sm font-medium">
+                      District*
+                    </Label>
+                    <Select
+                      value={customerData.district}
+                      onValueChange={(value) =>
+                        setCustomerData((prev) => ({
+                          ...prev,
+                          district: value,
+                        }))
+                      }
+                      disabled={isProcessing}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select District" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {districts.map((district) => (
+                          <SelectItem key={district} value={district}>
+                            {district}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="address" className="text-sm font-medium">
+                      Address*
+                    </Label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Textarea
+                        id="address"
+                        placeholder="Full Address"
+                        value={customerData.address}
+                        onChange={(e) =>
+                          setCustomerData((prev) => ({
+                            ...prev,
+                            address: e.target.value,
+                          }))
+                        }
+                        className="pl-10 min-h-[60px]"
+                        disabled={isProcessing}
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="name" className="text-sm font-medium">
-                    Name*
+                  <Label
+                    htmlFor="customer-note"
+                    className="text-sm font-medium"
+                  >
+                    Note
                   </Label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Textarea
+                    id="customer-note"
+                    placeholder="Customer note..."
+                    value={customerData.notes}
+                    onChange={(e) =>
+                      setCustomerData((prev) => ({
+                        ...prev,
+                        notes: e.target.value,
+                      }))
+                    }
+                    disabled={isProcessing}
+                  />
+                </div>
+                {/* Sales Man */}
+                <Card className="py-2">
+                  <CardContent className="p-4">
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="staff-note"
+                        className="text-sm font-medium"
+                      >
+                        Sales Man Note
+                      </Label>
+                      <Textarea
+                        id="staff-note"
+                        placeholder="Staff note..."
+                        value={staffNote}
+                        onChange={(e) => setStaffNote(e.target.value)}
+                        disabled={isProcessing}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </CardContent>
+            </Card>
+
+            {/* Summary */}
+            <Card className="py-2 col-span-1">
+              <CardContent className="p-4 space-y-4 text-md">
+                <h3 className="font-medium text-gray-900 flex items-center gap-2">
+                  <Calculator className="h-4 w-4" />
+                  Summary
+                </h3>
+
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span>Product Total:</span>
+                    <span className="font-medium">
+                      {formatPrice(totals.productTotal)}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 flex justify-between items-center">
+                    <Label htmlFor="discount" className="text-md font-medium">
+                      Discount:
+                    </Label>
                     <Input
-                      id="name"
-                      placeholder="Customer Name"
-                      value={customerData.name}
+                      id="discount"
+                      type="number"
+                      placeholder="0"
+                      value={paymentData.totalDiscount || ""}
                       onChange={(e) =>
-                        setCustomerData((prev) => ({
+                        setPaymentData((prev) => ({
                           ...prev,
-                          name: e.target.value,
+                          totalDiscount: parseFloat(e.target.value) || 0,
                         }))
                       }
-                      className="pl-10"
+                      min="0"
                       disabled={isProcessing}
+                      className="w-24 text-right"
                     />
                   </div>
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="district" className="text-sm font-medium">
-                    District*
-                  </Label>
-                  <Select
-                    value={customerData.district}
-                    onValueChange={(value) =>
-                      setCustomerData((prev) => ({ ...prev, district: value }))
-                    }
-                    disabled={isProcessing}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select District" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {districts.map((district) => (
-                        <SelectItem key={district} value={district}>
-                          {district}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                  <div className="flex justify-between border-t pt-2">
+                    <span>Subtotal:</span>
+                    <span className="font-medium">
+                      {formatPrice(totals.subtotal)}
+                    </span>
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="address" className="text-sm font-medium">
-                    Address*
-                  </Label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                    <Textarea
-                      id="address"
-                      placeholder="Full Address"
-                      value={customerData.address}
+                  <div className="flex justify-between text-md font-medium">
+                    <span>Payable Amount:</span>
+                    <span className="text-teal-600">
+                      {formatPrice(totals.payableAmount)}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 flex justify-between items-center">
+                    <Label htmlFor="payment" className="text-sm font-medium">
+                      Customer Payment (Now)*:
+                    </Label>
+                    <Input
+                      id="payment"
+                      type="number"
+                      placeholder="0"
+                      value={paymentData.amountPaid || ""}
                       onChange={(e) =>
-                        setCustomerData((prev) => ({
+                        setPaymentData((prev) => ({
                           ...prev,
-                          address: e.target.value,
+                          amountPaid: parseFloat(e.target.value) || 0,
                         }))
                       }
-                      className="pl-10 min-h-[60px]"
+                      min="0"
                       disabled={isProcessing}
+                      className="w-24 text-right"
                     />
                   </div>
+
+                  <div className="flex justify-between text-md">
+                    <span>Cash Return to Customer:</span>
+                    <span
+                      className={`font-semibold ${
+                        totals.cashReturn >= 0
+                          ? "text-green-600"
+                          : "text-red-600"
+                      }`}
+                    >
+                      {totals.cashReturn >= 0
+                        ? formatPrice(totals.cashReturn)
+                        : `${formatPrice(Math.abs(totals.cashReturn))} (Due)`}
+                    </span>
+                  </div>
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="customer-note" className="text-sm font-medium">
-                  Note
-                </Label>
-                <Textarea
-                  id="customer-note"
-                  placeholder="Customer note..."
-                  value={customerData.notes}
-                  onChange={(e) =>
-                    setCustomerData((prev) => ({
-                      ...prev,
-                      notes: e.target.value,
-                    }))
-                  }
-                  disabled={isProcessing}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Sales Man */}
-          <Card>
-            <CardContent className="p-4">
-              <div className="space-y-2">
-                <Label htmlFor="staff-note" className="text-sm font-medium">
-                  Sales Man Note
-                </Label>
-                <Textarea
-                  id="staff-note"
-                  placeholder="Staff note..."
-                  value={staffNote}
-                  onChange={(e) => setStaffNote(e.target.value)}
-                  disabled={isProcessing}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Summary */}
-          <Card>
-            <CardContent className="p-4 space-y-4">
-              <h3 className="font-medium text-gray-900 flex items-center gap-2">
-                <Calculator className="h-4 w-4" />
-                Summary
-              </h3>
-
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span>Product Total:</span>
-                  <span className="font-medium">
-                    {formatPrice(totals.productTotal)}
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="discount" className="text-sm font-medium">
-                    Discount:
-                  </Label>
-                  <Input
-                    id="discount"
-                    type="number"
-                    placeholder="0"
-                    value={paymentData.totalDiscount || ""}
-                    onChange={(e) =>
-                      setPaymentData((prev) => ({
-                        ...prev,
-                        totalDiscount: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    min="0"
-                    disabled={isProcessing}
-                  />
-                </div>
-
-                <div className="flex justify-between border-t pt-2">
-                  <span>Subtotal:</span>
-                  <span className="font-medium">
-                    {formatPrice(totals.subtotal)}
-                  </span>
-                </div>
-
-                <div className="flex justify-between text-lg font-semibold">
-                  <span>Payable Amount:</span>
-                  <span className="text-teal-600">
-                    {formatPrice(totals.payableAmount)}
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="payment" className="text-sm font-medium">
-                    Customer Payment (Now)*:
-                  </Label>
-                  <Input
-                    id="payment"
-                    type="number"
-                    placeholder="Customer Payment"
-                    value={paymentData.amountPaid || ""}
-                    onChange={(e) =>
-                      setPaymentData((prev) => ({
-                        ...prev,
-                        amountPaid: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    min="0"
-                    disabled={isProcessing}
-                  />
-                </div>
-
-                <div className="flex justify-between text-lg">
-                  <span>Cash Return to Customer:</span>
-                  <span
-                    className={`font-semibold ${
-                      totals.cashReturn >= 0 ? "text-green-600" : "text-red-600"
-                    }`}
-                  >
-                    {totals.cashReturn >= 0
-                      ? formatPrice(totals.cashReturn)
-                      : `${formatPrice(Math.abs(totals.cashReturn))} (Due)`}
-                  </span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
+              </CardContent>
+            </Card>
+          </div>
           {/* Action Buttons */}
-          <div className="flex gap-3 pt-4">
+          <div className="flex gap-3 pt-2 justify-end">
             <Button
               variant="outline"
               onClick={onClose}
-              className="flex-1"
+              className="w-fit"
               disabled={isProcessing}
             >
               Cancel
             </Button>
             <Button
               onClick={handleOrderSubmit}
-              className="flex-1 bg-teal-600 hover:bg-teal-700"
+              className=" bg-teal-600 hover:bg-teal-700 w-fit"
               disabled={isProcessing || cartItems.length === 0}
             >
               {isProcessing ? (

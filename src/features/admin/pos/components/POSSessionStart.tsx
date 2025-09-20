@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { DollarSign, Play, Loader2 } from "lucide-react";
+import { DollarSign, Play, Loader2, Wallet2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import {
   startPOSSession,
@@ -44,7 +44,7 @@ export function POSSessionStart({ onSessionStarted }: POSSessionStartProps) {
       const response = await startPOSSession(sessionData);
 
       if (response.success) {
-        toast.success("POS session started successfully!");
+        // toast.success("POS session started successfully!");
         onSessionStarted(response.data);
       }
     } catch (error: any) {
@@ -65,21 +65,21 @@ export function POSSessionStart({ onSessionStarted }: POSSessionStartProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+    <div className=" flex items-center justify-center  p-4 ">
       <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
+        <CardHeader className="text-center gap-0">
           <div className="mx-auto mb-4 h-12 w-12 bg-teal-100 rounded-full flex items-center justify-center">
-            <DollarSign className="h-6 w-6 text-teal-600" />
+            <Wallet2 className="h-6 w-6 text-teal-600" />
           </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">
+          <CardTitle className="text-xl font-semibold text-gray-900">
             Start POS Session
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-xs">
             Enter your opening cash amount to begin a new POS session
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label
               htmlFor="opening-cash"
@@ -88,7 +88,7 @@ export function POSSessionStart({ onSessionStarted }: POSSessionStartProps) {
               Opening Cash Amount *
             </Label>
             <div className="relative">
-              <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Wallet className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
                 id="opening-cash"
                 type="number"
@@ -120,7 +120,7 @@ export function POSSessionStart({ onSessionStarted }: POSSessionStartProps) {
               placeholder="Enter any notes for this session..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="min-h-[80px]"
+              className="min-h-[60px]"
               disabled={isLoading}
             />
           </div>

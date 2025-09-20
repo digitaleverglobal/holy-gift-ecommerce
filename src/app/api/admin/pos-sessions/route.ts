@@ -15,6 +15,7 @@ import { UserModel } from "@/features/auth/schema/user.schema";
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 
 const createPOSSessionSchema = z.object({
   opening_cash: z.number().min(0, "Opening cash must be at least 0"),
@@ -96,7 +97,7 @@ export async function POST(request: NextRequest) {
 
     // Populate the created session
     const populatedSession = await POSSessionModel.findById(posSession._id)
-      .populate("opened_by", "name email")
+      .populate({ path: "opened_by", model: AdminModel, select: "name email" })
       .lean();
 
     // Log user activity

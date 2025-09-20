@@ -13,7 +13,7 @@ import { z } from "zod";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 const closePOSSessionSchema = z.object({
@@ -38,10 +38,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
+    const { id } = await params;
+
     // Find and close the POS session
     const posSession = await POSSessionModel.findOneAndUpdate(
       {
-        _id: params.id,
+        _id: id,
         opened_by: session.user._id,
         status: "open",
       },

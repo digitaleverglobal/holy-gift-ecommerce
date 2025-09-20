@@ -18,9 +18,11 @@ import {
   User,
   LogOut,
   Loader2,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { POSSession, closePOSSession } from "../lib/api/posSessionService";
+import { getCurrentSessionReport } from "../lib/api/customerService";
 
 interface POSCurrentReportModalProps {
   isOpen: boolean;
@@ -84,16 +86,17 @@ export function POSCurrentReportModal({
 
     setIsLoadingReport(true);
     try {
-      const response = await fetch(
-        `/api/admin/pos-sessions/${activeSession._id}/report`
-      );
+      // const response = await fetch(
+      //   `/api/admin/pos-sessions/${activeSession._id}/report`
+      // );
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch report data");
-      }
-
-      const data = await response.json();
-      const reportData = data.data.report;
+      // if (!response.ok) {
+      //   throw new Error("Failed to fetch report data");
+      // }
+      const response = await getCurrentSessionReport(activeSession._id);
+      console.log(response, "<-response");
+      const reportData = response.data.report;
+      // const reportData = data.data.report;
 
       setOrderItems(reportData.orderItems);
       setReturnItems(reportData.returnItems);
@@ -168,7 +171,7 @@ export function POSCurrentReportModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-3/4 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold flex items-center gap-2">
             <FileText className="h-5 w-5" />
@@ -182,203 +185,208 @@ export function POSCurrentReportModal({
             <span className="ml-2">Loading report...</span>
           </div>
         ) : (
-          <div className="space-y-6">
-            {/* Order Items */}
-            <Card>
-              <CardContent className="p-4">
-                <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
-                  <Package className="h-4 w-4" />
-                  Order Items
-                </h3>
+          <div className="space-y-4 grid grid-cols-1 md:grid-cols-2 gap-2 ">
+            <div className="col-span-1 space-y-2">
+              {/* Order Items */}
+              <Card className="py-2">
+                <CardContent className="p-4">
+                  <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
+                    <Package className="h-4 w-4" />
+                    Order Items
+                  </h3>
 
-                {orderItems.length === 0 ? (
-                  <p className="text-gray-500 text-center py-4">
-                    No orders yet
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {/* Header */}
-                    <div className="grid grid-cols-4 gap-2 text-xs font-semibold text-gray-600 border-b pb-2">
-                      <div className="col-span-2">Item</div>
-                      <div className="text-center">Quantity</div>
-                      <div className="text-right">Amount</div>
-                    </div>
+                  {orderItems.length === 0 ? (
+                    <p className="text-gray-500 text-center py-4">
+                      No orders yet
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {/* Header */}
+                      <div className="grid grid-cols-4 gap-2 text-xs font-semibold text-gray-600 border-b pb-2">
+                        <div className="col-span-2">Item</div>
+                        <div className="text-center">Quantity</div>
+                        <div className="text-right">Amount</div>
+                      </div>
 
-                    {/* Items */}
-                    {orderItems.map((item) => (
-                      <div
-                        key={item._id}
-                        className="grid grid-cols-4 gap-2 text-sm border-b pb-2"
-                      >
-                        <div className="col-span-2 font-medium">
-                          {item.product_name}
+                      {/* Items */}
+                      {orderItems.map((item) => (
+                        <div
+                          key={item._id}
+                          className="grid grid-cols-4 gap-2 text-sm border-b pb-2"
+                        >
+                          <div className="col-span-2 font-medium">
+                            {item.product_name}
+                          </div>
+                          <div className="text-center">
+                            {item.quantity} Unit
+                          </div>
+                          <div className="text-right font-semibold">
+                            {formatPrice(item.grand_total)}
+                          </div>
                         </div>
-                        <div className="text-center">{item.quantity} Unit</div>
-                        <div className="text-right font-semibold">
-                          {formatPrice(item.grand_total)}
+                      ))}
+
+                      {/* Total Sales */}
+                      <div className="grid grid-cols-4 gap-2 text-sm font-bold border-t pt-2 bg-green-50 px-2 py-1 rounded">
+                        <div className="col-span-3">Total Sales</div>
+                        <div className="text-right text-green-600">
+                          {formatPrice(totals.totalSales)}
                         </div>
                       </div>
-                    ))}
-
-                    {/* Total Sales */}
-                    <div className="grid grid-cols-4 gap-2 text-sm font-bold border-t pt-2 bg-green-50 px-2 py-1 rounded">
-                      <div className="col-span-3">Total Sales</div>
-                      <div className="text-right text-green-600">
-                        {formatPrice(totals.totalSales)}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Return Items */}
-            <Card>
-              <CardContent className="p-4">
-                <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
-                  <RotateCcw className="h-4 w-4" />
-                  Return Items
-                </h3>
-
-                {returnItems.length === 0 ? (
-                  <p className="text-gray-500 text-center py-4">
-                    No returns yet
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {/* Header */}
-                    <div className="grid grid-cols-4 gap-2 text-xs font-semibold text-gray-600 border-b pb-2">
-                      <div className="col-span-2">Item</div>
-                      <div className="text-center">Quantity</div>
-                      <div className="text-right">Amount</div>
-                    </div>
-
-                    {/* Items */}
-                    {returnItems.map((item) => (
-                      <div
-                        key={item._id}
-                        className="grid grid-cols-4 gap-2 text-sm border-b pb-2"
-                      >
-                        <div className="col-span-2 font-medium">
-                          {item.product_name}
-                        </div>
-                        <div className="text-center">
-                          {item.return_quantity} Unit
-                        </div>
-                        <div className="text-right font-semibold text-red-600">
-                          {formatPrice(item.return_amount)}
-                        </div>
-                      </div>
-                    ))}
-
-                    {/* Total Returns */}
-                    <div className="grid grid-cols-4 gap-2 text-sm font-bold border-t pt-2 bg-red-50 px-2 py-1 rounded">
-                      <div className="col-span-3">Total Sales Return</div>
-                      <div className="text-right text-red-600">
-                        {formatPrice(totals.totalReturns)}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Session Summary */}
-            <Card>
-              <CardContent className="p-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="flex items-center gap-2">
-                      <DollarSign className="h-4 w-4" />
-                      Opening Cash
-                    </span>
-                    <span className="font-semibold">
-                      {formatPrice(activeSession.opening_cash)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center">
-                    <span>Cash After Sales</span>
-                    <span className="font-semibold text-green-600">
-                      {formatPrice(totals.cashAfterSales)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center">
-                    <span className="flex items-center gap-2">
-                      <Clock className="h-4 w-4" />
-                      Opening Time
-                    </span>
-                    <span className="font-medium">
-                      {formatDateTime(activeSession.start_time)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center">
-                    <span className="flex items-center gap-2">
-                      <User className="h-4 w-4" />
-                      Opening By
-                    </span>
-                    <span className="font-medium">
-                      {activeSession.opened_by?.name || "Unknown"}
-                    </span>
-                  </div>
-
-                  {activeSession.notes && (
-                    <div className="pt-2">
-                      <span className="text-gray-600">Note:</span>
-                      <p className="text-sm mt-1 p-2 bg-gray-50 rounded">
-                        {activeSession.notes}
-                      </p>
                     </div>
                   )}
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
 
-            {/* Close Session Section */}
-            <Card className="border-red-200">
-              <CardContent className="p-4">
-                <h3 className="font-medium text-red-800 mb-4 flex items-center gap-2">
-                  <LogOut className="h-4 w-4" />
-                  Close POS Session
-                </h3>
+              {/* Return Items */}
+              <Card className="py-2">
+                <CardContent className="p-4">
+                  <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
+                    <RotateCcw className="h-4 w-4" />
+                    Return Items
+                  </h3>
 
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-sm font-medium text-gray-700">
-                      Closing Cash Amount *
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      placeholder="Enter closing cash amount"
-                      value={closingCash}
-                      onChange={(e) => setClosingCash(e.target.value)}
-                      disabled={isClosingSession}
-                      className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                    />
-                  </div>
+                  {returnItems.length === 0 ? (
+                    <p className="text-gray-500 text-center py-4">
+                      No returns yet
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {/* Header */}
+                      <div className="grid grid-cols-4 gap-2 text-xs font-semibold text-gray-600 border-b pb-2">
+                        <div className="col-span-2">Item</div>
+                        <div className="text-center">Quantity</div>
+                        <div className="text-right">Amount</div>
+                      </div>
 
-                  <Button
-                    onClick={handleCloseSession}
-                    variant="destructive"
-                    className="w-full"
-                    disabled={isClosingSession || !closingCash.trim()}
-                  >
-                    {isClosingSession ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <LogOut className="mr-2 h-4 w-4" />
+                      {/* Items */}
+                      {returnItems.map((item) => (
+                        <div
+                          key={item._id}
+                          className="grid grid-cols-4 gap-2 text-sm border-b pb-2"
+                        >
+                          <div className="col-span-2 font-medium">
+                            {item.product_name}
+                          </div>
+                          <div className="text-center">
+                            {item.return_quantity} Unit
+                          </div>
+                          <div className="text-right font-semibold text-red-600">
+                            {formatPrice(item.return_amount)}
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Total Returns */}
+                      <div className="grid grid-cols-4 gap-2 text-sm font-bold border-t pt-2 bg-red-50 px-2 py-1 rounded">
+                        <div className="col-span-3">Total Sales Return</div>
+                        <div className="text-right text-red-600">
+                          {formatPrice(totals.totalReturns)}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+            <div className=" col-span-1 space-y-2">
+              {/* Session Summary */}
+              <Card className="py-2">
+                <CardContent className="p-4">
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2">
+                        <Wallet className="h-4 w-4" />
+                        Opening Cash
+                      </span>
+                      <span className="font-semibold">
+                        {formatPrice(activeSession.opening_cash)}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center">
+                      <span>Cash After Sales</span>
+                      <span className="font-semibold text-green-600">
+                        {formatPrice(totals.cashAfterSales)}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2">
+                        <Clock className="h-4 w-4" />
+                        Opening Time
+                      </span>
+                      <span className="font-medium">
+                        {formatDateTime(activeSession.start_time)}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2">
+                        <User className="h-4 w-4" />
+                        Opening By
+                      </span>
+                      <span className="font-medium">
+                        {activeSession.opened_by?.name || "Unknown"}
+                      </span>
+                    </div>
+
+                    {activeSession.notes && (
+                      <div className="pt-2">
+                        <span className="text-gray-600">Note:</span>
+                        <p className="text-sm mt-1 p-2 bg-gray-50 rounded">
+                          {activeSession.notes}
+                        </p>
+                      </div>
                     )}
-                    {isClosingSession
-                      ? "Closing Session..."
-                      : "Close POS Session"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Close Session Section */}
+              <Card className="border-red-200 py-2">
+                <CardContent className="p-4">
+                  <h3 className="font-medium text-red-800 mb-4 flex items-center gap-2">
+                    <LogOut className="h-4 w-4" />
+                    Close POS Session
+                  </h3>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <label className="text-sm font-medium text-gray-700">
+                        Closing Cash Amount *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="100"
+                        value={closingCash}
+                        onChange={(e) => setClosingCash(e.target.value)}
+                        disabled={isClosingSession}
+                        className="mt-1 w-24 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-red-500 focus:border-red-500"
+                      />
+                    </div>
+
+                    <Button
+                      onClick={handleCloseSession}
+                      variant="destructive"
+                      className="w-full"
+                      disabled={isClosingSession || !closingCash.trim()}
+                    >
+                      {isClosingSession ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <LogOut className="mr-2 h-4 w-4" />
+                      )}
+                      {isClosingSession
+                        ? "Closing Session..."
+                        : "Close POS Session"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         )}
       </DialogContent>

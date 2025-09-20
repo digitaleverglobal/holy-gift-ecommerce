@@ -7,16 +7,16 @@ import { AuthorizationError, NotFoundError } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { POSSessionModel } from "@/features/admin/pos/schema/posSchema";
-import { UserModel } from "@/features/auth/schema/user.schema";
 import {
   OrderModel,
   OrderItemModel,
 } from "@/features/admin/orders/schema/orderSchema";
-import mongoose from "mongoose";
+import { UserModel } from "@/features/auth/schema/user.schema";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Authenticate user
@@ -25,20 +25,19 @@ export async function GET(
       throw new AuthorizationError("Unauthorized");
     }
 
-    const { id } = params;
-
     // Connect to database
     await connectToDatabase();
-
+    const { id } = await params;
+    console.log(id, "<-id->");
     // Get POS session
     const posSession = await POSSessionModel.findById(id)
-      .populate("opened_by", "name email")
-      .populate("closed_by", "name email");
+      .populate({ path: "opened_by", model: AdminModel, select: "name email" })
+      .populate({ path: "closed_by", model: AdminModel, select: "name email" });
 
     if (!posSession) {
       throw new NotFoundError("POS session not found");
     }
-
+    console.log(posSession, "<posSession>");
     // Verify user has access to this session
     if (posSession.opened_by._id.toString() !== session.user._id) {
       throw new AuthorizationError("Unauthorized to access this session");
