@@ -27,7 +27,6 @@ import {
   Phone,
   FileText,
   Calculator,
-  AlertCircle,
   CheckCircle2,
   ArrowLeft,
 } from "lucide-react";
@@ -233,9 +232,9 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
             </div>
             Return & Exchange Management
           </DialogTitle>
-          <p className="text-gray-600 text-sm mt-2">
+          {/* <p className="text-gray-600 text-sm mt-2">
             Search for an order and process returns or exchanges efficiently
-          </p>
+          </p> */}
         </DialogHeader>
 
         <div className="space-y-4">
@@ -253,18 +252,18 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                   </Label>
                 </div>
                 <p className="text-sm text-gray-500 -mt-2">
-                  Enter the order ID or order number to find the order for
-                  return processing
+                  Enter the order invoice number to find the order for return
+                  processing
                 </p>
                 <div className="flex gap-3">
                   <div className="relative flex-1">
                     <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                     <Input
                       id="order-id"
-                      placeholder="Enter order ID or order number..."
+                      placeholder="HG-102457568"
                       value={orderId}
                       onChange={(e) => setOrderId(e.target.value)}
-                      className="pl-12 h-12 text-base border-2 focus:border-blue-500"
+                      className="pl-12 h-12 text-base border"
                       disabled={isSearching || isProcessing}
                       onKeyPress={(e) => {
                         if (e.key === "Enter") {
@@ -755,8 +754,8 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
               className="  text-base border-2 hover:bg-gray-100 w-fit"
               disabled={isProcessing}
             >
-              <ArrowLeft className="mr-2 h-5 w-5" />
-              Cancel & Close
+              <ArrowLeft className=" h-5 w-5" />
+              Cancel
             </Button>
             {order && (
               <Button

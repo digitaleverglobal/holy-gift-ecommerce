@@ -26,9 +26,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     // Connect to database
     await connectToDatabase();
-
+    const invoice_id = await params.orderId;
     // Find the order with items
-    const order = await OrderModel.findById(params.orderId)
+    const order = await OrderModel.findOne({
+      invoice_id: invoice_id,
+    })
       .populate({
         path: "customer",
         model: CustomerModel,
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     // Get order items with product details
-    const orderItems = await OrderItemModel.find({ order_id: params.orderId })
+    const orderItems = await OrderItemModel.find({ order_id: order._id })
       .populate({
         path: "product_variant_id",
         populate: {

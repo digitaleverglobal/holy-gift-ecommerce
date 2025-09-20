@@ -18,6 +18,7 @@ import {
   startPOSSession,
   CreatePOSSessionData,
 } from "../lib/api/posSessionService";
+import { useRouter } from "next/navigation";
 
 interface POSSessionStartProps {
   onSessionStarted: (session: any) => void;
@@ -27,7 +28,7 @@ export function POSSessionStart({ onSessionStarted }: POSSessionStartProps) {
   const [openingCash, setOpeningCash] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
-
+  const router = useRouter();
   const handleStartSession = async () => {
     if (!openingCash || parseFloat(openingCash) < 0) {
       toast.error("Please enter a valid opening cash amount");
@@ -45,6 +46,7 @@ export function POSSessionStart({ onSessionStarted }: POSSessionStartProps) {
 
       if (response.success) {
         // toast.success("POS session started successfully!");
+        router.refresh();
         onSessionStarted(response.data);
       }
     } catch (error: any) {
