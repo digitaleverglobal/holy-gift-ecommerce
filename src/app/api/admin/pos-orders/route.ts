@@ -207,6 +207,7 @@ async function handleCreateOrder(request: NextRequest, session: any) {
             customer: customer._id,
             shipping_address: orderData.customer.address,
             district: orderData.customer.district,
+            invoice_id: `HG-${Date.now()}`,
             order_type: "pos",
             pos_id: orderData.pos_session_id,
             order_status: "confirmed",

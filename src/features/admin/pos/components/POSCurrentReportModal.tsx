@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { POSSession, closePOSSession } from "../lib/api/posSessionService";
 import { getCurrentSessionReport } from "../lib/api/customerService";
+import LoadingComponent from "./LoadingComponent";
 
 interface POSCurrentReportModalProps {
   isOpen: boolean;
@@ -174,8 +175,9 @@ export function POSCurrentReportModal({
 
         {isLoadingReport ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
-            <span className="ml-2">Loading report...</span>
+            <LoadingComponent />
+            {/* <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
+            <span className="ml-2">Loading report...</span> */}
           </div>
         ) : (
           <div className="space-y-4 grid grid-cols-1 md:grid-cols-2 gap-2 ">
