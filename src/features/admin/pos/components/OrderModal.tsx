@@ -129,8 +129,7 @@ export function OrderModal({
   // Calculate totals
   const calculateTotals = () => {
     const productTotal = cartItems.reduce((total, item) => {
-      const price =
-        (item.variant.special_price || item.variant.regular_price) / 100; // Convert from cents to money
+      const price = item.variant.special_price || item.variant.regular_price;
       const baseSubtotal = price * item.quantity;
       const discountAmount = (baseSubtotal * item.discount) / 100;
       return total + (baseSubtotal - discountAmount);
@@ -243,10 +242,10 @@ export function OrderModal({
           product_variant_id: item.variant._id,
           quantity: item.quantity,
           unit_price: parseFloat(
-            (
-              (item.variant.special_price || item.variant.regular_price) / 100
-            ).toFixed(2)
-          ), // Convert from cents to money
+            (item.variant.special_price || item.variant.regular_price).toFixed(
+              2
+            )
+          ),
           discount_percentage: item.discount,
         })),
         payment: {

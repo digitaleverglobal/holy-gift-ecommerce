@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { POSInterface } from "@/features/admin/pos/components/POSInterface";
+import POSPageSkeleton from "@/features/admin/pos/components/POSPageSkeleton";
 import { getProductVariants } from "@/features/admin/pos/lib/api/getProductVariantsServer";
 import { getCurrentPOSSessionServer } from "@/features/admin/pos/lib/api/posSessionServiceServer";
 import { getServerAuthSession } from "@/lib/authOptions";
@@ -46,7 +47,7 @@ export default async function Page({
         loader={<div className="p-4">Loading...</div>}
       >
         <Breadcrumbs items={breadcrumbsItems} />
-        <Suspense fallback={<div>Loading POS...</div>}>
+        <Suspense fallback={<POSPageSkeleton />}>
           <POSInterface
             variants={productVariantsResponse?.data.variants}
             pagination={productVariantsResponse?.data.pagination}
