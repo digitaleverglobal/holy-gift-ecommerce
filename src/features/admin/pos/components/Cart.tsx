@@ -2,7 +2,12 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShoppingCart, RotateCcw, Receipt } from "lucide-react";
+import {
+  ShoppingCart,
+  RotateCcw,
+  Receipt,
+  FileChartColumnIncreasing,
+} from "lucide-react";
 import { CartItemType } from "../types/pos.types";
 import { CartItem } from "./CartItem";
 
@@ -106,29 +111,47 @@ export function Cart({
           {items.length > 0 && (
             <>
               {/* Product Total */}
-              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+              <div className="bg-green-50 border border-green-200 rounded-lg px-3 py-1">
                 <div className="flex justify-between items-center">
                   <span className="font-medium text-green-800">
                     Product Total
                   </span>
-                  <span className="font-semibold text-md text-green-900">
+                  <span className="font-medium text-md text-green-900">
                     {formatPrice(total)}
                   </span>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="space-y-2">
+              <div className="space-y-2 flex gap-2 justify-around">
                 <Button
                   onClick={onOrderNow}
-                  className="w-full bg-teal-600 hover:bg-teal-700 text-white"
-                  size="lg"
+                  className="w-fit bg-teal-600 hover:bg-teal-700 text-white"
+                  size="sm"
                 >
                   <Receipt className="h-4 w-4 mr-2" />
                   Order Now
                 </Button>
+                <Button
+                  onClick={onClearCart}
+                  variant="outline"
+                  size="sm"
+                  className="text-orange-600 border-orange-300 hover:bg-orange-50"
+                >
+                  <ShoppingCart className="h-4 w-4 mr-2" />
+                  Clear Cart
+                </Button>
+                <Button
+                  onClick={onViewReport}
+                  variant="outline"
+                  size="sm"
+                  className="w-fit text-blue-600 border-blue-300 hover:bg-blue-50"
+                >
+                  <FileChartColumnIncreasing className="h-4 w-4 mr-2" />
+                  View Current Report
+                </Button>
 
-                <div className="grid grid-cols-2 gap-2">
+                {/* <div className="grid grid-cols-2 gap-2">
                   <Button
                     onClick={onClearCart}
                     variant="outline"
@@ -141,21 +164,19 @@ export function Cart({
                   <Button variant="outline" size="sm" className="text-gray-600">
                     Save Order
                   </Button>
-                </div>
+                </div> */}
               </div>
             </>
           )}
 
           {/* View Current Report - Always visible */}
-          <Button
-            onClick={onViewReport}
-            variant="outline"
-            size="sm"
-            className="w-full text-blue-600 border-blue-300 hover:bg-blue-50"
-          >
-            <Receipt className="h-4 w-4 mr-2" />
-            View Current Report
-          </Button>
+
+          {items.length === 0 && (
+            <Button onClick={onViewReport} variant="outline" size="sm">
+              <FileChartColumnIncreasing className="h-4 w-4 mr-2" />
+              View Current Report
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>

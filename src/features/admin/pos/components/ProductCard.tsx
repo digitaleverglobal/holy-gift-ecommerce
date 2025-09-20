@@ -23,14 +23,6 @@ export function ProductCard({
   const displayPrice = variant.special_price || variant.regular_price;
   const stockCount = Number(variant.stock);
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-BD", {
-      style: "currency",
-      currency: "BDT",
-      minimumFractionDigits: 0,
-    }).format(price / 100);
-  };
-
   return (
     <Card className="group hover:shadow-md transition-all duration-200 border border-gray-200 hover:border-teal-200 p-0">
       <CardContent className="p-4">
@@ -74,7 +66,7 @@ export function ProductCard({
         </div>
 
         {/* Product Info */}
-        <div className="space-y-2">
+        <div className="space-y-1">
           <h3 className="font-semibold text-sm line-clamp-2 text-gray-900 group-hover:text-teal-600 transition-colors">
             {variant.product_id.title}
           </h3>
@@ -83,16 +75,16 @@ export function ProductCard({
           <div className="space-y-1">
             {hasSpecialPrice ? (
               <div className="flex items-center gap-2">
-                <span className="font-bold text-teal-600">
-                  {formatPrice(variant.special_price)}
+                <span className="font-semibold text-teal-600">
+                  ৳ {variant.special_price}
                 </span>
                 <span className="text-sm text-gray-500 line-through">
-                  {formatPrice(variant.regular_price)}
+                  ৳ {variant.regular_price}
                 </span>
               </div>
             ) : (
-              <span className="font-bold text-gray-900">
-                {formatPrice(displayPrice)}
+              <span className="font-semibold text-gray-900">
+                ৳{displayPrice}
               </span>
             )}
           </div>

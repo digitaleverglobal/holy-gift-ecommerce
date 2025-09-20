@@ -385,7 +385,7 @@ export function POSInterface({
                 className="flex items-center gap-2"
               >
                 <RotateCcw className="h-4 w-4" />
-                Returns
+                Returns/Exchanges
               </Button>
               <Button
                 size="sm"
@@ -401,7 +401,7 @@ export function POSInterface({
         </div>
 
         {/* Main Content */}
-        <div className="flex-1 flex gap-4 p-4 max-h-[calc(100vh-6rem)]">
+        <div className="flex-1 flex gap-4 mt-3 max-h-[calc(100vh-6rem)]">
           {/* Left Panel - Cart */}
           <div className="w-2/4 min-w-[400px] h-full ">
             <Cart
