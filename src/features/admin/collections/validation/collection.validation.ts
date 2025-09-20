@@ -14,15 +14,25 @@ export const createCollectionSchema = z.object({
   priority: z.number().min(0, "Priority must be at least 0").default(0),
   description: z
     .string()
+    .min(10, "Description must be at least 10 characters")
     .max(1000, "Description cannot exceed 1000 characters")
-    .trim()
-    .optional(),
+    .trim(),
   image: z.string().url("Image must be a valid URL").optional(),
   cover_photo: z.string().url("Cover photo must be a valid URL").optional(),
   status: z.enum(["active", "inactive"]).default("active"),
 });
 
-export const updateCollectionSchema = createCollectionSchema.partial();
+export const updateCollectionSchema = createCollectionSchema.partial().extend({
+  description: z
+    .string()
+    .min(10, "Description must be at least 10 characters")
+    .max(1000, "Description cannot exceed 1000 characters")
+    .trim()
+    .optional()
+    .refine((val) => !val || val.length >= 10, {
+      message: "Description must be at least 10 characters when provided",
+    }),
+});
 
 export const paginationSchema = z.object({
   page: z.coerce.number().min(1).default(1),
@@ -36,10 +46,16 @@ export type UpdateCollectionInput = z.infer<typeof updateCollectionSchema>;
 export type PaginationInput = z.infer<typeof paginationSchema>;
 
 export const createCollectionFormSchema = z.object({
-  title: z.string(),
+  title: z
+    .string()
+    .min(2, "Title must be at least 2 characters")
+    .max(200, "Title cannot exceed 200 characters"),
   translation: z.string().optional(),
-  priority: z.number(),
-  description: z.string().optional(),
+  priority: z.number().min(0, "Priority must be at least 0"),
+  description: z
+    .string()
+    .min(10, "Description must be at least 10 characters")
+    .max(1000, "Description cannot exceed 1000 characters"),
   status: z.enum(["active", "inactive"]),
 });
 // export const createCollectionSchema = z.object({

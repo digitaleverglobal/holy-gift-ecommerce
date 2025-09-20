@@ -76,7 +76,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Check if title is being updated and already exists
     if (updateData.title) {
       const existingCampaign = await CampaignModel.findOne({
-        title: { $regex: new RegExp(`^${updateData.title}$`, "i") },
+        title: {
+          $regex: new RegExp(
+            `^${updateData.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+            "i"
+          ),
+        },
         _id: { $ne: id },
       });
 

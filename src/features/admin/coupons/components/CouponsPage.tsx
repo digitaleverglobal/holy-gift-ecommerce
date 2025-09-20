@@ -128,20 +128,20 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
         });
 
   // Statistics calculation based on filtered coupons
-  const stats = {
-    total: coupons.length,
-    active: coupons.filter(
-      (coupon) =>
-        new Date(coupon.expiry_date) >= new Date() &&
-        coupon.used_count < coupon.maximum_use
-    ).length,
-    expired: coupons.filter(
-      (coupon) => new Date(coupon.expiry_date) < new Date()
-    ).length,
-    exhausted: coupons.filter(
-      (coupon) => coupon.used_count >= coupon.maximum_use
-    ).length,
-  };
+  // const stats = {
+  //   total: coupons.length,
+  //   active: coupons.filter(
+  //     (coupon) =>
+  //       new Date(coupon.expiry_date) >= new Date() &&
+  //       coupon.used_count < coupon.maximum_use
+  //   ).length,
+  //   expired: coupons.filter(
+  //     (coupon) => new Date(coupon.expiry_date) < new Date()
+  //   ).length,
+  //   exhausted: coupons.filter(
+  //     (coupon) => coupon.used_count >= coupon.maximum_use
+  //   ).length,
+  // };
 
   // Update query params
   const updateQuery = (key: string, value: string | null | undefined) => {
@@ -212,7 +212,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            <h1 className="text-2xl font-semibold tracking-tight bg-gradient-to-r from-gray-900  bg-clip-text text-transparent">
               Coupon Management
             </h1>
             <p className="text-muted-foreground">
@@ -222,7 +222,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
         </div>
 
         {/* Statistics Cards */}
-        <CouponSummary stats={stats} />
+        {/* <CouponSummary stats={stats} /> */}
 
         {/* Filters and Search */}
         <Card className="mb-6">
@@ -426,7 +426,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                             <span className="font-semibold">
                               {coupon.discount_type === "percentage"
                                 ? `${coupon.coupon_amount}%`
-                                : `$${coupon.coupon_amount}`}
+                                : `৳${coupon.coupon_amount}`}
                             </span>
                           </div>
                         </TableCell>

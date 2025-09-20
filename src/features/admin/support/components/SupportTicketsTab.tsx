@@ -100,6 +100,12 @@ export function SupportTicketsTab({
     } else {
       params.set(key, value);
     }
+
+    // Reset page to 1 when searching or filtering (but not when changing page itself)
+    if (key !== "page") {
+      params.delete("page");
+    }
+
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });

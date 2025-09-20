@@ -1,48 +1,74 @@
 import { z } from "zod";
 
-export const createCouponSchema = z.object({
-  coupon_code: z
-    .string()
-    .min(1, "Coupon code is required")
-    .trim()
-    .toUpperCase(),
-  description: z.string().optional(),
-  maximum_use: z.coerce
-    .number()
-    .min(1, "Maximum use must be at least 1")
-    .default(1),
-  discount_type: z.enum(["percentage", "amount"], {
-    message: "Discount type must be either 'percentage' or 'amount'",
-  }),
-  coupon_amount: z.coerce
-    .number()
-    .min(1, "Coupon amount must be greater than 0"),
-  expiry_date: z.string().min(1, "Expiry date is required"),
-});
-
-export const updateCouponSchema = z.object({
-  coupon_code: z
-    .string()
-    .min(1, "Coupon code is required")
-    .trim()
-    .toUpperCase()
-    .optional(),
-  description: z.string().optional(),
-  maximum_use: z.coerce
-    .number()
-    .min(1, "Maximum use must be at least 1")
-    .optional(),
-  discount_type: z
-    .enum(["percentage", "amount"], {
+export const createCouponSchema = z
+  .object({
+    coupon_code: z
+      .string()
+      .min(1, "Coupon code is required")
+      .trim()
+      .toUpperCase(),
+    description: z.string().optional(),
+    maximum_use: z.coerce
+      .number()
+      .min(1, "Maximum use must be at least 1")
+      .default(1),
+    discount_type: z.enum(["percentage", "amount"], {
       message: "Discount type must be either 'percentage' or 'amount'",
-    })
-    .optional(),
-  coupon_amount: z.coerce
-    .number()
-    .min(1, "Coupon amount must be greater than 0")
-    .optional(),
-  expiry_date: z.string().optional(),
-});
+    }),
+    coupon_amount: z.coerce
+      .number()
+      .min(0.01, "Coupon amount must be greater than 0"),
+    expiry_date: z.string().min(1, "Expiry date is required"),
+  })
+  .refine(
+    (data) => {
+      if (data.discount_type === "percentage") {
+        return data.coupon_amount <= 100;
+      }
+      return true;
+    },
+    {
+      message: "Percentage discount cannot exceed 100%",
+      path: ["coupon_amount"],
+    }
+  );
+
+export const updateCouponSchema = z
+  .object({
+    coupon_code: z
+      .string()
+      .min(1, "Coupon code is required")
+      .trim()
+      .toUpperCase()
+      .optional(),
+    description: z.string().optional(),
+    maximum_use: z.coerce
+      .number()
+      .min(1, "Maximum use must be at least 1")
+      .optional(),
+    discount_type: z
+      .enum(["percentage", "amount"], {
+        message: "Discount type must be either 'percentage' or 'amount'",
+      })
+      .optional(),
+    coupon_amount: z.coerce
+      .number()
+      .min(0.01, "Coupon amount must be greater than 0")
+      .optional(),
+    expiry_date: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.discount_type === "percentage" && data.coupon_amount) {
+        return data.coupon_amount <= 100;
+      }
+      return true;
+    },
+    {
+      message: "Percentage discount cannot exceed 100%",
+      path: ["coupon_amount"],
+    }
+  );
 
 export const paginationSchema = z.object({
   page: z.coerce.number().min(1).default(1),

@@ -3,8 +3,8 @@ import { IPOSSession } from "../types/pos.types";
 
 const POSSessionSchema = new Schema<IPOSSession>(
   {
-    opened_by: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    closed_by: { type: Schema.Types.ObjectId, ref: "User" },
+    opened_by: { type: Schema.Types.ObjectId, ref: "Admins", required: true },
+    closed_by: { type: Schema.Types.ObjectId, ref: "Admins" },
 
     opening_cash: { type: Number, required: true, min: 0 },
     closing_cash: { type: Number, min: 0 },

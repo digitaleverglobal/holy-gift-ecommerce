@@ -43,21 +43,34 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { createCoupon, CreateCouponData } from "../lib/api/couponServices";
 
-const couponValidationSchema = z.object({
-  coupon_code: z
-    .string()
-    .min(3, "Coupon code must be at least 3 characters")
-    .max(20, "Coupon code must be less than 20 characters")
-    .regex(
-      /^[A-Z0-9]+$/,
-      "Coupon code must contain only uppercase letters and numbers"
-    ),
-  description: z.string().min(1, "Description is required"),
-  maximum_use: z.number().min(1, "Maximum use must be at least 1"),
-  discount_type: z.enum(["percentage", "amount"]),
-  coupon_amount: z.number().min(0.01, "Coupon amount must be greater than 0"),
-  expiry_date: z.date(),
-});
+const couponValidationSchema = z
+  .object({
+    coupon_code: z
+      .string()
+      .min(3, "Coupon code must be at least 3 characters")
+      .max(20, "Coupon code must be less than 20 characters")
+      .regex(
+        /^[A-Z0-9]+$/,
+        "Coupon code must contain only uppercase letters and numbers"
+      ),
+    description: z.string().min(1, "Description is required"),
+    maximum_use: z.number().min(1, "Maximum use must be at least 1"),
+    discount_type: z.enum(["percentage", "amount"]),
+    coupon_amount: z.number().min(0.01, "Coupon amount must be greater than 0"),
+    expiry_date: z.date(),
+  })
+  .refine(
+    (data) => {
+      if (data.discount_type === "percentage") {
+        return data.coupon_amount <= 100;
+      }
+      return true;
+    },
+    {
+      message: "Percentage discount cannot exceed 100%",
+      path: ["coupon_amount"],
+    }
+  );
 
 type CouponInput = z.infer<typeof couponValidationSchema>;
 
@@ -81,7 +94,7 @@ export function AddCouponDialog({
       description: "",
       maximum_use: 1,
       discount_type: "percentage",
-      coupon_amount: 0,
+      coupon_amount: undefined,
     },
   });
 
@@ -258,7 +271,7 @@ export function AddCouponDialog({
                     <FormLabel>
                       {watchDiscountType === "percentage"
                         ? "Percentage (%)"
-                        : "Amount ($)"}{" "}
+                        : "Amount (৳)"}{" "}
                       *
                     </FormLabel>
                     <FormControl>
@@ -273,9 +286,18 @@ export function AddCouponDialog({
                         }
                         step={watchDiscountType === "percentage" ? "1" : "0.01"}
                         {...field}
-                        onChange={(e) =>
-                          field.onChange(Number.parseFloat(e.target.value) || 0)
-                        }
+                        value={field.value || ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === "") {
+                            field.onChange(undefined);
+                          } else {
+                            const numValue = Number.parseFloat(value);
+                            field.onChange(
+                              isNaN(numValue) ? undefined : numValue
+                            );
+                          }
+                        }}
                       />
                     </FormControl>
                     {/* <FormDescription>
