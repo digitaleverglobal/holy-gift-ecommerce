@@ -3,6 +3,7 @@ import AccessWrapper from "@/features/admin/permission/components/AccessWrapper"
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { POSInterface } from "@/features/admin/pos/components/POSInterface";
 import { getProductVariants } from "@/features/admin/pos/lib/api/getProductVariantsServer";
+import { getCurrentPOSSessionServer } from "@/features/admin/pos/lib/api/posSessionServiceServer";
 import { getServerAuthSession } from "@/lib/authOptions";
 
 import React, { Suspense } from "react";
@@ -35,6 +36,8 @@ export default async function Page({
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
+  const posSession = await getCurrentPOSSessionServer();
+
   return (
     <>
       <AccessWrapper
@@ -47,6 +50,9 @@ export default async function Page({
           <POSInterface
             variants={productVariantsResponse?.data.variants}
             pagination={productVariantsResponse?.data.pagination}
+            activeSession={
+              posSession.success ? posSession.data.activeSession : null
+            }
           />
         </Suspense>
       </AccessWrapper>

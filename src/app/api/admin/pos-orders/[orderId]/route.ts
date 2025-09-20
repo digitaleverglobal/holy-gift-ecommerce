@@ -10,6 +10,7 @@ import {
   OrderModel,
   OrderItemModel,
 } from "@/features/admin/orders/schema/orderSchema";
+import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 
 interface RouteParams {
   params: { orderId: string };
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const order = await OrderModel.findById(params.orderId)
       .populate({
         path: "customer",
+        model: CustomerModel,
         select: "name phone district address",
       })
       .lean();

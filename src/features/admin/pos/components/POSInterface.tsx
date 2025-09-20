@@ -22,6 +22,7 @@ import {
   DollarSign,
   LogOut,
   Loader2,
+  Wallet,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -45,16 +46,19 @@ import {
 interface POSInterfaceProps {
   variants: ProductVariant[];
   pagination: PaginationInfo;
+  activeSession: POSSession | null;
 }
 
-export function POSInterface({ variants, pagination }: POSInterfaceProps) {
+export function POSInterface({
+  variants,
+  pagination,
+  activeSession,
+}: POSInterfaceProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
   // POS Session State
-  const [activeSession, setActiveSession] = useState<POSSession | null>(null);
-  const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [showSessionStart, setShowSessionStart] = useState(false);
 
   // Cart and Product State
@@ -79,30 +83,9 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
     return `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   };
 
-  // Load active POS session on component mount
-  useEffect(() => {
-    const loadActiveSession = async () => {
-      try {
-        const response = await getCurrentPOSSession();
-        if (response.success && response.data.hasActiveSession) {
-          setActiveSession(response.data.activeSession);
-        } else {
-          setShowSessionStart(true);
-        }
-      } catch (error: any) {
-        console.error("Error loading POS session:", error);
-        setShowSessionStart(true);
-      } finally {
-        setIsLoadingSession(false);
-      }
-    };
-
-    loadActiveSession();
-  }, []);
-
   // Handle session start success
   const handleSessionStarted = (session: POSSession) => {
-    setActiveSession(session);
+    // setActiveSession(session);
     setShowSessionStart(false);
     toast.success("POS session started successfully!");
   };
@@ -278,13 +261,13 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
     setIsClosingSession(true);
     try {
       const response = await closePOSSession(activeSession._id, {
-        closing_cash: Math.round(closingCashAmount * 100), // Convert to cents
+        closing_cash: Math.round(closingCashAmount), // Convert to cents
         notes: closeNotes.trim() || undefined,
       });
 
       if (response.success) {
         toast.success("POS session closed successfully!");
-        setActiveSession(null);
+        // setActiveSession(null);
         setShowCloseSessionModal(false);
         setClosingCash("");
         setCloseNotes("");
@@ -363,18 +346,6 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
     );
   };
 
-  // Show loading state
-  if (isLoadingSession) {
-    return (
-      <div className="h-screen flex items-center justify-center">
-        <div className="text-center">
-          <Clock className="mx-auto h-8 w-8 animate-spin text-teal-600 mb-2" />
-          <p className="text-gray-600">Loading POS session...</p>
-        </div>
-      </div>
-    );
-  }
-
   // Show session start component when no active session
   if (!activeSession || showSessionStart) {
     return (
@@ -396,7 +367,7 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
                 Session Active
               </Badge>
               <div className="flex items-center gap-2 text-sm text-gray-600">
-                <DollarSign className="h-4 w-4" />
+                <Wallet className="h-4 w-4" />
                 <span>
                   Opening Cash: ৳{activeSession.opening_cash.toFixed(2)}
                 </span>
@@ -515,7 +486,7 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
         onClose={() => setShowReportModal(false)}
         activeSession={activeSession}
         onSessionClosed={() => {
-          setActiveSession(null);
+          // setActiveSession(null);
           setShowReportModal(false);
           setCartItems([]);
           setShowSessionStart(true);

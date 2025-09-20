@@ -41,6 +41,7 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
     // 🔹 Return tracking
     return_quantity: { type: Number, default: 0, min: 0 },
     return_reason: { type: String },
+    return_date: { type: Date },
     return_status: {
       type: String,
       enum: ["none", "requested", "approved", "rejected", "completed"],
@@ -87,6 +88,7 @@ const OrderSchema = new Schema<IOrderDoc>(
         "in_courier",
         "cancelled",
         "returned",
+        "partially_returned",
         "confirmed",
         "hold",
         "pending_return",
@@ -162,6 +164,12 @@ const OrderSchema = new Schema<IOrderDoc>(
     delivered_at: { type: Date },
     completed_at: { type: Date },
     cancelled_at: { type: Date },
+
+    // Return tracking fields
+    return_amount: { type: Number, default: 0, min: 0 },
+    return_note: { type: String },
+    return_processed_by: { type: Schema.Types.ObjectId, ref: "User" },
+    return_processed_at: { type: Date },
   },
   {
     timestamps: true,

@@ -101,23 +101,23 @@ export async function POST(request: NextRequest) {
       .lean();
 
     // Log user activity
-    await logUserActivity(request, {
-      userId: session.user._id,
-      role: session.user.role,
-      actionType: "create",
-      entityType: "pos-session",
-      entityId: posSession._id.toString(),
-      description: `Started POS session with opening cash: ${opening_cash}`,
-      ipAddress:
-        request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-        "unknown",
-      userAgent: request.headers.get("user-agent") || "unknown",
-      metadata: {
-        opening_cash,
-        notes,
-        start_time: posSession.start_time,
-      },
-    }).catch(console.error);
+    // await logUserActivity(request, {
+    //   userId: session.user._id,
+    //   role: session.user.role,
+    //   actionType: "create",
+    //   entityType: "pos-session",
+    //   entityId: posSession._id.toString(),
+    //   description: `Started POS session with opening cash: ${opening_cash}`,
+    //   ipAddress:
+    //     request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    //     "unknown",
+    //   userAgent: request.headers.get("user-agent") || "unknown",
+    //   metadata: {
+    //     opening_cash,
+    //     notes,
+    //     start_time: posSession.start_time,
+    //   },
+    // }).catch(console.error);
 
     return createSuccessResponse(populatedSession, StatusCodes.CREATED);
   } catch (error) {

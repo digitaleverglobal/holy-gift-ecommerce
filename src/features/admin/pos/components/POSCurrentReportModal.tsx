@@ -60,7 +60,7 @@ export function POSCurrentReportModal({
   const [closingCash, setClosingCash] = useState("");
 
   const formatPrice = (price: number) => {
-    return `${(price / 100).toFixed(2)} Tk`;
+    return `${price.toFixed(2)} Tk`;
   };
 
   const formatDateTime = (dateString: string) => {
@@ -86,15 +86,8 @@ export function POSCurrentReportModal({
 
     setIsLoadingReport(true);
     try {
-      // const response = await fetch(
-      //   `/api/admin/pos-sessions/${activeSession._id}/report`
-      // );
-
-      // if (!response.ok) {
-      //   throw new Error("Failed to fetch report data");
-      // }
       const response = await getCurrentSessionReport(activeSession._id);
-      console.log(response, "<-response");
+      // console.log(response, "<-response");
       const reportData = response.data.report;
       // const reportData = data.data.report;
 
