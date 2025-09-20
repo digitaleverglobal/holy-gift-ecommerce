@@ -39,7 +39,7 @@ export function Cart({
       style: "currency",
       currency: "BDT",
       minimumFractionDigits: 0,
-    }).format(price / 100);
+    }).format(price);
   };
 
   const calculateTotal = () => {

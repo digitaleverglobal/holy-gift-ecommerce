@@ -37,11 +37,7 @@ import { POSSessionStart } from "./POSSessionStart";
 import { OrderModal } from "./OrderModal";
 import { ReturnModal } from "./ReturnModal";
 import { POSCurrentReportModal } from "./POSCurrentReportModal";
-import {
-  getCurrentPOSSession,
-  closePOSSession,
-  POSSession,
-} from "../lib/api/posSessionService";
+import { closePOSSession, POSSession } from "../lib/api/posSessionService";
 
 interface POSInterfaceProps {
   variants: ProductVariant[];
@@ -512,7 +508,7 @@ export function POSInterface({
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Opening Cash:</span>
                   <span className="font-medium">
-                    ৳{(activeSession.opening_cash / 100).toFixed(2)}
+                    ৳{activeSession.opening_cash.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">

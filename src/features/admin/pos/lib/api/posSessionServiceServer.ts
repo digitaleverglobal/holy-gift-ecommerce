@@ -1,16 +1,3 @@
-// export const getCurrentPOSSession = async (): Promise<POSSessionResponse> => {
-//   try {
-//     const { data } = await api.get<POSSessionResponse>("/pos-sessions");
-//     return data;
-//   } catch (error: any) {
-//     throw {
-//       success: false,
-//       message:
-//         error.response?.data?.error?.message || "Failed to get POS session",
-//     };
-//   }
-// };
-
 import { cookies } from "next/headers";
 import { POSSessionResponse } from "./posSessionService";
 
@@ -28,6 +15,7 @@ export const getCurrentPOSSessionServer =
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
+          cache: "no-store",
         }
       ).then((res) => res.json())) as POSSessionResponse;
 
