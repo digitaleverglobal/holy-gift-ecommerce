@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 import { Search, Filter, Grid, List, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { ProductCard } from "../product/components/ProductCard";
+import { ProductCard } from "../../product/components/ProductCard";
 
 interface Product {
   id: string;

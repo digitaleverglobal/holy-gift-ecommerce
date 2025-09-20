@@ -1,4 +1,4 @@
-import { CategoriesGrid } from "@/features/client/category/CategoriesGrid";
+import { CategoriesGrid } from "@/features/client/category/components/CategoriesGrid";
 
 export default function CategoriesPage() {
   return (
