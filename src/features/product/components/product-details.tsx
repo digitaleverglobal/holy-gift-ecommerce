@@ -100,6 +100,7 @@ export function ProductDetails({
     userName: "",
     phoneNumber: "",
     address: "",
+    district: "",
     courierOption: "",
     paymentMethod: "",
     agreeToTerms: false,
@@ -256,7 +257,14 @@ export function ProductDetails({
         email: "",
         address: orderForm.address,
         name: orderForm.userName,
-        product_variant_id: [selectedVariant._id],
+        district: orderForm.district,
+        items: [
+          {
+            product_variant_id: selectedVariant._id,
+            quantity: quantity,
+            unit_price: currentPrice,
+          },
+        ],
         order_source: null,
         order_tag: null,
         customer_tag: null,

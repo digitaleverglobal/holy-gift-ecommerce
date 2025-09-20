@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import axios from "axios";
 import { OrderDetails } from "../../types/order_details";
 import { ShippingAddressSection } from "./shipping-address-section-new";
 import { CourierSuccessSection } from "./courier-success-section";
@@ -42,6 +43,43 @@ export default function OrderDetailsPage({
 
   const [orderDetails, setOrderDetails] =
     useState<OrderDetails>(initialOrderDetails);
+  const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
+  const [steadfastStatus, setSteadfastStatus] = useState<{
+    isSent: boolean;
+    consignmentId?: number;
+    trackingCode?: string;
+    canSend: boolean;
+  }>({
+    isSent: false,
+    canSend: orderDetails.status === "confirmed",
+  });
+
+  // Fetch Steadfast status on component mount
+  useEffect(() => {
+    const fetchSteadfastStatus = async () => {
+      try {
+        const response = await axios.get(
+          `/api/admin/orders/${orderId}/steadfast`
+        );
+        if (response.data.status && response.data.data) {
+          const data = response.data.data;
+          setSteadfastStatus({
+            isSent: data.is_sent_to_steadfast,
+            consignmentId: data.consignment_id,
+            trackingCode: data.tracking_code,
+            canSend: data.can_send_to_steadfast,
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching Steadfast status:", error);
+        // Keep default state on error
+      }
+    };
+
+    if (orderId) {
+      fetchSteadfastStatus();
+    }
+  }, [orderId]);
 
   const handleUpdate = async (field: string, value: any) => {
     try {
@@ -239,6 +277,72 @@ export default function OrderDetailsPage({
     }
   };
 
+  const handleSendToSteadfast = async () => {
+    if (!steadfastStatus.canSend) {
+      toast.error("Order must be confirmed to send to Steadfast");
+      return;
+    }
+
+    if (steadfastStatus.isSent) {
+      toast.error("Order has already been sent to Steadfast");
+      return;
+    }
+
+    try {
+      setIsSendingToSteadfast(true);
+
+      const response = await axios.post(
+        `/api/admin/orders/${orderId}/steadfast`
+      );
+
+      if (response.data.status) {
+        toast.success("Order successfully sent to Steadfast!");
+
+        // Update steadfast status
+        setSteadfastStatus({
+          isSent: true,
+          consignmentId: response.data.data.consignment_id,
+          trackingCode: response.data.data.tracking_code,
+          canSend: false,
+        });
+
+        // Optionally refresh the page to show updated data
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      } else {
+        throw new Error(
+          response.data.message || "Failed to send order to Steadfast"
+        );
+      }
+    } catch (error: any) {
+      console.error("Error sending to Steadfast:", error);
+
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to send order to Steadfast";
+
+      toast.error(errorMessage);
+
+      // Show detailed error if available
+      if (error.response?.data?.data?.steadfast_response?.errors) {
+        const errors = error.response.data.data.steadfast_response.errors;
+        const errorDetails = Object.entries(errors)
+          .map(
+            ([field, messages]: [string, any]) =>
+              `${field}: ${
+                Array.isArray(messages) ? messages.join(", ") : messages
+              }`
+          )
+          .join("; ");
+        toast.error(`Details: ${errorDetails}`);
+      }
+    } finally {
+      setIsSendingToSteadfast(false);
+    }
+  };
+
   return (
     <div className="min-h-screen ">
       <div className="space-y-6">
@@ -283,6 +387,9 @@ export default function OrderDetailsPage({
           onUpdate={handleUpdate}
           onProductUpdate={handleProductUpdate}
           onProductDelete={handleProductDelete}
+          onSendToSteadfast={handleSendToSteadfast}
+          isSendingToSteadfast={isSendingToSteadfast}
+          steadfastStatus={steadfastStatus}
         />
 
         {/* Order Summary Section */}

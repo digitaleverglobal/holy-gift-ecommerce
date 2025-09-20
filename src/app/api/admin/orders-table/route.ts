@@ -80,9 +80,9 @@ export async function GET(request: NextRequest) {
         id: String(o._id),
         invoiceId: o.invoice_id,
         status: o.order_status || "pending",
-        customerName: o.customer.name || "Unknown", // if not stored, fallback
-        customerPhone: o.customer.phone || "", // if not stored on order, may be empty
-        orderSource: o.order_source.name || "",
+        customerName: o.customer?.name || "Unknown", // if not stored, fallback
+        customerPhone: o.customer?.phone || "", // if not stored on order, may be empty
+        orderSource: o.order_source?.name || "",
         createdAt: o.createdAt?.toISOString?.() || new Date().toISOString(),
         updatedAt: o.updatedAt?.toISOString?.() || new Date().toISOString(),
         submittedAt: o.courier_submitted_at?.toISOString?.(),

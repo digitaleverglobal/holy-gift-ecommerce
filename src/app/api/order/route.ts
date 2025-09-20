@@ -7,7 +7,10 @@ import { validateRequestBody } from "@/utils/validation";
 import { StatusCodes } from "http-status-codes";
 import { sslCommerzInit } from "@/lib/payment/sslcommerz";
 import { z } from "zod";
-import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import {
+  OrderModel,
+  OrderItemModel,
+} from "@/features/admin/orders/schema/orderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { connectToDatabase } from "@/database/db";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
@@ -20,8 +23,14 @@ const orderValidationSchema = z.object({
   address: z.string().min(5, "Address must be at least 5 characters"),
   name: z.string().min(2, "Name must be at least 2 characters"),
   district: z.string().optional(),
-  product_variant_id: z
-    .array(z.string())
+  items: z
+    .array(
+      z.object({
+        product_variant_id: z.string(),
+        quantity: z.number().min(1),
+        unit_price: z.number().min(0),
+      })
+    )
     .min(1, "At least one item is required"),
   order_source: z.string().nullable().optional(),
   order_tag: z.string().nullable().optional(),
@@ -102,9 +111,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Compute totals and payable split
+    // Compute totals from items
     const shipping_charge = Number(delivery.amount || 0);
-    const subtotal = Number(payload.subtotal || 0);
+    const computedSubtotal = payload.items.reduce((total, item) => {
+      return total + item.quantity * item.unit_price;
+    }, 0);
+    const subtotal = Math.max(computedSubtotal, Number(payload.subtotal || 0)); // Use computed or provided
     const grand_total = Math.max(0, subtotal + shipping_charge);
 
     let advance_payment = 0;
@@ -171,17 +183,35 @@ export async function POST(request: NextRequest) {
       due_amount,
     });
 
+    // Create order items
+    const orderItems = await Promise.all(
+      payload.items.map(async (item) => {
+        const itemSubtotal = item.quantity * item.unit_price;
+        return await OrderItemModel.create({
+          order_id: order._id,
+          product_variant_id: item.product_variant_id,
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+          subtotal: itemSubtotal,
+          discount_type: "none",
+          discount_amount: 0,
+          grand_total: itemSubtotal, // Item total after discount
+        });
+      })
+    );
+
     // If online payment with advance, initiate SSLCommerz
     if (gateway.type === "sslcommerz" && advance_payment > 0) {
       const result = await sslCommerzInit(
         {
           ...payload,
+          product_variant_id: payload.items.map(
+            (item) => item.product_variant_id
+          ),
           advance_payment,
           order_id: order._id.toString(),
           phone: normalizedPhone,
           grand_total,
-
-          // Optional
         },
         gateway.store_id || "",
         gateway.store_password || ""

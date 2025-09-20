@@ -11,11 +11,12 @@ import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/s
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { z } from "zod";
+import { ProductVariantModel } from "@/database/models";
 
 // GET - Get single order details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerAuthSession();
@@ -27,7 +28,7 @@ export async function GET(
     }
 
     await connectToDatabase();
-    const { id } = params;
+    const { id } = await params;
 
     // Fetch order with all populated relations
     const order = await OrderModel.findById(id)
@@ -71,6 +72,7 @@ export async function GET(
       .populate({
         path: "product_variant_id",
         select: "product_id SKU regular_price special_price stock image_url",
+        model: ProductVariantModel,
         populate: {
           path: "product_id",
           model: ProductModel,
