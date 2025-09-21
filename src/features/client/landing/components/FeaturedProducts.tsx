@@ -114,7 +114,7 @@ export function FeaturedProducts() {
       >
         {/* Header with Category Tabs */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4 sm:mb-0">
+          <h2 className="text-3xl font-bold text-gray-900 mb-4 sm:mb-0">
             Featured Products
           </h2>
 
