@@ -24,6 +24,11 @@ export const menuData: MenuItem[] = [
         label: "Orders",
         children: [
           {
+            id: "order-create",
+            label: "Create Order",
+            href: "/admin/order-management/orders/create",
+          },
+          {
             id: "all-orders",
             label: "All Orders",
             badge: 50,
