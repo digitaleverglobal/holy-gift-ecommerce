@@ -17,6 +17,7 @@ import {
   GitCompare,
   HeadphonesIcon,
   HelpCircle,
+  SearchIcon,
 } from "lucide-react";
 
 interface NavigationLink {
@@ -126,10 +127,10 @@ export function Navigation() {
         setIsMenuOpen={setIsMenuOpen}
       />
 
-      <SecondaryNavigation
+      {/* <SecondaryNavigation
         isMenuOpen={isMenuOpen}
         onMobileNavClick={handleMobileNavClick}
-      />
+      /> */}
     </>
   );
 }
@@ -237,23 +238,26 @@ function DesktopSearchBar({
   return (
     <form
       onSubmit={handleSearch}
-      className="hidden md:flex items-center flex-1 max-w-2xl mx-8"
+      className="hidden md:flex items-center justify-end flex-1 max-w-2xl mx-8"
     >
-      <div className="relative w-full">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-        <Input
-          type="text"
-          placeholder="Search for anything..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10 pr-4 py-3 w-full border-gray-300 rounded-md focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-        />
-        <Button
-          type="submit"
-          className="absolute right-1 top-1/2 transform -translate-y-1/2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-md"
-        >
-          <Search className="w-4 h-4" />
-        </Button>
+      <div className="relative w-3/4">
+        <div className="relative flex items-center">
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5 z-10" />
+          <Input
+            type="text"
+            placeholder="Search your products..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-12 pl-12 pr-16 text-sm rounded-md bg-white shadow-sm hover:border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 placeholder:text-gray-500"
+          />
+          <Button
+            type="submit"
+            size="sm"
+            className="absolute right-2 top-1/2 transform -translate-y-1/2 size-8 bg-primary hover:bg-primary/90 text-white rounded-full transition-all duration-200 font-medium"
+          >
+            <SearchIcon />
+          </Button>
+        </div>
       </div>
     </form>
   );
@@ -294,16 +298,16 @@ function MobileSearch({
   if (!isMenuOpen) return null;
 
   return (
-    <div className="md:hidden py-4 border-t">
+    <div className="md:hidden py-4 border-t border-gray-200">
       <form onSubmit={handleSearch} className="mb-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+        <div className="relative flex items-center">
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 w-4 h-4 z-10" />
           <Input
             type="text"
-            placeholder="Search for anything..."
+            placeholder="Search products..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
+            className="w-full h-11 pl-11 pr-4 text-sm border-2 border-gray-200 rounded-full bg-white shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 placeholder:text-gray-500"
           />
         </div>
       </form>
