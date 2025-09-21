@@ -1,0 +1,211 @@
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import {
+  AuthorizationError,
+  BadRequestError,
+  NotFoundError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { connectToDatabase } from "@/database/db";
+import { validateRequestBody } from "@/utils/validation";
+import { PreOrderModel } from "@/features/admin/preOrder/schema/preOrderSchema";
+import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
+import { UserModel } from "@/features/auth/schema/user.schema";
+import { z } from "zod";
+import { StatusCodes } from "http-status-codes";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import handleZodError from "@/utils/handleZodError";
+
+const updatePreOrderSchema = z.object({
+  followup_date: z.string().optional(),
+  followup_notes: z.string().optional(),
+  followup_status: z
+    .enum(["pending", "contacted", "closed", "lost"])
+    .optional(),
+  is_star_lead: z.boolean().optional(),
+  order_status: z.string().optional(),
+});
+
+// GET - Get single pre-order
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    await connectToDatabase();
+    const { id } = params;
+
+    const preOrder = await PreOrderModel.findById(id)
+      .populate({
+        path: "customer",
+        model: CustomerModel,
+        select:
+          "name phone alternative_phone email address district total_order total_completed_order",
+      })
+      .populate({
+        path: "assigned_to",
+        model: UserModel,
+        select: "name email",
+      })
+      .populate({
+        path: "order_source",
+        select: "name",
+      })
+      .populate({
+        path: "order_tag",
+        select: "name",
+      })
+      .lean();
+
+    if (!preOrder) {
+      throw new NotFoundError("Pre-order not found");
+    }
+
+    // Get order items
+    const orderItems = await OrderItemModel.find({ order_id: preOrder._id })
+      .populate({
+        path: "product_variant_id",
+        select: "product_id SKU regular_price special_price stock image_url",
+        populate: {
+          path: "product_id",
+          select: "title images",
+        },
+      })
+      .lean();
+
+    return createSuccessResponse({
+      preOrder,
+      items: orderItems,
+    });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+// PUT - Update pre-order
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    await connectToDatabase();
+    const { id } = params;
+    const body = await request.json();
+
+    const validated = await validateRequestBody(
+      { json: async () => body } as any,
+      updatePreOrderSchema
+    );
+
+    const preOrder = await PreOrderModel.findById(id);
+    if (!preOrder) {
+      throw new NotFoundError("Pre-order not found");
+    }
+
+    // Update pre-order
+    const updateData: any = { ...validated };
+    if (validated.followup_date) {
+      updateData.followup_date = new Date(validated.followup_date);
+    }
+
+    const updatedPreOrder = await PreOrderModel.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true }
+    )
+      .populate({
+        path: "customer",
+        model: CustomerModel,
+        select: "name phone alternative_phone email address district",
+      })
+      .populate({
+        path: "assigned_to",
+        model: UserModel,
+        select: "name email",
+      });
+
+    // Log activity
+    await logUserActivity(request, {
+      userId: session.user.id,
+      role: session.user.role || "admin",
+      actionType: "update",
+      entityType: "pre_order",
+      entityId: id,
+      description: `Updated pre-order ${preOrder.invoice_id}`,
+      ipAddress: "",
+      userAgent: "",
+    });
+
+    return createSuccessResponse(
+      updatedPreOrder,
+      StatusCodes.OK,
+      "Pre-order updated successfully"
+    );
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return handleZodError(error);
+    }
+    return handleApiError(error);
+  }
+}
+
+// DELETE - Delete pre-order
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    await connectToDatabase();
+    const { id } = params;
+
+    const preOrder = await PreOrderModel.findById(id);
+    if (!preOrder) {
+      throw new NotFoundError("Pre-order not found");
+    }
+
+    // Delete associated order items
+    await OrderItemModel.deleteMany({ order_id: id });
+
+    // Delete pre-order
+    await PreOrderModel.findByIdAndDelete(id);
+
+    // Log activity
+    await logUserActivity(request, {
+      userId: session.user.id,
+      role: session.user.role || "admin",
+      actionType: "delete",
+      entityType: "pre_order",
+      entityId: id,
+      description: `Deleted pre-order ${preOrder.invoice_id}`,
+      ipAddress: "",
+      userAgent: "",
+    });
+
+    return createSuccessResponse(
+      null,
+      StatusCodes.OK,
+      "Pre-order deleted successfully"
+    );
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
