@@ -1,10 +1,29 @@
 "use client";
 
-import React, { useState, useCallback, useTransition } from "react";
+import React, { useState, useCallback, useTransition, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  ShoppingCart,
+  Clock,
+  DollarSign,
+  LogOut,
+  Loader2,
+  Wallet,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -14,25 +33,57 @@ import {
 } from "../types/pos.types";
 import { Cart } from "./Cart";
 import { ProductGrid } from "./ProductGrid";
+import { POSSessionStart } from "./POSSessionStart";
+import { OrderModal } from "./OrderModal";
+import { ReturnModal } from "./ReturnModal";
+import { POSCurrentReportModal } from "./POSCurrentReportModal";
+import { closePOSSession, POSSession } from "../lib/api/posSessionService";
 
 interface POSInterfaceProps {
   variants: ProductVariant[];
   pagination: PaginationInfo;
+  activeSession: POSSession | null;
 }
 
-export function POSInterface({ variants, pagination }: POSInterfaceProps) {
+export function POSInterface({
+  variants,
+  pagination,
+  activeSession,
+}: POSInterfaceProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
+  // POS Session State
+  const [showSessionStart, setShowSessionStart] = useState(false);
+
+  // Cart and Product State
   const [cartItems, setCartItems] = useState<CartItemType[]>([]);
   const [barcodeSearch, setBarcodeSearch] = useState("");
+
+  // Modal State
+  const [showOrderModal, setShowOrderModal] = useState(false);
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [showCloseSessionModal, setShowCloseSessionModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+
+  // Session close state
+  const [isClosingSession, setIsClosingSession] = useState(false);
+  const [closingCash, setClosingCash] = useState("");
+  const [closeNotes, setCloseNotes] = useState("");
 
   // Get current search from URL
   const currentSearch = searchParams.get("search") || "";
 
   const generateCartId = () => {
     return `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  };
+
+  // Handle session start success
+  const handleSessionStarted = (session: POSSession) => {
+    // setActiveSession(session);
+    setShowSessionStart(false);
+    toast.success("POS session started successfully!");
   };
 
   // Update URL with new search params
@@ -160,42 +211,72 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
         return;
       }
 
-      const orderData = {
-        items: cartItems.map((item) => ({
-          variant_id: item.variant._id,
-          product_title: item.variant.product_id.title,
-          sku: item.variant.SKU,
-          quantity: item.quantity,
-          discount: item.discount,
-          price: item.variant.special_price || item.variant.regular_price,
-          subtotal: (() => {
-            const price =
-              item.variant.special_price || item.variant.regular_price;
-            const baseSubtotal = price * item.quantity;
-            const discountAmount = (baseSubtotal * item.discount) / 100;
-            return baseSubtotal - discountAmount;
-          })(),
-        })),
-        total: cartItems.reduce((total, item) => {
-          const price =
-            item.variant.special_price || item.variant.regular_price;
-          const baseSubtotal = price * item.quantity;
-          const discountAmount = (baseSubtotal * item.discount) / 100;
-          return total + (baseSubtotal - discountAmount);
-        }, 0),
-        timestamp: new Date().toISOString(),
-      };
+      if (!activeSession) {
+        toast.error("No active POS session. Please start a session first.");
+        return;
+      }
 
-      console.log("Order Data:", orderData);
-      toast.success("Order processed! Check console for details.");
-
-      // Clear cart after successful order
-      setCartItems([]);
+      setShowOrderModal(true);
     } catch (error) {
-      console.error("Error processing order:", error);
-      toast.error("Failed to process order");
+      console.error("Error opening order modal:", error);
+      toast.error("Failed to open order modal");
     }
-  }, [cartItems]);
+  }, [cartItems, activeSession]);
+
+  // Handle successful order completion
+  const handleOrderSuccess = () => {
+    setCartItems([]);
+    setShowOrderModal(false);
+    toast.success("Order processed successfully!");
+  };
+
+  // Handle view report
+  const handleViewReport = () => {
+    if (!activeSession) {
+      toast.error("No active POS session");
+      return;
+    }
+    setShowReportModal(true);
+  };
+
+  // Handle session close
+  const handleCloseSession = async () => {
+    if (!activeSession) return;
+
+    if (!closingCash.trim()) {
+      toast.error("Please enter closing cash amount");
+      return;
+    }
+
+    const closingCashAmount = parseFloat(closingCash);
+    if (isNaN(closingCashAmount) || closingCashAmount < 0) {
+      toast.error("Please enter a valid closing cash amount");
+      return;
+    }
+
+    setIsClosingSession(true);
+    try {
+      const response = await closePOSSession(activeSession._id, {
+        closing_cash: Math.round(closingCashAmount), // Convert to cents
+        notes: closeNotes.trim() || undefined,
+      });
+
+      if (response.success) {
+        toast.success("POS session closed successfully!");
+        // setActiveSession(null);
+        setShowCloseSessionModal(false);
+        setClosingCash("");
+        setCloseNotes("");
+        setCartItems([]); // Clear cart when session closes
+        setShowSessionStart(true); // Show session start for next session
+      }
+    } catch (error: any) {
+      console.error("Error closing session:", error);
+      toast.error(error.message || "Failed to close POS session");
+    } finally {
+      setIsClosingSession(false);
+    }
+  };
 
   const renderPagination = () => {
     const { page, totalPages } = pagination;
@@ -261,66 +342,242 @@ export function POSInterface({ variants, pagination }: POSInterfaceProps) {
     );
   };
 
+  // Show session start component when no active session
+  if (!activeSession || showSessionStart) {
+    return (
+      <>
+        <POSSessionStart onSessionStarted={handleSessionStarted} />
+      </>
+    );
+  }
+
+  // Show full POS interface when session is active
   return (
-    <div className="h-screen flex gap-4  bg-gray-50">
-      {/* Left Panel - Cart */}
-      <div className="w-2/4 min-w-[400px]">
-        <Cart
-          items={cartItems}
-          onUpdateQuantity={updateQuantity}
-          onUpdateDiscount={updateDiscount}
-          onRemove={removeFromCart}
-          onOrderNow={handleOrderNow}
-          onClearCart={clearCart}
-          barcodeSearch={barcodeSearch}
-          onBarcodeSearchChange={setBarcodeSearch}
-        />
-      </div>
-
-      {/* Right Panel - Products */}
-      <div className="flex-1 flex flex-col ">
-        <Card className="flex-1 flex flex-col bg-amber-100">
-          <CardHeader>
-            <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
-              <CardTitle>Products</CardTitle>
-
-              {/* Search and Filters */}
-              <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    placeholder="Search by product name"
-                    defaultValue={currentSearch}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      // Debounce search
-                      const timeoutId = setTimeout(() => {
-                        handleSearch(value);
-                      }, 300);
-
-                      return () => clearTimeout(timeoutId);
-                    }}
-                    className="pl-10 w-full sm:w-64 bg-white"
-                  />
-                </div>
+    <>
+      <div className="h-screen flex flex-col">
+        {/* Session Status Header */}
+        <div className="bg-teal-50 border-b border-teal-200 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Badge variant="default" className="bg-teal-600">
+                Session Active
+              </Badge>
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <Wallet className="h-4 w-4" />
+                <span>
+                  Opening Cash: ৳{activeSession.opening_cash.toFixed(2)}
+                </span>
+              </div>
+              <div className="text-sm text-gray-600">
+                Started:{" "}
+                {new Date(activeSession.start_time).toLocaleTimeString()}
               </div>
             </div>
-          </CardHeader>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowReturnModal(true)}
+                className="flex items-center gap-2"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Returns/Exchanges
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => setShowCloseSessionModal(true)}
+                className="flex items-center gap-2"
+              >
+                <LogOut className="h-4 w-4" />
+                Close Session
+              </Button>
+            </div>
+          </div>
+        </div>
 
-          <CardContent className="flex-1 flex flex-col">
-            <div className="flex-1 overflow-y-auto mb-4">
-              <ProductGrid
-                variants={variants}
-                onAddToCart={addToCart}
-                loading={isPending}
+        {/* Main Content */}
+        <div className="flex-1 flex gap-4 mt-3 max-h-[calc(100vh-6rem)]">
+          {/* Left Panel - Cart */}
+          <div className="w-2/4 min-w-[400px] h-full ">
+            <Cart
+              items={cartItems}
+              onUpdateQuantity={updateQuantity}
+              onUpdateDiscount={updateDiscount}
+              onRemove={removeFromCart}
+              onOrderNow={handleOrderNow}
+              onClearCart={clearCart}
+              barcodeSearch={barcodeSearch}
+              onBarcodeSearchChange={setBarcodeSearch}
+              onViewReport={handleViewReport}
+            />
+          </div>
+
+          {/* Right Panel - Products */}
+          <div className="flex-1 flex flex-col h-full overflow-y-scroll">
+            <Card className="flex-1 flex flex-col bg-amber-100">
+              <CardHeader>
+                <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
+                  <CardTitle>Products</CardTitle>
+
+                  {/* Search and Filters */}
+                  <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Input
+                        placeholder="Search by product name"
+                        defaultValue={currentSearch}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          // Debounce search
+                          const timeoutId = setTimeout(() => {
+                            handleSearch(value);
+                          }, 300);
+
+                          return () => clearTimeout(timeoutId);
+                        }}
+                        className="pl-10 w-full sm:w-64 bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CardHeader>
+
+              <CardContent className="flex-1 flex flex-col">
+                <div className="flex-1 overflow-y-auto mb-4">
+                  <ProductGrid
+                    variants={variants}
+                    onAddToCart={addToCart}
+                    loading={isPending}
+                  />
+                </div>
+
+                {/* Pagination */}
+                <div className="border-t pt-4">{renderPagination()}</div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+
+      {/* Modals - Only shown when session is active */}
+
+      {activeSession && (
+        <OrderModal
+          isOpen={showOrderModal}
+          onClose={() => setShowOrderModal(false)}
+          cartItems={cartItems}
+          posSessionId={activeSession._id}
+          onOrderCreated={handleOrderSuccess}
+        />
+      )}
+
+      <ReturnModal
+        isOpen={showReturnModal}
+        onClose={() => setShowReturnModal(false)}
+      />
+
+      <POSCurrentReportModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        activeSession={activeSession}
+        onSessionClosed={() => {
+          // setActiveSession(null);
+          setShowReportModal(false);
+          setCartItems([]);
+          setShowSessionStart(true);
+        }}
+      />
+
+      {/* Close Session Modal */}
+      <Dialog
+        open={showCloseSessionModal}
+        onOpenChange={setShowCloseSessionModal}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold flex items-center gap-2">
+              <LogOut className="h-5 w-5" />
+              Close POS Session
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {activeSession && (
+              <div className="bg-gray-50 p-3 rounded-lg space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Opening Cash:</span>
+                  <span className="font-medium">
+                    ৳{activeSession.opening_cash.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Session Started:</span>
+                  <span className="font-medium">
+                    {new Date(activeSession.start_time).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <label htmlFor="closing-cash" className="text-sm font-medium">
+                Closing Cash Amount *
+              </label>
+              <Input
+                id="closing-cash"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                value={closingCash}
+                onChange={(e) => setClosingCash(e.target.value)}
+                disabled={isClosingSession}
               />
             </div>
 
-            {/* Pagination */}
-            <div className="border-t pt-4">{renderPagination()}</div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+            <div className="space-y-2">
+              <label htmlFor="close-notes" className="text-sm font-medium">
+                Notes (Optional)
+              </label>
+              <Textarea
+                id="close-notes"
+                placeholder="Any notes about the session..."
+                value={closeNotes}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                  setCloseNotes(e.target.value)
+                }
+                disabled={isClosingSession}
+                rows={3}
+              />
+            </div>
+
+            <div className="flex gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowCloseSessionModal(false)}
+                className="flex-1"
+                disabled={isClosingSession}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleCloseSession}
+                className="flex-1"
+                disabled={isClosingSession || !closingCash.trim()}
+              >
+                {isClosingSession ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <LogOut className="mr-2 h-4 w-4" />
+                )}
+                {isClosingSession ? "Closing..." : "Close Session"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

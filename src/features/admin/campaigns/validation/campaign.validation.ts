@@ -28,7 +28,30 @@ export const createCampaignFormSchema = z.object({
     message: "Please select a status",
   }),
 });
-export const updateCampaignSchema = createCampaignSchema.partial();
+export const updateCampaignSchema = z.object({
+  title: z
+    .string()
+    .min(2, "Title must be at least 2 characters long")
+    .max(200, "Title cannot exceed 200 characters")
+    .trim()
+    .optional(),
+  description: z
+    .string()
+    .max(1000, "Description cannot exceed 1000 characters")
+    .trim()
+    .optional(),
+  photo: z
+    .string()
+    .url("Photo must be a valid URL")
+    .optional()
+    .or(z.literal("")),
+  cover_photo: z
+    .string()
+    .url("Cover photo must be a valid URL")
+    .optional()
+    .or(z.literal("")),
+  status: z.enum(["active", "inactive"]).optional(),
+});
 
 export const paginationSchema = z.object({
   page: z.coerce.number().min(1).default(1),

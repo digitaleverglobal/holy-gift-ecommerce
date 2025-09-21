@@ -14,43 +14,41 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star, X } from "lucide-react";
-import { CategoryFilterState } from "./category-products";
-import { Product } from "../lib/mock-data";
+import { FilterState } from "./SearchResults";
+import { Product } from "../types/product";
+import { categories } from "../lib/mock-data";
 
-interface CategoryFiltersProps {
-  filters: CategoryFilterState;
-  onFiltersChange: (filters: CategoryFilterState) => void;
+interface SearchFiltersProps {
+  filters: FilterState;
+  onFiltersChange: (filters: FilterState) => void;
   products: Product[];
-  availableTags: string[];
-  // subcategories?:;
 }
 
-export function CategoryFilters({
+export function SearchFilters({
   filters,
   onFiltersChange,
   products,
-  availableTags,
-}: // subcategories,
-CategoryFiltersProps) {
-  const updateFilters = (updates: Partial<CategoryFilterState>) => {
+}: SearchFiltersProps) {
+  const updateFilters = (updates: Partial<FilterState>) => {
     onFiltersChange({ ...filters, ...updates });
   };
 
   const clearFilters = () => {
     onFiltersChange({
-      priceRange: [0, 1000],
-      rating: 0,
-      sortBy: "name",
-      tags: [],
-      subcategory: "",
+      categories: [],
+      priceRange: [0, 1000000], // Increased to handle prices in cents
+      status: [],
+      type: [],
+      sortBy: "title",
     });
   };
 
   const hasActiveFilters =
+    filters.categories.length > 0 ||
     filters.priceRange[0] > 0 ||
     filters.priceRange[1] < 1000 ||
-    filters.rating > 0 ||
-    filters.tags.length > 0;
+    filters.status.length > 0 ||
+    filters.type.length > 0;
 
   const maxPrice = Math.max(...products.map((p) => p.basePrice));
 
@@ -69,32 +67,62 @@ CategoryFiltersProps) {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="flex flex-wrap gap-2">
-              {filters.tags.map((tag) => (
+              {filters.categories.map((category) => (
                 <Badge
-                  key={tag}
+                  key={category}
                   variant="secondary"
                   className="flex items-center gap-1"
                 >
-                  {tag}
+                  {categories.find((c) => c.slug === category)?.title ||
+                    category}
                   <X
                     className="w-3 h-3 cursor-pointer"
                     onClick={() =>
                       updateFilters({
-                        tags: filters.tags.filter((t) => t !== tag),
+                        categories: filters.categories.filter(
+                          (c) => c !== category
+                        ),
                       })
                     }
                   />
                 </Badge>
               ))}
-              {filters.rating > 0 && (
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  {filters.rating}+ Stars
-                  <X
-                    className="w-3 h-3 cursor-pointer"
-                    onClick={() => updateFilters({ rating: 0 })}
-                  />
-                </Badge>
-              )}
+              {filters.status.length > 0 &&
+                filters.status.map((status) => (
+                  <Badge
+                    key={status}
+                    variant="secondary"
+                    className="flex items-center gap-1"
+                  >
+                    {status}
+                    <X
+                      className="w-3 h-3 cursor-pointer"
+                      onClick={() =>
+                        updateFilters({
+                          status: filters.status.filter((s) => s !== status),
+                        })
+                      }
+                    />
+                  </Badge>
+                ))}
+              {filters.type.length > 0 &&
+                filters.type.map((type) => (
+                  <Badge
+                    key={type}
+                    variant="secondary"
+                    className="flex items-center gap-1"
+                  >
+                    {type}
+                    <X
+                      className="w-3 h-3 cursor-pointer"
+                      onClick={() =>
+                        updateFilters({
+                          type: filters.type.filter((t) => t !== type),
+                        })
+                      }
+                    />
+                  </Badge>
+                ))}
             </div>
           </CardContent>
         </Card>
@@ -108,7 +136,7 @@ CategoryFiltersProps) {
         <CardContent>
           <Select
             value={filters.sortBy}
-            onValueChange={(value: CategoryFilterState["sortBy"]) =>
+            onValueChange={(value: FilterState["sortBy"]) =>
               updateFilters({ sortBy: value })
             }
           >
@@ -116,13 +144,50 @@ CategoryFiltersProps) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="name">Name (A-Z)</SelectItem>
+              <SelectItem value="title">Title (A-Z)</SelectItem>
               <SelectItem value="price-low">Price (Low to High)</SelectItem>
               <SelectItem value="price-high">Price (High to Low)</SelectItem>
-              <SelectItem value="rating">Highest Rated</SelectItem>
               <SelectItem value="newest">Newest</SelectItem>
             </SelectContent>
           </Select>
+        </CardContent>
+      </Card>
+
+      {/* Categories */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Categories</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {categories.map((category) => (
+              <div key={category.id} className="flex items-center space-x-2">
+                <Checkbox
+                  id={category.slug}
+                  checked={filters.categories.includes(category.slug)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      updateFilters({
+                        categories: [...filters.categories, category.slug],
+                      });
+                    } else {
+                      updateFilters({
+                        categories: filters.categories.filter(
+                          (c) => c !== category.slug
+                        ),
+                      });
+                    }
+                  }}
+                />
+                <Label
+                  htmlFor={category.slug}
+                  className="text-sm font-normal cursor-pointer"
+                >
+                  {category.title} ({category.productCount})
+                </Label>
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
@@ -151,43 +216,7 @@ CategoryFiltersProps) {
         </CardContent>
       </Card>
 
-      {/* Tags */}
-      {availableTags.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Features</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {availableTags.map((tag) => (
-                <div key={tag} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={tag}
-                    checked={filters.tags.includes(tag)}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        updateFilters({ tags: [...filters.tags, tag] });
-                      } else {
-                        updateFilters({
-                          tags: filters.tags.filter((t) => t !== tag),
-                        });
-                      }
-                    }}
-                  />
-                  <Label
-                    htmlFor={tag}
-                    className="text-sm font-normal cursor-pointer capitalize"
-                  >
-                    {tag.replace("-", " ")}
-                  </Label>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Rating */}
+      {/* Rating - Temporarily disabled */}
       <Card>
         <CardHeader>
           <CardTitle className="text-sm">Minimum Rating</CardTitle>
@@ -198,9 +227,9 @@ CategoryFiltersProps) {
               <div key={rating} className="flex items-center space-x-2">
                 <Checkbox
                   id={`rating-${rating}`}
-                  checked={filters.rating === rating}
+                  checked={false}
                   onCheckedChange={(checked) => {
-                    updateFilters({ rating: checked ? rating : 0 });
+                    // updateFilters({ rating: checked ? rating : 0 });
                   }}
                 />
                 <Label

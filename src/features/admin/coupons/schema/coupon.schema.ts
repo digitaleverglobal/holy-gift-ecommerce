@@ -34,7 +34,7 @@ const couponSchema = new Schema<ICoupon>(
     coupon_amount: {
       type: Number,
       required: [true, "Coupon amount is required"],
-      min: [1, "Coupon amount must be greater than 0"],
+      min: [0.01, "Coupon amount must be greater than 0"],
     },
     expiry_date: {
       type: Date,

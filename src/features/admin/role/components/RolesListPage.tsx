@@ -65,7 +65,6 @@ interface RolesListPageProps {
 
 export default function RolesListPage({ roles }: RolesListPageProps) {
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<string>("name");
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
   const [roleToDelete, setRoleToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
@@ -104,41 +103,19 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
     }
   };
 
-  // Filter and sort roles based on status and sortBy
+  // Filter roles based on status only (search is handled by DataTable)
   const filteredRoles = useMemo(() => {
-    let filtered = roles.filter((role) => {
+    return roles.filter((role) => {
       const matchesStatus =
         statusFilter === "all" || role.status === statusFilter;
       return matchesStatus;
     });
-
-    // Sort roles
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case "name":
-          return a.role_name.localeCompare(b.role_name);
-        case "users":
-          return (b.usersCount || 0) - (a.usersCount || 0);
-        case "created":
-          return (
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-          );
-        case "updated":
-          return (
-            new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-          );
-        default:
-          return 0;
-      }
-    });
-
-    return filtered;
-  }, [roles, statusFilter, sortBy]);
+  }, [roles, statusFilter]);
 
   // Define columns for DataTable
   const columns: ColumnDef<ExtendedRole>[] = [
     {
-      accessorKey: "name",
+      accessorKey: "role_name",
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -210,7 +187,7 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
       },
     },
     {
-      accessorKey: "createdAt",
+      accessorKey: "created_at",
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -231,7 +208,7 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
       },
     },
     {
-      accessorKey: "updatedAt",
+      accessorKey: "updated_at",
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -414,18 +391,6 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
                 <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-
-            <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="name">Name</SelectItem>
-                <SelectItem value="users">User Count</SelectItem>
-                <SelectItem value="created">Created Date</SelectItem>
-                <SelectItem value="updated">Updated Date</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
         </CardContent>
       </Card>
@@ -442,7 +407,7 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
           <DataTable
             columns={columns}
             data={filteredRoles}
-            searchKey="name"
+            searchKey="role_name"
             searchPlaceholder="Search roles..."
           />
         </CardContent>

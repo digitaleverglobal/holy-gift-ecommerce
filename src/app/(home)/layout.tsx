@@ -5,6 +5,8 @@ import "../globals.css";
 
 import AuthProvider from "@/context/AuthProvider";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
+import { Navigation } from "@/components/Shared/Navigation";
+import { Footer } from "@/components/Shared/Footer";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -32,7 +34,11 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={`${poppins.className} no-scrollbar antialiased`}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <Navigation />
+          {children}
+          <Footer />
+        </AuthProvider>
 
         <GlobalToaster />
       </body>

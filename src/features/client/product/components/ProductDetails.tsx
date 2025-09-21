@@ -19,7 +19,7 @@ import {
   getProductCombos,
 } from "@/features/admin/products/lib/api/productService";
 import { toast } from "sonner";
-import { OrderForm } from "./order-form";
+import { OrderForm } from "./OrderForm";
 
 // Helper functions
 const formatPrice = (price: number) => {

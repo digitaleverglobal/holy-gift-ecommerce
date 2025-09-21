@@ -1,9 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -13,17 +11,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import {
-  Search,
-  Filter,
-  Grid,
-  List,
-  ShoppingCart,
-  Star,
-  ArrowLeft,
-} from "lucide-react";
+import { Search, Filter, Grid, List, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { ProductCard } from "../../product/components/ProductCard";
 
 interface Product {
   id: string;
@@ -113,38 +103,42 @@ export function CategoryProductsPage({
         const result = await response.json();
         if (result.success) {
           // Transform products to match frontend expectations
-          const transformedProducts = result.data.products.map((product: any) => ({
-            id: product._id.toString(),
-            name: product.title,
-            subtitle: product.subtitle,
-            description: product.short_description,
-            images: product.images || [],
-            slug: product.slug,
-            price: product.regular_price,
-            originalPrice:
-              product.special_price && product.special_price < product.regular_price
-                ? product.regular_price
-                : undefined,
-            salePrice:
-              product.special_price && product.special_price < product.regular_price
-                ? product.special_price
-                : undefined,
-            category: product.category_id
-              ? {
-                  id: product.category_id._id.toString(),
-                  title: product.category_id.title,
-                  slug: product.category_id.slug,
-                }
-              : null,
-            brand: product.brand
-              ? {
-                  id: product.brand._id.toString(),
-                  title: product.brand.title,
-                }
-              : null,
-            createdAt: product.created_at,
-          }));
-          
+          const transformedProducts = result.data.products.map(
+            (product: any) => ({
+              id: product._id.toString(),
+              name: product.title,
+              subtitle: product.subtitle,
+              description: product.short_description,
+              images: product.images || [],
+              slug: product.slug,
+              price: product.regular_price,
+              originalPrice:
+                product.special_price &&
+                product.special_price < product.regular_price
+                  ? product.regular_price
+                  : undefined,
+              salePrice:
+                product.special_price &&
+                product.special_price < product.regular_price
+                  ? product.special_price
+                  : undefined,
+              category: product.category_id
+                ? {
+                    id: product.category_id._id.toString(),
+                    title: product.category_id.title,
+                    slug: product.category_id.slug,
+                  }
+                : null,
+              brand: product.brand
+                ? {
+                    id: product.brand._id.toString(),
+                    title: product.brand.title,
+                  }
+                : null,
+              createdAt: product.created_at,
+            })
+          );
+
           setProducts(transformedProducts);
           setPagination(result.data.pagination);
         }
@@ -186,103 +180,24 @@ export function CategoryProductsPage({
     }).format(price);
   };
 
-  const ProductCard = ({
-    product,
-    index,
-  }: {
-    product: Product;
-    index: number;
-  }) => (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
-      className={viewMode === "grid" ? "w-full" : "w-full"}
-    >
-      <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 py-0">
-        <CardContent className="p-0">
-          <div className={`${viewMode === "grid" ? "block" : "flex"}`}>
-            <div
-              className={`relative overflow-hidden ${
-                viewMode === "grid" ? "w-full" : "w-48 flex-shrink-0"
-              }`}
-            >
-              <img
-                src={product.images[0] || "/placeholder.svg"}
-                alt={product.name}
-                className={`${
-                  viewMode === "grid" ? "w-full h-56" : "w-full h-32"
-                } object-cover transition-transform duration-300 group-hover:scale-105`}
-              />
-              {product.salePrice && (
-                <Badge className="absolute top-2 left-2 bg-red-500 text-white">
-                  Sale
-                </Badge>
-              )}
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
-            </div>
-
-            <div className={`p-4 ${viewMode === "list" ? "flex-1" : ""}`}>
-              <div className="flex items-start justify-between mb-2">
-                <h3 className="font-semibold text-lg text-foreground group-hover:text-primary transition-colors line-clamp-2">
-                  {product.name}
-                </h3>
-                <div className="flex items-center gap-1 text-yellow-500">
-                  <Star className="w-4 h-4 fill-current" />
-                  <span className="text-sm text-muted-foreground">4.5</span>
-                </div>
-              </div>
-
-              {product.subtitle && (
-                <p className="text-sm text-muted-foreground mb-2 line-clamp-1">
-                  {product.subtitle}
-                </p>
-              )}
-
-              {product.description && (
-                <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                  {product.description}
-                </p>
-              )}
-
-              <div className="flex flex-col items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {product.salePrice ? (
-                    <>
-                      <span className="text-lg font-bold text-primary">
-                        {formatPrice(product.salePrice)}
-                      </span>
-                      <span className="text-sm text-muted-foreground line-through">
-                        {formatPrice(product.originalPrice || product.price)}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-lg font-bold text-foreground">
-                      {formatPrice(product.price)}
-                    </span>
-                  )}
-                </div>
-
-                <Button
-                  size="sm"
-                  className="opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <ShoppingCart className="w-4 h-4 mr-1" />
-                  Add to Cart
-                </Button>
-              </div>
-
-              {product.brand && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  by {product.brand.title}
-                </p>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </motion.div>
-  );
+  // Transform CategoryProductsPage Product to ProductCard Product format
+  const transformProductForCard = (product: Product) => ({
+    _id: product.id,
+    title: product.name,
+    slug: product.slug,
+    regular_price: product.originalPrice || product.price,
+    special_price: product.salePrice,
+    images: product.images,
+    category_id: product.category
+      ? {
+          _id: product.category.id,
+          title: product.category.title,
+          slug: product.category.slug,
+        }
+      : "",
+    status: "active" as const,
+    created_at: product.createdAt,
+  });
 
   return (
     <div className="min-h-screen bg-background">
@@ -429,9 +344,11 @@ export function CategoryProductsPage({
               }`}
             >
               {products.map((product, index) => (
-                <Link key={product.id} href={`/products/${product.slug}`}>
-                  <ProductCard product={product} index={index} />
-                </Link>
+                <ProductCard
+                  key={product.id}
+                  product={transformProductForCard(product)}
+                  index={index}
+                />
               ))}
             </div>
 

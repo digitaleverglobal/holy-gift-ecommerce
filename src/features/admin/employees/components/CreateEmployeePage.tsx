@@ -54,8 +54,11 @@ const createAdminSchema = z
     email: z.string().email("Please enter a valid email address"),
     phone: z
       .string()
-      .min(11, "Phone number must be at least 11 digits")
-      .regex(/^[\+]?[1-9][\d]{0,15}$/, "Please enter a valid phone number"),
+      .min(10, "Phone number must be at least 10 digits")
+      .regex(
+        /^[\+]?[1-9][\d]{9,15}$/,
+        "Please enter a valid phone number with country code (e.g., +8801234567890)"
+      ),
     address: z
       .string()
       .min(10, "Address must be at least 10 characters")
@@ -145,7 +148,7 @@ export default function CreateEmployeePage({
   const onSubmit = async (data: CreateAdminForm) => {
     const formData = {
       ...data,
-      image: profileImage,
+      ...(profileImage && { image: profileImage }),
     };
 
     try {
@@ -228,7 +231,7 @@ export default function CreateEmployeePage({
                         </Button>
                       )}
                       <p className="text-xs text-gray-500 text-center">
-                        JPG, PNG, GIF (Max 5MB)
+                        JPG, PNG, GIF (Max 5MB) - Optional
                       </p>
                     </div>
                   </div>
@@ -290,7 +293,7 @@ export default function CreateEmployeePage({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="text-sm font-medium text-gray-700">
-                              Phone Number *
+                              Phone Number (with country code) *
                             </FormLabel>
                             <FormControl>
                               <div className="relative">

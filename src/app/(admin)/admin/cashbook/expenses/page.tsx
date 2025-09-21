@@ -29,6 +29,7 @@ export default async function Page({
     start_date: params.start_date as string,
     end_date: params.end_date as string,
     min_amount: Number(params.min_amount) || 0,
+    max_amount: Number(params.max_amount) || undefined,
   });
   const expensePurposesResponse = await getExpensePurposes({
     search: params.search as string,

@@ -60,6 +60,7 @@ export interface IOrderItem {
   // 🔹 Return tracking
   return_quantity?: number;
   return_reason?: string;
+  return_date?: Date;
   return_status?: "none" | "requested" | "approved" | "rejected" | "completed";
 }
 
@@ -135,6 +136,12 @@ export interface IOrder {
   delivered_at?: Date;
   completed_at?: Date;
   cancelled_at?: Date;
+
+  // Return tracking fields
+  return_amount?: number;
+  return_note?: string;
+  return_processed_by?: ObjectId;
+  return_processed_at?: Date;
 
   // relations
   items?: IOrderItem[];

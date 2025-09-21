@@ -2,15 +2,14 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { ProductGrid } from "./product-grid";
-import { SearchHeader } from "./search-header";
-import { SearchFilters } from "./search-filter";
+import { ProductGrid } from "./ProductGrid";
+import { SearchHeader } from "./SearchHeader";
+import { SearchFilters } from "./SearchFilters";
 import { Product as AdminProduct } from "@/features/admin/products/types/products.types";
 import {
   getProductsForSearch,
   searchProducts,
 } from "@/features/admin/products/lib/api/productService";
-import { Product } from "../types/product";
 
 export interface FilterState {
   categories: string[];
@@ -74,27 +73,6 @@ export function SearchResults() {
     fetchProducts();
   }, [query]);
 
-  // Convert AdminProduct to Product for compatibility
-  const convertToProduct = (adminProduct: AdminProduct): Product => {
-    return {
-      id: adminProduct._id,
-      slug: adminProduct.slug,
-      name: adminProduct.title,
-      description:
-        adminProduct.short_description || adminProduct.long_description || "",
-      category:
-        typeof adminProduct.category_id === "object"
-          ? adminProduct.category_id.title
-          : adminProduct.category_id,
-      basePrice: adminProduct.special_price || adminProduct.regular_price,
-      images: adminProduct.images,
-      variants: [], // We'll need to fetch variants separately if needed
-      rating: 4.5, // Default rating since it's not in AdminProduct
-      reviewCount: 0, // Default review count
-      tags: [], // Default empty tags
-    };
-  };
-
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = allProducts;
 
@@ -155,9 +133,6 @@ export function SearchResults() {
     return sorted;
   }, [allProducts, filters]);
 
-  // Convert filtered products to the expected Product type
-  const convertedProducts = filteredAndSortedProducts.map(convertToProduct);
-
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -212,7 +187,7 @@ export function SearchResults() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SearchHeader
         query={query}
-        resultCount={convertedProducts.length}
+        resultCount={filteredAndSortedProducts.length}
         totalCount={allProducts.length}
       />
 
@@ -226,7 +201,7 @@ export function SearchResults() {
         </aside>
 
         <main className="flex-1">
-          <ProductGrid products={convertedProducts} />
+          <ProductGrid products={filteredAndSortedProducts} />
         </main>
       </div>
     </div>
