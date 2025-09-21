@@ -177,7 +177,7 @@ export async function HeroSection() {
 
   if (!heroSection) {
     return (
-      <section className="bg-background">
+      <section>
         <div className="container mx-auto px-4 py-12">
           <div className="text-center py-16">
             <p className="text-muted-foreground text-lg">
@@ -198,7 +198,7 @@ export async function HeroSection() {
     : Promise.resolve(null);
 
   return (
-    <section className="bg-background">
+    <section>
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Banner - Left Side */}
