@@ -5,6 +5,7 @@ import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
 import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts";
 import SiteFooterScripts from "@/features/admin/SiteSettings/components/SiteFooterScripts";
+import { PermissionInitializer } from "@/components/PermissionInitializer";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -27,7 +28,10 @@ export default async function RootLayout({
         <SiteHeadScripts />
       </head>
       <body className={`${inter.className} no-scrollbar antialiased`}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <PermissionInitializer />
+          {children}
+        </AuthProvider>
 
         <GlobalToaster />
         <SiteFooterScripts />

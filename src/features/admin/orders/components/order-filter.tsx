@@ -8,6 +8,7 @@ import { X, Filter, RotateCcw } from "lucide-react";
 import { OrderFilters } from "../types/order";
 import { TimeRangeFilter } from "../../customers/components/filter-components/time-range-filter";
 import { DropdownFilter } from "../../customers/components/filter-components/dropdown-filter";
+import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
 import {
   courierChargedOptions,
   couriers,
@@ -60,7 +61,7 @@ export function OrderFilter({
   };
 
   const getActiveFiltersCount = () => {
-    return Object.entries(filters).filter(
+    const regularFilters = Object.entries(filters).filter(
       ([key, value]) =>
         value &&
         value !== "all" &&
@@ -68,6 +69,16 @@ export function OrderFilter({
         value !== "" &&
         !key.includes("DateRange")
     ).length;
+
+    // Count active date ranges
+    const dateRangeFilters = [
+      filters.orderCreatedDateRange,
+      filters.courierSubmittedDateRange,
+      filters.statusAddedDateRange,
+      filters.noteAddedDateRange,
+    ].filter((range) => range?.from).length;
+
+    return regularFilters + dateRangeFilters;
   };
 
   const activeFiltersCount = getActiveFiltersCount();
@@ -116,25 +127,31 @@ export function OrderFilter({
               : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4"
           }`}
         >
-          <TimeRangeFilter
-            label="Order Created At"
-            value={filters.orderCreatedAt}
-            onChange={(value) => updateFilter("orderCreatedAt", value)}
-            dateRange={filters.orderCreatedDateRange}
-            onDateRangeChange={(range) =>
-              updateDateRange("orderCreatedDateRange", range)
-            }
-          />
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">
+              Order Created At
+            </label>
+            <DatePickerWithRange
+              date={filters.orderCreatedDateRange}
+              setDate={(range) =>
+                updateDateRange("orderCreatedDateRange", range)
+              }
+              className="w-full"
+            />
+          </div>
 
-          <TimeRangeFilter
-            label="Courier Submitted At"
-            value={filters.courierSubmittedAt}
-            onChange={(value) => updateFilter("courierSubmittedAt", value)}
-            dateRange={filters.courierSubmittedDateRange}
-            onDateRangeChange={(range) =>
-              updateDateRange("courierSubmittedDateRange", range)
-            }
-          />
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">
+              Courier Submitted At
+            </label>
+            <DatePickerWithRange
+              date={filters.courierSubmittedDateRange}
+              setDate={(range) =>
+                updateDateRange("courierSubmittedDateRange", range)
+              }
+              className="w-full"
+            />
+          </div>
 
           <DropdownFilter
             label="Status"
@@ -152,25 +169,31 @@ export function OrderFilter({
 
           {isExpanded && (
             <>
-              <TimeRangeFilter
-                label="Status Added At"
-                value={filters.statusAddedAt}
-                onChange={(value) => updateFilter("statusAddedAt", value)}
-                dateRange={filters.statusAddedDateRange}
-                onDateRangeChange={(range) =>
-                  updateDateRange("statusAddedDateRange", range)
-                }
-              />
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Status Added At
+                </label>
+                <DatePickerWithRange
+                  date={filters.statusAddedDateRange}
+                  setDate={(range) =>
+                    updateDateRange("statusAddedDateRange", range)
+                  }
+                  className="w-full"
+                />
+              </div>
 
-              <TimeRangeFilter
-                label="Note Added At"
-                value={filters.noteAddedAt}
-                onChange={(value) => updateFilter("noteAddedAt", value)}
-                dateRange={filters.noteAddedDateRange}
-                onDateRangeChange={(range) =>
-                  updateDateRange("noteAddedDateRange", range)
-                }
-              />
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Note Added At
+                </label>
+                <DatePickerWithRange
+                  date={filters.noteAddedDateRange}
+                  setDate={(range) =>
+                    updateDateRange("noteAddedDateRange", range)
+                  }
+                  className="w-full"
+                />
+              </div>
 
               <DropdownFilter
                 label="Employee Action"
@@ -263,11 +286,13 @@ export function OrderFilter({
           <div className="mt-4 pt-4 border-t">
             <div className="flex flex-wrap gap-2">
               {Object.entries(filters).map(([key, value]) => {
+                // Handle regular filter values
                 if (
                   value &&
                   value !== "all" &&
                   value !== "max" &&
-                  value !== ""
+                  value !== "" &&
+                  !key.includes("DateRange")
                 ) {
                   return (
                     <Badge
@@ -299,6 +324,53 @@ export function OrderFilter({
                     </Badge>
                   );
                 }
+
+                // Handle date range filters
+                if (
+                  key.includes("DateRange") &&
+                  value &&
+                  (value as any)?.from
+                ) {
+                  const dateRange = value as any;
+                  const dateLabel = key
+                    .replace("DateRange", "")
+                    .replace(/([A-Z])/g, " $1")
+                    .replace(/^./, (str) => str.toUpperCase());
+
+                  const dateText = dateRange.to
+                    ? `${dateRange.from.toLocaleDateString()} - ${dateRange.to.toLocaleDateString()}`
+                    : dateRange.from.toLocaleDateString();
+
+                  return (
+                    <Badge
+                      key={key}
+                      variant="secondary"
+                      className="flex items-center gap-1 px-3 py-1"
+                    >
+                      <span className="text-xs font-medium">
+                        {dateLabel}: {dateText}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto p-0 ml-1 hover:bg-transparent"
+                        onClick={() =>
+                          updateDateRange(
+                            key as
+                              | "orderCreatedDateRange"
+                              | "courierSubmittedDateRange"
+                              | "statusAddedDateRange"
+                              | "noteAddedDateRange",
+                            undefined
+                          )
+                        }
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </Badge>
+                  );
+                }
+
                 return null;
               })}
             </div>

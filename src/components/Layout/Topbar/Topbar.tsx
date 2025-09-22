@@ -368,7 +368,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push("/admin/profile")}>
               <User className="mr-2 h-4 w-4" />
               Profile Settings
             </DropdownMenuItem>

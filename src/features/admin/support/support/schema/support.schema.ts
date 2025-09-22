@@ -6,7 +6,6 @@ const supportSchema = new Schema<ISupport>(
     ticket_number: {
       type: String,
       required: [true, "Ticket number is required"],
-      unique: true,
       trim: true,
     },
     support_category: {
@@ -110,7 +109,7 @@ const supportSchema = new Schema<ISupport>(
 );
 
 // Indexes for better performance
-supportSchema.index({ ticket_number: 1 });
+supportSchema.index({ ticket_number: 1 }, { unique: true });
 supportSchema.index({ status: 1 });
 supportSchema.index({ priority: 1 });
 supportSchema.index({ support_category: 1 });

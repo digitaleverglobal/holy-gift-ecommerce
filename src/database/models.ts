@@ -20,6 +20,9 @@ import {
   OrderItemModel,
 } from "@/features/admin/orders/schema/orderSchema";
 import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHistorySchema";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { RoleModel } from "@/features/admin/role/schema/role.schema";
+import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 
 // Export all models for use in other files
 export {
@@ -39,6 +42,9 @@ export {
   OrderModel,
   OrderItemModel,
   TrackingHistoryModel,
+  AdminModel,
+  RoleModel,
+  PermissionModel,
 };
 
 // This function ensures all models are registered

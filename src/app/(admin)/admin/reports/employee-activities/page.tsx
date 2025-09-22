@@ -7,6 +7,9 @@ import AccessWrapper from "@/features/admin/permission/components/AccessWrapper"
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
+// Make this page dynamic since it uses await searchParams
+export const dynamic = "force-dynamic";
+
 export default async function Page({
   searchParams,
 }: {

@@ -9,6 +9,10 @@ import {
 } from "@/features/admin/orders/lib/api/getOrderTagsServer";
 import PreOrderPage from "@/features/admin/preOrder/components/pre-order-page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+
+// Make this page dynamic since it uses searchParams
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   searchParams: {
@@ -56,14 +60,21 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
         getOrderSourcesServer(),
         getAdminsServer(),
       ]);
+    const breadcrumbsItems = [
+      { label: "Dashboard", href: "/admin/dashboard" },
+      { label: "Pre-Orders", href: "/admin/pre-orders" },
+    ];
 
     return (
-      <PreOrderPage
-        initialData={preOrdersData.data}
-        orderSources={orderSourcesData.data || []}
-        orderTags={orderTagsData.data || []}
-        admins={adminsData.data?.users || []}
-      />
+      <>
+        <Breadcrumbs items={breadcrumbsItems} />
+        <PreOrderPage
+          initialData={preOrdersData.data}
+          orderSources={orderSourcesData.data || []}
+          orderTags={orderTagsData.data || []}
+          admins={adminsData.data?.users || []}
+        />
+      </>
     );
   } catch (error) {
     console.error("Error loading pre-orders page:", error);
