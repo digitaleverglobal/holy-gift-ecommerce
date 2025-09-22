@@ -11,9 +11,11 @@ import {
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
-import { PreOrderModel } from "@/features/admin/preOrder/schema/preOrderSchema";
+import {
+  PreOrderModel,
+  PreOrderItemModel,
+} from "@/features/admin/preOrder/schema/preOrderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
-import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { UserModel } from "@/features/auth/schema/user.schema";
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
@@ -25,6 +27,24 @@ import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/
 import { ProductModel } from "@/database/models";
 
 const updatePreOrderSchema = z.object({
+  customer: z
+    .object({
+      name: z.string().min(1, "Customer name is required"),
+      phone: z.string().min(11, "Phone number must be at least 11 digits"),
+      alternative_phone: z.string().optional(),
+      address: z.string().min(1, "Address is required"),
+      district: z.string().min(1, "District is required"),
+    })
+    .optional(),
+  items: z
+    .array(
+      z.object({
+        product_variant_id: z.string().min(1, "Product variant ID is required"),
+        quantity: z.number().min(1, "Quantity must be at least 1"),
+        unit_price: z.number().min(0, "Unit price must be at least 0"),
+      })
+    )
+    .optional(),
   followup_date: z.string().optional(),
   followup_notes: z.string().optional(),
   followup_status: z
@@ -81,8 +101,8 @@ export async function GET(
       throw new NotFoundError("Pre-order not found");
     }
 
-    // Get order items
-    const orderItems = await OrderItemModel.find({ order_id: preOrder._id })
+    // Get pre-order items
+    const orderItems = await PreOrderItemModel.find({ order_id: preOrder._id })
       .populate({
         path: "product_variant_id",
         select: "product_id SKU regular_price special_price stock image_url",
@@ -130,10 +150,89 @@ export async function PUT(
       throw new NotFoundError("Pre-order not found");
     }
 
-    // Update pre-order
-    const updateData: any = { ...validated };
-    if (validated.followup_date) {
-      updateData.followup_date = new Date(validated.followup_date);
+    const { customer: customerData, items, ...preOrderData } = validated;
+    let updatedCustomerId = preOrder.customer;
+
+    // Use any type for updateData to allow dynamic property assignment
+    const updateData: any = { ...preOrderData };
+
+    // Handle customer updates
+    if (customerData) {
+      // Normalize phone number
+      const normalizedPhone = customerData.phone.startsWith("+88")
+        ? customerData.phone
+        : `+88${customerData.phone.replace(/^0/, "")}`;
+
+      // Find or create customer
+      let customer = await CustomerModel.findOne({ phone: normalizedPhone });
+      if (!customer) {
+        customer = await CustomerModel.create({
+          ...customerData,
+          phone: normalizedPhone,
+          total_order: 0,
+          total_completed_order: 0,
+        });
+      } else {
+        // Update customer info
+        await CustomerModel.findByIdAndUpdate(customer._id, {
+          name: customerData.name,
+          address: customerData.address,
+          district: customerData.district,
+          alternative_phone: customerData.alternative_phone,
+        });
+      }
+
+      updatedCustomerId = customer._id;
+      updateData.customer = customer._id;
+      updateData.shipping_address = customerData.address;
+      updateData.district = customerData.district;
+    }
+
+    // Handle items updates
+    if (items && items.length > 0) {
+      // Delete existing items
+      await PreOrderItemModel.deleteMany({ order_id: id });
+
+      // Calculate new totals
+      let subtotal = 0;
+      const validatedItems = [];
+
+      for (const item of items) {
+        const itemSubtotal = item.quantity * item.unit_price;
+        subtotal += itemSubtotal;
+
+        validatedItems.push({
+          ...item,
+          subtotal: itemSubtotal,
+          grand_total: itemSubtotal,
+        });
+      }
+
+      // Create new items
+      await Promise.all(
+        validatedItems.map(async (item) => {
+          const preOrderItem = new PreOrderItemModel({
+            order_id: id,
+            product_variant_id: item.product_variant_id,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            subtotal: item.subtotal,
+            grand_total: item.grand_total,
+          });
+          await preOrderItem.save();
+        })
+      );
+
+      // Update pre-order totals
+      updateData.subtotal = subtotal;
+      updateData.grand_total = subtotal;
+      updateData.due_amount =
+        subtotal - (updateData.paid_amount || preOrder.paid_amount || 0);
+    }
+
+    // Handle followup_date conversion
+    if (updateData.followup_date) {
+      updateData.followup_date = new Date(updateData.followup_date);
     }
 
     const updatedPreOrder = await PreOrderModel.findByIdAndUpdate(
@@ -196,8 +295,8 @@ export async function DELETE(
       throw new NotFoundError("Pre-order not found");
     }
 
-    // Delete associated order items
-    await OrderItemModel.deleteMany({ order_id: id });
+    // Delete associated pre-order items
+    await PreOrderItemModel.deleteMany({ order_id: id });
 
     // Delete pre-order
     await PreOrderModel.findByIdAndDelete(id);

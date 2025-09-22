@@ -112,6 +112,18 @@ export interface PreOrderCreateData {
 }
 
 export interface PreOrderUpdateData {
+  customer?: {
+    name: string;
+    phone: string;
+    alternative_phone?: string;
+    address: string;
+    district: string;
+  };
+  items?: Array<{
+    product_variant_id: string;
+    quantity: number;
+    unit_price: number;
+  }>;
   followup_date?: string;
   followup_notes?: string;
   followup_status?: "pending" | "contacted" | "closed" | "lost";

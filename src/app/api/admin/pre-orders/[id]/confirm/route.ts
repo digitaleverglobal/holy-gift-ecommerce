@@ -10,7 +10,10 @@ import {
 } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
-import { PreOrderModel } from "@/features/admin/preOrder/schema/preOrderSchema";
+import {
+  PreOrderModel,
+  PreOrderItemModel,
+} from "@/features/admin/preOrder/schema/preOrderSchema";
 import {
   OrderModel,
   OrderItemModel,
@@ -50,7 +53,9 @@ export async function POST(
     // }
 
     // Get pre-order items
-    const preOrderItems = await OrderItemModel.find({ order_id: preOrder._id });
+    const preOrderItems = await PreOrderItemModel.find({
+      order_id: preOrder._id,
+    });
 
     if (preOrderItems.length === 0) {
       throw new BadRequestError("Pre-order has no items to confirm");
@@ -110,7 +115,7 @@ export async function POST(
 
     await OrderItemModel.insertMany(newOrderItems);
 
-    // Update pre-order status
+    // Update pre-order status (keep it for record keeping, but mark as confirmed)
     await PreOrderModel.findByIdAndUpdate(preOrder._id, {
       order_status: "confirmed",
       followup_status: "closed",
@@ -119,22 +124,26 @@ export async function POST(
       } on ${new Date().toLocaleDateString()}`,
     });
 
+    // Optional: If you want to completely remove pre-order after confirmation, uncomment the lines below
+    // await PreOrderItemModel.deleteMany({ order_id: preOrder._id });
+    // await PreOrderModel.findByIdAndDelete(preOrder._id);
+
     // Update customer total order count
     await CustomerModel.findByIdAndUpdate(preOrder.customer._id, {
       $inc: { total_order: 1 },
     });
 
     // Log activity
-    await logUserActivity(request, {
-      userId: session.user.id,
-      role: session.user.role || "admin",
-      actionType: "create",
-      entityType: "order",
-      entityId: newOrder._id.toString(),
-      description: `Confirmed pre-order ${preOrder.invoice_id} and created order ${newOrder.invoice_id}`,
-      ipAddress: "",
-      userAgent: "",
-    });
+    // await logUserActivity(request, {
+    //   userId: session.user.id,
+    //   role: session.user.role || "admin",
+    //   actionType: "create",
+    //   entityType: "order",
+    //   entityId: newOrder._id.toString(),
+    //   description: `Confirmed pre-order ${preOrder.invoice_id} and created order ${newOrder.invoice_id}`,
+    //   ipAddress: "",
+    //   userAgent: "",
+    // });
 
     return createSuccessResponse(
       {

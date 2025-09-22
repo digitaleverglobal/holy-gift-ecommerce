@@ -11,10 +11,12 @@ import {
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
-import { PreOrderModel } from "@/features/admin/preOrder/schema/preOrderSchema";
+import {
+  PreOrderModel,
+  PreOrderItemModel,
+} from "@/features/admin/preOrder/schema/preOrderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
-import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { UserModel } from "@/features/auth/schema/user.schema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { z } from "zod";
@@ -295,10 +297,10 @@ export async function POST(request: NextRequest) {
 
     await preOrder.save();
 
-    // Create order items
+    // Create pre-order items
     const itemDocs = await Promise.all(
       validatedItems.map(async (item) => {
-        const orderItem = new OrderItemModel({
+        const preOrderItem = new PreOrderItemModel({
           order_id: preOrder._id,
           product_variant_id: item.product_variant_id,
           quantity: item.quantity,
@@ -306,8 +308,8 @@ export async function POST(request: NextRequest) {
           subtotal: item.subtotal,
           grand_total: item.grand_total,
         });
-        await orderItem.save();
-        return orderItem.toJSON();
+        await preOrderItem.save();
+        return preOrderItem.toJSON();
       })
     );
 
