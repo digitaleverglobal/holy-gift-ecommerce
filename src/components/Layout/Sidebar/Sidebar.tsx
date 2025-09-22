@@ -183,7 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
         </div>
 
         {/* Menu List */}
-        <div className="flex-1 overflow-y-auto scrollbar-hide bg-[#212222] text-white">
+        <div className="flex-1 overflow-y-auto scrollbar-hide bg-[#212222] text-white sidebar-container">
           <ScrollArea className="px-2 py-2">
             <div className="space-y-1 ">
               {filteredMenuItems.map((item) => (

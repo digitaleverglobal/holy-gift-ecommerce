@@ -147,6 +147,52 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Prevent scroll chaining and fix scroll behavior */
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Fix admin layout scroll issues */
+  .admin-main-content {
+    overscroll-behavior: contain;
+    overscroll-behavior-y: contain;
+    scroll-behavior: smooth;
+    position: relative;
+  }
+
+  /* Prevent scroll chaining on forms */
+  .create-order-form {
+    overscroll-behavior: contain;
+    overscroll-behavior-y: contain;
+  }
+
+  /* Fix sidebar scroll behavior */
+  .sidebar-container {
+    overscroll-behavior: contain;
+    overscroll-behavior-y: contain;
+  }
+
+  /* Prevent momentum scrolling on webkit browsers */
+  .admin-main-content,
+  .create-order-form,
+  .sidebar-container {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Additional scroll fixes for mobile Safari and Chrome */
+  @supports (-webkit-overflow-scrolling: touch) {
+    .admin-main-content {
+      transform: translateZ(0);
+      will-change: scroll-position;
+    }
+  }
 }
 
 @layer utilities {
@@ -217,4 +263,17 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
 * {
   scrollbar-width: thin;
   scrollbar-color: #888 #f1f1f1;
+}
+
+/* Hide arrows in Chrome, Safari, Edge, Opera */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Hide arrows in Firefox */
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
 }
