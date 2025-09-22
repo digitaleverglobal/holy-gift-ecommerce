@@ -4,6 +4,9 @@ import NotFound from "../not-found";
 import Template1 from "@/features/client/landing/Template1";
 import Template2 from "@/features/client/landing/Template2";
 
+// Make this page dynamic since it uses cookies
+export const dynamic = "force-dynamic";
+
 export default async function LandingPage() {
   try {
     const { data } = await getOrCreateTemplateSelection();

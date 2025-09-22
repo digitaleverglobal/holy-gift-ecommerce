@@ -7,6 +7,9 @@ import PreOrderForm from "@/features/admin/preOrder/components/pre-order-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 
+// Make this page dynamic since it uses cookies
+export const dynamic = "force-dynamic";
+
 async function CreatePreOrderContent() {
   try {
     // Fetch required data

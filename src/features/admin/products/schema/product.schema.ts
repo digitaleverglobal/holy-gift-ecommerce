@@ -76,7 +76,6 @@ const productSchema = new Schema<IProduct>(
     slug: {
       type: String,
       required: [true, "Slug is required"],
-      unique: true,
       trim: true,
       lowercase: true,
       match: [
@@ -86,7 +85,6 @@ const productSchema = new Schema<IProduct>(
     },
     SKU: {
       type: String,
-      unique: true,
       trim: true,
       uppercase: true,
     },
@@ -147,8 +145,8 @@ const productSchema = new Schema<IProduct>(
 
 // Indexes
 productSchema.index({ title: 1 });
-productSchema.index({ slug: 1 });
-productSchema.index({ SKU: 1 });
+productSchema.index({ slug: 1 }, { unique: true });
+productSchema.index({ SKU: 1 }, { unique: true });
 productSchema.index({ category_id: 1 });
 productSchema.index({ brand: 1 });
 productSchema.index({ status: 1 });

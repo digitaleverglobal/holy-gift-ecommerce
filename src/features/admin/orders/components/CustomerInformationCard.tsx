@@ -365,29 +365,25 @@ export default function CustomerInformationCard({
                 {...register("email")}
               />
             </div>
-
             <div className="space-y-2">
-              <Label htmlFor="district">District *</Label>
-              <Select
-                onValueChange={(value) => setValue("district", value)}
-                value={watch("district")}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select district" />
-                </SelectTrigger>
-                <SelectContent>
-                  {BANGLADESH_DISTRICTS.map((district) => (
-                    <SelectItem key={district} value={district}>
-                      {district}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.district && (
-                <p className="text-sm text-red-500">
-                  {errors.district.message}
-                </p>
-              )}
+              <Label htmlFor="totalOrders">Total Orders</Label>
+              <Input
+                id="totalOrders"
+                type="number"
+                readOnly
+                className="bg-muted"
+                {...register("totalOrders", { valueAsNumber: true })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="completedOrders">Completed/Delivered</Label>
+              <Input
+                id="completedOrders"
+                type="number"
+                readOnly
+                className="bg-muted"
+                {...register("completedOrders", { valueAsNumber: true })}
+              />
             </div>
 
             <div className="space-y-2">
@@ -397,7 +393,7 @@ export default function CustomerInformationCard({
                 value={watch("orderSource")}
                 disabled={isLoadingData}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue
                     placeholder={
                       isLoadingData ? "Loading..." : "Select order source"
@@ -421,7 +417,7 @@ export default function CustomerInformationCard({
                 value={watch("orderTag")}
                 disabled={isLoadingData}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue
                     placeholder={
                       isLoadingData ? "Loading..." : "Select order tag"
@@ -445,7 +441,7 @@ export default function CustomerInformationCard({
                 value={watch("customerTag")}
                 disabled={isLoadingData}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue
                     placeholder={
                       isLoadingData ? "Loading..." : "Select customer tag"
@@ -461,41 +457,41 @@ export default function CustomerInformationCard({
                 </SelectContent>
               </Select>
             </div>
-
             <div className="space-y-2">
-              <Label htmlFor="totalOrders">Total Orders</Label>
-              <Input
-                id="totalOrders"
-                type="number"
-                readOnly
-                className="bg-muted"
-                {...register("totalOrders", { valueAsNumber: true })}
-              />
+              <Label htmlFor="district">District *</Label>
+              <Select
+                onValueChange={(value) => setValue("district", value)}
+                value={watch("district")}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select district" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BANGLADESH_DISTRICTS.map((district) => (
+                    <SelectItem key={district} value={district}>
+                      {district}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.district && (
+                <p className="text-sm text-red-500">
+                  {errors.district.message}
+                </p>
+              )}
             </div>
-
             <div className="space-y-2">
-              <Label htmlFor="completedOrders">Completed/Delivered</Label>
-              <Input
-                id="completedOrders"
-                type="number"
-                readOnly
-                className="bg-muted"
-                {...register("completedOrders", { valueAsNumber: true })}
+              <Label htmlFor="address">Address *</Label>
+              <Textarea
+                id="address"
+                placeholder="Enter full address with area, road, house number..."
+                className="min-h-[80px]"
+                {...register("address")}
               />
+              {errors.address && (
+                <p className="text-sm text-red-500">{errors.address.message}</p>
+              )}
             </div>
-          </div>
-
-          <div className="mt-4 space-y-2">
-            <Label htmlFor="address">Address *</Label>
-            <Textarea
-              id="address"
-              placeholder="Enter full address with area, road, house number..."
-              className="min-h-[80px]"
-              {...register("address")}
-            />
-            {errors.address && (
-              <p className="text-sm text-red-500">{errors.address.message}</p>
-            )}
           </div>
         </CardContent>
       </Card>
