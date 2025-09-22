@@ -28,6 +28,7 @@ export const OrderBaseSchema = z.object({
   name: z.string().max(120).optional(),
   email,
   address: z.string().max(500).optional(),
+  shipping_address: z.string().max(500),
   district: z.string().max(120).optional(),
   user_ip: z.string().optional(),
 
@@ -37,7 +38,7 @@ export const OrderBaseSchema = z.object({
   customer_tag: objectId.nullable().optional(),
 
   order_status: z.string().min(1), // free text
-  payment_method: z.enum(PAYMENT_METHODS),
+  payment_method: objectId.optional(),
   payment_status: z.enum(PAYMENT_STATUSES).default("unpaid").optional(),
 
   attachment: z.string().url().nullable().optional(),
@@ -82,13 +83,14 @@ export const OrderCreateSchema = OrderBaseSchema.extend({
   const expectedGrand =
     (data.subtotal || 0) -
     (data.discount_amount || 0) +
-    (data.shipping_charge || 0);
+    (data.shipping_charge || 0) +
+    (data.courier_charge_to_me || 0);
 
   if (data.grand_total !== expectedGrand) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["grand_total"],
-      message: `grand_total must equal subtotal - discount_amount + shipping_charge (${expectedGrand})`,
+      message: `grand_total must equal subtotal - discount_amount + shipping_charge + courier_charge_to_me (${expectedGrand})`,
     });
   }
 

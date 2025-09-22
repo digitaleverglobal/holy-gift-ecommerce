@@ -79,7 +79,7 @@ export default function OrderDetailsCard({
       </div>
 
       {/* Notes */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <Label htmlFor="orderNote">Order Note/Delivery Note</Label>
           <Textarea
@@ -87,6 +87,20 @@ export default function OrderDetailsCard({
             placeholder="Any special instructions for delivery..."
             className="min-h-[80px] mt-2"
             {...register("orderNote")}
+          />
+          {errors.orderNote && (
+            <p className="text-sm text-destructive mt-1">
+              {errors.orderNote.message}
+            </p>
+          )}
+        </div>
+        <div>
+          <Label htmlFor="staffNote">Staff Note</Label>
+          <Textarea
+            id="staffNote"
+            placeholder="Any special instructions for staff..."
+            className="min-h-[80px] mt-2"
+            {...register("staffNote")}
           />
           {errors.orderNote && (
             <p className="text-sm text-destructive mt-1">
