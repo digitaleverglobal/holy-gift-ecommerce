@@ -451,13 +451,13 @@ export function PreOrderTable({
                           <Edit className="h-4 w-4 text-blue-600" />
                           Edit Pre-order
                         </DropdownMenuItem>
-                        <DropdownMenuItem
+                        {/* <DropdownMenuItem
                           onClick={() => handleOpenStatusModal(preOrder)}
                           className="flex items-center gap-2"
                         >
                           <Target className="h-4 w-4 text-orange-600" />
                           Change Status
-                        </DropdownMenuItem>
+                        </DropdownMenuItem> */}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           onClick={() => handleDelete(preOrder._id)}
