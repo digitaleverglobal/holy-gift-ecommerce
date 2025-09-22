@@ -310,6 +310,12 @@ export const menuData: MenuItem[] = [
     href: "/admin/fraud-checker",
   },
   {
+    id: "profit-loss",
+    label: "Daily Profit & Loss",
+    icon: "TrendingUp",
+    href: "/admin/daily-profit-loss",
+  },
+  {
     id: "settings",
     label: "Settings",
     icon: "Settings",
@@ -338,6 +344,11 @@ export const menuData: MenuItem[] = [
         id: "invoice-settings",
         label: "Invoice ",
         href: "/admin/settings/invoice",
+      },
+      {
+        id: "site-settings",
+        label: "Site Settings",
+        href: "/admin/settings/site",
       },
     ],
   },
