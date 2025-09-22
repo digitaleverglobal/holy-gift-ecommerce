@@ -357,32 +357,49 @@ export default function PreOrderEditForm({
   };
 
   return (
-    <div className="min-h-screen py-4 rounded">
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div>
-              <h1 className="text-2xl font-semibold">Edit Pre-Order</h1>
-              <p className="text-muted-foreground">
-                Update pre-order #{preOrder.invoice_id}
-              </p>
+    <div className="min-h-full py-4">
+      <div className="max-w-7x space-y-8">
+        {/* Header Section */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                <Package className="h-6 w-6" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-semibold text-slate-800">
+                  Edit Pre-Order
+                </h1>
+                <p className="text-slate-600 mt-1">
+                  Update pre-order #{preOrder.invoice_id} details and manage
+                  order information
+                </p>
+              </div>
             </div>
+            <Badge variant="outline" className="text-sm">
+              {preOrder.followup_status?.charAt(0).toUpperCase() +
+                preOrder.followup_status?.slice(1)}
+            </Badge>
           </div>
-          <Badge variant="outline" className="text-sm">
-            {preOrder.followup_status?.charAt(0).toUpperCase() +
-              preOrder.followup_status?.slice(1)}
-          </Badge>
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {/* Customer Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                  <User className="h-5 w-5 text-blue-600" />
-                  Customer Information
+            <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden">
+              <CardHeader className=" border-b border-slate-200">
+                <CardTitle className="flex items-center gap-3 text-slate-800">
+                  <div className="p-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white">
+                    <User className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold">
+                      Customer Information
+                    </h2>
+                    <p className="text-sm text-slate-600 font-normal">
+                      Manage customer details and contact information
+                    </p>
+                  </div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -392,10 +409,11 @@ export default function PreOrderEditForm({
                     name="customer.phone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>
-                          Phone Number <span className="text-red-500">*</span>
+                        <FormLabel className="text-sm font-medium mb-1">
+                          Mobile Number* (Guest)
                         </FormLabel>
                         <div className="relative">
+                          <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                           <FormControl>
                             <Input
                               type="tel"
@@ -406,25 +424,18 @@ export default function PreOrderEditForm({
                                 setPhoneSearchValue(value);
                                 handlePhoneSearch(value);
                               }}
-                              className="h-10 pr-10"
+                              className="pl-10"
                             />
                           </FormControl>
                           {customerLoading && (
-                            <div className="absolute right-3 top-3">
-                              <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
-                            </div>
-                          )}
-                          {!customerLoading && phoneSearchValue && (
-                            <div className="absolute right-3 top-3">
-                              <Phone className="h-4 w-4 text-gray-400" />
-                            </div>
+                            <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-gray-400" />
                           )}
                         </div>
                         {existingCustomer && (
-                          <div className="text-xs text-green-600">
-                            Customer found! Total orders:{" "}
+                          <p className="text-xs text-green-600 mt-1">
+                            ✓ Customer found! Total orders:{" "}
                             {existingCustomer.total_order || 0}
-                          </div>
+                          </p>
                         )}
                         <FormMessage />
                       </FormItem>
@@ -436,16 +447,19 @@ export default function PreOrderEditForm({
                     name="customer.name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>
-                          Customer Name <span className="text-red-500">*</span>
+                        <FormLabel className="text-sm font-medium mb-1">
+                          Name *
                         </FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter customer name"
-                            className="h-10"
-                            {...field}
-                          />
-                        </FormControl>
+                        <div className="relative">
+                          <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                          <FormControl>
+                            <Input
+                              placeholder="Customer Name"
+                              className="pl-10"
+                              {...field}
+                            />
+                          </FormControl>
+                        </div>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -456,12 +470,13 @@ export default function PreOrderEditForm({
                     name="customer.alternative_phone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Alternative Phone</FormLabel>
+                        <FormLabel className="text-sm font-medium mb-1">
+                          Alternative Mobile Number
+                        </FormLabel>
                         <FormControl>
                           <Input
                             type="tel"
-                            placeholder="01XXXXXXXXX (optional)"
-                            className="h-10"
+                            placeholder="+8801xxxxxxxxx"
                             {...field}
                           />
                         </FormControl>
@@ -475,16 +490,16 @@ export default function PreOrderEditForm({
                     name="customer.district"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>
-                          District <span className="text-red-500">*</span>
+                        <FormLabel className="text-sm font-medium mb-1">
+                          District *
                         </FormLabel>
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}
                         >
                           <FormControl>
-                            <SelectTrigger className="h-10 w-full">
-                              <SelectValue placeholder="Select district" />
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select District" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -501,55 +516,81 @@ export default function PreOrderEditForm({
                   />
                 </div>
 
-                <FormField
-                  control={form.control}
-                  name="customer.address"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        Address <span className="text-red-500">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Enter full address"
-                          className="min-h-[80px] resize-none"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="md:col-span-2">
+                  <FormField
+                    control={form.control}
+                    name="customer.address"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium mb-1">
+                          Address *
+                        </FormLabel>
+                        <div className="relative">
+                          <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                          <FormControl>
+                            <Textarea
+                              placeholder="Full Address"
+                              className="pl-10 min-h-[60px]"
+                              {...field}
+                            />
+                          </FormControl>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {existingCustomer && (
+                  <div>
+                    <Label className="text-sm font-medium mb-2">
+                      Previous Orders
+                    </Label>
+                    <div className="flex gap-4 text-sm">
+                      <Badge>Total: {existingCustomer.total_order ?? 0}</Badge>
+                      <Badge className="bg-green-100 text-green-800">
+                        Completed: {existingCustomer.total_completed_order ?? 0}
+                      </Badge>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
             {/* Order Items */}
-            <Card>
-              <CardHeader>
+            <Card className="bg-white shadow-lg border rounded-xl overflow-hidden">
+              <CardHeader className=" border-b border-slate-200">
                 <CardTitle className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Package className="h-5 w-5 text-green-600" />
-                    Order Items
+                  <div className="flex items-center gap-3 text-slate-800">
+                    <div className="p-2 rounded-lg bg-gradient-to-r from-green-500 to-emerald-600 text-white">
+                      <Package className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-semibold">Products</h2>
+                      <p className="text-sm text-slate-600 font-normal">
+                        Add and manage products for this order
+                      </p>
+                    </div>
                   </div>
                   <Button
                     type="button"
-                    variant="outline"
-                    size="sm"
                     onClick={() => setShowProductSearch(true)}
-                    className="flex items-center gap-2"
+                    className="px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-md transition-all duration-200 transform hover:scale-105"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Search className="h-4 w-4 mr-2" />
                     Add Product
                   </Button>
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {fields.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
-                    <Package className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                    <p>No products added yet</p>
-                    <p className="text-sm">
-                      Click "Add Product" to get started
+                  <div className="text-center py-8 border-2 border-dashed rounded-md">
+                    <Package className="mx-auto h-12 w-12 text-gray-400" />
+                    <h3 className="mt-2 text-sm font-semibold text-gray-900">
+                      No products added
+                    </h3>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Get started by adding a product.
                     </p>
                   </div>
                 ) : (
@@ -690,12 +731,21 @@ export default function PreOrderEditForm({
               </CardContent>
             </Card>
 
-            {/* Editable Pre-order Details */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                  <FileText className="h-5 w-5 text-purple-600" />
-                  Pre-order Management
+            {/* Pre-order Details */}
+            <Card className="bg-white shadow-lg border rounded-xl overflow-hidden">
+              <CardHeader className=" border-b border-slate-200">
+                <CardTitle className="flex items-center gap-3 text-slate-800">
+                  <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-600 text-white">
+                    <Calendar className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold">
+                      Pre-order Management
+                    </h2>
+                    <p className="text-sm text-slate-600 font-normal">
+                      Configure order settings and follow-up information
+                    </p>
+                  </div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -713,16 +763,20 @@ export default function PreOrderEditForm({
                           value={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger className="w-full">
+                            <SelectTrigger className="h-10">
                               <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="pending">🟡 Pending</SelectItem>
-                            <SelectItem value="contacted">
-                              🔵 Contacted
+                            <SelectItem value="pending">Pending</SelectItem>
+                            <SelectItem value="contacted">Contacted</SelectItem>
+                            <SelectItem value="interested">
+                              Interested
                             </SelectItem>
-                            <SelectItem value="closed">🟢 Closed</SelectItem>
+                            <SelectItem value="not_interested">
+                              Not Interested
+                            </SelectItem>
+                            <SelectItem value="converted">Converted</SelectItem>
                             <SelectItem value="lost">🔴 Lost</SelectItem>
                           </SelectContent>
                         </Select>
@@ -861,27 +915,27 @@ export default function PreOrderEditForm({
                         <FormLabel className="text-sm font-medium text-gray-700">
                           Paid Amount (BDT)
                         </FormLabel>
-                        <FormControl>
-                          <div className="relative">
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                            ৳
+                          </span>
+                          <FormControl>
                             <Input
                               type="number"
                               min="0"
                               max={preOrder.grand_total}
                               step="0.01"
                               placeholder="0.00"
-                              className="h-10 pl-6"
+                              className="pl-8 h-10"
                               {...field}
                               onChange={(e) =>
                                 field.onChange(parseFloat(e.target.value) || 0)
                               }
                             />
-                            <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
-                              ৳
-                            </span>
-                          </div>
-                        </FormControl>
+                          </FormControl>
+                        </div>
                         <div className="text-xs text-gray-500">
-                          Max: {formatCurrency(preOrder.grand_total)}
+                          Maximum: {formatCurrency(preOrder.grand_total)}
                         </div>
                         <FormMessage className="text-xs" />
                       </FormItem>
@@ -892,17 +946,18 @@ export default function PreOrderEditForm({
                     control={form.control}
                     name="is_star_lead"
                     render={({ field }) => (
-                      <FormItem className="flex items-center space-x-3 space-y-0 pt-8">
+                      <FormItem className="flex items-center space-x-3 space-y-0 pt-6">
                         <FormControl>
                           <input
                             type="checkbox"
                             checked={field.value}
                             onChange={field.onChange}
-                            className="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                           />
                         </FormControl>
-                        <FormLabel className="text-sm font-medium text-gray-700 cursor-pointer">
-                          ⭐ Mark as Star Lead
+                        <FormLabel className="text-sm font-medium text-gray-700 cursor-pointer flex items-center gap-2">
+                          <span>⭐</span>
+                          Mark as Star Lead
                         </FormLabel>
                       </FormItem>
                     )}
@@ -915,23 +970,15 @@ export default function PreOrderEditForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium text-gray-700">
-                        Followup Notes
+                        Follow-up Notes
                       </FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Add followup notes, customer feedback, next actions..."
-                          className="resize-none min-h-20"
-                          rows={3}
-                          maxLength={1000}
+                          placeholder="Follow-up notes..."
+                          className="min-h-[100px]"
                           {...field}
                         />
                       </FormControl>
-                      <div className="flex justify-between text-xs text-gray-500">
-                        <span>
-                          Optional - Add detailed notes about the followup
-                        </span>
-                        <span>{field.value?.length || 0}/1000</span>
-                      </div>
                       <FormMessage className="text-xs" />
                     </FormItem>
                   )}
@@ -947,19 +994,11 @@ export default function PreOrderEditForm({
                       </FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Add payment details, method, transaction ID..."
-                          className="resize-none min-h-16"
-                          rows={2}
-                          maxLength={500}
+                          placeholder="Payment note..."
+                          className="min-h-[80px]"
                           {...field}
                         />
                       </FormControl>
-                      <div className="flex justify-between text-xs text-gray-500">
-                        <span>
-                          Optional - Payment method, transaction details
-                        </span>
-                        <span>{field.value?.length || 0}/500</span>
-                      </div>
                       <FormMessage className="text-xs" />
                     </FormItem>
                   )}
@@ -998,38 +1037,24 @@ export default function PreOrderEditForm({
               )}
 
             {/* Submit Button */}
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-gray-600">
-                Fields marked with * are required
-              </div>
-              <div className="flex items-center gap-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.back()}
-                  disabled={isSubmitting}
-                  className="min-w-[100px]"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting || !form.formState.isDirty}
-                  className="min-w-[140px] bg-purple-600 hover:bg-purple-700"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Updating...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Update Pre-order
-                    </>
-                  )}
-                </Button>
-              </div>
+            <div className="flex justify-end pt-6">
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex items-center gap-2"
+              >
+                {isSubmitting ? (
+                  <div className="flex items-center gap-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                    <span>Updating...</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Save className="h-4 w-4" />
+                    <span>Update Pre-Order</span>
+                  </div>
+                )}
+              </Button>
             </div>
           </form>
         </Form>
