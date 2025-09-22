@@ -327,8 +327,8 @@ export default function PreOrderForm({
   };
 
   return (
-    <div className="min-h-screen  py-4 rounded">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-full  py-4 rounded">
+      <div className=" mx-auto space-y-8">
         {/* Header Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center justify-between">
