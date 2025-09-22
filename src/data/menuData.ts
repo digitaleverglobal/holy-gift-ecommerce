@@ -328,6 +328,11 @@ export const menuData: MenuItem[] = [
         label: "Invoice Settings",
         href: "/admin/settings/invoice",
       },
+      {
+        id: "site-settings",
+        label: "Site Settings",
+        href: "/admin/settings/site",
+      },
     ],
   },
   {
