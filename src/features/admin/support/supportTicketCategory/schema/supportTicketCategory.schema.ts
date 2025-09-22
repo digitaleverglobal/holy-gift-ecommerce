@@ -9,7 +9,6 @@ const supportTicketCategorySchema = new Schema<ISupportTicketCategory>(
     category_name: {
       type: String,
       required: [true, "Category name is required"],
-      unique: true,
       trim: true,
       minlength: [2, "Category name must be at least 2 characters"],
       maxlength: [100, "Category name cannot exceed 100 characters"],
@@ -40,7 +39,7 @@ const supportTicketCategorySchema = new Schema<ISupportTicketCategory>(
 );
 
 // Indexes for better performance
-supportTicketCategorySchema.index({ category_name: 1 });
+supportTicketCategorySchema.index({ category_name: 1 }, { unique: true });
 supportTicketCategorySchema.index({ status: 1 });
 supportTicketCategorySchema.index({ created_at: -1 });
 
