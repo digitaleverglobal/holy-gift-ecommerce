@@ -42,7 +42,7 @@ export async function GET(
     }
 
     await connectToDatabase();
-    const { id } = params;
+    const { id } = await params;
 
     const preOrder = await PreOrderModel.findById(id)
       .populate({
@@ -139,16 +139,16 @@ export async function PUT(
       });
 
     // Log activity
-    await logUserActivity(request, {
-      userId: session.user.id,
-      role: session.user.role || "admin",
-      actionType: "update",
-      entityType: "pre_order",
-      entityId: id,
-      description: `Updated pre-order ${preOrder.invoice_id}`,
-      ipAddress: "",
-      userAgent: "",
-    });
+    // await logUserActivity(request, {
+    //   userId: session.user.id,
+    //   role: session.user.role || "admin",
+    //   actionType: "update",
+    //   entityType: "pre_order",
+    //   entityId: id,
+    //   description: `Updated pre-order ${preOrder.invoice_id}`,
+    //   ipAddress: "",
+    //   userAgent: "",
+    // });
 
     return createSuccessResponse(
       updatedPreOrder,

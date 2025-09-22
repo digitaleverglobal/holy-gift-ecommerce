@@ -327,7 +327,7 @@ export default function PreOrderForm({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 rounded">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
@@ -337,10 +337,10 @@ export default function PreOrderForm({
                 <Package className="h-6 w-6" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-slate-800">
+                <h1 className="text-2xl font-bold text-slate-800">
                   Create Pre-order
                 </h1>
-                <p className="text-slate-600 mt-1">
+                <p className="text-slate-600 text-sm">
                   Create a new pre-order for customers with advanced order
                   management
                 </p>
@@ -358,7 +358,7 @@ export default function PreOrderForm({
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {/* Customer Information */}
-          <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden">
+          <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden pt-0">
             <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-slate-200">
               <CardTitle className="flex items-center gap-3 text-slate-800">
                 <div className="p-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white">
@@ -580,7 +580,7 @@ export default function PreOrderForm({
           </Card>
 
           {/* Products */}
-          <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden">
+          <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden pt-0">
             <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 border-b border-slate-200">
               <CardTitle className="flex items-center justify-between">
                 <div className="flex items-center gap-3 text-slate-800">
