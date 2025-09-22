@@ -95,16 +95,17 @@ async function HighlightProductsContent() {
       {highlightTypes.map((highlightType) => (
         <div
           key={highlightType._id}
-          className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm"
+          className=""
         >
-          <div className="bg-gray-50 px-4 py-3 border-b border-gray-200">
+          <div className="px-4 py-3">
             <h3
               className={`font-bold text-sm ${highlightType.title_color} tracking-wide`}
             >
               {highlightType.title}
             </h3>
           </div>
-          <div className="p-4 space-y-3">
+
+          <div className="px-4 space-y-3">
             {highlightType.products
               .sort((a, b) => a.display_order - b.display_order)
               .map((highlightProduct, productIndex) => (
@@ -157,12 +158,12 @@ function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Link href={`/products/${product.slug}`} className="block group">
-      <div className="flex items-center space-x-3 hover:bg-gray-50 rounded-md p-2 transition-colors duration-200">
+      <div className="flex items-center space-x-3 hover:bg-gray-50 rounded-md p-2 transition-colors duration-200 bg-white ">
         <div className="flex-shrink-0">
           <img
             src={productImage}
             alt={product.title}
-            className="w-12 h-12 object-cover rounded border border-gray-200"
+            className="size-16 object-cover rounded border border-gray-200"
             loading="lazy"
           />
         </div>

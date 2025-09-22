@@ -118,6 +118,12 @@ export const menuData: MenuItem[] = [
     ],
   },
   {
+    id: "pre-order",
+    label: "Pre-Order",
+    icon: "Calendar",
+    href: "/admin/pre-order",
+  },
+  {
     id: "product-management",
     label: "Product Management",
     icon: "PackageOpen",

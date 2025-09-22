@@ -6,12 +6,15 @@ import { NewsletterSection } from "@/components/Shared/NewsletterSection";
 import { HeroSection } from "./components/HeroSection";
 import { BestDeals } from "./components/BestDeals";
 import { HighlightProducts } from "./components/HighlightProducts";
+import TrustBadge from "./components/TrustBadge";
 
 const Template1: React.FC = () => {
   return (
     <>
-      <main className="bg-gradient-to-b from-gray-50 to-blue-50">
+      <main className="bg-[#F6F4ED]">
         <HeroSection />
+
+        <TrustBadge />
 
         <BestDeals />
 
