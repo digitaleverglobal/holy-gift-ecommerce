@@ -47,7 +47,12 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import type { PreOrder } from "../types/preOrder.types";
-import { deletePreOrder, updatePreOrder } from "../lib/api/preOrderClient";
+import {
+  deletePreOrder,
+  updatePreOrder,
+  confirmPreOrder,
+} from "../lib/api/preOrderClient";
+import { StatusChangeModal } from "./status-change-modal";
 
 interface PreOrderTableProps {
   preOrders: PreOrder[];
@@ -99,6 +104,10 @@ export function PreOrderTable({
     open: boolean;
     preOrderId: string | null;
   }>({ open: false, preOrderId: null });
+  const [statusChangeModal, setStatusChangeModal] = useState<{
+    open: boolean;
+    preOrder: PreOrder | null;
+  }>({ open: false, preOrder: null });
   const [isLoading, setIsLoading] = useState<Record<string, boolean>>({});
 
   const handleStarToggle = async (preOrderId: string, isStarLead: boolean) => {
@@ -117,32 +126,33 @@ export function PreOrderTable({
     }
   };
 
-  const handleStatusChange = async (preOrderId: string, newStatus: string) => {
+  const handleEdit = (preOrderId: string) => {
+    router.push(`/admin/pre-orders/${preOrderId}/edit`);
+  };
+
+  const handleConfirmOrder = async (preOrderId: string) => {
     try {
       setIsLoading((prev) => ({ ...prev, [preOrderId]: true }));
-      await updatePreOrder(preOrderId, {
-        followup_status: newStatus as
-          | "pending"
-          | "contacted"
-          | "closed"
-          | "lost",
-      });
-      toast.success("Status updated successfully");
-      onRefresh();
-    } catch (error) {
-      toast.error("Failed to update status");
-      console.error(error);
+      const response = await confirmPreOrder(preOrderId);
+
+      if (response.success) {
+        toast.success(
+          "Pre-order confirmed and converted to regular order successfully"
+        );
+        onRefresh();
+      } else {
+        toast.error("Failed to confirm pre-order");
+      }
+    } catch (error: any) {
+      console.error("Error confirming pre-order:", error);
+      toast.error(error.message || "Failed to confirm pre-order");
     } finally {
       setIsLoading((prev) => ({ ...prev, [preOrderId]: false }));
     }
   };
 
-  const handleEdit = (preOrderId: string) => {
-    router.push(`/admin/pre-orders/${preOrderId}/edit`);
-  };
-
-  const handleConfirmOrder = (preOrderId: string) => {
-    router.push(`/admin/pre-orders/${preOrderId}/confirm`);
+  const handleOpenStatusModal = (preOrder: PreOrder) => {
+    setStatusChangeModal({ open: true, preOrder });
   };
 
   const handleDelete = (preOrderId: string) => {
@@ -201,7 +211,7 @@ export function PreOrderTable({
   }
 
   return (
-    <>
+    <div className="flex flex-col gap-1">
       <Card className="overflow-hidden p-0">
         <Table>
           <TableHeader>
@@ -353,49 +363,14 @@ export function PreOrderTable({
                   </div>
                 </TableCell>
                 <TableCell className="py-4">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-auto p-0">
-                        {getStatusBadge(preOrder.followup_status)}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="center">
-                      <DropdownMenuItem
-                        onClick={() =>
-                          handleStatusChange(preOrder._id, "pending")
-                        }
-                        className="flex items-center gap-2"
-                      >
-                        <div className="w-2 h-2 rounded-full bg-yellow-500"></div>
-                        Pending
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() =>
-                          handleStatusChange(preOrder._id, "contacted")
-                        }
-                        className="flex items-center gap-2"
-                      >
-                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                        Contacted
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() =>
-                          handleStatusChange(preOrder._id, "closed")
-                        }
-                        className="flex items-center gap-2"
-                      >
-                        <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                        Closed
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => handleStatusChange(preOrder._id, "lost")}
-                        className="flex items-center gap-2"
-                      >
-                        <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                        Lost
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto p-0"
+                    onClick={() => handleOpenStatusModal(preOrder)}
+                  >
+                    {getStatusBadge(preOrder.followup_status)}
+                  </Button>
                 </TableCell>
                 <TableCell className="py-4">
                   <div className="max-w-[200px]">
@@ -476,6 +451,13 @@ export function PreOrderTable({
                           <Edit className="h-4 w-4 text-blue-600" />
                           Edit Pre-order
                         </DropdownMenuItem>
+                        {/* <DropdownMenuItem
+                          onClick={() => handleOpenStatusModal(preOrder)}
+                          className="flex items-center gap-2"
+                        >
+                          <Target className="h-4 w-4 text-orange-600" />
+                          Change Status
+                        </DropdownMenuItem> */}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           onClick={() => handleDelete(preOrder._id)}
@@ -569,6 +551,18 @@ export function PreOrderTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+
+      {/* Status Change Modal */}
+      <StatusChangeModal
+        isOpen={statusChangeModal.open}
+        onClose={() => setStatusChangeModal({ open: false, preOrder: null })}
+        preOrder={statusChangeModal.preOrder}
+        onSuccess={() => {
+          setStatusChangeModal({ open: false, preOrder: null });
+          // Reload the page to refresh data
+          window.location.reload();
+        }}
+      />
+    </div>
   );
 }

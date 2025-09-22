@@ -327,8 +327,8 @@ export default function PreOrderForm({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-full  py-4">
+      <div className="max-w-7x space-y-8">
         {/* Header Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center justify-between">
@@ -337,7 +337,7 @@ export default function PreOrderForm({
                 <Package className="h-6 w-6" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-slate-800">
+                <h1 className="text-2xl font-semibold text-slate-800">
                   Create Pre-order
                 </h1>
                 <p className="text-slate-600 mt-1">
@@ -356,10 +356,10 @@ export default function PreOrderForm({
           </div>
         </div>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           {/* Customer Information */}
           <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-slate-200">
+            <CardHeader className=" border-b border-slate-200">
               <CardTitle className="flex items-center gap-3 text-slate-800">
                 <div className="p-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white">
                   <User className="h-5 w-5" />
@@ -377,7 +377,7 @@ export default function PreOrderForm({
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="phone" className="text-sm font-medium">
+                  <Label htmlFor="phone" className="text-sm font-medium mb-1">
                     Mobile Number* (Guest)
                   </Label>
                   <div className="relative">
@@ -395,7 +395,7 @@ export default function PreOrderForm({
                     )}
                   </div>
                   {existingCustomer && (
-                    <p className="text-xs text-green-600">
+                    <p className="text-xs text-green-600 mt-1">
                       ✓ Existing customer found
                     </p>
                   )}
@@ -407,7 +407,12 @@ export default function PreOrderForm({
                 </div>
 
                 <div>
-                  <Label htmlFor="alt-phone">Alternative Mobile Number</Label>
+                  <Label
+                    htmlFor="alt-phone"
+                    className="text-sm font-medium mb-1"
+                  >
+                    Alternative Mobile Number
+                  </Label>
                   <Input
                     id="alt-phone"
                     placeholder="+8801xxxxxxxxx"
@@ -416,7 +421,7 @@ export default function PreOrderForm({
                 </div>
 
                 <div>
-                  <Label htmlFor="name" className="text-sm font-medium">
+                  <Label htmlFor="name" className="text-sm font-medium mb-1">
                     Name *
                   </Label>
                   <div className="relative">
@@ -436,17 +441,20 @@ export default function PreOrderForm({
                 </div>
 
                 <div>
-                  <Label htmlFor="date">Date *</Label>
+                  <Label htmlFor="date" className="text-sm font-medium mb-1">
+                    Order Date *
+                  </Label>
                   <Input
                     id="date"
                     type="date"
                     defaultValue={format(new Date(), "yyyy-MM-dd")}
                     readOnly
+                    disabled
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <Label htmlFor="address" className="text-sm font-medium">
+                  <Label htmlFor="address" className="text-sm font-medium mb-1">
                     Address *
                   </Label>
                   <div className="relative">
@@ -466,7 +474,10 @@ export default function PreOrderForm({
                 </div>
 
                 <div>
-                  <Label htmlFor="district" className="text-sm font-medium">
+                  <Label
+                    htmlFor="district"
+                    className="text-sm font-medium mb-1"
+                  >
                     District *
                   </Label>
                   <Select
@@ -495,12 +506,14 @@ export default function PreOrderForm({
 
                 {existingCustomer && (
                   <div>
-                    <Label>Previous Orders</Label>
+                    <Label className="text-sm font-medium mb-2">
+                      Previous Orders
+                    </Label>
                     <div className="flex gap-4 text-sm">
-                      <span>Total: {existingCustomer.total_order}</span>
-                      <span>
-                        Completed: {existingCustomer.total_completed_order}
-                      </span>
+                      <Badge>Total: {existingCustomer.total_order ?? 0}</Badge>
+                      <Badge className="bg-green-100 text-green-800">
+                        Completed: {existingCustomer.total_completed_order ?? 0}
+                      </Badge>
                     </div>
                   </div>
                 )}
@@ -509,8 +522,8 @@ export default function PreOrderForm({
           </Card>
 
           {/* Pre-order Details */}
-          <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden">
-            <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 border-b border-slate-200">
+          <Card className="bg-white shadow-lg border rounded-xl overflow-hidden">
+            <CardHeader className=" border-b border-slate-200">
               <CardTitle className="flex items-center gap-3 text-slate-800">
                 <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-600 text-white">
                   <Calendar className="h-5 w-5" />
@@ -526,7 +539,12 @@ export default function PreOrderForm({
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <Label htmlFor="followup-date">Followup Date</Label>
+                  <Label
+                    htmlFor="followup-date"
+                    className="text-sm font-medium mb-1"
+                  >
+                    Followup Date
+                  </Label>
                   <Input
                     id="followup-date"
                     type="date"
@@ -535,12 +553,17 @@ export default function PreOrderForm({
                 </div>
 
                 <div>
-                  <Label htmlFor="order-tag">Order Tag</Label>
+                  <Label
+                    htmlFor="order-tag"
+                    className="text-sm font-medium mb-1"
+                  >
+                    Order Tag
+                  </Label>
                   <Select
                     onValueChange={(value) => form.setValue("order_tag", value)}
                     value={form.watch("order_tag")}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Select Tag" />
                     </SelectTrigger>
                     <SelectContent>
@@ -555,14 +578,19 @@ export default function PreOrderForm({
                 </div>
 
                 <div>
-                  <Label htmlFor="order-source">Order Source</Label>
+                  <Label
+                    htmlFor="order-source"
+                    className="text-sm font-medium mb-1"
+                  >
+                    Order Source
+                  </Label>
                   <Select
                     onValueChange={(value) =>
                       form.setValue("order_source", value)
                     }
                     value={form.watch("order_source")}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Select Source" />
                     </SelectTrigger>
                     <SelectContent>
@@ -580,8 +608,8 @@ export default function PreOrderForm({
           </Card>
 
           {/* Products */}
-          <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden">
-            <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 border-b border-slate-200">
+          <Card className="bg-white shadow-lg border rounded-xl overflow-hidden">
+            <CardHeader className=" border-b border-slate-200">
               <CardTitle className="flex items-center justify-between">
                 <div className="flex items-center gap-3 text-slate-800">
                   <div className="p-2 rounded-lg bg-gradient-to-r from-green-500 to-emerald-600 text-white">
@@ -711,7 +739,7 @@ export default function PreOrderForm({
           </Card>
 
           {/* Note/Conversion */}
-          <Card>
+          <Card className="gap-1">
             <CardHeader>
               <CardTitle>Note/Conversion</CardTitle>
             </CardHeader>
@@ -724,7 +752,7 @@ export default function PreOrderForm({
           </Card>
 
           {/* Summary */}
-          <Card>
+          <Card className="gap-1">
             <CardHeader>
               <CardTitle>Summary</CardTitle>
             </CardHeader>
@@ -738,9 +766,14 @@ export default function PreOrderForm({
 
               <Separator />
 
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="paid-amount">Paid Amount (Tk):</Label>
+              <div className="space-y-2">
+                <div className="flex bg-amber-100 rounded flex-col md:flex-row md:items-center justify-between md:gap-4">
+                  <Label
+                    htmlFor="paid-amount"
+                    className="text-sm font-medium mb-1"
+                  >
+                    Paid Amount (Tk):
+                  </Label>
                   <Input
                     id="paid-amount"
                     type="number"
@@ -748,11 +781,17 @@ export default function PreOrderForm({
                     min="0"
                     placeholder="0"
                     {...form.register("paid_amount", { valueAsNumber: true })}
+                    className="w-28 bg-white"
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="payment-note">Payment Note</Label>
+                  <Label
+                    htmlFor="payment-note"
+                    className="text-sm font-medium mb-1"
+                  >
+                    Payment Note
+                  </Label>
                   <Textarea
                     id="payment-note"
                     placeholder="Payment details or note..."
