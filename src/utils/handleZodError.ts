@@ -1,16 +1,24 @@
+import { NextResponse } from "next/server";
 import { ZodError, ZodIssue } from "zod";
 
 const handleZodError = (error: ZodError) => {
   // Map Zod issues to meaningful messages
   const errorMessages = error.issues.map((issue: ZodIssue) => {
     const path = issue.path.join(".");
-    return `${path}: ${issue.message}`;
+    return {
+      field: path,
+      message: issue.message,
+    };
   });
 
-  // Join messages with commas if multiple errors exist
-  const combinedMessage = errorMessages.join(", ");
-
-  return combinedMessage;
+  return NextResponse.json(
+    {
+      status: false,
+      message: "Validation error",
+      errorMessages,
+    },
+    { status: 400 }
+  );
 };
 
 export default handleZodError;

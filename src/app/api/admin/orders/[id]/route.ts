@@ -1,0 +1,307 @@
+import { NextRequest, NextResponse } from "next/server";
+import { connectToDatabase } from "@/database/db";
+import {
+  OrderModel,
+  OrderItemModel,
+} from "@/features/admin/orders/schema/orderSchema";
+import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/schema/customerTagModel";
+import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
+import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { z } from "zod";
+import { ProductVariantModel } from "@/database/models";
+
+// GET - Get single order details
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      return NextResponse.json(
+        { status: false, message: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    await connectToDatabase();
+    const { id } = await params;
+
+    // Fetch order with all populated relations
+    const order = await OrderModel.findById(id)
+      .populate({
+        path: "customer",
+        model: CustomerModel,
+        select:
+          "name phone alternative_phone email address district customer_tag total_order total_completed_order",
+        populate: {
+          path: "customer_tag",
+          model: CustomerTagModel,
+          select: "name _id",
+        },
+      })
+      .populate({
+        path: "order_source",
+        model: OrderSourceModel,
+        select: "name _id",
+      })
+      .populate({
+        path: "order_tag",
+        model: OrderTagModel,
+        select: "name _id",
+      })
+      .populate({
+        path: "customer_tag",
+        model: CustomerTagModel,
+        select: "name _id",
+      })
+      .lean();
+
+    if (!order) {
+      return NextResponse.json(
+        { status: false, message: "Order not found" },
+        { status: 404 }
+      );
+    }
+
+    // Fetch order items with product variant details
+    const orderItems = await OrderItemModel.find({ order_id: order._id })
+      .populate({
+        path: "product_variant_id",
+        select: "product_id SKU regular_price special_price stock image_url",
+        model: ProductVariantModel,
+        populate: {
+          path: "product_id",
+          model: ProductModel,
+          select: "title images",
+        },
+      })
+      .lean();
+
+    // Transform data to match your OrderDetails interface
+    const transformedOrder = {
+      id: order._id.toString(),
+      invoiceId: order.invoice_id || "",
+      status: order.order_status || "pending",
+      createdAt: order.createdAt?.toISOString() || new Date().toISOString(),
+      updatedAt: order.updatedAt?.toISOString() || new Date().toISOString(),
+      assignedTo: order.assigned_to ? order.assigned_to.toString() : "",
+      referenceNo: order.reference_no || "",
+
+      shippingAddress: {
+        mobile: (order.customer as any)?.phone || "",
+        alternativeNumber: (order.customer as any)?.alternative_phone || "",
+        name: (order.customer as any)?.name || "",
+        email: (order.customer as any)?.email || "",
+        address:
+          order.shipping_address || (order.customer as any)?.address || "",
+        district: order.district || (order.customer as any)?.district || "",
+        totalOrders: (order.customer as any)?.total_order || 0,
+        completedDelivered: (order.customer as any)?.total_completed_order || 0,
+        orderSource: (order.order_source as any)?.name || "",
+        orderTag: (order.order_tag as any)?._id?.toString() || "",
+        customerTag:
+          (order.customer_tag as any)?._id?.toString() ||
+          (order.customer as any)?.customer_tag?._id?.toString() ||
+          "",
+      },
+
+      products: orderItems.map((item: any) => ({
+        id: item._id.toString(),
+        name: item.product_variant_id?.product_id?.title || "Unknown Product",
+        image:
+          item.product_variant_id?.product_id?.images?.[0] ||
+          item.product_variant_id?.image_url?.[0] ||
+          "",
+        variant: item.product_variant_id?.SKU || "",
+        unitPrice: item.unit_price || 0,
+        quantity: item.quantity || 1,
+        availableQuantity: item.product_variant_id?.stock || 0,
+        discount: item.discount_amount || 0,
+        subTotal: item.grand_total || 0,
+        followUpDate: "",
+        followUpNote: "",
+      })),
+
+      orderSummary: {
+        subTotal: order.subtotal || 0,
+        discountAmount: order.discount_amount || 0,
+        discountType: order.discount_type || "none",
+        afterDiscount: (order.subtotal || 0) - (order.discount_amount || 0),
+        shippingCharge: order.shipping_charge || 0,
+        grandTotal: order.grand_total || 0,
+        paidAmount: order.paid_amount || 0,
+        dueAmount: order.due_amount || 0,
+        courierChargedToMe: order.courier_charge_to_me || 0,
+        couponApply: order.coupon_amount || 0,
+        paymentMethod: "Cash on Delivery", // You might want to populate this
+        orderNote: order.order_note || "",
+        deliveryNote: order.staff_note || "",
+        packingNote: order.packaging_note || "",
+        salesNote: order.customer_note || "",
+      },
+
+      // Mock data for now - you can implement these features later
+      courierSuccessRates: {
+        pathao: { total: 0, success: 0, failed: 0, percentage: 0 },
+        steadfast: { total: 0, success: 0, failed: 0, percentage: 0 },
+        redx: { total: 0, success: 0, failed: 0, percentage: 0 },
+        paperfly: { total: 0, success: 0, failed: 0, percentage: 0 },
+        bizmation: { total: 0, success: 0, failed: 0, percentage: 0 },
+        total: { total: 0, success: 0, failed: 0, percentage: 0 },
+      },
+
+      staffNotes: [],
+      customerNotes: [],
+      payments: [],
+      statusTracking: [],
+    };
+
+    return NextResponse.json({
+      status: true,
+      message: "Order details retrieved successfully",
+      data: transformedOrder,
+    });
+  } catch (error) {
+    console.error("Error fetching order details:", error);
+    return NextResponse.json(
+      { status: false, message: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+// PATCH - Update order details
+const updateOrderSchema = z.object({
+  order_tag: z.string().optional(),
+  customer_tag: z.string().optional(),
+  order_source: z.string().optional(),
+  order_status: z.string().optional(),
+  reference_no: z.string().optional(),
+  shipping_address: z.string().optional(),
+  district: z.string().optional(),
+  order_note: z.string().optional(),
+  staff_note: z.string().optional(),
+  packaging_note: z.string().optional(),
+  customer_note: z.string().optional(),
+  shipping_charge: z.number().optional(),
+  discount_amount: z.number().optional(),
+  courier_charge_to_me: z.number().optional(),
+  coupon_amount: z.number().optional(),
+  grand_total: z.number().optional(),
+  due_amount: z.number().optional(),
+});
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      return NextResponse.json(
+        { status: false, message: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const validatedData = updateOrderSchema.parse(body);
+
+    await connectToDatabase();
+    const { id } = params;
+
+    // Check if order exists
+    const existingOrder = await OrderModel.findById(id);
+    if (!existingOrder) {
+      return NextResponse.json(
+        { status: false, message: "Order not found" },
+        { status: 404 }
+      );
+    }
+
+    // Validate tags if provided
+    if (validatedData.order_tag) {
+      const orderTagExists = await OrderTagModel.findById(
+        validatedData.order_tag
+      );
+      if (!orderTagExists) {
+        return NextResponse.json(
+          { status: false, message: "Order tag not found" },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (validatedData.customer_tag) {
+      const customerTagExists = await CustomerTagModel.findById(
+        validatedData.customer_tag
+      );
+      if (!customerTagExists) {
+        return NextResponse.json(
+          { status: false, message: "Customer tag not found" },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (validatedData.order_source) {
+      const orderSourceExists = await OrderSourceModel.findById(
+        validatedData.order_source
+      );
+      if (!orderSourceExists) {
+        return NextResponse.json(
+          { status: false, message: "Order source not found" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Calculate totals if discount or shipping changed
+    let updateData = { ...validatedData };
+    if (
+      validatedData.discount_amount !== undefined ||
+      validatedData.shipping_charge !== undefined
+    ) {
+      const subtotal = existingOrder.subtotal;
+      const discountAmount =
+        validatedData.discount_amount ?? existingOrder.discount_amount;
+      const shippingCharge =
+        validatedData.shipping_charge ?? existingOrder.shipping_charge;
+
+      updateData.grand_total =
+        subtotal - (discountAmount ?? 0) + (shippingCharge ?? 0);
+      updateData.due_amount =
+        updateData.grand_total - (existingOrder.paid_amount || 0);
+    }
+
+    const updatedOrder = await OrderModel.findByIdAndUpdate(id, updateData, {
+      new: true,
+      runValidators: true,
+    }).lean();
+
+    return NextResponse.json({
+      status: true,
+      message: "Order updated successfully",
+      data: updatedOrder,
+    });
+  } catch (error) {
+    console.error("Error updating order:", error);
+
+    if (error instanceof z.ZodError) {
+      const firstError = error.issues[0];
+      return NextResponse.json(
+        { status: false, message: firstError.message },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json(
+      { status: false, message: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}

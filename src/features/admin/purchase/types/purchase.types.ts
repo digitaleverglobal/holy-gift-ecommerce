@@ -116,6 +116,7 @@ export interface ProductWithVariant {
     category_id: string;
     brand: string;
     SKU: string;
+    images: string[];
   };
   SKU: string;
   regular_price: number;

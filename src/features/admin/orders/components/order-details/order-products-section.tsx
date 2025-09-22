@@ -20,7 +20,14 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, DollarSign, RotateCcw, Paperclip } from "lucide-react";
+import {
+  Calendar,
+  DollarSign,
+  RotateCcw,
+  Paperclip,
+  Truck,
+  CheckCircle,
+} from "lucide-react";
 import { OrderDetails, OrderProduct } from "../../types/order_details";
 import { orderStatuses } from "../../data/order-details";
 import { FollowUpModal } from "./modal/follow-uo-modal";
@@ -30,11 +37,26 @@ import { ReturnQtyModal } from "./modal/return-qty-modal";
 interface OrderProductsSectionProps {
   orderDetails: OrderDetails;
   onUpdate: (field: string, value: any) => void;
+  onProductUpdate?: (productId: string, field: string, value: any) => void;
+  onProductDelete?: (productId: string) => void;
+  onSendToSteadfast?: () => Promise<void>;
+  isSendingToSteadfast?: boolean;
+  steadfastStatus?: {
+    isSent: boolean;
+    consignmentId?: number;
+    trackingCode?: string;
+    canSend: boolean;
+  };
 }
 
 export function OrderProductsSection({
   orderDetails,
   onUpdate,
+  onProductUpdate,
+  onProductDelete,
+  onSendToSteadfast,
+  isSendingToSteadfast = false,
+  steadfastStatus = { isSent: false, canSend: false },
 }: OrderProductsSectionProps) {
   const [selectedProduct, setSelectedProduct] = useState<OrderProduct | null>(
     null
@@ -227,6 +249,38 @@ export function OrderProductsSection({
               </div>
             </div>
           </div>
+          {steadfastStatus.isSent ? (
+            <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+              <CheckCircle className="h-5 w-5 text-green-600" />
+              <div>
+                <div className="font-medium text-green-800">
+                  Sent to Steadfast
+                </div>
+                <div className="text-sm text-green-600">
+                  Consignment ID: {steadfastStatus.consignmentId} | Tracking:{" "}
+                  {steadfastStatus.trackingCode}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Button
+              variant={steadfastStatus.canSend ? "default" : "secondary"}
+              disabled={
+                !steadfastStatus.canSend ||
+                isSendingToSteadfast ||
+                !onSendToSteadfast
+              }
+              onClick={onSendToSteadfast}
+              className="flex items-center gap-2"
+            >
+              <Truck className="h-4 w-4" />
+              {isSendingToSteadfast
+                ? "Sending to Steadfast..."
+                : steadfastStatus.canSend
+                ? "Send to Steadfast"
+                : "Cannot Send (Order not confirmed)"}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

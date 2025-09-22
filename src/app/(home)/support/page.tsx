@@ -258,7 +258,7 @@
 //   );
 // }
 import { getSupportCategoriesV2 } from "@/features/admin/support/lib/api/getSupportsServer";
-import { CustomerSupport } from "@/features/customer-support/components/CustomerSupport";
+import { CustomerSupport } from "@/features/client/customer-support/components/CustomerSupport";
 import React from "react";
 
 const page = async () => {

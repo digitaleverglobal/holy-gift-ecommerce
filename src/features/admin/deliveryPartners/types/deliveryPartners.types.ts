@@ -8,6 +8,7 @@ export interface IDeliveryPartner extends Document {
   description: string;
   icon?: string;
   is_active: boolean;
+  partner_code: "STEADFAST" | "REDX" | "PATHAO";
 
   // Steadfast fields
   api_key?: string;
@@ -141,4 +142,28 @@ export interface CreateDeliveryPartnerData {
   client_secret?: string;
   username?: string;
   password?: string;
+}
+export interface DeliveryCharge {
+  _id: string;
+  location: "inside_dhaka" | "outside_dhaka";
+  amount: number;
+  refundable: boolean;
+  status: "active" | "inactive";
+  createdAt: string;
+  updatedAt: string;
+  __v: number;
+}
+
+export interface DeliveryChargeResponse {
+  success: boolean;
+  data: DeliveryCharge[];
+  message: string;
+  timestamp: string;
+}
+
+export interface UpdateDeliveryChargeData {
+  location?: "inside_dhaka" | "outside_dhaka";
+  amount?: number;
+  refundable?: boolean;
+  status?: "active" | "inactive";
 }

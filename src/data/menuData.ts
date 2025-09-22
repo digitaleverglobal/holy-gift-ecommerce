@@ -24,6 +24,11 @@ export const menuData: MenuItem[] = [
         label: "Orders",
         children: [
           {
+            id: "order-create",
+            label: "Create Order",
+            href: "/admin/order-management/orders/create",
+          },
+          {
             id: "all-orders",
             label: "All Orders",
             badge: 50,
@@ -111,6 +116,12 @@ export const menuData: MenuItem[] = [
         ],
       },
     ],
+  },
+  {
+    id: "pre-order",
+    label: "Pre-Order",
+    icon: "Calendar",
+    href: "/admin/pre-order",
   },
   {
     id: "product-management",
@@ -305,7 +316,7 @@ export const menuData: MenuItem[] = [
     children: [
       {
         id: "general-settings",
-        label: "General Settings",
+        label: "General ",
         href: "/admin/settings/general",
       },
       {
@@ -314,18 +325,18 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/gateway",
       },
       {
-        id: "shipping-settings",
-        label: "Shipping Settings",
+        id: "delivery-settings",
+        label: "Delivery ",
         href: "/admin/settings/shipping",
       },
       {
         id: "sms-settings",
-        label: "SMS Settings",
+        label: "SMS ",
         href: "/admin/settings/sms",
       },
       {
         id: "invoice-settings",
-        label: "Invoice Settings",
+        label: "Invoice ",
         href: "/admin/settings/invoice",
       },
       {
@@ -340,6 +351,11 @@ export const menuData: MenuItem[] = [
     label: "Others",
     icon: "MoreHorizontal",
     children: [
+      {
+        id: "hero-sections",
+        label: "Hero Sections",
+        href: "/admin/content-management/hero-sections",
+      },
       {
         id: "site-map",
         label: "Site Map",

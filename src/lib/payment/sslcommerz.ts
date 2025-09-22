@@ -1,7 +1,18 @@
 import { env } from "@/config";
 import { createSuccessResponse, handleApiError } from "../errors/error-handler";
-import { IOrderType } from "@/app/api/order/route";
 import crypto from "crypto";
+// Minimal type required for SSLCommerz init
+type SslInitParams = {
+  order_id: string;
+  name: string;
+  email?: string;
+  address: string;
+  district?: string;
+  phone: string;
+  product_variant_id?: string[];
+  advance_payment: number;
+  grand_total?: number;
+};
 
 // utils/generateTranId.js
 
@@ -15,9 +26,13 @@ function generateTranId(prefix = "ORD") {
   return `${prefix}-${date}-${random}`;
 }
 
-export const sslCommerzInit = async (paymentOption: IOrderType) => {
+export const sslCommerzInit = async (
+  paymentOption: SslInitParams,
+  store_id: string,
+  store_password: string
+) => {
   try {
-    if (!env.SSLCOMMERZ_STORE_ID || !env.SSLCOMMERZ_STORE_PASSWORD) {
+    if (!store_id || !store_password) {
       return createSuccessResponse(
         null,
         500,
@@ -33,8 +48,8 @@ export const sslCommerzInit = async (paymentOption: IOrderType) => {
 
     const formData = new FormData();
 
-    formData.append("store_id", env.SSLCOMMERZ_STORE_ID);
-    formData.append("store_passwd", env.SSLCOMMERZ_STORE_PASSWORD);
+    formData.append("store_id", store_id);
+    formData.append("store_passwd", store_password);
     formData.append("total_amount", paymentOption.advance_payment.toString());
     formData.append("currency", "BDT");
     formData.append("tran_id", tran_id);
@@ -42,15 +57,18 @@ export const sslCommerzInit = async (paymentOption: IOrderType) => {
       "success_url",
       `${env.BASE_URL}/api/payment/success?session_id=${tran_id}`
     );
-    formData.append("fail_url", `${env.BASE_URL}/payment/fail`);
-    formData.append("cancel_url", `${env.BASE_URL}/payment/cancel`);
+    formData.append("fail_url", `${env.BASE_URL}/api/payment/fail`);
+    formData.append("cancel_url", `${env.BASE_URL}/api/payment/cancel`);
     formData.append("ipn_url", `${env.BASE_URL}/api/webhook/ssl`);
     formData.append("shipping_method", "Courier");
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
     formData.append("product_profile", "general");
     formData.append("cus_name", `${paymentOption.name}`);
-    formData.append("cus_email", `${paymentOption.email}`);
+    formData.append(
+      "cus_email",
+      `${paymentOption.email || "johndoe@example.com"}`
+    );
     formData.append("cus_add1", `${paymentOption.address || ""}`);
     formData.append("cus_add2", "Customer Address 2");
     formData.append("cus_city", `${paymentOption.district || ""}`);
@@ -68,10 +86,14 @@ export const sslCommerzInit = async (paymentOption: IOrderType) => {
     formData.append("ship_country", "Bangladesh");
     formData.append("multi_card_name", "mastercard,visa");
     formData.append("num_of_card", "1");
-    formData.append("product_id", paymentOption.product_variant_id.join(","));
+    formData.append(
+      "product_id",
+      paymentOption.product_variant_id?.join(",") || ""
+    );
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
     formData.append("product_profile", "general");
+    formData.append("value_a", `${paymentOption.order_id}`);
 
     const requestOptions = {
       method: "POST",
@@ -80,7 +102,7 @@ export const sslCommerzInit = async (paymentOption: IOrderType) => {
 
     const SSLRes = await fetch(init_url, requestOptions);
     const SSLResJson = await SSLRes.json();
-    return SSLResJson;
+    return { ...SSLResJson, tran_id } as any;
   } catch (error) {
     return handleApiError(error);
   }

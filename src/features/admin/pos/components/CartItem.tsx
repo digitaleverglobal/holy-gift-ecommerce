@@ -35,8 +35,8 @@ export function CartItem({
     return new Intl.NumberFormat("en-BD", {
       style: "currency",
       currency: "BDT",
-      minimumFractionDigits: 0,
-    }).format(price / 100);
+      minimumFractionDigits: 2,
+    }).format(price);
   };
 
   const handleQuantityChange = (value: string) => {

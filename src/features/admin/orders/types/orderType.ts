@@ -9,6 +9,26 @@ export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 export const PAYMENT_METHODS = ["cod", "bkash", "sslcommerz", "nagad"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
+// Todo: Sajid Should delete those types
+// Order Sources
+export const ORDER_SOURCES = [
+  "website",
+  "mobile_app",
+  "api",
+  "admin_panel",
+] as const;
+export type OrderSource = (typeof ORDER_SOURCES)[number];
+
+// Order Statuses
+export const ORDER_STATUSES = [
+  "pending",
+  "processing",
+  "confirmed",
+  "hold",
+  "cancelled",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
 export const PAYMENT_STATUSES = [
   "unpaid",
   "partial",
@@ -37,6 +57,11 @@ export interface IOrderItem {
   discount_type?: DiscountType;
   discount_amount?: number;
   grand_total: number;
+  // 🔹 Return tracking
+  return_quantity?: number;
+  return_reason?: string;
+  return_date?: Date;
+  return_status?: "none" | "requested" | "approved" | "rejected" | "completed";
 }
 
 // ----- ORDER -----
@@ -44,12 +69,12 @@ export interface IOrder {
   _id?: ObjectId;
 
   // customer
-  phone?: string;
-  name?: string;
-  email?: string;
-  address?: string;
-  district?: string;
+  shipping_address: string;
+  district: string;
   user_ip?: string;
+  order_type: "online" | "pos" | "pre_order" | "dashboard";
+  pos_id?: ObjectId; // ref pos._id
+  pre_order_id?: ObjectId; // ref preOrder._id
 
   // classification (FKs)
   order_source?: ObjectId | null; // ref orderSource._id
@@ -57,8 +82,9 @@ export interface IOrder {
   customer_tag?: ObjectId | null; // ref customerTag._id
 
   // status & payment
+  is_duplicate?: boolean;
   order_status: string; // free text now
-  payment_method: PaymentMethod;
+  payment_method: ObjectId; // ref paymentMethod._id
   payment_status?: PaymentStatus;
 
   // notes
@@ -77,11 +103,13 @@ export interface IOrder {
   assigned_at?: Date | null;
 
   // courier
+  selected_delivery_option?: ObjectId | null; // ref deliveryOption._id
   courier?: Courier | null;
   courier_inv_id?: string | null;
   courier_status?: string | null;
 
   // money
+  transaction_id?: string | null;
   shipping_charge?: number;
   subtotal: number;
   discount_type?: DiscountType;
@@ -90,12 +118,30 @@ export interface IOrder {
 
   advance_payment?: number;
   due_amount?: number;
+  paid_amount?: number;
   courier_charge_to_me?: number;
 
   // coupon & audit
   coupon_id?: ObjectId | null;
   coupon_amount?: number;
   created_by?: ObjectId | null;
+
+  // Steadfast delivery fields
+  steadfast_consignment_id?: number;
+  steadfast_tracking_code?: string;
+  steadfast_status?: string;
+  steadfast_sent_at?: Date;
+
+  // Delivery completion tracking
+  delivered_at?: Date;
+  completed_at?: Date;
+  cancelled_at?: Date;
+
+  // Return tracking fields
+  return_amount?: number;
+  return_note?: string;
+  return_processed_by?: ObjectId;
+  return_processed_at?: Date;
 
   // relations
   items?: IOrderItem[];

@@ -87,6 +87,7 @@ export async function GET(request: NextRequest) {
     const min_stock = searchParams.get("min_stock");
     const max_stock = searchParams.get("max_stock");
     const has_sale = searchParams.get("has_sale");
+    const search = searchParams.get("search");
 
     // Build filter object
     const filter: any = {};
@@ -133,16 +134,82 @@ export async function GET(request: NextRequest) {
       ? { [sort]: order === "asc" ? 1 : -1 }
       : { created_at: -1 };
 
-    // Fetch variants with pagination and populate product
-    const [variants, total] = await Promise.all([
-      ProductVariantModel.find(filter)
-        .populate("product_id", "title category_id brand SKU")
-        .sort(sortObj)
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      ProductVariantModel.countDocuments(filter),
-    ]);
+    let variants, total;
+
+    // If search parameter exists, use aggregation pipeline for complex search
+    if (search && search.trim()) {
+      const searchRegex = new RegExp(search.trim(), "i");
+
+      // Build aggregation pipeline for search
+      const aggregationPipeline = [
+        // First lookup to get product details
+        {
+          $lookup: {
+            from: "products",
+            localField: "product_id",
+            foreignField: "_id",
+            as: "product_info",
+          },
+        },
+        // Unwind the product_info array
+        {
+          $unwind: "$product_info",
+        },
+        // Match stage with original filters and search
+        {
+          $match: {
+            ...filter,
+            $or: [
+              { SKU: { $regex: searchRegex } },
+              { "product_info.title": { $regex: searchRegex } },
+              { "product_info.SKU": { $regex: searchRegex } },
+            ],
+          },
+        },
+        // Add product_id field back for compatibility
+        {
+          $addFields: {
+            product_id: "$product_info",
+          },
+        },
+        // Remove the temporary product_info field
+        {
+          $project: {
+            product_info: 0,
+          },
+        },
+      ];
+
+      // Get total count for pagination
+      const countPipeline = [...aggregationPipeline, { $count: "total" }];
+
+      // Add sorting, skip, and limit to main pipeline
+      const mainPipeline = [
+        ...aggregationPipeline,
+        { $sort: sortObj },
+        { $skip: skip },
+        { $limit: limit },
+      ];
+
+      const [variantResults, countResults] = await Promise.all([
+        ProductVariantModel.aggregate(mainPipeline),
+        ProductVariantModel.aggregate(countPipeline),
+      ]);
+
+      variants = variantResults;
+      total = countResults.length > 0 ? countResults[0].total : 0;
+    } else {
+      // Regular query without search
+      [variants, total] = await Promise.all([
+        ProductVariantModel.find(filter)
+          .populate("product_id", "title category_id brand SKU images")
+          .sort(sortObj)
+          .skip(skip)
+          .limit(limit)
+          .lean(),
+        ProductVariantModel.countDocuments(filter),
+      ]);
+    }
 
     const response = {
       variants,
@@ -160,6 +227,7 @@ export async function GET(request: NextRequest) {
         min_stock: min_stock || null,
         max_stock: max_stock || null,
         has_sale: has_sale || null,
+        search: search || null,
       },
     };
 
@@ -301,7 +369,11 @@ export async function POST(request: NextRequest) {
         total_attributes: createdAttributes.length,
       };
 
-      return createSuccessResponse(response, 'Successfully created variants', StatusCodes.CREATED);
+      return createSuccessResponse(
+        response,
+        StatusCodes.CREATED,
+        "Successfully created variants"
+      );
     } else {
       // Legacy single variant creation - we need to recreate the request for validation
       // Since we already consumed the body, we'll need to handle this differently
@@ -404,8 +476,8 @@ export async function POST(request: NextRequest) {
 
       return createSuccessResponse(
         variant.toJSON(),
-        "Variant created successfully",
-        StatusCodes.CREATED
+        StatusCodes.CREATED,
+        "Variant created successfully"
       );
     }
   } catch (error) {

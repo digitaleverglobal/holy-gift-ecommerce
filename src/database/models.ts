@@ -10,10 +10,16 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
+import { HeroSectionModel } from "@/features/admin/hero-section/schema/hero-section.schema";
 import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 import { StockAdjustmentItemModel } from "@/features/admin/stock-adjustment/schema/stockAdjustmentItemModel";
 import { HighlightProductTypeModel } from "@/features/admin/highlight-products/schema/highlightProductType.schema";
 import { HighlightProductModel } from "@/features/admin/highlight-products/schema/highlightProduct.schema";
+import {
+  OrderModel,
+  OrderItemModel,
+} from "@/features/admin/orders/schema/orderSchema";
+import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHistorySchema";
 
 // Export all models for use in other files
 export {
@@ -25,10 +31,14 @@ export {
   ProductComboModel,
   CategoryModel,
   BrandModel,
+  HeroSectionModel,
   PurchaseItemModel,
   StockAdjustmentItemModel,
   HighlightProductTypeModel,
   HighlightProductModel,
+  OrderModel,
+  OrderItemModel,
+  TrackingHistoryModel,
 };
 
 // This function ensures all models are registered
@@ -44,9 +54,13 @@ export function ensureModelsRegistered() {
     ProductComboModel,
     CategoryModel,
     BrandModel,
+    HeroSectionModel,
     PurchaseItemModel,
     StockAdjustmentItemModel,
     HighlightProductTypeModel,
     HighlightProductModel,
+    OrderModel,
+    OrderItemModel,
+    TrackingHistoryModel,
   };
 }

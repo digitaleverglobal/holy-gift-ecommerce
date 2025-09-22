@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+
 export interface Product {
   _id: string;
   title: string;
@@ -57,4 +59,21 @@ export interface ProductVariantsResponse {
 
 export interface POSPageProps {
   variantsData: ProductVariantsResponse["data"];
+}
+
+export interface IPOSSession extends Document {
+  _id: mongoose.Types.ObjectId;
+  opened_by: mongoose.Types.ObjectId; // কোন Staff ওপেন করেছে
+  closed_by?: mongoose.Types.ObjectId; // কে ক্লোজ করেছে
+
+  opening_cash: number; // শিফট শুরুর সময় ক্যাশ
+  closing_cash?: number; // শিফট শেষে ক্যাশ
+  expected_closing_cash?: number; // সিস্টেম ক্যালকুলেটেড ক্যাশ
+
+  start_time: Date; // শিফট শুরু
+  end_time?: Date; // শিফট শেষ
+
+  status: "open" | "closed"; // সেশন স্ট্যাটাস
+
+  notes?: string; // অতিরিক্ত নোট
 }
