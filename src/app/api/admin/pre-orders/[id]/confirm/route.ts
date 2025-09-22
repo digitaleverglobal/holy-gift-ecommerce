@@ -35,16 +35,19 @@ export async function POST(
     const { id } = await params;
 
     // Find pre-order with items
-    const preOrder = await PreOrderModel.findById(id).populate("customer");
+    const preOrder = await PreOrderModel.findById(id).populate({
+      path: "customer",
+      model: CustomerModel,
+    });
 
     if (!preOrder) {
       throw new NotFoundError("Pre-order not found");
     }
 
     // Check if already confirmed
-    if (preOrder.order_status === "confirmed") {
-      throw new BadRequestError("Pre-order has already been confirmed");
-    }
+    // if (preOrder.order_status === "confirmed") {
+    //   throw new BadRequestError("Pre-order has already been confirmed");
+    // }
 
     // Get pre-order items
     const preOrderItems = await OrderItemModel.find({ order_id: preOrder._id });
