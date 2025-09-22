@@ -36,7 +36,7 @@ export interface PreOrderResponse {
 }
 
 export interface PreOrderDetailsResponse {
-  status: boolean;
+  success: boolean;
   message: string;
   data?: {
     preOrder: any;
@@ -100,7 +100,7 @@ export const getPreOrderDetailsServer = async (
 
   if (!response.ok) {
     return {
-      status: false,
+      success: false,
       message: `Failed to fetch pre-order details: ${response.statusText}`,
     };
   }

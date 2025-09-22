@@ -19,6 +19,10 @@ import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import handleZodError from "@/utils/handleZodError";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
+import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
+import { ProductModel } from "@/database/models";
 
 const updatePreOrderSchema = z.object({
   followup_date: z.string().optional(),
@@ -28,6 +32,11 @@ const updatePreOrderSchema = z.object({
     .optional(),
   is_star_lead: z.boolean().optional(),
   order_status: z.string().optional(),
+  assigned_to: z.string().optional(),
+  order_source: z.string().optional(),
+  order_tag: z.string().optional(),
+  paid_amount: z.number().optional(),
+  payment_note: z.string().optional(),
 });
 
 // GET - Get single pre-order
@@ -42,9 +51,9 @@ export async function GET(
     }
 
     await connectToDatabase();
-    const { id } = await params;
-
-    const preOrder = await PreOrderModel.findById(id)
+    // const { id } = await params;
+    // console.log(id, "pre-order id");
+    const preOrder = await PreOrderModel.findById(params.id)
       .populate({
         path: "customer",
         model: CustomerModel,
@@ -53,19 +62,21 @@ export async function GET(
       })
       .populate({
         path: "assigned_to",
-        model: UserModel,
+        model: AdminModel,
         select: "name email",
       })
       .populate({
         path: "order_source",
         select: "name",
+        model: OrderSourceModel,
       })
       .populate({
         path: "order_tag",
         select: "name",
+        model: OrderTagModel,
       })
       .lean();
-
+    console.log(preOrder, "pre-order details");
     if (!preOrder) {
       throw new NotFoundError("Pre-order not found");
     }
@@ -78,9 +89,12 @@ export async function GET(
         populate: {
           path: "product_id",
           select: "title images",
+          model: ProductModel,
         },
       })
       .lean();
+
+    console.log(orderItems, "order items");
 
     return createSuccessResponse({
       preOrder,
@@ -189,16 +203,16 @@ export async function DELETE(
     await PreOrderModel.findByIdAndDelete(id);
 
     // Log activity
-    await logUserActivity(request, {
-      userId: session.user.id,
-      role: session.user.role || "admin",
-      actionType: "delete",
-      entityType: "pre_order",
-      entityId: id,
-      description: `Deleted pre-order ${preOrder.invoice_id}`,
-      ipAddress: "",
-      userAgent: "",
-    });
+    // await logUserActivity(request, {
+    //   userId: session.user.id,
+    //   role: session.user.role || "admin",
+    //   actionType: "delete",
+    //   entityType: "pre_order",
+    //   entityId: id,
+    //   description: `Deleted pre-order ${preOrder.invoice_id}`,
+    //   ipAddress: "",
+    //   userAgent: "",
+    // });
 
     return createSuccessResponse(
       null,

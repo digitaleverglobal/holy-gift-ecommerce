@@ -117,6 +117,11 @@ export interface PreOrderUpdateData {
   followup_status?: "pending" | "contacted" | "closed" | "lost";
   is_star_lead?: boolean;
   order_status?: string;
+  assigned_to?: string;
+  order_source?: string;
+  order_tag?: string;
+  paid_amount?: number;
+  payment_note?: string;
 }
 
 export interface CustomerSearchResponse {
