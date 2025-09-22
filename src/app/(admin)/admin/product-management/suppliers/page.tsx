@@ -1,7 +1,7 @@
 "use server";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import SupplierSkeleton from "@/features/admin/suppliers/components/SupplierSkeleton";
 import SuppliersPage from "@/features/admin/suppliers/components/SuppliersPage";
@@ -39,8 +39,7 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapper
-        user={session?.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.SUPPLIER.ADD}
         loader={<SupplierSkeleton />}
       >
@@ -49,7 +48,7 @@ export default async function Page({
           suppliersData={suppliersResponse.data}
           suppliersSummaryResponse={suppliersSummaryResponse}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }
