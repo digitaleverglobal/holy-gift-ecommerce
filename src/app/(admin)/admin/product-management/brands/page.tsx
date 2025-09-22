@@ -5,7 +5,7 @@ import {
   getBrands,
   getBrandsSummary,
 } from "@/features/admin/brands/lib/api/getBrandsServer";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -37,8 +37,7 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapper
-        user={session?.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.BRANDS.VIEW}
         loader={<BrandSkeleton />}
       >
@@ -48,7 +47,7 @@ export default async function Page({
           brandsSummaryResponse={brandsSummaryResponse}
           user={session?.user}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

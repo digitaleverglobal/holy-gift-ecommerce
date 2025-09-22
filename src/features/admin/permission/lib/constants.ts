@@ -1,5 +1,8 @@
 // lib/permissions/constants.ts
 export const PERMISSIONS = {
+  DASHBOARD: {
+    VIEW: "DASHBOARD_VIEW",
+  },
   PRODUCT: {
     VIEW: "PRODUCT_VIEW",
   },
