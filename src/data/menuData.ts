@@ -310,6 +310,12 @@ export const menuData: MenuItem[] = [
     href: "/admin/fraud-checker",
   },
   {
+    id: "profit-loss",
+    label: "Daily Profit & Loss",
+    icon: "TrendingUp",
+    href: "/admin/daily-profit-loss",
+  },
+  {
     id: "settings",
     label: "Settings",
     icon: "Settings",

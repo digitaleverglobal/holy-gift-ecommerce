@@ -3,6 +3,8 @@ import "./globals.css";
 import { Inter } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
+import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts";
+import SiteFooterScripts from "@/features/admin/SiteSettings/components/SiteFooterScripts";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -21,10 +23,14 @@ export default async function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <SiteHeadScripts />
+      </head>
       <body className={`${inter.className} no-scrollbar antialiased`}>
         <AuthProvider>{children}</AuthProvider>
 
         <GlobalToaster />
+        <SiteFooterScripts />
       </body>
     </html>
   );
