@@ -38,6 +38,7 @@ export const orderSchema = z.object({
   attachment: z.any().optional(),
   orderStatus: z.string().min(1, "Order status is required"),
   orderNote: z.string().optional(),
+  staffNote: z.string().optional(),
   packingNote: z.string().optional(),
 
   // Summary
@@ -51,7 +52,7 @@ export const orderSchema = z.object({
   grandTotal: z.number().optional(),
   advancePayment: z.number().min(0).optional(),
   due: z.number().optional(),
-  courierChargedToMe: z.boolean().optional(),
+  courierChargedToMe: z.number().optional(),
 });
 
 export type OrderFormData = z.infer<typeof orderSchema>;
