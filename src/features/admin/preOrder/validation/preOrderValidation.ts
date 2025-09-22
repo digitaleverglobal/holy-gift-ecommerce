@@ -51,17 +51,46 @@ export const preOrderEditValidationSchema = z.object({
     address: z.string().min(1, "Address is required"),
     district: z.string().min(1, "District is required"),
   }),
-  followup_date: z.string().optional(),
-  followup_notes: z.string().optional(),
+  items: z
+    .array(
+      z.object({
+        product_variant_id: z.string().min(1, "Product variant ID is required"),
+        quantity: z.number().min(1, "Quantity must be at least 1"),
+        unit_price: z.number().min(0, "Unit price must be at least 0"),
+      })
+    )
+    .min(1, "At least one item is required"),
+  followup_date: z
+    .string()
+    .optional()
+    .refine((date) => {
+      if (!date) return true;
+      const today = new Date();
+      const followupDate = new Date(date);
+      return followupDate >= today;
+    }, "Followup date must be today or in the future"),
+  followup_notes: z
+    .string()
+    .max(1000, "Notes cannot exceed 1000 characters")
+    .optional(),
   followup_status: z
-    .enum(["pending", "contacted", "closed", "lost"])
+    .enum(["pending", "contacted", "closed", "lost"], {
+      message: "Please select a valid status",
+    })
     .default("pending"),
   is_star_lead: z.boolean().default(false),
-  assigned_to: z.string().optional(),
-  order_source: z.string().optional(),
-  order_tag: z.string().optional(),
-  paid_amount: z.number().min(0).default(0),
-  payment_note: z.string().optional(),
+  assigned_to: z.string().optional().or(z.literal("")),
+  order_source: z.string().optional().or(z.literal("")),
+  order_tag: z.string().optional().or(z.literal("")),
+  paid_amount: z
+    .number()
+    .min(0, "Paid amount cannot be negative")
+    .max(1000000, "Paid amount seems too high")
+    .default(0),
+  payment_note: z
+    .string()
+    .max(500, "Payment note cannot exceed 500 characters")
+    .optional(),
 });
 
 export type PreOrderFormData = z.infer<typeof preOrderValidationSchema>;

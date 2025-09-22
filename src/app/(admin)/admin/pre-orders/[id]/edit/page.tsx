@@ -10,6 +10,7 @@ import {
 } from "@/features/admin/orders/lib/api/getOrderTagsServer";
 import { Skeleton } from "@/components/ui/skeleton";
 import PreOrderEditForm from "@/features/admin/preOrder/components/pre-order-edit-form";
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 
 interface PageProps {
   params: { id: string };
@@ -27,18 +28,28 @@ async function EditPreOrderContent({ params }: PageProps) {
         getOrderSourcesServer(),
         getAdminsServer(),
       ]);
-
+    console.log(preOrderDetailsData);
     if (!preOrderDetailsData.success || !preOrderDetailsData.data) {
       notFound();
     }
-
+    const breadcrumbsItems = [
+      { label: "Dashboard", href: "/admin/dashboard" },
+      { label: "Pre-Orders", href: "/admin/pre-orders" },
+      {
+        label: `Edit `,
+        href: `/admin/pre-orders/${preOrderDetailsData.data.preOrder._id}/edit`,
+      },
+    ];
     return (
-      <PreOrderEditForm
-        preOrderData={preOrderDetailsData.data}
-        orderSources={orderSourcesData.data || []}
-        orderTags={orderTagsData.data || []}
-        admins={adminsData.data?.users || []}
-      />
+      <>
+        <Breadcrumbs items={breadcrumbsItems} />
+        <PreOrderEditForm
+          preOrderData={preOrderDetailsData.data}
+          orderSources={orderSourcesData.data || []}
+          orderTags={orderTagsData.data || []}
+          admins={adminsData.data?.users || []}
+        />
+      </>
     );
   } catch (error) {
     console.error("Error loading pre-order edit page:", error);
