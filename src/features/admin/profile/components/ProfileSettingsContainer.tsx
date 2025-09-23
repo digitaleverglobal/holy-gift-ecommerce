@@ -34,7 +34,6 @@ import {
   MapPin,
   Shield,
   Calendar,
-  Camera,
   Lock,
   Save,
   Loader2,
@@ -50,21 +49,20 @@ import {
   passwordUpdateSchema,
 } from "../schema/profile.schema";
 import { profileClient, AdminProfile } from "../lib/profileClient";
-import { IUserSession } from "@/hook/useHasPermission";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { useRouter } from "next/navigation";
 
 interface ProfileSettingsContainerProps {
-  user: IUserSession;
+  profile: AdminProfile;
 }
 
 export const ProfileSettingsContainer: React.FC<
   ProfileSettingsContainerProps
-> = ({ user }) => {
-  const [profile, setProfile] = useState<AdminProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+> = ({ profile }) => {
   const [updating, setUpdating] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const router = useRouter();
 
   // Profile form
   const profileForm = useForm<ProfileUpdateData>({
@@ -88,33 +86,18 @@ export const ProfileSettingsContainer: React.FC<
     },
   });
 
-  // Fetch profile data
-  const fetchProfile = async () => {
-    try {
-      setLoading(true);
-      const response = await profileClient.getProfile();
-      if (response.success && response.data) {
-        setProfile(response.data);
-        profileForm.reset({
-          name: response.data.name || "",
-          email: response.data.email,
-          phone: response.data.phone || "",
-          address: response.data.address || "",
-          image: response.data.image || "",
-        });
-      } else {
-        toast.error(response.message || "Failed to fetch profile");
-      }
-    } catch (error) {
-      toast.error("Error fetching profile");
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Initialize form with profile data
   useEffect(() => {
-    fetchProfile();
-  }, []);
+    if (profile) {
+      profileForm.reset({
+        name: profile.name || "",
+        email: profile.email || "",
+        phone: profile.phone || "",
+        address: profile.address || "",
+        image: profile.image || "",
+      });
+    }
+  }, [profile, profileForm]);
 
   // Clean up object URL when image file changes or component unmounts
   useEffect(() => {
@@ -154,7 +137,8 @@ export const ProfileSettingsContainer: React.FC<
       if (response.success) {
         toast.success("Profile updated successfully");
         if (response.data) {
-          setProfile(response.data);
+          // setProfile(response.data);
+          router.refresh();
           // Update form with new image URL
           profileForm.setValue("image", response.data.image || "");
         }
@@ -193,15 +177,6 @@ export const ProfileSettingsContainer: React.FC<
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <span className="ml-2">Loading profile...</span>
-      </div>
-    );
-  }
-
   if (!profile) {
     return (
       <Card className="border-red-200">
@@ -214,7 +189,7 @@ export const ProfileSettingsContainer: React.FC<
             <p className="text-red-600 mb-4">
               Unable to fetch your profile information.
             </p>
-            <Button onClick={fetchProfile} variant="outline">
+            <Button onClick={() => router.refresh()} variant="outline">
               Try Again
             </Button>
           </div>
@@ -277,9 +252,15 @@ export const ProfileSettingsContainer: React.FC<
         className="space-y-4"
       >
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="profile">Profile Information</TabsTrigger>
-          <TabsTrigger value="security">Security Settings</TabsTrigger>
-          <TabsTrigger value="activity">Account Activity</TabsTrigger>
+          <TabsTrigger className="cursor-pointer" value="profile">
+            Profile Information
+          </TabsTrigger>
+          <TabsTrigger className="cursor-pointer" value="security">
+            Security Settings
+          </TabsTrigger>
+          <TabsTrigger className="cursor-pointer" value="activity">
+            Account Activity
+          </TabsTrigger>
         </TabsList>
 
         {/* Profile Information Tab */}

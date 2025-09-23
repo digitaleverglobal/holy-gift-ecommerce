@@ -3,6 +3,7 @@ import CampaignSkeleton from "@/features/admin/campaigns/components/CampaignSkel
 import ViewCampaignPage from "@/features/admin/campaigns/components/ViewCampaignPage";
 import { getCampaignById } from "@/features/admin/campaigns/lib/api/getCampaignsServer";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -32,14 +33,13 @@ export default async function Page({ params }: PageProps) {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.CAMPAIGN.MANAGE}
         loader={<CampaignSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <ViewCampaignPage campaign={response.data} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

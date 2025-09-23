@@ -4,6 +4,8 @@ import {
   getAttributes,
 } from "@/features/admin/attributes/lib/api/getAttributeServer";
 import React from "react";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const page = async () => {
   // Fetch attributes data in the server component
@@ -17,10 +19,12 @@ const page = async () => {
 
   return (
     <div>
-      <EditProductPage 
-        attributes={attributes}
-        attributeItems={attributeItems}
-      />
+      <AccessWrapperNew permissionCode={PERMISSIONS.PRODUCT.VIEW}>
+        <EditProductPage
+          attributes={attributes}
+          attributeItems={attributeItems}
+        />
+      </AccessWrapperNew>
     </div>
   );
 };

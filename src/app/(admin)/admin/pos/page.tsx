@@ -1,5 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { POSInterface } from "@/features/admin/pos/components/POSInterface";
 import POSPageSkeleton from "@/features/admin/pos/components/POSPageSkeleton";
@@ -41,10 +41,9 @@ export default async function Page({
 
   return (
     <>
-      <AccessWrapper
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.ORDER.POS}
-        user={session.user}
-        loader={<div className="p-4">Loading...</div>}
+        loader={<POSPageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <Suspense fallback={<POSPageSkeleton />}>
@@ -56,7 +55,7 @@ export default async function Page({
             }
           />
         </Suspense>
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

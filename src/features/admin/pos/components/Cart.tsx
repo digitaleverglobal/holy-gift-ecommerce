@@ -123,10 +123,10 @@ export function Cart({
               </div>
 
               {/* Action Buttons */}
-              <div className="space-y-2 flex gap-2 justify-around">
+              <div className="space-y-2 flex gap-2 ">
                 <Button
                   onClick={onOrderNow}
-                  className="w-fit bg-teal-600 hover:bg-teal-700 text-white"
+                  className="w-fit bg-emerald-600 hover:bg-emerald-700 text-white"
                   size="sm"
                 >
                   <Receipt className="h-4 w-4 mr-2" />
@@ -145,7 +145,7 @@ export function Cart({
                   onClick={onViewReport}
                   variant="outline"
                   size="sm"
-                  className="w-fit text-blue-600 border-blue-300 hover:bg-blue-50"
+                  className="w-fit text-gray-600 border-blue-300 hover:bg-blue-50"
                 >
                   <FileChartColumnIncreasing className="h-4 w-4 mr-2" />
                   View Current Report
@@ -172,8 +172,13 @@ export function Cart({
           {/* View Current Report - Always visible */}
 
           {items.length === 0 && (
-            <Button onClick={onViewReport} variant="outline" size="sm">
-              <FileChartColumnIncreasing className="h-4 w-4 mr-2" />
+            <Button
+              onClick={onViewReport}
+              variant="outline"
+              size="lg"
+              className="bg-[#201f1feb] text-white  w-fit px-4"
+            >
+              <FileChartColumnIncreasing className="h-4 w-4 " />
               View Current Report
             </Button>
           )}

@@ -68,18 +68,6 @@ export default function InvoiceSettings({
     setPreviewOpen(true);
   };
 
-  // const handleSaveChanges = async () => {
-  //   setIsSaving(true);
-  //   try {
-  //     // Simulate API call
-  //     await new Promise((resolve) => setTimeout(resolve, 1000));
-  //     toast.success("Invoice settings updated successfully");
-  //   } catch (error) {
-  //     toast.error("Failed to update invoice settings");
-  //   } finally {
-  //     setIsSaving(false);
-  //   }
-  // };
   const handleSaveChanges = async () => {
     setIsSaving(true);
     try {
@@ -157,7 +145,7 @@ export default function InvoiceSettings({
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-1">
+              <h1 className="text-2xl font-semibold text-gray-900 flex items-center gap-1">
                 <FileText /> Invoice Settings
               </h1>
             </div>

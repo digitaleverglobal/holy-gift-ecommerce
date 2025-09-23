@@ -131,9 +131,9 @@ export default function PreOrderPage({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Pre-Orders</h1>
+          <h1 className="text-2xl font-semibold">Pre Orders</h1>
           <p className="text-muted-foreground">
-            Manage and track your pre-orders
+            Manage and track your pre orders
           </p>
         </div>
         <Button onClick={handleCreatePreOrder}>

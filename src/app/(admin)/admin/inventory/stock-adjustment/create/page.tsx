@@ -1,5 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import PurchaseFormSkeleton from "@/features/admin/purchase/components/PurchaseFormSkeleton";
 import CreateStockAdjustmentPage from "@/features/admin/stock-adjustment/components/CreateStockAdjustmentPage";
@@ -25,14 +25,13 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.STOCK_ADJUSTMENT.VIEW}
         loader={<PurchaseFormSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <CreateStockAdjustmentPage />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

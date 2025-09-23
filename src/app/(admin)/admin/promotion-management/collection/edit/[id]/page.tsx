@@ -3,6 +3,7 @@ import CreateCollectionPageSkeleton from "@/features/admin/collections/component
 import EditCollectionPage from "@/features/admin/collections/components/EditCollectionPage";
 import { getCollectionById } from "@/features/admin/collections/lib/apis/getCollectionsServer";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -33,14 +34,13 @@ const page = async ({ params }: PageProps) => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.COLLECTION.MANAGE}
         loader={<CreateCollectionPageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <EditCollectionPage collection={response.data} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

@@ -3,7 +3,7 @@ import { IAdmin } from "@/features/admin/admins/types/admin.types";
 import EmployeesListPageSkeleton from "@/features/admin/employees/components/EmployeeListPageSkeleton";
 import EmployesslistPage from "@/features/admin/employees/components/EmployeesListPage";
 import getAdmins from "@/features/admin/employees/lib/getEmployee";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -20,14 +20,13 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.ADMIN.MANAGE}
         loader={<EmployeesListPageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <EmployesslistPage admins={admins.data.users as IAdmin[]} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

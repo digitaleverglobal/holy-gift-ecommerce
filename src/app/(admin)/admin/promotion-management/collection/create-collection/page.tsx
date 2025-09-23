@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import CreateCollectionPage from "@/features/admin/collections/components/CreateCollectionForm";
 import CreateCollectionPageSkeleton from "@/features/admin/collections/components/CreateCollectionPageSkeleton";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -24,14 +25,13 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.COLLECTION.MANAGE}
         loader={<CreateCollectionPageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <CreateCollectionPage />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };
