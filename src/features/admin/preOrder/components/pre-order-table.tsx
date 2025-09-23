@@ -367,7 +367,7 @@ export function PreOrderTable({
                     variant="ghost"
                     size="sm"
                     className="h-auto p-0"
-                    onClick={() => handleOpenStatusModal(preOrder)}
+                    // onClick={() => handleOpenStatusModal(preOrder)}
                   >
                     {getStatusBadge(preOrder.followup_status)}
                   </Button>

@@ -7,6 +7,7 @@ import {
   getCustomerByIdServer,
   getCustomerTagsServer,
 } from "@/features/admin/customers/lib/api/getCustomersServer";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 interface PageProps {
   params: {
     id: string;
@@ -51,27 +52,23 @@ export default async function EditCustomerPage({ params }: PageProps) {
 
     return (
       <>
-        {/* <AccessWrapper
-          user={session.user}
-          permissionCode={PERMISSIONS.CUSTOMER.UPDATE}
-          loader={<div>Loading...</div>}
-        > */}
         <Breadcrumbs items={breadcrumbsItems} />
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
-              Edit Customer
-            </h1>
-            <p className="text-gray-600">
-              Update customer profile and information.
-            </p>
+        <AccessWrapperNew permissionCode={PERMISSIONS.CUSTOMER.VIEW}>
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-semibold text-gray-900">
+                Edit Customer
+              </h1>
+              <p className="text-gray-600">
+                Update customer profile and information.
+              </p>
+            </div>
+            <EditCustomerForm
+              customerData={customerResponse.data}
+              customerTags={tagsResponse.success ? tagsResponse.data : []}
+            />
           </div>
-          <EditCustomerForm
-            customerData={customerResponse.data}
-            customerTags={tagsResponse.success ? tagsResponse.data : []}
-          />
-        </div>
-        {/* </AccessWrapper> */}
+        </AccessWrapperNew>
       </>
     );
   } catch (error) {

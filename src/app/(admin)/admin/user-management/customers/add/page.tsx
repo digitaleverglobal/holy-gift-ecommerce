@@ -4,6 +4,7 @@ import AccessWrapper from "@/features/admin/permission/components/AccessWrapper"
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { getCustomerTagsServer } from "@/features/admin/customers/lib/api/getCustomersServer";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 
 export default async function AddCustomerPage() {
   const session = await getServerAuthSession();
@@ -24,27 +25,26 @@ export default async function AddCustomerPage() {
 
     return (
       <>
-        {/* <AccessWrapper
-          user={session.user}
-          permissionCode={PERMISSIONS.CUSTOMER.CREATE}
+        <AccessWrapperNew
+          permissionCode={PERMISSIONS.CUSTOMER.VIEW}
           loader={<div>Loading...</div>}
-        > */}
-        <Breadcrumbs items={breadcrumbsItems} />
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
-              Add New Customer
-            </h1>
-            <p className="text-gray-600">
-              Create a new customer profile with contact information and
-              details.
-            </p>
+        >
+          <Breadcrumbs items={breadcrumbsItems} />
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-semibold text-gray-900">
+                Add New Customer
+              </h1>
+              <p className="text-gray-600">
+                Create a new customer profile with contact information and
+                details.
+              </p>
+            </div>
+            <AddCustomerForm
+              customerTags={tagsResponse.success ? tagsResponse.data : []}
+            />
           </div>
-          <AddCustomerForm
-            customerTags={tagsResponse.success ? tagsResponse.data : []}
-          />
-        </div>
-        {/* </AccessWrapper> */}
+        </AccessWrapperNew>
       </>
     );
   } catch (error) {

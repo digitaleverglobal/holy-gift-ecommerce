@@ -4,7 +4,7 @@ import { DeliveryPartnerManager } from "@/features/admin/deliveryPartners/compon
 import DeliveryPartnersPageSkeleton from "@/features/admin/deliveryPartners/components/DeliveryPartnersPageSkeleton";
 import { getDeliveryCharges } from "@/features/admin/deliveryPartners/lib/api/delivery-charge";
 import { getDeliveryPartners } from "@/features/admin/deliveryPartners/lib/api/delivery-partner";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -25,9 +25,8 @@ const page = async () => {
   const deliveryCharges = await getDeliveryCharges();
   return (
     <>
-      <AccessWrapper
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.SETTINGS.COURIER}
-        user={session.user}
         loader={<DeliveryPartnersPageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
@@ -36,7 +35,7 @@ const page = async () => {
           deliveryPartners={deliveryPartners.data.delivery_partners}
         />
         <DeliveryChargeManager deliveryCharges={deliveryCharges.data} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

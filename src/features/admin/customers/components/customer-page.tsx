@@ -162,9 +162,9 @@ export default function CustomerPage({
           </div>
           <Button
             onClick={() => router.push("/admin/user-management/customers/add")}
-            className="bg-primary hover:bg-amber-600"
+            className=""
           >
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 " />
             Add Customer
           </Button>
         </div>

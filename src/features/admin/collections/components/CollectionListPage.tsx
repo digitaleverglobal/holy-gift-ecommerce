@@ -328,15 +328,13 @@ export function CollectionsListPage({
       {/* Header with Add Button */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-3xl font-semibold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-            Collection Management
-          </h2>
+          <h2 className="text-2xl font-semibold  ">Collection Management</h2>
           <p className="text-sm text-muted-foreground">
             Organize and curate product collections for better discovery
           </p>
         </div>
         <Link href="/admin/promotion-management/collection/create-collection">
-          <Button className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-lg hover:shadow-xl transition-all duration-300">
+          <Button className="  transition-all duration-300">
             <Plus className="mr-2 h-4 w-4" />
             Create Collection
           </Button>

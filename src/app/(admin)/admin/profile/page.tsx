@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { ProfileSettingsContainer } from "@/features/admin/profile/components/ProfileSettingsContainer";
 import { redirect } from "next/navigation";
+import { getProfileServer } from "@/features/admin/profile/lib/getProfileServer";
 
 export default async function ProfilePage() {
   const session = await getServerAuthSession();
@@ -17,11 +18,12 @@ export default async function ProfilePage() {
       href: "/admin/profile",
     },
   ];
+  const response = await getProfileServer();
 
   return (
     <div className="">
       <Breadcrumbs items={breadcrumbsItems} />
-      <ProfileSettingsContainer user={session.user} />
+      <ProfileSettingsContainer profile={response.data} />
     </div>
   );
 }

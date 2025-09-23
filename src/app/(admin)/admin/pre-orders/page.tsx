@@ -10,6 +10,8 @@ import {
 import PreOrderPage from "@/features/admin/preOrder/components/pre-order-page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 // Make this page dynamic since it uses searchParams
 export const dynamic = "force-dynamic";
@@ -68,12 +70,14 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        <PreOrderPage
-          initialData={preOrdersData.data}
-          orderSources={orderSourcesData.data || []}
-          orderTags={orderTagsData.data || []}
-          admins={adminsData.data?.users || []}
-        />
+        <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}>
+          <PreOrderPage
+            initialData={preOrdersData.data}
+            orderSources={orderSourcesData.data || []}
+            orderTags={orderTagsData.data || []}
+            admins={adminsData.data?.users || []}
+          />
+        </AccessWrapperNew>
       </>
     );
   } catch (error) {
@@ -82,7 +86,7 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold">Pre-Orders</h1>
+            <h1 className="text-2xl font-semibold">Pre Orders</h1>
             <p className="text-muted-foreground">
               Manage and track your pre-orders
             </p>

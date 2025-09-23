@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import PurchaseForm from "@/features/admin/purchase/components/PurchaseForm";
 import PurchaseFormSkeleton from "@/features/admin/purchase/components/PurchaseFormSkeleton";
@@ -39,14 +40,13 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapper
-        user={session?.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.PURCHASE.CREATE_VIEW}
         loader={<PurchaseFormSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <PurchaseForm suppliers={suppliersResponse.data.suppliers} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

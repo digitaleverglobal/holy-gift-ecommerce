@@ -212,7 +212,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight bg-gradient-to-r from-gray-900  bg-clip-text text-transparent">
+            <h1 className="text-2xl font-semibold tracking-tight ">
               Coupon Management
             </h1>
             <p className="text-muted-foreground">
@@ -296,7 +296,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
               </Select>
               <Button
                 onClick={() => setIsAddDialogOpen(true)}
-                className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 cursor-pointer"
+                className=" cursor-pointer"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Coupon
@@ -321,11 +321,11 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                     >
                       <div className="flex items-center gap-2">
                         Coupon Code{" "}
-                        {sortField === "coupon_code"
+                        {/* {sortField === "coupon_code"
                           ? sortDirection === "asc"
                             ? "↑"
                             : "↓"
-                          : "↕️"}
+                          : "↕️"} */}
                       </div>
                     </TableHead>
                     <TableHead
@@ -334,11 +334,11 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                     >
                       <div className="flex items-center gap-2">
                         Description{" "}
-                        {sortField === "description"
+                        {/* {sortField === "description"
                           ? sortDirection === "asc"
                             ? "↑"
                             : "↓"
-                          : "↕️"}
+                          : "↕️"} */}
                       </div>
                     </TableHead>
                     <TableHead
@@ -347,11 +347,11 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                     >
                       <div className="flex items-center gap-2">
                         Discount{" "}
-                        {sortField === "discount_type"
+                        {/* {sortField === "discount_type"
                           ? sortDirection === "asc"
                             ? "↑"
                             : "↓"
-                          : "↕️"}
+                          : "↕️"} */}
                       </div>
                     </TableHead>
                     <TableHead
@@ -360,11 +360,11 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                     >
                       <div className="flex items-center gap-2">
                         Usage{" "}
-                        {sortField === "maximum_use"
+                        {/* {sortField === "maximum_use"
                           ? sortDirection === "asc"
                             ? "↑"
                             : "↓"
-                          : "↕️"}
+                          : "↕️"} */}
                       </div>
                     </TableHead>
                     <TableHead
@@ -373,11 +373,11 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                     >
                       <div className="flex items-center gap-2">
                         Expiry Date{" "}
-                        {sortField === "expiry_date"
+                        {/* {sortField === "expiry_date"
                           ? sortDirection === "asc"
                             ? "↑"
                             : "↓"
-                          : "↕️"}
+                          : "↕️"} */}
                       </div>
                     </TableHead>
                     <TableHead>Status</TableHead>
@@ -394,7 +394,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                       <TableRow key={coupon._id} className="hover:bg-muted/50">
                         <TableCell>
                           <div
-                            className="font-mono font-semibold text-purple-600 cursor-pointer hover:text-purple-800 transition-colors flex items-center gap-2"
+                            className="font-mono font-semibold text-gray-600 cursor-pointer  transition-colors flex items-center gap-2"
                             onClick={() =>
                               handleCopyCouponCode(coupon.coupon_code)
                             }
@@ -418,15 +418,15 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            {coupon.discount_type === "percentage" ? (
+                            {/* {coupon.discount_type === "percentage" ? (
                               <Percent className="h-4 w-4 text-blue-500" />
                             ) : (
                               <DollarSign className="h-4 w-4 text-green-500" />
-                            )}
+                            )} */}
                             <span className="font-semibold">
                               {coupon.discount_type === "percentage"
-                                ? `${coupon.coupon_amount}%`
-                                : `৳${coupon.coupon_amount}`}
+                                ? `${coupon.coupon_amount} %`
+                                : `৳ ${coupon.coupon_amount}`}
                             </span>
                           </div>
                         </TableCell>

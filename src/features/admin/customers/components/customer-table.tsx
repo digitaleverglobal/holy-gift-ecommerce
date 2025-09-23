@@ -231,40 +231,40 @@ export function CustomerTable({
           <Table>
             <TableHeader>
               <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
-                <TableHead className="font-bold text-gray-800 py-4 px-6 min-w-[280px]">
+                <TableHead className=" text-gray-800  min-w-[280px]">
                   Customer Info
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 text-center min-w-[120px]">
+                <TableHead className=" text-gray-800  text-center min-w-[120px]">
                   Orders
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[180px]">
+                <TableHead className=" text-gray-800  min-w-[180px]">
                   Success Rate
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[150px]">
+                <TableHead className=" text-gray-800  min-w-[150px]">
                   Total Amount
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[200px]">
+                <TableHead className=" text-gray-800  min-w-[200px]">
                   Ordered Products
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[120px]">
+                <TableHead className=" text-gray-800  min-w-[120px]">
                   Status
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[150px]">
+                <TableHead className=" text-gray-800  min-w-[150px]">
                   Last Order
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[180px]">
+                <TableHead className=" text-gray-800  min-w-[180px]">
                   Contact Info
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[200px]">
+                <TableHead className=" text-gray-800  min-w-[200px]">
                   Address
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[120px]">
+                <TableHead className=" text-gray-800  min-w-[120px]">
                   Tags
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[200px]">
+                <TableHead className=" text-gray-800  min-w-[200px]">
                   Notes
                 </TableHead>
-                <TableHead className="font-bold text-gray-800 py-4 px-4 min-w-[150px]">
+                <TableHead className=" text-gray-800  min-w-[150px]">
                   Actions
                 </TableHead>
               </TableRow>

@@ -6,7 +6,7 @@ import {
   getExpensesSummary,
 } from "@/features/admin/expenses/lib/api/getExpenseServer";
 import IncomeExpenseSkeleton from "@/features/admin/incomes/income/components/IncomeSkeleton";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -51,9 +51,8 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapper
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.OTHER_EXPENSE.VIEW}
-        user={session.user}
         loader={<IncomeExpenseSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
@@ -62,7 +61,7 @@ export default async function Page({
           expensePurposesData={expensePurposesResponse.data}
           expenseSummaryResponse={expenseSummaryResponse}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

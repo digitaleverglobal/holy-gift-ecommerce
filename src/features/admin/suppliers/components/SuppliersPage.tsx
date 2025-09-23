@@ -218,23 +218,18 @@ export default function SuppliersPage({
   };
 
   return (
-    <div className="container mx-auto ">
+    <div className=" mx-auto ">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent ">
-              Supplier Management
-            </h1>
+            <h1 className="text-2xl font-semibold  ">Supplier Management</h1>
             <p className="text-muted-foreground text-base">
               Manage your supplier relationships and track outstanding payments.
             </p>
           </div>
-          <Button
-            onClick={() => setIsAddDialogOpen(true)}
-            className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700"
-          >
-            <Plus className="mr-2 h-4 w-4" />
+          <Button onClick={() => setIsAddDialogOpen(true)} className="">
+            <Plus className="h-4 w-4" />
             Add Supplier
           </Button>
         </div>

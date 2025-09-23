@@ -4,9 +4,9 @@ import CouponsPage from "@/features/admin/coupons/components/CouponsPage";
 import { getCoupons } from "@/features/admin/coupons/lib/api/getCoupons";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { getServerAuthSession } from "@/lib/authOptions";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import CouponsLoading from "@/features/admin/coupons/components/CouponsLoading";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 
 interface PageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -47,14 +47,13 @@ const Page = async ({ searchParams }: PageProps) => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.COUPONS.VIEW}
         loader={<CouponsLoading />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <CouponsPage couponsData={couponsData.data} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

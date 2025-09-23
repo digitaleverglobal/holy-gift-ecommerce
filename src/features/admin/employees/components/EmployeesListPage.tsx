@@ -247,20 +247,20 @@ export default function EmployeesListPage({ admins }: { admins: IAdmin[] }) {
   ];
 
   return (
-    <div className="container mx-auto space-y-6">
+    <div className=" mx-auto space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">
             Admin Management
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className=" text-gray-600 ">
             Manage admin users and their permissions
           </p>
         </div>
         <Link href="/admin/user-management/admins/create-admin">
-          <Button className="bg-blue-600 text-white hover:bg-blue-700 rounded-md">
-            <UserPlus className="w-4 h-4 mr-2" />
+          <Button className="">
+            <UserPlus className="w-4 h-4 " />
             Add New Admin
           </Button>
         </Link>

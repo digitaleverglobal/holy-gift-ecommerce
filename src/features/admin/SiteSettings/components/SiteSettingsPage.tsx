@@ -131,11 +131,11 @@ export default function SiteConfigForm() {
   }
 
   return (
-    <div className="container p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Site Configuration</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl font-semibold">Site Configuration</h1>
+          <p className="text-muted-foreground ">
             Manage your site's global settings, tracking codes, and SEO
             configuration.
           </p>
