@@ -4,6 +4,7 @@ import getCollections, {
   getCollectionStats,
 } from "@/features/admin/collections/lib/apis/getCollectionsServer";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -36,16 +37,13 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
-        permissionCode={PERMISSIONS.COLLECTION.MANAGE}
-      >
+      <AccessWrapperNew permissionCode={PERMISSIONS.COLLECTION.MANAGE}>
         <Breadcrumbs items={breadcrumbsItems} />
         <CollectionsListPage
           collectionsResponse={collectionsResponse.data}
           collectionStatsResponse={collectionStatsResponse}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

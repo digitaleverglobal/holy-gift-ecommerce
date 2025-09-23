@@ -4,6 +4,7 @@ import EditEmployeePage from "@/features/admin/employees/components/EditEmployee
 import { getSingleAdmin } from "@/features/admin/employees/lib/getEmployee";
 import getRoles from "@/features/admin/employees/lib/getRoles";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -23,8 +24,7 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.ADMIN.MANAGE}
         loader={<CreateEmployeePageSkeleton />}
       >
@@ -33,7 +33,7 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
           adminData={adminDetails.data}
           adminRoles={adminRolesRes.data.roles}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

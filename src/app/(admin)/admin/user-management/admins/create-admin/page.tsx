@@ -3,6 +3,7 @@ import CreateEmployeePage from "@/features/admin/employees/components/CreateEmpl
 import CreateEmployeePageSkeleton from "@/features/admin/employees/components/CreateEmployeeSkeleton";
 import getRoles from "@/features/admin/employees/lib/getRoles";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { IRole } from "@/features/admin/role/types/role.types";
 import { getServerAuthSession } from "@/lib/authOptions";
@@ -24,14 +25,13 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.ADMIN.MANAGE}
         loader={<CreateEmployeePageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <CreateEmployeePage adminRoles={adminRolesRes.data.roles as IRole[]} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

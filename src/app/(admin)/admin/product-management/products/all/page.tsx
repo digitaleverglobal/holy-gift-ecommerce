@@ -6,9 +6,9 @@ import {
 import React from "react";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import ProductsPageSkeleton from "@/features/admin/products/components/ProductsPageSkeleton";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 
 const page = async () => {
   const [attributesResponse, attributeItemsResponse] = await Promise.all([
@@ -29,14 +29,13 @@ const page = async () => {
   ];
   return (
     <>
-      <AccessWrapper
-        user={session?.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.PRODUCT.VIEW}
         loader={<ProductsPageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <ProductsPage attributes={attributes} attributeItems={attributeItems} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };
