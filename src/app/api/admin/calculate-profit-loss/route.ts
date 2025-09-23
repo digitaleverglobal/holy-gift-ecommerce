@@ -6,19 +6,29 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   try {
-    const { date, products }: { date: string; products: SelectedProduct[] } =
-      await request.json();
+    const {
+      date,
+      products,
+      marketingSpends = 0,
+      otherExpenses = 0,
+    }: {
+      date: string;
+      products: SelectedProduct[];
+      marketingSpends: number;
+      otherExpenses: number;
+    } = await request.json();
 
     // Calculate totals
     const totalRevenue = products.reduce(
       (sum, product) => sum + product.totalRevenue,
       0
     );
-    const totalCost = products.reduce(
-      (sum, product) => sum + product.totalCost,
-      0
-    );
-    const totalProfit = totalRevenue - totalCost;
+    const totalCost =
+      products.reduce((sum, product) => sum + product.totalCost, 0) +
+      marketingSpends +
+      otherExpenses;
+    const totalProfit =
+      totalRevenue - totalCost - marketingSpends - otherExpenses;
     const profitMargin =
       totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
 
@@ -30,6 +40,8 @@ export async function POST(request: NextRequest) {
       totalProfit,
       profitMargin,
       products,
+      marketingSpends,
+      otherExpenses,
     };
 
     return NextResponse.json({

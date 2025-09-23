@@ -21,6 +21,8 @@ export default function DailyProfitLossPage() {
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
     []
   );
+  const [marketingSpends, setMarketingSpends] = useState(0);
+  const [otherExpenses, setOtherExpenses] = useState(0);
   const [summary, setSummary] = useState<ProfitLossSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -98,11 +100,14 @@ export default function DailyProfitLossPage() {
         body: JSON.stringify({
           date: selectedDate.toISOString(),
           products: selectedProducts,
+          marketingSpends,
+          otherExpenses,
         }),
       });
 
       const result = await response.json();
       if (result.success) {
+        console.log("Calculation result:", result.data);
         setSummary(result.data);
       }
     } catch (error) {
@@ -122,6 +127,8 @@ export default function DailyProfitLossPage() {
   const resetCalculation = () => {
     setSelectedProducts([]);
     setSummary(null);
+    setMarketingSpends(0);
+    setOtherExpenses(0);
   };
 
   if (isLoading) {
@@ -175,7 +182,58 @@ export default function DailyProfitLossPage() {
               />
             </CardContent>
           </Card>
+        </div>
 
+        {/* Product Table */}
+        <div className="mb-8">
+          <ProductTable
+            selectedProducts={selectedProducts}
+            onUpdateProduct={handleUpdateProduct}
+            onRemoveProduct={handleRemoveProduct}
+          />
+        </div>
+
+        <div className="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Marketing Spends</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                (Optional) Enter any marketing spends for the day to include in
+                the profit/loss calculation.
+              </p>
+              <input
+                type="number"
+                className="mt-2 w-full border border-gray-300 rounded-md p-2"
+                placeholder="Enter marketing spends"
+                value={marketingSpends}
+                onChange={(e) =>
+                  setMarketingSpends(parseFloat(e.target.value) || 0)
+                }
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Other Expenses</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                (Optional) Enter any other expenses for the day to include in
+                the profit/loss calculation.
+              </p>
+              <input
+                type="number"
+                className="mt-2 w-full border border-gray-300 rounded-md p-2"
+                placeholder="Enter other expenses"
+                value={otherExpenses}
+                onChange={(e) =>
+                  setOtherExpenses(parseFloat(e.target.value) || 0)
+                }
+              />
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle>Actions</CardTitle>
@@ -199,15 +257,6 @@ export default function DailyProfitLossPage() {
               </Button>
             </CardContent>
           </Card>
-        </div>
-
-        {/* Product Table */}
-        <div className="mb-8">
-          <ProductTable
-            selectedProducts={selectedProducts}
-            onUpdateProduct={handleUpdateProduct}
-            onRemoveProduct={handleRemoveProduct}
-          />
         </div>
 
         {/* Summary */}
