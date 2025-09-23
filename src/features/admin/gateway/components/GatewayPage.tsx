@@ -231,7 +231,7 @@ const GatewayTable = ({ data }: GatewayTableProps) => {
               <span>Payment Gateways</span>
               <CreditCard className="h-8 w-8 text-primary" />
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground ">
               Manage and monitor payment gateways across the system.
             </p>
           </div>

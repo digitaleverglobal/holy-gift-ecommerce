@@ -374,7 +374,7 @@ export function StockAdjustmentDataTable({
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+          <h2 className="text-2xl font-semibold tracking-tight ">
             Stock Adjustments
           </h2>
           <p className="text-muted-foreground">
@@ -385,9 +385,9 @@ export function StockAdjustmentDataTable({
           onClick={() =>
             router.push("/admin/inventory/stock-adjustment/create")
           }
-          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg cursor-pointer"
+          className=" cursor-pointer"
         >
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus className=" h-4 w-4" />
           Create Adjustment
         </Button>
       </div>

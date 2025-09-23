@@ -171,11 +171,11 @@ export default function FraudCheckerPage() {
     <div className="min-h-screen">
       <div className="w-full">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2">
+        <div className="mb-6">
+          <h1 className="text-2xl font-semibold text-gray-800 ">
             Fraud Detection Center
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="text-md text-gray-600">
             Search mobile numbers to analyze courier delivery patterns and
             identify potential fraud risks
           </p>
@@ -183,9 +183,9 @@ export default function FraudCheckerPage() {
 
         {/* Search Section */}
         <Card className="mb-8 shadow-lg border-0 bg-white/70 backdrop-blur-sm">
-          <CardHeader className="pb-4">
+          <CardHeader className="">
             <CardTitle className="flex items-center gap-2 text-2xl">
-              <Search className="h-6 w-6 text-indigo-600" />
+              <Search className="h-6 w-6 text-amber-600" />
               Mobile Number Search
             </CardTitle>
             <CardDescription>
@@ -212,7 +212,7 @@ export default function FraudCheckerPage() {
               <Button
                 onClick={handleSearch}
                 disabled={loading}
-                className="h-12 px-8 text-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+                className="h-12 px-8 text-lg "
               >
                 {loading ? "Searching..." : "Search"}
               </Button>
@@ -539,8 +539,8 @@ export default function FraudCheckerPage() {
         {/* No Results State */}
         {!searchResult && !loading && (
           <div className="text-center py-16">
-            <div className="mx-auto w-24 h-24 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-full flex items-center justify-center mb-6">
-              <Search className="h-12 w-12 text-indigo-600" />
+            <div className="mx-auto w-24 h-24 bg-gradient-to-r from-amber-100 to-purple-100 rounded-full flex items-center justify-center mb-6">
+              <Search className="h-12 w-12 text-amber-600" />
             </div>
             <h3 className="text-xl font-semibold text-gray-800 mb-2">
               Ready to Search
@@ -554,8 +554,8 @@ export default function FraudCheckerPage() {
         {/* Loading State */}
         {loading && (
           <div className="text-center py-16">
-            <div className="mx-auto w-24 h-24 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-full flex items-center justify-center mb-6 animate-pulse">
-              <Search className="h-12 w-12 text-indigo-600 animate-spin" />
+            <div className="mx-auto w-24 h-24 bg-gradient-to-r from-amber-100 to-purple-100 rounded-full flex items-center justify-center mb-6 animate-pulse">
+              <Search className="h-12 w-12 text-amber-600 animate-spin" />
             </div>
             <h3 className="text-xl font-semibold text-gray-800 mb-2">
               Analyzing Courier History

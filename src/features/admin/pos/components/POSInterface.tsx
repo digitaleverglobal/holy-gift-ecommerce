@@ -17,9 +17,6 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
-  ShoppingCart,
-  Clock,
-  DollarSign,
   LogOut,
   Loader2,
   Wallet,
@@ -322,7 +319,7 @@ export function POSInterface({
               onClick={() => handlePageChange(pageNum)}
               disabled={isPending}
               className={
-                pageNum === page ? "bg-teal-600 hover:bg-teal-700" : ""
+                pageNum === page ? "bg-emerald-600 hover:bg-emerald-700" : ""
               }
             >
               {pageNum}
@@ -356,10 +353,10 @@ export function POSInterface({
     <>
       <div className="h-screen flex flex-col">
         {/* Session Status Header */}
-        <div className="bg-teal-50 border-b border-teal-200 px-4 py-3">
+        <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Badge variant="default" className="bg-teal-600">
+              <Badge variant="default" className="bg-emerald-600">
                 Session Active
               </Badge>
               <div className="flex items-center gap-2 text-sm text-gray-600">
