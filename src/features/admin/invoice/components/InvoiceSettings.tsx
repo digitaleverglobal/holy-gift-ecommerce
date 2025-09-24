@@ -42,7 +42,15 @@ export default function InvoiceSettings({
   invoiceSettings: IInvoiceSettings;
 }) {
   const [settings, setSettings] = useState<IInvoiceSettings>(invoiceSettings);
-  const [templates, setTemplates] = useState(invoiceTemplates);
+
+  // Initialize templates with correct active state based on current template_name
+  const [templates, setTemplates] = useState(() =>
+    invoiceTemplates.map((template) => ({
+      ...template,
+      isActive: template.id === invoiceSettings.template_name,
+    }))
+  );
+
   const [selectedTemplate, setSelectedTemplate] = useState<
     (typeof invoiceTemplates)[0] | null
   >(null);
@@ -53,14 +61,48 @@ export default function InvoiceSettings({
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
-  const toggleTemplate = (templateId: string) => {
-    setTemplates((prev) =>
-      prev.map((template) =>
-        template.id === templateId
-          ? { ...template, isActive: !template.isActive }
-          : template
-      )
-    );
+  const toggleTemplate = async (templateId: string) => {
+    const template = templates.find((t) => t.id === templateId);
+    if (!template) return;
+
+    if (template.isActive) {
+      // Deactivate current template
+      setTemplates((prev) =>
+        prev.map((t) => (t.id === templateId ? { ...t, isActive: false } : t))
+      );
+
+      // Update database to remove template_name
+      await updateTemplateInSettings("");
+    } else {
+      // Activate new template and deactivate others
+      setTemplates((prev) =>
+        prev.map((t) => ({
+          ...t,
+          isActive: t.id === templateId,
+        }))
+      );
+
+      // Update database with new template_name
+      await updateTemplateInSettings(templateId);
+    }
+  };
+
+  const updateTemplateInSettings = async (templateName: string) => {
+    try {
+      const updateData: Partial<IInvoiceSettings> = {
+        template_name: templateName,
+      };
+
+      const response = await updateInvoiceSettings(updateData);
+      setSettings((prev) => ({ ...prev, template_name: templateName }));
+      toast.success(
+        templateName
+          ? `Template "${templateName}" activated`
+          : "Template deactivated"
+      );
+    } catch (error) {
+      toast.error("Failed to update template settings");
+    }
   };
 
   const openPreview = (template: any) => {
@@ -72,6 +114,7 @@ export default function InvoiceSettings({
     setIsSaving(true);
     try {
       const updateData: Partial<IInvoiceSettings> = {
+        template_name: settings.template_name,
         print_double: settings.print_double,
         alert_second_print: settings.alert_second_print,
         invoice_color: settings.invoice_color,

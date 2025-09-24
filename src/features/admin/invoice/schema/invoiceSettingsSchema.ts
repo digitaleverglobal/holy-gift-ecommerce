@@ -4,6 +4,7 @@ import { IInvoiceSettings } from "../types/invoice.types";
 
 const invoiceSettingsSchema = new Schema<IInvoiceSettings>(
   {
+    template_name: { type: String, default: "" },
     print_double: { type: Boolean, default: false },
     alert_second_print: { type: Boolean, default: false },
     invoice_color: { type: String, default: "#000000" },

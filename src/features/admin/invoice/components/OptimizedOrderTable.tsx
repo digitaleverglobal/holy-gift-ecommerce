@@ -79,6 +79,7 @@ const mockOrders = [
 
 // Default invoice settings
 const defaultInvoiceSettings: IInvoiceSettings = {
+  template_name: "modern", // NEW: Use template-based invoice design
   print_double: false,
   alert_second_print: true,
   invoice_color: "#333333",
