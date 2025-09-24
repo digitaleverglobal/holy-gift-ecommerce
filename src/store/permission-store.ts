@@ -7,10 +7,12 @@ interface UserPermissions {
   isLoading: boolean;
   isInitialized: boolean;
   error: string | null;
+  lastFetchTime: number;
 
   // Actions
   setPermissions: (permissions: PermissionCode[]) => void;
   fetchUserPermissions: (token: string) => Promise<void>;
+  forceRefreshPermissions: (token: string) => Promise<void>;
   clearPermissions: () => void;
   hasPermission: (permissionCode: PermissionCode) => boolean;
   hasAnyPermission: (permissionCodes: PermissionCode[]) => boolean;
@@ -24,6 +26,7 @@ export const usePermissionStore = create<UserPermissions>()(
       isLoading: false,
       isInitialized: false,
       error: null,
+      lastFetchTime: 0,
 
       setPermissions: (permissions: PermissionCode[]) => {
         set({
@@ -31,6 +34,7 @@ export const usePermissionStore = create<UserPermissions>()(
           isInitialized: true,
           isLoading: false,
           error: null,
+          lastFetchTime: Date.now(),
         });
       },
 
@@ -63,6 +67,7 @@ export const usePermissionStore = create<UserPermissions>()(
               isLoading: false,
               isInitialized: true,
               error: null,
+              lastFetchTime: Date.now(),
             });
           } else {
             throw new Error("Invalid permissions response format");
@@ -75,9 +80,17 @@ export const usePermissionStore = create<UserPermissions>()(
             isLoading: false,
             isInitialized: true,
             error: errorMessage,
+            lastFetchTime: Date.now(),
           });
           console.error("Error fetching user permissions:", error);
         }
+      },
+
+      forceRefreshPermissions: async (token: string) => {
+        // Force refresh by temporarily setting isInitialized to false
+        set({ isInitialized: false });
+        const { fetchUserPermissions } = get();
+        await fetchUserPermissions(token);
       },
 
       clearPermissions: () => {
@@ -86,6 +99,7 @@ export const usePermissionStore = create<UserPermissions>()(
           isLoading: false,
           isInitialized: false,
           error: null,
+          lastFetchTime: 0,
         });
       },
 
@@ -106,10 +120,11 @@ export const usePermissionStore = create<UserPermissions>()(
     }),
     {
       name: "user-permissions-store",
-      // Only persist permissions and initialization state
+      // Only persist permissions, initialization state, and last fetch time
       partialize: (state) => ({
         permissions: state.permissions,
         isInitialized: state.isInitialized,
+        lastFetchTime: state.lastFetchTime,
       }),
     }
   )
