@@ -156,6 +156,7 @@ export const generateMockOrders = (
         Math.floor(Math.random() * 20) + 1
       }, ${districts[Math.floor(Math.random() * districts.length)]}`,
       district: districts[Math.floor(Math.random() * districts.length)],
+      order_type: "online", // Add a valid order_type value according to your IOrder type
       order_source:
         ORDER_SOURCES[Math.floor(Math.random() * ORDER_SOURCES.length)],
       order_status:
