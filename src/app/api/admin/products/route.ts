@@ -23,6 +23,7 @@ import {
 
 export async function GET(request: NextRequest) {
   try {
+    console.log("GET /api/admin/products called");
     // Connect to database
     await connectToDatabase();
 

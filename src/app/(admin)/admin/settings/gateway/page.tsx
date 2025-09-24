@@ -4,6 +4,7 @@ import PaymentGatewayManager from "@/features/admin/gateway/components/PaymentGa
 import { getAllGateways } from "@/features/admin/gateway/lib/getGateway";
 import { IPaymentGateway } from "@/features/admin/gateway/types/gatewayTypes";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -26,15 +27,14 @@ export default async function Page() {
 
   return (
     <>
-      <AccessWrapper
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.SETTINGS.GATEWAY}
-        user={session.user}
         loader={<GatewayTableSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
 
         <PaymentGatewayManager mockGateways={gatewayData} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

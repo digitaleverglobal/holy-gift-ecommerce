@@ -3,9 +3,12 @@ import ActivityLogSkeleton from "@/features/admin/EmployeeActivityLog/components
 import { EmployeeActivityLogsPage } from "@/features/admin/EmployeeActivityLog/components/EmployeeActivityLogsPage";
 import { getEmployeeActivityLogs } from "@/features/admin/EmployeeActivityLog/lib/api/getEmployeeActivityLogs";
 import getAdmins from "@/features/admin/employees/lib/getEmployee";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
+
+// Make this page dynamic since it uses await searchParams
+export const dynamic = "force-dynamic";
 
 export default async function Page({
   searchParams,
@@ -60,8 +63,7 @@ export default async function Page({
 
     return (
       <>
-        <AccessWrapper
-          user={session.user}
+        <AccessWrapperNew
           permissionCode={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
           loader={<ActivityLogSkeleton />}
         >
@@ -70,7 +72,7 @@ export default async function Page({
             logsData={logsResponse.data}
             employeesData={employeesResponse.data}
           />
-        </AccessWrapper>
+        </AccessWrapperNew>
       </>
     );
   } catch (error) {

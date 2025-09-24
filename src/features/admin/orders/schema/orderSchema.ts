@@ -103,7 +103,8 @@ const OrderSchema = new Schema<IOrderDoc>(
     payment_method: {
       type: Schema.Types.ObjectId,
       ref: "PaymentMethod",
-      required: true,
+      required: false,
+      default: null,
     },
     payment_status: {
       type: String,

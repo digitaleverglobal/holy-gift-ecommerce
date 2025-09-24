@@ -24,7 +24,6 @@ const productVariantSchema = new Schema<IProductVariant>(
     SKU: {
       type: String,
       required: [true, "SKU is required"],
-      unique: true,
       trim: true,
       uppercase: true,
     },
@@ -65,8 +64,6 @@ const productVariantSchema = new Schema<IProductVariant>(
     },
     barcode: {
       type: String,
-      unique: true,
-      sparse: true, // Allows multiple null values
       trim: true,
     },
   },
@@ -80,8 +77,8 @@ const productVariantSchema = new Schema<IProductVariant>(
 
 // Indexes
 productVariantSchema.index({ product_id: 1 });
-productVariantSchema.index({ SKU: 1 });
-productVariantSchema.index({ barcode: 1 });
+productVariantSchema.index({ SKU: 1 }, { unique: true });
+productVariantSchema.index({ barcode: 1 }, { unique: true, sparse: true });
 productVariantSchema.index({ created_at: -1 });
 productVariantSchema.index({ stock: 1 });
 productVariantSchema.index({ varient_type: 1 });

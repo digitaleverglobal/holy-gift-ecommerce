@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Package } from "lucide-react";
 import { ProductVariant } from "../types/pos.types";
+import Image from "next/image";
 
 interface ProductCardProps {
   variant: ProductVariant;
@@ -30,9 +31,11 @@ export function ProductCard({
         <div className="aspect-square bg-gray-100 rounded-lg mb-3 relative overflow-hidden">
           {variant.variant_wise_image &&
           variant.variant_wise_image.length > 0 ? (
-            <img
+            <Image
               src={variant.variant_wise_image[0]}
               alt={variant.product_id.title}
+              height={200}
+              width={200}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
@@ -58,7 +61,7 @@ export function ProductCard({
           <div className="absolute top-2 right-2">
             <Badge
               variant={hasStock ? "default" : "destructive"}
-              className="text-xs"
+              className={`text-xs ${hasStock && "bg-emerald-500 text-white"}`}
             >
               Stock: {stockCount}
             </Badge>
@@ -67,7 +70,7 @@ export function ProductCard({
 
         {/* Product Info */}
         <div className="space-y-1">
-          <h3 className="font-semibold text-sm line-clamp-2 text-gray-900 group-hover:text-teal-600 transition-colors">
+          <h3 className="font-semibold text-sm line-clamp-2 text-gray-900 ">
             {variant.product_id.title}
           </h3>
 
@@ -75,7 +78,7 @@ export function ProductCard({
           <div className="space-y-1">
             {hasSpecialPrice ? (
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-teal-600">
+                <span className="font-semibold text-gray-600">
                   ৳ {variant.special_price}
                 </span>
                 <span className="text-sm text-gray-500 line-through">
@@ -98,8 +101,8 @@ export function ProductCard({
         {/* Add Button */}
         <Button
           onClick={() => onAddToCart(variant)}
-          disabled={!hasStock || disabled}
-          className="w-full mt-3 bg-teal-600 hover:bg-teal-700 text-white transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+          // disabled={!hasStock || disabled}
+          className="w-full mt-3  text-white transition-colors "
           size="sm"
         >
           <Plus className="h-4 w-4 mr-2" />

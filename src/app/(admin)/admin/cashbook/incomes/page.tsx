@@ -6,7 +6,7 @@ import {
   getIncomes,
   getIncomesSummary,
 } from "@/features/admin/incomes/income/lib/api/getIncomesServer";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -51,9 +51,8 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapper
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.OTHER_INCOMES.VIEW}
-        user={session.user}
         loader={<IncomeExpenseSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
@@ -62,7 +61,7 @@ export default async function Page({
           incomePurposesData={incomePurposesResponse.data}
           incomesSummaryResponse={incomesSummaryResponse}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

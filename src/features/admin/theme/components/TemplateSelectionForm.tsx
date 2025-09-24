@@ -83,7 +83,7 @@ const TemplateSelectionForm: React.FC<{
         <Button
           onClick={handleUpdate}
           disabled={loading}
-          className="w-40 py-3 px-5 bg-emerald-600 text-white font-semibold rounded shadow-md hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300 disabled:bg-emerald-400 disabled:cursor-not-allowed transition-all"
+          className="w-40 py-3 px-5   rounded shadow-md focus:outline-none focus:ring-4 focus:ring-emerald-300 disabled:bg-emerald-400 disabled:cursor-not-allowed transition-all"
         >
           {loading ? "Updating..." : "Update Template"}
         </Button>

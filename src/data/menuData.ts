@@ -121,7 +121,7 @@ export const menuData: MenuItem[] = [
     id: "pre-order",
     label: "Pre-Order",
     icon: "Calendar",
-    href: "/admin/pre-order",
+    href: "/admin/pre-orders",
   },
   {
     id: "product-management",
@@ -170,11 +170,11 @@ export const menuData: MenuItem[] = [
         ],
       },
 
-      {
-        id: "sliders",
-        label: "Sliders",
-        href: "/admin/product-management/sliders",
-      },
+      // {
+      //   id: "sliders",
+      //   label: "Sliders",
+      //   href: "/admin/product-management/sliders",
+      // },
       {
         id: "highlight-products",
         label: "Highlight Products",
@@ -192,16 +192,16 @@ export const menuData: MenuItem[] = [
         label: "Purchase",
         href: "/admin/inventory/purchase",
       },
-      {
-        id: "manufacture",
-        label: "Manufacture",
-        href: "/admin/inventory/manufacture",
-      },
-      {
-        id: "mixer",
-        label: "Mixer",
-        href: "/admin/inventory/mixer",
-      },
+      // {
+      //   id: "manufacture",
+      //   label: "Manufacture",
+      //   href: "/admin/inventory/manufacture",
+      // },
+      // {
+      //   id: "mixer",
+      //   label: "Mixer",
+      //   href: "/admin/inventory/mixer",
+      // },
       {
         id: "stock-adjustment",
         label: "Stock Adjustment",
@@ -310,6 +310,12 @@ export const menuData: MenuItem[] = [
     href: "/admin/fraud-checker",
   },
   {
+    id: "profit-loss",
+    label: "Daily Profit & Loss",
+    icon: "TrendingUp",
+    href: "/admin/daily-profit-loss",
+  },
+  {
     id: "settings",
     label: "Settings",
     icon: "Settings",
@@ -339,6 +345,11 @@ export const menuData: MenuItem[] = [
         label: "Invoice ",
         href: "/admin/settings/invoice",
       },
+      {
+        id: "site-settings",
+        label: "Site Settings",
+        href: "/admin/settings/site",
+      },
     ],
   },
   {
@@ -351,16 +362,16 @@ export const menuData: MenuItem[] = [
         label: "Hero Sections",
         href: "/admin/content-management/hero-sections",
       },
-      {
-        id: "site-map",
-        label: "Site Map",
-        href: "/admin/others/site-map",
-      },
-      {
-        id: "analytics",
-        label: "Analytics",
-        href: "/admin/others/analytics",
-      },
+      // {
+      //   id: "site-map",
+      //   label: "Site Map",
+      //   href: "/admin/others/site-map",
+      // },
+      // {
+      //   id: "analytics",
+      //   label: "Analytics",
+      //   href: "/admin/others/analytics",
+      // },
     ],
   },
 ];

@@ -1,5 +1,7 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { getPaymentHistory } from "@/features/admin/paymentHistory/lib/api/paymentHistoryServer.api";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import PurchasesPage from "@/features/admin/purchase/components/PurchasesPage";
 import {
   getPurchases,
@@ -66,13 +68,15 @@ export default async function Page({
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />
-      <PurchasesPage
-        purchasesData={purchasesResponse.data}
-        suppliersData={suppliersResponse.data}
-        // purchaseSummaryResponse={purchaseSummaryResponse}
-        paymentHistoryResponse={paymentHistoryResponse}
-        user={session.user}
-      />
+      <AccessWrapperNew permissionCode={PERMISSIONS.PURCHASE.CREATE_VIEW}>
+        <PurchasesPage
+          purchasesData={purchasesResponse.data}
+          suppliersData={suppliersResponse.data}
+          // purchaseSummaryResponse={purchaseSummaryResponse}
+          paymentHistoryResponse={paymentHistoryResponse}
+          user={session.user}
+        />
+      </AccessWrapperNew>
     </>
   );
 }

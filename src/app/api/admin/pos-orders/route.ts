@@ -159,11 +159,11 @@ async function handleCreateOrder(request: NextRequest, session: any) {
             `Product variant ${item.product_variant_id} not found`
           );
         }
-        if (variant.stock < item.quantity) {
-          throw new BadRequestError(
-            `Insufficient stock for ${variant.SKU}. Available: ${variant.stock}, Required: ${item.quantity}`
-          );
-        }
+        // if (variant.stock < item.quantity) {
+        //   throw new BadRequestError(
+        //     `Insufficient stock for ${variant.SKU}. Available: ${variant.stock}, Required: ${item.quantity}`
+        //   );
+        // }
       }
 
       // Calculate totals

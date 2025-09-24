@@ -15,8 +15,8 @@ export default async function AdminLayout({
     return <div className="p-4">Unauthorized</div>;
   }
   return (
-    <div className="flex h-screen bg-background no-scrollbar">
-      <div className="hidden md:flex">
+    <div className="flex h-screen bg-background no-scrollbar overflow-hidden">
+      <div className="hidden md:flex flex-shrink-0">
         <Sidebar user={session.user} />
       </div>
 
@@ -25,8 +25,8 @@ export default async function AdminLayout({
         <Topbar user={session.user} />
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 bg-white/80">
-          <div className="max-w-full md:max-w-6xl lg:max-w-full mx-auto w-full ">
+        <main className="flex-1 overflow-y-auto admin-main-content px-3 py-4 sm:px-6 sm:py-6 bg-white/80">
+          <div className="max-w-full md:max-w-6xl lg:max-w-full mx-auto w-full">
             {children}
           </div>
         </main>

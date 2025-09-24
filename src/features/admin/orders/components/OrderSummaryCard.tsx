@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import { OrderFormData } from "../types/order-form";
 
 interface OrderSummaryCardProps {
@@ -179,17 +179,19 @@ export default function OrderSummaryCard({
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
-          <Checkbox
+        <div>
+          <Label htmlFor="courierChargedToMe">Courier Charged to Me</Label>
+          <Input
             id="courierChargedToMe"
-            checked={watch("courierChargedToMe")}
-            onCheckedChange={(checked) =>
-              setValue("courierChargedToMe", checked === true)
-            }
+            type="number"
+            min="0"
+            placeholder="0"
+            className="mt-2"
+            {...register("courierChargedToMe", {
+              valueAsNumber: true,
+              onChange: () => calculateTotals(),
+            })}
           />
-          <Label htmlFor="courierChargedToMe" className="text-sm font-normal">
-            Courier Charged to Me
-          </Label>
           {errors.courierChargedToMe && (
             <p className="text-sm text-destructive mt-1">
               {errors.courierChargedToMe.message}

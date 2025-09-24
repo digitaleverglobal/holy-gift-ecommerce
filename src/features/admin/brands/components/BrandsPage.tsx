@@ -147,15 +147,11 @@ export function BrandsPage({
               effectively.
             </p>
           </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex gap-2 justify-end">
           <Button
             onClick={() => setIsAddBrandDialogOpen(true)}
             className="cursor-pointer"
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className=" h-4 w-4" />
             Add Brand
           </Button>
         </div>

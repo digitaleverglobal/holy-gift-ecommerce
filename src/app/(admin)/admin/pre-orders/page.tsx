@@ -9,6 +9,12 @@ import {
 } from "@/features/admin/orders/lib/api/getOrderTagsServer";
 import PreOrderPage from "@/features/admin/preOrder/components/pre-order-page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+
+// Make this page dynamic since it uses searchParams
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   searchParams: {
@@ -56,14 +62,23 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
         getOrderSourcesServer(),
         getAdminsServer(),
       ]);
+    const breadcrumbsItems = [
+      { label: "Dashboard", href: "/admin/dashboard" },
+      { label: "Pre-Orders", href: "/admin/pre-orders" },
+    ];
 
     return (
-      <PreOrderPage
-        initialData={preOrdersData.data}
-        orderSources={orderSourcesData.data || []}
-        orderTags={orderTagsData.data || []}
-        admins={adminsData.data?.users || []}
-      />
+      <>
+        <Breadcrumbs items={breadcrumbsItems} />
+        <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}>
+          <PreOrderPage
+            initialData={preOrdersData.data}
+            orderSources={orderSourcesData.data || []}
+            orderTags={orderTagsData.data || []}
+            admins={adminsData.data?.users || []}
+          />
+        </AccessWrapperNew>
+      </>
     );
   } catch (error) {
     console.error("Error loading pre-orders page:", error);
@@ -71,7 +86,7 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold">Pre-Orders</h1>
+            <h1 className="text-2xl font-semibold">Pre Orders</h1>
             <p className="text-muted-foreground">
               Manage and track your pre-orders
             </p>

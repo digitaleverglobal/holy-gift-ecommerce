@@ -3,6 +3,8 @@ import "./globals.css";
 import { Inter } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
+import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts";
+import SiteFooterScripts from "@/features/admin/SiteSettings/components/SiteFooterScripts";
 import { PermissionInitializer } from "@/components/PermissionInitializer";
 
 const inter = Inter({
@@ -22,6 +24,9 @@ export default async function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <SiteHeadScripts />
+      </head>
       <body className={`${inter.className} no-scrollbar antialiased`}>
         <AuthProvider>
           <PermissionInitializer />
@@ -29,6 +34,7 @@ export default async function RootLayout({
         </AuthProvider>
 
         <GlobalToaster />
+        <SiteFooterScripts />
       </body>
     </html>
   );

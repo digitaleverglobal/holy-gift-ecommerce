@@ -90,21 +90,10 @@ export function PreOrderFilters({
   };
 
   const updateDateRange = (key: string, range: DateRange | undefined) => {
-    if (range?.from && range?.to) {
-      const updatedFilters = { ...filters };
-      if (key === "createdDateRange") {
-        updatedFilters.created_from = range.from.toISOString().split("T")[0];
-        updatedFilters.created_to = range.to.toISOString().split("T")[0];
-      } else if (key === "confirmedDateRange") {
-        updatedFilters.confirmed_from = range.from.toISOString().split("T")[0];
-        updatedFilters.confirmed_to = range.to.toISOString().split("T")[0];
-      } else if (key === "followupDateRange") {
-        updatedFilters.followup_from = range.from.toISOString().split("T")[0];
-        updatedFilters.followup_to = range.to.toISOString().split("T")[0];
-      }
-      onFiltersChange(updatedFilters);
-    } else {
-      const updatedFilters = { ...filters };
+    const updatedFilters = { ...filters };
+
+    if (!range || !range.from) {
+      // Clear the date range
       if (key === "createdDateRange") {
         updatedFilters.created_from = "";
         updatedFilters.created_to = "";
@@ -116,38 +105,54 @@ export function PreOrderFilters({
         updatedFilters.followup_to = "";
       }
       onFiltersChange(updatedFilters);
+      return;
     }
+
+    // Set proper time boundaries like incomes page
+    const startDate = new Date(range.from);
+    startDate.setHours(0, 0, 0, 0);
+
+    const endDate = range.to ? new Date(range.to) : new Date(range.from);
+    endDate.setHours(23, 59, 59, 999);
+
+    if (key === "createdDateRange") {
+      updatedFilters.created_from = startDate.toISOString();
+      updatedFilters.created_to = endDate.toISOString();
+    } else if (key === "confirmedDateRange") {
+      updatedFilters.confirmed_from = startDate.toISOString();
+      updatedFilters.confirmed_to = endDate.toISOString();
+    } else if (key === "followupDateRange") {
+      updatedFilters.followup_from = startDate.toISOString();
+      updatedFilters.followup_to = endDate.toISOString();
+    }
+
+    onFiltersChange(updatedFilters);
   };
 
   const getDateRange = (key: string): DateRange | undefined => {
-    if (
-      key === "createdDateRange" &&
-      filters.created_from &&
-      filters.created_to
-    ) {
-      return {
-        from: new Date(filters.created_from),
-        to: new Date(filters.created_to),
-      };
-    } else if (
-      key === "confirmedDateRange" &&
-      filters.confirmed_from &&
-      filters.confirmed_to
-    ) {
-      return {
-        from: new Date(filters.confirmed_from),
-        to: new Date(filters.confirmed_to),
-      };
-    } else if (
-      key === "followupDateRange" &&
-      filters.followup_from &&
-      filters.followup_to
-    ) {
-      return {
-        from: new Date(filters.followup_from),
-        to: new Date(filters.followup_to),
-      };
+    let startDateStr = "";
+    let endDateStr = "";
+
+    if (key === "createdDateRange") {
+      startDateStr = filters.created_from;
+      endDateStr = filters.created_to;
+    } else if (key === "confirmedDateRange") {
+      startDateStr = filters.confirmed_from;
+      endDateStr = filters.confirmed_to;
+    } else if (key === "followupDateRange") {
+      startDateStr = filters.followup_from;
+      endDateStr = filters.followup_to;
     }
+
+    if (startDateStr && endDateStr) {
+      const from = new Date(startDateStr);
+      const to = new Date(endDateStr);
+      // Ensure dates are valid (following incomes page pattern)
+      if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
+        return { from, to };
+      }
+    }
+
     return undefined;
   };
 

@@ -3,6 +3,7 @@ import ConfigureGatewayFormSkeleton from "@/features/admin/gateway/components/Co
 import EditGatewayForm from "@/features/admin/gateway/components/EditGatewayForm";
 import { getGatewayById } from "@/features/admin/gateway/lib/getGateway";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -28,14 +29,13 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
   }
   return (
     <div>
-      <AccessWrapper
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.SETTINGS.GATEWAY}
-        user={session.user}
         loader={<ConfigureGatewayFormSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <EditGatewayForm gateway={gatewayData} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </div>
   );
 };

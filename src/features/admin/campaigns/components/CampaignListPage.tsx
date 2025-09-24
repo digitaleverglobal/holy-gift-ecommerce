@@ -312,15 +312,13 @@ export function CampaignsListPage({
       {/* Header with Add Button */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-3xl font-semibold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-            Campaign Management
-          </h2>
+          <h2 className="text-2xl font-semibold ">Campaign Management</h2>
           <p className="text-sm text-muted-foreground">
             Create and manage marketing campaigns to boost your sales
           </p>
         </div>
         <Link href="/admin/promotion-management/campaign/create-campaign">
-          <Button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 shadow-lg hover:shadow-xl transition-all duration-300">
+          <Button className=" transition-all duration-300">
             <Plus className="mr-2 h-4 w-4" />
             Create Campaign
           </Button>

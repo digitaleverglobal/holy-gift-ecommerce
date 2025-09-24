@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import EditPurchasePage from "@/features/admin/purchase/components/EditPurchasePage";
 import PurchaseFormSkeleton from "@/features/admin/purchase/components/PurchaseFormSkeleton";
@@ -35,8 +36,7 @@ export default async function Page({ params }: PageProps) {
   }
   return (
     <>
-      <AccessWrapper
-        user={session?.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.PURCHASE.EDIT}
         loader={<PurchaseFormSkeleton />}
       >
@@ -45,7 +45,7 @@ export default async function Page({ params }: PageProps) {
           purchase={purchaseResponse.data}
           suppliers={suppliersResponse.data.suppliers}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }
