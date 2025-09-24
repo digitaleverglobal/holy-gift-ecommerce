@@ -12,6 +12,7 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { z } from "zod";
 import { ProductVariantModel } from "@/database/models";
+import type { IOrderDetailsResponse } from "@/features/admin/order-details/types/api-types";
 
 // GET - Get single order details
 export async function GET(
@@ -62,7 +63,7 @@ export async function GET(
 
     if (!order) {
       return NextResponse.json(
-        { status: false, message: "Order not found" },
+        { succcess: false, message: "Order not found" },
         { status: 404 }
       );
     }
@@ -81,10 +82,11 @@ export async function GET(
       })
       .lean();
 
-    // Transform data to match your OrderDetails interface
-    const transformedOrder = {
+    // Transform data to match IOrderDetailsResponse interface
+    const transformedOrder: IOrderDetailsResponse = {
       id: order._id.toString(),
       invoiceId: order.invoice_id || "",
+      orderType: order.order_type || "",
       status: order.order_status || "pending",
       createdAt: order.createdAt?.toISOString() || new Date().toISOString(),
       updatedAt: order.updatedAt?.toISOString() || new Date().toISOString(),
@@ -101,7 +103,7 @@ export async function GET(
         district: order.district || (order.customer as any)?.district || "",
         totalOrders: (order.customer as any)?.total_order || 0,
         completedDelivered: (order.customer as any)?.total_completed_order || 0,
-        orderSource: (order.order_source as any)?.name || "",
+        orderSource: (order.order_source as any)?._id?.toString() || "",
         orderTag: (order.order_tag as any)?._id?.toString() || "",
         customerTag:
           (order.customer_tag as any)?._id?.toString() ||
