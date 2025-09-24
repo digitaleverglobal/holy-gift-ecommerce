@@ -29,11 +29,8 @@ import {
   DollarSign,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  printInvoice,
-  IInvoiceSettings,
-  IPrintInvoiceData,
-} from "../lib/invoiceUtils";
+import { printInvoice, IPrintInvoiceData } from "../lib/invoiceUtils";
+import { IInvoiceSettings } from "../types/invoice.types";
 
 // Mock data for demonstration
 const mockOrders = [
@@ -96,7 +93,7 @@ const defaultInvoiceSettings: IInvoiceSettings = {
   show_product_sku: true,
   header_text: "Holy Gift E-commerce",
   footer_text: "Thank you for your business!",
-  order_by: "date",
+  order_by: "invoice_id",
 };
 
 const OptimizedOrderTable = () => {
