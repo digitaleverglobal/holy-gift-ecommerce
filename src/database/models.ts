@@ -68,5 +68,8 @@ export function ensureModelsRegistered() {
     OrderModel,
     OrderItemModel,
     TrackingHistoryModel,
+    AdminModel,
+    RoleModel,
+    PermissionModel,
   };
 }
