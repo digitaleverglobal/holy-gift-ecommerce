@@ -6,7 +6,7 @@ import {
 import React from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { getServerAuthSession } from "@/lib/authOptions";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const page = async () => {
@@ -29,16 +29,13 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session?.user}
-        permissionCode={PERMISSIONS.PRODUCT.VIEW}
-      >
+      <AccessWrapperNew permissionCode={PERMISSIONS.PRODUCT.VIEW}>
         <Breadcrumbs items={breadcrumbsItems} />
         <AddProductPage
           attributes={attributes}
           attributeItems={attributeItems}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };
