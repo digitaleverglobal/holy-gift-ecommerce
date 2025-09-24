@@ -24,4 +24,6 @@ export interface ProfitLossSummary {
   totalProfit: number;
   profitMargin: number;
   products: SelectedProduct[];
+  marketingSpends: number;
+  otherExpenses: number;
 }

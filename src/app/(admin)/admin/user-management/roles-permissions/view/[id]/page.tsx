@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import CreateRolePageSkeleton from "@/features/admin/role/components/CreateRolePageSkeleton";
 import ViewRolePage from "@/features/admin/role/components/ViewRolePage";
@@ -27,14 +28,13 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.ROLE_PERMISSION.VIEW}
         loader={<CreateRolePageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <ViewRolePage roleDetails={roleDetails.data} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

@@ -1,6 +1,6 @@
 // app/admin/support/page.tsx
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import SupportLoading from "@/features/admin/support/components/skeletons/SupportLoading";
 import SupportPage from "@/features/admin/support/components/SupportPage";
@@ -53,9 +53,8 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapper
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.SUPPORT.MANAGE}
-        user={session.user}
         loader={<SupportLoading />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
@@ -65,7 +64,7 @@ export default async function Page({
           supportCategoryResponse={supportCategoryResponse.data}
           supportCategorySummaryResponse={supportCategorySummaryResponse}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

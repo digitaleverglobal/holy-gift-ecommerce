@@ -3,6 +3,7 @@ import InvoiceSettings from "@/features/admin/invoice/components/InvoiceSettings
 import InvoiceSkeleton from "@/features/admin/invoice/components/InvoiceSkeleton";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -22,14 +23,13 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapper
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.SETTINGS.INVOICE}
-        user={session.user}
         loader={<InvoiceSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <InvoiceSettings invoiceSettings={invoiceSettings.data} />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 };

@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
   getCachedCancelReasons,
@@ -45,9 +46,8 @@ export default async function Page() {
     }
     return (
       <>
-        <AccessWrapper
+        <AccessWrapperNew
           permissionCode={PERMISSIONS.SETTINGS.GENERAL}
-          user={session.user}
           loader={<SettingsPageSkeleton />}
         >
           <Breadcrumbs items={breadcrumbsItems} />
@@ -58,7 +58,7 @@ export default async function Page() {
             orderTags={orderTags}
             cancelReasons={cancelReasons}
           />
-        </AccessWrapper>
+        </AccessWrapperNew>
       </>
     );
   } catch (error) {

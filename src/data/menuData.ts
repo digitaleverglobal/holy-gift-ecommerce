@@ -170,11 +170,11 @@ export const menuData: MenuItem[] = [
         ],
       },
 
-      {
-        id: "sliders",
-        label: "Sliders",
-        href: "/admin/product-management/sliders",
-      },
+      // {
+      //   id: "sliders",
+      //   label: "Sliders",
+      //   href: "/admin/product-management/sliders",
+      // },
       {
         id: "highlight-products",
         label: "Highlight Products",
@@ -192,16 +192,16 @@ export const menuData: MenuItem[] = [
         label: "Purchase",
         href: "/admin/inventory/purchase",
       },
-      {
-        id: "manufacture",
-        label: "Manufacture",
-        href: "/admin/inventory/manufacture",
-      },
-      {
-        id: "mixer",
-        label: "Mixer",
-        href: "/admin/inventory/mixer",
-      },
+      // {
+      //   id: "manufacture",
+      //   label: "Manufacture",
+      //   href: "/admin/inventory/manufacture",
+      // },
+      // {
+      //   id: "mixer",
+      //   label: "Mixer",
+      //   href: "/admin/inventory/mixer",
+      // },
       {
         id: "stock-adjustment",
         label: "Stock Adjustment",
@@ -362,16 +362,16 @@ export const menuData: MenuItem[] = [
         label: "Hero Sections",
         href: "/admin/content-management/hero-sections",
       },
-      {
-        id: "site-map",
-        label: "Site Map",
-        href: "/admin/others/site-map",
-      },
-      {
-        id: "analytics",
-        label: "Analytics",
-        href: "/admin/others/analytics",
-      },
+      // {
+      //   id: "site-map",
+      //   label: "Site Map",
+      //   href: "/admin/others/site-map",
+      // },
+      // {
+      //   id: "analytics",
+      //   label: "Analytics",
+      //   href: "/admin/others/analytics",
+      // },
     ],
   },
 ];

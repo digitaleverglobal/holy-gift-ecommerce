@@ -564,7 +564,7 @@ function GatewayEditForm({
         <Button
           onClick={handleSubmit}
           disabled={loading}
-          className="bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50"
         >
           {loading && <LoadingSpinner className="mr-2 h-4 w-4" />}
           Update Gateway
@@ -584,8 +584,8 @@ function GatewayCard({ gateway, onEdit, isSelected }: GatewayCardProps) {
     <Card
       className={`transition-all duration-200 hover:shadow-lg border-2 cursor-pointer ${
         isSelected
-          ? "border-indigo-400 bg-indigo-50 shadow-md"
-          : "border-gray-200 hover:border-indigo-200 bg-white"
+          ? "border-amber-400 bg-amber-50 shadow-md"
+          : "border-gray-200 hover:border-amber-200 bg-white"
       }`}
       onClick={() => onEdit(gateway)}
     >
@@ -631,8 +631,8 @@ function GatewayCard({ gateway, onEdit, isSelected }: GatewayCardProps) {
               e.stopPropagation();
               onEdit(gateway);
             }}
-            className={`border-indigo-300 text-indigo-600 hover:bg-indigo-50 transition-colors ${
-              isSelected ? "bg-indigo-100" : ""
+            className={`border-amber-300 text-amber-600 hover:bg-amber-50 transition-colors ${
+              isSelected ? "bg-amber-100" : ""
             }`}
           >
             <Edit className="h-4 w-4 mr-1" />
@@ -784,11 +784,11 @@ export default function PaymentGatewayManager({
     <div className="space-y-8">
       {/* Header */}
       <div className="flex items-center space-x-3">
-        <List className="h-6 w-6 text-indigo-600" />
+        {/* <List className="h-6 w-6 text-amber-600" /> */}
         <h2 className="text-2xl font-semibold text-gray-800">
           Payment Gateways
         </h2>
-        <Badge variant="outline" className="bg-indigo-50 text-indigo-700">
+        <Badge variant="outline" className="bg-amber-50 text-amber-700">
           {gateways.length} Total
         </Badge>
       </div>

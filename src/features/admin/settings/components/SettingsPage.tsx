@@ -26,7 +26,7 @@ const SettingsPage = async ({
   cancelReasons: ICancelReasonResponse;
 }) => {
   return (
-    <div className="container mx-auto p-6">
+    <div className=" mx-auto ">
       <Tabs defaultValue="template">
         <TabsList className="grid w-full grid-cols-2 max-w-sm">
           <TabsTrigger className="cursor-pointer" value="template">

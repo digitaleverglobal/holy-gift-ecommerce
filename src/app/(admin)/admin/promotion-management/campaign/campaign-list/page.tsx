@@ -5,6 +5,7 @@ import getCampaigns, {
   getCampaignStats,
 } from "@/features/admin/campaigns/lib/api/getCampaignsServer";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -37,8 +38,7 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapper
-        user={session.user}
+      <AccessWrapperNew
         permissionCode={PERMISSIONS.CAMPAIGN.MANAGE}
         loader={<CampaignSkeleton />}
       >
@@ -47,7 +47,7 @@ export default async function Page({
           campaignsResponse={campaignsResponse.data}
           campaignStatsResponse={campaignStatsResponse}
         />
-      </AccessWrapper>
+      </AccessWrapperNew>
     </>
   );
 }

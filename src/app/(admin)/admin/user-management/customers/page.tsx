@@ -6,7 +6,7 @@ import {
   getCustomers,
   getCustomerTagsServer,
 } from "@/features/admin/customers/lib/api/getCustomersServer";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -71,8 +71,7 @@ export default async function Page({
     console.log("customerTagsResponse", customerTagsResponse);
     return (
       <>
-        <AccessWrapper
-          user={session.user}
+        <AccessWrapperNew
           permissionCode={PERMISSIONS.CUSTOMER.VIEW}
           loader={<CustomersPageSkeleton />}
         >
@@ -83,7 +82,7 @@ export default async function Page({
               customerTagsResponse.success ? customerTagsResponse.data : []
             }
           />
-        </AccessWrapper>
+        </AccessWrapperNew>
       </>
     );
   } catch (error) {
