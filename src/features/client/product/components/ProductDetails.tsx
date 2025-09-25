@@ -304,27 +304,26 @@ export function ProductDetails({
   };
 
   return (
-    <div className="py-8">
+    <div className="py-8 container mx-auto">
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Categories", href: "/categories" },
+          {
+            label:
+              typeof product.category_id === "object"
+                ? product.category_id.title
+                : "Products",
+            href: `/categories/${
+              typeof product.category_id === "object"
+                ? product.category_id.slug
+                : product.category_id
+            }`,
+          },
+          { label: product.title, href: `/products/${product.slug}` },
+        ]}
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs
-          items={[
-            { label: "Home", href: "/" },
-            { label: "Categories", href: "/categories" },
-            {
-              label:
-                typeof product.category_id === "object"
-                  ? product.category_id.title
-                  : "Products",
-              href: `/categories/${
-                typeof product.category_id === "object"
-                  ? product.category_id.slug
-                  : product.category_id
-              }`,
-            },
-            { label: product.title, href: `/products/${product.slug}` },
-          ]}
-        />
-
         {/* Main Product Layout */}
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
           {/* Left Column - Product Images */}

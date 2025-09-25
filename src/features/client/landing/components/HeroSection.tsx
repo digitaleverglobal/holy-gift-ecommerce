@@ -139,6 +139,12 @@ async function FeaturedProductCard({
       </div>
     );
   }
+
+  const getDiscountPercentage = (regular: number, special?: number) => {
+    if (!special || special >= regular) return 0;
+    return Math.round(((regular - special) / regular) * 100);
+  };
+
   const image = product.images?.[0];
   return (
     <Link href={`/products/${product.slug}`}>
@@ -167,8 +173,12 @@ async function FeaturedProductCard({
                   <span className="text-sm text-muted-foreground line-through">
                     {formatCurrency(product.regular_price)}
                   </span>
-                  <span className="text-xs bg-accent text-accent-foreground px-2 py-1 rounded-full font-medium">
-                    SALE
+                  <span className="text-xs bg-destructive text-white px-2 py-1 rounded-full font-medium">
+                    {getDiscountPercentage(
+                      product.regular_price,
+                      product.special_price
+                    )}
+                    % OFF
                   </span>
                 </>
               ) : (

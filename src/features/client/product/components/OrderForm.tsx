@@ -170,7 +170,7 @@ export function OrderForm({
 
   return (
     <div id="order-form-section" className="max-w-7xl mx-auto">
-      <Card className="shadow-lg">
+      <Card className="shadow-none border border-gray-300 bg-amber-50">
         <CardHeader className="pb-6">
           <CardTitle className="text-3xl font-bold text-center text-gray-900">
             Place Your Order
@@ -287,12 +287,12 @@ export function OrderForm({
                       onValueChange={(value) =>
                         onOrderFormChange("courierOption", value)
                       }
-                      className="space-y-3"
+                      className="space-y-3 grid grid-cols-1 md:grid-cols-2 "
                     >
                       {deliveryOptions.map((opt) => (
                         <div
                           key={opt._id}
-                          className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                          className="flex col-span-1 h-full cursor-pointer items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                         >
                           <RadioGroupItem
                             value={opt.location}
@@ -373,24 +373,24 @@ export function OrderForm({
                                 <Image
                                   src="/cod.png"
                                   alt="COD"
-                                  width={16}
-                                  height={16}
+                                  width={50}
+                                  height={50}
                                 />
                               )}
                               {g.type === "bkash" && (
                                 <Image
                                   src="/bkash.png"
                                   alt="Bkash"
-                                  width={16}
-                                  height={16}
+                                  width={50}
+                                  height={50}
                                 />
                               )}
                               {g.type === "sslcommerz" && (
                                 <Image
                                   src="/sslcommerz.png"
                                   alt="SSLCommerz"
-                                  width={16}
-                                  height={16}
+                                  width={50}
+                                  height={50}
                                 />
                               )}
                               {g.title}
