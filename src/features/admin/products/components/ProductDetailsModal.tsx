@@ -145,7 +145,7 @@ export function ProductDetailsModal({
       const variantsWithAttributes = await Promise.all(
         variantsData.map(async (variant) => {
           try {
-            if (variant.varient_type === "variant") {
+            if (variant.variant_type === "variant") {
               const attributesResponse = await getVariantAttributes(
                 variant._id
               );
@@ -619,13 +619,13 @@ export function ProductDetailsModal({
                                 </Badge>
                                 <Badge
                                   variant={
-                                    variant.varient_type === "base"
+                                    variant.variant_type === "base"
                                       ? "default"
                                       : "secondary"
                                   }
                                   className="capitalize"
                                 >
-                                  {variant.varient_type}
+                                  {variant.variant_type}
                                 </Badge>
                               </div>
                               <div className="text-right">

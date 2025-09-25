@@ -11,6 +11,7 @@ import {
   VariantAttributesResponse,
   CreateProductVariantsData,
   CreateVariantsResponse,
+  UpdateVariantData,
 } from "../../types/products.types";
 
 // Product APIs
@@ -220,11 +221,7 @@ export const getVariantAttributes = async (
 
 export const updateProductVariant = async (
   variantId: string,
-  data: {
-    regular_price?: number;
-    special_price?: number;
-    stock?: string;
-  }
+  data: UpdateVariantData
 ): Promise<{ success: boolean; data: ProductVariant }> => {
   const response = await api.put(`/products/variants/${variantId}`, data);
   return response.data;
