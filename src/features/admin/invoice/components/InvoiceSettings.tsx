@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -20,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -115,6 +115,7 @@ export default function InvoiceSettings({
     try {
       const updateData: Partial<IInvoiceSettings> = {
         template_name: settings.template_name,
+        pos_template: settings.pos_template,
         print_double: settings.print_double,
         alert_second_print: settings.alert_second_print,
         invoice_color: settings.invoice_color,
@@ -259,6 +260,38 @@ export default function InvoiceSettings({
                     }
                     placeholder="INV-"
                   />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>POS Invoice Settings</CardTitle>
+                <CardDescription>
+                  Configure POS invoice template style
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="pos-template">POS Invoice Template</Label>
+                  <Select
+                    value={settings.pos_template || "none"}
+                    onValueChange={(value) =>
+                      updateSetting(
+                        "pos_template",
+                        value === "none" ? "" : value
+                      )
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select POS template style" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      <SelectItem value="style_1">Style 1</SelectItem>
+                      <SelectItem value="style_2">Style 2</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </CardContent>
             </Card>
