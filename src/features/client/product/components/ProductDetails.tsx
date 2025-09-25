@@ -128,7 +128,7 @@ export function ProductDetails({
       const variantsWithAttributes = await Promise.all(
         variantsData.map(async (variant) => {
           try {
-            if (variant.varient_type === "variant") {
+            if (variant.variant_type === "variant") {
               const attributesResponse = await getVariantAttributes(
                 variant._id
               );
@@ -597,7 +597,7 @@ export function ProductDetails({
                         <div className="space-y-2">
                           <div className="flex justify-between items-start">
                             <h4 className="font-medium text-sm">
-                              {variant.varient_type === "base"
+                              {variant.variant_type === "base"
                                 ? "Base Variant"
                                 : "Variant"}
                             </h4>

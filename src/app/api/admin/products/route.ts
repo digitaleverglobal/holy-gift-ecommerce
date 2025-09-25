@@ -243,10 +243,13 @@ export async function POST(request: NextRequest) {
       SKU: baseVariantSKU,
       regular_price: createdProduct.regular_price,
       special_price: createdProduct.special_price,
-      stock: "0",
-      varient_type: "base",
-      image_url: undefined,
-      barcode: undefined,
+      stock: 0,
+      variant_type: "base",
+      image_url: createdProduct.images || [],
+      barcode: createdProduct.barcode,
+      unit_price: createdProduct.regular_price,
+      product_unit: "piece",
+      shipping_weight: createdProduct.shipping_weight,
     };
 
     // Create base variant
