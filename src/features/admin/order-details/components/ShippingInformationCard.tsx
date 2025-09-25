@@ -20,9 +20,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Phone, Mail, MapPin, User, Globe, Plus } from "lucide-react";
+import { Phone, Mail, MapPin, User, Globe, Plus, Copy } from "lucide-react";
 import { BANGLADESH_DISTRICTS } from "../../orders/constants/order-constants";
 import { toast } from "sonner";
+import { copyToClipboard } from "../utils/copyToClipboard";
 
 // API response interfaces
 interface IOrderSource {
@@ -216,7 +217,7 @@ export function ShippingInformationCard({
           {/* Mobile Number */}
           <div className="space-y-2">
             <Label className="text-sm font-medium text-gray-700">
-              Mobile Number* (Block)
+              Mobile Number*
             </Label>
             <div className="relative">
               <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
@@ -225,15 +226,19 @@ export function ShippingInformationCard({
                 onChange={(e) =>
                   handleInputChange("customer", "phone", e.target.value)
                 }
-                className="pl-10 pr-16"
+                className="pl-10 pr-20"
                 placeholder="Enter mobile number"
                 readOnly
               />
-              <div className="absolute right-2 top-2 flex gap-1">
-                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
+                onClick={() => copyToClipboard(formData.customer.phone)}
+                title="Copy mobile number"
+              >
+                <Copy className="h-3 w-3" />
+              </Button>
             </div>
           </div>
 
@@ -295,29 +300,12 @@ export function ShippingInformationCard({
             </div>
           </div>
 
-          {/* Address */}
-          <div className="space-y-2 md:col-span-2">
-            <Label className="text-sm font-medium text-gray-700">
-              Address*
-            </Label>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-              <Input
-                value={formData.shippingAddress.address}
-                onChange={(e) =>
-                  handleInputChange(
-                    "shippingAddress",
-                    "address",
-                    e.target.value
-                  )
-                }
-                className="pl-10"
-                placeholder="Enter full address"
-                readOnly
-              />
-            </div>
-          </div>
+          {/* Empty space for layout */}
+          <div></div>
+        </div>
 
+        {/* Second Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           {/* District */}
           <div className="space-y-2">
             <Label className="text-sm font-medium text-gray-700">
@@ -329,7 +317,7 @@ export function ShippingInformationCard({
                 handleInputChange("shippingAddress", "district", value)
               }
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select district" />
               </SelectTrigger>
               <SelectContent>
@@ -341,13 +329,6 @@ export function ShippingInformationCard({
               </SelectContent>
             </Select>
           </div>
-
-          {/* Empty space for layout */}
-          <div></div>
-        </div>
-
-        {/* Second Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           {/* Total Orders */}
           <div className="space-y-2">
             <Label className="text-sm font-medium text-gray-700">
@@ -525,7 +506,7 @@ export function ShippingInformationCard({
           </div>
 
           {/* Customer Tag - spans remaining columns */}
-          <div className="space-y-2 md:col-span-3">
+          <div className="space-y-2">
             <Label className="text-sm font-medium text-gray-700">
               Customer Tag
             </Label>
@@ -593,6 +574,39 @@ export function ShippingInformationCard({
                   </div>
                 </DialogContent>
               </Dialog>
+            </div>
+          </div>
+          {/* Address */}
+          <div className="space-y-2 md:col-span-2">
+            <Label className="text-sm font-medium text-gray-700">
+              Address*
+            </Label>
+            <div className="relative">
+              <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Input
+                value={formData.shippingAddress.address}
+                onChange={(e) =>
+                  handleInputChange(
+                    "shippingAddress",
+                    "address",
+                    e.target.value
+                  )
+                }
+                className="pl-10 pr-10"
+                placeholder="Enter full address"
+                readOnly
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
+                onClick={() =>
+                  copyToClipboard(formData.shippingAddress.address)
+                }
+                title="Copy address"
+              >
+                <Copy className="h-3 w-3" />
+              </Button>
             </div>
           </div>
         </div>
