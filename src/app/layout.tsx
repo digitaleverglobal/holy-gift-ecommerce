@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Inter } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
 import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts";
@@ -9,6 +9,12 @@ import { PermissionInitializer } from "@/components/PermissionInitializer";
 
 const inter = Inter({
   subsets: ["latin"],
+  display: "swap",
+});
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -27,7 +33,7 @@ export default async function RootLayout({
       <head>
         <SiteHeadScripts />
       </head>
-      <body className={`${inter.className} no-scrollbar antialiased`}>
+      <body className={`${poppins.className} no-scrollbar antialiased`}>
         <AuthProvider>
           <PermissionInitializer />
           {children}

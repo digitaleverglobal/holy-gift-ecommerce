@@ -534,17 +534,20 @@ export function ProductDetails({
             {/* Quantity & Stock */}
             <div className="space-y-3">
               <Label className="text-sm font-medium">Quantity</Label>
-              <div className="flex items-center border rounded-md w-fit">
+              <div className="flex items-center border rounded-md w-fit bg-white">
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  onClick={() => {
+                    const newQuantity = Math.max(1, quantity - 1);
+                    setQuantity(newQuantity);
+                  }}
                   disabled={quantity <= 1}
-                  className="px-3"
+                  className="px-3 hover:bg-gray-100 transition-colors"
                 >
                   -
                 </Button>
-                <span className="px-4 py-2 text-sm min-w-[3rem] text-center">
+                <span className="px-4 py-2 text-sm min-w-[3rem] text-center font-medium bg-gray-50 border-x">
                   {quantity}
                 </span>
                 <Button
@@ -552,23 +555,27 @@ export function ProductDetails({
                   size="sm"
                   onClick={() => {
                     const maxStock = selectedVariant
-                      ? Number(selectedVariant.stock)
-                      : totalStock;
-                    setQuantity(Math.min(maxStock, quantity + 1));
+                      ? Math.max(0, Number(selectedVariant.stock) || 0)
+                      : Math.max(0, totalStock);
+                    const newQuantity = Math.min(maxStock, quantity + 1);
+                    setQuantity(newQuantity);
                   }}
                   disabled={
                     selectedVariant
-                      ? quantity >= Number(selectedVariant.stock)
-                      : quantity >= totalStock
+                      ? quantity >=
+                        Math.max(0, Number(selectedVariant.stock) || 0)
+                      : quantity >= Math.max(0, totalStock)
                   }
-                  className="px-3"
+                  className="px-3 hover:bg-gray-100 transition-colors"
                 >
                   +
                 </Button>
               </div>
               <p className="text-sm text-muted-foreground">
-                {selectedVariant ? selectedVariant.stock : totalStock} items
-                available
+                {selectedVariant
+                  ? Math.max(0, Number(selectedVariant.stock) || 0)
+                  : Math.max(0, totalStock)}{" "}
+                items available
               </p>
             </div>
 
