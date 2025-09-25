@@ -106,9 +106,21 @@ function BannerSkeleton() {
 
 function ProductCardSkeleton() {
   return (
-    <div className="bg-card rounded-md p-6 h-40 flex items-center justify-center animate-pulse border border-border shadow-sm">
-      <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
-        Loading...
+    <div className="bg-card rounded-md p-4 my-2 border border-border shadow-sm">
+      <div className="flex items-center space-x-4">
+        {/* Image skeleton */}
+        <div className="w-20 h-20 bg-muted rounded-xl animate-pulse" />
+        <div className="flex-1 min-w-0 space-y-2">
+          {/* Title skeleton */}
+          <div className="h-5 bg-muted rounded animate-pulse" />
+          <div className="h-4 bg-muted rounded w-3/4 animate-pulse" />
+          {/* Price skeleton */}
+          <div className="flex items-center space-x-2">
+            <div className="h-6 bg-muted rounded w-16 animate-pulse" />
+            <div className="h-4 bg-muted rounded w-12 animate-pulse" />
+            <div className="h-5 bg-muted rounded-full w-10 animate-pulse" />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -127,6 +139,12 @@ async function FeaturedProductCard({
       </div>
     );
   }
+
+  const getDiscountPercentage = (regular: number, special?: number) => {
+    if (!special || special >= regular) return 0;
+    return Math.round(((regular - special) / regular) * 100);
+  };
+
   const image = product.images?.[0];
   return (
     <Link href={`/products/${product.slug}`}>
@@ -155,8 +173,12 @@ async function FeaturedProductCard({
                   <span className="text-sm text-muted-foreground line-through">
                     {formatCurrency(product.regular_price)}
                   </span>
-                  <span className="text-xs bg-accent text-accent-foreground px-2 py-1 rounded-full font-medium">
-                    SALE
+                  <span className="text-xs bg-destructive text-white px-2 py-1 rounded-full font-medium">
+                    {getDiscountPercentage(
+                      product.regular_price,
+                      product.special_price
+                    )}
+                    % OFF
                   </span>
                 </>
               ) : (
