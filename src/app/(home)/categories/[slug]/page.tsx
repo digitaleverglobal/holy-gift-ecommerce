@@ -151,9 +151,9 @@ export async function generateMetadata({
 }) {
   const resolved = await Promise.resolve(params);
   // const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+  // const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
   try {
-    const res = await fetch(`${baseUrl}/category`, {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/category`, {
       cache: "no-store",
     });
     if (!res.ok) return { title: "Category Not Found" };

@@ -21,6 +21,7 @@ export type ISettings = {
 export interface IInvoiceSettings {
   _id?: string;
   template_name?: string;
+  pos_template?: string;
   print_double: boolean;
   alert_second_print: boolean;
   invoice_color: string;

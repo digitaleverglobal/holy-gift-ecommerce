@@ -83,7 +83,7 @@ export const generateTemplateHTML = (
   settings: IInvoiceSettings
 ): string => {
   switch (templateName.toLowerCase()) {
-    case "modern":
+    case "default":
       return generateDefaultInvoiceHTML(invoiceData, {
         ...settings,
         invoice_color: "#333333",
