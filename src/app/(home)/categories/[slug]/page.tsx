@@ -40,7 +40,7 @@ interface CategoryPageProps {
 }
 
 async function fetchCategoryStrict(slug: string) {
-  const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
   try {
     const res = await fetch(`${baseUrl}/api/admin/category`, {
       cache: "no-store",
@@ -59,7 +59,7 @@ async function fetchProductsForCategoryStrict(
   category: any,
   searchParams: any
 ) {
-  const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
   const params = new URLSearchParams({
     category_id: category._id,
     status: "active",
