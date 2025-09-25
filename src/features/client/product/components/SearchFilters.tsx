@@ -209,15 +209,15 @@ export function SearchFilters({
               className="w-full"
             />
             <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>${filters.priceRange[0]}</span>
-              <span>${filters.priceRange[1]}</span>
+              <span>৳{filters.priceRange[0]}</span>
+              <span>৳{filters.priceRange[1]}</span>
             </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Rating - Temporarily disabled */}
-      <Card>
+      {/* <Card>
         <CardHeader>
           <CardTitle className="text-sm">Minimum Rating</CardTitle>
         </CardHeader>
@@ -254,7 +254,7 @@ export function SearchFilters({
             ))}
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   );
 }

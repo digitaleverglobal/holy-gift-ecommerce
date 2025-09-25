@@ -25,8 +25,8 @@ import { OrderForm } from "./OrderForm";
 const formatPrice = (price: number) => {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
-  }).format(price / 100);
+    currency: "BDT",
+  }).format(price);
 };
 
 const formatDate = (date: string | Date) => {
@@ -128,7 +128,7 @@ export function ProductDetails({
       const variantsWithAttributes = await Promise.all(
         variantsData.map(async (variant) => {
           try {
-            if (variant.varient_type === "variant") {
+            if (variant.variant_type === "variant") {
               const attributesResponse = await getVariantAttributes(
                 variant._id
               );
@@ -304,27 +304,26 @@ export function ProductDetails({
   };
 
   return (
-    <div className="py-8">
+    <div className="py-8 container mx-auto">
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Categories", href: "/categories" },
+          {
+            label:
+              typeof product.category_id === "object"
+                ? product.category_id.title
+                : "Products",
+            href: `/categories/${
+              typeof product.category_id === "object"
+                ? product.category_id.slug
+                : product.category_id
+            }`,
+          },
+          { label: product.title, href: `/products/${product.slug}` },
+        ]}
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs
-          items={[
-            { label: "Home", href: "/" },
-            { label: "Categories", href: "/categories" },
-            {
-              label:
-                typeof product.category_id === "object"
-                  ? product.category_id.title
-                  : "Products",
-              href: `/categories/${
-                typeof product.category_id === "object"
-                  ? product.category_id.slug
-                  : product.category_id
-              }`,
-            },
-            { label: product.title, href: `/products/${product.slug}` },
-          ]}
-        />
-
         {/* Main Product Layout */}
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
           {/* Left Column - Product Images */}
@@ -424,7 +423,7 @@ export function ProductDetails({
               </h1>
 
               {/* Rating */}
-              <div className="flex items-center gap-2">
+              {/* <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star
@@ -440,7 +439,7 @@ export function ProductDetails({
                 <span className="text-sm text-muted-foreground">
                   4.0 (5 reviews)
                 </span>
-              </div>
+              </div> */}
             </div>
 
             {/* Pricing */}
@@ -597,7 +596,7 @@ export function ProductDetails({
                         <div className="space-y-2">
                           <div className="flex justify-between items-start">
                             <h4 className="font-medium text-sm">
-                              {variant.varient_type === "base"
+                              {variant.variant_type === "base"
                                 ? "Base Variant"
                                 : "Variant"}
                             </h4>
@@ -772,14 +771,9 @@ export function ProductDetails({
 
             {/* Action Buttons */}
             <div className="flex gap-3">
-              <Button size="lg" className="flex-1">
-                <ShoppingCart className="w-5 h-5 mr-2" />
-                Add to Cart
-              </Button>
               <Button
                 size="lg"
-                variant="outline"
-                className="flex-1"
+                className=" w-fit"
                 onClick={() => {
                   // Scroll to order form
                   const orderSection =
@@ -898,7 +892,7 @@ export function ProductDetails({
           </Card>
 
           {/* Product Specifications */}
-          <Card>
+          {/* <Card>
             <CardContent className="p-6">
               <h2 className="text-xl font-semibold mb-4">Specifications</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -962,7 +956,7 @@ export function ProductDetails({
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </Card> */}
 
           {/* Order Form Component */}
           <OrderForm

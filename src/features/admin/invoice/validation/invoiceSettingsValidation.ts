@@ -3,6 +3,7 @@ import { z } from "zod";
 
 // ✅ Create Schema
 export const createInvoiceSettingsSchema = z.object({
+  template_name: z.string().default(""),
   print_double: z.boolean().default(false),
   alert_second_print: z.boolean().default(false),
   invoice_color: z
