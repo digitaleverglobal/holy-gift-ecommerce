@@ -31,7 +31,10 @@ import {
   ProductVariant,
   VariantAttributeData,
 } from "../types/products.types";
-import { Attribute, AttributeItem } from "../../attributes/types/attribute.types";
+import {
+  Attribute,
+  AttributeItem,
+} from "../../attributes/types/attribute.types";
 
 interface ProductVariantsManagerProps {
   productId?: string;
@@ -200,11 +203,17 @@ export default function ProductVariantsManager({
         toast.error("Product unit is required for each variant");
         return;
       }
-      if (variant.barcode && (variant.barcode < 1000000000000 || variant.barcode > 9999999999999)) {
+      if (
+        variant.barcode &&
+        (variant.barcode.length !== 13 || !/^\d{13}$/.test(variant.barcode))
+      ) {
         toast.error("Barcode must be a 13-digit number");
         return;
       }
-      if (variant.shipping_weight && (variant.shipping_weight < 0 || variant.shipping_weight > 50000)) {
+      if (
+        variant.shipping_weight &&
+        (variant.shipping_weight < 0 || variant.shipping_weight > 50000)
+      ) {
         toast.error("Shipping weight must be between 0 and 50,000 grams");
         return;
       }
@@ -222,8 +231,11 @@ export default function ProductVariantsManager({
         product_id: productId,
         product_variants: variants,
       };
-      console.log("Frontend sending data:", JSON.stringify(requestData, null, 2));
-      
+      console.log(
+        "Frontend sending data:",
+        JSON.stringify(requestData, null, 2)
+      );
+
       const response = await createProductVariants(requestData);
 
       toast.success(response.data.message);
@@ -407,8 +419,16 @@ export default function ProductVariantsManager({
                 Product Variants ({existingVariants.length})
               </CardTitle>
               <Badge variant="outline" className="text-xs">
-                {existingVariants.filter(v => v.variant_type === 'base').length} Base • {" "}
-                {existingVariants.filter(v => v.variant_type === 'variant').length} Variants
+                {
+                  existingVariants.filter((v) => v.variant_type === "base")
+                    .length
+                }{" "}
+                Base •{" "}
+                {
+                  existingVariants.filter((v) => v.variant_type === "variant")
+                    .length
+                }{" "}
+                Variants
               </Badge>
             </div>
           </CardHeader>
@@ -417,19 +437,16 @@ export default function ProductVariantsManager({
               <Card
                 key={variant._id}
                 className={`transition-all duration-200 ${
-                  variant.isEditing 
-                    ? 'border-primary shadow-md' 
-                    : 'border-border hover:shadow-sm'
+                  variant.isEditing
+                    ? "border-primary shadow-md"
+                    : "border-border hover:shadow-sm"
                 }`}
               >
                 <CardHeader className="pb-4">
                   <div className="flex items-start justify-between">
                     <div className="space-y-2">
                       <div className="flex items-center gap-3">
-                        <Badge 
-                          variant="outline" 
-                          className="font-mono text-xs"
-                        >
+                        <Badge variant="outline" className="font-mono text-xs">
                           {variant.SKU}
                         </Badge>
                         <Badge
@@ -449,7 +466,7 @@ export default function ProductVariantsManager({
                         </p>
                       )}
                     </div>
-                    
+
                     {/* Action Buttons */}
                     <div className="flex items-center gap-2">
                       {variant.variant_type !== "base" && (
@@ -512,14 +529,18 @@ export default function ProductVariantsManager({
                   {/* Pricing Information */}
                   <div className="space-y-4">
                     <div>
-                      <Label className="text-base font-medium">Pricing & Stock</Label>
+                      <Label className="text-base font-medium">
+                        Pricing & Stock
+                      </Label>
                       <p className="text-sm text-muted-foreground">
                         Product pricing and inventory information
                       </p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Regular Price</Label>
+                        <Label className="text-sm font-medium">
+                          Regular Price
+                        </Label>
                         {variant.isEditing ? (
                           <Input
                             type="number"
@@ -546,7 +567,9 @@ export default function ProductVariantsManager({
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Special Price</Label>
+                        <Label className="text-sm font-medium">
+                          Special Price
+                        </Label>
                         {variant.isEditing ? (
                           <Input
                             type="number"
@@ -585,7 +608,9 @@ export default function ProductVariantsManager({
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Stock Quantity</Label>
+                        <Label className="text-sm font-medium">
+                          Stock Quantity
+                        </Label>
                         {variant.isEditing ? (
                           <Input
                             type="number"
@@ -619,25 +644,33 @@ export default function ProductVariantsManager({
                   {/* Product Details */}
                   <div className="space-y-4">
                     <div>
-                      <Label className="text-base font-medium">Product Details</Label>
+                      <Label className="text-base font-medium">
+                        Product Details
+                      </Label>
                       <p className="text-sm text-muted-foreground">
                         Additional product specifications and information
                       </p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Unit Price</Label>
+                        <Label className="text-sm font-medium">
+                          Unit Price
+                        </Label>
                         {variant.isEditing ? (
                           <Input
                             type="number"
                             step="0.01"
                             min="0"
-                            value={variant.unit_price ? variant.unit_price / 100 : ""}
+                            value={
+                              variant.unit_price ? variant.unit_price / 100 : ""
+                            }
                             onChange={(e) =>
                               updateExistingVariant(
                                 variant._id,
                                 "unit_price",
-                                e.target.value ? parseFloat(e.target.value) * 100 : 0
+                                e.target.value
+                                  ? parseFloat(e.target.value) * 100
+                                  : 0
                               )
                             }
                             placeholder="0.00"
@@ -646,19 +679,28 @@ export default function ProductVariantsManager({
                         ) : (
                           <div className="p-3 bg-muted/30 rounded-md">
                             <span className="text-sm font-medium">
-                              ${variant.unit_price ? (variant.unit_price / 100).toFixed(2) : "0.00"}
+                              $
+                              {variant.unit_price
+                                ? (variant.unit_price / 100).toFixed(2)
+                                : "0.00"}
                             </span>
                           </div>
                         )}
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Product Unit</Label>
+                        <Label className="text-sm font-medium">
+                          Product Unit
+                        </Label>
                         {variant.isEditing ? (
                           <Select
                             value={variant.product_unit || "piece"}
                             onValueChange={(value) =>
-                              updateExistingVariant(variant._id, "product_unit", value)
+                              updateExistingVariant(
+                                variant._id,
+                                "product_unit",
+                                value
+                              )
                             }
                           >
                             <SelectTrigger>
@@ -668,12 +710,16 @@ export default function ProductVariantsManager({
                               <SelectItem value="kg">Kilogram (kg)</SelectItem>
                               <SelectItem value="gram">Gram (g)</SelectItem>
                               <SelectItem value="liter">Liter (L)</SelectItem>
-                              <SelectItem value="ml">Milliliter (ml)</SelectItem>
+                              <SelectItem value="ml">
+                                Milliliter (ml)
+                              </SelectItem>
                               <SelectItem value="piece">Piece</SelectItem>
                               <SelectItem value="box">Box</SelectItem>
                               <SelectItem value="pack">Pack</SelectItem>
                               <SelectItem value="meter">Meter (m)</SelectItem>
-                              <SelectItem value="cm">Centimeter (cm)</SelectItem>
+                              <SelectItem value="cm">
+                                Centimeter (cm)
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                         ) : (
@@ -695,7 +741,9 @@ export default function ProductVariantsManager({
                               updateExistingVariant(
                                 variant._id,
                                 "barcode",
-                                e.target.value ? parseInt(e.target.value) : undefined
+                                e.target.value
+                                  ? parseInt(e.target.value)
+                                  : undefined
                               )
                             }
                             placeholder="13-digit barcode"
@@ -712,7 +760,9 @@ export default function ProductVariantsManager({
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Shipping Weight</Label>
+                        <Label className="text-sm font-medium">
+                          Shipping Weight
+                        </Label>
                         {variant.isEditing ? (
                           <Input
                             type="number"
@@ -724,7 +774,9 @@ export default function ProductVariantsManager({
                               updateExistingVariant(
                                 variant._id,
                                 "shipping_weight",
-                                e.target.value ? parseFloat(e.target.value) : undefined
+                                e.target.value
+                                  ? parseFloat(e.target.value)
+                                  : undefined
                               )
                             }
                             placeholder="Weight in grams"
@@ -732,7 +784,9 @@ export default function ProductVariantsManager({
                         ) : (
                           <div className="p-3 bg-muted/30 rounded-md">
                             <span className="text-sm font-medium">
-                              {variant.shipping_weight ? `${variant.shipping_weight}g` : "Not set"}
+                              {variant.shipping_weight
+                                ? `${variant.shipping_weight}g`
+                                : "Not set"}
                             </span>
                           </div>
                         )}
@@ -741,51 +795,62 @@ export default function ProductVariantsManager({
                   </div>
 
                   {/* Variant Images */}
-                  {(variant.isEditing || (variant.variant_wise_image && variant.variant_wise_image.length > 0)) && (
+                  {(variant.isEditing ||
+                    (variant.variant_wise_image &&
+                      variant.variant_wise_image.length > 0)) && (
                     <>
                       <Separator />
                       <div className="space-y-4">
                         <div>
-                          <Label className="text-base font-medium">Variant Images</Label>
+                          <Label className="text-base font-medium">
+                            Variant Images
+                          </Label>
                           <p className="text-sm text-muted-foreground">
                             Images specific to this product variant
                           </p>
                         </div>
-                        
+
                         {variant.isEditing ? (
                           <MultiImageUpload
                             images={variant.variant_wise_image || []}
                             onChange={(images) =>
-                              updateExistingVariant(variant._id, "variant_wise_image", images)
+                              updateExistingVariant(
+                                variant._id,
+                                "variant_wise_image",
+                                images
+                              )
                             }
                             maxImages={5}
                             id={`existing-variant-image-upload-${variant._id}`}
                           />
                         ) : (
-                          variant.variant_wise_image && variant.variant_wise_image.length > 0 && (
+                          variant.variant_wise_image &&
+                          variant.variant_wise_image.length > 0 && (
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-                              {variant.variant_wise_image.map((image, index) => (
-                                <div 
-                                  key={index}
-                                  className="relative group rounded-lg overflow-hidden border bg-muted/30"
-                                >
-                                  <div className="aspect-square">
-                                    <img
-                                      src={image}
-                                      alt={`Variant image ${index + 1}`}
-                                      className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                                    />
+                              {variant.variant_wise_image.map(
+                                (image, index) => (
+                                  <div
+                                    key={index}
+                                    className="relative group rounded-lg overflow-hidden border bg-muted/30"
+                                  >
+                                    <div className="aspect-square">
+                                      <img
+                                        src={image}
+                                        alt={`Variant image ${index + 1}`}
+                                        className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                      />
+                                    </div>
+                                    {index === 0 && (
+                                      <Badge
+                                        variant="default"
+                                        className="absolute top-2 left-2 text-xs"
+                                      >
+                                        Main
+                                      </Badge>
+                                    )}
                                   </div>
-                                  {index === 0 && (
-                                    <Badge 
-                                      variant="default" 
-                                      className="absolute top-2 left-2 text-xs"
-                                    >
-                                      Main
-                                    </Badge>
-                                  )}
-                                </div>
-                              ))}
+                                )
+                              )}
                             </div>
                           )
                         )}
@@ -797,12 +862,14 @@ export default function ProductVariantsManager({
                   <Separator />
                   <div className="space-y-4">
                     <div>
-                      <Label className="text-base font-medium">Attributes</Label>
+                      <Label className="text-base font-medium">
+                        Attributes
+                      </Label>
                       <p className="text-sm text-muted-foreground">
                         Characteristics that define this variant
                       </p>
                     </div>
-                    
+
                     {loadingAttributes ? (
                       <div className="flex items-center justify-center py-8">
                         <div className="flex items-center gap-3">
@@ -815,10 +882,7 @@ export default function ProductVariantsManager({
                     ) : variant.attributes && variant.attributes.length > 0 ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {variant.attributes.map((attr) => (
-                          <Card
-                            key={attr._id}
-                            className="p-4 bg-muted/30"
-                          >
+                          <Card key={attr._id} className="p-4 bg-muted/30">
                             <div className="space-y-2">
                               <div className="flex items-center justify-between">
                                 <Label className="text-sm font-medium">
@@ -832,7 +896,10 @@ export default function ProductVariantsManager({
                                           variant="outline"
                                           size="sm"
                                           onClick={() =>
-                                            saveAttributeEdit(variant._id, attr._id)
+                                            saveAttributeEdit(
+                                              variant._id,
+                                              attr._id
+                                            )
                                           }
                                         >
                                           <Save className="h-3 w-3" />
@@ -841,7 +908,10 @@ export default function ProductVariantsManager({
                                           variant="outline"
                                           size="sm"
                                           onClick={() =>
-                                            cancelEditAttribute(variant._id, attr._id)
+                                            cancelEditAttribute(
+                                              variant._id,
+                                              attr._id
+                                            )
                                           }
                                         >
                                           <X className="h-3 w-3" />
@@ -852,7 +922,10 @@ export default function ProductVariantsManager({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() =>
-                                          startEditAttribute(variant._id, attr._id)
+                                          startEditAttribute(
+                                            variant._id,
+                                            attr._id
+                                          )
                                         }
                                       >
                                         <Edit2 className="h-3 w-3" />
@@ -861,7 +934,7 @@ export default function ProductVariantsManager({
                                   </div>
                                 )}
                               </div>
-                              
+
                               {attr.isEditing ? (
                                 <Select
                                   value={attr.attribute_item_id._id}
@@ -880,7 +953,10 @@ export default function ProductVariantsManager({
                                     {getAttributeItemsForAttribute(
                                       attr.attribute_id._id
                                     ).map((item) => (
-                                      <SelectItem key={item._id} value={item._id}>
+                                      <SelectItem
+                                        key={item._id}
+                                        value={item._id}
+                                      >
                                         {item.item_name}
                                       </SelectItem>
                                     ))}
@@ -933,7 +1009,9 @@ export default function ProductVariantsManager({
               <div className="text-muted-foreground mb-4">
                 <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p className="text-lg font-medium">No variants added yet</p>
-                <p className="text-sm">Click "Add Variant" to create your first product variant</p>
+                <p className="text-sm">
+                  Click "Add Variant" to create your first product variant
+                </p>
               </div>
             </div>
           ) : (
@@ -961,9 +1039,12 @@ export default function ProductVariantsManager({
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <Label className="text-base font-medium">Attributes</Label>
+                          <Label className="text-base font-medium">
+                            Attributes
+                          </Label>
                           <p className="text-sm text-muted-foreground">
-                            Define the characteristics that make this variant unique
+                            Define the characteristics that make this variant
+                            unique
                           </p>
                         </div>
                         <Button
@@ -979,86 +1060,102 @@ export default function ProductVariantsManager({
                       {variant.attributes.length === 0 ? (
                         <div className="text-center py-6 border-2 border-dashed rounded-lg">
                           <p className="text-sm text-muted-foreground">
-                            No attributes added. Click "Add Attribute" to define variant characteristics.
+                            No attributes added. Click "Add Attribute" to define
+                            variant characteristics.
                           </p>
                         </div>
                       ) : (
                         <div className="space-y-3">
-                          {variant.attributes.map((attribute, attributeIndex) => (
-                            <div
-                              key={attributeIndex}
-                              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 border rounded-lg bg-muted/20"
-                            >
-                              <div className="space-y-2">
-                                <Label className="text-sm">Attribute Type</Label>
-                                <Select
-                                  value={attribute.attribute_id}
-                                  onValueChange={(value) =>
-                                    updateAttribute(
-                                      variantIndex,
-                                      attributeIndex,
-                                      "attribute_id",
-                                      value
-                                    )
-                                  }
-                                >
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select attribute" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {attributes.map((attr) => (
-                                      <SelectItem key={attr._id} value={attr._id}>
-                                        {attr.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
+                          {variant.attributes.map(
+                            (attribute, attributeIndex) => (
+                              <div
+                                key={attributeIndex}
+                                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 border rounded-lg bg-muted/20"
+                              >
+                                <div className="space-y-2">
+                                  <Label className="text-sm">
+                                    Attribute Type
+                                  </Label>
+                                  <Select
+                                    value={attribute.attribute_id}
+                                    onValueChange={(value) =>
+                                      updateAttribute(
+                                        variantIndex,
+                                        attributeIndex,
+                                        "attribute_id",
+                                        value
+                                      )
+                                    }
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select attribute" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {attributes.map((attr) => (
+                                        <SelectItem
+                                          key={attr._id}
+                                          value={attr._id}
+                                        >
+                                          {attr.attribute_name}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
 
-                              <div className="space-y-2">
-                                <Label className="text-sm">Attribute Value</Label>
-                                <Select
-                                  value={attribute.items}
-                                  onValueChange={(value) =>
-                                    updateAttribute(
-                                      variantIndex,
-                                      attributeIndex,
-                                      "items",
-                                      value
-                                    )
-                                  }
-                                  disabled={!attribute.attribute_id}
-                                >
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select value" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {getAttributeItemsForAttribute(
-                                      attribute.attribute_id
-                                    ).map((item) => (
-                                      <SelectItem key={item._id} value={item._id}>
-                                        {item.item_name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
+                                <div className="space-y-2">
+                                  <Label className="text-sm">
+                                    Attribute Value
+                                  </Label>
+                                  <Select
+                                    value={attribute.items}
+                                    onValueChange={(value) =>
+                                      updateAttribute(
+                                        variantIndex,
+                                        attributeIndex,
+                                        "items",
+                                        value
+                                      )
+                                    }
+                                    disabled={!attribute.attribute_id}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select value" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {getAttributeItemsForAttribute(
+                                        attribute.attribute_id
+                                      ).map((item) => (
+                                        <SelectItem
+                                          key={item._id}
+                                          value={item._id}
+                                        >
+                                          {item.item_name}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
 
-                              <div className="flex items-end">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() =>
-                                    removeAttribute(variantIndex, attributeIndex)
-                                  }
-                                  className="w-full md:w-auto text-destructive hover:text-destructive"
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Remove
-                                </Button>
+                                <div className="flex items-end">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                      removeAttribute(
+                                        variantIndex,
+                                        attributeIndex
+                                      )
+                                    }
+                                    className="w-full md:w-auto text-destructive hover:text-destructive"
+                                  >
+                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    Remove
+                                  </Button>
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            )
+                          )}
                         </div>
                       )}
                     </div>
@@ -1068,7 +1165,9 @@ export default function ProductVariantsManager({
                     {/* Pricing Section */}
                     <div className="space-y-4">
                       <div>
-                        <Label className="text-base font-medium">Pricing & Stock</Label>
+                        <Label className="text-base font-medium">
+                          Pricing & Stock
+                        </Label>
                         <p className="text-sm text-muted-foreground">
                           Set the pricing and stock information for this variant
                         </p>
@@ -1099,7 +1198,9 @@ export default function ProductVariantsManager({
                             step="0.01"
                             min="0"
                             value={
-                              variant.special_price ? variant.special_price / 100 : ""
+                              variant.special_price
+                                ? variant.special_price / 100
+                                : ""
                             }
                             onChange={(e) =>
                               updateVariant(
@@ -1139,7 +1240,11 @@ export default function ProductVariantsManager({
                             min="0"
                             value={variant.stock}
                             onChange={(e) =>
-                              updateVariant(variantIndex, "stock", e.target.value)
+                              updateVariant(
+                                variantIndex,
+                                "stock",
+                                e.target.value
+                              )
                             }
                             placeholder="0"
                           />
@@ -1152,7 +1257,9 @@ export default function ProductVariantsManager({
                     {/* Product Details Section */}
                     <div className="space-y-4">
                       <div>
-                        <Label className="text-base font-medium">Product Details</Label>
+                        <Label className="text-base font-medium">
+                          Product Details
+                        </Label>
                         <p className="text-sm text-muted-foreground">
                           Additional product information and specifications
                         </p>
@@ -1173,12 +1280,16 @@ export default function ProductVariantsManager({
                               <SelectItem value="kg">Kilogram (kg)</SelectItem>
                               <SelectItem value="gram">Gram (g)</SelectItem>
                               <SelectItem value="liter">Liter (L)</SelectItem>
-                              <SelectItem value="ml">Milliliter (ml)</SelectItem>
+                              <SelectItem value="ml">
+                                Milliliter (ml)
+                              </SelectItem>
                               <SelectItem value="piece">Piece</SelectItem>
                               <SelectItem value="box">Box</SelectItem>
                               <SelectItem value="pack">Pack</SelectItem>
                               <SelectItem value="meter">Meter (m)</SelectItem>
-                              <SelectItem value="cm">Centimeter (cm)</SelectItem>
+                              <SelectItem value="cm">
+                                Centimeter (cm)
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
@@ -1192,7 +1303,9 @@ export default function ProductVariantsManager({
                               updateVariant(
                                 variantIndex,
                                 "barcode",
-                                e.target.value ? parseInt(e.target.value) : undefined
+                                e.target.value
+                                  ? parseInt(e.target.value)
+                                  : undefined
                               )
                             }
                             placeholder="13-digit barcode (optional)"
@@ -1212,7 +1325,9 @@ export default function ProductVariantsManager({
                               updateVariant(
                                 variantIndex,
                                 "shipping_weight",
-                                e.target.value ? parseFloat(e.target.value) : undefined
+                                e.target.value
+                                  ? parseFloat(e.target.value)
+                                  : undefined
                               )
                             }
                             placeholder="Weight in grams (optional)"
@@ -1226,7 +1341,9 @@ export default function ProductVariantsManager({
                     {/* Images Section */}
                     <div className="space-y-4">
                       <div>
-                        <Label className="text-base font-medium">Variant Images</Label>
+                        <Label className="text-base font-medium">
+                          Variant Images
+                        </Label>
                         <p className="text-sm text-muted-foreground">
                           Upload up to 5 images specific to this variant
                         </p>
@@ -1234,7 +1351,11 @@ export default function ProductVariantsManager({
                       <MultiImageUpload
                         images={variant.variant_wise_image || []}
                         onChange={(images) =>
-                          updateVariant(variantIndex, "variant_wise_image", images)
+                          updateVariant(
+                            variantIndex,
+                            "variant_wise_image",
+                            images
+                          )
                         }
                         maxImages={5}
                         id={`variant-image-upload-${variantIndex}`}
@@ -1251,7 +1372,8 @@ export default function ProductVariantsManager({
               <Separator />
               <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center pt-4">
                 <div className="text-sm text-muted-foreground">
-                  {variants.length} variant{variants.length !== 1 ? 's' : ''} ready to save
+                  {variants.length} variant{variants.length !== 1 ? "s" : ""}{" "}
+                  ready to save
                 </div>
                 <div className="flex gap-2">
                   <Button
