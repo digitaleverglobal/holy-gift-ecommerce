@@ -21,6 +21,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 
 // Helper function for price formatting
 const formatPrice = (price: number) => {
@@ -369,13 +370,28 @@ export function OrderForm({
                           >
                             <span className="flex items-center gap-2 text-sm font-medium">
                               {g.type === "cod" && (
-                                <Package className="w-4 h-4 text-gray-500" />
+                                <Image
+                                  src="/cod.png"
+                                  alt="COD"
+                                  width={16}
+                                  height={16}
+                                />
                               )}
                               {g.type === "bkash" && (
-                                <Smartphone className="w-4 h-4 text-gray-500" />
+                                <Image
+                                  src="/bkash.png"
+                                  alt="Bkash"
+                                  width={16}
+                                  height={16}
+                                />
                               )}
                               {g.type === "sslcommerz" && (
-                                <CreditCard className="w-4 h-4 text-gray-500" />
+                                <Image
+                                  src="/sslcommerz.png"
+                                  alt="SSLCommerz"
+                                  width={16}
+                                  height={16}
+                                />
                               )}
                               {g.title}
                             </span>
@@ -476,7 +492,7 @@ export function OrderForm({
                     </span>
                     <span className="text-lg font-bold text-primary">
                       {orderForm.courierOption
-                        ? `৳${formatPrice(totalWithDelivery)}`
+                        ? `${formatPrice(totalWithDelivery)}`
                         : "Select delivery option"}
                     </span>
                   </div>
