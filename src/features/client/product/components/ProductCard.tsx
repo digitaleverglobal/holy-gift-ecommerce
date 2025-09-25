@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Star, ShoppingCart } from "lucide-react";
+import Image from "next/image";
 
 interface Product {
   _id: string;
@@ -32,6 +33,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, index }: ProductCardProps) {
+  console.log("Rendering ProductCard for:", product);
   const formatPrice = (price: number) => {
     return `৳${price.toLocaleString()}`;
   };
@@ -52,7 +54,8 @@ export function ProductCard({ product, index }: ProductCardProps) {
 
     if (discount > 20)
       return { text: `${discount}% OFF`, variant: "secondary" as const };
-    if (discount > 0) return { text: "SALE", variant: "default" as const };
+    if (discount > 0)
+      return { text: `${discount}% OFF`, variant: "destructive" as const };
     if (isNew && index < 2)
       return { text: "HOT", variant: "destructive" as const };
     if (index < 3) return { text: "BEST DEALS", variant: "default" as const };
@@ -73,33 +76,24 @@ export function ProductCard({ product, index }: ProductCardProps) {
           {/* Product Image */}
           <div className="relative aspect-square mb-4 overflow-hidden rounded-lg bg-gray-100">
             <Link href={`/products/${product.slug}`}>
-              <img
+              <Image
                 src={product.images?.[0] || "/placeholder.svg"}
                 alt={product.title}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                width={500}
+                height={500}
               />
             </Link>
 
-            {/* Badge */}
+            {/* Discount Badge */}
             {badge && (
               <Badge
                 variant={badge.variant}
-                className="absolute top-2 left-2 text-xs font-bold"
+                className="absolute top-2 right-2 text-xs font-bold"
               >
                 {badge.text}
               </Badge>
             )}
-
-            {/* Quick Actions */}
-            <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <Button
-                size="sm"
-                variant="secondary"
-                className="rounded-full w-8 h-8 p-0"
-              >
-                <ShoppingCart className="w-4 h-4" />
-              </Button>
-            </div>
           </div>
 
           {/* Product Info */}
@@ -118,30 +112,30 @@ export function ProductCard({ product, index }: ProductCardProps) {
               </h3>
             </Link>
 
-            {/* Rating */}
-            <div className="flex items-center gap-1">
-              {[...Array(5)].map((_, i) => (
-                <Star
-                  key={i}
-                  className={`w-3 h-3 ${
-                    i < 4 ? "fill-yellow-400 text-yellow-400" : "text-gray-300"
-                  }`}
-                />
-              ))}
-              <span className="text-xs text-gray-500 ml-1">(4.0)</span>
-            </div>
+            {/* Price and Buy Now Button */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-primary">
+                  {formatPrice(product.special_price || product.regular_price)}
+                </span>
+                {product.special_price &&
+                  product.special_price < product.regular_price && (
+                    <span className="text-sm text-gray-500 line-through">
+                      {formatPrice(product.regular_price)}
+                    </span>
+                  )}
+              </div>
 
-            {/* Price */}
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-primary">
-                {formatPrice(product.special_price || product.regular_price)}
-              </span>
-              {product.special_price &&
-                product.special_price < product.regular_price && (
-                  <span className="text-sm text-gray-500 line-through">
-                    {formatPrice(product.regular_price)}
-                  </span>
-                )}
+              {/* Buy Now Button */}
+              <Link href={`/products/${product.slug}`}>
+                <Button
+                  size="sm"
+                  className="text-xs px-3 py-1 h-7 bg-primary hover:bg-primary/90 transition-colors"
+                >
+                  <ShoppingCart className="w-3 h-3 mr-1" />
+                  Buy Now
+                </Button>
+              </Link>
             </div>
           </div>
         </CardContent>
