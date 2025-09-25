@@ -25,8 +25,8 @@ import { OrderForm } from "./OrderForm";
 const formatPrice = (price: number) => {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
-  }).format(price / 100);
+    currency: "BDT",
+  }).format(price);
 };
 
 const formatDate = (date: string | Date) => {
@@ -304,27 +304,26 @@ export function ProductDetails({
   };
 
   return (
-    <div className="py-8">
+    <div className="py-8 container mx-auto">
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Categories", href: "/categories" },
+          {
+            label:
+              typeof product.category_id === "object"
+                ? product.category_id.title
+                : "Products",
+            href: `/categories/${
+              typeof product.category_id === "object"
+                ? product.category_id.slug
+                : product.category_id
+            }`,
+          },
+          { label: product.title, href: `/products/${product.slug}` },
+        ]}
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Breadcrumbs
-          items={[
-            { label: "Home", href: "/" },
-            { label: "Categories", href: "/categories" },
-            {
-              label:
-                typeof product.category_id === "object"
-                  ? product.category_id.title
-                  : "Products",
-              href: `/categories/${
-                typeof product.category_id === "object"
-                  ? product.category_id.slug
-                  : product.category_id
-              }`,
-            },
-            { label: product.title, href: `/products/${product.slug}` },
-          ]}
-        />
-
         {/* Main Product Layout */}
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
           {/* Left Column - Product Images */}
@@ -424,7 +423,7 @@ export function ProductDetails({
               </h1>
 
               {/* Rating */}
-              <div className="flex items-center gap-2">
+              {/* <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star
@@ -440,7 +439,7 @@ export function ProductDetails({
                 <span className="text-sm text-muted-foreground">
                   4.0 (5 reviews)
                 </span>
-              </div>
+              </div> */}
             </div>
 
             {/* Pricing */}
@@ -535,17 +534,20 @@ export function ProductDetails({
             {/* Quantity & Stock */}
             <div className="space-y-3">
               <Label className="text-sm font-medium">Quantity</Label>
-              <div className="flex items-center border rounded-md w-fit">
+              <div className="flex items-center border rounded-md w-fit bg-white">
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  onClick={() => {
+                    const newQuantity = Math.max(1, quantity - 1);
+                    setQuantity(newQuantity);
+                  }}
                   disabled={quantity <= 1}
-                  className="px-3"
+                  className="px-3 hover:bg-gray-100 transition-colors"
                 >
                   -
                 </Button>
-                <span className="px-4 py-2 text-sm min-w-[3rem] text-center">
+                <span className="px-4 py-2 text-sm min-w-[3rem] text-center font-medium bg-gray-50 border-x">
                   {quantity}
                 </span>
                 <Button
@@ -553,23 +555,27 @@ export function ProductDetails({
                   size="sm"
                   onClick={() => {
                     const maxStock = selectedVariant
-                      ? Number(selectedVariant.stock)
-                      : totalStock;
-                    setQuantity(Math.min(maxStock, quantity + 1));
+                      ? Math.max(0, Number(selectedVariant.stock) || 0)
+                      : Math.max(0, totalStock);
+                    const newQuantity = Math.min(maxStock, quantity + 1);
+                    setQuantity(newQuantity);
                   }}
                   disabled={
                     selectedVariant
-                      ? quantity >= Number(selectedVariant.stock)
-                      : quantity >= totalStock
+                      ? quantity >=
+                        Math.max(0, Number(selectedVariant.stock) || 0)
+                      : quantity >= Math.max(0, totalStock)
                   }
-                  className="px-3"
+                  className="px-3 hover:bg-gray-100 transition-colors"
                 >
                   +
                 </Button>
               </div>
               <p className="text-sm text-muted-foreground">
-                {selectedVariant ? selectedVariant.stock : totalStock} items
-                available
+                {selectedVariant
+                  ? Math.max(0, Number(selectedVariant.stock) || 0)
+                  : Math.max(0, totalStock)}{" "}
+                items available
               </p>
             </div>
 
@@ -772,14 +778,9 @@ export function ProductDetails({
 
             {/* Action Buttons */}
             <div className="flex gap-3">
-              <Button size="lg" className="flex-1">
-                <ShoppingCart className="w-5 h-5 mr-2" />
-                Add to Cart
-              </Button>
               <Button
                 size="lg"
-                variant="outline"
-                className="flex-1"
+                className=" w-fit"
                 onClick={() => {
                   // Scroll to order form
                   const orderSection =
@@ -898,7 +899,7 @@ export function ProductDetails({
           </Card>
 
           {/* Product Specifications */}
-          <Card>
+          {/* <Card>
             <CardContent className="p-6">
               <h2 className="text-xl font-semibold mb-4">Specifications</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -962,7 +963,7 @@ export function ProductDetails({
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </Card> */}
 
           {/* Order Form Component */}
           <OrderForm
