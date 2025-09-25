@@ -40,9 +40,10 @@ interface CategoryPageProps {
 }
 
 async function fetchCategoryStrict(slug: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!baseUrl) throw new Error("NEXT_PUBLIC_API_URL is not defined");
   try {
-    const res = await fetch(`${baseUrl}/api/admin/category`, {
+    const res = await fetch(`${baseUrl}/category`, {
       cache: "no-store",
     });
     if (!res.ok) return null;
@@ -59,7 +60,8 @@ async function fetchProductsForCategoryStrict(
   category: any,
   searchParams: any
 ) {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!baseUrl) throw new Error("NEXT_PUBLIC_API_URL is not defined");
   const params = new URLSearchParams({
     category_id: category._id,
     status: "active",
@@ -70,10 +72,9 @@ async function fetchProductsForCategoryStrict(
   if (searchParams.order) params.set("order", searchParams.order);
   if (searchParams.min_price) params.set("min_price", searchParams.min_price);
   if (searchParams.max_price) params.set("max_price", searchParams.max_price);
-  const res = await fetch(
-    `${baseUrl}/api/admin/products?${params.toString()}`,
-    { cache: "no-store" }
-  );
+  const res = await fetch(`${baseUrl}/products?${params.toString()}`, {
+    cache: "no-store",
+  });
   if (!res.ok) throw new Error("Failed to fetch products");
   const json = await res.json();
   if (!json.success) return { products: [], pagination: null };
