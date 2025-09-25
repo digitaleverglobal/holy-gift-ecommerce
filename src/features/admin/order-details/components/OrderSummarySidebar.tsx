@@ -23,8 +23,12 @@ import {
   Edit3,
   Save,
   X,
+  Edit,
+  EditIcon,
+  XIcon,
 } from "lucide-react";
 import type { OrderDetailsData } from "../types/order-details";
+import { ORDER_STATUSES } from "../../orders/constants/order-constants";
 
 interface OrderSummarySidebarProps {
   orderData: OrderDetailsData;
@@ -34,12 +38,18 @@ interface OrderSummarySidebarProps {
     method: string;
     note?: string;
   }) => void;
+  onPricingUpdate?: (updates: {
+    discount?: number;
+    shippingCharge?: number;
+    courierCharge?: number;
+  }) => void;
 }
 
 export function OrderSummarySidebar({
   orderData,
   onStatusUpdate,
   onPaymentAdd,
+  onPricingUpdate,
 }: OrderSummarySidebarProps) {
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [newStatus, setNewStatus] = useState<string>(orderData.status);
@@ -48,6 +58,20 @@ export function OrderSummarySidebar({
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
 
+  // Editable pricing fields
+  const [isEditingPricing, setIsEditingPricing] = useState(false);
+  const [discount, setDiscount] = useState(
+    orderData.pricing.discount.toString()
+  );
+  const [shippingCharge, setShippingCharge] = useState(
+    orderData.pricing.shippingCharge.toString()
+  );
+  const [courierCharge, setCourierCharge] = useState("0"); // New field for courier charge
+
+  // Steadfast courier state
+  const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
+
+  console.log("Order Data:", orderData);
   const formatCurrency = (amount: number) => {
     return `৳${amount.toFixed(2)}`;
   };
@@ -95,16 +119,50 @@ export function OrderSummarySidebar({
     setPaymentNote("");
   };
 
-  const statusOptions = [
-    { value: "pending", label: "Pending" },
-    { value: "confirmed", label: "Confirmed" },
-    { value: "processing", label: "Processing" },
-    { value: "in_courier", label: "In Courier" },
-    { value: "delivered", label: "Delivered" },
-    { value: "completed", label: "Completed" },
-    { value: "cancelled", label: "Cancelled" },
-    { value: "returned", label: "Returned" },
-  ];
+  const handlePricingUpdate = () => {
+    if (onPricingUpdate) {
+      onPricingUpdate({
+        discount: parseFloat(discount) || 0,
+        shippingCharge: parseFloat(shippingCharge) || 0,
+        courierCharge: parseFloat(courierCharge) || 0,
+      });
+    }
+    setIsEditingPricing(false);
+  };
+
+  const handleSendToSteadfast = async () => {
+    setIsSendingToSteadfast(true);
+
+    try {
+      const response = await fetch(`/api/admin/courier/steadfast/send`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderId: orderData.id,
+          invoiceId: orderData.invoiceId,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.status) {
+        // Success feedback
+        alert("Order successfully sent to Steadfast!");
+        console.log("Steadfast response:", result);
+      } else {
+        // Error feedback
+        alert(result.message || "Failed to send order to Steadfast");
+        console.error("Steadfast error:", result);
+      }
+    } catch (error) {
+      console.error("Error sending to Steadfast:", error);
+      alert("Error sending order to Steadfast. Please try again.");
+    } finally {
+      setIsSendingToSteadfast(false);
+    }
+  };
 
   const paymentMethods = [
     { value: "cash", label: "Cash" },
@@ -124,11 +182,19 @@ export function OrderSummarySidebar({
             <Receipt className="h-5 w-5" />
             Order Summary
           </CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsEditingPricing(!isEditingPricing)}
+            className="ml-auto"
+          >
+            {isEditingPricing ? <XIcon /> : <EditIcon />}
+          </Button>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span>Order ID:</span>
+              <span>Invoice ID:</span>
               <span className="font-medium">{orderData.invoiceId}</span>
             </div>
             <div className="flex justify-between text-sm">
@@ -151,20 +217,90 @@ export function OrderSummarySidebar({
               <span>Subtotal:</span>
               <span>{formatCurrency(orderData.pricing.subtotal)}</span>
             </div>
-            <div className="flex justify-between text-sm">
+
+            {/* Editable Discount */}
+            <div className="flex justify-between items-center text-sm">
               <span>Discount:</span>
-              <span className="text-red-600">
-                -{formatCurrency(orderData.pricing.discount)}
-              </span>
+              {isEditingPricing ? (
+                <Input
+                  type="number"
+                  value={discount}
+                  onChange={(e) => setDiscount(e.target.value)}
+                  className="w-20 h-8 text-right text-sm"
+                  step="0.01"
+                  min="0"
+                />
+              ) : (
+                <span className="text-red-600">
+                  -{formatCurrency(orderData.pricing.discount)}
+                </span>
+              )}
             </div>
-            <div className="flex justify-between text-sm">
+
+            {/* Editable Shipping Charge */}
+            <div className="flex justify-between items-center text-sm">
               <span>Shipping:</span>
-              <span>{formatCurrency(orderData.pricing.shippingCharge)}</span>
+              {isEditingPricing ? (
+                <Input
+                  type="number"
+                  value={shippingCharge}
+                  onChange={(e) => setShippingCharge(e.target.value)}
+                  className="w-20 h-8 text-right text-sm"
+                  step="0.01"
+                  min="0"
+                />
+              ) : (
+                <span>{formatCurrency(orderData.pricing.shippingCharge)}</span>
+              )}
             </div>
+
+            {/* Editable Courier Charge */}
+            <div className="flex justify-between items-center text-sm">
+              <span>Courier Charge to Me:</span>
+              {isEditingPricing ? (
+                <Input
+                  type="number"
+                  value={courierCharge}
+                  onChange={(e) => setCourierCharge(e.target.value)}
+                  className="w-20 h-8 text-right text-sm"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                />
+              ) : (
+                <span>{formatCurrency(parseFloat(courierCharge) || 0)}</span>
+              )}
+            </div>
+
+            {/* Save/Cancel buttons when editing */}
+            {isEditingPricing && (
+              <div className="flex gap-2 mt-3 justify-end">
+                <Button size="sm" onClick={handlePricingUpdate}>
+                  Save Changes
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditingPricing(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            )}
+
             <Separator />
             <div className="flex justify-between font-semibold">
               <span>Grand Total:</span>
-              <span>{formatCurrency(orderData.pricing.grandTotal)}</span>
+              <span>
+                {isEditingPricing
+                  ? formatCurrency(
+                      orderData.pricing.subtotal -
+                        (parseFloat(discount) || 0) +
+                        (parseFloat(shippingCharge) || 0) +
+                        (parseFloat(courierCharge) || 0)
+                    )
+                  : formatCurrency(orderData.pricing.grandTotal)}
+              </span>
             </div>
             <div className="flex justify-between text-sm text-green-600">
               <span>Paid Amount:</span>
@@ -172,7 +308,17 @@ export function OrderSummarySidebar({
             </div>
             <div className="flex justify-between text-sm text-red-600">
               <span>Due Amount:</span>
-              <span>{formatCurrency(orderData.pricing.dueAmount)}</span>
+              <span>
+                {isEditingPricing
+                  ? formatCurrency(
+                      orderData.pricing.subtotal -
+                        (parseFloat(discount) || 0) +
+                        (parseFloat(shippingCharge) || 0) +
+                        (parseFloat(courierCharge) || 0) -
+                        orderData.pricing.paidAmount
+                    )
+                  : formatCurrency(orderData.pricing.dueAmount)}
+              </span>
             </div>
           </div>
         </CardContent>
@@ -196,14 +342,27 @@ export function OrderSummarySidebar({
 
           {isEditingStatus ? (
             <div className="space-y-3">
-              <div>
+              <div className="space-y-2">
                 <Label htmlFor="status">New Status</Label>
-                <Select value={newStatus} onValueChange={setNewStatus}>
+                <Select
+                  value={newStatus}
+                  onValueChange={setNewStatus}
+                  disabled={orderData.status.toLowerCase() === "completed"}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {statusOptions.map((option) => (
+                    {ORDER_STATUSES.filter((option) => {
+                      // If current status is "delivered", only show "delivered" and "completed" options
+                      if (orderData.status.toLowerCase() === "delivered") {
+                        return ["delivered", "completed"].includes(
+                          option.value
+                        );
+                      }
+                      // For all other statuses, show all options
+                      return true;
+                    }).map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
@@ -212,7 +371,7 @@ export function OrderSummarySidebar({
                 </Select>
               </div>
 
-              <div>
+              <div className="space-y-2">
                 <Label htmlFor="statusNote">Note (Optional)</Label>
                 <Textarea
                   id="statusNote"
@@ -228,6 +387,7 @@ export function OrderSummarySidebar({
                   onClick={handleStatusUpdate}
                   size="sm"
                   className="flex-1"
+                  disabled={orderData.status.toLowerCase() === "completed"}
                 >
                   <Save className="h-4 w-4 mr-2" />
                   Update
@@ -246,9 +406,12 @@ export function OrderSummarySidebar({
               variant="outline"
               onClick={() => setIsEditingStatus(true)}
               className="w-full"
+              disabled={orderData.status.toLowerCase() === "completed"}
             >
               <Edit3 className="h-4 w-4 mr-2" />
-              Update Status
+              {orderData.status.toLowerCase() === "completed"
+                ? "Status Locked (Completed)"
+                : "Update Status"}
             </Button>
           )}
         </CardContent>
@@ -321,19 +484,36 @@ export function OrderSummarySidebar({
             Courier Info
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span>Courier:</span>
-            <span className="font-medium">
-              {orderData.courier?.name || "N/A"}
-            </span>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span>Courier:</span>
+              <span className="font-medium">
+                {orderData.courier?.name || "N/A"}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span>Charged to Customer:</span>
+              <span className="font-medium">
+                {orderData.courier?.chargedToCustomer ? "Yes" : "No"}
+              </span>
+            </div>
           </div>
-          <div className="flex justify-between text-sm">
-            <span>Charged to Customer:</span>
-            <span className="font-medium">
-              {orderData.courier?.chargedToCustomer ? "Yes" : "No"}
-            </span>
-          </div>
+
+          {/* Show Send to Steadfast button only for specific order statuses */}
+          {["confirmed", "processing", "failed"].includes(
+            orderData.status.toLowerCase()
+          ) && (
+            <Button
+              onClick={handleSendToSteadfast}
+              className="w-full"
+              variant="default"
+              disabled={isSendingToSteadfast}
+            >
+              <Truck className="h-4 w-4 mr-2" />
+              {isSendingToSteadfast ? "Sending..." : "Send to Steadfast"}
+            </Button>
+          )}
         </CardContent>
       </Card>
     </div>

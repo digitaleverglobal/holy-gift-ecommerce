@@ -10,6 +10,8 @@ import { CourierSuccessRateSection } from "./CourierSuccessRateSection";
 import { OrderProductsTable } from "./OrderProductsTable";
 import { OrderSummarySidebar } from "./OrderSummarySidebar";
 import { OrderNotesSection } from "./OrderNotesSection";
+import { PackingNotesSection } from "./PackingNotesSection";
+import { StaffNotesSection } from "./StaffNotesSection";
 import { CustomerFeedbackSection } from "./CustomerFeedbackSection";
 import { OrderPaymentsSection } from "./OrderPaymentsSection";
 import { EmployeeActivitySection } from "./EmployeeActivitySection";
@@ -239,10 +241,13 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
                 district: orderData.shippingAddress.district,
               }}
               tags={{
-                orderTag: orderData.shippingAddress.orderTag,
-                customerTag: orderData.shippingAddress.customerTag,
+                orderTag: orderData.orderTag?._id || orderData.orderTag || "",
+                customerTag:
+                  orderData.customerTag?._id || orderData.customerTag || "",
               }}
-              orderSource={orderData.shippingAddress.orderSource}
+              orderSource={
+                orderData.orderSource?._id || orderData.orderSource || ""
+              }
               totalOrders={orderData.shippingAddress.totalOrders}
               completedDelivered={orderData.shippingAddress.completedDelivered}
               dropdownData={dropdownData}
@@ -346,6 +351,40 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
               }}
             />
 
+            {/* Packing Notes */}
+            <PackingNotesSection
+              notes={[]} // Replace with orderData.packingNotes when available
+              onAddNote={(note) => {
+                // Handle adding packing note
+                console.log("Add packing note:", note);
+              }}
+              onEditNote={(noteId, note) => {
+                // Handle editing packing note
+                console.log("Edit packing note:", noteId, note);
+              }}
+              onDeleteNote={(noteId) => {
+                // Handle deleting packing note
+                console.log("Delete packing note:", noteId);
+              }}
+            />
+
+            {/* Staff Notes */}
+            <StaffNotesSection
+              notes={[]} // Replace with orderData.employeeNotes when available
+              onAddNote={(note) => {
+                // Handle adding staff note
+                console.log("Add staff note:", note);
+              }}
+              onEditNote={(noteId, note) => {
+                // Handle editing staff note
+                console.log("Edit staff note:", noteId, note);
+              }}
+              onDeleteNote={(noteId) => {
+                // Handle deleting staff note
+                console.log("Delete staff note:", noteId);
+              }}
+            />
+
             {/* Customer Feedback */}
             <CustomerFeedbackSection
               feedback={orderData.customerNotes.map((note) => ({
@@ -384,7 +423,8 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
                 id: orderData.id,
                 invoiceId: orderData.invoiceId,
                 status: orderData.status as any,
-                source: orderData.shippingAddress.orderSource,
+                source:
+                  orderData.orderSource?.name || orderData.orderSource || "",
                 sourceWebsite: "",
                 createdAt: orderData.createdAt,
                 updatedAt: orderData.updatedAt,
@@ -428,10 +468,14 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
                 },
                 courierSuccessRates: [],
                 tags: {
-                  orderTag: orderData.shippingAddress.orderTag,
-                  customerTag: orderData.shippingAddress.customerTag,
+                  orderTag:
+                    orderData.orderTag?.name || orderData.orderTag || "",
+                  customerTag:
+                    orderData.customerTag?.name || orderData.customerTag || "",
                 },
                 notes: orderData.staffNotes,
+                packingNotes: [], // Add packingNotes property
+                staffNotes: orderData.staffNotes, // Add staffNotes property
                 customerFeedback: [],
                 payments: orderData.payments,
                 employeeActivity: [],
@@ -444,6 +488,39 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
               onPaymentAdd={(payment) => {
                 // Handle payment addition
                 console.log("Add payment:", payment);
+              }}
+              onPricingUpdate={(pricingUpdates) => {
+                // Handle pricing updates
+                setOrderData((prevData) => {
+                  if (!prevData) return null;
+
+                  const discount = pricingUpdates.discount || 0;
+                  const shippingCharge = pricingUpdates.shippingCharge || 0;
+                  const courierCharge = pricingUpdates.courierCharge || 0;
+
+                  const grandTotal =
+                    prevData.orderSummary.subTotal -
+                    discount +
+                    shippingCharge +
+                    courierCharge;
+                  const dueAmount =
+                    grandTotal - prevData.orderSummary.paidAmount;
+
+                  const updatedOrderSummary = {
+                    ...prevData.orderSummary,
+                    discountAmount: discount,
+                    shippingCharge: shippingCharge,
+                    grandTotal: grandTotal,
+                    dueAmount: dueAmount,
+                  };
+
+                  return {
+                    ...prevData,
+                    orderSummary: updatedOrderSummary,
+                  };
+                });
+
+                console.log("Pricing updated:", pricingUpdates);
               }}
             />
           </div>
