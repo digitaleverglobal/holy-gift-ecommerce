@@ -492,16 +492,16 @@ export const ProfileSettingsContainer: React.FC<
                     <Button
                       type="submit"
                       disabled={updating}
-                      className="min-w-[120px] bg-blue-600 hover:bg-blue-700 focus:ring-blue-500"
+                      className="min-w-[120px] "
                     >
                       {updating ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          <Loader2 className="h-4 w-4  animate-spin" />
                           Updating...
                         </>
                       ) : (
                         <>
-                          <Save className="h-4 w-4 mr-2" />
+                          <Save className="h-4 w-4 " />
                           Save Changes
                         </>
                       )}
