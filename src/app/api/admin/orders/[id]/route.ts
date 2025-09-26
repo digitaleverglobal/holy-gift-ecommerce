@@ -60,7 +60,7 @@ export async function GET(
         select: "name _id",
       })
       .lean();
-
+    console.log("order:", order);
     if (!order) {
       return NextResponse.json(
         { succcess: false, message: "Order not found" },
@@ -93,6 +93,29 @@ export async function GET(
       assignedTo: order.assigned_to ? order.assigned_to.toString() : "",
       referenceNo: order.reference_no || "",
 
+      orderSource: (order.order_source as any)
+        ? {
+            _id: (order.order_source as any)._id?.toString() || "",
+            name: (order.order_source as any).name || "",
+          }
+        : null,
+      orderTag: (order.order_tag as any)
+        ? {
+            _id: (order.order_tag as any)._id?.toString() || "",
+            name: (order.order_tag as any).name || "",
+          }
+        : null,
+      customerTag: (order.customer_tag as any)
+        ? {
+            _id: (order.customer_tag as any)._id?.toString() || "",
+            name: (order.customer_tag as any).name || "",
+          }
+        : (order.customer as any)?.customer_tag
+        ? {
+            _id: (order.customer as any).customer_tag._id?.toString() || "",
+            name: (order.customer as any).customer_tag.name || "",
+          }
+        : null,
       shippingAddress: {
         mobile: (order.customer as any)?.phone || "",
         alternativeNumber: (order.customer as any)?.alternative_phone || "",
@@ -103,12 +126,6 @@ export async function GET(
         district: order.district || (order.customer as any)?.district || "",
         totalOrders: (order.customer as any)?.total_order || 0,
         completedDelivered: (order.customer as any)?.total_completed_order || 0,
-        orderSource: (order.order_source as any)?._id?.toString() || "",
-        orderTag: (order.order_tag as any)?._id?.toString() || "",
-        customerTag:
-          (order.customer_tag as any)?._id?.toString() ||
-          (order.customer as any)?.customer_tag?._id?.toString() ||
-          "",
       },
 
       products: orderItems.map((item: any) => ({

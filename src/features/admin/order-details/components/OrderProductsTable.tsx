@@ -269,12 +269,12 @@ export function OrderProductsTable({
         </div>
 
         {/* Add Product Button */}
-        <div className="mt-4 flex justify-end">
+        {/* <div className="mt-4 flex justify-end">
           <Button variant="outline" className="flex items-center gap-2">
             <Plus className="h-4 w-4" />
             Add Product
           </Button>
-        </div>
+        </div> */}
       </CardContent>
     </Card>
   );

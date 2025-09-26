@@ -54,6 +54,8 @@ export interface OrderDetailsData {
 
   // Notes and activity
   notes: OrderNote[];
+  packingNotes: OrderNote[];
+  staffNotes: OrderNote[];
   customerFeedback: CustomerFeedback[];
   payments: OrderPayment[];
   employeeActivity: EmployeeActivity[];

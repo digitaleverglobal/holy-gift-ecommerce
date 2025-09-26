@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +14,18 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Trash2, Plus, Package, Edit2, Save, X, Loader2 } from "lucide-react";
+import {
+  Trash2,
+  Plus,
+  Package,
+  Edit2,
+  Save,
+  X,
+  Loader2,
+  BarChart3,
+} from "lucide-react";
 import { toast } from "sonner";
+import JsBarcode from "jsbarcode";
 import { MultiImageUpload } from "./MultiImageUpload";
 import {
   createProductVariants,
@@ -30,6 +40,7 @@ import {
   VariantAttribute,
   ProductVariant,
   VariantAttributeData,
+  UpdateVariantData,
 } from "../types/products.types";
 import {
   Attribute,
@@ -79,24 +90,35 @@ export default function ProductVariantsManager({
 
       // Fetch attributes for each variant
       const variantsWithAttributes = await Promise.all(
-        variantsData.map(async (variant) => {
+        variantsData.map(async (variant: any) => {
           try {
-            if (variant.variant_type === "variant") {
+            // Normalize field name (API returns varient_type instead of variant_type)
+            const normalizedVariant = {
+              ...variant,
+              variant_type: variant.variant_type || variant.varient_type,
+            };
+
+            if (normalizedVariant.variant_type === "variant") {
               const attributesResponse = await getVariantAttributes(
                 variant._id
               );
               return {
-                ...variant,
+                ...normalizedVariant,
                 attributes: attributesResponse.data.attributes || [],
               };
             }
-            return { ...variant, attributes: [] };
+            return { ...normalizedVariant, attributes: [] };
           } catch (error) {
             console.error(
               `Error fetching attributes for variant ${variant._id}:`,
               error
             );
-            return { ...variant, attributes: [] };
+            // Still normalize the variant even if attribute fetching fails
+            return {
+              ...variant,
+              variant_type: variant.variant_type || variant.varient_type,
+              attributes: [],
+            };
           }
         })
       );
@@ -111,7 +133,39 @@ export default function ProductVariantsManager({
     }
   };
 
+  // Generate barcode for variant based on variant index and timestamp
+  const generateVariantBarcode = (variantIndex: number) => {
+    const timestamp = Date.now().toString();
+    const variantPart = `VAR${(variantIndex + 1).toString().padStart(2, "0")}`;
+    const randomPart = Math.floor(Math.random() * 1000)
+      .toString()
+      .padStart(3, "0");
+    const generatedBarcode = `${variantPart}${timestamp.substring(
+      -6
+    )}${randomPart}`;
+
+    return generatedBarcode;
+  };
+
+  // Generate barcode and update canvas for existing variants
+  const generateBarcodeForExistingVariant = (variantId: string) => {
+    const timestamp = Date.now().toString();
+    const variantPart = `VAR${variantId.substring(-4).toUpperCase()}`;
+    const randomPart = Math.floor(Math.random() * 1000)
+      .toString()
+      .padStart(3, "0");
+    const generatedBarcode = `${variantPart}${timestamp.substring(
+      -6
+    )}${randomPart}`;
+
+    updateExistingVariant(variantId, "barcode", generatedBarcode);
+    return generatedBarcode;
+  };
+
   const addVariant = () => {
+    const newVariantIndex = variants.length;
+    const generatedBarcode = generateVariantBarcode(newVariantIndex);
+
     setVariants([
       ...variants,
       {
@@ -119,11 +173,11 @@ export default function ProductVariantsManager({
         regular_price: 0,
         special_price: undefined,
         unit_price: 0,
-        stock: "0",
+        stock: 0,
         variant_type: "variant",
-        variant_wise_image: [],
+        image_url: [],
         product_unit: "piece",
-        barcode: undefined,
+        barcode: generatedBarcode,
         shipping_weight: undefined,
       },
     ]);
@@ -205,9 +259,10 @@ export default function ProductVariantsManager({
       }
       if (
         variant.barcode &&
-        (variant.barcode.length !== 13 || !/^\d{13}$/.test(variant.barcode))
+        variant.barcode.length > 0 &&
+        !/^[A-Za-z0-9]+$/.test(variant.barcode)
       ) {
-        toast.error("Barcode must be a 13-digit number");
+        toast.error("Barcode must contain only letters and numbers");
         return;
       }
       if (
@@ -284,18 +339,20 @@ export default function ProductVariantsManager({
   const saveExistingVariant = async (
     variant: ExistingVariantWithAttributes
   ) => {
-    if (variant.variant_type === "base") {
-      toast.error("Base variant cannot be edited");
-      return;
-    }
-
     setLoadingVariantId(variant._id);
     try {
-      await updateProductVariant(variant._id, {
+      const updateData: UpdateVariantData = {
         regular_price: variant.regular_price,
         special_price: variant.special_price,
         stock: variant.stock,
-      });
+        unit_price: variant.unit_price,
+        product_unit: variant.product_unit,
+        barcode: variant.barcode,
+        shipping_weight: variant.shipping_weight,
+        image_url: variant.image_url,
+      };
+
+      await updateProductVariant(variant._id, updateData);
 
       toast.success("Variant updated successfully");
       await fetchVariantsWithAttributes();
@@ -469,47 +526,47 @@ export default function ProductVariantsManager({
 
                     {/* Action Buttons */}
                     <div className="flex items-center gap-2">
-                      {variant.variant_type !== "base" && (
-                        <>
-                          {variant.isEditing ? (
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="default"
-                                size="sm"
-                                onClick={() => saveExistingVariant(variant)}
-                                disabled={loadingVariantId === variant._id}
-                                className="min-w-[80px]"
-                              >
-                                {loadingVariantId === variant._id ? (
-                                  <>
-                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                    Saving
-                                  </>
-                                ) : (
-                                  <>
-                                    <Save className="h-4 w-4 mr-2" />
-                                    Save
-                                  </>
-                                )}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => cancelEditVariant(variant._id)}
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => startEditVariant(variant._id)}
-                              >
-                                <Edit2 className="h-4 w-4 mr-2" />
-                                Edit
-                              </Button>
+                      <>
+                        {variant.isEditing ? (
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="default"
+                              size="sm"
+                              onClick={() => saveExistingVariant(variant)}
+                              disabled={loadingVariantId === variant._id}
+                              className="min-w-[80px]"
+                            >
+                              {loadingVariantId === variant._id ? (
+                                <>
+                                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                  Saving
+                                </>
+                              ) : (
+                                <>
+                                  <Save className="h-4 w-4 mr-2" />
+                                  Save
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => cancelEditVariant(variant._id)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => startEditVariant(variant._id)}
+                            >
+                              <Edit2 className="h-4 w-4 mr-2" />
+                              Edit
+                            </Button>
+                            {variant.variant_type !== "base" && (
                               <Button
                                 variant="destructive"
                                 size="sm"
@@ -517,10 +574,10 @@ export default function ProductVariantsManager({
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
-                            </div>
-                          )}
-                        </>
-                      )}
+                            )}
+                          </div>
+                        )}
+                      </>
                     </div>
                   </div>
                 </CardHeader>
@@ -621,6 +678,8 @@ export default function ProductVariantsManager({
                                 variant._id,
                                 "stock",
                                 e.target.value
+                                  ? parseInt(e.target.value, 10)
+                                  : 0
                               )
                             }
                             placeholder="0"
@@ -732,31 +791,79 @@ export default function ProductVariantsManager({
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Barcode</Label>
-                        {variant.isEditing ? (
-                          <Input
-                            type="number"
-                            value={variant.barcode || ""}
-                            onChange={(e) =>
-                              updateExistingVariant(
-                                variant._id,
-                                "barcode",
-                                e.target.value
-                                  ? parseInt(e.target.value)
+                        <Label className="text-sm font-medium flex items-center gap-2">
+                          <BarChart3 className="h-4 w-4" />
+                          Barcode
+                        </Label>
+                        <div className="space-y-3">
+                          <div className="flex gap-2">
+                            <Input
+                              type="text"
+                              value={variant.barcode || ""}
+                              readOnly={!variant.isEditing}
+                              placeholder={
+                                variant.isEditing
+                                  ? "Enter barcode or generate one"
+                                  : "Auto-generated barcode"
+                              }
+                              className={`font-mono ${
+                                variant.isEditing
+                                  ? "bg-background"
+                                  : "bg-muted/50"
+                              }`}
+                              onChange={
+                                variant.isEditing
+                                  ? (e) =>
+                                      updateExistingVariant(
+                                        variant._id,
+                                        "barcode",
+                                        e.target.value
+                                      )
                                   : undefined
-                              )
-                            }
-                            placeholder="13-digit barcode"
-                            maxLength={13}
-                            className="font-mono"
-                          />
-                        ) : (
-                          <div className="p-3 bg-muted/30 rounded-md">
-                            <span className="text-sm font-mono">
-                              {variant.barcode || "Not set"}
-                            </span>
+                              }
+                            />
+                            {variant.isEditing && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  generateBarcodeForExistingVariant(variant._id)
+                                }
+                                className="whitespace-nowrap"
+                              >
+                                Generate
+                              </Button>
+                            )}
                           </div>
-                        )}
+                          {variant.barcode && (
+                            <div className="p-2 bg-white rounded border">
+                              <canvas
+                                ref={(el) => {
+                                  if (el && variant.barcode) {
+                                    try {
+                                      JsBarcode(el, variant.barcode, {
+                                        format: "CODE128",
+                                        width: 1.5,
+                                        height: 40,
+                                        displayValue: true,
+                                        fontSize: 10,
+                                        textMargin: 2,
+                                        background: "#ffffff",
+                                        lineColor: "#000000",
+                                      });
+                                    } catch (error) {
+                                      console.error(
+                                        "Error generating barcode:",
+                                        error
+                                      );
+                                    }
+                                  }
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       <div className="space-y-2">
@@ -796,8 +903,7 @@ export default function ProductVariantsManager({
 
                   {/* Variant Images */}
                   {(variant.isEditing ||
-                    (variant.variant_wise_image &&
-                      variant.variant_wise_image.length > 0)) && (
+                    (variant.image_url && variant.image_url.length > 0)) && (
                     <>
                       <Separator />
                       <div className="space-y-4">
@@ -812,11 +918,11 @@ export default function ProductVariantsManager({
 
                         {variant.isEditing ? (
                           <MultiImageUpload
-                            images={variant.variant_wise_image || []}
+                            images={variant.image_url || []}
                             onChange={(images) =>
                               updateExistingVariant(
                                 variant._id,
-                                "variant_wise_image",
+                                "image_url",
                                 images
                               )
                             }
@@ -824,33 +930,31 @@ export default function ProductVariantsManager({
                             id={`existing-variant-image-upload-${variant._id}`}
                           />
                         ) : (
-                          variant.variant_wise_image &&
-                          variant.variant_wise_image.length > 0 && (
+                          variant.image_url &&
+                          variant.image_url.length > 0 && (
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-                              {variant.variant_wise_image.map(
-                                (image, index) => (
-                                  <div
-                                    key={index}
-                                    className="relative group rounded-lg overflow-hidden border bg-muted/30"
-                                  >
-                                    <div className="aspect-square">
-                                      <img
-                                        src={image}
-                                        alt={`Variant image ${index + 1}`}
-                                        className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                                      />
-                                    </div>
-                                    {index === 0 && (
-                                      <Badge
-                                        variant="default"
-                                        className="absolute top-2 left-2 text-xs"
-                                      >
-                                        Main
-                                      </Badge>
-                                    )}
+                              {variant.image_url.map((image, index) => (
+                                <div
+                                  key={index}
+                                  className="relative group rounded-lg overflow-hidden border bg-muted/30"
+                                >
+                                  <div className="aspect-square">
+                                    <img
+                                      src={image}
+                                      alt={`Variant image ${index + 1}`}
+                                      className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                    />
                                   </div>
-                                )
-                              )}
+                                  {index === 0 && (
+                                    <Badge
+                                      variant="default"
+                                      className="absolute top-2 left-2 text-xs"
+                                    >
+                                      Main
+                                    </Badge>
+                                  )}
+                                </div>
+                              ))}
                             </div>
                           )
                         )}
@@ -858,7 +962,6 @@ export default function ProductVariantsManager({
                     </>
                   )}
 
-                  {/* Variant Attributes */}
                   <Separator />
                   <div className="space-y-4">
                     <div>
@@ -886,7 +989,7 @@ export default function ProductVariantsManager({
                             <div className="space-y-2">
                               <div className="flex items-center justify-between">
                                 <Label className="text-sm font-medium">
-                                  {attr.attribute_id.name}
+                                  {attr.attribute_id.attribute_name}
                                 </Label>
                                 {variant.variant_type !== "base" && (
                                   <div className="flex items-center gap-1">
@@ -1244,6 +1347,8 @@ export default function ProductVariantsManager({
                                 variantIndex,
                                 "stock",
                                 e.target.value
+                                  ? parseInt(e.target.value, 10)
+                                  : 0
                               )
                             }
                             placeholder="0"
@@ -1295,22 +1400,65 @@ export default function ProductVariantsManager({
                         </div>
 
                         <div className="space-y-2">
-                          <Label className="text-sm">Barcode</Label>
-                          <Input
-                            type="number"
-                            value={variant.barcode || ""}
-                            onChange={(e) =>
-                              updateVariant(
-                                variantIndex,
-                                "barcode",
-                                e.target.value
-                                  ? parseInt(e.target.value)
-                                  : undefined
-                              )
-                            }
-                            placeholder="13-digit barcode (optional)"
-                            maxLength={13}
-                          />
+                          <Label className="text-sm flex items-center gap-2">
+                            <BarChart3 className="h-4 w-4" />
+                            Barcode
+                          </Label>
+                          <div className="space-y-3">
+                            <div className="flex gap-2">
+                              <Input
+                                type="text"
+                                value={variant.barcode || ""}
+                                readOnly
+                                placeholder="Auto-generated barcode"
+                                className="font-mono bg-muted/50"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const newBarcode =
+                                    generateVariantBarcode(variantIndex);
+                                  updateVariant(
+                                    variantIndex,
+                                    "barcode",
+                                    newBarcode
+                                  );
+                                }}
+                                className="whitespace-nowrap"
+                              >
+                                Regenerate
+                              </Button>
+                            </div>
+                            {variant.barcode && (
+                              <div className="p-2 bg-white rounded border">
+                                <canvas
+                                  ref={(el) => {
+                                    if (el && variant.barcode) {
+                                      try {
+                                        JsBarcode(el, variant.barcode, {
+                                          format: "CODE128",
+                                          width: 1.5,
+                                          height: 40,
+                                          displayValue: true,
+                                          fontSize: 10,
+                                          textMargin: 2,
+                                          background: "#ffffff",
+                                          lineColor: "#000000",
+                                        });
+                                      } catch (error) {
+                                        console.error(
+                                          "Error generating barcode:",
+                                          error
+                                        );
+                                      }
+                                    }
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         <div className="space-y-2">
@@ -1349,13 +1497,9 @@ export default function ProductVariantsManager({
                         </p>
                       </div>
                       <MultiImageUpload
-                        images={variant.variant_wise_image || []}
+                        images={variant.image_url || []}
                         onChange={(images) =>
-                          updateVariant(
-                            variantIndex,
-                            "variant_wise_image",
-                            images
-                          )
+                          updateVariant(variantIndex, "image_url", images)
                         }
                         maxImages={5}
                         id={`variant-image-upload-${variantIndex}`}

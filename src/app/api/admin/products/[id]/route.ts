@@ -71,6 +71,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
+    // Ensure all models are registered
+    const { ProductVariantModel } = ensureModelsRegistered();
+
     // Check if SKU is being updated and already exists
     if (updateData.SKU) {
       const existingProduct = await ProductModel.findOne({
@@ -106,6 +109,15 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     if (!product) {
       throw new NotFoundError("Product not found");
+    }
+
+    // If images are being updated, also update the base variant's images
+    if (updateData.images) {
+      await ProductVariantModel.findOneAndUpdate(
+        { product_id: id, variant_type: "base" },
+        { image_url: updateData.images },
+        { new: true }
+      );
     }
 
     return createSuccessResponse(product.toJSON());

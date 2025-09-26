@@ -80,7 +80,7 @@ export interface ProductVariant {
   stock: number;
   image_url?: string[];
   barcode?: string;
-  varient_type: "base" | "variant";
+  variant_type: "base" | "variant";
   created_at: Date;
   updated_at: Date;
 }

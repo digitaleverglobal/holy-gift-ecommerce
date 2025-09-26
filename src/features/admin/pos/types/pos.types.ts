@@ -15,7 +15,7 @@ export interface ProductVariant {
   regular_price: number;
   special_price: number;
   unit_price?: number;
-  stock: number | string;
+  stock: number;
   variant_type: "base" | "variant";
   variant_wise_image: string[];
   product_unit?: string;
