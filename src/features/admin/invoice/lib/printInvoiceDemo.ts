@@ -1,9 +1,7 @@
 // Demo: How to use the reusable print invoice function
-import {
-  printInvoice,
-  IInvoiceSettings,
-  IPrintInvoiceData,
-} from "../lib/invoiceUtils";
+import { IPrintInvoiceData } from "../lib/invoiceUtils";
+import { IInvoiceSettings } from "../types/invoice.types";
+import { printInvoice } from "./printInvoice";
 
 // Example usage of the reusable print function
 export const printInvoiceDemo = () => {
@@ -64,7 +62,7 @@ export const printInvoiceDemo = () => {
     show_product_sku: true,
     header_text: "Holy Gift E-commerce",
     footer_text: "Thank you for choosing us!",
-    order_by: "date",
+    order_by: "invoice_id",
   };
 
   // This is how you use the reusable print function

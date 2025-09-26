@@ -1,7 +1,7 @@
 export const invoiceTemplates = [
   {
-    id: "default",
-    name: "Default",
+    id: "style_1",
+    name: "Style 1",
     description: "Professional invoice with green accent and clean layout",
     size: "A4",
     type: "standard",
