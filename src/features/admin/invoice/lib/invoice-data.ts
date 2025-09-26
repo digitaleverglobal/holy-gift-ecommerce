@@ -13,6 +13,23 @@ export const invoiceTemplates = [
       textColor: "text-green-800",
       lineColor: "bg-green-300",
     },
+    image: "style_1.png",
+  },
+  {
+    id: "style_2",
+    name: "Style 2",
+    description: "Professional invoice with blue accent and clean layout",
+    size: "A4",
+    type: "standard",
+    isActive: false,
+    preview: {
+      title: "POS INVOICE",
+      subtitle: "Professional",
+      bgColor: "bg-blue-50",
+      textColor: "text-blue-800",
+      lineColor: "bg-blue-300",
+    },
+    image: "style_2.png",
   },
 ];
 

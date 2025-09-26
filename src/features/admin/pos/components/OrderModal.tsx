@@ -25,6 +25,9 @@ import { CartItemType } from "../types/pos.types";
 import { searchCustomerByPhone } from "../lib/api/customerService";
 import { createPOSOrder, POSOrderData } from "../lib/api/orderService";
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
+import { IInvoiceSettings } from "../../invoice/types/invoice.types";
+import { printInvoice } from "../../invoice/lib/printInvoice";
+import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
 
 interface OrderModalProps {
   isOpen: boolean;
@@ -32,6 +35,7 @@ interface OrderModalProps {
   cartItems: CartItemType[];
   posSessionId: string;
   onOrderCreated: () => void;
+  invoiceSettings: IInvoiceSettings;
 }
 
 export function OrderModal({
@@ -40,6 +44,7 @@ export function OrderModal({
   cartItems,
   posSessionId,
   onOrderCreated,
+  invoiceSettings,
 }: OrderModalProps) {
   const [customer, setCustomer] = useState<ICustomerDoc | null>(null);
   const [customerData, setCustomerData] = useState({
@@ -262,6 +267,72 @@ export function OrderModal({
 
       if (response.success) {
         // toast.success("Order created successfully!");
+
+        // Prepare invoice data for printing
+        const invoiceData: IPrintInvoiceData = {
+          orderNumber: response.data.order.invoice_id || "N/A",
+          invoiceNumber: response.data.order.invoice_id || "N/A",
+          orderDate: response.data.order.createdAt
+            ? typeof response.data.order.createdAt === "string"
+              ? response.data.order.createdAt
+              : response.data.order.createdAt.toISOString()
+            : new Date().toISOString(),
+          customer: {
+            name: customerData.name.trim(),
+            phone: customerData.phone,
+            email: customerData.notes.includes("@")
+              ? customerData.notes
+              : undefined,
+            address: customerData.address.trim(),
+            district: customerData.district,
+          },
+          items: cartItems.map((item) => ({
+            name: item.variant.product_id?.title || "Product",
+            sku: item.variant.SKU || "N/A",
+            quantity: item.quantity,
+            unitPrice: parseFloat(
+              (
+                item.variant.special_price || item.variant.regular_price
+              ).toFixed(2)
+            ),
+            total: parseFloat(
+              (
+                (item.variant.special_price || item.variant.regular_price) *
+                item.quantity *
+                (1 - item.discount / 100)
+              ).toFixed(2)
+            ),
+          })),
+          subtotal: totals.productTotal,
+          shippingCharge: 0, // POS orders typically don't have shipping
+          discount: paymentData.totalDiscount || 0,
+          total: totals.payableAmount,
+          paymentMethod:
+            paymentData.method === "cod"
+              ? "Cash on Delivery"
+              : paymentData.method.toUpperCase(),
+          paymentStatus:
+            paymentData.amountPaid >= totals.payableAmount ? "Paid" : "Partial",
+          paid: paymentData.amountPaid || 0,
+          orderNote: customerData.notes.trim() || undefined,
+          staffNote: staffNote.trim() || undefined,
+          courierName: "POS Sale",
+        };
+
+        // Print the invoice with POS feature
+        try {
+          // Add small delay to ensure DOM is ready
+          setTimeout(() => {
+            printInvoice(invoiceData, invoiceSettings, "pos");
+          }, 100);
+          toast.success("Order created and invoice sent to printer!");
+        } catch (printError) {
+          console.error("Print error:", printError);
+          toast.success(
+            "Order created successfully! (Print failed - please try manual print)"
+          );
+        }
+
         onOrderCreated();
         onClose();
         resetForm();

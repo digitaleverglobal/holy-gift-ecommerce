@@ -27,6 +27,7 @@ export interface IPrintInvoiceData {
   discount: number;
   total: number;
   paymentMethod: string;
+  paid?: number;
   paymentStatus: string;
   orderNote?: string;
   staffNote?: string;

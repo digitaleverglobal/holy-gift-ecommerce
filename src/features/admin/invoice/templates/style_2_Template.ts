@@ -236,11 +236,11 @@ ${
   }
   <div class="total-row">
     <span><strong>Paid:</strong></span>
-    <span>0.00 Tk</span>
+    <span>${(data.paid ?? 0).toFixed(2)} Tk</span>
   </div>
   <div class="total-row final">
     <span><strong>Due:</strong></span>
-    <span>${data.total.toFixed(2)} Tk</span>
+    <span>${(data.total - (data.paid ?? 0)).toFixed(2)} Tk</span>
   </div>
 </div>
 

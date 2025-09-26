@@ -35,6 +35,7 @@ import { invoiceTemplates, sampleInvoiceData } from "../lib/invoice-data";
 import PDFInvoice from "./PDFInvoice";
 import InvoicePreview from "./InvoicePreview";
 import { updateInvoiceSettings } from "../lib/api/invoiceSettings.api";
+import Image from "next/image";
 
 export default function InvoiceSettings({
   invoiceSettings,
@@ -492,42 +493,22 @@ export default function InvoiceSettings({
               {selectedTemplate?.name ?? ""} - Preview with sample data
             </CardDescription>
           </DialogHeader>
-          <div className="preview-content">
-            {selectedTemplate && (
-              <InvoicePreview
-                template={selectedTemplate}
-                settings={settings}
-                orderData={sampleInvoiceData}
-              />
-            )}
-          </div>
+          <CardContent>
+            <div className="preview-content">
+              {selectedTemplate && (
+                <Image
+                  src={`/${selectedTemplate.image}`}
+                  alt={selectedTemplate.name}
+                  width={600}
+                  height={400}
+                />
+              )}
+            </div>
+          </CardContent>
           <div className="flex justify-end space-x-2 mt-4">
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
               Close
             </Button>
-            <Button onClick={handlePrint} disabled={!selectedTemplate}>
-              <Printer className="h-4 w-4 mr-2" />
-              Print
-            </Button>
-            {selectedTemplate && (
-              <PDFDownloadLink
-                document={
-                  <PDFInvoice
-                    template={selectedTemplate}
-                    settings={settings}
-                    orderData={sampleInvoiceData}
-                  />
-                }
-                fileName={`invoice-${selectedTemplate.name}.pdf`}
-              >
-                {({ loading }) => (
-                  <Button disabled={loading}>
-                    <Download className="h-4 w-4 mr-2" />
-                    {loading ? "Generating PDF..." : "Download PDF"}
-                  </Button>
-                )}
-              </PDFDownloadLink>
-            )}
           </div>
         </DialogContent>
       </Dialog>
