@@ -26,7 +26,7 @@ interface CourierData {
   total_cancelled_parcels: number;
 }
 
-interface FraudCheckResult {
+export interface FraudCheckResult {
   mobile_number: string;
   total_parcels: number;
   total_delivered: number;
@@ -442,8 +442,8 @@ export default function FraudCheckerPage() {
                                     cancelRate >= 20
                                       ? "destructive"
                                       : cancelRate >= 10
-                                      ? "secondary"
-                                      : "default"
+                                        ? "secondary"
+                                        : "default"
                                   }
                                   className="text-xs"
                                 >
