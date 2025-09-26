@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,9 +26,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Save, Package, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, Package, Loader2, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import JsBarcode from "jsbarcode";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import { MultiImageUpload } from "./MultiImageUpload";
 import ProductVariantsManager from "./ProductVariantsManager";
@@ -72,6 +73,8 @@ export default function EditProductPage({
   const [brands, setBrands] = useState<Brand[]>([]);
   const [comboItems, setComboItems] = useState<{ product_id: string }[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
+  const [barcodeValue, setBarcodeValue] = useState("");
+  const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const form = useForm<ProductInput>({
     resolver: zodResolver(ProductValidation.productValidationSchema),
@@ -111,6 +114,53 @@ export default function EditProductPage({
       form.setValue("slug", slug);
     }
   }, [watchTitle, form]);
+
+  // Generate barcode based on title and current timestamp
+  const generateBarcode = () => {
+    const timestamp = Date.now().toString();
+    const titlePart = watchTitle
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .substring(0, 6)
+      .toUpperCase();
+    const randomPart = Math.floor(Math.random() * 1000)
+      .toString()
+      .padStart(3, "0");
+    const generatedBarcode = `${titlePart}${timestamp.substring(
+      -6
+    )}${randomPart}`;
+
+    form.setValue("barcode", generatedBarcode);
+    setBarcodeValue(generatedBarcode);
+    return generatedBarcode;
+  };
+
+  // Watch barcode field changes and update barcode preview
+  const watchBarcode = form.watch("barcode");
+  useEffect(() => {
+    if (watchBarcode && barcodeCanvasRef.current) {
+      try {
+        JsBarcode(barcodeCanvasRef.current, watchBarcode, {
+          format: "CODE128",
+          width: 2,
+          height: 50,
+          displayValue: true,
+          fontSize: 12,
+          textMargin: 2,
+          background: "#ffffff",
+          lineColor: "#000000",
+        });
+        setBarcodeValue(watchBarcode);
+      } catch (error) {
+        console.error("Error generating barcode:", error);
+        // Clear canvas if barcode is invalid
+        const canvas = barcodeCanvasRef.current;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+    }
+  }, [watchBarcode]);
 
   // Fetch combo items if product is a combo type
   const fetchComboItems = async (
@@ -285,7 +335,7 @@ export default function EditProductPage({
         special_price: data.special_price
           ? Math.round(parseFloat(data.special_price) * 100)
           : undefined,
-        barcode: data.barcode ? parseInt(data.barcode) : undefined,
+        barcode: data.barcode || undefined,
         shipping_weight: data.shipping_weight
           ? parseFloat(data.shipping_weight)
           : undefined,
@@ -588,10 +638,38 @@ export default function EditProductPage({
                       name="barcode"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Barcode</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Product barcode" {...field} />
-                          </FormControl>
+                          <FormLabel className="flex items-center gap-2">
+                            <BarChart3 className="h-4 w-4" />
+                            Barcode
+                          </FormLabel>
+                          <div className="space-y-3">
+                            <div className="flex gap-2">
+                              <Input
+                                type="text"
+                                placeholder="Enter barcode or generate one"
+                                className="font-mono"
+                                {...field}
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={barcodeValue ? true : false}
+                                onClick={generateBarcode}
+                                className="whitespace-nowrap"
+                              >
+                                Generate
+                              </Button>
+                            </div>
+                            {field.value && (
+                              <div className="p-2 bg-white rounded border">
+                                <canvas
+                                  ref={barcodeCanvasRef}
+                                  className="max-w-full"
+                                />
+                              </div>
+                            )}
+                          </div>
                           <FormMessage />
                         </FormItem>
                       )}

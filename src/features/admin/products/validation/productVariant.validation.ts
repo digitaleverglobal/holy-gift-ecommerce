@@ -17,8 +17,8 @@ const productVariantItemSchema = z
       .number()
       .min(0, "Special price must be at least 0")
       .optional(),
-    stock: z.string().default("0"),
-    varient_type: z.enum(["base", "variant"]).default("variant").optional(),
+    stock: z.number().min(0, "Stock must be at least 0").default(0),
+    variant_type: z.enum(["base", "variant"]).default("variant").optional(),
     image_url: z.array(z.string().url("Invalid image URL")).optional(),
     barcode: z.string().optional(),
   })
@@ -53,10 +53,17 @@ export const createProductVariantSchema = z
       .number()
       .min(0, "Special price must be at least 0")
       .optional(),
-    stock: z.string().default("0"),
-    varient_type: z.enum(["base", "variant"]).default("variant"),
+    stock: z.number().min(0, "Stock must be at least 0").default(0),
+    variant_type: z.enum(["base", "variant"]).default("variant"),
     image_url: z.array(z.string().url("Invalid image URL")).optional(),
     barcode: z.string().optional(),
+    unit_price: z.number().min(0, "Unit price must be at least 0").optional(),
+    product_unit: z.string().min(1, "Product unit is required").optional(),
+    shipping_weight: z
+      .number()
+      .min(0, "Shipping weight must be at least 0")
+      .optional(),
+    SKU: z.string().optional(),
   })
   .refine(
     (data) => {
@@ -71,7 +78,12 @@ export const createProductVariantSchema = z
     }
   );
 
-export const updateProductVariantSchema = createProductVariantSchema.partial();
+export const updateProductVariantSchema = createProductVariantSchema
+  .omit({ variant_type: true })
+  .extend({
+    variant_type: z.enum(["base", "variant"]).optional(), // No default for updates
+  })
+  .partial();
 
 export const paginationSchema = z.object({
   page: z.coerce.number().min(1).default(1),

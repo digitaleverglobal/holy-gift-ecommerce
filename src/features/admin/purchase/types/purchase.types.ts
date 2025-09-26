@@ -4,7 +4,7 @@ export interface ProductVariant {
   SKU: string;
   regular_price: number;
   special_price: number;
-  stock: string;
+  stock: number;
   variant_type: string;
   created_at: string;
   updated_at: string;

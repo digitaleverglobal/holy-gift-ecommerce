@@ -120,7 +120,9 @@ export interface IOrderDetailsResponse {
   updatedAt: string;
   assignedTo: string;
   referenceNo: string;
-
+  orderSource: any;
+  orderTag: any;
+  customerTag: any;
   shippingAddress: {
     mobile: string;
     alternativeNumber: string;
@@ -130,9 +132,6 @@ export interface IOrderDetailsResponse {
     district: string;
     totalOrders: number;
     completedDelivered: number;
-    orderSource: string;
-    orderTag: string;
-    customerTag: string;
   };
 
   products: IOrderProductItem[];

@@ -1,44 +1,44 @@
-export  const allEmployees = [
+export const allEmployees = [
   { value: "11356", label: "Arfatur rahman" },
   { value: "2354", label: "Sajid" },
   { value: "6565", label: "Anis" },
   { value: "2345", label: "Akib" },
 ];
-export  const allStatus = [
-  { value: "Pending", label: "Pending" },
-  { value: "Processing", label: "Processing" },
-  { value: "Delivered", label: "Delivered" },
-  { value: "Completed", label: "Completed" },
-  { value: "In Courier", label: "In Courier" },
-  { value: "Canceled", label: "Canceled" },
-  { value: "Returned", label: "Returned" },
-  { value: "Confirmed", label: "Confirmed" },
-  { value: "Hole", label: "Hole" },
-  { value: "Pending Return", label: "Pending Return" },
-  { value: "Demage", label: "Demage" },
-  { value: "Hand Delivery", label: "Hand Delivery" },
-  { value: "Hand Delivery Completed", label: "Hand Delivery Completed" },
-  { value: "Others", label: "Others" },
-  { value: "Others 2", label: "Others 2" },
+export const allStatus = [
+  { value: "pending", label: "Pending" },
+  { value: "processing", label: "Processing" },
+  { value: "delivered", label: "Delivered" },
+  { value: "completed", label: "Completed" },
+  { value: "in_courier", label: "In Courier" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "returned", label: "Returned" },
+  { value: "partially_returned", label: "Partially Returned" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "hold", label: "Hold" },
+  { value: "pending_return", label: "Pending Return" },
+  { value: "demaged", label: "Demaged" },
+  { value: "hand_delivery", label: "Hand Delivery" },
+  { value: "hand_delivery_completed", label: "Hand Delivery Completed" },
+  { value: "other", label: "Other" },
 ];
-export  const allOrderSouces = [
+export const allOrderSouces = [
   { value: "No Souce", label: "No Souce" },
   { value: "Landing Page", label: "Landing Page" },
   { value: "Mobile Call", label: "Mobile Call" },
   { value: "Messenger", label: "Messenger" },
   { value: "WhatsApp", label: "WhatsApp" },
 ];
-export  const allOrderTag = [{ value: "No Tag", label: "No Tag" }];
-export  const allCourier = [
+export const allOrderTag = [{ value: "No Tag", label: "No Tag" }];
+export const allCourier = [
   { value: "All Courier", label: "All Courier" },
   { value: "Steady Fast", label: "Steady Fast" },
 ];
-export  const allCourierStatus = [
+export const allCourierStatus = [
   { value: "Pending", label: "Pending" },
   { value: "Approved", label: "Approved" },
   { value: "Eliminated", label: "Eliminated" },
 ];
-export  const allCourierSuccessRate = [
+export const allCourierSuccessRate = [
   { value: "All", label: "All" },
   { value: "10", label: "Greater Then 10" },
   { value: "20", label: "Greater Then 20" },
@@ -58,13 +58,13 @@ export  const allCourierSuccessRate = [
   { value: "lower-40", label: "Lower Then 40" },
   { value: "lower-30", label: "Lower Then 30" },
 ];
-export  const allCourierCharged = [
+export const allCourierCharged = [
   { value: "all", label: "All" },
   { value: "Yes", label: "Yes" },
   { value: "No", label: "No" },
 ];
 
-export  const allProductOptions = [
+export const allProductOptions = [
   {
     value: "attar_perfume_combo_10pcs",
     label: "Attar & Perfume Combo Pack (10 Pcs) — Free Kaaba’s Kiswah",
@@ -107,7 +107,7 @@ export  const allProductOptions = [
   { value: "medicine_organizer_box_2", label: "Medicine Organizer Box 2" },
   { value: "zoom_flash_light", label: "Zoom Flash Light" },
 ];
-export  const allDistricts = [
+export const allDistricts = [
   { value: "all", label: "All" },
   { value: "bagerhat", label: "Bagerhat" },
   { value: "bandarban", label: "Bandarban" },
@@ -174,13 +174,13 @@ export  const allDistricts = [
   { value: "tangail", label: "Tangail" },
   { value: "thakurgaon", label: "Thakurgaon" },
 ];
-export  const allPaymentStatus = [
+export const allPaymentStatus = [
   { value: "all", label: "All" },
   { value: "full_due", label: "Full Due" },
   { value: "full_paid", label: "Full Paid" },
   { value: "semi_paid", label: "Semi Paid" },
 ];
-export  const allWebsites = [
+export const allWebsites = [
   { value: "all", label: "All" },
   { value: "kafelabd.com", label: "kafelabd.com" },
 ];

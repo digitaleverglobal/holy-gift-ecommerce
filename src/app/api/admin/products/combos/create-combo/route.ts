@@ -3,7 +3,6 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { authenticateRequest, requireRole } from "@/lib/middleware/auth";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { createComboProductSchema } from "@/features/admin/products/validation/productCombo.validation";
@@ -105,8 +104,8 @@ export async function POST(request: NextRequest) {
       SKU: baseVariantSKU,
       regular_price: comboData.regular_price,
       special_price: comboData.special_price,
-      stock: "0",
-      varient_type: "base",
+      stock: 0,
+      variant_type: "base",
     };
 
     await ProductVariantModel.create(baseVariantData);
@@ -134,8 +133,8 @@ export async function POST(request: NextRequest) {
 
     return createSuccessResponse(
       response,
-      "Product combo created successfully",
-      StatusCodes.CREATED
+      StatusCodes.CREATED,
+      "Product combo created successfully"
     );
   } catch (error) {
     return handleApiError(error);
