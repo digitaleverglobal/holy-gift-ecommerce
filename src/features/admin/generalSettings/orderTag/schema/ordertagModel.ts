@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Model } from "mongoose";
+import mongoose, { Schema, Model } from "mongoose";
 import { IOrderTag } from "../types/orderTagTypes";
 
 const OrderTagSchema = new Schema<IOrderTag>(
