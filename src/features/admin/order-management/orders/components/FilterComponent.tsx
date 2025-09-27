@@ -1,37 +1,4 @@
 "use client";
-// Helper to get default filter values
-const getDefaultFilters = () => {
-  const now = new Date();
-  const to = new Date(now);
-  const from = new Date(now);
-  from.setDate(from.getDate() - 29); // last 30 days including today
-  const toStr = to.toISOString().slice(0, 10) + " 23:59:59";
-  const fromStr = from.toISOString().slice(0, 10) + " 00:00:00";
-  return {
-    ref: "",
-    from: fromStr,
-    to: toStr,
-    page: 1,
-    status: [],
-    employeeAction: "",
-    orderSource: [],
-    orderTag: [],
-    orderCourier: allCourier.length ? allCourier[0].value : "",
-    courierSubmittedAtFrom: fromStr,
-    courierSubmittedAtTo: toStr,
-    employee: "",
-    courierStatus: [],
-    productSlugs: [],
-    courierSuccessRate: allCourierSuccessRate.length
-      ? allCourierSuccessRate[0].value
-      : "",
-    paymentStatus: allPaymentStatus.length ? allPaymentStatus[0].value : "",
-    courierCharged: allCourierCharged.length ? allCourierCharged[0].value : "",
-    website: allWebsites.length ? allWebsites[0].value : "",
-    printStatus: "",
-    district: allDistricts.length ? allDistricts[0].value : "",
-  };
-};
 
 import React, { useEffect } from "react";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
@@ -50,18 +17,18 @@ import {
   allCourierStatus,
   allCourierSuccessRate,
   allDistricts,
-  allEmployees,
   allOrderSouces,
-  allOrderTag,
   allPaymentStatus,
-  allProductOptions,
   allStatus,
-  allWebsites,
 } from "../utils/constant";
-import { useOrderQueryStore } from "@/features/admin/order-management/orders/utils/order-query-store";
+import {
+  getDefaultFilters,
+  useOrderQueryStore,
+} from "@/features/admin/order-management/orders/utils/order-query-store";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { IOrderSelectorProps } from "../types";
 
 // State is now managed by zustand store
 
@@ -86,7 +53,7 @@ const parseQueryParams = (params: URLSearchParams) => {
     courierSubmittedAtTo: params.get("courierSubmittedAtTo") || "",
     employee: params.get("employee") || "",
     courierStatus: getArray("courierStatus"),
-    productSlugs: getArray("productSlugs"),
+    productIds: getArray("productIds"),
     courierSuccessRate: params.get("courierSuccessRate") || "",
     paymentStatus: params.get("paymentStatus") || "",
     courierCharged: params.get("courierCharged") || "",
@@ -109,7 +76,15 @@ const buildQueryString = (query: any) => {
   return params.toString();
 };
 
-const FilterComponent = () => {
+const FilterComponent = ({
+  employee,
+  allProductOptions,
+  allOrderTag,
+}: {
+  employee: IOrderSelectorProps[];
+  allProductOptions: IOrderSelectorProps[];
+  allOrderTag: IOrderSelectorProps[];
+}) => {
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -225,7 +200,7 @@ const FilterComponent = () => {
               <div>
                 <h5>Employee</h5>
                 <SelectComboWithSearch
-                  options={allEmployees}
+                  options={employee}
                   placeholder="Select an Employee"
                   value={query.employee}
                   onChange={(data) => updateQuery({ employee: data })}
@@ -233,15 +208,18 @@ const FilterComponent = () => {
               </div>
 
               {/* Status */}
-              <div>
-                <h5>Status</h5>
-                <MultiSelect
-                  options={allStatus}
-                  value={query.status}
-                  onChange={(data) => updateQuery({ status: data })}
-                  placeholder="Select Statuses"
-                />
-              </div>
+              {searchParams.get("ref") !== "all" && (
+                <div>
+                  <h5>Status</h5>
+                  <ReusableSelect
+                    options={[{ label: "All", value: "all" }, ...allStatus]}
+                    value={query.ref}
+                    className="w-full"
+                    onChange={(data) => updateQuery({ ref: data })}
+                    placeholder="Select Status"
+                  />
+                </div>
+              )}
 
               {/* Order Source */}
               <div>
@@ -317,8 +295,8 @@ const FilterComponent = () => {
                 <h5>Select Product</h5>
                 <MultiSelect
                   options={allProductOptions}
-                  value={query.productSlugs}
-                  onChange={(data) => updateQuery({ productSlugs: data })}
+                  value={query.productIds}
+                  onChange={(data) => updateQuery({ productIds: data })}
                   placeholder="Select Products"
                 />
               </div>

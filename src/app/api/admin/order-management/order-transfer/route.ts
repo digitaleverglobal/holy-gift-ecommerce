@@ -1,0 +1,49 @@
+import { AdminModel, OrderModel } from "@/database/models";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
+import {
+  createSuccessResponse,
+  handleApiError,
+} from "@/lib/errors/error-handler";
+import { validateRequestBody } from "@/utils/validation";
+import { NextRequest } from "next/server";
+import z from "zod";
+
+export async function POST(request: NextRequest) {
+  try {
+    // Authenticate user
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+    // Validate request body
+    const reqBody = await validateRequestBody(
+      request,
+      z.object({
+        employeeId: z.string().min(1, "Employee ID is required"),
+        orders: z.array(z.string()).min(1, "At least one order is required"),
+      })
+    );
+    const exist = await OrderModel.countDocuments({
+      _id: { $in: reqBody.orders },
+    }).select("assigned_to");
+    if (exist !== reqBody.orders.length) {
+      throw new Error("One or more orders do not exist");
+    }
+    const employeeExist = await AdminModel.findById(reqBody.employeeId);
+    if (!employeeExist) {
+      throw new Error("Employee does not exist");
+    }
+
+    await OrderModel.updateMany(
+      { _id: { $in: reqBody.orders } },
+      { $set: { created_by: reqBody.employeeId } }
+    );
+
+    return createSuccessResponse({
+      message: "Order transferred successfully",
+    });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

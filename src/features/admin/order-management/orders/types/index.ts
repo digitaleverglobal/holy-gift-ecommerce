@@ -4,6 +4,7 @@ export type OrderDetailsProps = {
   invoice_id: string;
   name: string;
   phone: string;
+  staff_note?: string;
   order_source: {
     _id: string;
     name: string;
@@ -50,4 +51,9 @@ export type OrderDetailsProps = {
   };
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type IOrderSelectorProps = {
+  label: string;
+  value: string;
 };

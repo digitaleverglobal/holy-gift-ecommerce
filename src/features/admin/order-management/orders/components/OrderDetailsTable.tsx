@@ -8,7 +8,6 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  Row,
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
@@ -20,11 +19,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { OrderDetailsProps } from "../types";
+import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import { Button } from "@/components/ui/button";
 import React, { useEffect } from "react";
 import { useTableStore } from "../utils/tableStore";
-import { ArrowUpDown, Copy, Minus, Plus, Truck } from "lucide-react";
+import { Copy, Minus, Plus, Truck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
 import TableToolTip from "./TableToolTip";
@@ -34,21 +33,32 @@ import { FaPhone, FaWhatsapp } from "react-icons/fa";
 import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SelectComboWithSearch } from "./SelectWithSearch";
-import { allEmployees } from "../utils/constant";
+import { orderStatus } from "../utils/constant";
 import { formatDate } from "../utils/lib";
+import Pagination from "@/components/Shared/Pagination";
+import api from "@/lib/api";
+import TransferButton from "./TransferButton";
 const handleCopy = (text: string) => {
   toast.success("Copied to clipboard");
   navigator.clipboard.writeText(text);
 };
 
 interface DataTableProps {
+  employee: IOrderSelectorProps[];
   data: OrderDetailsProps[];
+  total: number;
+  page: number;
 }
 
-export function OrderDetailsTable({ data }: DataTableProps) {
+export function OrderDetailsTable({
+  data,
+  employee,
+  total,
+  page,
+}: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const limitOptions = [10, 25, 50, 100];
+  const limitOptions = [1, 2, 3, 4, 5, 6, 7, 10, 25, 50, 100];
   const {
     expandedRowId,
     setExpandedRowId,
@@ -65,28 +75,16 @@ export function OrderDetailsTable({ data }: DataTableProps) {
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
-  const orderStatus = {
-    pending: "Pending",
-    processing: "Processing",
-    delivered: "Delivered",
-    completed: "Completed",
-    in_courier: "In Courier",
-    cancelled: "Cancelled",
-    returned: "Returned",
-    partially_returned: "Partially Returned",
-    confirmed: "Confirmed",
-    hold: "Hold",
-    pending_return: "Pending Return",
-    damaged: "Damaged",
-    hand_delivery: "Hand Delivery",
-    hand_delivery_completed: "Hand Delivery Completed",
-    other: "Other",
-  };
-  // Sync local state with URL param on mount and when param changes
   useEffect(() => {
     setSearchValue((searchParams.get("query") as string) ?? "");
   }, [searchParams, setSearchValue]);
+  console.log(limit);
 
+  useEffect(() => {
+    setLimit(
+      searchParams.get("limit") ? Number(searchParams.get("limit")) : 10
+    );
+  }, [searchParams, setLimit]);
   // Debounce updating the URL
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -117,7 +115,6 @@ export function OrderDetailsTable({ data }: DataTableProps) {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
-        console.log(row.original.order_status);
         return (
           <>
             {orderStatus[
@@ -433,6 +430,8 @@ Due: ${row.original.due_amount}
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
+    pageCount: total,
+    manualPagination: true,
     state: {
       sorting,
       columnFilters,
@@ -603,24 +602,20 @@ Due: ${row.original.due_amount}
           </TableBody>
         </Table>
       </div>
-      <div className="flex items-center justify-end space-x-2 py-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-        >
-          Next
-        </Button>
-      </div>
+      <Pagination
+        pagination={{
+          page: page,
+          limit: limit,
+          total: total,
+          totalPages: Math.ceil(total / limit),
+        }}
+        currentPage={page}
+        updateQuery={(key, value) => {
+          const params = new URLSearchParams(window.location.search);
+          params.set(key, value);
+          router.replace(`?${params.toString()}`);
+        }}
+      />
       <div className="border rounded-lg p-4 mt-4">
         <h5 className="text-xl font-bold mb-2">Actions</h5>
         <hr className="mb-4" />
@@ -639,14 +634,18 @@ Due: ${row.original.due_amount}
         <div>
           <h5 className="text-xl mt-5 font-bold mb-2">Transfer To*</h5>
           <SelectComboWithSearch
-            options={allEmployees}
+            options={employee}
             placeholder="Select an Employee"
             className="w-auto"
             value={
-              allEmployees.find((emp) => emp.value === selectedEmployeeId)
+              employee.find((emp) => emp?.value === selectedEmployeeId)
                 ?.value || ""
             }
             onChange={(data) => setSelectedEmployeeId(data)}
+          />
+          <TransferButton
+            selectedEmployeeId={selectedEmployeeId}
+            table={table}
           />
         </div>
       </div>

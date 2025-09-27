@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { OrderDetailsProps } from "../types";
 import {
   Dialog,
@@ -13,6 +13,10 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import TableToolTip from "./TableToolTip";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import api from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 const noteSchema = z.object({
   note: z.string().min(1, "Note is required"),
@@ -21,18 +25,37 @@ const noteSchema = z.object({
 type NoteFormValues = z.infer<typeof noteSchema>;
 
 const TableNoteComponent = ({ data }: { data: OrderDetailsProps }) => {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
   } = useForm<NoteFormValues>({
+    defaultValues: { note: data?.staff_note || "" },
     resolver: zodResolver(noteSchema),
   });
 
-  const onSubmit = (values: NoteFormValues) => {
-    // handle submit logic here
-    reset();
+  const onSubmit = async (values: NoteFormValues) => {
+    try {
+      setLoading(true);
+      const response = await api.put("/order-management/stuff-note", {
+        id: data?._id,
+        note: values?.note,
+      });
+      toast.success(response.data?.data.message);
+      router.refresh();
+      reset();
+    } catch (error: any) {
+      console.error("Error transferring orders:", error);
+      toast.error(
+        error.response?.data?.error?.message || "Failed to transfer orders"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -55,6 +78,7 @@ const TableNoteComponent = ({ data }: { data: OrderDetailsProps }) => {
                 {...register("note")}
                 className="mt-1 block w-full border rounded p-2"
                 rows={3}
+                disabled={loading}
               />
               {errors.note && (
                 <p className="text-red-500 text-xs mt-1">
@@ -64,31 +88,34 @@ const TableNoteComponent = ({ data }: { data: OrderDetailsProps }) => {
             </div>
             <DialogFooter>
               <DialogTrigger asChild>
-                <button type="button" className="px-4 py-2 rounded border mr-2">
+                <button
+                  type="button"
+                  className="px-4 py-2 rounded border mr-2"
+                  disabled={loading}
+                >
                   Close
                 </button>
               </DialogTrigger>
-              <button
+              <Button
                 type="submit"
-                className="px-4 py-2 rounded bg-primary text-white"
+                disabled={loading}
+                className={`px-4 py-2 rounded text-white ${
+                  loading ? "bg-gray-400 cursor-not-allowed" : "bg-primary"
+                }`}
               >
-                Submit
-              </button>
+                {loading ? "Submitting..." : "Submit"}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {data?.status === "Pending" ? (
-        <>
-          <TableToolTip
-            trigger={<ClipboardPenLine size={16} className="cursor-pointer" />}
-            value="Order is still pending"
-          />
-        </>
-      ) : (
-        <></>
-      )}
+      {data?.staff_note ? (
+        <TableToolTip
+          trigger={<ClipboardPenLine size={16} className="cursor-pointer" />}
+          value={data?.staff_note}
+        />
+      ) : null}
     </div>
   );
 };

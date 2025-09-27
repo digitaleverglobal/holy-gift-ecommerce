@@ -14,7 +14,7 @@ export interface OrderQueryState {
   courierSubmittedAtTo: string | Date;
   employee?: string;
   courierStatus?: string[];
-  productSlugs: string[];
+  productIds: string[];
   courierSuccessRate?: string;
   paymentStatus?: string;
   courierCharged?: string;
@@ -50,7 +50,7 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     courierCharged: "",
     website: "",
     printStatus: "",
-    productSlugs: [],
+    productIds: [],
     district: "",
     duplicateOrder: false,
   },
@@ -59,3 +59,44 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
   initializeQuery: (initial) =>
     set(() => ({ query: { ...initial } as OrderQueryState })),
 }));
+
+// Move getDefaultFilters here
+export const getDefaultFilters = (
+  allCourier: { value: string }[] = [],
+  allCourierSuccessRate: { value: string }[] = [],
+  allPaymentStatus: { value: string }[] = [],
+  allCourierCharged: { value: string }[] = [],
+  allWebsites: { value: string }[] = [],
+  allDistricts: { value: string }[] = []
+) => {
+  const now = new Date();
+  const to = new Date(now);
+  const from = new Date(now);
+  from.setDate(from.getDate() - 29); // last 30 days including today
+  const toStr = to.toISOString().slice(0, 10) + " 23:59:59";
+  const fromStr = from.toISOString().slice(0, 10) + " 00:00:00";
+  return {
+    ref: "all",
+    from: fromStr,
+    to: toStr,
+    page: 1,
+    status: [],
+    employeeAction: "",
+    orderSource: [],
+    orderTag: [],
+    orderCourier: allCourier.length ? allCourier[0].value : "",
+    courierSubmittedAtFrom: fromStr,
+    courierSubmittedAtTo: toStr,
+    employee: "",
+    courierStatus: [],
+    productIds: [],
+    courierSuccessRate: allCourierSuccessRate.length
+      ? allCourierSuccessRate[0].value
+      : "",
+    paymentStatus: allPaymentStatus.length ? allPaymentStatus[0].value : "",
+    courierCharged: allCourierCharged.length ? allCourierCharged[0].value : "",
+    website: allWebsites.length ? allWebsites[0].value : "",
+    printStatus: "",
+    district: allDistricts.length ? allDistricts[0].value : "",
+  };
+};

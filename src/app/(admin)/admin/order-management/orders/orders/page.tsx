@@ -1,4 +1,8 @@
+import { connectToDatabase } from "@/database/db";
+import { AdminModel, ProductModel } from "@/database/models";
+import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
+import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import api from "@/lib/api";
 import { Metadata } from "next";
 export const metadata: Metadata = {
@@ -10,44 +14,28 @@ export default async function OrdersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  // Define default values for all expected keys
-  const defaults = {
-    from: "",
-    to: "",
-    page: "1",
-    status: "",
-    orderSource: "",
-    orderTag: "",
-    orderCourier: "",
-    courierSubmittedAtFrom: "",
-    courierSubmittedAtTo: "",
-    employee: "",
-    courierStatus: "",
-    productSlugs: "",
-    courierSuccessRate: "",
-    paymentStatus: "",
-    courierCharged: "",
-    district: "",
-    duplicateOrder: "false",
-    query: "",
-    limit: "10",
-  };
-
+  await connectToDatabase();
   // Await the searchParams promise
   const resolvedSearchParams = await searchParams;
 
-  // Merge defaults with actual query params
-  const params = { ...defaults, ...resolvedSearchParams };
+  // Only include keys that are present in resolvedSearchParams
+  const params = Object.fromEntries(
+    orderManagementQueryKeysName
+      .filter((key) => resolvedSearchParams[key] !== undefined)
+      .map((key) => [key, resolvedSearchParams[key]])
+  );
 
   // Build query string
   const queryString = Object.entries(params)
     .map(([key, value]) =>
       Array.isArray(value)
         ? value.map((v) => `${key}=${encodeURIComponent(v)}`).join("&")
-        : `${key}=${encodeURIComponent(value)}`
+        : `${key}=${encodeURIComponent(value ?? "")}`
     )
     .join("&");
   // Call the API (use absolute URL if needed)
+
+  console.time("aggregate");
   const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
   let data = null;
   try {
@@ -56,14 +44,27 @@ export default async function OrdersPage({
   } catch (error) {
     // data = { error: error.message };
   }
-
-  // Render your UI with the fetched data
+  const employee = await AdminModel.find().select("name _id");
+  const allProducts = await ProductModel.find().select("title _id");
+  const tag = await OrderTagModel.find().select("name _id");
   return (
     <div>
       <OrderPage
         data={data?.data?.data || []}
         total={data?.data?.total || 0}
         page={data?.data?.page || 1}
+        employee={employee.map((emp) => ({
+          label: emp?.name as string,
+          value: emp._id.toString(),
+        }))}
+        allProductOptions={allProducts.map((product) => ({
+          label: product.title,
+          value: product._id.toString(),
+        }))}
+        allOrderTag={[...tag].map((t) => ({
+          label: t.name,
+          value: t._id.toString(),
+        }))}
       />
     </div>
   );
