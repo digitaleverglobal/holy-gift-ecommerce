@@ -358,7 +358,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:block" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-fit">
             <DropdownMenuLabel>
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-medium">{user?.name ?? ""}</p>
@@ -372,32 +372,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               <User className="mr-2 h-4 w-4" />
               Profile Settings
             </DropdownMenuItem>
-            {/* <DropdownMenuItem>
-              <Settings className="mr-2 h-4 w-4" />
-              Account Settings
-            </DropdownMenuItem> */}
-            {/* <DropdownMenuItem>
-              <Shield className="mr-2 h-4 w-4" />
-              Security
-            </DropdownMenuItem>
-            <DropdownMenuSeparator /> */}
-            {/* Mobile-only quick actions */}
-            {/* <div className="sm:hidden">
-              <DropdownMenuItem>
-                <Activity className="mr-2 h-4 w-4" />
-                Activity Monitor
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <MessageSquare className="mr-2 h-4 w-4" />
-                Messages
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </div>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <HelpCircle className="mr-2 h-4 w-4" />
-              Help & Support
-            </DropdownMenuItem> */}
+
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={handleSignOut}
