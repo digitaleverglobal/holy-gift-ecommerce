@@ -51,3 +51,8 @@ export type OrderDetailsProps = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+export type IOrderSelectorProps = {
+  label: string;
+  value: string;
+};
