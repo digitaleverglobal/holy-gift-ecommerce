@@ -1,7 +1,40 @@
 import { IPrintInvoiceData } from "../lib/invoiceUtils";
 import { IInvoiceSettings } from "../types/invoice.types";
 
-export const generateDefaultInvoiceHTML = (
+// Helper function to format date
+const formatDate = (dateString: string): string => {
+  const date = new Date(dateString);
+
+  const months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+
+  const day = date.getDate();
+  const month = months[date.getMonth()];
+  const year = date.getFullYear();
+
+  let hours = date.getHours();
+  const minutes = date.getMinutes().toString().padStart(2, "0");
+  const ampm = hours >= 12 ? "PM" : "AM";
+
+  hours = hours % 12;
+  hours = hours ? hours : 12; // the hour '0' should be '12'
+
+  return `${day} ${month}, ${year} ${hours}:${minutes}${ampm}`;
+};
+
+export const generateStyle1InvoiceHTML = (
   data: IPrintInvoiceData,
   settings: IInvoiceSettings
 ): string => {
@@ -34,14 +67,14 @@ body{font-family:Arial,sans-serif;font-size:12px;max-width:210mm;margin:0 auto;p
 <div class="invoice-header">
   <div class="company-info">
     <h1>${settings.header_text}</h1>
-    <p>123 Business Street, City</p>
+    <p>www.holygift.com</p>
   </div>
   <div>
     <h2>INVOICE</h2>
     <p><strong>Invoice #:</strong> ${settings.order_prefix}${
     data.invoiceNumber
   }</p>
-    <p><strong>Date:</strong> ${data.orderDate}</p>
+    <p><strong>Date:</strong> ${formatDate(data.orderDate)}</p>
   </div>
 </div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-bottom:30px">
