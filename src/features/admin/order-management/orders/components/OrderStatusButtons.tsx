@@ -51,7 +51,7 @@ const OrderStatusButtons = ({
             variant={ref === key ? "default" : "outline"}
             onClick={() => handleClick(key)}
           >
-            {label} {count !== undefined || count !== 0 ? `(${count})` : ""}
+            {label} {count !== undefined && count !== 0 ? `(${count})` : ""}
           </Button>
         );
       })}
