@@ -57,3 +57,7 @@ export type IOrderSelectorProps = {
   label: string;
   value: string;
 };
+export type IOrderStatusCount = {
+  order_status: string;
+  count: number;
+};

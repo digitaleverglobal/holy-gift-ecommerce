@@ -1,37 +1,60 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { orderStatus } from "../utils/constant";
 import { useOrderQueryStore } from "../utils/order-query-store";
-
-const OrderStatusButtons = () => {
+import { IOrderStatusCount } from "../types";
+const OrderStatusButtons = ({
+  orderStatusCount,
+}: {
+  orderStatusCount: IOrderStatusCount[];
+}) => {
   const keys = Object.keys({ all: "All", ...orderStatus });
   const ref = useOrderQueryStore((s) => s.query.ref);
   const setQuery = useOrderQueryStore((s) => s.setQuery);
 
-  // Set default ref to first key if not set
+  // ⚡ Convert counts array → map for O(1) lookup
+  const countMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    orderStatusCount.forEach((s) => {
+      map[s.order_status] = s.count;
+    });
+    return map;
+  }, [orderStatusCount]);
+
+  // Calculate total for "all"
+  const totalCount = useMemo(
+    () => orderStatusCount.reduce((sum, s) => sum + s.count, 0),
+    [orderStatusCount]
+  );
+
+  // Set default ref
   useEffect(() => {
     if (!ref && keys.length > 0) {
       setQuery({ ref: keys[0] });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ref, keys]);
+  }, [ref, keys, setQuery]);
 
-  const handleClick = (key: string) => {
-    setQuery({ ref: key });
-  };
+  const handleClick = (key: string) => setQuery({ ref: key });
 
   return (
     <div className="flex flex-wrap gap-3 w-full mb-4 items-center justify-start">
-      {keys.map((key) => (
-        <Button
-          key={key}
-          variant={ref === key ? "default" : "outline"}
-          onClick={() => handleClick(key)}
-        >
-          {{ all: "All", ...orderStatus }[key as keyof typeof orderStatus]}
-        </Button>
-      ))}
+      {keys.map((key) => {
+        const label = { all: "All", ...orderStatus }[
+          key as keyof typeof orderStatus
+        ];
+        const count = key === "all" ? totalCount : (countMap[key] ?? 0);
+
+        return (
+          <Button
+            key={key}
+            variant={ref === key ? "default" : "outline"}
+            onClick={() => handleClick(key)}
+          >
+            {label} {count !== undefined || count !== 0 ? `(${count})` : ""}
+          </Button>
+        );
+      })}
     </div>
   );
 };

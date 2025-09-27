@@ -1,5 +1,5 @@
 import { connectToDatabase } from "@/database/db";
-import { AdminModel, ProductModel } from "@/database/models";
+import { AdminModel, OrderModel, ProductModel } from "@/database/models";
 import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
@@ -47,12 +47,29 @@ export default async function OrdersPage({
   const employee = await AdminModel.find().select("name _id");
   const allProducts = await ProductModel.find().select("title _id");
   const tag = await OrderTagModel.find().select("name _id");
+  const orderStatusCount = await OrderModel.aggregate([
+    {
+      $group: {
+        _id: "$order_status", // group by status
+        count: { $sum: 1 }, // count orders
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        order_status: "$_id",
+        count: 1,
+      },
+    },
+  ]);
+
   return (
     <div>
       <OrderPage
         data={data?.data?.data || []}
         total={data?.data?.total || 0}
         page={data?.data?.page || 1}
+        orderStatusCount={orderStatusCount || []}
         employee={employee.map((emp) => ({
           label: emp?.name as string,
           value: emp._id.toString(),
