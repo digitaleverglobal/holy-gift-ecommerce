@@ -177,7 +177,7 @@ export function FeaturedCategories() {
             </h2>
             <p className="text-gray-600">Loading categories...</p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="animate-pulse">
                 <div className="bg-white border border-gray-200 rounded-lg p-6">
@@ -229,7 +229,7 @@ export function FeaturedCategories() {
         </div>
 
         {/* Categories Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {categories.slice(0, 6).map((category, index) => (
             <CategoryCard key={category.id} category={category} index={index} />
           ))}

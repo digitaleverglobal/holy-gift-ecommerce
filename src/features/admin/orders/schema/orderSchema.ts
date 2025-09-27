@@ -155,6 +155,24 @@ const OrderSchema = new Schema<IOrderDoc>(
     coupon_amount: { type: Number, default: 0, min: 0 },
     created_by: { type: Schema.Types.ObjectId, ref: "Admins" },
 
+    // Payment gateway data
+    payment_gateway_data: {
+      gateway: { type: String },
+      payment_id: { type: String },
+      redirect_url: { type: String },
+    },
+
+    // Payment details for successful transactions
+    payment_details: {
+      gateway: { type: String },
+      transaction_id: { type: String },
+      payment_id: { type: String },
+      amount: { type: Number },
+      currency: { type: String },
+      payment_time: { type: Date },
+      raw_response: { type: Schema.Types.Mixed },
+    },
+
     // Steadfast delivery fields
     steadfast_consignment_id: { type: Number },
     steadfast_tracking_code: { type: String },
