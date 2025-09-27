@@ -43,7 +43,6 @@ export default async function OrdersPage({
   const employee = await AdminModel.find().select("name _id");
   const allProducts = await ProductModel.find().select("title _id");
   const tag = await OrderTagModel.find().select("name _id");
-  console.log(data?.data);
   return (
     <div>
       <OrderPage
