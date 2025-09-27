@@ -690,13 +690,13 @@ function MobileSearch({
           )}
 
           {/* Empty state hint */}
-          {!showSuggestions && searchQuery.length === 0 && (
-            <div className="absolute top-full left-0 right-0 mt-2 text-center py-2">
+          {/* {!showSuggestions && searchQuery.length === 0 && (
+            <div className="absolute top-full left-0 right-0 my-2 text-center py-2">
               <p className="text-xs text-gray-400">
                 Start typing to search products
               </p>
             </div>
-          )}
+          )} */}
         </div>
       </form>
     </div>
