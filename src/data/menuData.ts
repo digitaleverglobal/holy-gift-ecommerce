@@ -246,6 +246,11 @@ export const menuData: MenuItem[] = [
         label: "Employee Activities",
         href: "/admin/reports/employee-activities",
       },
+      {
+        id: "summary",
+        label: "Summary",
+        href: "/admin/reports/summary",
+      },
     ],
   },
   {

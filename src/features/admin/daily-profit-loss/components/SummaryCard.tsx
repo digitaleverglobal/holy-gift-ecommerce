@@ -12,9 +12,16 @@ import {
 } from "lucide-react";
 import { ProfitLossSummary } from "../types/profitLoss";
 import { useState } from "react";
-import { Dialog } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { generatePDF } from "../pdfGenerator";
+import { toast } from "sonner";
 
 interface SummaryCardProps {
   summary: ProfitLossSummary | null;
@@ -63,81 +70,109 @@ export function SummaryCard({
             const { jsPDF } = (window as any).jspdf;
             const doc = new jsPDF();
 
-            // Header
-            doc.setFontSize(20);
-            doc.text("Daily Profit/Loss Report", 20, 30);
+            // === Header Section ===
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(22);
+            doc.text("📊 Daily Profit/Loss Report", 105, 20, {
+              align: "center",
+            });
 
+            doc.setFont("helvetica", "normal");
             doc.setFontSize(12);
             doc.text(
               `Date: ${new Date(summary.date).toLocaleDateString()}`,
-              20,
-              45
+              105,
+              28,
+              { align: "center" }
             );
-            doc.text(`Generated on: ${new Date().toLocaleString()}`, 20, 55);
+            doc.text(`Generated: ${new Date().toLocaleString()}`, 105, 34, {
+              align: "center",
+            });
 
-            // Summary Section
+            // Draw separator line
+            doc.setDrawColor(150);
+            doc.line(10, 40, 200, 40);
+
+            // === Summary Section ===
+            let yPos = 50;
             doc.setFontSize(16);
-            doc.text("Summary", 20, 80);
-
-            doc.setFontSize(12);
-            doc.text(`Total Products: ${summary.totalProducts}`, 20, 95);
-            doc.text(
-              `Total Revenue: $${summary.totalRevenue?.toFixed(2)}`,
-              20,
-              105
-            );
-            doc.text(`Total Cost: $${summary.totalCost?.toFixed(2)}`, 20, 115);
-
-            const isProfit = summary.totalProfit >= 0;
-            doc.text(
-              `Total ${isProfit ? "Profit" : "Loss"}: $${Math.abs(summary.totalProfit)?.toFixed(2)}`,
-              20,
-              125
-            );
-            doc.text(
-              `Profit Margin: ${summary.profitMargin?.toFixed(2)}%`,
-              20,
-              135
-            );
-
-            // Products Table Header
-            doc.setFontSize(16);
-            doc.text("Product Details", 5, 160);
-
-            doc.setFontSize(10);
-            let yPos = 175;
-
-            // Table headers
-            doc.text("Product Name", 5, yPos);
-            doc.text("SKU", 55, yPos);
-            doc.text("Cost", 85, yPos);
-            doc.text("Selling", 110, yPos);
-            doc.text("Units", 135, yPos);
-            doc.text("Revenue", 155, yPos);
-            doc.text("Profit/Loss", 175, yPos);
+            doc.setFont("helvetica", "bold");
+            doc.text("Summary", 10, yPos);
 
             yPos += 10;
+            doc.setFontSize(12);
+            doc.setFont("helvetica", "normal");
 
-            // Draw line
-            doc.line(5, yPos - 5, 220, yPos - 5);
+            const summaryData = [
+              ["Total Products", String(summary.totalProducts)],
+              ["Total Revenue", `$${summary.totalRevenue.toFixed(2)}`],
+              ["Total Cost", `$${summary.totalCost.toFixed(2)}`],
+              [
+                summary.totalProfit >= 0 ? "Total Profit" : "Total Loss",
+                `$${Math.abs(summary.totalProfit).toFixed(2)}`,
+              ],
+              ["Profit Margin", `${summary.profitMargin.toFixed(2)}%`],
+            ];
 
-            // Table content
-            summary.products.forEach((product, index) => {
+            // Draw summary box
+            doc.setDrawColor(200);
+            doc.rect(10, yPos - 6, 190, summaryData.length * 10 + 4);
+
+            summaryData.forEach(([label, value], i) => {
+              const rowY = yPos + i * 10;
+              doc.setFont("helvetica", "bold");
+              doc.text(label + ":", 15, rowY);
+              doc.setFont("helvetica", "normal");
+              doc.text(value, 190, rowY, { align: "right" });
+            });
+
+            // === Products Table ===
+            yPos += summaryData.length * 10 + 20;
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(16);
+            doc.text("Product Details", 10, yPos);
+
+            yPos += 10;
+            doc.setFontSize(10);
+
+            // Table headers
+            const headers = [
+              "Product",
+              "SKU",
+              "Cost",
+              "Selling",
+              "Units",
+              "Revenue",
+              "Profit/Loss",
+            ];
+            const colX = [10, 55, 85, 110, 135, 155, 180];
+
+            doc.setFillColor(230, 230, 230);
+            doc.rect(10, yPos - 5, 190, 8, "F");
+
+            headers.forEach((h, i) => {
+              doc.setFont("helvetica", "bold");
+              doc.text(h, colX[i], yPos);
+            });
+
+            yPos += 6;
+            doc.setFont("helvetica", "normal");
+
+            summary.products.forEach((product) => {
               if (yPos > 270) {
-                // Check if we need a new page
                 doc.addPage();
-                yPos = 30;
+                yPos = 20;
               }
 
-              doc.text(product.title.substring(0, 15), 5, yPos);
-              doc.text(product.SKU, 55, yPos);
-              doc.text(`$${product.costPrice?.toFixed(2)}`, 85, yPos);
-              doc.text(`$${product.sellingPrice?.toFixed(2)}`, 110, yPos);
-              doc.text(product.unitsSold.toString(), 135, yPos);
-              doc.text(`$${product.totalRevenue?.toFixed(2)}`, 155, yPos);
-              doc.text(`$${product.profit?.toFixed(2)}`, 175, yPos);
+              doc.text(product.title.substring(0, 20), colX[0], yPos);
+              doc.text(product.SKU, colX[1], yPos);
+              doc.text(`$${product.costPrice.toFixed(2)}`, colX[2], yPos);
+              doc.text(`$${product.sellingPrice.toFixed(2)}`, colX[3], yPos);
+              doc.text(String(product.unitsSold), colX[4], yPos);
+              doc.text(`$${product.totalRevenue.toFixed(2)}`, colX[5], yPos);
+              doc.text(`$${product.profit.toFixed(2)}`, colX[6], yPos);
 
-              yPos += 15;
+              yPos += 8;
             });
 
             // Get PDF as Blob
@@ -165,8 +200,10 @@ export function SummaryCard({
       if (result.success) {
         setSendSuccess("Email sent successfully!");
         handleClose();
+        toast.success("Email sent successfully!");
       } else {
         setSendError(result.error || "Failed to send email");
+        toast.error(result.error || "Failed to send email");
       }
     } catch (err) {
       setSendError("Failed to send email");
@@ -252,7 +289,9 @@ export function SummaryCard({
           </div>
 
           <div
-            className={`p-4 rounded-lg ${isProfit ? "bg-green-50" : "bg-red-50"}`}
+            className={`p-4 rounded-lg ${
+              isProfit ? "bg-green-50" : "bg-red-50"
+            }`}
           >
             <div className="flex items-center gap-2 mb-2">
               {isProfit ? (
@@ -261,13 +300,17 @@ export function SummaryCard({
                 <TrendingDown className="h-5 w-5 text-red-600" />
               )}
               <span
-                className={`text-sm font-medium ${isProfit ? "text-green-800" : "text-red-800"}`}
+                className={`text-sm font-medium ${
+                  isProfit ? "text-green-800" : "text-red-800"
+                }`}
               >
                 {isProfit ? "Profit" : "Loss"}
               </span>
             </div>
             <p
-              className={`text-2xl font-bold ${isProfit ? "text-green-900" : "text-red-900"}`}
+              className={`text-2xl font-bold ${
+                isProfit ? "text-green-900" : "text-red-900"
+              }`}
             >
               ${Math.abs(summary.totalProfit).toFixed(2)}
             </p>
@@ -278,7 +321,9 @@ export function SummaryCard({
           <div className="flex justify-between items-center">
             <span className="text-sm text-muted-foreground">Profit Margin</span>
             <span
-              className={`font-medium ${isProfit ? "text-green-600" : "text-red-600"}`}
+              className={`font-medium ${
+                isProfit ? "text-green-600" : "text-red-600"
+              }`}
             >
               {summary.profitMargin.toFixed(2)}%
             </span>
@@ -287,10 +332,13 @@ export function SummaryCard({
 
         {/* Email Modal */}
         <Dialog open={open} onOpenChange={setOpen}>
-          <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-30">
-            <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-              <h2 className="text-lg font-bold mb-4">Send Summary via Email</h2>
-              <label className="block mb-2 text-sm font-medium">
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Send Summary via Email</DialogTitle>
+            </DialogHeader>
+
+            <div className="flex flex-col gap-3">
+              <label className="text-sm font-medium text-gray-700">
                 Recipient Email
               </label>
               <Input
@@ -298,27 +346,26 @@ export function SummaryCard({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter recipient email"
-                className="mb-4"
               />
-              {sendError && <p className="text-red-600 mb-2">{sendError}</p>}
+              {sendError && <p className="text-red-600 text-sm">{sendError}</p>}
               {sendSuccess && (
-                <p className="text-green-600 mb-2">{sendSuccess}</p>
+                <p className="text-green-600 text-sm">{sendSuccess}</p>
               )}
-              <div className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => setOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleSendEmail}
-                  disabled={sending || !email}
-                  className="flex items-center gap-2"
-                >
-                  <Mail className="h-4 w-4" />
-                  {sending ? "Sending..." : "Send Email"}
-                </Button>
-              </div>
             </div>
-          </div>
+            <DialogFooter className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSendEmail}
+                disabled={sending || !email}
+                className="flex items-center gap-2"
+              >
+                <Mail className="h-4 w-4" />
+                {sending ? "Sending..." : "Send Email"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
         </Dialog>
       </CardContent>
     </Card>
