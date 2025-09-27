@@ -1,20 +1,10 @@
 import type { NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
-import {
-  OrderItemModel,
-  OrderModel,
-} from "@/features/admin/orders/schema/orderSchema";
+import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
-import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
-import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
-import {
-  AdminModel,
-  ProductModel,
-  ProductVariantModel,
-} from "@/database/models";
 import { FraudCheckResult } from "@/features/admin/fraud-checker/components/FraudCheckerPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import mongoose from "mongoose";
@@ -317,6 +307,7 @@ export async function GET(request: NextRequest) {
 
     // Execute aggregation
     const result = await OrderModel.aggregate(pipeline);
+
     const orders = result[0]?.data || [];
     const total = result[0]?.totalCount[0]?.count || 0;
 

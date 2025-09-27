@@ -115,7 +115,6 @@ export function OrderDetailsTable({
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
-        console.log(row.original.order_status);
         return (
           <>
             {orderStatus[

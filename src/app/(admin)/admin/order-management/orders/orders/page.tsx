@@ -1,3 +1,4 @@
+import { connectToDatabase } from "@/database/db";
 import { AdminModel, ProductModel } from "@/database/models";
 import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
@@ -13,6 +14,7 @@ export default async function OrdersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await connectToDatabase();
   // Await the searchParams promise
   const resolvedSearchParams = await searchParams;
 
@@ -32,6 +34,8 @@ export default async function OrdersPage({
     )
     .join("&");
   // Call the API (use absolute URL if needed)
+
+  console.time("aggregate");
   const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
   let data = null;
   try {
@@ -43,7 +47,6 @@ export default async function OrdersPage({
   const employee = await AdminModel.find().select("name _id");
   const allProducts = await ProductModel.find().select("title _id");
   const tag = await OrderTagModel.find().select("name _id");
-  
   return (
     <div>
       <OrderPage
