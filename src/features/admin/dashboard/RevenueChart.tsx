@@ -79,7 +79,7 @@ export const RevenueChart: React.FC = () => {
         <div className="h-80">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie
+              {/* <Pie
                 data={revenueByCategory}
                 cx="50%"
                 cy="50%"
@@ -91,7 +91,7 @@ export const RevenueChart: React.FC = () => {
                 {revenueByCategory.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
-              </Pie>
+              </Pie> */}
               <Tooltip content={<CustomTooltip />} />
               <Legend content={<CustomLegend />} />
             </PieChart>
