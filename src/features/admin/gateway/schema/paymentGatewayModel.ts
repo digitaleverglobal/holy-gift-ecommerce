@@ -62,7 +62,7 @@ PaymentGatewaySchema.pre("validate", async function (next) {
   // if (this.type === "bkash") {
   //   if (!this.app_key || !this.app_secret || !this.username || !this.password) {
   //     return next(
-  //       new Error("bKash requires appKey, appSecret, username, and password")
+  //       new Error("bKash requires app_key, app_secret, username, and password")
   //     );
   //   }
   // }
