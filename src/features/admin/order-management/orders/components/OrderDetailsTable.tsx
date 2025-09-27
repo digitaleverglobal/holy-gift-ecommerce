@@ -36,6 +36,8 @@ import { SelectComboWithSearch } from "./SelectWithSearch";
 import { orderStatus } from "../utils/constant";
 import { formatDate } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
+import api from "@/lib/api";
+import TransferButton from "./TransferButton";
 const handleCopy = (text: string) => {
   toast.success("Copied to clipboard");
   navigator.clipboard.writeText(text);
@@ -641,6 +643,10 @@ Due: ${row.original.due_amount}
                 ?.value || ""
             }
             onChange={(data) => setSelectedEmployeeId(data)}
+          />
+          <TransferButton
+            selectedEmployeeId={selectedEmployeeId}
+            table={table}
           />
         </div>
       </div>
