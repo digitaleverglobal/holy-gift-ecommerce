@@ -41,6 +41,8 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",
+    "date-picker": "^0.5.0",
+    "dlx": "^0.2.1",
     "framer-motion": "^12.23.12",
     "http-status-codes": "^2.3.0",
     "jodit-react": "^5.2.19",
