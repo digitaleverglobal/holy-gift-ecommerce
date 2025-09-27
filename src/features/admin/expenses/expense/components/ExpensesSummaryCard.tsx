@@ -73,9 +73,7 @@ const ExpensesSummaryCard = ({
 
       <Card className="border-l-4 border-l-purple-500 cursor-pointer hover:shadow-md transition-shadow">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">
-            Expense Categories
-          </CardTitle>
+          <CardTitle className="text-sm font-medium">Expense Purpose</CardTitle>
           <FileText className="h-4 w-4 text-purple-500" />
         </CardHeader>
         <CardContent>
