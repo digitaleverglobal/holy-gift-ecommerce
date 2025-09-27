@@ -35,17 +35,20 @@ import { OrderModal } from "./OrderModal";
 import { ReturnModal } from "./ReturnModal";
 import { POSCurrentReportModal } from "./POSCurrentReportModal";
 import { closePOSSession, POSSession } from "../lib/api/posSessionService";
+import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 
 interface POSInterfaceProps {
   variants: ProductVariant[];
   pagination: PaginationInfo;
   activeSession: POSSession | null;
+  invoiceSettings: IInvoiceSettings;
 }
 
 export function POSInterface({
   variants,
   pagination,
   activeSession,
+  invoiceSettings,
 }: POSInterfaceProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -466,6 +469,7 @@ export function POSInterface({
           cartItems={cartItems}
           posSessionId={activeSession._id}
           onOrderCreated={handleOrderSuccess}
+          invoiceSettings={invoiceSettings}
         />
       )}
 

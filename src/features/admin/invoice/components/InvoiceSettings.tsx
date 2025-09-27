@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -20,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -35,6 +35,7 @@ import { invoiceTemplates, sampleInvoiceData } from "../lib/invoice-data";
 import PDFInvoice from "./PDFInvoice";
 import InvoicePreview from "./InvoicePreview";
 import { updateInvoiceSettings } from "../lib/api/invoiceSettings.api";
+import Image from "next/image";
 
 export default function InvoiceSettings({
   invoiceSettings,
@@ -42,7 +43,15 @@ export default function InvoiceSettings({
   invoiceSettings: IInvoiceSettings;
 }) {
   const [settings, setSettings] = useState<IInvoiceSettings>(invoiceSettings);
-  const [templates, setTemplates] = useState(invoiceTemplates);
+
+  // Initialize templates with correct active state based on current template_name
+  const [templates, setTemplates] = useState(() =>
+    invoiceTemplates.map((template) => ({
+      ...template,
+      isActive: template.id === invoiceSettings.template_name,
+    }))
+  );
+
   const [selectedTemplate, setSelectedTemplate] = useState<
     (typeof invoiceTemplates)[0] | null
   >(null);
@@ -53,14 +62,48 @@ export default function InvoiceSettings({
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
-  const toggleTemplate = (templateId: string) => {
-    setTemplates((prev) =>
-      prev.map((template) =>
-        template.id === templateId
-          ? { ...template, isActive: !template.isActive }
-          : template
-      )
-    );
+  const toggleTemplate = async (templateId: string) => {
+    const template = templates.find((t) => t.id === templateId);
+    if (!template) return;
+
+    if (template.isActive) {
+      // Deactivate current template
+      setTemplates((prev) =>
+        prev.map((t) => (t.id === templateId ? { ...t, isActive: false } : t))
+      );
+
+      // Update database to remove template_name
+      await updateTemplateInSettings("");
+    } else {
+      // Activate new template and deactivate others
+      setTemplates((prev) =>
+        prev.map((t) => ({
+          ...t,
+          isActive: t.id === templateId,
+        }))
+      );
+
+      // Update database with new template_name
+      await updateTemplateInSettings(templateId);
+    }
+  };
+
+  const updateTemplateInSettings = async (templateName: string) => {
+    try {
+      const updateData: Partial<IInvoiceSettings> = {
+        template_name: templateName,
+      };
+
+      const response = await updateInvoiceSettings(updateData);
+      setSettings((prev) => ({ ...prev, template_name: templateName }));
+      toast.success(
+        templateName
+          ? `Template "${templateName}" activated`
+          : "Template deactivated"
+      );
+    } catch (error) {
+      toast.error("Failed to update template settings");
+    }
   };
 
   const openPreview = (template: any) => {
@@ -72,6 +115,8 @@ export default function InvoiceSettings({
     setIsSaving(true);
     try {
       const updateData: Partial<IInvoiceSettings> = {
+        template_name: settings.template_name,
+        pos_template: settings.pos_template,
         print_double: settings.print_double,
         alert_second_print: settings.alert_second_print,
         invoice_color: settings.invoice_color,
@@ -216,6 +261,38 @@ export default function InvoiceSettings({
                     }
                     placeholder="INV-"
                   />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>POS Invoice Settings</CardTitle>
+                <CardDescription>
+                  Configure POS invoice template style
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="pos-template">POS Invoice Template</Label>
+                  <Select
+                    value={settings.pos_template || "none"}
+                    onValueChange={(value) =>
+                      updateSetting(
+                        "pos_template",
+                        value === "none" ? "" : value
+                      )
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select POS template style" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      <SelectItem value="style_1">Style 1</SelectItem>
+                      <SelectItem value="style_2">Style 2</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </CardContent>
             </Card>
@@ -416,42 +493,22 @@ export default function InvoiceSettings({
               {selectedTemplate?.name ?? ""} - Preview with sample data
             </CardDescription>
           </DialogHeader>
-          <div className="preview-content">
-            {selectedTemplate && (
-              <InvoicePreview
-                template={selectedTemplate}
-                settings={settings}
-                orderData={sampleInvoiceData}
-              />
-            )}
-          </div>
+          <CardContent>
+            <div className="preview-content">
+              {selectedTemplate && (
+                <Image
+                  src={`/${selectedTemplate.image}`}
+                  alt={selectedTemplate.name}
+                  width={600}
+                  height={400}
+                />
+              )}
+            </div>
+          </CardContent>
           <div className="flex justify-end space-x-2 mt-4">
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
               Close
             </Button>
-            <Button onClick={handlePrint} disabled={!selectedTemplate}>
-              <Printer className="h-4 w-4 mr-2" />
-              Print
-            </Button>
-            {selectedTemplate && (
-              <PDFDownloadLink
-                document={
-                  <PDFInvoice
-                    template={selectedTemplate}
-                    settings={settings}
-                    orderData={sampleInvoiceData}
-                  />
-                }
-                fileName={`invoice-${selectedTemplate.name}.pdf`}
-              >
-                {({ loading }) => (
-                  <Button disabled={loading}>
-                    <Download className="h-4 w-4 mr-2" />
-                    {loading ? "Generating PDF..." : "Download PDF"}
-                  </Button>
-                )}
-              </PDFDownloadLink>
-            )}
           </div>
         </DialogContent>
       </Dialog>

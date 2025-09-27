@@ -13,7 +13,7 @@ export interface IProduct extends Document {
   SKU: string;
   regular_price: number;
   special_price?: number;
-  barcode?: number;
+  barcode?: string;
   shipping_weight?: number;
   type: "single" | "combo";
   status: "active" | "inactive";
@@ -107,8 +107,16 @@ const productSchema = new Schema<IProduct>(
       },
     },
     barcode: {
-      type: Number,
-      min: [0, "Barcode must be a positive number"],
+      type: String,
+      trim: true,
+      validate: {
+        validator: function (value: string) {
+          if (!value) return true; // Optional field
+          // Allow alphanumeric barcodes
+          return /^[A-Za-z0-9]+$/.test(value);
+        },
+        message: "Barcode must contain only letters and numbers",
+      },
     },
     shipping_weight: {
       type: Number,

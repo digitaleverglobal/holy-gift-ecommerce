@@ -52,10 +52,10 @@ export async function GET(request: NextRequest) {
         variantsOnSale,
       ] = await Promise.all([
         ProductVariantModel.countDocuments(),
-        ProductVariantModel.countDocuments({ varient_type: "base" }),
-        ProductVariantModel.countDocuments({ varient_type: "variant" }),
-        ProductVariantModel.countDocuments({ stock: { $lte: "10", $gt: "0" } }),
-        ProductVariantModel.countDocuments({ stock: "0" }),
+        ProductVariantModel.countDocuments({ variant_type: "base" }),
+        ProductVariantModel.countDocuments({ variant_type: "variant" }),
+        ProductVariantModel.countDocuments({ stock: { $lte: 10, $gt: 0 } }),
+        ProductVariantModel.countDocuments({ stock: 0 }),
         ProductVariantModel.countDocuments({
           special_price: { $exists: true, $ne: null },
         }),
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
 
     // Get filter parameters
     const product_id = searchParams.get("product_id");
-    const varient_type = searchParams.get("varient_type");
+    const variant_type = searchParams.get("variant_type");
     const min_price = searchParams.get("min_price");
     const max_price = searchParams.get("max_price");
     const min_stock = searchParams.get("min_stock");
@@ -98,8 +98,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Filter by variant type
-    if (varient_type && ["base", "variant"].includes(varient_type)) {
-      filter.varient_type = varient_type;
+    if (variant_type && ["base", "variant"].includes(variant_type)) {
+      filter.variant_type = variant_type;
     }
 
     // Filter by price range
@@ -221,7 +221,7 @@ export async function GET(request: NextRequest) {
       },
       filters: {
         product_id: product_id || null,
-        variant_type: varient_type || null,
+        variant_type: variant_type || null,
         min_price: min_price || null,
         max_price: max_price || null,
         min_stock: min_stock || null,
@@ -316,8 +316,8 @@ export async function POST(request: NextRequest) {
           SKU: generatedSKU,
           regular_price: variantData.regular_price,
           special_price: variantData.special_price,
-          stock: variantData.stock || "0",
-          varient_type: variantData.varient_type || "variant",
+          stock: variantData.stock || 0,
+          variant_type: variantData.variant_type || "variant",
           image_url: variantData.image_url || [],
           barcode: variantData.barcode,
         };
@@ -375,9 +375,6 @@ export async function POST(request: NextRequest) {
         "Successfully created variants"
       );
     } else {
-      // Legacy single variant creation - we need to recreate the request for validation
-      // Since we already consumed the body, we'll need to handle this differently
-      // For now, let's create a new request-like object for validation
       const singleVariantData = body;
 
       // Validate the data manually
@@ -440,18 +437,18 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // For new variants (not base), set varient_type to "variant"
+      // For new variants (not base), set variant_type to "variant"
       if (
-        !singleVariantData.varient_type ||
-        singleVariantData.varient_type === "base"
+        !singleVariantData.variant_type ||
+        singleVariantData.variant_type === "base"
       ) {
         // Check if this product already has a base variant
         const existingBaseVariant = await ProductVariantModel.findOne({
           product_id: singleVariantData.product_id,
-          varient_type: "base",
+          variant_type: "base",
         });
 
-        if (existingBaseVariant && singleVariantData.varient_type === "base") {
+        if (existingBaseVariant && singleVariantData.variant_type === "base") {
           throw new BadRequestError("Product already has a base variant");
         }
       }
@@ -460,7 +457,7 @@ export async function POST(request: NextRequest) {
       const variantDataWithSKU = {
         ...singleVariantData,
         SKU: finalSKU,
-        varient_type: singleVariantData.varient_type || "variant",
+        variant_type: singleVariantData.variant_type || "variant",
       };
 
       // Remove attribute fields from the data before saving

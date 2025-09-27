@@ -228,7 +228,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
         </div> */}
 
         {/* Notifications */}
-        <Popover>
+        {/* <Popover>
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="h-9 w-9 relative">
               <Bell className="h-4 w-4" />
@@ -297,7 +297,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
           </PopoverContent>
         </Popover>
 
-        {/* Settings */}
+       
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -329,7 +329,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               Help & Support
             </DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
 
         {/* User Profile */}
         <DropdownMenu>
@@ -372,17 +372,17 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               <User className="mr-2 h-4 w-4" />
               Profile Settings
             </DropdownMenuItem>
-            <DropdownMenuItem>
+            {/* <DropdownMenuItem>
               <Settings className="mr-2 h-4 w-4" />
               Account Settings
-            </DropdownMenuItem>
-            <DropdownMenuItem>
+            </DropdownMenuItem> */}
+            {/* <DropdownMenuItem>
               <Shield className="mr-2 h-4 w-4" />
               Security
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            <DropdownMenuSeparator /> */}
             {/* Mobile-only quick actions */}
-            <div className="sm:hidden">
+            {/* <div className="sm:hidden">
               <DropdownMenuItem>
                 <Activity className="mr-2 h-4 w-4" />
                 Activity Monitor
@@ -397,7 +397,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
             <DropdownMenuItem>
               <HelpCircle className="mr-2 h-4 w-4" />
               Help & Support
-            </DropdownMenuItem>
+            </DropdownMenuItem> */}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={handleSignOut}

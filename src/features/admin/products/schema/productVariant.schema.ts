@@ -9,7 +9,10 @@ export interface IProductVariant extends Document {
   stock: number;
   image_url?: string[];
   barcode?: string;
-  varient_type: "base" | "variant";
+  unit_price: number;
+  product_unit: string;
+  shipping_weight?: number;
+  variant_type: "base" | "variant";
   created_at: Date;
   updated_at: Date;
 }
@@ -48,15 +51,14 @@ const productVariantSchema = new Schema<IProductVariant>(
     stock: {
       type: Number,
       required: [true, "Stock is required"],
-      default: 0,
+      min: [0, "Stock must be at least 0"],
     },
-    varient_type: {
+    variant_type: {
       type: String,
       enum: {
         values: ["base", "variant"],
         message: "Variant type must be either base or variant",
       },
-      default: "base",
     },
     image_url: {
       type: [String],
@@ -65,6 +67,21 @@ const productVariantSchema = new Schema<IProductVariant>(
     barcode: {
       type: String,
       trim: true,
+    },
+    unit_price: {
+      type: Number,
+      required: [true, "Unit price is required"],
+      min: [0, "Unit price must be at least 0"],
+      default: 0,
+    },
+    product_unit: {
+      type: String,
+      required: [true, "Product unit is required"],
+      default: "piece",
+    },
+    shipping_weight: {
+      type: Number,
+      min: [0, "Shipping weight must be at least 0"],
     },
   },
   {
@@ -81,7 +98,9 @@ productVariantSchema.index({ SKU: 1 }, { unique: true });
 productVariantSchema.index({ barcode: 1 }, { unique: true, sparse: true });
 productVariantSchema.index({ created_at: -1 });
 productVariantSchema.index({ stock: 1 });
-productVariantSchema.index({ varient_type: 1 });
+productVariantSchema.index({ variant_type: 1 });
+productVariantSchema.index({ unit_price: 1 });
+productVariantSchema.index({ product_unit: 1 });
 
 // Prevent duplicate model compilation
 export const ProductVariantModel =

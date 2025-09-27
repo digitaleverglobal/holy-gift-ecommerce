@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import {
   handleApiError,
   createSuccessResponse,
@@ -115,10 +116,53 @@ export async function POST(request: NextRequest) {
     // ✅ Connect DB
     await connectToDatabase();
 
-    // ✅ Create payment record
-    const payment = await PaymentHistoryModel.create(paymentData);
+    // ✅ Start transaction to ensure data consistency
+    const session_db = await mongoose.startSession();
 
-    return createSuccessResponse(payment.toJSON(), StatusCodes.CREATED);
+    try {
+      await session_db.withTransaction(async () => {
+        // ✅ Create payment record
+        const payment = await PaymentHistoryModel.create([paymentData], {
+          session: session_db,
+        });
+
+        // ✅ Find supplier and subtract payment amount from previous_due
+        const supplier = await SupplierModel.findById(
+          paymentData.supplier_id
+        ).session(session_db);
+
+        if (!supplier) {
+          throw new Error("Supplier not found");
+        }
+
+        // ✅ Calculate new due amount (ensure it doesn't go below 0)
+        const newDueAmount = Math.max(
+          0,
+          supplier.previous_due - paymentData.amount
+        );
+
+        // ✅ Update supplier's previous_due
+        await SupplierModel.findByIdAndUpdate(
+          paymentData.supplier_id,
+          { previous_due: newDueAmount },
+          { session: session_db }
+        );
+
+        return payment[0];
+      });
+
+      // ✅ Fetch the created payment with populated supplier info
+      const createdPayment = await PaymentHistoryModel.findOne({
+        supplier_id: paymentData.supplier_id,
+      })
+        .populate({ path: "supplier_id", model: SupplierModel, select: "-__v" })
+        .sort({ created_at: -1 })
+        .lean();
+
+      return createSuccessResponse(createdPayment, StatusCodes.CREATED);
+    } finally {
+      await session_db.endSession();
+    }
   } catch (error) {
     return handleApiError(error);
   }

@@ -25,12 +25,14 @@ interface DatePickerWithRangeProps {
   date: DateRange | undefined;
   setDate: (date: DateRange | undefined) => void;
   className?: string;
+  buttonClassName?: string;
 }
 
 export function DatePickerWithRange({
   className,
   date,
   setDate,
+  buttonClassName,
 }: DatePickerWithRangeProps) {
   const today = new Date();
 
@@ -95,7 +97,8 @@ export function DatePickerWithRange({
             variant={"outline"}
             className={cn(
               "w-[200px] justify-start text-left font-normal cursor-pointer",
-              !date && "text-muted-foreground"
+              !date && "text-muted-foreground",
+              buttonClassName
             )}
           >
             <CalendarIcon className="mr-2 h-4 w-4" />

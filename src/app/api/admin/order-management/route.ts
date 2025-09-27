@@ -1,0 +1,348 @@
+import type { NextRequest } from "next/server";
+import { connectToDatabase } from "@/database/db";
+import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import {
+  createSuccessResponse,
+  handleApiError,
+} from "@/lib/errors/error-handler";
+import { FraudCheckResult } from "@/features/admin/fraud-checker/components/FraudCheckerPage";
+import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
+import mongoose from "mongoose";
+
+function parseDate(dateStr: string | null | undefined, fallback: Date) {
+  if (!dateStr) return fallback;
+  const d = new Date(dateStr);
+  return isNaN(d.getTime()) ? fallback : d;
+}
+const fetchCourierHistory = async (
+  mobileNumber: string
+): Promise<FraudCheckResult> => {
+  await new Promise((resolve) => setTimeout(resolve, 15));
+  return {
+    mobile_number: mobileNumber,
+    total_parcels: 47,
+    total_delivered: 38,
+    total_cancel: 9,
+    apis: {
+      Pathao: {
+        total_parcels: 15,
+        total_delivered_parcels: 12,
+        total_cancelled_parcels: 3,
+      },
+      Steadfast: {
+        total_parcels: 12,
+        total_delivered_parcels: 10,
+        total_cancelled_parcels: 2,
+      },
+      RedX: {
+        total_parcels: 10,
+        total_delivered_parcels: 8,
+        total_cancelled_parcels: 2,
+      },
+      Paperfly: {
+        total_parcels: 10,
+        total_delivered_parcels: 8,
+        total_cancelled_parcels: 2,
+      },
+    },
+  };
+};
+export async function GET(request: NextRequest) {
+  try {
+    await connectToDatabase();
+    const url = new URL(request.url);
+    const params = url.searchParams;
+
+    // Build merged object with only present keys (all optional)
+    const merged: Record<string, string> = {};
+    for (const key of orderManagementQueryKeysName) {
+      const val = params.get(key);
+      if (val !== null) merged[key] = val;
+    }
+    // Build base filter object
+    const matchStage: any = {};
+    if (merged.ref && merged.ref !== "all") {
+      matchStage.order_status = merged.ref;
+    }
+    if (merged.paymentStatus && merged.paymentStatus !== "all") {
+      matchStage.payment_status = merged.paymentStatus;
+    }
+    if (merged.district && merged.district !== "All District") {
+      matchStage.district = merged.district;
+    }
+    if (merged.from || merged.to) {
+      matchStage.createdAt = {};
+      if (merged.from)
+        matchStage.createdAt.$gte = parseDate(merged.from, new Date(0));
+      if (merged.to)
+        matchStage.createdAt.$lte = parseDate(merged.to, new Date());
+    }
+
+    if (merged.orderTag)
+      matchStage.order_tag = { $in: merged.orderTag.split(",") };
+    if (merged.orderCourier && merged.orderCourier !== "All Courier")
+      matchStage.courier = merged.orderCourier;
+    if (merged.employee) matchStage.created_by = merged.employee;
+    if (merged.courierStatus)
+      matchStage.courier_status = { $in: merged.courierStatus.split(",") };
+
+    if (merged.courierSubmittedAtFrom || merged.courierSubmittedAtTo) {
+      matchStage.courier_submitted_at = {};
+      if (merged.courierSubmittedAtFrom)
+        matchStage.courier_submitted_at.$gte = parseDate(
+          merged.courierSubmittedAtFrom,
+          new Date(0)
+        );
+      if (merged.courierSubmittedAtTo)
+        matchStage.courier_submitted_at.$lte = parseDate(
+          merged.courierSubmittedAtTo,
+          new Date()
+        );
+    }
+
+    // Handle search query
+    if (merged.query) {
+      const keyword = merged.query.trim();
+      matchStage.$or = [
+        { "customer.name": { $regex: keyword, $options: "i" } },
+        { "customer.phone": { $regex: keyword, $options: "i" } },
+        { invoice_id: { $regex: keyword, $options: "i" } },
+        { shipping_address: { $regex: keyword, $options: "i" } },
+      ];
+    }
+
+    // Pagination
+    const page = Number(merged.page) || 1;
+    const limit = Number(merged.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    // Build aggregation pipeline
+    const pipeline: any[] = [
+      // First populate customer for search functionality
+      {
+        $lookup: {
+          from: "customers",
+          localField: "customer",
+          foreignField: "_id",
+          as: "customer",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                phone: 1,
+                alternative_phone: 1,
+                email: 1,
+                address: 1,
+                district: 1,
+                customer_tag: 1,
+                total_order: 1,
+                total_completed_order: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$customer",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      // Lookup order items with product filtering
+      {
+        $lookup: {
+          from: "orderitems",
+          localField: "_id",
+          foreignField: "order_id",
+          as: "items",
+          pipeline: [
+            {
+              $lookup: {
+                from: "productvariants",
+                localField: "product_variant_id",
+                foreignField: "_id",
+                as: "product_variant_id",
+                pipeline: [
+                  {
+                    $lookup: {
+                      from: "products",
+                      localField: "product_id",
+                      foreignField: "_id",
+                      as: "product_id",
+                      pipeline: [
+                        {
+                          $project: {
+                            title: 1,
+                            slug: 1,
+                            images: 1,
+                            regular_price: 1,
+                            special_price: 1,
+                            category_id: 1,
+                            brand: 1,
+                          },
+                        },
+                      ],
+                    },
+                  },
+                  {
+                    $unwind: {
+                      path: "$product_id",
+                      preserveNullAndEmptyArrays: true,
+                    },
+                  },
+                  {
+                    $project: {
+                      SKU: 1,
+                      regular_price: 1,
+                      special_price: 1,
+                      stock: 1,
+                      image_url: 1,
+                      product_id: 1,
+                    },
+                  },
+                ],
+              },
+            },
+            {
+              $unwind: {
+                path: "$product_variant_id",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
+              $project: {
+                quantity: 1,
+                unit_price: 1,
+                subtotal: 1,
+                grand_total: 1,
+                return_quantity: 1,
+                return_status: 1,
+                product_variant_id: 1,
+              },
+            },
+          ],
+        },
+      },
+    ];
+
+    // Add product filtering if productIds is provided
+    if (merged.productIds) {
+      const productIds = merged.productIds
+        .split(",")
+        .map((id) => new mongoose.Types.ObjectId(id.trim()));
+
+      pipeline.push({
+        $match: {
+          "items.product_variant_id.product_id._id": { $in: productIds },
+        },
+      });
+    }
+
+    // Add other lookups
+    pipeline.push(
+      {
+        $lookup: {
+          from: "ordersources",
+          localField: "order_source",
+          foreignField: "_id",
+          as: "order_source",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                description: 1,
+                is_active: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$order_source",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "admins",
+          localField: "created_by",
+          foreignField: "_id",
+          as: "created_by",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                role: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$created_by",
+          preserveNullAndEmptyArrays: true,
+        },
+      }
+    );
+
+    // Apply all other filters
+    if (Object.keys(matchStage).length > 0) {
+      pipeline.push({ $match: matchStage });
+    }
+
+    // Add facet for both data and count
+    pipeline.push({
+      $facet: {
+        data: [
+          { $sort: { createdAt: -1 } },
+          { $skip: skip },
+          { $limit: limit },
+        ],
+        totalCount: [{ $count: "count" }],
+      },
+    });
+
+    // Execute aggregation
+    const result = await OrderModel.aggregate(pipeline);
+
+    const orders = result[0]?.data || [];
+    const total = result[0]?.totalCount[0]?.count || 0;
+
+    // Add courier history
+    const orderWith = await (async () => {
+      // Step 1: collect unique phones
+      const uniquePhones = Array.from(
+        new Set(
+          orders.map((o: any) => o.customer?.phone).filter(Boolean) as string[]
+        )
+      );
+
+      // Step 2: fetch courier history in parallel, store in a map
+      const historyMap = new Map<string, any>();
+      await Promise.all(
+        uniquePhones.map(async (phone) => {
+          const history = await fetchCourierHistory(phone);
+          historyMap.set(phone, history);
+        })
+      );
+
+      // Step 3: map back to orders
+      return orders.map((order: any) => {
+        const phone = order.customer?.phone;
+        if (!phone) return order;
+
+        const courierHistory = historyMap.get(phone);
+        return courierHistory?.mobile_number
+          ? { ...order, courier_history: courierHistory }
+          : order;
+      });
+    })();
+
+    return createSuccessResponse({ data: orderWith, total, page, limit });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

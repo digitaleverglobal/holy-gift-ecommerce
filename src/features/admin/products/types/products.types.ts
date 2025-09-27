@@ -11,7 +11,7 @@ export interface Product {
   SKU: string;
   regular_price: number;
   special_price?: number;
-  barcode?: number;
+  barcode: string;
   shipping_weight?: number;
   type: "single" | "combo";
   status: "active" | "inactive";
@@ -67,7 +67,7 @@ export interface CreateProductData {
   SKU?: string;
   regular_price: number;
   special_price?: number;
-  barcode?: number;
+  barcode: string;
   shipping_weight?: number;
   type?: "single" | "combo";
   status?: "active" | "inactive";
@@ -87,7 +87,7 @@ export interface UpdateProductData {
   SKU?: string;
   regular_price?: number;
   special_price?: number;
-  barcode?: number;
+  barcode?: string;
   shipping_weight?: number;
   type?: "single" | "combo";
   status?: "active" | "inactive";
@@ -100,10 +100,14 @@ export interface ProductVariant {
   SKU: string;
   regular_price: number;
   special_price?: number;
-  stock: string;
-  varient_type: "base" | "variant";
+  stock: number;
+  variant_type: "base" | "variant";
   image_url: string[];
-  barcode?: number;
+  // variant_wise_image?: string[];
+  barcode?: string;
+  unit_price: number;
+  product_unit: string;
+  shipping_weight?: number;
   created_at: string;
   updated_at: string;
   __v: number;
@@ -133,7 +137,7 @@ export interface VariantAttributeData {
   variant_id: string;
   attribute_id: {
     _id: string;
-    name: string;
+    attribute_name: string;
   };
   attribute_item_id: {
     _id: string;
@@ -173,10 +177,25 @@ export interface CreateVariantData {
   attributes: VariantAttribute[];
   regular_price: number;
   special_price?: number;
-  stock: string;
-  varient_type: "variant";
+  stock: number;
+  variant_type: "variant";
   image_url?: string[];
-  barcode?: number;
+  barcode?: string;
+  unit_price: number;
+  product_unit: string;
+  shipping_weight?: number;
+}
+
+export interface UpdateVariantData {
+  regular_price?: number;
+  special_price?: number;
+  stock?: number;
+  unit_price?: number;
+  product_unit?: string;
+  barcode?: string;
+  shipping_weight?: number;
+  image_url?: string[];
+  SKU?: string;
 }
 
 export interface CreateProductVariantsData {
