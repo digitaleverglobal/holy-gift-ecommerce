@@ -69,7 +69,6 @@ export async function GET(request: NextRequest) {
       const val = params.get(key);
       if (val !== null) merged[key] = val;
     }
-    console.log(params);
     // Build base filter object
     const matchStage: any = {};
     if (merged.ref && merged.ref !== "all") {
@@ -351,7 +350,6 @@ export async function GET(request: NextRequest) {
       });
     })();
 
-    console.log(orderWith[0]);
     return createSuccessResponse({ data: orderWith, total, page, limit });
   } catch (error) {
     return handleApiError(error);
