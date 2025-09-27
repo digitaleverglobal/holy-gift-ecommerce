@@ -1,4 +1,8 @@
-import { IOrderSelectorProps, OrderDetailsProps } from "../types";
+import {
+  IOrderSelectorProps,
+  IOrderStatusCount,
+  OrderDetailsProps,
+} from "../types";
 import FilterComponent from "./FilterComponent";
 import { OrderDetailsTable } from "./OrderDetailsTable";
 import OrderStatusButtons from "./OrderStatusButtons";
@@ -10,6 +14,7 @@ const OrderPage = ({
   employee,
   allProductOptions,
   allOrderTag,
+  orderStatusCount,
 }: {
   data: OrderDetailsProps[];
   total: number;
@@ -17,6 +22,7 @@ const OrderPage = ({
   employee: IOrderSelectorProps[];
   allProductOptions: IOrderSelectorProps[];
   allOrderTag: IOrderSelectorProps[];
+  orderStatusCount: IOrderStatusCount[];
 }) => {
   return (
     <div>
@@ -25,7 +31,7 @@ const OrderPage = ({
         allProductOptions={allProductOptions}
         allOrderTag={allOrderTag}
       />
-      <OrderStatusButtons />
+      <OrderStatusButtons orderStatusCount={orderStatusCount} />
       <OrderDetailsTable
         data={data}
         employee={employee}

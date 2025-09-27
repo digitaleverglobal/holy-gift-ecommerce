@@ -67,6 +67,9 @@ export async function GET(request: NextRequest) {
     if (merged.paymentStatus && merged.paymentStatus !== "all") {
       matchStage.payment_status = merged.paymentStatus;
     }
+    if (merged?.duplicateOrder === "true") {
+      matchStage.is_duplicate = true;
+    }
     if (merged.district && merged.district !== "All District") {
       matchStage.district = merged.district;
     }
