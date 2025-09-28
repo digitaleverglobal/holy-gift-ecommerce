@@ -31,57 +31,63 @@ export const menuData: MenuItem[] = [
           {
             id: "all-orders",
             label: "All Orders",
-            badge: 50,
-            href: "/admin/order-management/orders/all-orders",
+            // badge: 50,
+            href: `/admin/order-management/orders/orders?from=${
+              new Date(new Date().setDate(new Date().getDate() - 30))
+                .toISOString()
+                .split("T")[0]
+            }+00%3A00%3A00&to=${
+              new Date().toISOString().split("T")[0]
+            }+23%3A59%3A59&page=1`,
           },
-          {
-            id: "pending",
-            label: "Pending",
-            badge: 5,
-            href: "/admin/order-management/orders/pending",
-          },
-          {
-            id: "confirmed",
-            label: "Confirmed",
-            badge: 12,
-            href: "/admin/order-management/orders/confirmed",
-          },
-          {
-            id: "processing",
-            label: "Processing",
-            badge: 8,
-            href: "/admin/order-management/orders/processing",
-          },
-          {
-            id: "out-for-delivery",
-            label: "Out for Delivery",
-            badge: 4,
-            href: "/admin/order-management/orders/out-for-delivery",
-          },
-          {
-            id: "completed",
-            label: "Completed",
-            badge: 20,
-            href: "/admin/order-management/orders/completed",
-          },
-          {
-            id: "returned",
-            label: "Returned",
-            badge: 2,
-            href: "/admin/order-management/orders/returned",
-          },
-          {
-            id: "failed-to-deliver",
-            label: "Failed to Deliver",
-            badge: 1,
-            href: "/admin/order-management/orders/failed-to-deliver",
-          },
-          {
-            id: "cancelled",
-            label: "Cancelled",
-            badge: 3,
-            href: "/admin/order-management/orders/cancelled",
-          },
+          // {
+          //   id: "pending",
+          //   label: "Pending",
+          //   badge: 5,
+          //   href: "/admin/order-management/orders/pending",
+          // },
+          // {
+          //   id: "confirmed",
+          //   label: "Confirmed",
+          //   badge: 12,
+          //   href: "/admin/order-management/orders/confirmed",
+          // },
+          // {
+          //   id: "processing",
+          //   label: "Processing",
+          //   badge: 8,
+          //   href: "/admin/order-management/orders/processing",
+          // },
+          // {
+          //   id: "out-for-delivery",
+          //   label: "Out for Delivery",
+          //   badge: 4,
+          //   href: "/admin/order-management/orders/out-for-delivery",
+          // },
+          // {
+          //   id: "completed",
+          //   label: "Completed",
+          //   badge: 20,
+          //   href: "/admin/order-management/orders/completed",
+          // },
+          // {
+          //   id: "returned",
+          //   label: "Returned",
+          //   badge: 2,
+          //   href: "/admin/order-management/orders/returned",
+          // },
+          // {
+          //   id: "failed-to-deliver",
+          //   label: "Failed to Deliver",
+          //   badge: 1,
+          //   href: "/admin/order-management/orders/failed-to-deliver",
+          // },
+          // {
+          //   id: "cancelled",
+          //   label: "Cancelled",
+          //   badge: 3,
+          //   href: "/admin/order-management/orders/cancelled",
+          // },
         ],
       },
       {
@@ -245,6 +251,11 @@ export const menuData: MenuItem[] = [
         id: "employee-activities",
         label: "Employee Activities",
         href: "/admin/reports/employee-activities",
+      },
+      {
+        id: "summary",
+        label: "Summary",
+        href: "/admin/reports/summary",
       },
     ],
   },

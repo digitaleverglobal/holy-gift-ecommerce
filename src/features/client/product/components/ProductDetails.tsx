@@ -293,6 +293,9 @@ export function ProductDetails({
       const data = json.data || {};
       if (data.GatewayPageURL) {
         window.location.href = data.GatewayPageURL;
+      } else if (data.bkashURL) {
+        // Handle bKash payment redirect
+        window.location.href = data.bkashURL;
       } else if (data.order_id) {
         toast.success("Order placed successfully!");
       } else {

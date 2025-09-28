@@ -19,7 +19,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { IOrderSelectorProps, OrderDetailsProps } from "../types";
+import {
+  IOrderSelectorProps,
+  IOrderStatusCount,
+  OrderDetailsProps,
+} from "../types";
 import { Button } from "@/components/ui/button";
 import React, { useEffect } from "react";
 import { useTableStore } from "../utils/tableStore";
@@ -58,7 +62,7 @@ export function OrderDetailsTable({
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const limitOptions = [1, 2, 3, 4, 5, 6, 7, 10, 25, 50, 100];
+  const limitOptions = [10, 25, 50, 100];
   const {
     expandedRowId,
     setExpandedRowId,
@@ -115,7 +119,6 @@ export function OrderDetailsTable({
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
-        console.log(row.original.order_status);
         return (
           <>
             {orderStatus[
