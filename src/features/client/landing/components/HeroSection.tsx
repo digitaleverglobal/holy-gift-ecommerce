@@ -221,11 +221,11 @@ export async function HeroSection() {
 
   return (
     <section>
-      <div className="container mx-auto px-4 py-12">
+      <div className="w-full mx-auto px-4 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Banner - Left Side */}
           <div className="lg:col-span-2">
-            <div className="relative w-full h-[500px] rounded-md overflow-hidden bg-muted shadow-lg group">
+            <div className="relative w-full h-[500px] rounded-md overflow-hidden bg-muted shadow-none border border-slate-300 group">
               <img
                 src={heroSection.banner_image || "/placeholder.svg"}
                 alt="Hero Banner"

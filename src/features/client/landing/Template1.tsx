@@ -11,7 +11,7 @@ import TrustBadge from "./components/TrustBadge";
 const Template1: React.FC = () => {
   return (
     <>
-      <main className="bg-[#F6F4ED]">
+      <main className=" w-full md:max-w-5/6 mx-auto">
         <HeroSection />
 
         <TrustBadge />
@@ -23,9 +23,8 @@ const Template1: React.FC = () => {
         <FeaturedProducts />
 
         <HighlightProducts />
-
-        <NewsletterSection />
       </main>
+      <NewsletterSection />
     </>
   );
 };
