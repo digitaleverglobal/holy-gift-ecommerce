@@ -6,6 +6,7 @@ import { NewsletterSection } from "@/components/Shared/NewsletterSection";
 import { HeroSection } from "./components/HeroSection";
 import { BestDeals } from "./components/BestDeals";
 import { HighlightProducts } from "./components/HighlightProducts";
+import { CampaignSection } from "./components/CampaignSection";
 import TrustBadge from "./components/TrustBadge";
 
 const Template1: React.FC = () => {
@@ -15,6 +16,8 @@ const Template1: React.FC = () => {
         <HeroSection />
 
         <TrustBadge />
+
+        <CampaignSection />
 
         <BestDeals />
 

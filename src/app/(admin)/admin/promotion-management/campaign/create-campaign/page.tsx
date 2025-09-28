@@ -1,5 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import CreateCampaignPage from "@/features/admin/campaigns/components/CampaignCreateForm";
+import CreateCampaignPage from "@/features/admin/campaigns/components/CampaignCreateFormNew";
 import CampaignSkeleton from "@/features/admin/campaigns/components/CampaignSkeleton";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";

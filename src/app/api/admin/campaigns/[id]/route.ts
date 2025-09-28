@@ -38,8 +38,17 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
-    // Find campaign by ID
-    const campaign = await CampaignModel.findById(id).lean();
+    // Find campaign by ID and populate product variants
+    const campaign = await CampaignModel.findById(id)
+      .populate({
+        path: "product_variants",
+        select: "SKU regular_price special_price product_id stock",
+        populate: {
+          path: "product_id",
+          select: "title images category_id",
+        },
+      })
+      .lean();
 
     if (!campaign) {
       throw new NotFoundError("Campaign not found");
