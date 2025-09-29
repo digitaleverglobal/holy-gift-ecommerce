@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Play, Apple } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Image from "next/image";
 
 export function Footer() {
   const topCategories = [
@@ -46,8 +47,8 @@ export function Footer() {
           <div className="lg:col-span-1 space-y-6">
             {/* Logo */}
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
-                <span className="text-slate-800 font-bold text-xl">HG</span>
+              <div className="w-10 h-10  rounded flex items-center justify-center">
+                <Image src="/logo.png" alt="Logo" width={36} height={36} />
               </div>
               <span className="font-bold text-xl">HOLY GIFT</span>
             </div>

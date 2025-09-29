@@ -63,19 +63,6 @@ const customStyles = `
     transform: scale(1.2) !important;
     background: #3b82f6 !important;
   }
-  
-  @keyframes shimmer {
-    0% {
-      transform: translateX(-100%) skewX(-12deg);
-    }
-    100% {
-      transform: translateX(200%) skewX(-12deg);
-    }
-  }
-  
-  .animate-shimmer {
-    animation: shimmer 3s infinite;
-  }
 `;
 
 // Inject styles
@@ -220,12 +207,7 @@ function CountdownTimer({ endDate }: CountdownProps) {
   return (
     <div className="bg-gradient-to-r from-orange-100 via-red-50 to-red-100 dark:from-orange-900/20 dark:via-red-900/10 dark:to-red-900/20 p-4 rounded-xl border border-orange-200 dark:border-orange-800 shadow-sm">
       <div className="flex items-center justify-center space-x-2 mb-3">
-        <motion.div
-          animate={{ rotate: [0, 5, -5, 0] }}
-          transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-        >
-          <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-        </motion.div>
+        <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />
         <span className="text-sm font-medium text-orange-700 dark:text-orange-300">
           Campaign Ends In
         </span>
@@ -253,36 +235,21 @@ function CountdownTimer({ endDate }: CountdownProps) {
             color: "from-red-500 to-red-600",
           },
         ].map((item, index) => (
-          <motion.div
-            key={item.label}
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: index * 0.1, type: "spring", stiffness: 300 }}
-            className="relative"
-          >
+          <div key={item.label} className="relative">
             <div
-              className={`bg-gradient-to-br ${item.color} rounded-lg p-3 shadow-lg text-white relative overflow-hidden`}
+              className={`bg-gradient-to-br ${item.color} rounded-lg p-3 shadow-lg text-white relative overflow-hidden transition-all duration-300`}
             >
-              {/* Shimmer effect */}
               <div
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-full animate-shimmer"
-                style={{ animation: "shimmer 3s infinite" }}
-              />
-
-              <motion.div
                 key={item.value} // This key forces re-animation on value change
-                initial={{ scale: 1.3, rotateY: 180 }}
-                animate={{ scale: 1, rotateY: 0 }}
-                transition={{ duration: 0.4, type: "spring" }}
-                className="text-xl font-bold relative z-10"
+                className="text-xl font-bold relative z-10 transition-all duration-200"
               >
                 {item.value.toString().padStart(2, "0")}
-              </motion.div>
+              </div>
               <div className="text-xs opacity-90 font-medium relative z-10">
                 {item.label}
               </div>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>
@@ -342,31 +309,22 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
   );
 
   return (
-    <motion.div
-      whileHover={{ y: -8, scale: 1.02 }}
-      transition={{ type: "spring", stiffness: 300, damping: 25 }}
-      className="group"
-    >
+    <div className="group">
       <Link href={`/products/${product.product.slug}`}>
-        <div className="bg-white dark:bg-card rounded-xl p-4 border border-border/50 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden">
+        <div className="bg-white dark:bg-card rounded-xl p-4 border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden">
           <div className="relative mb-4">
             <div className="aspect-square overflow-hidden rounded-lg bg-muted">
               <img
                 src={product.product.images?.[0] || "/placeholder.svg"}
                 alt={product.product.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 loading="lazy"
               />
             </div>
             {discount > 0 && (
-              <motion.div
-                initial={{ scale: 0, rotate: -180 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: 0.2, type: "spring", stiffness: 500 }}
-                className="absolute -top-2 -right-2 bg-destructive text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg z-10"
-              >
+              <div className="absolute -top-2 -right-2 bg-destructive text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg z-10">
                 -{discount}%
-              </motion.div>
+              </div>
             )}
             {product.stock <= 5 && product.stock > 0 && (
               <div className="absolute top-2 left-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full">
@@ -406,7 +364,7 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 }
 
@@ -418,7 +376,7 @@ function CompactCampaignCard({
   index: number;
 }) {
   return (
-    <div className="bg-card rounded-xl p-6 border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300">
+    <div className="bg-card rounded-xl p-6 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Campaign Image */}
         <div className="relative">
@@ -527,10 +485,10 @@ function CampaignCard({
   const daysLeft = Math.ceil(timeLeft / (1000 * 60 * 60 * 24));
 
   return (
-    <div className="bg-gradient-to-br from-white to-gray-50 dark:from-card dark:to-card/80 rounded-md p-8 border border-slate-300 shadow-none  transition-all duration-500 overflow-hidden relative">
+    <div className="bg-gradient-to-br from-white to-gray-50/50 dark:from-card dark:to-card/50 rounded-xl p-8 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden relative">
       {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-secondary/20" />
+      <div className="absolute inset-0 opacity-3">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-secondary/10" />
       </div>
 
       <div className="relative z-10">
@@ -736,18 +694,13 @@ function CampaignContent() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {/* Section Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="text-center space-y-4 w-full"
-      >
+      <div className="text-center space-y-4 w-full">
         <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
           Special Campaigns
         </h2>
-        <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+        <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
           Discover our exclusive campaigns featuring amazing deals and curated
           product collections
         </p>
@@ -784,35 +737,9 @@ function CampaignContent() {
                 </div>
               )}
             </div>
-
-            {/* View Mode Toggle */}
-            {/* <div className="flex items-center bg-muted/50 rounded-lg p-1">
-              <button
-                onClick={() => setDisplayMode("carousel")}
-                className={`flex items-center space-x-1 px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                  displayMode === "carousel"
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Auto</span>
-              </button>
-              <button
-                onClick={() => setDisplayMode("grid")}
-                className={`flex items-center space-x-1 px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                  displayMode === "grid"
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Layers className="w-3 h-3" />
-                <span>All</span>
-              </button>
-            </div> */}
           </div>
         )}
-      </motion.div>
+      </div>
 
       {/* Dynamic Campaign Display */}
       {displayMode === "single" && (
@@ -841,7 +768,7 @@ function CampaignContent() {
                   (prev) => (prev - 1 + campaigns.length) % campaigns.length
                 )
               }
-              className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm rounded-full p-2.5 shadow-lg hover:bg-white dark:hover:bg-gray-900 transition-all group"
+              className="bg-white/90 cursor-pointer dark:bg-gray-900/90 backdrop-blur-sm rounded-full p-2.5 shadow-lg hover:bg-white dark:hover:bg-gray-900 transition-all group"
             >
               <svg
                 className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-primary transition-colors"
@@ -861,7 +788,7 @@ function CampaignContent() {
               onClick={() =>
                 setCurrentCampaignIndex((prev) => (prev + 1) % campaigns.length)
               }
-              className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm rounded-full p-2.5 shadow-lg hover:bg-white dark:hover:bg-gray-900 transition-all group"
+              className="bg-white/90 cursor-pointer dark:bg-gray-900/90 backdrop-blur-sm rounded-full p-2.5 shadow-lg hover:bg-white dark:hover:bg-gray-900 transition-all group"
             >
               <svg
                 className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-primary transition-colors"
@@ -914,8 +841,8 @@ function CampaignContent() {
 
 export function CampaignSection() {
   return (
-    <section className="py-4 ">
-      <div className="w-full md:max-w-5/6 mx-auto px-4">
+    <section className="py-6 ">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <CampaignContent />
       </div>
     </section>

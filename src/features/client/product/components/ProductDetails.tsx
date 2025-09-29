@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Share2, ShoppingCart, Star, ImageIcon, Loader2 } from "lucide-react";
+import {
+  Share2,
+  ShoppingCart,
+  Star,
+  ImageIcon,
+  Loader2,
+  ClipboardMinus,
+} from "lucide-react";
 import {
   Product as AdminProduct,
   ProductVariant as AdminProductVariant,
@@ -20,6 +27,14 @@ import {
 } from "@/features/admin/products/lib/api/productService";
 import { toast } from "sonner";
 import { OrderForm } from "./OrderForm";
+import {
+  getProductCampaigns,
+  ProductCampaign,
+  ProductCampaignProduct,
+  trackCampaignConversion,
+} from "@/lib/api/product-campaigns";
+import { CampaignHeader } from "./CampaignHeader";
+import { CampaignProductSelector } from "./CampaignProductSelector";
 
 // Helper functions
 const formatPrice = (price: number) => {
@@ -78,10 +93,29 @@ interface ComboItem {
 
 interface ProductDetailsProps {
   product: AdminProduct;
+  campaignData?: {
+    campaigns: ProductCampaign[];
+    immediate_campaign: ProductCampaign | null;
+    product: {
+      _id: string;
+      title: string;
+      slug: string;
+    };
+    total: number;
+    meta: {
+      fetched_at: string;
+      filter_criteria: {
+        status: string;
+        not_expired: boolean;
+        contains_product_variants: number;
+      };
+    };
+  } | null;
 }
 
 export function ProductDetails({
   product: initialProduct,
+  campaignData,
 }: ProductDetailsProps) {
   const [product, setProduct] = useState<AdminProduct>(initialProduct);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -95,6 +129,17 @@ export function ProductDetails({
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
 
+  // Campaign state - initialized with server data
+  const [campaigns, setCampaigns] = useState<ProductCampaign[]>(
+    campaignData?.campaigns || []
+  );
+  const [activeCampaign, setActiveCampaign] = useState<ProductCampaign | null>(
+    campaignData?.immediate_campaign || null
+  );
+  const [selectedCampaignProduct, setSelectedCampaignProduct] =
+    useState<ProductCampaignProduct | null>(null);
+  const [loadingCampaigns, setLoadingCampaigns] = useState(false);
+
   // Order form state
   const [orderForm, setOrderForm] = useState({
     userName: "",
@@ -105,6 +150,18 @@ export function ProductDetails({
     paymentMethod: "",
     agreeToTerms: false,
   });
+
+  // Initialize campaign product selection when campaign data is available
+  useEffect(() => {
+    if (activeCampaign) {
+      const currentProductInCampaign = activeCampaign.products.find(
+        (p) => p.product.slug === product.slug
+      );
+      if (currentProductInCampaign) {
+        setSelectedCampaignProduct(currentProductInCampaign);
+      }
+    }
+  }, [activeCampaign, product.slug]);
 
   // Fetch variants and combo items when component mounts
   useEffect(() => {
@@ -205,16 +262,57 @@ export function ProductDetails({
     return name;
   }, [product.title, selectedVariant]);
 
-  const currentPrice = selectedVariant
-    ? selectedVariant.special_price || selectedVariant.regular_price
-    : product.regular_price;
-  const originalPrice = selectedVariant
-    ? selectedVariant.regular_price
-    : product.regular_price;
-  const isOnSale = selectedVariant
-    ? selectedVariant.special_price &&
-      selectedVariant.special_price < selectedVariant.regular_price
-    : product.special_price && product.special_price < product.regular_price;
+  // Pricing logic that considers campaign products
+  const currentPrice = useMemo(() => {
+    if (activeCampaign && selectedCampaignProduct) {
+      return (
+        selectedCampaignProduct.variant_price.special ||
+        selectedCampaignProduct.variant_price.regular
+      );
+    }
+    return selectedVariant
+      ? selectedVariant.special_price || selectedVariant.regular_price
+      : product.regular_price;
+  }, [
+    selectedVariant,
+    product.regular_price,
+    activeCampaign,
+    selectedCampaignProduct,
+  ]);
+
+  const originalPrice = useMemo(() => {
+    if (activeCampaign && selectedCampaignProduct) {
+      return selectedCampaignProduct.variant_price.regular;
+    }
+    return selectedVariant
+      ? selectedVariant.regular_price
+      : product.regular_price;
+  }, [
+    selectedVariant,
+    product.regular_price,
+    activeCampaign,
+    selectedCampaignProduct,
+  ]);
+
+  const isOnSale = useMemo(() => {
+    if (activeCampaign && selectedCampaignProduct) {
+      return (
+        selectedCampaignProduct.variant_price.special &&
+        selectedCampaignProduct.variant_price.special <
+          selectedCampaignProduct.variant_price.regular
+      );
+    }
+    return selectedVariant
+      ? selectedVariant.special_price &&
+          selectedVariant.special_price < selectedVariant.regular_price
+      : product.special_price && product.special_price < product.regular_price;
+  }, [
+    selectedVariant,
+    product.special_price,
+    product.regular_price,
+    activeCampaign,
+    selectedCampaignProduct,
+  ]);
 
   const savings = originalPrice - currentPrice;
   const totalPrice = currentPrice * quantity;
@@ -229,6 +327,17 @@ export function ProductDetails({
     setSelectedVariant(variant);
     // Reset selected image to 0 when variant changes
     setSelectedImage(0);
+  };
+
+  const handleCampaignProductSelection = (
+    campaignProduct: ProductCampaignProduct
+  ) => {
+    setSelectedCampaignProduct(campaignProduct);
+    // Update the current product being displayed if it's different
+    if (campaignProduct.product.slug !== product.slug) {
+      // Note: In a real implementation, you might want to navigate to the selected product page
+      // For now, we'll just update the selected campaign product
+    }
   };
 
   const handlePlaceOrder = async () => {
@@ -246,12 +355,27 @@ export function ProductDetails({
       return;
     }
 
-    if (!selectedVariant?._id) {
+    if (
+      !selectedVariant?._id &&
+      (!activeCampaign || !selectedCampaignProduct)
+    ) {
       alert("Please select a product variant.");
       return;
     }
 
     try {
+      // Determine which product/variant to order
+      let variantToOrder = selectedVariant?._id;
+      let unitPrice = currentPrice;
+
+      if (activeCampaign && selectedCampaignProduct) {
+        // If ordering from a campaign, use the selected campaign product
+        variantToOrder = selectedCampaignProduct.variant_id;
+        unitPrice =
+          selectedCampaignProduct.variant_price.special ||
+          selectedCampaignProduct.variant_price.regular;
+      }
+
       const payload = {
         phone: orderForm.phoneNumber,
         email: "",
@@ -260,9 +384,9 @@ export function ProductDetails({
         district: orderForm.district,
         items: [
           {
-            product_variant_id: selectedVariant._id,
+            product_variant_id: variantToOrder,
             quantity: quantity,
-            unit_price: currentPrice,
+            unit_price: unitPrice,
           },
         ],
         order_source: null,
@@ -271,11 +395,12 @@ export function ProductDetails({
         order_status: "pending",
         payment_method: orderForm.paymentMethod,
         payment_status: "unpaid",
-        subtotal: totalPrice,
+        subtotal: unitPrice * quantity,
         delivery_location:
           orderForm.courierOption === "inside_dhaka"
             ? "inside_dhaka"
             : "outside_dhaka",
+        campaign_id: activeCampaign?._id || undefined,
       };
 
       const res = await fetch("/api/order", {
@@ -298,6 +423,11 @@ export function ProductDetails({
         window.location.href = data.bkashURL;
       } else if (data.order_id) {
         toast.success("Order placed successfully!");
+
+        // Track campaign conversion if applicable
+        if (activeCampaign) {
+          await trackCampaignConversion(activeCampaign._id);
+        }
       } else {
         toast.info("Order created, but no payment step returned.");
       }
@@ -307,126 +437,153 @@ export function ProductDetails({
   };
 
   return (
-    <div className="py-4 w-full md:max-w-5/6 mx-auto">
-      <Breadcrumbs
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Categories", href: "/categories" },
-          {
-            label:
-              typeof product.category_id === "object"
-                ? product.category_id.title
-                : "Products",
-            href: `/categories/${
-              typeof product.category_id === "object"
-                ? product.category_id.slug
-                : product.category_id
-            }`,
-          },
-          { label: product.title, href: `/products/${product.slug}` },
-        ]}
-      />
-      <div className=" mx-auto px-4 ">
-        {/* Main Product Layout */}
-        <div className="mt-8 grid gap-8 lg:grid-cols-2">
-          {/* Left Column - Product Images */}
-          <div className="space-y-4">
-            {/* Main Product Image */}
-            <div className="aspect-square w-full bg-gray-100 rounded-lg overflow-hidden relative">
-              {currentImages && currentImages.length > 0 ? (
-                <>
-                  <img
-                    src={currentImages[selectedImage] || currentImages[0]}
-                    alt={product.title}
-                    className="w-full h-full object-cover"
-                  />
-                  {selectedVariant &&
-                    selectedVariant.image_url &&
-                    selectedVariant.image_url.length > 0 && (
-                      <div className="absolute top-2 left-2">
-                        <Badge
-                          variant="outline"
-                          className="bg-white/90 text-xs"
-                        >
-                          Variant Image
-                        </Badge>
-                      </div>
-                    )}
-                </>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-gray-400">
-                  <ImageIcon className="h-16 w-16" />
+    <div className="w-full">
+      {/* Breadcrumbs */}
+      <div className="max-w-7xl mx-auto px-4 py-4">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Categories", href: "/categories" },
+            {
+              label:
+                typeof product.category_id === "object"
+                  ? product.category_id.title
+                  : "Products",
+              href: `/categories/${
+                typeof product.category_id === "object"
+                  ? product.category_id.slug
+                  : product.category_id
+              }`,
+            },
+            { label: product.title, href: `/products/${product.slug}` },
+          ]}
+        />
+      </div>
+
+      {/* Campaign Header - Show if product is in an active campaign */}
+      {activeCampaign && !loadingCampaigns && (
+        <div className="max-w-7xl mx-auto px-4 mb-6">
+          <CampaignHeader campaign={activeCampaign} />
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4">
+        {/* Campaign Product Selector - Show if campaign has multiple products */}
+        {activeCampaign &&
+          activeCampaign.products.length > 1 &&
+          !loadingCampaigns && (
+            <div className="mb-6">
+              <CampaignProductSelector
+                products={activeCampaign.products}
+                campaignId={activeCampaign._id}
+                currentProductSlug={product.slug}
+                selectedProduct={selectedCampaignProduct}
+                onProductSelect={handleCampaignProductSelection}
+              />
+            </div>
+          )}
+        {!activeCampaign && (
+          <div className="mt-8 grid gap-8 lg:grid-cols-2">
+            {/* Left Column - Product Images */}
+            <div className="space-y-4">
+              {/* Main Product Image */}
+              <div className="aspect-square w-full bg-gray-100 rounded-lg overflow-hidden relative">
+                {currentImages && currentImages.length > 0 ? (
+                  <>
+                    <img
+                      src={currentImages[selectedImage] || currentImages[0]}
+                      alt={product.title}
+                      className="w-full h-full object-cover"
+                    />
+                    {!activeCampaign &&
+                      selectedVariant &&
+                      selectedVariant.image_url &&
+                      selectedVariant.image_url.length > 0 && (
+                        <div className="absolute top-2 left-2">
+                          <Badge
+                            variant="outline"
+                            className="bg-white/90 text-xs"
+                          >
+                            Variant Image
+                          </Badge>
+                        </div>
+                      )}
+                  </>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-gray-400">
+                    <ImageIcon className="h-16 w-16" />
+                  </div>
+                )}
+              </div>
+
+              {/* Thumbnail Images */}
+              {currentImages && currentImages.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto">
+                  {currentImages.map((image: string, index: number) => (
+                    <button
+                      key={index}
+                      onClick={() => setSelectedImage(index)}
+                      className={`flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 ${
+                        selectedImage === index
+                          ? "border-primary"
+                          : "border-gray-200"
+                      }`}
+                    >
+                      <img
+                        src={image}
+                        alt={`${product.title} ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
 
-            {/* Thumbnail Images */}
-            {currentImages && currentImages.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto">
-                {currentImages.map((image: string, index: number) => (
-                  <button
-                    key={index}
-                    onClick={() => setSelectedImage(index)}
-                    className={`flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 ${
-                      selectedImage === index
-                        ? "border-primary"
-                        : "border-gray-200"
-                    }`}
-                  >
-                    <img
-                      src={image}
-                      alt={`${product.title} ${index + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Right Column - Product Details & Actions */}
-          <div className="space-y-6">
-            {/* Status & Title */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant="outline"
-                  className="bg-green-50 text-green-700 border-green-200"
-                >
-                  In Stock
-                </Badge>
-                {product.is_landing && (
+            {/* Right Column - Product Details & Actions */}
+            <div className="space-y-6">
+              {/* Status & Title */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
                   <Badge
                     variant="outline"
-                    className="bg-blue-50 text-blue-700 border-blue-200"
+                    className="bg-green-50 text-green-700 border-green-200"
                   >
-                    Upcoming
+                    In Stock
                   </Badge>
-                )}
-                {product.status === "inactive" && (
-                  <Badge
-                    variant="outline"
-                    className="bg-orange-50 text-orange-700 border-orange-200"
-                  >
-                    Pre-order
-                  </Badge>
-                )}
-                {product.type === "combo" && (
-                  <Badge
-                    variant="outline"
-                    className="bg-purple-50 text-purple-700 border-purple-200"
-                  >
-                    Combo Package
-                  </Badge>
-                )}
-              </div>
+                  {product.is_landing && (
+                    <Badge
+                      variant="outline"
+                      className="bg-blue-50 text-blue-700 border-blue-200"
+                    >
+                      Upcoming
+                    </Badge>
+                  )}
+                  {product.status === "inactive" && (
+                    <Badge
+                      variant="outline"
+                      className="bg-orange-50 text-orange-700 border-orange-200"
+                    >
+                      Pre-order
+                    </Badge>
+                  )}
+                  {product.type === "combo" && (
+                    <Badge
+                      variant="outline"
+                      className="bg-purple-50 text-purple-700 border-purple-200"
+                    >
+                      Combo Package
+                    </Badge>
+                  )}
+                </div>
 
-              <h1 className="text-2xl font-semibold text-foreground">
-                {enhancedName}
-              </h1>
+                <h1 className="text-2xl font-semibold text-foreground">
+                  {enhancedName}
+                </h1>
 
-              {/* Rating */}
-              {/* <div className="flex items-center gap-2">
+                {/* Rating */}
+                {/* <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star
@@ -443,324 +600,303 @@ export function ProductDetails({
                   4.0 (5 reviews)
                 </span>
               </div> */}
-            </div>
-
-            {/* Pricing */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl font-semibold">
-                  {formatPrice(currentPrice)}
-                </span>
-                {isOnSale && (
-                  <span className="text-xl text-muted-foreground line-through">
-                    {formatPrice(originalPrice)}
-                  </span>
-                )}
               </div>
-              {isOnSale && (
-                <Badge variant="destructive" className="w-fit">
-                  Save {formatPrice(savings)}
-                </Badge>
-              )}
-            </div>
 
-            {/* Variant Selection */}
-            {variants.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">
-                    Variant: {selectedVariant?.SKU || "N/A"}
+              {/* Pricing */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl font-semibold">
+                    {formatPrice(currentPrice)}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedVariant(null);
-                      setSelectedImage(0);
-                    }}
-                    disabled={!selectedVariant}
-                  >
-                    Clear Selection
-                  </Button>
+                  {isOnSale && (
+                    <span className="text-xl text-muted-foreground line-through">
+                      {formatPrice(originalPrice)}
+                    </span>
+                  )}
                 </div>
+                {isOnSale && (
+                  <Badge variant="destructive" className="w-fit">
+                    Save {formatPrice(savings)}
+                  </Badge>
+                )}
+              </div>
 
-                {/* Color Options */}
-                {variants.some((v) =>
-                  v.attributes?.some((attr) =>
-                    attr.attribute_item_id?.item_name
-                      ?.toLowerCase()
-                      .includes("color")
-                  )
-                ) && (
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">Color</Label>
-                    <div className="flex gap-2">
-                      {variants
-                        .filter((v) =>
-                          v.attributes?.some((attr) =>
-                            attr.attribute_item_id?.item_name
-                              ?.toLowerCase()
-                              .includes("color")
+              {/* Variant Selection */}
+              {!activeCampaign && variants.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">
+                      Variant: {selectedVariant?.SKU || "N/A"}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedVariant(null);
+                        setSelectedImage(0);
+                      }}
+                      disabled={!selectedVariant}
+                    >
+                      Clear Selection
+                    </Button>
+                  </div>
+
+                  {/* Color Options */}
+                  {variants.some((v) =>
+                    v.attributes?.some((attr) =>
+                      attr.attribute_item_id?.item_name
+                        ?.toLowerCase()
+                        .includes("color")
+                    )
+                  ) && (
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium">Color</Label>
+                      <div className="flex gap-2">
+                        {variants
+                          .filter((v) =>
+                            v.attributes?.some((attr) =>
+                              attr.attribute_item_id?.item_name
+                                ?.toLowerCase()
+                                .includes("color")
+                            )
                           )
-                        )
-                        .map((variant) => {
-                          const colorAttr = variant.attributes?.find((attr) =>
-                            attr.attribute_item_id?.item_name
-                              ?.toLowerCase()
-                              .includes("color")
-                          );
-                          const colorName =
-                            colorAttr?.attribute_item_id?.item_name || "N/A";
-                          const isSelected =
-                            selectedVariant?._id === variant._id;
+                          .map((variant) => {
+                            const colorAttr = variant.attributes?.find((attr) =>
+                              attr.attribute_item_id?.item_name
+                                ?.toLowerCase()
+                                .includes("color")
+                            );
+                            const colorName =
+                              colorAttr?.attribute_item_id?.item_name || "N/A";
+                            const isSelected =
+                              selectedVariant?._id === variant._id;
 
-                          return (
-                            <button
-                              key={variant._id}
-                              onClick={() => handleVariantSelection(variant)}
-                              className={`px-4 py-2 rounded-md border text-sm transition-colors ${
-                                isSelected
-                                  ? "border-primary bg-primary/10 text-primary"
-                                  : "border-gray-200 hover:border-gray-300"
-                              }`}
-                            >
-                              {colorName}
-                            </button>
-                          );
-                        })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Quantity & Stock */}
-            <div className="space-y-3">
-              <Label className="text-sm font-medium">Quantity</Label>
-              <div className="flex items-center border rounded-md w-fit bg-white">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    const newQuantity = Math.max(1, quantity - 1);
-                    setQuantity(newQuantity);
-                  }}
-                  disabled={quantity <= 1}
-                  className="px-3 hover:bg-gray-100 transition-colors"
-                >
-                  -
-                </Button>
-                <span className="px-4 py-2 text-sm min-w-[3rem] text-center font-medium bg-gray-50 border-x">
-                  {quantity}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    const maxStock = selectedVariant
-                      ? Math.max(0, Number(selectedVariant.stock) || 0)
-                      : Math.max(0, totalStock);
-                    const newQuantity = Math.min(maxStock, quantity + 1);
-                    setQuantity(newQuantity);
-                  }}
-                  disabled={
-                    selectedVariant
-                      ? quantity >=
-                        Math.max(0, Number(selectedVariant.stock) || 0)
-                      : quantity >= Math.max(0, totalStock)
-                  }
-                  className="px-3 hover:bg-gray-100 transition-colors"
-                >
-                  +
-                </Button>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {selectedVariant
-                  ? Math.max(0, Number(selectedVariant.stock) || 0)
-                  : Math.max(0, totalStock)}{" "}
-                items available
-              </p>
-            </div>
-
-            {/* Available Variants */}
-            {variants.length > 0 && (
-              <div className="space-y-3">
-                <h3 className="text-lg font-semibold">Available Variants</h3>
-                {loadingVariants ? (
-                  <div className="flex items-center justify-center py-4">
-                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                    <span className="text-sm">Loading variants...</span>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {variants.map((variant) => (
-                      <div
-                        key={variant._id}
-                        className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                          selectedVariant?._id === variant._id
-                            ? "border-primary bg-primary/5"
-                            : "border-gray-200 hover:border-gray-300"
-                        }`}
-                        onClick={() => handleVariantSelection(variant)}
-                      >
-                        <div className="space-y-2">
-                          <div className="flex justify-between items-start">
-                            <h4 className="font-medium text-sm">
-                              {variant.variant_type === "base"
-                                ? "Base Variant"
-                                : "Variant"}
-                            </h4>
-                            <p className="font-semibold text-sm">
-                              {formatPrice(
-                                variant.special_price || variant.regular_price
-                              )}
-                            </p>
-                          </div>
-                          {variant.attributes &&
-                            variant.attributes.length > 0 && (
-                              <div className="flex flex-wrap gap-1">
-                                {variant.attributes.map((attr, index) => (
-                                  <Badge
-                                    key={index}
-                                    variant="outline"
-                                    className="text-xs"
-                                  >
-                                    {attr.attribute_item_id?.item_name || "N/A"}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                          <p className="text-xs text-muted-foreground">
-                            Stock: {variant.stock}
-                          </p>
-                        </div>
+                            return (
+                              <button
+                                key={variant._id}
+                                onClick={() => handleVariantSelection(variant)}
+                                className={`px-4 py-2 rounded-md border text-sm transition-colors ${
+                                  isSelected
+                                    ? "border-primary bg-primary/10 text-primary"
+                                    : "border-gray-200 hover:border-gray-300"
+                                }`}
+                              >
+                                {colorName}
+                              </button>
+                            );
+                          })}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                    </div>
+                  )}
+                </div>
+              )}
 
-            {/* Combo Items Display - Only show for combo products */}
-            {product.type === "combo" && (
-              <div className="space-y-3">
-                <h3 className="text-lg font-semibold">Combo Items</h3>
-                {loadingComboItems ? (
-                  <div className="flex items-center justify-center py-4">
-                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                    <span className="text-sm">Loading combo items...</span>
+              {/* Quantity & Stock */}
+              {!activeCampaign && (
+                <div className="space-y-3">
+                  <Label className="text-sm font-medium">Quantity</Label>
+                  <div className="flex items-center border rounded-md w-fit bg-white">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const newQuantity = Math.max(1, quantity - 1);
+                        setQuantity(newQuantity);
+                      }}
+                      disabled={quantity <= 1}
+                      className="px-3 hover:bg-gray-100 transition-colors"
+                    >
+                      -
+                    </Button>
+                    <span className="px-4 py-2 text-sm min-w-[3rem] text-center font-medium bg-gray-50 border-x">
+                      {quantity}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const maxStock = selectedVariant
+                          ? Math.max(0, Number(selectedVariant.stock) || 0)
+                          : Math.max(0, totalStock);
+                        const newQuantity = Math.min(maxStock, quantity + 1);
+                        setQuantity(newQuantity);
+                      }}
+                      disabled={
+                        selectedVariant
+                          ? quantity >=
+                            Math.max(0, Number(selectedVariant.stock) || 0)
+                          : quantity >= Math.max(0, totalStock)
+                      }
+                      className="px-3 hover:bg-gray-100 transition-colors"
+                    >
+                      +
+                    </Button>
                   </div>
-                ) : comboItems.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-4">
-                    {comboItems.map((item) => (
-                      <div
-                        key={item._id}
-                        className="p-4 border rounded-lg hover:shadow-md transition-shadow"
-                      >
-                        <div className="flex gap-3">
-                          {/* Product Image */}
-                          <div className="w-16 h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
-                            {item.product_id.images &&
-                            item.product_id.images.length > 0 ? (
-                              <img
-                                src={item.product_id.images[0]}
-                                alt={item.product_id.title}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                <ImageIcon className="h-6 w-6" />
-                              </div>
-                            )}
-                          </div>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedVariant
+                      ? Math.max(0, Number(selectedVariant.stock) || 0)
+                      : Math.max(0, totalStock)}{" "}
+                    items available
+                  </p>
+                </div>
+              )}
 
-                          {/* Product Details */}
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-sm mb-1 truncate">
-                              {item.product_id.title}
-                            </h4>
-                            <p className="text-xs text-muted-foreground mb-2">
-                              SKU: {item.product_id.SKU}
-                            </p>
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-sm">
+              {/* Available Variants */}
+              {!activeCampaign && variants.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-lg font-semibold">Available Variants</h3>
+                  {loadingVariants ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                      <span className="text-sm">Loading variants...</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {variants.map((variant) => (
+                        <div
+                          key={variant._id}
+                          className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                            selectedVariant?._id === variant._id
+                              ? "border-primary bg-primary/5"
+                              : "border-gray-200 hover:border-gray-300"
+                          }`}
+                          onClick={() => handleVariantSelection(variant)}
+                        >
+                          <div className="space-y-2">
+                            <div className="flex justify-between items-start">
+                              <h4 className="font-medium text-sm">
+                                {variant.variant_type === "base"
+                                  ? "Base Variant"
+                                  : "Variant"}
+                              </h4>
+                              <p className="font-semibold text-sm">
                                 {formatPrice(
-                                  item.product_id.special_price ||
-                                    item.product_id.regular_price
+                                  variant.special_price || variant.regular_price
                                 )}
-                              </span>
-                              {item.product_id.special_price &&
-                                item.product_id.special_price <
-                                  item.product_id.regular_price && (
-                                  <span className="text-xs text-muted-foreground line-through">
-                                    {formatPrice(item.product_id.regular_price)}
-                                  </span>
-                                )}
+                              </p>
+                            </div>
+                            {variant.attributes &&
+                              variant.attributes.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {variant.attributes.map((attr, index) => (
+                                    <Badge
+                                      key={index}
+                                      variant="outline"
+                                      className="text-xs"
+                                    >
+                                      {attr.attribute_item_id?.item_name ||
+                                        "N/A"}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
+                            <p className="text-xs text-muted-foreground">
+                              Stock: {variant.stock}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Combo Items Display - Only show for combo products */}
+              {product.type === "combo" && (
+                <div className="space-y-3">
+                  <h3 className="text-lg font-semibold">Combo Items</h3>
+                  {loadingComboItems ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                      <span className="text-sm">Loading combo items...</span>
+                    </div>
+                  ) : comboItems.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-4">
+                      {comboItems.map((item) => (
+                        <div
+                          key={item._id}
+                          className="p-4 border rounded-lg hover:shadow-md transition-shadow"
+                        >
+                          <div className="flex gap-3">
+                            {/* Product Image */}
+                            <div className="w-16 h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
+                              {item.product_id.images &&
+                              item.product_id.images.length > 0 ? (
+                                <img
+                                  src={item.product_id.images[0]}
+                                  alt={item.product_id.title}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                  <ImageIcon className="h-6 w-6" />
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Product Details */}
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium text-sm mb-1 truncate">
+                                {item.product_id.title}
+                              </h4>
+                              <p className="text-xs text-muted-foreground mb-2">
+                                SKU: {item.product_id.SKU}
+                              </p>
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-sm">
+                                  {formatPrice(
+                                    item.product_id.special_price ||
+                                      item.product_id.regular_price
+                                  )}
+                                </span>
+                                {item.product_id.special_price &&
+                                  item.product_id.special_price <
+                                    item.product_id.regular_price && (
+                                    <span className="text-xs text-muted-foreground line-through">
+                                      {formatPrice(
+                                        item.product_id.regular_price
+                                      )}
+                                    </span>
+                                  )}
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        {/* View Product Link */}
-                        {item.product_id.slug && (
-                          <div className="mt-3 pt-3 border-t">
-                            <Link
-                              href={`/products/${item.product_id.slug}`}
-                              className="text-xs text-primary hover:underline"
-                            >
-                              View Individual Product →
-                            </Link>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <span className="text-2xl">📦</span>
-                    </div>
-                    <p className="text-sm">No combo items found</p>
-                  </div>
-                )}
-
-                {/* Combo Pricing Summary */}
-                {comboItems.length > 0 && (
-                  <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                    <h4 className="font-semibold text-sm text-blue-900 mb-2">
-                      Combo Package Benefits
-                    </h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-blue-700">Individual Total:</span>
-                        <span className="text-blue-700">
-                          {formatPrice(
-                            comboItems.reduce(
-                              (total, item) =>
-                                total +
-                                (item.product_id.special_price ||
-                                  item.product_id.regular_price),
-                              0
-                            )
+                          {/* View Product Link */}
+                          {item.product_id.slug && (
+                            <div className="mt-3 pt-3 border-t">
+                              <Link
+                                href={`/products/${item.product_id.slug}`}
+                                className="text-xs text-primary hover:underline"
+                              >
+                                View Individual Product →
+                              </Link>
+                            </div>
                           )}
-                        </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <span className="text-2xl">📦</span>
                       </div>
-                      <div className="flex justify-between font-semibold">
-                        <span className="text-blue-900">Combo Price:</span>
-                        <span className="text-blue-900">
-                          {formatPrice(currentPrice)}
-                        </span>
-                      </div>
-                      {currentPrice <
-                        comboItems.reduce(
-                          (total, item) =>
-                            total +
-                            (item.product_id.special_price ||
-                              item.product_id.regular_price),
-                          0
-                        ) && (
-                        <div className="flex justify-between text-green-600 font-semibold">
-                          <span>You Save:</span>
-                          <span>
+                      <p className="text-sm">No combo items found</p>
+                    </div>
+                  )}
+
+                  {/* Combo Pricing Summary */}
+                  {comboItems.length > 0 && (
+                    <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                      <h4 className="font-semibold text-sm text-blue-900 mb-2">
+                        Combo Package Benefits
+                      </h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-blue-700">
+                            Individual Total:
+                          </span>
+                          <span className="text-blue-700">
                             {formatPrice(
                               comboItems.reduce(
                                 (total, item) =>
@@ -768,138 +904,151 @@ export function ProductDetails({
                                   (item.product_id.special_price ||
                                     item.product_id.regular_price),
                                 0
-                              ) - currentPrice
+                              )
                             )}
                           </span>
                         </div>
-                      )}
+                        <div className="flex justify-between font-semibold">
+                          <span className="text-blue-900">Combo Price:</span>
+                          <span className="text-blue-900">
+                            {formatPrice(currentPrice)}
+                          </span>
+                        </div>
+                        {currentPrice <
+                          comboItems.reduce(
+                            (total, item) =>
+                              total +
+                              (item.product_id.special_price ||
+                                item.product_id.regular_price),
+                            0
+                          ) && (
+                          <div className="flex justify-between text-green-600 font-semibold">
+                            <span>You Save:</span>
+                            <span>
+                              {formatPrice(
+                                comboItems.reduce(
+                                  (total, item) =>
+                                    total +
+                                    (item.product_id.special_price ||
+                                      item.product_id.regular_price),
+                                  0
+                                ) - currentPrice
+                              )}
+                            </span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
 
-            {/* Action Buttons */}
-            <div className="flex gap-3">
-              <Button
-                size="lg"
-                className=" w-fit"
-                onClick={() => {
-                  // Scroll to order form
-                  const orderSection =
-                    document.getElementById("order-form-section");
-                  orderSection?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                Order Now
-              </Button>
-            </div>
-
-            {/* Social Sharing */}
-            <div className="flex items-center gap-3 pt-4">
-              <span className="text-sm text-muted-foreground">Share:</span>
-              <div className="flex gap-2">
-                <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
-                  <span className="text-green-600 text-lg">📱</span>
-                </Button>
-                <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
-                  <span className="text-blue-600 text-lg">📘</span>
-                </Button>
-                <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
-                  <Share2 className="w-5 h-5" />
+              {/* Action Buttons */}
+              <div className="flex gap-3">
+                <Button
+                  size="lg"
+                  className=" w-fit"
+                  onClick={() => {
+                    // Scroll to order form
+                    const orderSection =
+                      document.getElementById("order-form-section");
+                    orderSection?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  Order Now
                 </Button>
               </div>
-            </div>
 
-            {/* Product Features */}
-            <div className="space-y-3 pt-4">
-              <div className="grid grid-cols-1 gap-3">
-                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                    <span className="text-blue-600 text-sm">👤</span>
-                  </div>
-                  <span className="text-sm">
-                    Ea deleniti cumque ad voluptatum quo.
-                  </span>
-                </div>
-                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                  <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                    <span className="text-green-600 text-sm">🏷️</span>
-                  </div>
-                  <span className="text-sm">
-                    Quo laudantium accusamus veritatis expedita omnis.
-                  </span>
-                </div>
-                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                  <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
-                    <span className="text-purple-600 text-sm">✨</span>
-                  </div>
-                  <span className="text-sm">
-                    Soluta omnis autem accusantium rerum qui veniam.
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Certifications */}
-            <div className="space-y-3 pt-4">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="text-center p-3 bg-gray-50 rounded-lg">
-                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <span className="text-blue-600 text-lg font-bold">ISO</span>
-                  </div>
-                  <span className="text-xs font-medium">ISO Certified</span>
-                </div>
-                <div className="text-center p-3 bg-gray-50 rounded-lg">
-                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <span className="text-green-600 text-lg font-bold">✓</span>
-                  </div>
-                  <span className="text-xs font-medium">Quality Assured</span>
-                </div>
-                <div className="text-center p-3 bg-gray-50 rounded-lg">
-                  <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <span className="text-orange-600 text-lg font-bold">
-                      10
-                    </span>
-                  </div>
-                  <span className="text-xs font-medium">
-                    10 Years of Service
-                  </span>
+              {/* Social Sharing */}
+              <div className="flex items-center gap-3 pt-4">
+                <span className="text-sm text-muted-foreground">Share:</span>
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
+                    <span className="text-green-600 text-lg">📱</span>
+                  </Button>
+                  <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
+                    <span className="text-blue-600 text-lg">📘</span>
+                  </Button>
+                  <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
+                    <Share2 className="w-5 h-5" />
+                  </Button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Additional Product Information */}
         <div className="mt-16 space-y-8">
           {/* Product Description */}
-          <Card>
-            <CardContent className="p-6">
-              <h2 className="text-xl font-semibold mb-4">
-                Product Description
-              </h2>
-              {product.long_description ? (
-                <div className="prose max-w-none">
-                  <p
-                    className="text-muted-foreground leading-relaxed"
-                    dangerouslySetInnerHTML={{
-                      __html: product.long_description,
-                    }}
-                  />
+          {!activeCampaign && (
+            <Card className="border py-0 border-gray-200 shadow-sm overflow-hidden">
+              <CardContent className="p-0">
+                {/* Header */}
+                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                      <ClipboardMinus className="w-4 h-4 text-white" />
+                    </div>
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      Product Description
+                    </h2>
+                  </div>
                 </div>
-              ) : (
-                <p
-                  className="text-muted-foreground"
-                  dangerouslySetInnerHTML={{
-                    __html:
-                      product.short_description ||
-                      "No detailed description available for this product.",
-                  }}
-                />
-              )}
-            </CardContent>
-          </Card>
+
+                {/* Content */}
+                <div className="p-6">
+                  {product.long_description ? (
+                    <div className="prose prose-lg max-w-none">
+                      <div
+                        className={`text-gray-700 leading-relaxed text-base tracking-wide ${
+                          /[\u0980-\u09FF]/.test(product.long_description)
+                            ? "font-bengali"
+                            : "font-english"
+                        }`}
+                        style={{ lineHeight: "1.8" }}
+                        dangerouslySetInnerHTML={{
+                          __html: product.long_description,
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="bg-gray-50 rounded-lg p-6 border-l-4 border-blue-500">
+                      <div
+                        className={`text-gray-600 text-base italic ${
+                          /[\u0980-\u09FF]/.test(
+                            product.short_description || ""
+                          )
+                            ? "font-bengali"
+                            : "font-english"
+                        }`}
+                        dangerouslySetInnerHTML={{
+                          __html:
+                            product.short_description ||
+                            "No detailed description available for this product.",
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {/* Additional Info Footer */}
+                  <div className="mt-6 pt-4 border-t border-gray-100">
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="secondary" className="text-xs">
+                        Authentic Product
+                      </Badge>
+                      <Badge variant="secondary" className="text-xs">
+                        Quality Guaranteed
+                      </Badge>
+                      <Badge variant="secondary" className="text-xs">
+                        Fast Delivery
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Product Specifications */}
           {/* <Card>
@@ -970,7 +1119,11 @@ export function ProductDetails({
 
           {/* Order Form Component */}
           <OrderForm
-            enhancedName={enhancedName}
+            enhancedName={
+              activeCampaign && selectedCampaignProduct
+                ? selectedCampaignProduct.product.title
+                : enhancedName
+            }
             currentPrice={currentPrice}
             quantity={quantity}
             totalPrice={totalPrice}
@@ -978,6 +1131,8 @@ export function ProductDetails({
             orderForm={orderForm}
             onOrderFormChange={handleOrderFormChange}
             onPlaceOrder={handlePlaceOrder}
+            campaign={activeCampaign}
+            selectedCampaignProduct={selectedCampaignProduct}
           />
         </div>
       </div>

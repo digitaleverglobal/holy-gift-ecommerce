@@ -78,15 +78,15 @@ const supportSchema = new Schema<ISupport>(
     },
     assign_by: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Admins",
     },
     assign_to: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Admins",
     },
     completed_by: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Admins",
     },
   },
   {
