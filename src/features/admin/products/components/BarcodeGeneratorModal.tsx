@@ -17,7 +17,7 @@ interface Product {
   _id: string;
   title: string;
   SKU: string;
-  barcode: number;
+  barcode: string;
 }
 
 interface BarcodeGeneratorModalProps {
