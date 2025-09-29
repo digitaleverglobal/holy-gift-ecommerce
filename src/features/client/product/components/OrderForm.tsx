@@ -422,12 +422,17 @@ export function OrderForm({
                           className="mt-1"
                         />
                         <div className="space-y-2">
-                          <h4 className="font-semibold text-pink-800">bKash Payment</h4>
+                          <h4 className="font-semibold text-pink-800">
+                            bKash Payment
+                          </h4>
                           <p className="text-sm text-pink-700">
-                            You will be redirected to bKash payment gateway to complete your payment securely.
+                            You will be redirected to bKash payment gateway to
+                            complete your payment securely.
                           </p>
                           <div className="text-xs text-pink-600 bg-pink-100 p-2 rounded">
-                            <p className="font-medium">Sandbox Test Credentials:</p>
+                            <p className="font-medium">
+                              Sandbox Test Credentials:
+                            </p>
                             <p>Number: 01929918378</p>
                             <p>OTP: 123456</p>
                             <p>Password: 12121</p>
@@ -449,9 +454,13 @@ export function OrderForm({
                           className="mt-1"
                         />
                         <div className="space-y-2">
-                          <h4 className="font-semibold text-blue-800">SSLCommerz Payment</h4>
+                          <h4 className="font-semibold text-blue-800">
+                            SSLCommerz Payment
+                          </h4>
                           <p className="text-sm text-blue-700">
-                            You will be redirected to SSLCommerz payment gateway where you can pay using various methods including cards, mobile banking, and internet banking.
+                            You will be redirected to SSLCommerz payment gateway
+                            where you can pay using various methods including
+                            cards, mobile banking, and internet banking.
                           </p>
                         </div>
                       </div>
@@ -470,9 +479,12 @@ export function OrderForm({
                           className="mt-1"
                         />
                         <div className="space-y-2">
-                          <h4 className="font-semibold text-green-800">Cash on Delivery</h4>
+                          <h4 className="font-semibold text-green-800">
+                            Cash on Delivery
+                          </h4>
                           <p className="text-sm text-green-700">
-                            Pay cash when your order is delivered to your doorstep. No advance payment required.
+                            Pay cash when your order is delivered to your
+                            doorstep. No advance payment required.
                           </p>
                         </div>
                       </div>

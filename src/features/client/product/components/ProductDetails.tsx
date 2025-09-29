@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Share2, ShoppingCart, Star, ImageIcon, Loader2 } from "lucide-react";
+import { Share2, ImageIcon, Loader2 } from "lucide-react";
 import {
   Product as AdminProduct,
   ProductVariant as AdminProductVariant,
@@ -29,16 +29,6 @@ const formatPrice = (price: number) => {
   }).format(price);
 };
 
-const formatDate = (date: string | Date) => {
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(date));
-};
-
 const calculatePriceRange = (variants: AdminProductVariant[]) => {
   if (variants.length === 0) return null;
 
@@ -55,6 +45,38 @@ const getTotalStock = (variants: AdminProductVariant[]) => {
     0
   );
 };
+
+// Custom debounce hook
+function useDebounce(callback: (...args: any[]) => void, delay: number) {
+  const callbackRef = useRef(callback);
+
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  let timeoutId: NodeJS.Timeout | null = null;
+  const debouncedCallback = useMemo(() => {
+    return (...args: any[]) => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      timeoutId = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    };
+  }, [delay]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, []);
+
+  return debouncedCallback;
+}
 
 interface VariantWithAttributes extends AdminProductVariant {
   attributes?: VariantAttributeData[];
@@ -90,12 +112,8 @@ export function ProductDetails({
     useState<VariantWithAttributes | null>(null);
   const [loadingVariants, setLoadingVariants] = useState(false);
   const [quantity, setQuantity] = useState(1);
-
-  // Combo items state
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
-
-  // Order form state
   const [orderForm, setOrderForm] = useState({
     userName: "",
     phoneNumber: "",
@@ -105,6 +123,78 @@ export function ProductDetails({
     paymentMethod: "",
     agreeToTerms: false,
   });
+
+  // Debounce handleIncompleOrder
+
+  // handleIncompleOrder function
+  const handleIncompleOrder = async () => {
+    try {
+      const payload = {
+        phone: orderForm.phoneNumber,
+        email: "",
+        address: orderForm.address,
+        name: orderForm.userName,
+        district: orderForm.district,
+        items: [
+          {
+            product_variant_id: selectedVariant?._id,
+            quantity: quantity,
+            unit_price: currentPrice,
+          },
+        ],
+        order_source: null,
+        order_tag: null,
+        customer_tag: null,
+        order_status: "pending",
+        payment_method: orderForm.paymentMethod,
+        payment_status: "unpaid",
+        subtotal: totalPrice,
+        delivery_location:
+          orderForm.courierOption === "inside_dhaka"
+            ? "inside_dhaka"
+            : "outside_dhaka",
+      };
+
+      const res = await fetch("/api/admin/order-management/incomplete-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      console.log("Res json:", json);
+      if (!json?.success) {
+        toast.error(json?.error?.message || "Failed to create order");
+        return;
+      }
+
+      const data = json.data || {};
+      if (data.GatewayPageURL) {
+        window.location.href = data.GatewayPageURL;
+      } else if (data.bkashURL) {
+        window.location.href = data.bkashURL;
+      } else if (data.order_id) {
+        toast.success("Order placed successfully!");
+      } else {
+        toast.info("Order created, but no payment step returned.");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Error placing order");
+    }
+  };
+
+  const debouncedHandleIncompleOrder = useDebounce(handleIncompleOrder, 300);
+  // Trigger debounced handleIncompleOrder when phoneNumber changes
+  useEffect(() => {
+    const phoneNumber = orderForm.phoneNumber
+      .replace("-", "")
+      .replace("+", "")
+      .replace(" ", "");
+    if (phoneNumber.length > 10 && Number(phoneNumber)) {
+      debouncedHandleIncompleOrder();
+    } else {
+      console.log("Invalid phone number");
+    }
+  }, [orderForm, debouncedHandleIncompleOrder]);
 
   // Fetch variants and combo items when component mounts
   useEffect(() => {
@@ -149,10 +239,8 @@ export function ProductDetails({
       );
 
       setVariants(variantsWithAttributes);
-      // Set the first variant as selected by default
       if (variantsWithAttributes.length > 0) {
         setSelectedVariant(variantsWithAttributes[0]);
-        // Reset selected image when variant changes
         setSelectedImage(0);
       }
     } catch (error) {
@@ -181,7 +269,6 @@ export function ProductDetails({
   const priceRange = calculatePriceRange(variants);
   const totalStock = getTotalStock(variants);
 
-  // Get current images based on selected variant
   const currentImages = useMemo(() => {
     if (
       selectedVariant &&
@@ -193,7 +280,6 @@ export function ProductDetails({
     return product.images || [];
   }, [selectedVariant, product.images]);
 
-  // Enhanced product name based on selected variant
   const enhancedName = useMemo(() => {
     let name = product.title;
     if (selectedVariant?.attributes && selectedVariant.attributes.length > 0) {
@@ -222,12 +308,19 @@ export function ProductDetails({
   const finalTotal = totalPrice + courierFee;
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
-    setOrderForm((prev) => ({ ...prev, [field]: value }));
+    if (field === "phoneNumber" && typeof value === "string") {
+      const phoneNumber = value
+        .replace("-", "")
+        .replace("+", "")
+        .replace(" ", "");
+      setOrderForm((prev) => ({ ...prev, [field]: phoneNumber }));
+    } else {
+      setOrderForm((prev) => ({ ...prev, [field]: value }));
+    }
   };
 
   const handleVariantSelection = (variant: VariantWithAttributes) => {
     setSelectedVariant(variant);
-    // Reset selected image to 0 when variant changes
     setSelectedImage(0);
   };
 
@@ -294,7 +387,6 @@ export function ProductDetails({
       if (data.GatewayPageURL) {
         window.location.href = data.GatewayPageURL;
       } else if (data.bkashURL) {
-        // Handle bKash payment redirect
         window.location.href = data.bkashURL;
       } else if (data.order_id) {
         toast.success("Order placed successfully!");
@@ -331,7 +423,6 @@ export function ProductDetails({
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
           {/* Left Column - Product Images */}
           <div className="space-y-4">
-            {/* Main Product Image */}
             <div className="aspect-square w-full bg-gray-100 rounded-lg overflow-hidden relative">
               {currentImages && currentImages.length > 0 ? (
                 <>
@@ -359,8 +450,6 @@ export function ProductDetails({
                 </div>
               )}
             </div>
-
-            {/* Thumbnail Images */}
             {currentImages && currentImages.length > 1 && (
               <div className="flex gap-2 overflow-x-auto">
                 {currentImages.map((image: string, index: number) => (
@@ -386,7 +475,6 @@ export function ProductDetails({
 
           {/* Right Column - Product Details & Actions */}
           <div className="space-y-6">
-            {/* Status & Title */}
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <Badge
@@ -420,32 +508,10 @@ export function ProductDetails({
                   </Badge>
                 )}
               </div>
-
               <h1 className="text-2xl font-semibold text-foreground">
                 {enhancedName}
               </h1>
-
-              {/* Rating */}
-              {/* <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      className={`h-4 w-4 ${
-                        star <= 4
-                          ? "text-yellow-400 fill-current"
-                          : "text-gray-300"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  4.0 (5 reviews)
-                </span>
-              </div> */}
             </div>
-
-            {/* Pricing */}
             <div className="space-y-2">
               <div className="flex items-center gap-3">
                 <span className="text-2xl font-semibold">
@@ -463,8 +529,6 @@ export function ProductDetails({
                 </Badge>
               )}
             </div>
-
-            {/* Variant Selection */}
             {variants.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -483,8 +547,6 @@ export function ProductDetails({
                     Clear Selection
                   </Button>
                 </div>
-
-                {/* Color Options */}
                 {variants.some((v) =>
                   v.attributes?.some((attr) =>
                     attr.attribute_item_id?.item_name
@@ -533,8 +595,6 @@ export function ProductDetails({
                 )}
               </div>
             )}
-
-            {/* Quantity & Stock */}
             <div className="space-y-3">
               <Label className="text-sm font-medium">Quantity</Label>
               <div className="flex items-center border rounded-md w-fit bg-white">
@@ -581,8 +641,6 @@ export function ProductDetails({
                 items available
               </p>
             </div>
-
-            {/* Available Variants */}
             {variants.length > 0 && (
               <div className="space-y-3">
                 <h3 className="text-lg font-semibold">Available Variants</h3>
@@ -640,8 +698,6 @@ export function ProductDetails({
                 )}
               </div>
             )}
-
-            {/* Combo Items Display - Only show for combo products */}
             {product.type === "combo" && (
               <div className="space-y-3">
                 <h3 className="text-lg font-semibold">Combo Items</h3>
@@ -658,7 +714,6 @@ export function ProductDetails({
                         className="p-4 border rounded-lg hover:shadow-md transition-shadow"
                       >
                         <div className="flex gap-3">
-                          {/* Product Image */}
                           <div className="w-16 h-16 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
                             {item.product_id.images &&
                             item.product_id.images.length > 0 ? (
@@ -673,8 +728,6 @@ export function ProductDetails({
                               </div>
                             )}
                           </div>
-
-                          {/* Product Details */}
                           <div className="flex-1 min-w-0">
                             <h4 className="font-medium text-sm mb-1 truncate">
                               {item.product_id.title}
@@ -699,8 +752,6 @@ export function ProductDetails({
                             </div>
                           </div>
                         </div>
-
-                        {/* View Product Link */}
                         {item.product_id.slug && (
                           <div className="mt-3 pt-3 border-t">
                             <Link
@@ -722,8 +773,6 @@ export function ProductDetails({
                     <p className="text-sm">No combo items found</p>
                   </div>
                 )}
-
-                {/* Combo Pricing Summary */}
                 {comboItems.length > 0 && (
                   <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
                     <h4 className="font-semibold text-sm text-blue-900 mb-2">
@@ -778,14 +827,11 @@ export function ProductDetails({
                 )}
               </div>
             )}
-
-            {/* Action Buttons */}
             <div className="flex gap-3">
               <Button
                 size="lg"
                 className=" w-fit"
                 onClick={() => {
-                  // Scroll to order form
                   const orderSection =
                     document.getElementById("order-form-section");
                   orderSection?.scrollIntoView({ behavior: "smooth" });
@@ -794,8 +840,6 @@ export function ProductDetails({
                 Order Now
               </Button>
             </div>
-
-            {/* Social Sharing */}
             <div className="flex items-center gap-3 pt-4">
               <span className="text-sm text-muted-foreground">Share:</span>
               <div className="flex gap-2">
@@ -810,8 +854,6 @@ export function ProductDetails({
                 </Button>
               </div>
             </div>
-
-            {/* Product Features */}
             <div className="space-y-3 pt-4">
               <div className="grid grid-cols-1 gap-3">
                 <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
@@ -840,8 +882,6 @@ export function ProductDetails({
                 </div>
               </div>
             </div>
-
-            {/* Certifications */}
             <div className="space-y-3 pt-4">
               <div className="grid grid-cols-3 gap-3">
                 <div className="text-center p-3 bg-gray-50 rounded-lg">
@@ -870,10 +910,7 @@ export function ProductDetails({
             </div>
           </div>
         </div>
-
-        {/* Additional Product Information */}
         <div className="mt-16 space-y-8">
-          {/* Product Description */}
           <Card>
             <CardContent className="p-6">
               <h2 className="text-xl font-semibold mb-4">
@@ -900,75 +937,6 @@ export function ProductDetails({
               )}
             </CardContent>
           </Card>
-
-          {/* Product Specifications */}
-          {/* <Card>
-            <CardContent className="p-6">
-              <h2 className="text-xl font-semibold mb-4">Specifications</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">SKU</span>
-                    <span className="font-medium">{product.SKU}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Brand</span>
-                    <span className="font-medium">
-                      {typeof product.brand === "object"
-                        ? product.brand.title
-                        : product.brand}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Category</span>
-                    <span className="font-medium">
-                      {typeof product.category_id === "object"
-                        ? product.category_id.title
-                        : "N/A"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Type</span>
-                    <span className="font-medium capitalize">
-                      {product.type}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Status</span>
-                    <Badge
-                      variant={
-                        product.status === "active" ? "default" : "secondary"
-                      }
-                    >
-                      {product.status}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Created</span>
-                    <span className="font-medium">
-                      {formatDate(product.created_at)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Updated</span>
-                    <span className="font-medium">
-                      {formatDate(product.updated_at)}
-                    </span>
-                  </div>
-                  {product.barcode && (
-                    <div className="flex justify-between py-2 border-b">
-                      <span className="text-muted-foreground">Barcode</span>
-                      <span className="font-medium">{product.barcode}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card> */}
-
-          {/* Order Form Component */}
           <OrderForm
             enhancedName={enhancedName}
             currentPrice={currentPrice}
