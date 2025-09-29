@@ -1,6 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import CampaignSkeleton from "@/features/admin/campaigns/components/CampaignSkeleton";
-import EditCampaignPage from "@/features/admin/campaigns/components/EditCampaignPage";
+import EditCampaignPageNew from "@/features/admin/campaigns/components/EditCampaignPageNew";
 import { getCampaignById } from "@/features/admin/campaigns/lib/api/getCampaignsServer";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
@@ -37,7 +37,7 @@ const page = async ({ params }: PageProps) => {
         loader={<CampaignSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
-        <EditCampaignPage campaign={response.data} />
+        <EditCampaignPageNew campaign={response.data} />
       </AccessWrapperNew>
     </>
   );

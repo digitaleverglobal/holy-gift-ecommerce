@@ -40,7 +40,7 @@ export function Footer() {
 
   return (
     <footer className="bg-slate-800 text-white">
-      <div className="container mx-auto px-4 py-12">
+      <div className="w-full md:max-w-11/12 mx-auto px-4 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
           {/* Brand Section */}
           <div className="lg:col-span-1 space-y-6">

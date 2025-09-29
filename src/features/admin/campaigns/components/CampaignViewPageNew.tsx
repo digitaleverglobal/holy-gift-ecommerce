@@ -1,0 +1,471 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  Calendar,
+  Eye,
+  MousePointerClick,
+  TrendingUp,
+  Image as ImageIcon,
+  Clock,
+  Globe,
+  Package,
+  Edit,
+  Trash2,
+  ArrowLeft,
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+
+import { Campaign } from "../types/campaign.types";
+import { campaignsApi } from "../lib/api/campaign";
+import { formatCurrency } from "@/utils/formatCurrency";
+
+interface CampaignViewPageProps {
+  campaign: Campaign;
+}
+
+interface ProductVariant {
+  _id: string;
+  SKU: string;
+  regular_price: number;
+  special_price?: number;
+  stock: number;
+  product_id: {
+    _id: string;
+    title: string;
+    images?: string[];
+  };
+}
+
+export default function CampaignViewPageNew({
+  campaign,
+}: CampaignViewPageProps) {
+  const router = useRouter();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // Format date
+  const formatDate = (dateString: string | Date) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  // Check if campaign is expired
+  const isExpired =
+    campaign.ending_date && new Date(campaign.ending_date) < new Date();
+
+  // Get status color
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active":
+        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300";
+      case "inactive":
+        return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300";
+      case "expired":
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
+      default:
+        return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300";
+    }
+  };
+
+  // Handle delete campaign
+  const handleDelete = async () => {
+    if (
+      !confirm(
+        "Are you sure you want to delete this campaign? This action cannot be undone."
+      )
+    ) {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      await campaignsApi.delete(campaign._id);
+      toast.success("Campaign deleted successfully!");
+      router.push("/admin/promotion-management/campaign/campaign-list");
+    } catch (error: any) {
+      console.error("Error deleting campaign:", error);
+      toast.error(error.message || "Failed to delete campaign");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Navigate to next/previous image
+  const nextImage = () => {
+    if (campaign.images && campaign.images.length > 1) {
+      setCurrentImageIndex((prev) =>
+        prev === campaign.images!.length - 1 ? 0 : prev + 1
+      );
+    }
+  };
+
+  const prevImage = () => {
+    if (campaign.images && campaign.images.length > 1) {
+      setCurrentImageIndex((prev) =>
+        prev === 0 ? campaign.images!.length - 1 : prev - 1
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              {campaign.title}
+            </h1>
+            <p className="text-muted-foreground">
+              Campaign details and analytics
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() =>
+              router.push(
+                `/admin/promotion-management/campaign/edit/${campaign._id}`
+              )
+            }
+            className="border-blue-200 text-blue-700 hover:bg-blue-50"
+          >
+            <Edit className="h-4 w-4 mr-2" />
+            Edit
+          </Button>
+          <Button
+            variant="outline"
+            onClick={handleDelete}
+            disabled={isDeleting}
+            className="border-red-200 text-red-700 hover:bg-red-50"
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            {isDeleting ? "Deleting..." : "Delete"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Campaign Status */}
+          <Card className="border-2 border-purple-100 dark:border-purple-900">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5 text-purple-600" />
+                  Campaign Status
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Badge className={getStatusColor(campaign.status)}>
+                    {campaign.status}
+                  </Badge>
+                  {isExpired && (
+                    <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">
+                      Expired
+                    </Badge>
+                  )}
+                  {campaign.is_show_home_page && (
+                    <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">
+                      <Globe className="h-3 w-3 mr-1" />
+                      Home Page
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm font-medium text-muted-foreground">
+                    Created Date
+                  </Label>
+                  <p className="text-sm">{formatDate(campaign.created_at)}</p>
+                </div>
+                {campaign.ending_date && (
+                  <div>
+                    <Label className="text-sm font-medium text-muted-foreground">
+                      End Date
+                    </Label>
+                    <p className="text-sm flex items-center gap-2">
+                      <Clock className="h-4 w-4" />
+                      {formatDate(campaign.ending_date)}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Campaign Description */}
+          <Card className="border-2 border-green-100 dark:border-green-900">
+            <CardHeader>
+              <CardTitle>Campaign Description</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {campaign.description ? (
+                <div
+                  className="prose dark:prose-invert max-w-none"
+                  dangerouslySetInnerHTML={{ __html: campaign.description }}
+                />
+              ) : (
+                <p className="text-muted-foreground italic">
+                  No description provided
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Campaign Products */}
+          <Card className="border-2 border-blue-100 dark:border-blue-900">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="h-5 w-5 text-blue-600" />
+                Campaign Products ({campaign.product_variants?.length || 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!campaign.product_variants ||
+              campaign.product_variants.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Package className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p>No products assigned to this campaign</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {campaign.product_variants.map(
+                    (variant: any, index: number) => {
+                      // Handle both populated objects and string IDs
+                      if (typeof variant === "string") {
+                        return (
+                          <div
+                            key={variant}
+                            className="flex items-center space-x-3 p-3 border rounded-lg bg-blue-50 dark:bg-blue-950"
+                          >
+                            <div className="w-16 h-16 bg-gray-200 rounded-md flex items-center justify-center">
+                              <Package className="w-8 h-8 text-gray-400" />
+                            </div>
+                            <div className="flex-1">
+                              <p className="font-medium text-sm">
+                                Product ID: {variant}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Product details not loaded
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      // Handle populated product variant objects
+                      return (
+                        <div
+                          key={variant._id || index}
+                          className="flex items-center space-x-3 p-3 border rounded-lg bg-blue-50 dark:bg-blue-950"
+                        >
+                          {variant.product_id?.images?.[0] ? (
+                            <img
+                              src={variant.product_id.images[0]}
+                              alt={variant.product_id.title}
+                              className="w-16 h-16 object-cover rounded-md"
+                            />
+                          ) : (
+                            <div className="w-16 h-16 bg-gray-200 rounded-md flex items-center justify-center">
+                              <ImageIcon className="w-8 h-8 text-gray-400" />
+                            </div>
+                          )}
+                          <div className="flex-1">
+                            <p className="font-medium text-sm">
+                              {variant.product_id?.title || "Unknown Product"}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              SKU: {variant.SKU || "N/A"}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Stock: {variant.stock || "N/A"}
+                            </p>
+                            <p className="text-sm font-semibold text-blue-600">
+                              {variant.special_price || variant.regular_price
+                                ? formatCurrency(
+                                    variant.special_price ||
+                                      variant.regular_price
+                                  )
+                                : "Price N/A"}
+                            </p>
+                          </div>
+                          {variant.product_id?._id && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                window.open(
+                                  `/admin/product-management/product/view/${variant.product_id._id}`,
+                                  "_blank"
+                                )
+                              }
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Campaign Images */}
+          <Card className="border-2 border-orange-100 dark:border-orange-900">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ImageIcon className="h-5 w-5 text-orange-600" />
+                Campaign Images ({campaign.images?.length || 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!campaign.images || campaign.images.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <ImageIcon className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p>No images uploaded</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Main Image Display */}
+                  <div className="relative">
+                    <img
+                      src={campaign.images[currentImageIndex]}
+                      alt={`Campaign image ${currentImageIndex + 1}`}
+                      className="w-full h-48 object-cover rounded-lg"
+                    />
+                    {campaign.images.length > 1 && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={prevImage}
+                          className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={nextImage}
+                          className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-2 py-1 rounded text-xs">
+                          {currentImageIndex + 1} / {campaign.images.length}
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Thumbnail Navigation */}
+                  {campaign.images.length > 1 && (
+                    <div className="flex space-x-2 overflow-x-auto">
+                      {campaign.images.map((image, index) => (
+                        <button
+                          key={index}
+                          onClick={() => setCurrentImageIndex(index)}
+                          className={`flex-shrink-0 w-16 h-16 rounded-md border-2 overflow-hidden transition-all ${
+                            index === currentImageIndex
+                              ? "border-orange-500 ring-2 ring-orange-200"
+                              : "border-gray-200 hover:border-orange-300"
+                          }`}
+                        >
+                          <img
+                            src={image}
+                            alt={`Thumbnail ${index + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Campaign Analytics */}
+          <Card className="border-2 border-green-100 dark:border-green-900">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-green-600" />
+                Campaign Analytics
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-center p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                  <Eye className="h-6 w-6 mx-auto mb-2 text-blue-600" />
+                  <p className="text-2xl font-bold text-blue-600">
+                    {campaign.views || 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Views</p>
+                </div>
+                <div className="text-center p-3 bg-purple-50 dark:bg-purple-950 rounded-lg">
+                  <MousePointerClick className="h-6 w-6 mx-auto mb-2 text-purple-600" />
+                  <p className="text-2xl font-bold text-purple-600">
+                    {campaign.clicks || 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Clicks</p>
+                </div>
+              </div>
+              <div className="text-center p-3 bg-green-50 dark:bg-green-950 rounded-lg">
+                <TrendingUp className="h-6 w-6 mx-auto mb-2 text-green-600" />
+                <p className="text-2xl font-bold text-green-600">
+                  {campaign.conversion_count || 0}
+                </p>
+                <p className="text-xs text-muted-foreground">Conversions</p>
+              </div>
+
+              {/* Conversion Rate */}
+              {campaign.clicks && campaign.clicks > 0 && (
+                <div className="text-center p-3 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                  <p className="text-2xl font-bold text-orange-600">
+                    {(
+                      ((campaign.conversion_count || 0) / campaign.clicks) *
+                      100
+                    ).toFixed(1)}
+                    %
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Conversion Rate
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

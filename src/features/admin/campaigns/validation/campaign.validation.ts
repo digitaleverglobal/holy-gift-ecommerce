@@ -11,9 +11,18 @@ export const createCampaignSchema = z.object({
     .max(1000, "Description cannot exceed 1000 characters")
     .trim()
     .optional(),
-  photo: z.string().url("Photo must be a valid URL").optional(),
-  cover_photo: z.string().url("Cover photo must be a valid URL").optional(),
-  status: z.enum(["active", "inactive"]).default("active"),
+  images: z
+    .array(z.string().url("Each image must be a valid URL"))
+    .min(1, "At least one image is required")
+    .max(10, "Maximum 10 images allowed"),
+  is_show_home_page: z.boolean().default(false),
+  ending_date: z.string().refine((date) => new Date(date) > new Date(), {
+    message: "Campaign ending date must be in the future",
+  }),
+  product_variants: z
+    .array(z.string())
+    .min(1, "At least one product variant is required"),
+  status: z.enum(["active", "inactive", "expired"]).default("active"),
 });
 // Form validation schema
 export const createCampaignFormSchema = z.object({
@@ -24,7 +33,30 @@ export const createCampaignFormSchema = z.object({
   description: z
     .string()
     .min(10, { message: "Description must be at least 10 characters" }),
-  status: z.enum(["active", "inactive"], {
+  is_show_home_page: z.boolean(),
+  ending_date: z
+    .string()
+    .min(1, { message: "Ending date is required" })
+    .refine((date) => new Date(date) > new Date(), {
+      message: "Campaign ending date must be in the future",
+    }),
+  status: z.enum(["active", "inactive", "expired"], {
+    message: "Please select a status",
+  }),
+});
+
+// Edit form validation schema
+export const editCampaignFormSchema = z.object({
+  title: z
+    .string()
+    .min(3, { message: "Title must be at least 3 characters" })
+    .max(100, { message: "Title must be less than 100 characters" }),
+  description: z
+    .string()
+    .min(10, { message: "Description must be at least 10 characters" }),
+  is_show_home_page: z.boolean(),
+  ending_date: z.string().min(1, { message: "Ending date is required" }),
+  status: z.enum(["active", "inactive", "expired"], {
     message: "Please select a status",
   }),
 });
@@ -40,17 +72,23 @@ export const updateCampaignSchema = z.object({
     .max(1000, "Description cannot exceed 1000 characters")
     .trim()
     .optional(),
-  photo: z
+  images: z
+    .array(z.string().url("Each image must be a valid URL"))
+    .min(1, "At least one image is required")
+    .max(10, "Maximum 10 images allowed")
+    .optional(),
+  is_show_home_page: z.boolean().optional(),
+  ending_date: z
     .string()
-    .url("Photo must be a valid URL")
-    .optional()
-    .or(z.literal("")),
-  cover_photo: z
-    .string()
-    .url("Cover photo must be a valid URL")
-    .optional()
-    .or(z.literal("")),
-  status: z.enum(["active", "inactive"]).optional(),
+    .refine((date) => new Date(date) > new Date(), {
+      message: "Campaign ending date must be in the future",
+    })
+    .optional(),
+  product_variants: z
+    .array(z.string())
+    .min(1, "At least one product variant is required")
+    .optional(),
+  status: z.enum(["active", "inactive", "expired"]).optional(),
 });
 
 export const paginationSchema = z.object({
@@ -61,5 +99,7 @@ export const paginationSchema = z.object({
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
+export type CreateCampaignFormInput = z.infer<typeof createCampaignFormSchema>;
+export type EditCampaignFormInput = z.infer<typeof editCampaignFormSchema>;
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;
 export type PaginationInput = z.infer<typeof paginationSchema>;

@@ -150,14 +150,21 @@ export function CampaignsListPage({
         return (
           <div className="flex items-center gap-4">
             <div className="relative group">
-              {campaign.photo ? (
-                <Image
-                  src={campaign.photo || "/placeholder.svg"}
-                  alt={campaign.title}
-                  width={80}
-                  height={64}
-                  className="h-16 w-20 rounded-lg object-cover border-2 border-border group-hover:border-primary transition-colors"
-                />
+              {campaign.images && campaign.images.length > 0 ? (
+                <div className="relative">
+                  <Image
+                    src={campaign.images[0] || "/placeholder.svg"}
+                    alt={campaign.title}
+                    width={80}
+                    height={64}
+                    className="h-16 w-20 rounded-lg object-cover border-2 border-border group-hover:border-primary transition-colors"
+                  />
+                  {campaign.images.length > 1 && (
+                    <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center font-semibold">
+                      {campaign.images.length}
+                    </div>
+                  )}
+                </div>
               ) : (
                 <div className="h-16 w-20 rounded-lg bg-muted flex items-center justify-center border-2 border-border">
                   <Megaphone className="h-6 w-6 text-muted-foreground" />
@@ -191,13 +198,77 @@ export function CampaignsListPage({
       header: "Status",
       cell: ({ row }) => {
         const campaign = row.original;
+        const isExpired =
+          campaign.ending_date && new Date(campaign.ending_date) < new Date();
+
         return (
-          <Badge
-            variant={campaign.status === "active" ? "default" : "secondary"}
-            className="text-xs capitalize"
-          >
-            {campaign.status}
-          </Badge>
+          <div className="flex flex-col gap-1">
+            <Badge
+              variant={campaign.status === "active" ? "default" : "secondary"}
+              className="text-xs capitalize"
+            >
+              {campaign.status}
+            </Badge>
+            {isExpired && (
+              <Badge variant="destructive" className="text-xs">
+                Expired
+              </Badge>
+            )}
+            {campaign.is_show_home_page && (
+              <Badge variant="outline" className="text-xs">
+                Home Page
+              </Badge>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "product_variants",
+      header: "Products",
+      cell: ({ row }) => {
+        const campaign = row.original;
+        const productCount = campaign.product_variants?.length || 0;
+
+        return (
+          <div className="text-sm text-center">
+            <span className="font-medium">{productCount}</span>
+            <p className="text-xs text-muted-foreground">products</p>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "ending_date",
+      header: "End Date",
+      cell: ({ row }) => {
+        const campaign = row.original;
+
+        if (!campaign.ending_date) {
+          return (
+            <span className="text-sm text-muted-foreground">No end date</span>
+          );
+        }
+
+        const endDate = new Date(campaign.ending_date);
+        const isExpired = endDate < new Date();
+
+        return (
+          <div className={`text-sm ${isExpired ? "text-red-600" : ""}`}>
+            <p>
+              {endDate.toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              })}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {endDate.toLocaleDateString("en-US", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </p>
+          </div>
         );
       },
     },
@@ -275,10 +346,7 @@ export function CampaignsListPage({
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Campaign
               </DropdownMenuItem>
-              {/* <DropdownMenuItem>
-                <Copy className="mr-2 h-4 w-4" />
-                Duplicate Campaign
-              </DropdownMenuItem> */}
+
               <DropdownMenuItem onClick={() => handleToggleStatus(campaign)}>
                 {campaign.status === "active" ? (
                   <>
@@ -319,7 +387,7 @@ export function CampaignsListPage({
         </div>
         <Link href="/admin/promotion-management/campaign/create-campaign">
           <Button className=" transition-all duration-300">
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className=" h-4 w-4" />
             Create Campaign
           </Button>
         </Link>
@@ -331,7 +399,7 @@ export function CampaignsListPage({
       </Suspense>
 
       {/* Search and Filter */}
-      <Card>
+      <Card className="gap-0">
         <CardHeader>
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center space-x-2">
@@ -357,14 +425,6 @@ export function CampaignsListPage({
                   <SelectItem value="inactive">Inactive</SelectItem>
                 </SelectContent>
               </Select>
-
-              {/* <Button
-                variant="outline"
-                className="border-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950 bg-transparent"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Export Data
-              </Button> */}
             </div>
           </div>
         </CardHeader>

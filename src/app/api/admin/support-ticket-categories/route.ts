@@ -64,11 +64,20 @@ export async function GET(request: NextRequest) {
 
     // Get filter parameters
     const status = searchParams.get("status");
+    const search = searchParams.get("search");
 
     // Build filter object
     const filter: any = {};
     if (status) {
       filter.status = status;
+    }
+
+    // Add search functionality
+    if (search && search.trim()) {
+      filter.$or = [
+        { category_name: { $regex: search.trim(), $options: "i" } },
+        { category_description: { $regex: search.trim(), $options: "i" } },
+      ];
     }
 
     // Calculate skip value for pagination
@@ -99,6 +108,7 @@ export async function GET(request: NextRequest) {
       },
       filters: {
         status: status || null,
+        search: search || null,
       },
     };
 

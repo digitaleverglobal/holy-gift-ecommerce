@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Regular listing with pagination
+
     const { page, limit, sort, order } = validateSearchParams(
       searchParams,
       paginationSchema
@@ -84,7 +85,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Filter by status
-    if (status && ["active", "inactive"].includes(status)) {
+    if (status && ["active", "inactive", "expired"].includes(status)) {
       filter.status = status;
     }
 
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest) {
       ? { [sort]: order === "asc" ? 1 : -1 }
       : { created_at: -1 };
 
-    // Fetch campaigns with pagination
+    // First try without population to isolate the issue
     const [campaigns, total] = await Promise.all([
       CampaignModel.find(filter).sort(sortObj).skip(skip).limit(limit).lean(),
       CampaignModel.countDocuments(filter),
@@ -118,6 +119,11 @@ export async function GET(request: NextRequest) {
 
     return createSuccessResponse(response);
   } catch (error) {
+    console.error("Campaign GET API Error:", error);
+    console.error(
+      "Error stack:",
+      error instanceof Error ? error.stack : "No stack available"
+    );
     return handleApiError(error);
   }
 }
