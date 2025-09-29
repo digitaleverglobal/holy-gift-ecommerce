@@ -2,6 +2,7 @@ import { ProductDetails } from "@/features/client/product/components/ProductDeta
 import { RelatedProducts } from "@/features/client/product/components/RelatedProducts";
 import { getProductBySlug } from "@/features/admin/products/lib/api/productService";
 import { notFound } from "next/navigation";
+import { getProductCampaignServer } from "@/lib/api/getProductCampaignServer";
 
 interface ProductPageProps {
   params: Promise<{
@@ -43,10 +44,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
+  // Fetch campaign data on server
+  let campaignData = null;
+  try {
+    campaignData = await getProductCampaignServer(product.slug);
+  } catch (error) {
+    console.error("Error fetching campaigns:", error);
+    // Campaign data is optional, continue without it
+  }
+
   return (
     <div className="min-h-screen">
-      <main>
-        <ProductDetails product={product} />
+      <main className="pb-4">
+        <ProductDetails product={product} campaignData={campaignData} />
         <RelatedProducts
           currentProductId={product._id}
           category={

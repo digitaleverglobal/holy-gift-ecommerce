@@ -200,16 +200,16 @@ export function CategoryProductsPage({
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background ">
       {/* Category Header */}
-      <div className="relative bg-gradient-to-r from-primary/10 to-primary/5 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative bg-gradient-to-r from-primary/10 to-primary/5 py-4 ">
+        <div className=" w-full md:max-w-5/6 mx-auto px-4 md:px-0 ">
           <Button
             variant="ghost"
             onClick={() => router.back()}
-            className="mb-6"
+            className="mb-4"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
+            <ArrowLeft className="w-4 h-4 " />
             Back
           </Button>
 
@@ -241,8 +241,8 @@ export function CategoryProductsPage({
       </div>
 
       {/* Filters and Controls */}
-      <div className="border-b bg-background">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div className="border-b bg-background  ">
+        <div className=" w-full md:max-w-5/6  mx-auto md:px-0 px-4 py-4">
           <div className="flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between">
             {/* Search */}
             <div className="flex-1 max-w-md">
@@ -329,7 +329,7 @@ export function CategoryProductsPage({
       </div>
 
       {/* Products */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="  w-full md:max-w-5/6 mx-auto  py-6">
         {loading ? (
           <div className="flex justify-center items-center py-20">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

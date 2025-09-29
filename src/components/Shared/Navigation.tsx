@@ -25,6 +25,7 @@ import {
   HelpCircle,
   SearchIcon,
 } from "lucide-react";
+import Image from "next/image";
 
 interface NavigationLink {
   href: string;
@@ -260,11 +261,16 @@ export function Navigation() {
 function TopHeaderBar() {
   return (
     <div className="bg-slate-700 text-white py-2">
-      <div className="container mx-auto px-4">
+      <div className=" w-full md:max-w-5/6 mx-auto md:px-0 px-4">
         <div className="flex items-center justify-between text-sm">
           {/* Welcome Message */}
           <div className="flex items-center space-x-4">
-            <span>Welcome to Holy Gift.</span>
+            <span>
+              Need any help?{" "}
+              <Link href="/support" className="text-amber-400 underline">
+                Contact support
+              </Link>
+            </span>
           </div>
 
           {/* Social Links */}
@@ -313,8 +319,8 @@ function MainNavigation({
   setIsMenuOpen,
 }: MainNavigationProps) {
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-100">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+    <nav className="bg-white w-full  md:max-w-5/6 mx-auto shadow-none border-b border-gray-100">
+      <div className="  px-4 md:px-0">
         <div className="flex items-center justify-between h-16 sm:h-20">
           <Logo />
 
@@ -353,8 +359,8 @@ function Logo() {
   return (
     <Link href="/" className="flex items-center space-x-3">
       <div className="flex items-center">
-        <div className="w-10 h-10 bg-slate-700 rounded flex items-center justify-center mr-2">
-          <span className="text-white font-bold text-lg">HG</span>
+        <div className="w-10 h-10  rounded flex items-center justify-center mr-2">
+          <Image src="/logo.png" alt="Logo" width={36} height={36} />
         </div>
         <span className="font-bold text-2xl text-gray-900">HOLY GIFT</span>
       </div>
@@ -384,9 +390,9 @@ function DesktopSearchBar({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="hidden md:flex items-center justify-center flex-1 max-w-lg mx-6">
+    <div className="hidden md:flex items-center justify-end flex-1 max-w-lg ">
       <form onSubmit={handleSearch} className="w-full relative">
-        <div className="relative group">
+        <div className="relative group ">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <Search className="h-4 w-4 text-gray-400 group-focus-within:text-primary transition-colors" />
           </div>
@@ -408,7 +414,7 @@ function DesktopSearchBar({
                 e.stopPropagation();
               }
             }}
-            className="w-full h-10 pl-10 pr-12 text-sm bg-white border border-gray-200 rounded-full shadow-sm hover:border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all duration-200 placeholder:text-gray-400"
+            className="w-full h-10 pl-10 pr-12 text-sm bg-white border border-gray-200 rounded-lg shadow-none hover:border-gray-300 focus:border-primary focus:ring-1 focus:ring-primary/10 transition-all duration-200 placeholder:text-gray-400"
           />
           <div className="absolute inset-y-0 right-0 flex items-center">
             <Button
@@ -418,7 +424,7 @@ function DesktopSearchBar({
                 // Prevent input from losing focus when clicking search button
                 e.preventDefault();
               }}
-              className="mr-1 h-8 w-8 bg-primary hover:bg-primary/90 text-white rounded-full transition-all duration-200 shadow-sm hover:shadow-md"
+              className="mr-1 h-8 w-8 bg-primary hover:bg-primary/90 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <SearchIcon className="h-3.5 w-3.5" />
             </Button>
@@ -578,7 +584,7 @@ function MobileSearch({
   if (!isMenuOpen) return null;
 
   return (
-    <div className="md:hidden py-3 px-2 border-t border-gray-100 bg-gray-50/50">
+    <div className="md:hidden py-3 px-2 border-t border-gray-100 ">
       <form onSubmit={handleSearch} className="mb-2">
         <div className="relative">
           <div className="relative group">
@@ -690,13 +696,13 @@ function MobileSearch({
           )}
 
           {/* Empty state hint */}
-          {!showSuggestions && searchQuery.length === 0 && (
-            <div className="absolute top-full left-0 right-0 mt-2 text-center py-2">
+          {/* {!showSuggestions && searchQuery.length === 0 && (
+            <div className="absolute top-full left-0 right-0 my-2 text-center py-2">
               <p className="text-xs text-gray-400">
                 Start typing to search products
               </p>
             </div>
-          )}
+          )} */}
         </div>
       </form>
     </div>

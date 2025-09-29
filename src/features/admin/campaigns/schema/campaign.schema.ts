@@ -15,21 +15,64 @@ const campaignSchema = new Schema<ICampaign>(
       trim: true,
       maxlength: [1000, "Description cannot exceed 1000 characters"],
     },
-    photo: {
-      type: String,
-      trim: true,
+    images: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: function (images: string[]) {
+          return images.length >= 1;
+        },
+        message: "At least one image is required",
+      },
     },
-    cover_photo: {
-      type: String,
-      trim: true,
+    is_show_home_page: {
+      type: Boolean,
+      default: false,
+    },
+    ending_date: {
+      type: Date,
+      required: [true, "Campaign ending date is required"],
+      validate: {
+        validator: function (date: Date) {
+          return date > new Date();
+        },
+        message: "Campaign ending date must be in the future",
+      },
+    },
+    product_variants: {
+      type: [Schema.Types.ObjectId],
+      ref: "ProductVariant",
+      default: [],
+      validate: {
+        validator: function (variants: mongoose.Types.ObjectId[]) {
+          return variants.length >= 1;
+        },
+        message: "At least one product variant is required",
+      },
     },
     status: {
       type: String,
       enum: {
-        values: ["active", "inactive"],
-        message: "Status must be either active or inactive",
+        values: ["active", "inactive", "expired"],
+        message: "Status must be either active, inactive, or expired",
       },
       default: "active",
+    },
+    // Tracking fields
+    views: {
+      type: Number,
+      default: 0,
+      min: [0, "Views cannot be negative"],
+    },
+    clicks: {
+      type: Number,
+      default: 0,
+      min: [0, "Clicks cannot be negative"],
+    },
+    conversion_count: {
+      type: Number,
+      default: 0,
+      min: [0, "Conversion count cannot be negative"],
     },
   },
   {
@@ -44,6 +87,9 @@ const campaignSchema = new Schema<ICampaign>(
 campaignSchema.index({ title: 1 });
 campaignSchema.index({ status: 1 });
 campaignSchema.index({ created_at: -1 });
+campaignSchema.index({ ending_date: 1 });
+campaignSchema.index({ is_show_home_page: 1 });
+campaignSchema.index({ product_variants: 1 });
 campaignSchema.index({ title: "text", description: "text" });
 
 // Prevent duplicate model compilation

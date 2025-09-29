@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Inter, Poppins } from "next/font/google";
+import {
+  Inter,
+  Poppins,
+  Noto_Sans_Bengali,
+  Hind_Siliguri,
+} from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
 import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts";
@@ -14,6 +19,18 @@ const inter = Inter({
 
 const poppins = Poppins({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });

@@ -32,7 +32,7 @@ export default async function Page({
     max_amount: Number(params.max_amount) || undefined,
   });
   const expensePurposesResponse = await getExpensePurposes({
-    search: params.search as string,
+    search: params.searchTerm as string,
     page: Number(params.page) || 1,
     limit: Number(params.limit) || 10,
     sort: (params.sort as string) || "created_at",
