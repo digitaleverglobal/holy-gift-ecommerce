@@ -3,6 +3,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Bengali Font Support */
+.font-bengali {
+  font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", system-ui,
+    sans-serif;
+}
+
+.font-english {
+  font-family: "Inter", "Roboto", "Poppins", system-ui, sans-serif;
+}
+
 /* Line clamp utilities */
 .line-clamp-1 {
   overflow: hidden;

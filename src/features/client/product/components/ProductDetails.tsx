@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Share2, ShoppingCart, Star, ImageIcon, Loader2 } from "lucide-react";
+import {
+  Share2,
+  ShoppingCart,
+  Star,
+  ImageIcon,
+  Loader2,
+  ClipboardMinus,
+} from "lucide-react";
 import {
   Product as AdminProduct,
   ProductVariant as AdminProductVariant,
@@ -967,68 +974,6 @@ export function ProductDetails({
                   </Button>
                 </div>
               </div>
-
-              {/* Product Features */}
-              <div className="space-y-3 pt-4">
-                <div className="grid grid-cols-1 gap-3">
-                  <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                      <span className="text-blue-600 text-sm">👤</span>
-                    </div>
-                    <span className="text-sm">
-                      Ea deleniti cumque ad voluptatum quo.
-                    </span>
-                  </div>
-                  <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                    <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                      <span className="text-green-600 text-sm">🏷️</span>
-                    </div>
-                    <span className="text-sm">
-                      Quo laudantium accusamus veritatis expedita omnis.
-                    </span>
-                  </div>
-                  <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                    <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
-                      <span className="text-purple-600 text-sm">✨</span>
-                    </div>
-                    <span className="text-sm">
-                      Soluta omnis autem accusantium rerum qui veniam.
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Certifications */}
-              <div className="space-y-3 pt-4">
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                      <span className="text-blue-600 text-lg font-bold">
-                        ISO
-                      </span>
-                    </div>
-                    <span className="text-xs font-medium">ISO Certified</span>
-                  </div>
-                  <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                      <span className="text-green-600 text-lg font-bold">
-                        ✓
-                      </span>
-                    </div>
-                    <span className="text-xs font-medium">Quality Assured</span>
-                  </div>
-                  <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                      <span className="text-orange-600 text-lg font-bold">
-                        10
-                      </span>
-                    </div>
-                    <span className="text-xs font-medium">
-                      10 Years of Service
-                    </span>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         )}
@@ -1037,30 +982,70 @@ export function ProductDetails({
         <div className="mt-16 space-y-8">
           {/* Product Description */}
           {!activeCampaign && (
-            <Card>
-              <CardContent className="p-6">
-                <h2 className="text-xl font-semibold mb-4">
-                  Product Description
-                </h2>
-                {product.long_description ? (
-                  <div className="prose max-w-none">
-                    <p
-                      className="text-muted-foreground leading-relaxed"
-                      dangerouslySetInnerHTML={{
-                        __html: product.long_description,
-                      }}
-                    />
+            <Card className="border py-0 border-gray-200 shadow-sm overflow-hidden">
+              <CardContent className="p-0">
+                {/* Header */}
+                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                      <ClipboardMinus className="w-4 h-4 text-white" />
+                    </div>
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      Product Description
+                    </h2>
                   </div>
-                ) : (
-                  <p
-                    className="text-muted-foreground"
-                    dangerouslySetInnerHTML={{
-                      __html:
-                        product.short_description ||
-                        "No detailed description available for this product.",
-                    }}
-                  />
-                )}
+                </div>
+
+                {/* Content */}
+                <div className="p-6">
+                  {product.long_description ? (
+                    <div className="prose prose-lg max-w-none">
+                      <div
+                        className={`text-gray-700 leading-relaxed text-base tracking-wide ${
+                          /[\u0980-\u09FF]/.test(product.long_description)
+                            ? "font-bengali"
+                            : "font-english"
+                        }`}
+                        style={{ lineHeight: "1.8" }}
+                        dangerouslySetInnerHTML={{
+                          __html: product.long_description,
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="bg-gray-50 rounded-lg p-6 border-l-4 border-blue-500">
+                      <div
+                        className={`text-gray-600 text-base italic ${
+                          /[\u0980-\u09FF]/.test(
+                            product.short_description || ""
+                          )
+                            ? "font-bengali"
+                            : "font-english"
+                        }`}
+                        dangerouslySetInnerHTML={{
+                          __html:
+                            product.short_description ||
+                            "No detailed description available for this product.",
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {/* Additional Info Footer */}
+                  <div className="mt-6 pt-4 border-t border-gray-100">
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="secondary" className="text-xs">
+                        Authentic Product
+                      </Badge>
+                      <Badge variant="secondary" className="text-xs">
+                        Quality Guaranteed
+                      </Badge>
+                      <Badge variant="secondary" className="text-xs">
+                        Fast Delivery
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           )}
