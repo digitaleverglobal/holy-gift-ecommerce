@@ -418,7 +418,7 @@ function CompactCampaignCard({
   index: number;
 }) {
   return (
-    <div className="bg-card rounded-xl p-6 border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300">
+    <div className="bg-card  rounded-xl p-6 border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Campaign Image */}
         <div className="relative">
@@ -915,7 +915,7 @@ function CampaignContent() {
 export function CampaignSection() {
   return (
     <section className="py-4 ">
-      <div className="w-full md:max-w-5/6 mx-auto px-4">
+      <div className="w-full md:min-w-5/6  mx-auto px-4">
         <CampaignContent />
       </div>
     </section>
