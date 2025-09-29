@@ -25,6 +25,7 @@ import {
   HelpCircle,
   SearchIcon,
 } from "lucide-react";
+import Image from "next/image";
 
 interface NavigationLink {
   href: string;
@@ -358,8 +359,8 @@ function Logo() {
   return (
     <Link href="/" className="flex items-center space-x-3">
       <div className="flex items-center">
-        <div className="w-10 h-10 bg-slate-700 rounded flex items-center justify-center mr-2">
-          <span className="text-white font-bold text-lg">HG</span>
+        <div className="w-10 h-10  rounded flex items-center justify-center mr-2">
+          <Image src="/logo.png" alt="Logo" width={36} height={36} />
         </div>
         <span className="font-bold text-2xl text-gray-900">HOLY GIFT</span>
       </div>
