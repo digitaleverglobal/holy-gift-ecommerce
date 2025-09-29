@@ -22,6 +22,10 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import {
+  ProductCampaign,
+  ProductCampaignProduct,
+} from "@/lib/api/product-campaigns";
 
 // Helper function for price formatting
 const formatPrice = (price: number) => {
@@ -55,6 +59,8 @@ interface OrderFormProps {
   };
   onOrderFormChange: (field: string, value: string | boolean) => void;
   onPlaceOrder: () => void;
+  campaign?: ProductCampaign | null;
+  selectedCampaignProduct?: ProductCampaignProduct | null;
 }
 
 export function OrderForm({
@@ -65,6 +71,8 @@ export function OrderForm({
   orderForm,
   onOrderFormChange,
   onPlaceOrder,
+  campaign,
+  selectedCampaignProduct,
 }: OrderFormProps) {
   const [deliveryOptions, setDeliveryOptions] = useState<DeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
@@ -422,16 +430,13 @@ export function OrderForm({
                           className="mt-1"
                         />
                         <div className="space-y-2">
-                          <h4 className="font-semibold text-pink-800">bKash Payment</h4>
+                          <h4 className="font-semibold text-pink-800">
+                            bKash Payment
+                          </h4>
                           <p className="text-sm text-pink-700">
-                            You will be redirected to bKash payment gateway to complete your payment securely.
+                            You will be redirected to bKash payment gateway to
+                            complete your payment securely.
                           </p>
-                          <div className="text-xs text-pink-600 bg-pink-100 p-2 rounded">
-                            <p className="font-medium">Sandbox Test Credentials:</p>
-                            <p>Number: 01929918378</p>
-                            <p>OTP: 123456</p>
-                            <p>Password: 12121</p>
-                          </div>
                         </div>
                       </div>
                     </div>
@@ -449,9 +454,13 @@ export function OrderForm({
                           className="mt-1"
                         />
                         <div className="space-y-2">
-                          <h4 className="font-semibold text-blue-800">SSLCommerz Payment</h4>
+                          <h4 className="font-semibold text-blue-800">
+                            SSLCommerz Payment
+                          </h4>
                           <p className="text-sm text-blue-700">
-                            You will be redirected to SSLCommerz payment gateway where you can pay using various methods including cards, mobile banking, and internet banking.
+                            You will be redirected to SSLCommerz payment gateway
+                            where you can pay using various methods including
+                            cards, mobile banking, and internet banking.
                           </p>
                         </div>
                       </div>
@@ -470,9 +479,12 @@ export function OrderForm({
                           className="mt-1"
                         />
                         <div className="space-y-2">
-                          <h4 className="font-semibold text-green-800">Cash on Delivery</h4>
+                          <h4 className="font-semibold text-green-800">
+                            Cash on Delivery
+                          </h4>
                           <p className="text-sm text-green-700">
-                            Pay cash when your order is delivered to your doorstep. No advance payment required.
+                            Pay cash when your order is delivered to your
+                            doorstep. No advance payment required.
                           </p>
                         </div>
                       </div>
@@ -489,6 +501,41 @@ export function OrderForm({
                   Order Summary
                 </h3>
               </div>
+
+              {/* Campaign Info */}
+              {campaign && selectedCampaignProduct && (
+                <div className="p-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-200">
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="bg-indigo-600 text-white text-xs font-medium text-center px-2 py-1 rounded-md">
+                      Campaign Order
+                    </span>
+                    <span className="text-sm text-indigo-700 font-medium">
+                      {campaign.title}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Campaign Product:</span>
+                      <span className="font-medium text-gray-900 text-right max-w-[200px]">
+                        {selectedCampaignProduct.product.title}
+                      </span>
+                    </div>
+                    {selectedCampaignProduct.variant_price.special && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Campaign Price:</span>
+                        <div className="text-right">
+                          <span className="font-medium text-green-600">
+                            ৳{selectedCampaignProduct.variant_price.special}
+                          </span>
+                          <span className="text-xs text-gray-500 line-through ml-2">
+                            ৳{selectedCampaignProduct.variant_price.regular}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <Card className="border-2 border-gray-100">
                 <CardContent className="p-6 space-y-5">

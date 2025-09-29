@@ -45,7 +45,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <div className="min-h-screen">
-      <main>
+      <main className="pb-4">
         <ProductDetails product={product} />
         <RelatedProducts
           currentProductId={product._id}
