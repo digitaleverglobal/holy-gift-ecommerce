@@ -201,7 +201,7 @@ export async function POST(request: NextRequest) {
       })
     );
 
-    // If online payment with advance, initiate SSLCommerz
+    // If online payment with advance, initiate payment gateway
     if (gateway.type === "sslcommerz" && advance_payment > 0) {
       const result = await sslCommerzInit(
         {
@@ -226,6 +226,69 @@ export async function POST(request: NextRequest) {
         );
       }
       return createSuccessResponse(result);
+    }
+
+    // If bKash payment with advance, initiate bKash payment
+    if (gateway.type === "bkash" && advance_payment > 0) {
+      try {
+        const bkashResponse = await fetch(
+          `${process.env.NEXTAUTH_URL}/api/payment/bkash/create`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              amount: advance_payment,
+              order_id: order._id.toString(),
+              gateway: {
+                username: gateway.username,
+                password: gateway.password,
+                app_key: gateway.app_key,
+                app_secret: gateway.app_secret,
+              },
+            }),
+          }
+        );
+
+        const bkashResult = await bkashResponse.json();
+
+        if (bkashResult.success && bkashResult.data?.bkashURL) {
+          // Update order with bKash payment details
+          await OrderModel.updateOne(
+            { _id: order._id },
+            {
+              $set: {
+                transaction_id:
+                  bkashResult.data.paymentID || `bkash-${Date.now()}`,
+                payment_gateway_data: {
+                  gateway: "bkash",
+                  payment_id: bkashResult.data.paymentID,
+                  redirect_url: bkashResult.data.bkashURL,
+                },
+              },
+            }
+          );
+
+          return createSuccessResponse({
+            order_id: order._id,
+            bkashURL: bkashResult.data.bkashURL,
+            paymentID: bkashResult.data.paymentID,
+          });
+        } else {
+          throw new Error(
+            bkashResult.message || "Failed to initialize bKash payment"
+          );
+        }
+      } catch (bkashError) {
+        console.error("bKash payment initialization failed:", bkashError);
+        // Continue with COD-like behavior or return error
+        return createSuccessResponse(
+          null,
+          StatusCodes.BAD_REQUEST,
+          "Failed to initialize bKash payment. Please try again."
+        );
+      }
     }
 
     return createSuccessResponse({ order_id: order._id });

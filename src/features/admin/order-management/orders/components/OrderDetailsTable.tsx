@@ -8,7 +8,6 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  Row,
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
@@ -20,11 +19,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { OrderDetailsProps } from "../types";
+import {
+  IOrderSelectorProps,
+  IOrderStatusCount,
+  OrderDetailsProps,
+} from "../types";
 import { Button } from "@/components/ui/button";
 import React, { useEffect } from "react";
 import { useTableStore } from "../utils/tableStore";
-import { ArrowUpDown, Copy, Minus, Plus, Truck } from "lucide-react";
+import { Copy, Minus, Plus, Truck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
 import TableToolTip from "./TableToolTip";
@@ -34,17 +37,29 @@ import { FaPhone, FaWhatsapp } from "react-icons/fa";
 import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SelectComboWithSearch } from "./SelectWithSearch";
-import { allEmployees } from "../utils/constant";
+import { orderStatus } from "../utils/constant";
+import { formatDate } from "../utils/lib";
+import Pagination from "@/components/Shared/Pagination";
+import api from "@/lib/api";
+import TransferButton from "./TransferButton";
 const handleCopy = (text: string) => {
   toast.success("Copied to clipboard");
   navigator.clipboard.writeText(text);
 };
 
 interface DataTableProps {
+  employee: IOrderSelectorProps[];
   data: OrderDetailsProps[];
+  total: number;
+  page: number;
 }
 
-export function OrderDetailsTable({ data }: DataTableProps) {
+export function OrderDetailsTable({
+  data,
+  employee,
+  total,
+  page,
+}: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const limitOptions = [10, 25, 50, 100];
@@ -64,20 +79,24 @@ export function OrderDetailsTable({ data }: DataTableProps) {
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
-
-  // Sync local state with URL param on mount and when param changes
   useEffect(() => {
-    setSearchValue((searchParams.get("search") as string) ?? "");
+    setSearchValue((searchParams.get("query") as string) ?? "");
   }, [searchParams, setSearchValue]);
+  console.log(limit);
 
+  useEffect(() => {
+    setLimit(
+      searchParams.get("limit") ? Number(searchParams.get("limit")) : 10
+    );
+  }, [searchParams, setLimit]);
   // Debounce updating the URL
   useEffect(() => {
     const handler = setTimeout(() => {
       const params = new URLSearchParams(window.location.search);
       if (searchValue) {
-        params.set("search", searchValue);
+        params.set("query", searchValue);
       } else {
-        params.delete("search");
+        params.delete("query");
       }
       router.replace(`?${params.toString()}`);
     }, 300);
@@ -99,33 +118,37 @@ export function OrderDetailsTable({ data }: DataTableProps) {
     {
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }) => (
-        <>
-          {row.original.status}
-          {expandedRowId === row.original.id ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                setExpandedRowId(
-                  expandedRowId === row.original.id ? null : row.original.id
-                )
-              }
-            >
-              <Minus />
-            </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="cursor-pointer"
-              onClick={() => setExpandedRowId(row.original.id)}
-            >
-              <Plus />
-            </Button>
-          )}
-        </>
-      ),
+      cell: ({ row }) => {
+        return (
+          <>
+            {orderStatus[
+              row.original.order_status as keyof typeof orderStatus
+            ] ?? ""}
+            {expandedRowId === row.original._id ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setExpandedRowId(
+                    expandedRowId === row.original._id ? null : row.original._id
+                  )
+                }
+              >
+                <Minus />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="cursor-pointer"
+                onClick={() => setExpandedRowId(row.original._id)}
+              >
+                <Plus />
+              </Button>
+            )}
+          </>
+        );
+      },
     },
     {
       id: "select",
@@ -151,12 +174,36 @@ export function OrderDetailsTable({ data }: DataTableProps) {
           <Copy
             className="cursor-pointer"
             size={18}
-            onClick={() => handleCopy(row.original.id)}
+            onClick={() =>
+              handleCopy(`
+${row.original.customer?.name || ""} 
+${row.original.shipping_address || ""} 
+${row.original.customer?.phone || ""} 
+-------------------------------------
+${row.original.items
+  .map((item) => {
+    const variant = item.product_variant_id;
+    const product = variant?.product_id;
+
+    return `${item.quantity} x ${product?.title || ""} ${
+      variant?.SKU ? `(SKU: ${variant.SKU})` : ""
+    } — ${variant?.special_price ?? variant?.regular_price}Tk - Stock: ${
+      variant?.stock ?? "N/A"
+    } Unit`;
+  })
+  .join("\n")}
+-------------------------------------
+Shipping: ${row.original.shipping_charge ?? "N/A"}
+Total: ${row.original.subtotal}
+Paid: ${row.original.paid_amount}
+Due: ${row.original.due_amount}
+`)
+            }
           />
-          {row.original.status === "Delivered" ? (
+          {row.original.order_status === "in_courier" ? (
             <TableToolTip
               trigger={<Truck className="cursor-pointer" size={18} />}
-              value={row.original.address}
+              value={`Courier mark`}
             />
           ) : (
             <></>
@@ -175,14 +222,28 @@ export function OrderDetailsTable({ data }: DataTableProps) {
       accessorKey: "invoiceId",
       header: "Invoice ID",
       cell: ({ row }) => (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col text-wrap gap-1 max-w-60">
           <Link
-            href={`admin/orders/${row.original.id}`}
+            href={`admin/orders/${row.original.invoice_id}`}
             className="text-primary hover:underline"
           >
-            {row.original.invoiceId}
+            {row.original.invoice_id}
           </Link>
-          <div className="flex-1">{row.original.address}</div>
+          <div className="flex-1">
+            {row.original.items.map((item, index) => {
+              const variant = item.product_variant_id;
+              const product = variant?.product_id;
+
+              return (
+                <div key={index} className="text-sm">
+                  {item.quantity} x {product?.title}{" "}
+                  {variant?.SKU ? `(SKU: ${variant.SKU})` : ""} —{" "}
+                  {variant?.special_price ?? variant?.regular_price}Tk - Stock:{" "}
+                  {variant?.stock} Unit
+                </div>
+              );
+            })}
+          </div>
         </div>
       ),
     },
@@ -190,35 +251,35 @@ export function OrderDetailsTable({ data }: DataTableProps) {
       accessorKey: "nameAndNumber",
       header: "Name & Number",
       cell: ({ row }) => (
-        <div className="flex flex-col gap-1">
-          <div className="flex gap-2">
+        <div className="flex flex-col gap-1 max-w-60">
+          <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
             {" "}
             <Link
-              href={`admin/orders/${row.original.id}`}
-              className="text-primary hover:underline"
+              href={`admin/orders/${row.original._id}`}
+              className="text-primary hover:underline truncate"
             >
-              {row.original.name}
+              {row.original.customer?.name}
             </Link>
             <Copy
               className="cursor-pointer"
               size={18}
-              onClick={() => handleCopy(row.original.name)}
+              onClick={() => handleCopy(row.original.customer?.name || "")}
             />
           </div>
           <div className="">
             <div className="flex items-center rounded-lg justify-between border w-auto px-2">
               <span className="font-bold text-base py-1">
-                {row.original.phone}
+                {row.original.customer?.phone}
               </span>
               <div className="flex gap-2 items-center">
                 <Link
-                  href={`https://wa.me/${row.original.phone}`}
+                  href={`https://wa.me/${row.original.customer?.phone}`}
                   className="bg-[#075E54] p-1 rounded cursor-pointer"
                 >
                   <FaWhatsapp size={18} color="#fff" />
                 </Link>
                 <Link
-                  href={`tel:${row.original.phone}`}
+                  href={`tel:${row.original?.customer?.phone}`}
                   className="bg-[#2590d3] p-1 rounded cursor-pointer"
                 >
                   <FaPhone size={18} color="#fff" />
@@ -227,14 +288,21 @@ export function OrderDetailsTable({ data }: DataTableProps) {
                   <Copy
                     size={18}
                     color="#fff"
-                    onClick={() => handleCopy(row.original.name)}
+                    onClick={() =>
+                      handleCopy(row.original.customer?.phone || "")
+                    }
                   />
                 </div>
               </div>
             </div>
-            <div className="flex gap-2 mt-1">
-              <strong>Source:</strong> Web
-            </div>
+            {row?.original.order_source?.name ? (
+              <div className="flex gap-2 mt-1">
+                <strong>Source:</strong>{" "}
+                {row?.original.order_source?.name ?? ""}
+              </div>
+            ) : (
+              ""
+            )}
           </div>
         </div>
       ),
@@ -245,16 +313,16 @@ export function OrderDetailsTable({ data }: DataTableProps) {
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
           <Link
-            href={`admin/orders/${row.original.id}`}
+            href={`admin/orders/${row.original._id}`}
             className="text-primary hover:underline"
           >
-            <strong>C:</strong> {row.original.date}
+            <strong>C:</strong> {formatDate(row.original.createdAt)}
             <br />
-            <strong>U:</strong> {row.original.date}
+            <strong>U:</strong> {formatDate(row.original.updatedAt)}
             <br />
-            <strong>By:</strong> {`Arfatu Rahman`}
+            <strong>By:</strong> {row.original?.created_by?.name || "N/A"}
           </Link>
-          <div className="flex-1">{row.original.address}</div>
+          <div className="flex-1">{row.original.shipping_address}</div>
         </div>
       ),
     },
@@ -264,15 +332,15 @@ export function OrderDetailsTable({ data }: DataTableProps) {
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
           <Link
-            href={`admin/orders/${row.original.id}`}
+            href={`admin/orders/${row.original._id}`}
             className="text-primary hover:underline"
           >
-            <div className="flex-1">{row.original.address}</div>
+            <div className="flex-1">{row.original.shipping_address}</div>
           </Link>
           <Copy
             className="cursor-pointer"
             size={18}
-            onClick={() => handleCopy(row.original.name)}
+            onClick={() => handleCopy(row.original.shipping_address)}
           />
         </div>
       ),
@@ -281,8 +349,9 @@ export function OrderDetailsTable({ data }: DataTableProps) {
       accessorKey: "courier",
       header: "Courier",
       cell: ({ row }) => {
-        const success = row.original.totalCourierSuccess as number;
-        const failed = row.original.totalCourierFailed as number;
+        const success = row.original?.courier_history
+          ?.total_delivered as number;
+        const failed = row.original?.courier_history?.total_cancel as number;
         const total = success + failed;
         const successPercent = total ? (success / total) * 100 : 0;
         const failedPercent = total ? (failed / total) * 100 : 0;
@@ -322,6 +391,39 @@ export function OrderDetailsTable({ data }: DataTableProps) {
         );
       },
     },
+    {
+      accessorKey: "summary",
+      header: "Summary",
+      cell: ({ row }) => {
+        return (
+          <div className="flex flex-col gap-1 text-sm">
+            <span className="text-blue-600">
+              Total: {row?.original?.grand_total}
+            </span>
+            <span className="text-orange-500">
+              Less: {row?.original?.discount_amount}
+            </span>
+            <span className="text-green-600">
+              Paid: {row?.original?.paid_amount}
+            </span>
+            <span className="text-red-600">
+              Due: {row?.original?.due_amount}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "employee",
+      header: "Employee",
+      cell: ({ row }) => {
+        return (
+          <div className="flex flex-col gap-1">
+            {row.original?.created_by?.name || "N/A"}
+          </div>
+        );
+      },
+    },
   ];
   const table = useReactTable({
     data,
@@ -332,6 +434,8 @@ export function OrderDetailsTable({ data }: DataTableProps) {
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
+    pageCount: total,
+    manualPagination: true,
     state: {
       sorting,
       columnFilters,
@@ -398,7 +502,7 @@ export function OrderDetailsTable({ data }: DataTableProps) {
           placeholder="Search"
           value={searchValue}
           onChange={handleSearchChange}
-          className="max-w-sm"
+          className="max-w-60sm"
         />
         <div className="flex items-center gap-2">
           <label htmlFor="limit" className="text-sm font-medium">
@@ -453,27 +557,34 @@ export function OrderDetailsTable({ data }: DataTableProps) {
                       </TableCell>
                     ))}
                   </TableRow>
-                  {expandedRowId === row.original.id && (
+                  {expandedRowId === row.original._id && (
                     <TableRow>
                       <TableCell colSpan={columns.length}>
                         <div
-                          className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${expandedRowId === row.original.id ? "max-h-72 opacity-100" : "max-h-0 opacity-0"}`}
+                          className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${expandedRowId === row.original._id ? "max-h-72 opacity-100" : "max-h-0 opacity-0"}`}
                         >
                           <div>
-                            <strong>Name:</strong> {row.original.name}
+                            <strong>Name:</strong>{" "}
+                            {row.original?.customer?.name}
                           </div>
                           <div>
-                            <strong>Phone:</strong> {row.original.phone}
+                            <strong>Phone:</strong>{" "}
+                            {row.original.customer?.phone}
                           </div>
                           <div>
-                            <strong>Status:</strong> {row.original.status}
+                            <strong>Status:</strong>{" "}
+                            {orderStatus[
+                              row.original
+                                .order_status as keyof typeof orderStatus
+                            ] ?? ""}
                           </div>
                           <div>
                             <strong>Invoice ID:</strong>{" "}
-                            {row.original.invoiceId}
+                            {row.original.invoice_id}
                           </div>
                           <div>
-                            <strong>Address:</strong> {row.original.address}
+                            <strong>Address:</strong>{" "}
+                            {row.original.shipping_address}
                           </div>
                           {/* Add more fields as needed */}
                         </div>
@@ -495,24 +606,20 @@ export function OrderDetailsTable({ data }: DataTableProps) {
           </TableBody>
         </Table>
       </div>
-      <div className="flex items-center justify-end space-x-2 py-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-        >
-          Next
-        </Button>
-      </div>
+      <Pagination
+        pagination={{
+          page: page,
+          limit: limit,
+          total: total,
+          totalPages: Math.ceil(total / limit),
+        }}
+        currentPage={page}
+        updateQuery={(key, value) => {
+          const params = new URLSearchParams(window.location.search);
+          params.set(key, value);
+          router.replace(`?${params.toString()}`);
+        }}
+      />
       <div className="border rounded-lg p-4 mt-4">
         <h5 className="text-xl font-bold mb-2">Actions</h5>
         <hr className="mb-4" />
@@ -531,14 +638,18 @@ export function OrderDetailsTable({ data }: DataTableProps) {
         <div>
           <h5 className="text-xl mt-5 font-bold mb-2">Transfer To*</h5>
           <SelectComboWithSearch
-            options={allEmployees}
+            options={employee}
             placeholder="Select an Employee"
             className="w-auto"
             value={
-              allEmployees.find((emp) => emp.value === selectedEmployeeId)
+              employee.find((emp) => emp?.value === selectedEmployeeId)
                 ?.value || ""
             }
             onChange={(data) => setSelectedEmployeeId(data)}
+          />
+          <TransferButton
+            selectedEmployeeId={selectedEmployeeId}
+            table={table}
           />
         </div>
       </div>

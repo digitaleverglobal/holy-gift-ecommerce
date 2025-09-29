@@ -293,6 +293,9 @@ export function ProductDetails({
       const data = json.data || {};
       if (data.GatewayPageURL) {
         window.location.href = data.GatewayPageURL;
+      } else if (data.bkashURL) {
+        // Handle bKash payment redirect
+        window.location.href = data.bkashURL;
       } else if (data.order_id) {
         toast.success("Order placed successfully!");
       } else {
@@ -304,7 +307,7 @@ export function ProductDetails({
   };
 
   return (
-    <div className="py-8 container mx-auto">
+    <div className="py-4 w-full md:max-w-5/6 mx-auto">
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -323,7 +326,7 @@ export function ProductDetails({
           { label: product.title, href: `/products/${product.slug}` },
         ]}
       />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className=" mx-auto px-4 ">
         {/* Main Product Layout */}
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
           {/* Left Column - Product Images */}

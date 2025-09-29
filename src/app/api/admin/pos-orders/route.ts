@@ -255,26 +255,26 @@ async function handleCreateOrder(request: NextRequest, session: any) {
       );
 
       // Log user activity
-      //   await logUserActivity(request, {
-      //     userId: session.user._id,
-      //     role: session.user.role,
-      //     actionType: "create",
-      //     entityType: "pos-order",
-      //     entityId: order[0]._id.toString(),
-      //     description: `Created POS order for customer ${customer.name} (${customer.phone})`,
-      //     ipAddress:
-      //       request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-      //       "unknown",
-      //     userAgent: request.headers.get("user-agent") || "unknown",
-      //     metadata: {
-      //       customer_name: customer.name,
-      //       customer_phone: customer.phone,
-      //       items_count: orderData.items.length,
-      //       total_amount: finalTotal,
-      //       paid_amount: orderData.payment.amount_paid,
-      //       pos_session_id: orderData.pos_session_id,
-      //     },
-      //   }).catch(console.error);
+      await logUserActivity(request, {
+        userId: session.user._id,
+        role: session.user.role,
+        actionType: "create",
+        entityType: "pos-order",
+        entityId: order[0]._id.toString(),
+        description: `Created POS order for customer ${customer.name} (${customer.phone})`,
+        ipAddress:
+          request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+          "unknown",
+        userAgent: request.headers.get("user-agent") || "unknown",
+        metadata: {
+          customer_name: customer.name,
+          customer_phone: customer.phone,
+          items_count: orderData.items.length,
+          total_amount: finalTotal,
+          paid_amount: orderData.payment.amount_paid,
+          pos_session_id: orderData.pos_session_id,
+        },
+      }).catch(console.error);
 
       return {
         order: order[0].toJSON(),

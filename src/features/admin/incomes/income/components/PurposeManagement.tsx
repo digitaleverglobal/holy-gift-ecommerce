@@ -68,7 +68,7 @@ export function PurposeManagement({
 
   useEffect(() => {
     if (debouncedSearch !== search) {
-      updateQuery("search", debouncedSearch);
+      updateQuery("searchTerm", debouncedSearch);
     }
   }, [debouncedSearch, search]);
 
@@ -127,7 +127,7 @@ export function PurposeManagement({
                   fontFamily="none"
                   fontWeight="none"
                   fontSize="none"
-                  textAnchor="none"
+                  textAnchor="start"
                   style={{ mixBlendMode: "normal" }}
                 >
                   <g transform="scale(9.84615,9.84615)">

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import JsBarcode from "jsbarcode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,7 +27,16 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Save, Package, Loader2, Upload, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Save,
+  Package,
+  Loader2,
+  Upload,
+  X,
+  RefreshCw,
+  BarChart3,
+} from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
@@ -68,6 +78,8 @@ export default function AddProductPage({
   const [step, setStep] = useState<"product" | "variants">("product");
   const [files, setFiles] = useState<File[]>([]);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const [barcodeValue, setBarcodeValue] = useState("");
+  const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const form = useForm<ProductInput>({
     resolver: zodResolver(ProductValidation.productValidationSchema),
@@ -107,6 +119,53 @@ export default function AddProductPage({
       form.setValue("slug", slug);
     }
   }, [watchTitle, form]);
+
+  // Generate barcode based on title and current timestamp
+  const generateBarcode = () => {
+    const timestamp = Date.now().toString();
+    const titlePart = watchTitle
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .substring(0, 6)
+      .toUpperCase();
+    const randomPart = Math.floor(Math.random() * 1000)
+      .toString()
+      .padStart(3, "0");
+    const generatedBarcode = `${titlePart}${timestamp.substring(
+      -6
+    )}${randomPart}`;
+
+    form.setValue("barcode", generatedBarcode);
+    setBarcodeValue(generatedBarcode);
+    return generatedBarcode;
+  };
+
+  // Watch barcode field changes and update barcode preview
+  const watchBarcode = form.watch("barcode");
+  useEffect(() => {
+    if (watchBarcode && barcodeCanvasRef.current) {
+      try {
+        JsBarcode(barcodeCanvasRef.current, watchBarcode, {
+          format: "CODE128",
+          width: 2,
+          height: 50,
+          displayValue: true,
+          fontSize: 12,
+          textMargin: 2,
+          background: "#ffffff",
+          lineColor: "#000000",
+        });
+        setBarcodeValue(watchBarcode);
+      } catch (error) {
+        console.error("Error generating barcode:", error);
+        // Clear canvas if barcode is invalid
+        const canvas = barcodeCanvasRef.current;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+    }
+  }, [watchBarcode]);
 
   // Fetch categories and brands on component mount
   useEffect(() => {
@@ -174,7 +233,32 @@ export default function AddProductPage({
         return;
       }
 
-      // Prepare data for API
+      // Validate barcode is present
+      if (!data.barcode || data.barcode.trim() === "") {
+        toast.error("Please generate a barcode for the product");
+        return;
+      }
+
+      // Upload images to Cloudinary first
+      setIsUploadingImages(true);
+      toast.info("Uploading product images...");
+      const uploadPromises = files.map(async (file) => {
+        try {
+          const url = await uploadToCloudinary(file);
+          return url;
+        } catch (error: any) {
+          console.error(`Failed to upload image ${file.name}:`, error);
+          throw new Error(
+            `Failed to upload image ${file.name}: ${error.message}`
+          );
+        }
+      });
+
+      const imageUrls = await Promise.all(uploadPromises);
+      setIsUploadingImages(false);
+      toast.success("Images uploaded successfully!");
+
+      // Prepare data for API with uploaded image URLs
       const productData: CreateProductData = {
         title: data.title,
         subtitle: data.subtitle || undefined,
@@ -182,14 +266,14 @@ export default function AddProductPage({
         brand: data.brand || undefined,
         short_description: data.short_description || undefined,
         long_description: data.long_description || undefined,
-        images: [], // Images will be uploaded after product creation
+        images: imageUrls, // Use uploaded image URLs
         slug: data.slug,
         SKU: data.SKU || undefined,
         regular_price: parseFloat(data.regular_price) * 100,
         special_price: data.special_price
           ? parseFloat(data.special_price) * 100
           : undefined,
-        barcode: data.barcode ? parseInt(data.barcode) : undefined,
+        barcode: data.barcode,
         shipping_weight: data.shipping_weight
           ? parseFloat(data.shipping_weight)
           : undefined,
@@ -216,33 +300,6 @@ export default function AddProductPage({
 
       const productId = response.data._id;
       setCreatedProductId(productId);
-
-      // Upload images to Cloudinary
-      setIsUploadingImages(true);
-      toast.info("Uploading product images...");
-      const uploadPromises = files.map(async (file) => {
-        try {
-          const url = await uploadToCloudinary(file);
-          return url;
-        } catch (error: any) {
-          console.error(`Failed to upload image ${file.name}:`, error);
-          throw new Error(
-            `Failed to upload image ${file.name}: ${error.message}`
-          );
-        }
-      });
-
-      const imageUrls = await Promise.all(uploadPromises);
-
-      // Update product with image URLs
-      try {
-        await updateProduct(productId, { images: imageUrls });
-      } catch (error: any) {
-        console.error("Failed to update product with images:", error);
-        throw new Error(
-          `Failed to update product with images: ${error.message}`
-        );
-      }
 
       toast.success(
         `${
@@ -793,14 +850,55 @@ export default function AddProductPage({
                       name="barcode"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Barcode</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              placeholder="Product barcode"
-                              {...field}
-                            />
-                          </FormControl>
+                          <FormLabel className="flex items-center gap-2">
+                            <BarChart3 className="h-4 w-4" />
+                            Barcode *
+                          </FormLabel>
+                          <div className="space-y-3">
+                            <div className="flex gap-2">
+                              <FormControl>
+                                <Input
+                                  type="text"
+                                  placeholder="Barcode required - Click generate to create"
+                                  {...field}
+                                  readOnly
+                                  className="bg-gray-50 cursor-not-allowed"
+                                />
+                              </FormControl>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={generateBarcode}
+                                disabled={!watchTitle}
+                                className="whitespace-nowrap"
+                              >
+                                <RefreshCw className="h-4 w-4 mr-1" />
+                                Generate
+                              </Button>
+                            </div>
+
+                            {/* Barcode Preview */}
+                            {barcodeValue && (
+                              <div className="bg-gray-50 border rounded-lg p-3">
+                                <p className="text-sm font-medium text-gray-700 mb-2">
+                                  Barcode Preview:
+                                </p>
+                                <div className="flex justify-center bg-white p-2 rounded border">
+                                  <canvas
+                                    ref={barcodeCanvasRef}
+                                    className="max-w-full"
+                                  />
+                                </div>
+                              </div>
+                            )}
+
+                            <FormDescription>
+                              Barcode is required and auto-generated. Click
+                              generate to create a unique barcode based on the
+                              product title.
+                            </FormDescription>
+                          </div>
                           <FormMessage />
                         </FormItem>
                       )}

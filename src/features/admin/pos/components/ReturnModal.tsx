@@ -384,7 +384,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                               variant="secondary"
                               className="text-xs font-medium"
                             >
-                              {item.product_variant_id?.varient_type || "Base"}
+                              {item.product_variant_id?.variant_type || "Base"}
                             </Badge>
                           </div>
 

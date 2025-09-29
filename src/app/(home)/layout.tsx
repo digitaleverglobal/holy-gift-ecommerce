@@ -11,7 +11,7 @@ export default async function HomeLayout({
   return (
     <>
       <Navigation />
-      {children}
+      <div className="bg-[#F6F4ED]">{children}</div>
       <Footer />
     </>
   );

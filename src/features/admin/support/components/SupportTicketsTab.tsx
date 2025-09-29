@@ -179,8 +179,10 @@ export function SupportTicketsTab({
       header: "Title",
       cell: ({ row }) => (
         <div>
-          <div className="font-medium">{row.getValue("title")}</div>
-          <div className="text-sm text-muted-foreground">
+          <div className="font-medium max-w-[200px] truncate">
+            {row.getValue("title")}
+          </div>
+          <div className="text-sm text-muted-foreground ">
             {row.original.customer_name}
           </div>
         </div>

@@ -409,6 +409,75 @@ export function OrderForm({
                         </span>
                       </div>
                     )}
+
+                  {/* bKash Payment Instructions */}
+                  {selectedGateway?.type === "bkash" && (
+                    <div className="bg-pink-50 border border-pink-200 rounded-lg p-4 mt-4">
+                      <div className="flex items-start gap-3">
+                        <Image
+                          src="/bkash.png"
+                          alt="bKash"
+                          width={40}
+                          height={40}
+                          className="mt-1"
+                        />
+                        <div className="space-y-2">
+                          <h4 className="font-semibold text-pink-800">bKash Payment</h4>
+                          <p className="text-sm text-pink-700">
+                            You will be redirected to bKash payment gateway to complete your payment securely.
+                          </p>
+                          <div className="text-xs text-pink-600 bg-pink-100 p-2 rounded">
+                            <p className="font-medium">Sandbox Test Credentials:</p>
+                            <p>Number: 01929918378</p>
+                            <p>OTP: 123456</p>
+                            <p>Password: 12121</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* SSLCommerz Payment Instructions */}
+                  {selectedGateway?.type === "sslcommerz" && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+                      <div className="flex items-start gap-3">
+                        <Image
+                          src="/sslcommerz.png"
+                          alt="SSLCommerz"
+                          width={40}
+                          height={40}
+                          className="mt-1"
+                        />
+                        <div className="space-y-2">
+                          <h4 className="font-semibold text-blue-800">SSLCommerz Payment</h4>
+                          <p className="text-sm text-blue-700">
+                            You will be redirected to SSLCommerz payment gateway where you can pay using various methods including cards, mobile banking, and internet banking.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* COD Payment Instructions */}
+                  {selectedGateway?.type === "cod" && (
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4 mt-4">
+                      <div className="flex items-start gap-3">
+                        <Image
+                          src="/cod.png"
+                          alt="Cash on Delivery"
+                          width={40}
+                          height={40}
+                          className="mt-1"
+                        />
+                        <div className="space-y-2">
+                          <h4 className="font-semibold text-green-800">Cash on Delivery</h4>
+                          <p className="text-sm text-green-700">
+                            Pay cash when your order is delivered to your doorstep. No advance payment required.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

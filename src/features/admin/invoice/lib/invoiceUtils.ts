@@ -1,8 +1,8 @@
 // Updated Invoice utilities with JsBarcode
 
-import { generateDefaultInvoiceHTML } from "../templates/defaultTemplate";
+import { generateStyle1InvoiceHTML } from "../templates/style_1_Template";
+import { generateStyle2InvoiceHTML } from "../templates/style_2_Template";
 import { IInvoiceSettings } from "../types/invoice.types";
-import { loadJsBarcode } from "./loadJsBarcode";
 
 export interface IPrintInvoiceData {
   orderNumber: string;
@@ -27,55 +27,12 @@ export interface IPrintInvoiceData {
   discount: number;
   total: number;
   paymentMethod: string;
+  paid?: number;
   paymentStatus: string;
   orderNote?: string;
   staffNote?: string;
   courierName?: string;
 }
-
-export const printInvoice = (
-  invoiceData: IPrintInvoiceData,
-  settings: IInvoiceSettings
-): void => {
-  loadJsBarcode()
-    .then(() => {
-      const htmlContent = settings.template_name
-        ? generateTemplateHTML(settings.template_name, invoiceData, settings)
-        : generateDefaultInvoiceHTML(invoiceData, settings);
-
-      // Direct print without modal
-      const printWindow = window.open("", "_blank");
-      if (printWindow) {
-        printWindow.document.write(htmlContent);
-        printWindow.document.close();
-        printWindow.onload = () => {
-          setTimeout(() => {
-            printWindow.print();
-            printWindow.close();
-          }, 1000); // Increased timeout for barcode generation
-        };
-      }
-    })
-    .catch(() => {
-      // Fallback without barcode if JsBarcode fails to load
-      const htmlContent = generateDefaultInvoiceHTML(invoiceData, {
-        ...settings,
-        enable_barcode: false,
-      });
-
-      const printWindow = window.open("", "_blank");
-      if (printWindow) {
-        printWindow.document.write(htmlContent);
-        printWindow.document.close();
-        printWindow.onload = () => {
-          setTimeout(() => {
-            printWindow.print();
-            printWindow.close();
-          }, 500);
-        };
-      }
-    });
-};
 
 export const generateTemplateHTML = (
   templateName: string,
@@ -83,16 +40,15 @@ export const generateTemplateHTML = (
   settings: IInvoiceSettings
 ): string => {
   switch (templateName.toLowerCase()) {
-    case "default":
-      return generateDefaultInvoiceHTML(invoiceData, {
-        ...settings,
-        invoice_color: "#333333",
-      });
+    case "style_1":
+      return generateStyle1InvoiceHTML(invoiceData, settings);
+    case "style_2":
+      return generateStyle2InvoiceHTML(invoiceData, settings);
     default:
-      return generateDefaultInvoiceHTML(invoiceData, settings);
+      return generateStyle1InvoiceHTML(invoiceData, settings);
   }
 };
 
 export const formatCurrency = (amount: number): string => {
-  return `৳${(amount / 100).toFixed(2)}`;
+  return `৳${amount.toFixed(2)}`;
 };

@@ -29,8 +29,9 @@ import {
   DollarSign,
 } from "lucide-react";
 import { toast } from "sonner";
-import { printInvoice, IPrintInvoiceData } from "../lib/invoiceUtils";
+import { IPrintInvoiceData } from "../lib/invoiceUtils";
 import { IInvoiceSettings } from "../types/invoice.types";
+import { printInvoice } from "../lib/printInvoice";
 
 // Mock data for demonstration
 const mockOrders = [

@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { POSInterface } from "@/features/admin/pos/components/POSInterface";
@@ -38,7 +39,7 @@ export default async function Page({
     return <div className="p-4">Unauthorized</div>;
   }
   const posSession = await getCurrentPOSSessionServer();
-
+  const invoiceSettings = await getOrCreateInvoiceSettings();
   return (
     <>
       <AccessWrapperNew
@@ -53,6 +54,7 @@ export default async function Page({
             activeSession={
               posSession.success ? posSession.data.activeSession : null
             }
+            invoiceSettings={invoiceSettings.data}
           />
         </Suspense>
       </AccessWrapperNew>

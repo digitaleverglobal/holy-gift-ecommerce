@@ -122,6 +122,24 @@ export interface IOrder {
   coupon_amount?: number;
   created_by?: ObjectId | null;
 
+  // Payment gateway data
+  payment_gateway_data?: {
+    gateway?: string;
+    payment_id?: string;
+    redirect_url?: string;
+  };
+
+  // Payment details for successful transactions
+  payment_details?: {
+    gateway?: string;
+    transaction_id?: string;
+    payment_id?: string;
+    amount?: number;
+    currency?: string;
+    payment_time?: Date;
+    raw_response?: any;
+  };
+
   // Steadfast delivery fields
   steadfast_consignment_id?: number;
   steadfast_tracking_code?: string;

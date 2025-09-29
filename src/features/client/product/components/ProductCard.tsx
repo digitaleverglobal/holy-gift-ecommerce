@@ -33,7 +33,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, index }: ProductCardProps) {
-  console.log("Rendering ProductCard for:", product);
+  // console.log("Rendering ProductCard for:", product);
   const formatPrice = (price: number) => {
     return `৳${price.toLocaleString()}`;
   };

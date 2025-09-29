@@ -27,20 +27,36 @@ export default async function getCampaigns(params?: {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/campaigns${queryString}`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: cookieHeader,
-      },
-      method: "GET",
-      // cache: "force-cache",
-    }
-  );
+  const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/campaigns${queryString}`;
+  console.log("Fetching campaigns from URL:", apiUrl);
+
+  const response = await fetch(apiUrl, {
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: cookieHeader,
+    },
+    method: "GET",
+    // cache: "force-cache",
+  });
 
   if (!response.ok) {
-    throw new Error("Failed to fetch campaigns data");
+    console.error("Campaign fetch failed:", {
+      status: response.status,
+      statusText: response.statusText,
+      url: apiUrl,
+    });
+
+    // Try to get the error message from the response
+    try {
+      const errorData = await response.text();
+      console.error("Error response body:", errorData);
+    } catch (e) {
+      console.error("Could not read error response body");
+    }
+
+    throw new Error(
+      `Failed to fetch campaigns data: ${response.status} ${response.statusText}`
+    );
   }
 
   return response.json();
