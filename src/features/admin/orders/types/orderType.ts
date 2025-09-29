@@ -87,12 +87,8 @@ export interface IOrder {
   payment_method: ObjectId; // ref paymentMethod._id
   payment_status?: PaymentStatus;
 
-  // notes
+  // notes (now handled by separate OrderNote schema)
   attachment?: string | null;
-  order_note?: string | null;
-  staff_note?: string | null;
-  packaging_note?: string | null;
-  customer_note?: string | null;
   reference_no?: string | null;
 
   // invoice & assignment

@@ -132,6 +132,9 @@ export interface IOrderDetailsResponse {
     district: string;
     totalOrders: number;
     completedDelivered: number;
+    orderSource?: string;
+    orderTag?: string;
+    customerTag?: string;
   };
 
   products: IOrderProductItem[];
@@ -165,6 +168,25 @@ export interface IOrderDetailsResponse {
 
   staffNotes: IOrderNote[];
   customerNotes: IOrderNote[];
+
+  // All notes grouped by type
+  notes: {
+    orderNotes: IOrderNote[];
+    staffNotes: IOrderNote[];
+    packingNotes: IOrderNote[];
+    customerNotes: IOrderNote[];
+    returnNotes: IOrderNote[];
+    paymentNotes: IOrderNote[];
+    courierNotes: IOrderNote[];
+    statusNotes: IOrderNote[];
+    systemNotes: IOrderNote[];
+    adminNotes: IOrderNote[];
+    followUpNotes: IOrderNote[];
+    complaintNotes: IOrderNote[];
+    deliveryNotes: IOrderNote[];
+    specialNotes: IOrderNote[];
+  };
+
   payments: IOrderPayment[];
   statusTracking: IStatusTracking[];
 }

@@ -185,6 +185,7 @@ export interface DropdownData {
 export interface OrderDetailsProps {
   orderId: string;
   dropdownData: DropdownData;
+  initialOrderData?: import("./api-types").IOrderDetailsResponse;
 }
 
 // API Response type

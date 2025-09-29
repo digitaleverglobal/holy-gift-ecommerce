@@ -113,12 +113,8 @@ const OrderSchema = new Schema<IOrderDoc>(
       index: true,
     },
 
-    // notes
+    // notes (now handled by separate OrderNote schema)
     attachment: { type: String },
-    order_note: { type: String },
-    staff_note: { type: String },
-    packaging_note: { type: String },
-    customer_note: { type: String },
     reference_no: { type: String, index: true },
     invoice_id: { type: String, index: true },
 

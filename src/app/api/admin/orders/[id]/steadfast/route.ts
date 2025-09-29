@@ -80,7 +80,6 @@ export async function POST(
       orderSummary: {
         grandTotal: order.grand_total,
         dueAmount: order.due_amount, // Amount to collect on delivery
-        orderNote: order.order_note,
       },
       products:
         (order as any).items?.map((item: any) => ({

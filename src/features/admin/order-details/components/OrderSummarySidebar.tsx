@@ -29,6 +29,18 @@ import {
 } from "lucide-react";
 import type { OrderDetailsData } from "../types/order-details";
 import { ORDER_STATUSES } from "../../orders/constants/order-constants";
+import { OrderUpdateService } from "../services/orderUpdateService";
+
+// Define order status update rules
+// Use business logic from OrderUpdateService for status transitions
+const getAvailableStatusOptions = (currentStatus: string) => {
+  const allowedTransitions =
+    OrderUpdateService.getAllowedStatusTransitions(currentStatus);
+
+  return ORDER_STATUSES.filter((status) =>
+    allowedTransitions.includes(status.value.toLowerCase())
+  );
+};
 
 interface OrderSummarySidebarProps {
   orderData: OrderDetailsData;
@@ -353,20 +365,13 @@ export function OrderSummarySidebar({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {ORDER_STATUSES.filter((option) => {
-                      // If current status is "delivered", only show "delivered" and "completed" options
-                      if (orderData.status.toLowerCase() === "delivered") {
-                        return ["delivered", "completed"].includes(
-                          option.value
-                        );
-                      }
-                      // For all other statuses, show all options
-                      return true;
-                    }).map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
+                    {getAvailableStatusOptions(orderData.status).map(
+                      (option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -387,7 +392,9 @@ export function OrderSummarySidebar({
                   onClick={handleStatusUpdate}
                   size="sm"
                   className="flex-1"
-                  disabled={orderData.status.toLowerCase() === "completed"}
+                  disabled={
+                    getAvailableStatusOptions(orderData.status).length === 0
+                  }
                 >
                   <Save className="h-4 w-4 mr-2" />
                   Update
@@ -406,11 +413,13 @@ export function OrderSummarySidebar({
               variant="outline"
               onClick={() => setIsEditingStatus(true)}
               className="w-full"
-              disabled={orderData.status.toLowerCase() === "completed"}
+              disabled={
+                getAvailableStatusOptions(orderData.status).length === 0
+              }
             >
               <Edit3 className="h-4 w-4 mr-2" />
-              {orderData.status.toLowerCase() === "completed"
-                ? "Status Locked (Completed)"
+              {getAvailableStatusOptions(orderData.status).length === 0
+                ? "Status Locked (No Updates Allowed)"
                 : "Update Status"}
             </Button>
           )}

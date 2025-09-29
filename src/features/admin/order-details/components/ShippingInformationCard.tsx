@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useImperativeHandle, forwardRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -50,6 +50,16 @@ interface DropdownData {
   orderTags: IOrderTag[];
 }
 
+export interface ShippingInformationCardRef {
+  getPendingChanges: () => {
+    tags: {
+      orderTag: string;
+      customerTag: string;
+    };
+    orderSource: string;
+  };
+}
+
 interface ShippingInformationProps {
   customer: {
     name: string;
@@ -77,16 +87,46 @@ interface ShippingInformationProps {
   }) => void;
 }
 
-export function ShippingInformationCard({
-  customer,
-  shippingAddress,
-  tags,
-  orderSource,
-  totalOrders,
-  completedDelivered,
-  dropdownData,
-  onUpdate,
-}: ShippingInformationProps) {
+export const ShippingInformationCard = forwardRef<
+  ShippingInformationCardRef,
+  ShippingInformationProps
+>(function ShippingInformationCard(
+  {
+    customer,
+    shippingAddress,
+    tags,
+    orderSource,
+    totalOrders,
+    completedDelivered,
+    dropdownData,
+    onUpdate,
+  },
+  ref
+) {
+  // Debug logging
+  console.log("ShippingInformationCard props:", {
+    tags,
+    orderSource,
+    dropdownData: {
+      orderSources: dropdownData.orderSources.length,
+      orderTags: dropdownData.orderTags.length,
+      customerTags: dropdownData.customerTags.length,
+    },
+  });
+
+  // Expose methods to parent component
+  useImperativeHandle(ref, () => ({
+    getPendingChanges: () => ({
+      tags: {
+        orderTag:
+          formData.tags.orderTag === "none" ? "" : formData.tags.orderTag,
+        customerTag:
+          formData.tags.customerTag === "none" ? "" : formData.tags.customerTag,
+      },
+      orderSource:
+        formData.stats.orderSource === "none" ? "" : formData.stats.orderSource,
+    }),
+  }));
   // Dropdown data from props
   const [orderSources, setOrderSources] = useState<IOrderSource[]>(
     dropdownData.orderSources
@@ -105,6 +145,14 @@ export function ShippingInformationCard({
   const [newOrderTagDialog, setNewOrderTagDialog] = useState(false);
   const [newItemName, setNewItemName] = useState("");
 
+  // Helper function to extract ID from object or return string
+  const extractId = (value: any): string => {
+    if (!value) return "none";
+    if (typeof value === "string") return value || "none";
+    if (typeof value === "object" && value._id) return value._id;
+    return "none";
+  };
+
   // Local state for form data
   const [formData, setFormData] = useState({
     customer: {
@@ -118,13 +166,13 @@ export function ShippingInformationCard({
       district: shippingAddress.district,
     },
     tags: {
-      orderTag: tags.orderTag || "",
-      customerTag: tags.customerTag || "",
+      orderTag: extractId(tags.orderTag),
+      customerTag: extractId(tags.customerTag),
     },
     stats: {
       totalOrders: totalOrders?.toString() || "0",
       completedDelivered: completedDelivered?.toString() || "0",
-      orderSource: orderSource || "",
+      orderSource: extractId(orderSource),
     },
   });
 
@@ -141,18 +189,8 @@ export function ShippingInformationCard({
       },
     }));
 
-    // Call onUpdate if provided
-    if (onUpdate) {
-      if (section === "stats" && field === "orderSource") {
-        onUpdate({ orderSource: value });
-      } else {
-        onUpdate({
-          [section]: {
-            [field]: value,
-          },
-        });
-      }
-    }
+    // Note: No longer calling onUpdate automatically
+    // Updates will be handled by Update Status button
   };
 
   // Helper function to add new items
@@ -384,6 +422,7 @@ export function ShippingInformationCard({
                   />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
                   {orderSources.map((source) => (
                     <SelectItem key={source._id} value={source._id}>
                       {source.name}
@@ -454,6 +493,7 @@ export function ShippingInformationCard({
                   />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
                   {orderTags.map((tag) => (
                     <SelectItem key={tag._id} value={tag._id}>
                       {tag.name}
@@ -526,6 +566,7 @@ export function ShippingInformationCard({
                   />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
                   {customerTags.map((tag) => (
                     <SelectItem key={tag._id} value={tag._id}>
                       {tag.name}
@@ -613,4 +654,4 @@ export function ShippingInformationCard({
       </CardContent>
     </Card>
   );
-}
+});
