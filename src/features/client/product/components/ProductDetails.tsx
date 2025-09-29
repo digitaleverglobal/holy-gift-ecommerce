@@ -86,10 +86,29 @@ interface ComboItem {
 
 interface ProductDetailsProps {
   product: AdminProduct;
+  campaignData?: {
+    campaigns: ProductCampaign[];
+    immediate_campaign: ProductCampaign | null;
+    product: {
+      _id: string;
+      title: string;
+      slug: string;
+    };
+    total: number;
+    meta: {
+      fetched_at: string;
+      filter_criteria: {
+        status: string;
+        not_expired: boolean;
+        contains_product_variants: number;
+      };
+    };
+  } | null;
 }
 
 export function ProductDetails({
   product: initialProduct,
+  campaignData,
 }: ProductDetailsProps) {
   const [product, setProduct] = useState<AdminProduct>(initialProduct);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -103,10 +122,12 @@ export function ProductDetails({
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
 
-  // Campaign state
-  const [campaigns, setCampaigns] = useState<ProductCampaign[]>([]);
+  // Campaign state - initialized with server data
+  const [campaigns, setCampaigns] = useState<ProductCampaign[]>(
+    campaignData?.campaigns || []
+  );
   const [activeCampaign, setActiveCampaign] = useState<ProductCampaign | null>(
-    null
+    campaignData?.immediate_campaign || null
   );
   const [selectedCampaignProduct, setSelectedCampaignProduct] =
     useState<ProductCampaignProduct | null>(null);
@@ -123,41 +144,27 @@ export function ProductDetails({
     agreeToTerms: false,
   });
 
-  // Fetch variants, combo items, and campaigns when component mounts
+  // Initialize campaign product selection when campaign data is available
+  useEffect(() => {
+    if (activeCampaign) {
+      const currentProductInCampaign = activeCampaign.products.find(
+        (p) => p.product.slug === product.slug
+      );
+      if (currentProductInCampaign) {
+        setSelectedCampaignProduct(currentProductInCampaign);
+      }
+    }
+  }, [activeCampaign, product.slug]);
+
+  // Fetch variants and combo items when component mounts
   useEffect(() => {
     if (product._id) {
       fetchProductVariants();
-      fetchProductCampaigns();
       if (product.type === "combo") {
         fetchComboItems();
       }
     }
-  }, [product._id, product.type, product.slug]);
-
-  const fetchProductCampaigns = async () => {
-    setLoadingCampaigns(true);
-    try {
-      const response = await getProductCampaigns(product.slug);
-      setCampaigns(response.campaigns);
-      setActiveCampaign(response.immediate_campaign);
-
-      // If there's an active campaign, auto-select the current product if it's in the campaign
-      if (response.immediate_campaign) {
-        const currentProductInCampaign =
-          response.immediate_campaign.products.find(
-            (p) => p.product.slug === product.slug
-          );
-        if (currentProductInCampaign) {
-          setSelectedCampaignProduct(currentProductInCampaign);
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching product campaigns:", error);
-      // Don't show error toast - campaigns are optional
-    } finally {
-      setLoadingCampaigns(false);
-    }
-  };
+  }, [product._id, product.type]);
 
   const fetchProductVariants = async () => {
     if (!product) return;
