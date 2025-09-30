@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
           district: payload.district || "",
           user_ip: clientIp,
           notes: "",
-          status: "pending",
+          status: "new",
         },
         $setOnInsert: {
           assign_to: null, // only set to null if this is a new document
@@ -146,10 +146,41 @@ export async function POST(request: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const allORders = await IncompleteOrderModel.find({})
+    await connectToDatabase();
+    const url = new URL(req.url);
+    const params = url.searchParams;
+
+    // Build the filter object
+    const filter: any = {};
+
+    // Date range filter for createdAt
+    const from = params.get("from");
+    const to = params.get("to");
+    if (from || to) {
+      filter.createdAt = {};
+      if (from) {
+        filter.createdAt.$gte = new Date(from);
+      }
+      if (to) {
+        // Set to end of day for 'to' date
+        const toDate = new Date(to);
+        toDate.setHours(23, 59, 59, 999);
+        filter.createdAt.$lte = toDate;
+      }
+    }
+
+    // Status filter
+    const status = params.get("status");
+    if (status && status !== "all") {
+      filter.status = status;
+    }
+
+    // Fetch filtered orders
+    const allOrders = await IncompleteOrderModel.find(filter)
       .populate("assign_to")
       .populate("items.product_variant_id");
-    return createSuccessResponse(allORders);
+
+    return createSuccessResponse(allOrders);
   } catch (error) {
     return handleApiError(error);
   }

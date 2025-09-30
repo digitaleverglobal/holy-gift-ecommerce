@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 import { ICustomerDoc } from "../../customer/types/customerType";
 import { IAdmin } from "../../admins/types/admin.types";
+import { incompleteOrderStatusEnums } from "../../order-management/incomplete-order/utils/constants";
 
 // Incomplete Item Schema (embedded, lighter than OrderItem)
 export interface IIncompleteItemDoc extends Document {
@@ -9,7 +10,6 @@ export interface IIncompleteItemDoc extends Document {
   unit_price: number;
   subtotal: number;
 }
-export const incompleteOrderStatusEnums = ["pending", "confirm", "delete"];
 const IncompleteItemSchema = new Schema<IIncompleteItemDoc>(
   {
     product_variant_id: {
@@ -36,7 +36,7 @@ export interface IIncompleteOrderDoc extends Document {
   district?: string;
   user_ip?: string;
   notes?: string;
-  status: "pending" | "abandoned" | "converted";
+  status: "pending" | "deleted" | "confirmed" | "reject" | "contacted" | "new";
   createdAt: Date;
   updatedAt: Date;
 }

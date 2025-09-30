@@ -1,6 +1,7 @@
 import { connectToDatabase } from "@/database/db";
 import { AdminModel, OrderModel, ProductModel } from "@/database/models";
 import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
+import IncompleteOrderPage from "@/features/admin/order-management/incomplete-order/components/IncompleteOrderPage";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import api from "@/lib/api";
@@ -51,14 +52,12 @@ async function fetchOrdersData(
     //       }
     //     })(),
 
-    console.log(
-      `data url : ${process.env.NEXT_PUBLIC_API_URL}/order-management/incomplete-order`
-    );
     const data = await api
       .get(
-        `${process.env.NEXT_PUBLIC_API_URL}/order-management/incomplete-order`
+        `${process.env.NEXT_PUBLIC_API_URL}/order-management/incomplete-order?${queryString}`
       )
       .catch((e) => console.log(`Error from`, e));
+
     return data?.data;
     //     // Fetch employees
     //     AdminModel.find().select("name _id"),
@@ -128,18 +127,10 @@ export default async function OrdersPage({
 
   // Fetch all required data
   const data = await fetchOrdersData(resolvedSearchParams);
-  console.log(data);
+  console.log("data", data);
   return (
     <div>
-      {/* <OrderPage
-        data={ordersApiData?.data?.data || []}
-        total={ordersApiData?.data?.total || 0}
-        page={ordersApiData?.data?.page || 1}
-        orderStatusCount={orderStatusCount}
-        employee={employees}
-        allProductOptions={products}
-        allOrderTag={orderTags}
-      /> */}
+      <IncompleteOrderPage />
     </div>
   );
 }
