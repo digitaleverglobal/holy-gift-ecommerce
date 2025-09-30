@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,30 +26,16 @@ import {
   Layers,
   BarChart3,
   Calendar,
-  Loader2,
   ShoppingCart,
   Star,
 } from "lucide-react";
-import {
-  Product,
-  ProductVariant,
-  VariantAttributeData,
-} from "../types/products.types";
-import {
-  getProductVariants,
-  getVariantAttributes,
-  getProductCombos,
-} from "../lib/api/productService";
-import { toast } from "sonner";
+import { Product } from "../types/products.types";
+import type {
+  VariantWithAttributes,
+  ComboProduct,
+} from "./ProductDetailsModalServer";
 
 // Helper functions
-const formatPrice = (price: number) => {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(price);
-};
-
 const formatDate = (date: string | Date) => {
   return new Intl.DateTimeFormat("en-US", {
     year: "numeric",
@@ -60,23 +46,6 @@ const formatDate = (date: string | Date) => {
   }).format(new Date(date));
 };
 
-const calculatePriceRange = (variants: ProductVariant[]) => {
-  if (variants.length === 0) return null;
-
-  const prices = variants.map((v) => v.special_price || v.regular_price);
-  const minPrice = Math.min(...prices);
-  const maxPrice = Math.max(...prices);
-
-  return { minPrice, maxPrice };
-};
-
-const getTotalStock = (variants: ProductVariant[]) => {
-  return variants.reduce(
-    (total, variant) => total + Number(variant.stock || 0),
-    0
-  );
-};
-
 interface ProductDetailsModalProps {
   product: Product | null;
   open: boolean;
@@ -85,24 +54,10 @@ interface ProductDetailsModalProps {
   onDelete: (productId: string) => void;
   onPrintBarcode: (product: Product) => void;
   onEdit: (product: Product) => void;
-}
-
-interface VariantWithAttributes extends ProductVariant {
-  attributes?: VariantAttributeData[];
-}
-
-interface ComboProduct {
-  _id: string;
-  combo_product_id: string;
-  product_id: {
-    _id: string;
-    title: string;
-    SKU: string;
-    regular_price: number;
-    special_price?: number;
-  };
-  created_at: string;
-  updated_at: string;
+  variants: VariantWithAttributes[];
+  comboProducts: ComboProduct[];
+  variantsError: string | null;
+  comboError: string | null;
 }
 
 export function ProductDetailsModal({
@@ -113,88 +68,20 @@ export function ProductDetailsModal({
   onDelete,
   onPrintBarcode,
   onEdit,
+  variants,
+  comboProducts,
+  variantsError,
+  comboError,
 }: ProductDetailsModalProps) {
   const [selectedImage, setSelectedImage] = useState(0);
-  const [variants, setVariants] = useState<VariantWithAttributes[]>([]);
   const [selectedVariant, setSelectedVariant] =
     useState<VariantWithAttributes | null>(null);
-  const [loadingVariants, setLoadingVariants] = useState(false);
   const [selectedVariantImage, setSelectedVariantImage] = useState(0);
-  const [comboProducts, setComboProducts] = useState<ComboProduct[]>([]);
-  const [loadingCombos, setLoadingCombos] = useState(false);
 
-  // Fetch variants when product changes
-  useEffect(() => {
-    if (product && open) {
-      fetchProductVariants();
-      if (product.type === "combo") {
-        fetchComboProducts();
-      }
-    }
-  }, [product, open]);
-
-  const fetchProductVariants = async () => {
-    if (!product) return;
-
-    setLoadingVariants(true);
-    try {
-      const response = await getProductVariants(product._id);
-      const variantsData = response.data.variants || [];
-
-      // Fetch attributes for each variant
-      const variantsWithAttributes = await Promise.all(
-        variantsData.map(async (variant) => {
-          try {
-            if (variant.variant_type === "variant") {
-              const attributesResponse = await getVariantAttributes(
-                variant._id
-              );
-              return {
-                ...variant,
-                attributes: attributesResponse.data.attributes || [],
-              };
-            }
-            return { ...variant, attributes: [] };
-          } catch (error) {
-            console.error(
-              `Error fetching attributes for variant ${variant._id}:`,
-              error
-            );
-            return { ...variant, attributes: [] };
-          }
-        })
-      );
-
-      setVariants(variantsWithAttributes);
-      // Set the first variant as selected by default
-      if (variantsWithAttributes.length > 0) {
-        setSelectedVariant(variantsWithAttributes[0]);
-        setSelectedVariantImage(0);
-      }
-    } catch (error) {
-      console.error("Error fetching variants:", error);
-      toast.error("Failed to load product variants");
-    } finally {
-      setLoadingVariants(false);
-    }
-  };
-
-  const fetchComboProducts = async () => {
-    if (!product) return;
-
-    setLoadingCombos(true);
-    try {
-      const response = await getProductCombos(product._id);
-      setComboProducts(response.data.combo_items || []);
-    } catch (error) {
-      console.error("Error fetching combo products:", error);
-      toast.error("Failed to load combo products");
-    } finally {
-      setLoadingCombos(false);
-    }
-  };
-
-  if (!product) return null;
+  // Auto-select first variant when variants are loaded
+  if (variants.length > 0 && !selectedVariant) {
+    setSelectedVariant(variants[0]);
+  }
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -204,17 +91,7 @@ export function ProductDetailsModal({
     }).format(price / 100);
   };
 
-  const formatShortDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-  };
-
   if (!product) return null;
-
-  const priceRange = calculatePriceRange(variants);
-  const totalStock = getTotalStock(variants);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -224,9 +101,9 @@ export function ProductDetailsModal({
             <Package className="h-6 w-6" />
             Product Details
             <Badge
-              variant={product?.status === "active" ? "default" : "secondary"}
+              variant={product.status === "active" ? "default" : "secondary"}
             >
-              {product?.status || "Unknown"}
+              {product.status || "Unknown"}
             </Badge>
           </DialogTitle>
         </DialogHeader>
@@ -234,7 +111,7 @@ export function ProductDetailsModal({
         <Tabs defaultValue="overview" className="space-y-6">
           <TabsList
             className={`grid w-full ${
-              product?.type === "combo" ? "grid-cols-5" : "grid-cols-4"
+              product.type === "combo" ? "grid-cols-5" : "grid-cols-4"
             }`}
           >
             <TabsTrigger value="overview" className="flex items-center gap-2">
@@ -245,7 +122,7 @@ export function ProductDetailsModal({
               <Layers className="h-4 w-4" />
               Variants ({variants.length})
             </TabsTrigger>
-            {product?.type === "combo" && (
+            {product.type === "combo" && (
               <TabsTrigger value="combos" className="flex items-center gap-2">
                 <ShoppingCart className="h-4 w-4" />
                 Combo Items ({comboProducts.length})
@@ -274,16 +151,16 @@ export function ProductDetailsModal({
                       <div className="aspect-square rounded-lg overflow-hidden bg-muted">
                         <img
                           src={
-                            product?.images?.[selectedImage] ||
+                            product.images?.[selectedImage] ||
                             "/placeholder.svg"
                           }
-                          alt={product?.title || "Product image"}
+                          alt={`${product.title || "Product"} - Main Image`}
                           className="w-full h-full object-cover"
                         />
                       </div>
 
                       {/* Thumbnail Images */}
-                      {product?.images && product.images.length > 1 && (
+                      {product.images && product.images.length > 1 && (
                         <div className="grid grid-cols-6 gap-2">
                           {product.images.map((image, index) => (
                             <button
@@ -297,7 +174,7 @@ export function ProductDetailsModal({
                             >
                               <img
                                 src={image || "/placeholder.svg"}
-                                alt={`${product?.title || "Product"} ${
+                                alt={`${product.title || "Product"} ${
                                   index + 1
                                 }`}
                                 className="w-full h-full object-cover"
@@ -321,9 +198,9 @@ export function ProductDetailsModal({
                   <CardContent className="space-y-4">
                     <div>
                       <h3 className="text-xl font-semibold mb-2">
-                        {product?.title || "Untitled Product"}
+                        {product.title || "Untitled Product"}
                       </h3>
-                      {product?.subtitle && (
+                      {product.subtitle && (
                         <p className="text-muted-foreground mb-4">
                           {product.subtitle}
                         </p>
@@ -334,36 +211,38 @@ export function ProductDetailsModal({
                       <div>
                         <span className="text-muted-foreground">SKU:</span>
                         <span className="ml-2 font-mono">
-                          {product?.SKU || "N/A"}
+                          {product.SKU || "N/A"}
                         </span>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Type:</span>
                         <Badge variant="outline" className="ml-2 capitalize">
-                          {product?.type || "Unknown"}
+                          {product.type || "Unknown"}
                         </Badge>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Category:</span>
                         <span className="ml-2 font-medium">
-                          {typeof product?.category_id === "object" &&
-                          product.category_id &&
-                          "title" in product.category_id
+                          {typeof product.category_id === "object" &&
+                          product.category_id?.title
                             ? product.category_id.title
-                            : product?.category_id || "N/A"}
+                            : typeof product.category_id === "string"
+                            ? product.category_id
+                            : "N/A"}
                         </span>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Brand:</span>
                         <span className="ml-2 font-medium">
-                          {typeof product?.brand === "object" &&
-                          product.brand &&
-                          "title" in product.brand
+                          {typeof product.brand === "object" &&
+                          product.brand?.title
                             ? product.brand.title
-                            : product?.brand || "N/A"}
+                            : typeof product.brand === "string"
+                            ? product.brand
+                            : "N/A"}
                         </span>
                       </div>
-                      {product?.barcode && (
+                      {product.barcode && (
                         <div className="col-span-2">
                           <span className="text-muted-foreground">
                             Barcode:
@@ -409,13 +288,13 @@ export function ProductDetailsModal({
                           Regular Price
                         </span>
                         <span className="text-2xl font-bold text-green-600">
-                          {formatPrice(product?.regular_price || 0)}
+                          {formatPrice(product.regular_price || 0)}
                         </span>
                       </div>
 
-                      {product?.special_price &&
+                      {product.special_price &&
                         product.special_price <
-                          (product?.regular_price || 0) && (
+                          (product.regular_price || 0) && (
                           <>
                             <div className="flex justify-between items-center">
                               <span className="text-muted-foreground">
@@ -432,9 +311,9 @@ export function ProductDetailsModal({
                               <Badge variant="destructive">
                                 -
                                 {Math.round(
-                                  (((product?.regular_price || 0) -
+                                  (((product.regular_price || 0) -
                                     product.special_price) /
-                                    (product?.regular_price || 1)) *
+                                    (product.regular_price || 1)) *
                                     100
                                 )}
                                 %
@@ -493,7 +372,7 @@ export function ProductDetailsModal({
                     <Button
                       variant="destructive"
                       className="w-full"
-                      onClick={() => product?._id && onDelete(product._id)}
+                      onClick={() => onDelete(product._id)}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
                       Delete Product
@@ -566,14 +445,13 @@ export function ProductDetailsModal({
 
           {/* Variants Tab */}
           <TabsContent value="variants" className="space-y-6">
-            {loadingVariants ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="flex items-center gap-3">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                  <p className="text-lg text-muted-foreground">
-                    Loading variants...
-                  </p>
-                </div>
+            {variantsError ? (
+              <div className="text-center py-12">
+                <Layers className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
+                <h3 className="text-lg font-medium mb-2">
+                  Error Loading Variants
+                </h3>
+                <p className="text-muted-foreground">{variantsError}</p>
               </div>
             ) : variants.length === 0 ? (
               <div className="text-center py-12">
@@ -594,7 +472,7 @@ export function ProductDetailsModal({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    {variants.map((variant, index) => (
+                    {variants.map((variant) => (
                       <Card
                         key={variant._id}
                         className={`cursor-pointer transition-all duration-200 ${
@@ -660,7 +538,7 @@ export function ProductDetailsModal({
                                       variant="outline"
                                       className="text-xs"
                                     >
-                                      {attr.attribute_id.name}:{" "}
+                                      {attr.attribute_id.attribute_name}:{" "}
                                       {attr.attribute_item_id.item_name}
                                     </Badge>
                                   ))}
@@ -696,7 +574,7 @@ export function ProductDetailsModal({
                                       selectedVariantImage
                                     ] || "/placeholder.svg"
                                   }
-                                  alt={`${product?.title || "Product"} variant`}
+                                  alt={`${product.title || "Product"} variant`}
                                   className="w-full h-full object-cover"
                                 />
                               </div>
@@ -722,14 +600,6 @@ export function ProductDetailsModal({
                                           alt={`Variant image ${index + 1}`}
                                           className="w-full h-full object-cover"
                                         />
-                                        {index === 0 && (
-                                          <Badge
-                                            variant="default"
-                                            className="absolute top-1 left-1 text-xs"
-                                          >
-                                            Main
-                                          </Badge>
-                                        )}
                                       </button>
                                     )
                                   )}
@@ -809,7 +679,7 @@ export function ProductDetailsModal({
                                           className="flex items-center justify-between p-2 bg-muted/30 rounded-md"
                                         >
                                           <span className="text-sm font-medium">
-                                            {attr.attribute_id.name}
+                                            {attr.attribute_id.attribute_name}
                                           </span>
                                           <Badge variant="secondary">
                                             {attr.attribute_item_id.item_name}
@@ -843,16 +713,15 @@ export function ProductDetailsModal({
           </TabsContent>
 
           {/* Combo Products Tab */}
-          {product?.type === "combo" && (
+          {product.type === "combo" && (
             <TabsContent value="combos" className="space-y-6">
-              {loadingCombos ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="flex items-center gap-3">
-                    <Loader2 className="h-6 w-6 animate-spin" />
-                    <p className="text-lg text-muted-foreground">
-                      Loading combo products...
-                    </p>
-                  </div>
+              {comboError ? (
+                <div className="text-center py-12">
+                  <ShoppingCart className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
+                  <h3 className="text-lg font-medium mb-2">
+                    Error Loading Combo Items
+                  </h3>
+                  <p className="text-muted-foreground">{comboError}</p>
                 </div>
               ) : comboProducts.length === 0 ? (
                 <div className="text-center py-12">
@@ -942,11 +811,11 @@ export function ProductDetailsModal({
                         Product Title
                       </label>
                       <p className="font-medium">
-                        {product?.title || "Untitled Product"}
+                        {product.title || "Untitled Product"}
                       </p>
                     </div>
 
-                    {product?.subtitle && (
+                    {product.subtitle && (
                       <div>
                         <label className="text-sm font-medium text-muted-foreground">
                           Subtitle
@@ -960,11 +829,11 @@ export function ProductDetailsModal({
                         Slug
                       </label>
                       <p className="font-mono text-sm bg-muted/30 p-2 rounded">
-                        {product?.slug || "N/A"}
+                        {product.slug || "N/A"}
                       </p>
                     </div>
 
-                    {product?.short_description && (
+                    {product.short_description && (
                       <div>
                         <label className="text-sm font-medium text-muted-foreground">
                           Short Description
@@ -973,7 +842,7 @@ export function ProductDetailsModal({
                       </div>
                     )}
 
-                    {product?.long_description && (
+                    {product.long_description && (
                       <div>
                         <label className="text-sm font-medium text-muted-foreground">
                           Long Description
@@ -999,26 +868,26 @@ export function ProductDetailsModal({
                   <div className="grid grid-cols-1 gap-4 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Product ID:</span>
-                      <span className="font-mono">{product?._id || "N/A"}</span>
+                      <span className="font-mono">{product._id || "N/A"}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">SKU:</span>
-                      <span className="font-mono">{product?.SKU || "N/A"}</span>
+                      <span className="font-mono">{product.SKU || "N/A"}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Type:</span>
                       <Badge variant="outline" className="capitalize">
-                        {product?.type || "Unknown"}
+                        {product.type || "Unknown"}
                       </Badge>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Status:</span>
                       <Badge
                         variant={
-                          product?.status === "active" ? "default" : "secondary"
+                          product.status === "active" ? "default" : "secondary"
                         }
                       >
-                        {product?.status || "Unknown"}
+                        {product.status || "Unknown"}
                       </Badge>
                     </div>
                     <div className="flex justify-between">
@@ -1026,20 +895,20 @@ export function ProductDetailsModal({
                         Landing Product:
                       </span>
                       <Badge
-                        variant={product?.is_landing ? "default" : "outline"}
+                        variant={product.is_landing ? "default" : "outline"}
                       >
-                        {product?.is_landing ? "Yes" : "No"}
+                        {product.is_landing ? "Yes" : "No"}
                       </Badge>
                     </div>
 
-                    {product?.barcode && (
+                    {product.barcode && (
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Barcode:</span>
                         <span className="font-mono">{product.barcode}</span>
                       </div>
                     )}
 
-                    {product?.shipping_weight && (
+                    {product.shipping_weight && (
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">
                           Shipping Weight:
@@ -1053,22 +922,24 @@ export function ProductDetailsModal({
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Category:</span>
                       <span className="font-medium">
-                        {typeof product?.category_id === "object" &&
-                        product.category_id &&
-                        "title" in product.category_id
+                        {typeof product.category_id === "object" &&
+                        product.category_id?.title
                           ? product.category_id.title
-                          : product?.category_id || "N/A"}
+                          : typeof product.category_id === "string"
+                          ? product.category_id
+                          : "N/A"}
                       </span>
                     </div>
 
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Brand:</span>
                       <span className="font-medium">
-                        {typeof product?.brand === "object" &&
-                        product.brand &&
-                        "title" in product.brand
+                        {typeof product.brand === "object" &&
+                        product.brand?.title
                           ? product.brand.title
-                          : product?.brand || "N/A"}
+                          : typeof product.brand === "string"
+                          ? product.brand
+                          : "N/A"}
                       </span>
                     </div>
 
@@ -1076,17 +947,13 @@ export function ProductDetailsModal({
 
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Created:</span>
-                      <span>
-                        {formatDate(product?.created_at || new Date())}
-                      </span>
+                      <span>{formatDate(product.created_at)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
                         Last Updated:
                       </span>
-                      <span>
-                        {formatDate(product?.updated_at || new Date())}
-                      </span>
+                      <span>{formatDate(product.updated_at)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -1100,18 +967,18 @@ export function ProductDetailsModal({
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ImageIcon className="h-5 w-5" />
-                  Product Images ({product?.images?.length || 0})
+                  Product Images ({product.images?.length || 0})
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {product?.images && product.images.length > 0 ? (
+                {product.images && product.images.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {product.images.map((image, index) => (
                       <div key={index} className="space-y-2">
                         <div className="aspect-square rounded-lg overflow-hidden bg-muted relative group">
                           <img
                             src={image || "/placeholder.svg"}
-                            alt={`${product?.title || "Product"} ${index + 1}`}
+                            alt={`${product.title || "Product"} ${index + 1}`}
                             className="w-full h-full object-cover transition-transform group-hover:scale-105"
                           />
                           {index === 0 && (
