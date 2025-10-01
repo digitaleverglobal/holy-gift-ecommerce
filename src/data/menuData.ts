@@ -26,13 +26,13 @@ export const menuData: MenuItem[] = [
           {
             id: "order-create",
             label: "Create Order",
-            href: "/admin/order-management/orders/create",
+            href: "/admin/order-management/create",
           },
           {
-            id: "all-orders",
+            id: "order-management",
             label: "All Orders",
             // badge: 50,
-            href: `/admin/order-management/orders/orders?from=${
+            href: `/admin/order-management?from=${
               new Date(new Date().setDate(new Date().getDate() - 30))
                 .toISOString()
                 .split("T")[0]

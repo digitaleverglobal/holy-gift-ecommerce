@@ -220,7 +220,7 @@ Due: ${row.original.due_amount}
       cell: ({ row }) => (
         <div className="flex flex-col text-wrap gap-1 max-w-60">
           <Link
-            href={`admin/orders/${row.original.invoice_id}`}
+            href={`/admin/order-management/${row.original._id}`}
             className="text-primary hover:underline"
           >
             {row.original.invoice_id}
@@ -251,7 +251,7 @@ Due: ${row.original.due_amount}
           <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
             {" "}
             <Link
-              href={`admin/orders/${row.original._id}`}
+              href={`/admin/order-management/${row.original._id}`}
               className="text-primary hover:underline truncate"
             >
               {row.original.customer?.name}
@@ -309,7 +309,7 @@ Due: ${row.original.due_amount}
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
           <Link
-            href={`admin/orders/${row.original._id}`}
+            href={`/admin/order-management/${row.original._id}`}
             className="text-primary hover:underline"
           >
             <strong>C:</strong> {formatDate(row.original.createdAt)}
@@ -328,7 +328,7 @@ Due: ${row.original.due_amount}
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
           <Link
-            href={`admin/orders/${row.original._id}`}
+            href={`/admin/order-management/${row.original._id}`}
             className="text-primary hover:underline"
           >
             <div className="flex-1">{row.original.shipping_address}</div>
@@ -557,7 +557,11 @@ Due: ${row.original.due_amount}
                     <TableRow>
                       <TableCell colSpan={columns.length}>
                         <div
-                          className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${expandedRowId === row.original._id ? "max-h-72 opacity-100" : "max-h-0 opacity-0"}`}
+                          className={`transition-all duration-300 ease-in-out p-4 bg-gray-50 rounded shadow overflow-hidden ${
+                            expandedRowId === row.original._id
+                              ? "max-h-72 opacity-100"
+                              : "max-h-0 opacity-0"
+                          }`}
                         >
                           <div>
                             <strong>Name:</strong>{" "}

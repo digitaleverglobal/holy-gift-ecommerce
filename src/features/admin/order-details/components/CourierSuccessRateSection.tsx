@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { CourierSuccessRate } from "../types/order-details";
+import type { ICourierSuccessRate } from "../types/order-details";
 
 interface CircularProgressProps {
   percentage: number;
@@ -77,7 +77,7 @@ function CircularProgress({
 }
 
 interface CourierSuccessCardProps {
-  courierData: CourierSuccessRate;
+  courierData: ICourierSuccessRate;
 }
 
 function CourierSuccessCard({ courierData }: CourierSuccessCardProps) {
@@ -100,7 +100,7 @@ function CourierSuccessCard({ courierData }: CourierSuccessCardProps) {
 }
 
 interface CourierSuccessRateSectionProps {
-  courierSuccessRates: CourierSuccessRate[];
+  courierSuccessRates: ICourierSuccessRate[];
 }
 
 export function CourierSuccessRateSection({
@@ -114,7 +114,7 @@ export function CourierSuccessRateSection({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {courierSuccessRates.map((courier, index) => (
             <CourierSuccessCard key={index} courierData={courier} />
           ))}
