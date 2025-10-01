@@ -15,11 +15,11 @@ import {
 } from "@/components/ui/table";
 import { Minus, Plus, Edit, Trash2, Package } from "lucide-react";
 import Image from "next/image";
-import type { OrderProduct } from "../types/order-details";
+import type { IOrderProduct } from "../types/order-details";
 
 interface OrderProductsTableProps {
-  products: OrderProduct[];
-  onProductUpdate: (productId: string, updates: Partial<OrderProduct>) => void;
+  products: IOrderProduct[];
+  onProductUpdate: (productId: string, updates: Partial<IOrderProduct>) => void;
 }
 
 export function OrderProductsTable({

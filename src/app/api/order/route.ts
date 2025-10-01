@@ -165,6 +165,7 @@ export async function POST(request: NextRequest) {
       district: payload.district || "",
       user_ip: clientIp,
       invoice_id: `HG-${Date.now()}`,
+      order_type: "online",
 
       order_source: orderSource?._id,
       order_tag: payload.order_tag,

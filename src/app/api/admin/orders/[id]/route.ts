@@ -12,6 +12,8 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { z } from "zod";
 import { ProductVariantModel } from "@/database/models";
+import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import type { IOrderDetailsResponse } from "@/features/admin/order-details/types/api-types";
 
 // GET - Get single order details
@@ -81,6 +83,32 @@ export async function GET(
         },
       })
       .lean();
+
+    // Fetch all active notes for this order
+    const orderNotes = await OrderNoteModel.find({
+      order_id: order._id,
+      status: "active",
+    })
+      .populate("created_by", "name email")
+      .populate("updated_by", "name email")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Group notes by type for easier access
+    const notesByType = orderNotes.reduce((acc: any, note: any) => {
+      if (!acc[note.note_type]) {
+        acc[note.note_type] = [];
+      }
+      acc[note.note_type].push({
+        id: note._id.toString(),
+        content: note.content,
+        createdAt: note.createdAt?.toISOString() || new Date().toISOString(),
+        updatedAt: note.updatedAt?.toISOString() || new Date().toISOString(),
+        addedBy: note.created_by?.name || "Unknown",
+        note: note.content, // For backward compatibility
+      });
+      return acc;
+    }, {});
 
     // Transform data to match IOrderDetailsResponse interface
     const transformedOrder: IOrderDetailsResponse = {
@@ -157,10 +185,10 @@ export async function GET(
         courierChargedToMe: order.courier_charge_to_me || 0,
         couponApply: order.coupon_amount || 0,
         paymentMethod: "Cash on Delivery", // You might want to populate this
-        orderNote: order.order_note || "",
-        deliveryNote: order.staff_note || "",
-        packingNote: order.packaging_note || "",
-        salesNote: order.customer_note || "",
+        orderNote: notesByType.order_note?.[0]?.content || "",
+        deliveryNote: notesByType.staff_note?.[0]?.content || "",
+        packingNote: notesByType.packaging_note?.[0]?.content || "",
+        salesNote: notesByType.customer_note?.[0]?.content || "",
       },
 
       // Mock data for now - you can implement these features later
@@ -173,8 +201,27 @@ export async function GET(
         total: { total: 0, success: 0, failed: 0, percentage: 0 },
       },
 
-      staffNotes: [],
-      customerNotes: [],
+      staffNotes: notesByType.staff_note || [],
+      customerNotes: notesByType.customer_note || [],
+
+      // All notes grouped by type for component access
+      notes: {
+        orderNotes: notesByType.order_note || [],
+        staffNotes: notesByType.staff_note || [],
+        packingNotes: notesByType.packaging_note || [],
+        customerNotes: notesByType.customer_note || [],
+        returnNotes: notesByType.return_note || [],
+        paymentNotes: notesByType.payment_note || [],
+        courierNotes: notesByType.courier_note || [],
+        statusNotes: notesByType.status_note || [],
+        systemNotes: notesByType.system_note || [],
+        adminNotes: notesByType.admin_note || [],
+        followUpNotes: notesByType.follow_up_note || [],
+        complaintNotes: notesByType.complaint_note || [],
+        deliveryNotes: notesByType.delivery_note || [],
+        specialNotes: notesByType.special_note || [],
+      },
+
       payments: [],
       statusTracking: [],
     };

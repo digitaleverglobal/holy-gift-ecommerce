@@ -1,161 +1,153 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useRef, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { OrderDetailsProps } from "../types/order-details";
-import type { IOrderDetailsResponse } from "../types/api-types";
-import { ShippingInformationCard } from "./ShippingInformationCard";
+import { OrderUpdateService } from "../services/orderUpdateService";
+import { toast } from "sonner";
+import {
+  ShippingInformationCard,
+  ShippingInformationCardRef,
+} from "./ShippingInformationCard";
 import { CourierSuccessRateSection } from "./CourierSuccessRateSection";
 import { OrderProductsTable } from "./OrderProductsTable";
 import { OrderSummarySidebar } from "./OrderSummarySidebar";
 import { OrderNotesSection } from "./OrderNotesSection";
+import { OrderPaymentsSection } from "./OrderPaymentsSection";
+import { EmployeeActivitySectionContainer } from "./EmployeeActivitySectionContainer";
+import { updateOrderStatusWithRevalidation } from "../actions/orderActions";
+import {
+  addCustomerNote,
+  addOrderNote,
+  addPackingNote,
+  addStaffNote,
+} from "../actions/noteAction";
+import { IOrderDetailsProps } from "../types/order-details";
+import { CustomerFeedbackSection } from "./CustomerFeedbackSection";
 import { PackingNotesSection } from "./PackingNotesSection";
 import { StaffNotesSection } from "./StaffNotesSection";
-import { CustomerFeedbackSection } from "./CustomerFeedbackSection";
-import { OrderPaymentsSection } from "./OrderPaymentsSection";
-import { EmployeeActivitySection } from "./EmployeeActivitySection";
-import { OrderStatusTracking } from "./OrderStatusTracking";
+import { getStatusColor } from "../utils/orderDetailsUtil";
 
-export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
-  const [orderData, setOrderData] = useState<IOrderDetailsResponse | null>(
-    null
-  );
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function OrderDetailsPage({
+  orderId,
+  dropdownData,
+  orderData,
+  paymentHistory,
+  employeeActivity,
+}: IOrderDetailsProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
-  // Handle product updates
-  const handleProductUpdate = (productId: string, updates: any) => {
-    if (!orderData) return;
+  const shippingInfoRef = useRef<ShippingInformationCardRef>(null);
 
-    setOrderData((prevData) => {
-      if (!prevData) return null;
+  // Helper function for note operations using fake responses
+  const handleNoteOperation = async (noteOrId: string, noteType: string) => {
+    if (isUpdating || isPending) return;
 
-      const updatedProducts = prevData.products.map((product) => {
-        if (product.id === productId) {
-          const updatedProduct = { ...product, ...updates };
-
-          // If subtotal is being updated, also update subTotal to match the API property
-          if (updates.subtotal !== undefined) {
-            updatedProduct.subTotal = updates.subtotal;
-          }
-
-          // Ensure discountPercentage is properly calculated if discount or pricing changes
-          if (
-            updates.discount !== undefined ||
-            updates.unitPrice !== undefined ||
-            updates.quantity !== undefined
-          ) {
-            const finalUnitPrice =
-              updates.unitPrice !== undefined
-                ? updates.unitPrice
-                : updatedProduct.unitPrice;
-            const finalQuantity =
-              updates.quantity !== undefined
-                ? updates.quantity
-                : updatedProduct.quantity;
-            const finalDiscount =
-              updates.discount !== undefined
-                ? updates.discount
-                : updatedProduct.discount;
-            const subtotalBeforeDiscount = finalUnitPrice * finalQuantity;
-
-            if (subtotalBeforeDiscount > 0) {
-              updatedProduct.discountPercentage =
-                (finalDiscount / subtotalBeforeDiscount) * 100;
-            } else {
-              updatedProduct.discountPercentage = 0;
-            }
-          }
-
-          return updatedProduct;
-        }
-        return product;
-      });
-
-      // Recalculate order summary totals
-      const newSubTotal = updatedProducts.reduce(
-        (sum, product) => sum + product.subTotal,
-        0
-      );
-      const newGrandTotal =
-        newSubTotal +
-        prevData.orderSummary.shippingCharge -
-        prevData.orderSummary.discountAmount;
-      const newDueAmount = newGrandTotal - prevData.orderSummary.paidAmount;
-
-      return {
-        ...prevData,
-        products: updatedProducts,
-        orderSummary: {
-          ...prevData.orderSummary,
-          subTotal: newSubTotal,
-          grandTotal: newGrandTotal,
-          dueAmount: newDueAmount,
-        },
-      };
-    });
+    setIsUpdating(true);
+    setUpdateError(null);
+    let result;
+    try {
+      // Simulate API delay
+      if (noteType === "orderNotes") {
+        result = await addOrderNote(orderId, noteOrId);
+      }
+      if (noteType === "staffNotes") {
+        result = await addStaffNote(orderId, noteOrId);
+      }
+      if (noteType === "packingNotes") {
+        result = await addPackingNote(orderId, noteOrId);
+      }
+      if (noteType === "customerNotes") {
+        result = await addCustomerNote(orderId, noteOrId);
+      }
+      if (result && result.success) {
+        toast.success(result.message || `Add note successful`);
+      } else if (result) {
+        setUpdateError(result.error || `Failed to add note`);
+        toast.error(result.error || `Failed to add note`);
+      }
+    } catch (error) {
+      console.error(`Note add failed:`, error);
+      const errorMessage =
+        error instanceof Error ? error.message : `Failed to add note`;
+      setUpdateError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setIsUpdating(false);
+      router.refresh();
+    }
   };
 
-  useEffect(() => {
-    const fetchOrderData = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
+  // Handle status updates with business logic using fake responses
+  const handleStatusUpdate = async (newStatus: string) => {
+    if (!orderData || isUpdating || isPending) return;
 
-        const response = await fetch(`/api/admin/orders/${orderId}`);
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.message || "Failed to fetch order details");
-        }
-
-        if (result.status && result.data) {
-          setOrderData(result.data);
-        } else {
-          throw new Error("Invalid response format");
-        }
-      } catch (error) {
-        console.error("Error fetching order data:", error);
-        setError(error instanceof Error ? error.message : "An error occurred");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (orderId) {
-      fetchOrderData();
+    // Validate status transition
+    if (
+      !OrderUpdateService.isStatusTransitionAllowed(orderData.status, newStatus)
+    ) {
+      const allowedStatuses = OrderUpdateService.getAllowedStatusTransitions(
+        orderData.status
+      );
+      const errorMessage =
+        `Invalid status transition from '${orderData.status}' to '${newStatus}'. ` +
+        `Allowed transitions: ${allowedStatuses.join(", ")}`;
+      setUpdateError(errorMessage);
+      toast.error(errorMessage);
+      return;
     }
-  }, [orderId]);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading order details...</p>
-        </div>
-      </div>
-    );
-  }
+    setIsUpdating(true);
+    setUpdateError(null);
 
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-red-600">Error</h2>
-          <p className="mt-2 text-gray-600">{error}</p>
-          <Button
-            onClick={() => window.location.reload()}
-            className="mt-4"
-            variant="outline"
-          >
-            Try Again
-          </Button>
-        </div>
-      </div>
-    );
-  }
+    try {
+      // Generate fake response
+      const result = await updateOrderStatusWithRevalidation(
+        orderId,
+        newStatus
+      );
+
+      if (result.success) {
+        toast.success(result.message || "Status updated successfully");
+        router.refresh();
+        // Use startTransition to simulate refresh
+        startTransition(() => {
+          console.log("Simulating page refresh after status update");
+        });
+      } else {
+        setUpdateError(result.error || "Failed to update status");
+        toast.error(result.error || "Failed to update status");
+      }
+    } catch (error) {
+      console.error("Status update failed:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to update status";
+      setUpdateError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  // Handle Update Status button click
+  const handleUpdateStatusClick = async () => {
+    if (!orderData || isUpdating || !shippingInfoRef.current) return;
+
+    try {
+      // Get pending changes from shipping information card
+      const pendingChanges = shippingInfoRef.current.getPendingChanges();
+
+      // Raw structure update placeholder – currently no direct update call since normalization removed
+      console.log("Pending changes (raw):", pendingChanges);
+    } catch (error) {
+      console.error("Error updating order:", error);
+      setUpdateError("Failed to update order information");
+    }
+  };
 
   if (!orderData) {
     return (
@@ -169,30 +161,7 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
       </div>
     );
   }
-
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "pending":
-        return "bg-yellow-100 text-yellow-800";
-      case "confirmed":
-        return "bg-blue-100 text-blue-800";
-      case "processing":
-        return "bg-purple-100 text-purple-800";
-      case "in_courier":
-        return "bg-orange-100 text-orange-800";
-      case "delivered":
-        return "bg-green-100 text-green-800";
-      case "completed":
-        return "bg-green-100 text-green-800";
-      case "cancelled":
-        return "bg-red-100 text-red-800";
-      case "returned":
-        return "bg-gray-100 text-gray-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
+  console.log("Order Data:", orderData);
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="">
@@ -205,24 +174,48 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
               </h1>
               <p className="text-gray-600 mt-1">
                 Created on {new Date(orderData.createdAt).toLocaleDateString()}
+                {isUpdating && (
+                  <span className="ml-2 text-blue-600 text-sm">
+                    (Updating...)
+                  </span>
+                )}
               </p>
             </div>
             <div className="flex items-center gap-4">
-              <Badge
-                // className={getStatusColor(orderData.orderType)}
-                variant={"secondary"}
-              >
-                {orderData.orderType
-                  .replace(/_/g, " ")
-                  .replace(/\b\w/g, (c) => c.toUpperCase())}
-              </Badge>
+              {/* Order type not present in normalized data; placeholder removed */}
               <Badge className={getStatusColor(orderData.status)}>
                 {orderData.status.toUpperCase()}
               </Badge>
               <Button variant="outline">Print Invoice</Button>
-              <Button>Update Status</Button>
+              <Button
+                disabled={isUpdating || isPending}
+                onClick={handleUpdateStatusClick}
+              >
+                {isUpdating || isPending ? "Updating..." : "Update Status"}
+              </Button>
             </div>
           </div>
+
+          {/* Update Error Display */}
+          {updateError && (
+            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="text-red-600 text-sm font-medium">
+                    Update Error: {updateError}
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setUpdateError(null)}
+                  className="text-red-600 hover:text-red-800"
+                >
+                  ×
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -230,194 +223,121 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
           <div className="lg:col-span-2 space-y-6">
             {/* Shipping Information */}
             <ShippingInformationCard
+              ref={shippingInfoRef}
               customer={{
-                name: orderData.shippingAddress.name,
-                phone: orderData.shippingAddress.mobile,
-                alternativePhone: orderData.shippingAddress.alternativeNumber,
-                email: orderData.shippingAddress.email,
+                name: orderData.shippingAddress?.name || "",
+                phone: orderData.shippingAddress?.mobile || "",
+                alternativePhone:
+                  orderData.shippingAddress?.alternativeNumber || undefined,
+                email: orderData.shippingAddress?.email || undefined,
               }}
               shippingAddress={{
-                address: orderData.shippingAddress.address,
-                district: orderData.shippingAddress.district,
+                address: orderData.shippingAddress?.address || "",
+                district: orderData.shippingAddress?.district || "",
               }}
               tags={{
-                orderTag: orderData.orderTag?._id || orderData.orderTag || "",
+                orderTag:
+                  orderData.orderTag?._id ||
+                  orderData.shippingAddress?.orderTag ||
+                  "",
                 customerTag:
-                  orderData.customerTag?._id || orderData.customerTag || "",
+                  orderData.customerTag?._id ||
+                  orderData.shippingAddress?.customerTag ||
+                  "",
               }}
               orderSource={
-                orderData.orderSource?._id || orderData.orderSource || ""
+                orderData.orderSource?.name ||
+                orderData.shippingAddress?.orderSource ||
+                ""
               }
-              totalOrders={orderData.shippingAddress.totalOrders}
-              completedDelivered={orderData.shippingAddress.completedDelivered}
+              totalOrders={orderData.shippingAddress?.totalOrders}
+              completedDelivered={orderData.shippingAddress?.completedDelivered}
               dropdownData={dropdownData}
-              onUpdate={(updates) => {
-                // Handle updates to shipping information
-                console.log("Shipping info updates:", updates);
-                // You can implement API call to update the order here
-              }}
             />
 
             {/* Courier Success Rate */}
-            <CourierSuccessRateSection
-              courierSuccessRates={[
-                {
-                  courierName: "Pathao",
-                  total: orderData.courierSuccessRates.pathao.total,
-                  success: orderData.courierSuccessRates.pathao.success,
-                  failed: orderData.courierSuccessRates.pathao.failed,
-                  successRate: orderData.courierSuccessRates.pathao.percentage,
-                  color:
-                    orderData.courierSuccessRates.pathao.percentage > 80
-                      ? "green"
-                      : orderData.courierSuccessRates.pathao.percentage > 50
-                      ? "yellow"
-                      : "red",
-                },
-                {
-                  courierName: "Steadfast",
-                  total: orderData.courierSuccessRates.steadfast.total,
-                  success: orderData.courierSuccessRates.steadfast.success,
-                  failed: orderData.courierSuccessRates.steadfast.failed,
-                  successRate:
-                    orderData.courierSuccessRates.steadfast.percentage,
-                  color:
-                    orderData.courierSuccessRates.steadfast.percentage > 80
-                      ? "green"
-                      : orderData.courierSuccessRates.steadfast.percentage > 50
-                      ? "yellow"
-                      : "red",
-                },
-                {
-                  courierName: "RedX",
-                  total: orderData.courierSuccessRates.redx.total,
-                  success: orderData.courierSuccessRates.redx.success,
-                  failed: orderData.courierSuccessRates.redx.failed,
-                  successRate: orderData.courierSuccessRates.redx.percentage,
-                  color:
-                    orderData.courierSuccessRates.redx.percentage > 80
-                      ? "green"
-                      : orderData.courierSuccessRates.redx.percentage > 50
-                      ? "yellow"
-                      : "red",
-                },
-                {
-                  courierName: "Paperfly",
-                  total: orderData.courierSuccessRates.paperfly.total,
-                  success: orderData.courierSuccessRates.paperfly.success,
-                  failed: orderData.courierSuccessRates.paperfly.failed,
-                  successRate:
-                    orderData.courierSuccessRates.paperfly.percentage,
-                  color:
-                    orderData.courierSuccessRates.paperfly.percentage > 80
-                      ? "green"
-                      : orderData.courierSuccessRates.paperfly.percentage > 50
-                      ? "yellow"
-                      : "red",
-                },
-                {
-                  courierName: "All",
-                  total: orderData.courierSuccessRates.total.total,
-                  success: orderData.courierSuccessRates.total.success,
-                  failed: orderData.courierSuccessRates.total.failed,
-                  successRate: orderData.courierSuccessRates.total.percentage,
-                  color: "blue",
-                },
-              ]}
-            />
+            {orderData.courierSuccessRates && (
+              <CourierSuccessRateSection
+                courierSuccessRates={Object.entries(
+                  orderData.courierSuccessRates
+                )
+                  .filter(([k]) =>
+                    ["pathao", "steadfast", "redx", "paperfly"].includes(k)
+                  )
+                  .map(([k, v]: any) => ({
+                    courierName: k.charAt(0).toUpperCase() + k.slice(1),
+                    total: v.total,
+                    success: v.success,
+                    failed: v.failed,
+                    successRate: v.percentage,
+                    color:
+                      v.percentage > 80
+                        ? "green"
+                        : v.percentage > 50
+                        ? "yellow"
+                        : "red",
+                  }))}
+              />
+            )}
 
             {/* Order Products */}
             <OrderProductsTable
-              products={orderData.products.map((product) => ({
-                ...product,
-                unitPrice: product.unitPrice,
+              products={orderData.products.map((p: any) => ({
+                id: p.id,
+                name: p.name,
+                image: p.image,
+                variant: p.variant,
+                unitPrice: p.unitPrice,
+                quantity: p.quantity,
+                discount: p.discount,
                 discountPercentage:
-                  product.unitPrice * product.quantity > 0
-                    ? (product.discount /
-                        (product.unitPrice * product.quantity)) *
-                      100
+                  p.unitPrice * p.quantity > 0
+                    ? (p.discount / (p.unitPrice * p.quantity)) * 100
                     : 0,
-                subtotal: product.subTotal,
+                subtotal: p.subTotal,
               }))}
-              onProductUpdate={handleProductUpdate}
-            />
-
-            {/* Order Notes */}
-            <OrderNotesSection
-              notes={orderData.staffNotes}
-              onAddNote={(note) => {
-                // Handle adding note
-                console.log("Add note:", note);
-              }}
+              onProductUpdate={() => console.log("Handle Product Table update")}
             />
 
             {/* Packing Notes */}
             <PackingNotesSection
-              notes={[]} // Replace with orderData.packingNotes when available
-              onAddNote={(note) => {
-                // Handle adding packing note
-                console.log("Add packing note:", note);
-              }}
-              onEditNote={(noteId, note) => {
-                // Handle editing packing note
-                console.log("Edit packing note:", noteId, note);
-              }}
-              onDeleteNote={(noteId) => {
-                // Handle deleting packing note
-                console.log("Delete packing note:", noteId);
+              orderId={orderId}
+              notes={orderData.notes?.packingNotes || []}
+              onAddNote={async (note) => {
+                await handleNoteOperation(note, "packingNotes");
               }}
             />
 
             {/* Staff Notes */}
             <StaffNotesSection
-              notes={[]} // Replace with orderData.employeeNotes when available
-              onAddNote={(note) => {
-                // Handle adding staff note
-                console.log("Add staff note:", note);
-              }}
-              onEditNote={(noteId, note) => {
-                // Handle editing staff note
-                console.log("Edit staff note:", noteId, note);
-              }}
-              onDeleteNote={(noteId) => {
-                // Handle deleting staff note
-                console.log("Delete staff note:", noteId);
+              orderId={orderId}
+              notes={orderData.notes?.staffNotes || []}
+              onAddNote={async (note) => {
+                await handleNoteOperation(note, "staffNotes");
               }}
             />
 
             {/* Customer Feedback */}
             <CustomerFeedbackSection
-              feedback={orderData.customerNotes.map((note) => ({
-                id: note.id,
-                rating: 5,
-                comment: note.note,
-                addedBy: note.addedBy,
-                createdAt: note.createdAt,
-              }))}
-              onAddFeedback={(feedback) => {
-                // Handle adding feedback
-                console.log("Add feedback:", feedback);
+              orderId={orderId}
+              feedback={orderData.notes?.customerNotes || []}
+              onAddFeedback={async (comment: string) => {
+                await handleNoteOperation(comment, "customerNotes");
               }}
             />
-
-            {/* Order Payments */}
-            <OrderPaymentsSection
-              payments={orderData.payments}
-              onAddPayment={(payment) => {
-                // Handle adding payment
-                console.log("Add payment:", payment);
-              }}
-            />
-
             {/* Employee Activity */}
-            <EmployeeActivitySection activities={[]} />
+            <EmployeeActivitySectionContainer
+              employeeActivity={employeeActivity.data || []}
+            />
 
             {/* Order Status Tracking */}
-            <OrderStatusTracking statusTracking={orderData.statusTracking} />
+            {/* <OrderStatusTracking
+              statusTracking={orderData.statusTracking || []}
+            /> */}
           </div>
 
           {/* Sidebar - Right Column */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-6">
             <OrderSummarySidebar
               orderData={{
                 id: orderData.id,
@@ -429,43 +349,39 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
                 createdAt: orderData.createdAt,
                 updatedAt: orderData.updatedAt,
                 customer: {
-                  name: orderData.shippingAddress.name,
-                  phone: orderData.shippingAddress.mobile,
-                  alternativePhone: orderData.shippingAddress.alternativeNumber,
-                  email: orderData.shippingAddress.email,
+                  name: orderData.shippingAddress?.name || "",
+                  phone: orderData.shippingAddress?.mobile || "",
+                  alternativePhone:
+                    orderData.shippingAddress?.alternativeNumber || undefined,
+                  email: orderData.shippingAddress?.email || undefined,
                 },
                 shippingAddress: {
-                  address: orderData.shippingAddress.address,
-                  district: orderData.shippingAddress.district,
+                  address: orderData.shippingAddress?.address || "",
+                  district: orderData.shippingAddress?.district || "",
                 },
-                products: orderData.products.map((product) => ({
-                  id: product.id,
-                  name: product.name,
-                  image: product.image,
-                  variant: product.variant,
-                  unitPrice: product.unitPrice,
-                  quantity: product.quantity,
-                  discount: product.discount,
+                products: orderData.products.map((p: any) => ({
+                  id: p.id,
+                  name: p.name,
+                  image: p.image,
+                  variant: p.variant,
+                  unitPrice: p.unitPrice,
+                  quantity: p.quantity,
+                  discount: p.discount,
                   discountPercentage:
-                    product.unitPrice * product.quantity > 0
-                      ? (product.discount /
-                          (product.unitPrice * product.quantity)) *
-                        100
+                    p.unitPrice * p.quantity > 0
+                      ? (p.discount / (p.unitPrice * p.quantity)) * 100
                       : 0,
-                  subtotal: product.subTotal,
+                  subtotal: p.subTotal,
                 })),
                 pricing: {
-                  subtotal: orderData.orderSummary.subTotal,
-                  discount: orderData.orderSummary.discountAmount,
-                  shippingCharge: orderData.orderSummary.shippingCharge,
-                  grandTotal: orderData.orderSummary.grandTotal,
-                  paidAmount: orderData.orderSummary.paidAmount,
-                  dueAmount: orderData.orderSummary.dueAmount,
+                  subtotal: orderData.orderSummary?.subTotal || 0,
+                  discount: orderData.orderSummary?.discountAmount || 0,
+                  shippingCharge: orderData.orderSummary?.shippingCharge || 0,
+                  grandTotal: orderData.orderSummary?.grandTotal || 0,
+                  paidAmount: orderData.orderSummary?.paidAmount || 0,
+                  dueAmount: orderData.orderSummary?.dueAmount || 0,
                 },
-                courier: {
-                  name: "N/A",
-                  chargedToCustomer: false,
-                },
+                courier: { name: "N/A", chargedToCustomer: false },
                 courierSuccessRates: [],
                 tags: {
                   orderTag:
@@ -473,55 +389,35 @@ export function OrderDetailsPage({ orderId, dropdownData }: OrderDetailsProps) {
                   customerTag:
                     orderData.customerTag?.name || orderData.customerTag || "",
                 },
-                notes: orderData.staffNotes,
-                packingNotes: [], // Add packingNotes property
-                staffNotes: orderData.staffNotes, // Add staffNotes property
+                orderNotes: orderData.notes?.orderNotes || [],
+                packingNotes: [],
+                staffNotes: [],
                 customerFeedback: [],
-                payments: orderData.payments,
+                // payments: (orderData.payments || []).map((p: any) => ({
+                //   id: p.id || p._id || "",
+                //   date: p.createdAt || new Date().toISOString(),
+                //   amount: p.amount || 0,
+                //   addedBy: { id: "", name: p.addedBy || "System" },
+                //   paymentMethod: p.paymentMethod || p.method,
+                // })),
                 employeeActivity: [],
-                statusTracking: orderData.statusTracking,
+                statusTracking: orderData.statusTracking || [],
               }}
-              onStatusUpdate={(status, note) => {
-                // Handle status update
-                console.log("Update status:", status, note);
+              onStatusUpdate={handleStatusUpdate}
+              onPricingUpdate={() => console.log("Handle Pricing Update")}
+            />
+            {/* Order Notes */}
+            <OrderNotesSection
+              orderId={orderId}
+              notes={orderData.notes?.orderNotes || []}
+              onAddNote={async (note) => {
+                await handleNoteOperation(note, "orderNotes");
               }}
-              onPaymentAdd={(payment) => {
-                // Handle payment addition
-                console.log("Add payment:", payment);
-              }}
-              onPricingUpdate={(pricingUpdates) => {
-                // Handle pricing updates
-                setOrderData((prevData) => {
-                  if (!prevData) return null;
-
-                  const discount = pricingUpdates.discount || 0;
-                  const shippingCharge = pricingUpdates.shippingCharge || 0;
-                  const courierCharge = pricingUpdates.courierCharge || 0;
-
-                  const grandTotal =
-                    prevData.orderSummary.subTotal -
-                    discount +
-                    shippingCharge +
-                    courierCharge;
-                  const dueAmount =
-                    grandTotal - prevData.orderSummary.paidAmount;
-
-                  const updatedOrderSummary = {
-                    ...prevData.orderSummary,
-                    discountAmount: discount,
-                    shippingCharge: shippingCharge,
-                    grandTotal: grandTotal,
-                    dueAmount: dueAmount,
-                  };
-
-                  return {
-                    ...prevData,
-                    orderSummary: updatedOrderSummary,
-                  };
-                });
-
-                console.log("Pricing updated:", pricingUpdates);
-              }}
+            />
+            {/* Order Payments */}
+            <OrderPaymentsSection
+              payments={paymentHistory.data || []}
+              orderId={orderId}
             />
           </div>
         </div>

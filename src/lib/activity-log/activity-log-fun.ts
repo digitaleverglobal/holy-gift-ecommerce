@@ -20,8 +20,8 @@ interface ActivityLogData {
   entityType: string;
   entityId: string;
   description: string;
-  ipAddress: string;
-  userAgent: string;
+  ipAddress?: string;
+  userAgent?: string;
   metadata?: Record<string, any>;
 }
 
@@ -31,12 +31,17 @@ interface ActivityLogData {
  * @param logData - The activity log data (user ID, role, action type, etc.).
  * @returns Promise<void>
  */
+type HeaderContainer = { headers: Headers | Readonly<Headers> | any } | Request;
+
 async function logUserActivity(
-  request: Request,
+  requestLike: HeaderContainer,
   logData: ActivityLogData
 ): Promise<void> {
+  // Support either a full Request or an object with a headers field
+  const headersObj = (requestLike as any).headers;
+
   // Parse device info from user-agent
-  const userAgent = request.headers.get("user-agent") || "unknown";
+  const userAgent = headersObj.get("user-agent") || "unknown";
   const parser = new UAParser(userAgent);
   const deviceResult = parser.getDevice();
   const deviceInfo: DeviceInfo = {
@@ -47,7 +52,7 @@ async function logUserActivity(
 
   // Fetch location info from IP address
   const ipAddress =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+    headersObj.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
   let locationInfo: LocationInfo = {};
 
   if (
@@ -81,8 +86,8 @@ async function logUserActivity(
     entity_type: logData.entityType,
     entity_id: logData.entityId,
     description: logData.description,
-    ip_address: logData.ipAddress,
-    user_agent: logData.userAgent,
+    ip_address: logData.ipAddress || ipAddress,
+    user_agent: logData.userAgent || userAgent,
     device_info: deviceInfo,
     location_info: locationInfo,
     status: "success",

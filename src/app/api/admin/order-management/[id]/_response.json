@@ -1,0 +1,205 @@
+{
+  "success": true,
+  "data": {
+    "id": "68d76eb621c1b6e09212e69f",
+    "invoiceId": "HG-1758949046922",
+    "status": "in_courier",
+    "createdAt": "2025-09-27T04:57:26.929Z",
+    "updatedAt": "2025-09-27T16:28:48.367Z",
+    "assignedTo": "",
+    "referenceNo": "",
+    "orderSource": {
+      "_id": "68c6df2b88336df11000161d",
+      "name": "landing page",
+      "is_active": true,
+      "is_default": true,
+      "createdAt": "2025-09-14T15:28:43.424Z",
+      "updatedAt": "2025-09-14T15:28:43.424Z",
+      "__v": 0
+    },
+    "orderTag": {
+      "_id": "68cef19deda41f0fa344427b",
+      "name": "Order Tag1",
+      "is_active": true,
+      "createdAt": "2025-09-20T18:25:33.872Z",
+      "updatedAt": "2025-09-20T18:25:33.872Z",
+      "__v": 0
+    },
+    "customerTag": {
+      "_id": "68cef178eda41f0fa3444259",
+      "name": "Customer Tag2",
+      "is_active": true,
+      "createdAt": "2025-09-20T18:24:56.177Z",
+      "updatedAt": "2025-09-20T18:24:56.177Z",
+      "__v": 0
+    },
+    "shippingAddress": {
+      "mobile": "+8801826150764",
+      "alternativeNumber": "",
+      "name": "Sajid",
+      "email": "info@yopmail.com",
+      "address": "TEST NEW ORDER",
+      "district": "Dhaka",
+      "totalOrders": 13,
+      "completedDelivered": 0,
+      "orderSource": "landing page",
+      "orderTag": "68cef19deda41f0fa344427b",
+      "customerTag": "68cef178eda41f0fa3444259"
+    },
+    "products": [
+      {
+        "id": "68d76eb721c1b6e09212e6a1",
+        "name": "ABC",
+        "image": "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1757865233/jgckrhqmfmgstwfuwqvh.webp",
+        "variant": "WBH-0344-BASE",
+        "unitPrice": 15000,
+        "quantity": 1,
+        "availableQuantity": 7,
+        "discount": 0,
+        "subTotal": 15000,
+        "followUpDate": "",
+        "followUpNote": ""
+      }
+    ],
+    "orderSummary": {
+      "subTotal": 15000,
+      "discountAmount": 0,
+      "discountType": "none",
+      "afterDiscount": 15000,
+      "shippingCharge": 100,
+      "grandTotal": 15100,
+      "paidAmount": 15100,
+      "dueAmount": 0,
+      "courierChargedToMe": 0,
+      "couponApply": 0,
+      "paymentMethod": "Cash on Delivery"
+    },
+    "courierSuccessRates": {
+      "pathao": {
+        "total": 0,
+        "success": 0,
+        "failed": 0,
+        "percentage": 0
+      },
+      "steadfast": {
+        "total": 0,
+        "success": 0,
+        "failed": 0,
+        "percentage": 0
+      },
+      "redx": {
+        "total": 0,
+        "success": 0,
+        "failed": 0,
+        "percentage": 0
+      },
+      "paperfly": {
+        "total": 0,
+        "success": 0,
+        "failed": 0,
+        "percentage": 0
+      },
+      "bizmation": {
+        "total": 0,
+        "success": 0,
+        "failed": 0,
+        "percentage": 0
+      },
+      "total": {
+        "total": 0,
+        "success": 0,
+        "failed": 0,
+        "percentage": 0
+      }
+    },
+    "notes": {
+      "orderNotes": [
+        {
+          "id": "68d76f3921c1b6e09212e6c2",
+          "content": "ORDER NOTES FROM ORDER 69F",
+          "createdAt": "2025-09-27T04:59:37.087Z",
+          "updatedAt": "2025-09-27T04:59:37.087Z",
+          "addedBy": "Mr. King Russel",
+          "note": "ORDER NOTES FROM ORDER 69F"
+        }
+      ],
+      "staffNotes": [
+        {
+          "id": "68d76f6921c1b6e09212e6c8",
+          "content": "STAFF NOTES FROM ORDER 69F",
+          "createdAt": "2025-09-27T05:00:25.937Z",
+          "updatedAt": "2025-09-27T05:00:25.937Z",
+          "addedBy": "Mr. King Russel",
+          "note": "STAFF NOTES FROM ORDER 69F"
+        }
+      ],
+      "packingNotes": [
+        {
+          "id": "68d76f5421c1b6e09212e6c5",
+          "content": "PACKING NOTES FROM ORDER 69F",
+          "createdAt": "2025-09-27T05:00:04.104Z",
+          "updatedAt": "2025-09-27T05:00:04.104Z",
+          "addedBy": "Mr. King Russel",
+          "note": "PACKING NOTES FROM ORDER 69F"
+        }
+      ],
+      "customerNotes": [
+        {
+          "id": "68d78a638d500168d3744211",
+          "content": "TEST FEEDBACK",
+          "createdAt": "2025-09-27T06:55:31.396Z",
+          "updatedAt": "2025-09-27T06:55:31.396Z",
+          "addedBy": "Mr. King Russel",
+          "note": "TEST FEEDBACK"
+        },
+        {
+          "id": "68d7856c8d500168d37441fe",
+          "content": "CUSTOMER FEEDBACK ORDER69F TEST2",
+          "createdAt": "2025-09-27T06:34:20.892Z",
+          "updatedAt": "2025-09-27T06:34:20.892Z",
+          "addedBy": "Mr. King Russel",
+          "note": "CUSTOMER FEEDBACK ORDER69F TEST2"
+        },
+        {
+          "id": "68d785398d500168d37441eb",
+          "content": "CUSTOMER FEEDBACK ORDER69F",
+          "createdAt": "2025-09-27T06:33:29.344Z",
+          "updatedAt": "2025-09-27T06:33:29.344Z",
+          "addedBy": "Mr. King Russel",
+          "note": "CUSTOMER FEEDBACK ORDER69F"
+        }
+      ],
+      "returnNotes": [],
+      "paymentNotes": [],
+      "courierNotes": [],
+      "statusNotes": [
+        {
+          "id": "68d7a9048d500168d37443ce",
+          "content": "Status updated from 'confirmed' to 'in_courier'. Reason: Status updated to in_courier",
+          "createdAt": "2025-09-27T09:06:12.789Z",
+          "updatedAt": "2025-09-27T09:06:12.789Z",
+          "addedBy": "Mr. King Russel",
+          "note": "Status updated from 'confirmed' to 'in_courier'. Reason: Status updated to in_courier"
+        },
+        {
+          "id": "68d76f8021c1b6e09212e6ce",
+          "content": "Status updated from 'pending' to 'confirmed'. Reason: Status updated to confirmed",
+          "createdAt": "2025-09-27T05:00:48.483Z",
+          "updatedAt": "2025-09-27T05:00:48.483Z",
+          "addedBy": "Mr. King Russel",
+          "note": "Status updated from 'pending' to 'confirmed'. Reason: Status updated to confirmed"
+        }
+      ],
+      "systemNotes": [],
+      "adminNotes": [],
+      "followUpNotes": [],
+      "complaintNotes": [],
+      "deliveryNotes": [],
+      "specialNotes": []
+    },
+    "payments": [],
+    "statusTracking": []
+  },
+  "message": "Order details retrieved successfully",
+  "timestamp": "2025-09-29T15:20:35.659Z"
+}

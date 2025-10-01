@@ -114,19 +114,15 @@ const OrderSchema = new Schema<IOrderDoc>(
       index: true,
     },
 
-    // notes
+    // notes (now handled by separate OrderNote schema)
     attachment: { type: String },
-    order_note: { type: String },
-    staff_note: { type: String },
-    packaging_note: { type: String },
-    customer_note: { type: String },
     reference_no: { type: String, index: true },
     invoice_id: { type: String, index: true },
 
     // assignment
     courier_submitted_at: { type: Date },
-    assigned_to: { type: Schema.Types.ObjectId, ref: "User" },
-    assign_by: { type: Schema.Types.ObjectId, ref: "User" },
+    assigned_to: { type: Schema.Types.ObjectId, ref: "Admins" },
+    assign_by: { type: Schema.Types.ObjectId, ref: "Admins" },
     assigned_at: { type: Date },
 
     // courier
@@ -188,7 +184,7 @@ const OrderSchema = new Schema<IOrderDoc>(
     // Return tracking fields
     return_amount: { type: Number, default: 0, min: 0 },
     return_note: { type: String },
-    return_processed_by: { type: Schema.Types.ObjectId, ref: "User" },
+    return_processed_by: { type: Schema.Types.ObjectId, ref: "Admins" },
     return_processed_at: { type: Date },
   },
   {

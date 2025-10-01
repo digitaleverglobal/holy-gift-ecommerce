@@ -6,288 +6,203 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  Star,
   MessageSquare,
   Plus,
-  Edit,
   Trash2,
   User,
   Calendar,
-  StarIcon,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
-import type { CustomerFeedback } from "../types/order-details";
+import type { IOrderNoteDisplay } from "../types/order-details";
+import { formatDate } from "../utils/orderDetailsUtil";
+import { deleteOrderNote } from "../server/deleteNotes";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
-interface CustomerFeedbackSectionProps {
-  feedback: CustomerFeedback[];
-  onAddFeedback: (feedback: { rating: number; comment: string }) => void;
+interface ICustomerFeedbackSectionProps {
+  orderId: string;
+  feedback: IOrderNoteDisplay[];
+  onAddFeedback: (comment: string) => void;
+  onDeleteFeedback?: (feedbackId: string) => void;
 }
 
 export function CustomerFeedbackSection({
+  orderId,
   feedback,
   onAddFeedback,
-}: CustomerFeedbackSectionProps) {
+}: ICustomerFeedbackSectionProps) {
+  const router = useRouter();
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [isAddingFeedback, setIsAddingFeedback] = useState(false);
-  const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState("");
-  const [editingFeedbackId, setEditingFeedbackId] = useState<string | null>(
-    null
-  );
-  const [editingComment, setEditingComment] = useState("");
 
   const handleAddFeedback = () => {
     if (!newComment.trim()) return;
 
-    onAddFeedback({
-      rating: newRating,
-      comment: newComment.trim(),
-    });
-
+    onAddFeedback(newComment.trim());
     setNewComment("");
-    setNewRating(5);
     setIsAddingFeedback(false);
   };
 
-  const handleEditFeedback = (feedbackId: string) => {
-    const feedbackItem = feedback.find((f) => f.id === feedbackId);
-    if (feedbackItem) {
-      setEditingFeedbackId(feedbackId);
-      setEditingComment(feedbackItem.comment);
-    }
-  };
-
-  const handleSaveEdit = () => {
-    // In a real app, you'd call an onUpdateFeedback prop
-    console.log("Update feedback:", editingFeedbackId, editingComment);
-    setEditingFeedbackId(null);
-    setEditingComment("");
-  };
-
   const handleDeleteFeedback = (feedbackId: string) => {
-    // In a real app, you'd call an onDeleteFeedback prop
-    console.log("Delete feedback:", feedbackId);
+    deleteOrderNote(orderId, feedbackId)
+      .then((res) => {
+        if (res.success) {
+          toast.success("Note deleted successfully");
+        } else {
+          toast.error(`Error deleting note: ${res.error}`);
+        }
+      })
+      .catch((err) => {
+        toast.error(`Error deleting note: ${err.message}`);
+      })
+      .finally(() => {
+        // Optionally, you could trigger a refresh or state update here
+        // console.error("Error deleting note:", err);'
+        router.refresh();
+      });
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const getRatingColor = (rating: number) => {
-    if (rating >= 4) return "text-green-500";
-    if (rating >= 3) return "text-yellow-500";
-    return "text-red-500";
-  };
-
-  const getRatingBadgeColor = (rating: number) => {
-    if (rating >= 4) return "bg-green-100 text-green-800";
-    if (rating >= 3) return "bg-yellow-100 text-yellow-800";
-    return "bg-red-100 text-red-800";
-  };
-
-  const StarRating = ({
-    rating,
-    interactive = false,
-    onRatingChange,
-  }: {
-    rating: number;
-    interactive?: boolean;
-    onRatingChange?: (rating: number) => void;
-  }) => {
-    return (
-      <div className="flex gap-1">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <button
-            key={star}
-            onClick={() => interactive && onRatingChange?.(star)}
-            disabled={!interactive}
-            className={`${
-              interactive ? "cursor-pointer hover:scale-110" : "cursor-default"
-            } transition-transform`}
-          >
-            <StarIcon
-              className={`h-4 w-4 ${
-                star <= rating
-                  ? "fill-yellow-400 text-yellow-400"
-                  : "text-gray-300"
-              }`}
-            />
-          </button>
-        ))}
-      </div>
-    );
-  };
-
-  const averageRating =
-    feedback.length > 0
-      ? feedback.reduce((sum, f) => sum + f.rating, 0) / feedback.length
-      : 0;
+  // Rating removed per request
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          <MessageSquare className="h-5 w-5" />
-          Customer Feedback ({feedback.length})
-          {feedback.length > 0 && (
-            <div className="flex items-center gap-2 ml-auto">
-              <StarRating rating={averageRating} />
-              <Badge className={getRatingBadgeColor(averageRating)}>
-                {averageRating.toFixed(1)} / 5
-              </Badge>
+      <CardHeader
+        className="cursor-pointer hover:bg-gray-50 transition-colors"
+        onClick={() => setIsCollapsed(!isCollapsed)}
+      >
+        <CardTitle className="text-lg font-semibold text-gray-900 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="h-5 w-5" />
+            Customer Feedback ({feedback.length})
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="text-xs">
+              {isCollapsed ? "Click to expand" : "Click to collapse"}
+            </Badge>
+            <div className="transition-transform duration-200 ease-in-out">
+              {isCollapsed ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
             </div>
-          )}
+          </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Add New Feedback Section */}
-        {isAddingFeedback ? (
-          <div className="space-y-3 p-4 border border-dashed border-gray-300 rounded-lg">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
-                Rating
-              </label>
-              <StarRating
-                rating={newRating}
-                interactive
-                onRatingChange={setNewRating}
-              />
-            </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
-                Comment
-              </label>
-              <Textarea
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Share your feedback about this order..."
-                rows={3}
-                className="resize-none"
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <Button
-                onClick={handleAddFeedback}
-                size="sm"
-                disabled={!newComment.trim()}
-              >
-                Save Feedback
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setIsAddingFeedback(false);
-                  setNewComment("");
-                  setNewRating(5);
-                }}
-                size="sm"
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button
-            variant="outline"
-            onClick={() => setIsAddingFeedback(true)}
-            className="w-full border-dashed"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Add Customer Feedback
-          </Button>
-        )}
-
-        {/* Feedback List */}
-        {feedback.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <MessageSquare className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-            <p>No customer feedback yet</p>
-            <p className="text-sm">Customer feedback will appear here</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {feedback.map((feedbackItem) => (
-              <div
-                key={feedbackItem.id}
-                className="p-4 border border-gray-200 rounded-lg hover:shadow-sm transition-shadow"
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2">
-                      <StarRating rating={feedbackItem.rating} />
-                      <Badge
-                        className={getRatingBadgeColor(feedbackItem.rating)}
-                      >
-                        {feedbackItem.rating}/5
-                      </Badge>
-                    </div>
-
-                    <div className="flex items-center gap-1 text-sm text-gray-500">
-                      <Calendar className="h-3 w-3" />
-                      <span>{formatDate(feedbackItem.createdAt)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0"
-                      onClick={() => handleEditFeedback(feedbackItem.id)}
-                    >
-                      <Edit className="h-3 w-3" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={() => handleDeleteFeedback(feedbackItem.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-
-                {editingFeedbackId === feedbackItem.id ? (
-                  <div className="space-y-3">
-                    <Textarea
-                      value={editingComment}
-                      onChange={(e) => setEditingComment(e.target.value)}
-                      rows={3}
-                      className="resize-none"
-                    />
-                    <div className="flex gap-2">
-                      <Button onClick={handleSaveEdit} size="sm">
-                        Save Changes
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setEditingFeedbackId(null);
-                          setEditingComment("");
-                        }}
-                        size="sm"
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-gray-900 whitespace-pre-wrap leading-relaxed">
-                    {feedbackItem.comment}
-                  </p>
-                )}
+      <div
+        className={`overflow-hidden transition-all duration-300 ease-in-out ${
+          isCollapsed ? "max-h-0 opacity-0" : "max-h-[2000px] opacity-100"
+        }`}
+      >
+        <CardContent className="space-y-4 transition-all duration-300 ease-in-out">
+          {/* Add New Feedback Section */}
+          {isAddingFeedback ? (
+            <div className="space-y-3 p-4 border border-dashed border-gray-300 rounded-lg">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  Comment
+                </label>
+                <Textarea
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  placeholder="Share your feedback about this order..."
+                  rows={3}
+                  className="resize-none"
+                />
               </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
+
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleAddFeedback}
+                  size="sm"
+                  disabled={!newComment.trim()}
+                >
+                  Save Feedback
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsAddingFeedback(false);
+                    setNewComment("");
+                    // rating removed
+                  }}
+                  size="sm"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              onClick={() => setIsAddingFeedback(true)}
+              className="w-full border-dashed"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Customer Feedback
+            </Button>
+          )}
+
+          {/* Feedback List */}
+          {feedback.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <MessageSquare className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+              <p>No customer feedback yet</p>
+              <p className="text-sm">Customer feedback will appear here</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {feedback.map((feedbackItem, index) => (
+                <div
+                  key={feedbackItem.id}
+                  className={`p-4 border border-gray-200 rounded-lg hover:shadow-sm transition-all duration-300 ease-in-out ${
+                    isCollapsed
+                      ? "transform translate-y-2 opacity-0"
+                      : "transform translate-y-0 opacity-100"
+                  }`}
+                  style={{
+                    transitionDelay: isCollapsed ? "0ms" : `${index * 50}ms`,
+                  }}
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <Badge className="bg-green-100 text-green-800">
+                        Customer
+                      </Badge>
+                      <div className="flex items-center gap-1 text-sm text-gray-600">
+                        <User className="h-3 w-3" />
+                        <span>{feedbackItem.addedBy.name}</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-sm text-gray-500">
+                        <Calendar className="h-3 w-3" />
+                        <span>{formatDate(feedbackItem.createdAt)}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => handleDeleteFeedback(feedbackItem.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <p className="text-gray-900 whitespace-pre-wrap leading-relaxed">
+                    {feedbackItem.content}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </div>
     </Card>
   );
 }
