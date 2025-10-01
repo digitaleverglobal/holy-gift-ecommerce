@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { IOrderNoteDisplay } from "./order-details";
 
 // Base interfaces matching your database schemas
 export interface ICustomer {
@@ -166,25 +167,24 @@ export interface IOrderDetailsResponse {
     total: ICourierSuccessRate;
   };
 
-  staffNotes: IOrderNote[];
-  customerNotes: IOrderNote[];
-
   // All notes grouped by type
+
   notes: {
-    orderNotes: IOrderNote[];
-    staffNotes: IOrderNote[];
-    packingNotes: IOrderNote[];
-    customerNotes: IOrderNote[];
-    returnNotes: IOrderNote[];
-    paymentNotes: IOrderNote[];
-    courierNotes: IOrderNote[];
-    statusNotes: IOrderNote[];
-    systemNotes: IOrderNote[];
-    adminNotes: IOrderNote[];
-    followUpNotes: IOrderNote[];
-    complaintNotes: IOrderNote[];
-    deliveryNotes: IOrderNote[];
-    specialNotes: IOrderNote[];
+    orderNotes: IOrderNoteDisplay[];
+    packingNotes: IOrderNoteDisplay[];
+    staffNotes: IOrderNoteDisplay[];
+    customerNotes: IOrderNoteDisplay[];
+    paymentNotes: IOrderNoteDisplay[];
+    // Optional
+    returnNotes: IOrderNoteDisplay[];
+    courierNotes: IOrderNoteDisplay[];
+    statusNotes: IOrderNoteDisplay[];
+    systemNotes: IOrderNoteDisplay[];
+    adminNotes: IOrderNoteDisplay[];
+    followUpNotes: IOrderNoteDisplay[];
+    complaintNotes: IOrderNoteDisplay[];
+    deliveryNotes: IOrderNoteDisplay[];
+    specialNotes: IOrderNoteDisplay[];
   };
 
   payments: IOrderPayment[];
@@ -210,16 +210,6 @@ export interface ICourierSuccessRate {
   success: number;
   failed: number;
   percentage: number;
-}
-
-export interface IOrderNote {
-  id: string;
-  note: string;
-  addedBy: {
-    id: string;
-    name: string;
-  };
-  createdAt: string;
 }
 
 export interface ICustomerFeedback {

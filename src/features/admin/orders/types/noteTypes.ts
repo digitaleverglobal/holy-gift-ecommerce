@@ -33,26 +33,26 @@ export interface IOrderNotePopulated extends IOrderNoteBase {
 }
 
 // API request interfaces - Simplified
-export interface CreateOrderNoteRequest {
+export interface ICreateOrderNoteRequest {
   order_id: string;
   note_type: (typeof NOTE_TYPES)[number];
   content: string;
   status?: (typeof NOTE_STATUS)[number];
 }
 
-export interface UpdateOrderNoteRequest {
+export interface IUpdateOrderNoteRequest {
   content?: string;
   status?: (typeof NOTE_STATUS)[number];
 }
 
 // API response interfaces
-export interface OrderNoteResponse {
+export interface IOrderNoteResponse {
   success: boolean;
   data: IOrderNotePopulated;
   message: string;
 }
 
-export interface OrderNotesListResponse {
+export interface IOrderNotesListResponse {
   success: boolean;
   data: {
     notes: IOrderNotePopulated[];
@@ -64,7 +64,7 @@ export interface OrderNotesListResponse {
   message: string;
 }
 
-export interface OrderNotesSummaryResponse {
+export interface IOrderNotesSummaryResponse {
   success: boolean;
   data: {
     summary: Array<{
@@ -78,7 +78,7 @@ export interface OrderNotesSummaryResponse {
 }
 
 // Query interfaces - Simplified
-export interface OrderNotesQuery {
+export interface IOrderNotesQuery {
   order_id: string;
   note_type?: (typeof NOTE_TYPES)[number];
   status?: (typeof NOTE_STATUS)[number];
@@ -93,17 +93,17 @@ export interface OrderNotesQuery {
 }
 
 // Form interfaces for React components - Simplified
-export interface OrderNoteFormData {
+export interface IOrderNoteFormData {
   content: string;
   note_type: (typeof NOTE_TYPES)[number];
 }
 
-export interface NoteComponentProps {
+export interface INoteComponentProps {
   notes: IOrderNotePopulated[];
-  onAddNote: (note: CreateOrderNoteRequest) => Promise<void>;
+  onAddNote: (note: ICreateOrderNoteRequest) => Promise<void>;
   onEditNote?: (
     noteId: string,
-    updates: UpdateOrderNoteRequest
+    updates: IUpdateOrderNoteRequest
   ) => Promise<void>;
   onDeleteNote?: (noteId: string) => Promise<void>;
   onArchiveNote?: (noteId: string) => Promise<void>;
@@ -116,18 +116,30 @@ export interface NoteComponentProps {
   orderStatus?: string;
 }
 
-// Utility types for specific note types
-export type OrderNote = IOrderNotePopulated & { note_type: "order_note" };
-export type StaffNote = IOrderNotePopulated & { note_type: "staff_note" };
-export type PackagingNote = IOrderNotePopulated & {
+// Utility types for specific note types - Use IOrderNote prefix to avoid conflicts
+export type IOrderNoteType = IOrderNotePopulated & { note_type: "order_note" };
+export type IStaffNoteType = IOrderNotePopulated & { note_type: "staff_note" };
+export type IPackagingNoteType = IOrderNotePopulated & {
   note_type: "packaging_note";
 };
-export type CustomerNote = IOrderNotePopulated & { note_type: "customer_note" };
-export type ReturnNote = IOrderNotePopulated & { note_type: "return_note" };
-export type PaymentNote = IOrderNotePopulated & { note_type: "payment_note" };
-export type CourierNote = IOrderNotePopulated & { note_type: "courier_note" };
-export type StatusNote = IOrderNotePopulated & { note_type: "status_note" };
-export type SystemNote = IOrderNotePopulated & { note_type: "system_note" };
+export type ICustomerNoteType = IOrderNotePopulated & {
+  note_type: "customer_note";
+};
+export type IReturnNoteType = IOrderNotePopulated & {
+  note_type: "return_note";
+};
+export type IPaymentNoteType = IOrderNotePopulated & {
+  note_type: "payment_note";
+};
+export type ICourierNoteType = IOrderNotePopulated & {
+  note_type: "courier_note";
+};
+export type IStatusNoteType = IOrderNotePopulated & {
+  note_type: "status_note";
+};
+export type ISystemNoteType = IOrderNotePopulated & {
+  note_type: "system_note";
+};
 
 // Constants for UI components
 export const NOTE_TYPE_LABELS: Record<(typeof NOTE_TYPES)[number], string> = {
@@ -139,8 +151,8 @@ export const NOTE_TYPE_LABELS: Record<(typeof NOTE_TYPES)[number], string> = {
   payment_note: "Payment Note",
   courier_note: "Courier Note",
   status_note: "Status Note",
-  system_note: "System Note",
-  admin_note: "Admin Note",
+  // system_note: "System Note",
+  // admin_note: "Admin Note",
   follow_up_note: "Follow-up Note",
   complaint_note: "Complaint Note",
   delivery_note: "Delivery Note",
@@ -156,8 +168,8 @@ export const NOTE_TYPE_COLORS: Record<(typeof NOTE_TYPES)[number], string> = {
   payment_note: "bg-emerald-100 text-emerald-800",
   courier_note: "bg-purple-100 text-purple-800",
   status_note: "bg-indigo-100 text-indigo-800",
-  system_note: "bg-slate-100 text-slate-800",
-  admin_note: "bg-yellow-100 text-yellow-800",
+  // system_note: "bg-slate-100 text-slate-800",
+  // admin_note: "bg-yellow-100 text-yellow-800",
   follow_up_note: "bg-pink-100 text-pink-800",
   complaint_note: "bg-red-100 text-red-800",
   delivery_note: "bg-cyan-100 text-cyan-800",

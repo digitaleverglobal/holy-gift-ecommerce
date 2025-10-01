@@ -10,8 +10,8 @@ export const NOTE_TYPES = [
   "payment_note", // Payment-related notes
   "courier_note", // Courier-related notes
   "status_note", // Status change notes
-  "system_note", // System-generated notes
-  "admin_note", // Admin notes
+  // "system_note", // System-generated notes
+  // "admin_note", // Admin notes
   "follow_up_note", // Follow-up notes
   "complaint_note", // Customer complaint notes
   "delivery_note", // Delivery instructions
@@ -154,7 +154,7 @@ OrderNoteSchema.methods.archive = function () {
 };
 
 export const OrderNoteModel: Model<IOrderNoteDoc> =
-  mongoose.models.OrderNote ||
+  mongoose?.models?.OrderNote ||
   mongoose.model<IOrderNoteDoc>("OrderNote", OrderNoteSchema);
 
 // Helper functions for creating specific note types

@@ -14,20 +14,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Receipt,
-  CreditCard,
   Truck,
   Package,
   Edit3,
   Save,
   X,
-  Edit,
   EditIcon,
   XIcon,
 } from "lucide-react";
-import type { OrderDetailsData } from "../types/order-details";
+import type { IOrderDetailsData, IOrderStatus } from "../types/order-details";
 import { ORDER_STATUSES } from "../../orders/constants/order-constants";
 import { OrderUpdateService } from "../services/orderUpdateService";
 
@@ -43,13 +40,8 @@ const getAvailableStatusOptions = (currentStatus: string) => {
 };
 
 interface OrderSummarySidebarProps {
-  orderData: OrderDetailsData;
-  onStatusUpdate: (status: string, note: string) => void;
-  onPaymentAdd: (payment: {
-    amount: number;
-    method: string;
-    note?: string;
-  }) => void;
+  orderData: IOrderDetailsData;
+  onStatusUpdate: (status: string) => void;
   onPricingUpdate?: (updates: {
     discount?: number;
     shippingCharge?: number;
@@ -60,15 +52,11 @@ interface OrderSummarySidebarProps {
 export function OrderSummarySidebar({
   orderData,
   onStatusUpdate,
-  onPaymentAdd,
   onPricingUpdate,
 }: OrderSummarySidebarProps) {
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [newStatus, setNewStatus] = useState<string>(orderData.status);
-  const [statusNote, setStatusNote] = useState("");
-  const [paymentAmount, setPaymentAmount] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("");
-  const [paymentNote, setPaymentNote] = useState("");
+  // const [statusNote, setStatusNote] = useState("");
 
   // Editable pricing fields
   const [isEditingPricing, setIsEditingPricing] = useState(false);
@@ -112,23 +100,9 @@ export function OrderSummarySidebar({
   };
 
   const handleStatusUpdate = () => {
-    onStatusUpdate(newStatus, statusNote);
+    onStatusUpdate(newStatus);
     setIsEditingStatus(false);
-    setStatusNote("");
-  };
-
-  const handlePaymentAdd = () => {
-    if (!paymentAmount || !paymentMethod) return;
-
-    onPaymentAdd({
-      amount: parseFloat(paymentAmount),
-      method: paymentMethod,
-      note: paymentNote || undefined,
-    });
-
-    setPaymentAmount("");
-    setPaymentMethod("");
-    setPaymentNote("");
+    // setStatusNote("");
   };
 
   const handlePricingUpdate = () => {
@@ -146,27 +120,22 @@ export function OrderSummarySidebar({
     setIsSendingToSteadfast(true);
 
     try {
-      const response = await fetch(`/api/admin/courier/steadfast/send`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          orderId: orderData.id,
-          invoiceId: orderData.invoiceId,
-        }),
-      });
+      // Simulate API delay
+      await new Promise((resolve) =>
+        setTimeout(resolve, 1000 + Math.random() * 1500)
+      );
 
-      const result = await response.json();
+      // Simulate 85% success rate
+      const isSuccess = Math.random() > 0.15;
 
-      if (response.ok && result.status) {
+      if (isSuccess) {
         // Success feedback
         alert("Order successfully sent to Steadfast!");
-        console.log("Steadfast response:", result);
+        console.log("Fake Steadfast response: Order submitted successfully");
       } else {
         // Error feedback
-        alert(result.message || "Failed to send order to Steadfast");
-        console.error("Steadfast error:", result);
+        alert("Failed to send order to Steadfast - network error");
+        console.error("Fake Steadfast error: Service temporarily unavailable");
       }
     } catch (error) {
       console.error("Error sending to Steadfast:", error);
@@ -175,15 +144,6 @@ export function OrderSummarySidebar({
       setIsSendingToSteadfast(false);
     }
   };
-
-  const paymentMethods = [
-    { value: "cash", label: "Cash" },
-    { value: "bkash", label: "bKash" },
-    { value: "nagad", label: "Nagad" },
-    { value: "rocket", label: "Rocket" },
-    { value: "bank", label: "Bank Transfer" },
-    { value: "card", label: "Card Payment" },
-  ];
 
   return (
     <div className="space-y-6">
@@ -376,7 +336,7 @@ export function OrderSummarySidebar({
                 </Select>
               </div>
 
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <Label htmlFor="statusNote">Note (Optional)</Label>
                 <Textarea
                   id="statusNote"
@@ -385,7 +345,7 @@ export function OrderSummarySidebar({
                   placeholder="Add a note about this status change..."
                   rows={3}
                 />
-              </div>
+              </div> */}
 
               <div className="flex gap-2">
                 <Button
@@ -423,65 +383,6 @@ export function OrderSummarySidebar({
                 : "Update Status"}
             </Button>
           )}
-        </CardContent>
-      </Card>
-
-      {/* Add Payment */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Add Payment
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="paymentAmount">Amount</Label>
-            <Input
-              id="paymentAmount"
-              type="number"
-              value={paymentAmount}
-              onChange={(e) => setPaymentAmount(e.target.value)}
-              placeholder="0.00"
-              step="0.01"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="paymentMethod">Payment Method</Label>
-            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select method" />
-              </SelectTrigger>
-              <SelectContent>
-                {paymentMethods.map((method) => (
-                  <SelectItem key={method.value} value={method.value}>
-                    {method.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label htmlFor="paymentNote">Note (Optional)</Label>
-            <Textarea
-              id="paymentNote"
-              value={paymentNote}
-              onChange={(e) => setPaymentNote(e.target.value)}
-              placeholder="Payment note..."
-              rows={2}
-            />
-          </div>
-
-          <Button
-            onClick={handlePaymentAdd}
-            className="w-full"
-            disabled={!paymentAmount || !paymentMethod}
-          >
-            <CreditCard className="h-4 w-4 mr-2" />
-            Add Payment
-          </Button>
         </CardContent>
       </Card>
 
@@ -525,6 +426,9 @@ export function OrderSummarySidebar({
           )}
         </CardContent>
       </Card>
+      <p>
+        N.B Only confirm, processing and failed orders can be sent to Steadfast.
+      </p>
     </div>
   );
 }

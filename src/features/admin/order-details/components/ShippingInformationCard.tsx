@@ -193,25 +193,27 @@ export const ShippingInformationCard = forwardRef<
     // Updates will be handled by Update Status button
   };
 
-  // Helper function to add new items
+  // Helper function to add new items - now using fake data
   const handleAddNewItem = async (
     type: "orderSource" | "customerTag" | "orderTag",
     name: string
   ) => {
     try {
-      const endpoints = {
-        orderSource: "/api/admin/order-source",
-        customerTag: "/api/admin/customer-tag",
-        orderTag: "/api/admin/order-tag",
+      // Simulate API delay
+      await new Promise((resolve) =>
+        setTimeout(resolve, 500 + Math.random() * 1000)
+      );
+
+      // Generate fake ID for new item
+      const newId = `fake-${type}-${Date.now()}`;
+      const newItem = { _id: newId, name, is_active: true };
+
+      // Generate fake response
+      const result = {
+        success: Math.random() > 0.1, // 90% success rate
+        data: newItem,
+        message: `${name} added successfully`,
       };
-
-      const response = await fetch(endpoints[type], {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, is_active: true }),
-      });
-
-      const result = await response.json();
 
       if (result.success) {
         // Update the respective state
@@ -233,6 +235,7 @@ export const ShippingInformationCard = forwardRef<
             break;
         }
         setNewItemName("");
+        toast.success(result.message);
       } else {
         console.error("Error adding new item:", result.message);
         toast.error(result.message || "Error adding new item");

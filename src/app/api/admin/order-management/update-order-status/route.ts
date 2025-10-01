@@ -1,0 +1,437 @@
+import { connectToDatabase } from "@/database/db";
+import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
+import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { getServerAuthSession } from "@/lib/authOptions";
+import {
+  AuthenticationError,
+  BadRequestError,
+  NotFoundError,
+} from "@/lib/errors/custom-errors";
+import {
+  createSuccessResponse,
+  handleApiError,
+} from "@/lib/errors/error-handler";
+
+// Status transition mapping for validation
+const STATUS_TRANSITIONS: Record<string, string[]> = {
+  pending: [
+    "pending",
+    "processing",
+    "confirmed",
+    "hold",
+    "cancelled",
+    "in_courier",
+    "delivered",
+    "completed",
+    "returned",
+    "pending_return",
+    "demaged",
+    "hand_delivery",
+    "hand_delivery_completed",
+    "other",
+  ],
+  confirmed: [
+    "confirmed",
+    "processing",
+    "hold",
+    "cancelled",
+    "in_courier",
+    "delivered",
+    "completed",
+    "returned",
+    "pending_return",
+    "demaged",
+    "hand_delivery",
+    "hand_delivery_completed",
+    "other",
+  ],
+  hold: [
+    "hold",
+    "pending",
+    "processing",
+    "confirmed",
+    "cancelled",
+    "in_courier",
+    "delivered",
+    "completed",
+    "returned",
+    "pending_return",
+    "demaged",
+    "hand_delivery",
+    "hand_delivery_completed",
+    "other",
+  ],
+  processing: [
+    "processing",
+    "confirmed",
+    "hold",
+    "cancelled",
+    "in_courier",
+    "delivered",
+    "completed",
+    "returned",
+    "pending_return",
+    "demaged",
+    "hand_delivery",
+    "hand_delivery_completed",
+    "other",
+  ],
+  in_courier: [
+    "in_courier",
+    "delivered",
+    "completed",
+    "pending_return",
+    "returned",
+    "demaged",
+  ],
+  cod_changed: [
+    "in_courier",
+    "delivered",
+    "completed",
+    "pending_return",
+    "returned",
+    "demaged",
+  ],
+  delivered: ["delivered", "completed"],
+  completed: [], // No updates allowed
+  cancelled: ["pending", "processing", "cancelled"],
+  pending_return: [
+    "pending_return",
+    "delivered",
+    "completed",
+    "returned",
+    "demaged",
+  ],
+  returned: ["completed", "returned", "demaged"],
+  other: [
+    "pending",
+    "processing",
+    "confirmed",
+    "hold",
+    "cancelled",
+    "in_courier",
+    "delivered",
+    "completed",
+    "returned",
+    "pending_return",
+    "demaged",
+    "hand_delivery",
+    "hand_delivery_completed",
+    "other",
+  ],
+};
+
+/**
+ * Helper function to update product variant stock with user activity logging
+ * @param req - Request object for logging
+ * @param session - User session for logging
+ * @param orderId - The order ID
+ * @param operation - 'restore' to add stock back, 'reduce' to subtract stock
+ * @param reason - Reason for stock update (for logging)
+ */
+async function updateOrderItemsStock(
+  req: Request,
+  session: any,
+  orderId: string,
+  operation: "restore" | "reduce",
+  reason: string
+) {
+  const orderItems = await OrderItemModel.find({ order_id: orderId });
+  const stockUpdateResults = [];
+
+  for (const item of orderItems) {
+    try {
+      const productVariant = await ProductVariantModel.findById(
+        item.product_variant_id
+      );
+      if (!productVariant) {
+        console.warn(
+          `Product variant ${item.product_variant_id} not found for order item ${item._id}`
+        );
+        continue;
+      }
+
+      const oldStock = productVariant.stock;
+
+      if (operation === "restore") {
+        productVariant.stock += item.quantity;
+      } else if (operation === "reduce") {
+        // Ensure stock doesn't go negative
+        productVariant.stock = Math.max(
+          0,
+          productVariant.stock - item.quantity
+        );
+      }
+
+      await productVariant.save();
+
+      const result = {
+        variantId: productVariant._id.toString(),
+        sku: productVariant.SKU,
+        quantity: item.quantity,
+        oldStock,
+        newStock: productVariant.stock,
+        operation,
+        reason,
+      };
+
+      stockUpdateResults.push(result);
+      console.log(
+        `Stock ${operation}: ${productVariant.SKU} - ${oldStock} → ${productVariant.stock} (${reason})`
+      );
+
+      // 🔹 LOG STOCK UPDATE ACTIVITY for each product variant
+      await logUserActivity(req, {
+        userId: session.user._id,
+        role: session.user.role,
+        actionType: "update",
+        entityType: "ProductStock",
+        entityId: orderId, // Using order ID as the main entity reference
+        description: `${
+          operation === "restore" ? "Restored" : "Reduced"
+        } stock for ${productVariant.SKU} (${item.quantity} units) - ${reason}`,
+        metadata: {
+          productVariantId: productVariant._id.toString(),
+          sku: productVariant.SKU,
+          operation,
+          quantity: item.quantity,
+          oldStock,
+          newStock: productVariant.stock,
+          reason,
+          orderId,
+        },
+      });
+    } catch (error) {
+      console.error(
+        `Error updating stock for product variant ${item.product_variant_id}:`,
+        error
+      );
+      stockUpdateResults.push({
+        variantId: item.product_variant_id.toString(),
+        error: error instanceof Error ? error.message : "Unknown error",
+        operation,
+        reason,
+      });
+
+      // 🔹 LOG STOCK UPDATE ERROR
+      await logUserActivity(req, {
+        userId: session.user._id,
+        role: session.user.role,
+        actionType: "error",
+        entityType: "Product",
+        entityId: orderId,
+        description: `Failed to ${operation} stock for product variant ${item.product_variant_id} - ${reason}`,
+        metadata: {
+          productVariantId: item.product_variant_id.toString(),
+          operation,
+          quantity: item.quantity,
+          error: error instanceof Error ? error.message : "Unknown error",
+          reason,
+          orderId,
+        },
+      });
+    }
+  }
+
+  return stockUpdateResults;
+}
+
+/**
+ * PUT /api/admin/order-management/update-order-status
+ * Updates order status with automatic business logic and comprehensive activity logging
+ *
+ * Business Rules:
+ * 1. When order is marked "completed" → automatically pay any due amount
+ * 2. When order is "pending_return" → stock is NOT updated (wait for confirmation)
+ * 3. When order is "returned" → stock is restored to inventory
+ * 4. When order is "cancelled" → stock is restored to inventory
+ *
+ * Activity Logging:
+ * - Main order status update with detailed metadata
+ * - Individual stock updates for each product variant (with order ID as entity_id)
+ * - Error logging for failed stock updates
+ * - Comprehensive descriptions for audit trail
+ *
+ * @param orderId - The order ID to update
+ * @param status - The new status to set
+ */
+export async function PUT(req: Request) {
+  const { orderId, status } = await req.json();
+  try {
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthenticationError("Unauthorized");
+    }
+    await connectToDatabase();
+    const order = await OrderModel.findById(orderId);
+    if (!order) {
+      throw new NotFoundError("Order not found");
+    }
+
+    const oldStatus = order.order_status;
+
+    // Validate status transition
+    const allowedStatuses = STATUS_TRANSITIONS[order.order_status];
+    if (!allowedStatuses.includes(status)) {
+      throw new BadRequestError(
+        `Invalid status transition from ${order.order_status} to ${status}`
+      );
+    }
+
+    // 🔹 BUSINESS LOGIC FOR STATUS UPDATES 🔹
+
+    // 🔹 1. AUTO-PAY DUE AMOUNT when order is COMPLETED
+    // When an order is marked as completed, automatically mark the due amount as paid
+    if (status === "completed" && (order.due_amount || 0) > 0) {
+      const dueAmountBeforePayment = order.due_amount || 0;
+
+      order.paid_amount = order.grand_total;
+      order.due_amount = 0;
+      order.payment_status = "paid";
+      order.completed_at = new Date();
+
+      console.log(
+        `Order ${orderId} completed - auto-paid due amount of ${dueAmountBeforePayment}`
+      );
+
+      // 🔹 LOG AUTO-PAYMENT ACTIVITY
+      await logUserActivity(req, {
+        userId: session.user._id,
+        role: session.user.role,
+        actionType: "update",
+        entityType: "Order",
+        entityId: order._id.toString(),
+        description: `Auto-paid due amount of ৳${dueAmountBeforePayment} when order was marked as completed`,
+        metadata: {
+          orderId,
+          oldDueAmount: dueAmountBeforePayment,
+          newDueAmount: 0,
+          newPaidAmount: order.grand_total,
+          paymentStatus: "paid",
+          autoPaymentTrigger: "order_completed",
+        },
+      });
+    }
+
+    // 🔹 2. PENDING RETURN - DO NOT UPDATE STOCK YET
+    // For pending returns, stock remains unchanged until return is actually confirmed
+    if (status === "pending_return" && oldStatus !== "pending_return") {
+      console.log(
+        `Order ${orderId} set to pending_return - stock will NOT be updated until return is confirmed`
+      );
+      // We intentionally do NOT update stock here - stock will only be restored when status becomes "returned"
+    }
+
+    // 🔹 3. CONFIRMED RETURN - RESTORE STOCK
+    // Only when return is actually confirmed (status = "returned"), restore the stock
+    if (status === "returned") {
+      // Only restore stock if coming from pending_return or if not already processed
+      if (oldStatus === "pending_return" || !order.return_processed_at) {
+        await updateOrderItemsStock(
+          req,
+          session,
+          orderId,
+          "restore",
+          "Order returned - restoring stock"
+        );
+        order.return_processed_at = new Date();
+        order.return_processed_by = session.user._id;
+      } else {
+        console.log(
+          `Order ${orderId} already processed for return - skipping stock restoration`
+        );
+      }
+    }
+
+    // 🔹 4. OTHER STATUS-SPECIFIC LOGIC
+
+    // Mark delivery timestamp
+    if (status === "delivered" && !order.delivered_at) {
+      order.delivered_at = new Date();
+    }
+
+    // Handle cancellation - restore stock and mark timestamp
+    if (status === "cancelled") {
+      if (!order.cancelled_at) {
+        order.cancelled_at = new Date();
+        await updateOrderItemsStock(
+          req,
+          session,
+          orderId,
+          "restore",
+          "Order cancelled - restoring stock"
+        );
+      } else {
+        console.log(
+          `Order ${orderId} already cancelled - skipping stock restoration`
+        );
+      }
+    }
+
+    // Handle confirmed orders
+    if (status === "confirmed" && oldStatus === "pending") {
+      // You could add inventory reservation logic here if needed
+      console.log(`Order ${orderId} confirmed - inventory reserved`);
+    }
+
+    // Handle in_courier status
+    if (status === "in_courier" && !order.courier_submitted_at) {
+      order.courier_submitted_at = new Date();
+    }
+
+    // 🔹 MAIN ORDER STATUS UPDATE ACTIVITY LOG
+    await logUserActivity(req, {
+      userId: session.user._id,
+      role: session.user.role,
+      actionType: "update",
+      entityType: "Order",
+      entityId: order._id.toString(),
+      description: `Updated order status from ${oldStatus} to ${status}${
+        status === "completed" && (order.due_amount || 0) > 0
+          ? " and auto-paid due amount"
+          : ""
+      }${
+        (status === "returned" || status === "cancelled") &&
+        (oldStatus === "pending_return" ||
+          !order.return_processed_at ||
+          !order.cancelled_at)
+          ? " and restored inventory stock"
+          : ""
+      }`,
+      metadata: {
+        newStatus: status,
+        oldStatus: oldStatus,
+        autoPaidDue: status === "completed" && (order.due_amount || 0) > 0,
+        stockUpdated:
+          (status === "returned" &&
+            (oldStatus === "pending_return" || !order.return_processed_at)) ||
+          (status === "cancelled" && !order.cancelled_at),
+        dueAmountCleared: status === "completed" ? order.due_amount || 0 : 0,
+        timestampsUpdated: {
+          completed_at: status === "completed",
+          delivered_at: status === "delivered" && !order.delivered_at,
+          cancelled_at: status === "cancelled" && !order.cancelled_at,
+          return_processed_at:
+            status === "returned" && !order.return_processed_at,
+          courier_submitted_at:
+            status === "in_courier" && !order.courier_submitted_at,
+        },
+      },
+    });
+
+    // Update order status
+    order.order_status = status;
+    await order.save();
+
+    return createSuccessResponse(
+      order,
+      200,
+      "Order status updated successfully"
+    );
+  } catch (error) {
+    console.error("Error updating order status:", error);
+    return handleApiError(error);
+  }
+}

@@ -1,8 +1,11 @@
-export interface OrderDetailsData {
+import { IOrderDetailsResponse } from "./api-types";
+import { IActivity } from "./employeeActivityType";
+
+export interface IOrderDetailsData {
   // Basic order information
   id: string;
   invoiceId: string;
-  status: OrderStatus;
+  status: IOrderStatus;
   source: string;
   sourceWebsite: string;
   createdAt: string;
@@ -22,7 +25,7 @@ export interface OrderDetailsData {
   };
 
   // Products in the order
-  products: OrderProduct[];
+  products: IOrderProduct[];
 
   // Financial information
   pricing: {
@@ -44,7 +47,7 @@ export interface OrderDetailsData {
   };
 
   // Success rates for different couriers
-  courierSuccessRates: CourierSuccessRate[];
+  courierSuccessRates: ICourierSuccessRate[];
 
   // Order tags and source information
   tags: {
@@ -53,22 +56,24 @@ export interface OrderDetailsData {
   };
 
   // Notes and activity
-  notes: OrderNote[];
-  packingNotes: OrderNote[];
-  staffNotes: OrderNote[];
-  customerFeedback: CustomerFeedback[];
-  payments: OrderPayment[];
-  employeeActivity: EmployeeActivity[];
-  statusTracking: StatusTracking[];
 
-  // Assignment
-  assignedTo?: {
-    id: string;
-    name: string;
-  };
+  orderNotes: IOrderNoteDisplay[];
+  packingNotes: IOrderNoteDisplay[];
+  staffNotes: IOrderNoteDisplay[];
+
+  customerFeedback: ICustomerFeedback[];
+  employeeActivity: IEmployeeActivity[];
+  statusTracking: IStatusTracking[];
 }
 
-export interface OrderProduct {
+//   // Assignment
+//   assignedTo?: {
+//     id: string;
+//     name: string;
+//   };
+// }
+
+export interface IOrderProduct {
   id: string;
   name: string;
   image: string;
@@ -80,7 +85,7 @@ export interface OrderProduct {
   subtotal: number;
 }
 
-export interface CourierSuccessRate {
+export interface ICourierSuccessRate {
   courierName: string;
   total: number;
   success: number;
@@ -89,9 +94,9 @@ export interface CourierSuccessRate {
   color: string; // for the progress ring
 }
 
-export interface OrderNote {
+export interface IOrderNoteDisplay {
   id: string;
-  note: string;
+  content: string;
   addedBy: {
     id: string;
     name: string;
@@ -99,7 +104,7 @@ export interface OrderNote {
   createdAt: string;
 }
 
-export interface CustomerFeedback {
+export interface ICustomerFeedback {
   id: string;
   rating: number;
   comment: string;
@@ -110,18 +115,20 @@ export interface CustomerFeedback {
   createdAt: string;
 }
 
-export interface OrderPayment {
+export interface IOrderPayment {
   id: string;
   date: string;
   amount: number;
-  addedBy: {
+  note: string;
+  created_by: {
     id: string;
     name: string;
   };
-  paymentMethod?: string;
+  payment_method?: string;
+  createdAt: string;
 }
 
-export interface EmployeeActivity {
+export interface IEmployeeActivity {
   id: string;
   date: string;
   employee: {
@@ -134,7 +141,7 @@ export interface EmployeeActivity {
   updatedDate: string;
 }
 
-export interface StatusTracking {
+export interface IStatusTracking {
   id: string;
   date: string;
   from: string;
@@ -145,7 +152,7 @@ export interface StatusTracking {
   };
 }
 
-export type OrderStatus =
+export type IOrderStatus =
   | "pending"
   | "confirmed"
   | "processing"
@@ -176,42 +183,52 @@ export interface IOrderTag {
   is_active: boolean;
 }
 
-export interface DropdownData {
+export interface IDropdownData {
   orderSources: IOrderSource[];
   customerTags: ICustomerTag[];
   orderTags: IOrderTag[];
 }
 
-export interface OrderDetailsProps {
+export interface IOrderDetailsProps {
   orderId: string;
-  dropdownData: DropdownData;
-  initialOrderData?: import("./api-types").IOrderDetailsResponse;
+  dropdownData: IDropdownData;
+  orderData?: IOrderDetailsResponse;
+  paymentHistory: {
+    success: boolean;
+    data: IOrderPayment[];
+    message?: string;
+  };
+  employeeActivity: {
+    success: boolean;
+    data: IActivity[];
+    message?: string;
+  };
 }
 
 // API Response type
-export interface OrderDetailsApiResponse {
+export interface IOrderDetailsApiResponse {
   success: boolean;
-  data: OrderDetailsData;
+  data: IOrderDetailsData;
   message: string;
 }
 
 // Form types for updating order
-export interface UpdateOrderStatusForm {
-  status: OrderStatus;
+export interface IUpdateOrderStatusForm {
+  status: IOrderStatus;
   note?: string;
 }
 
-export interface AddOrderNoteForm {
+export interface IAddOrderNoteForm {
   note: string;
 }
 
-export interface AddPaymentForm {
+export interface IAddPaymentForm {
   amount: number;
   paymentMethod?: string;
   date: string;
 }
 
-export interface UpdateOrderProductForm {
+export interface IUpdateOrderProductForm {
   productId: string;
   quantity: number;
   unitPrice: number;

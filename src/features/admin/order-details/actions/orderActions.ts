@@ -1,168 +1,250 @@
-import axios from "axios";
 import { OrderUpdateData } from "../services/orderUpdateService";
+// import { simulateApiDelay, generateFakeApiResponse } from "../lib/fakeData";
 
-// Server action for updating order data with revalidation
-export async function updateOrderWithRevalidation(
-  orderId: string,
-  updateData: OrderUpdateData,
-  reason?: string
-) {
+// Types for API responses
+interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+  message: string;
+  timestamp?: string;
+}
+
+interface OrderStatusUpdateResponse {
+  success: boolean;
+  data?: any;
+  message?: string;
+  error?: string;
+}
+
+// Utility function for making API calls with proper error handling and timeout
+async function makeApiCall<T = any>(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs: number = 30000 // 30 second timeout
+): Promise<ApiResponse<T>> {
   try {
-    // Make the API call from server
-    const response = await fetch(`/api/orders/${orderId}`, {
-      method: "PUT",
+    // Add timeout to the fetch request
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    const response = await fetch(url, {
       headers: {
         "Content-Type": "application/json",
+        ...options.headers,
       },
-      body: JSON.stringify({
-        orderId,
-        ...updateData,
-        update_reason: reason,
-      }),
+      signal: controller.signal,
+      ...options,
     });
-    const result = await response.json();
-    if (!result.ok) {
-      throw new Error(result.message || "Failed to update order");
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      let errorMessage = `API call failed (${response.status})`;
+
+      try {
+        const errorData: ApiResponse = await response.json();
+        errorMessage = errorData.message || errorMessage;
+      } catch (parseError) {
+        errorMessage = response.statusText || errorMessage;
+      }
+
+      throw new Error(errorMessage);
     }
 
-    // Revalidate the page data
-    // revalidatePath(`/admin/orders/management/${orderId}`);
+    const result: ApiResponse<T> = await response.json();
 
-    return {
-      success: true,
-      data: result.data,
-      message: result.message,
-    };
+    if (!result.success) {
+      throw new Error(result.message || "API call unsuccessful");
+    }
+
+    return result;
   } catch (error) {
-    console.error("Error updating order:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to update order",
-    };
+    // Handle different types of errors
+    if (error instanceof Error) {
+      if (error.name === "AbortError") {
+        throw new Error("Request timed out - please try again");
+      }
+      if (error.message.includes("fetch")) {
+        throw new Error("Network error - please check your connection");
+      }
+    }
+    throw error;
   }
 }
 
-// Server action for status updates with revalidation
+// Server action for updating order data with revalidation
+// export async function updateOrderWithRevalidation(
+//   orderId: string,
+//   updateData: OrderUpdateData,
+//   reason?: string
+// ) {
+//   try {
+//     // Simulate API delay
+//     await simulateApiDelay();
+
+//     // Simulate 90% success rate
+//     const isSuccess = Math.random() > 0.1;
+
+//     if (!isSuccess) {
+//       throw new Error("Failed to update order due to network error");
+//     }
+
+//     const fakeResponse = generateFakeApiResponse(
+//       { orderId, ...updateData, updatedAt: new Date().toISOString() },
+//       true,
+//       "Order updated successfully"
+//     );
+
+//     return {
+//       success: true,
+//       data: fakeResponse.data,
+//       message: fakeResponse.message,
+//     };
+//   } catch (error) {
+//     console.error("Error updating order:", error);
+//     return {
+//       success: false,
+//       error: error instanceof Error ? error.message : "Failed to update order",
+//     };
+//   }
+// }
+
+// Client-side action for status updates with real API call
 export async function updateOrderStatusWithRevalidation(
   orderId: string,
-  newStatus: string,
-  note?: string
-) {
+  newStatus: string
+): Promise<OrderStatusUpdateResponse> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-    const response = await fetch(`${baseUrl}/api/orders/update-status`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        orderId,
-        status: newStatus,
-        note: note || `Status updated to ${newStatus}`,
-      }),
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.message || "Failed to update order status");
+    // Validate inputs
+    if (!orderId || !newStatus) {
+      throw new Error("Order ID and status are required");
     }
+
+    console.log(`🔄 Updating order ${orderId} status to ${newStatus}...`);
+
+    // Make API call using utility function
+    const result = await makeApiCall(
+      "/api/admin/order-management/update-order-status",
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          orderId,
+          status: newStatus,
+        }),
+      }
+    );
+
+    console.log(`✅ Order ${orderId} status updated to ${newStatus}`);
 
     return {
       success: true,
       data: result.data,
-      message: result.message,
+      message: result.message || `Status updated to ${newStatus} successfully`,
     };
   } catch (error) {
-    console.error("Error updating order status:", error);
+    console.error("❌ Error updating order status:", error);
+
     return {
       success: false,
       error:
         error instanceof Error
           ? error.message
-          : "Failed to update order status",
+          : "Failed to update order status due to unknown error",
     };
   }
 }
 
-// Server action for adding payments with revalidation
-export async function addPaymentWithRevalidation(
-  orderId: string,
-  payment: {
-    amount: number;
-    method: string;
-    note?: string;
-  }
-) {
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-    const response = await fetch(`${baseUrl}/api/orders/add-payment`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        orderId,
-        ...payment,
-      }),
-    });
+// // Server action for adding payments with revalidation
+// export async function addPaymentWithRevalidation(
+//   orderId: string,
+//   payment: {
+//     amount: number;
+//     method: string;
+//     note?: string;
+//   }
+// ) {
+//   try {
+//     // Simulate API delay
+//     await simulateApiDelay();
 
-    const result = await response.json();
+//     // Simulate 92% success rate
+//     const isSuccess = Math.random() > 0.08;
 
-    if (!response.ok) {
-      throw new Error(result.message || "Failed to add payment");
-    }
+//     if (!isSuccess) {
+//       throw new Error("Payment processing failed - please try again");
+//     }
 
-    return {
-      success: true,
-      data: result.data,
-      message: result.message,
-    };
-  } catch (error) {
-    console.error("Error adding payment:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to add payment",
-    };
-  }
-}
+//     const fakeResponse = generateFakeApiResponse(
+//       {
+//         orderId,
+//         payment: {
+//           id: `payment-${Date.now()}`,
+//           amount: payment.amount,
+//           method: payment.method,
+//           note: payment.note,
+//           addedAt: new Date().toISOString(),
+//         },
+//       },
+//       true,
+//       `Payment of ৳${payment.amount} added successfully`
+//     );
 
-// Server action for adding notes with revalidation
-export async function addNoteWithRevalidation(
-  orderId: string,
-  noteType: string,
-  note: string
-) {
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-    const response = await fetch(`${baseUrl}/api/orders/add-note`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        orderId,
-        noteType,
-        note,
-      }),
-    });
+//     return {
+//       success: true,
+//       data: fakeResponse.data,
+//       message: fakeResponse.message,
+//     };
+//   } catch (error) {
+//     console.error("Error adding payment:", error);
+//     return {
+//       success: false,
+//       error: error instanceof Error ? error.message : "Failed to add payment",
+//     };
+//   }
+// }
 
-    const result = await response.json();
+// // Server action for adding notes with revalidation
+// export async function addNoteWithRevalidation(
+//   orderId: string,
+//   noteType: string,
+//   note: string
+// ) {
+//   try {
+//     // Simulate API delay
+//     await simulateApiDelay();
 
-    if (!response.ok) {
-      throw new Error(result.message || "Failed to add note");
-    }
+//     // Simulate 95% success rate
+//     const isSuccess = Math.random() > 0.05;
 
-    return {
-      success: true,
-      data: result.data,
-      message: result.message,
-    };
-  } catch (error) {
-    console.error("Error adding note:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to add note",
-    };
-  }
-}
+//     if (!isSuccess) {
+//       throw new Error("Failed to save note - please try again");
+//     }
+
+//     const fakeResponse = generateFakeApiResponse(
+//       {
+//         orderId,
+//         note: {
+//           id: `note-${Date.now()}`,
+//           type: noteType,
+//           content: note,
+//           addedAt: new Date().toISOString(),
+//           addedBy: "Admin User",
+//         },
+//       },
+//       true,
+//       `${noteType} note added successfully`
+//     );
+
+//     return {
+//       success: true,
+//       data: fakeResponse.data,
+//       message: fakeResponse.message,
+//     };
+//   } catch (error) {
+//     console.error("Error adding note:", error);
+//     return {
+//       success: false,
+//       error: error instanceof Error ? error.message : "Failed to add note",
+//     };
+//   }
+// }

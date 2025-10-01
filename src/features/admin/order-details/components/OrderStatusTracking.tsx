@@ -15,10 +15,10 @@ import {
   Truck,
   Home,
 } from "lucide-react";
-import type { StatusTracking } from "../types/order-details";
+import type { IStatusTracking } from "../types/order-details";
 
 interface OrderStatusTrackingProps {
-  statusTracking: StatusTracking[];
+  statusTracking: IStatusTracking[];
 }
 
 export function OrderStatusTracking({
