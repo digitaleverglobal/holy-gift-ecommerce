@@ -269,9 +269,9 @@ export default function AddProductPage({
         images: imageUrls, // Use uploaded image URLs
         slug: data.slug,
         SKU: data.SKU || undefined,
-        regular_price: parseFloat(data.regular_price) * 100,
+        regular_price: parseFloat(data.regular_price),
         special_price: data.special_price
-          ? parseFloat(data.special_price) * 100
+          ? parseFloat(data.special_price)
           : undefined,
         barcode: data.barcode,
         shipping_weight: data.shipping_weight

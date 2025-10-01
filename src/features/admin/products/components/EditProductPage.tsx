@@ -233,9 +233,9 @@ export default function EditProductPage({
             images: foundProduct.images,
             slug: foundProduct.slug,
             SKU: foundProduct.SKU,
-            regular_price: (foundProduct.regular_price / 100).toString(),
+            regular_price: foundProduct.regular_price.toString(),
             special_price: foundProduct.special_price
-              ? (foundProduct.special_price / 100).toString()
+              ? foundProduct.special_price.toString()
               : "",
             barcode: foundProduct.barcode?.toString() || "",
             shipping_weight: foundProduct.shipping_weight?.toString() || "",
