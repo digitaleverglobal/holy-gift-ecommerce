@@ -16,6 +16,7 @@ import { connectToDatabase } from "@/database/db";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
+import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 
 const orderValidationSchema = z.object({
   phone: z.string().min(11, "Phone number must be at least 11 digits"),
@@ -199,6 +200,26 @@ export async function POST(request: NextRequest) {
         });
       })
     );
+
+    // 🟢 Clean up incomplete orders
+    await IncompleteOrderModel.updateOne(
+      { customer: customer._id },
+      {
+        $pull: {
+          items: {
+            product_variant_id: {
+              $in: payload.items.map((i) => i.product_variant_id),
+            },
+          },
+        },
+      }
+    );
+
+    // 🟢 Remove the whole incomplete order if no items remain
+    await IncompleteOrderModel.deleteMany({
+      customer: customer._id,
+      items: { $size: 0 },
+    });
 
     // If online payment with advance, initiate payment gateway
     if (gateway.type === "sslcommerz" && advance_payment > 0) {
