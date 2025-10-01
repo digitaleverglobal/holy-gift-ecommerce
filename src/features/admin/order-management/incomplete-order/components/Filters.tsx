@@ -1,0 +1,140 @@
+"use client";
+import React, { useEffect } from "react";
+import { create } from "zustand";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ReusableSelect } from "../../orders/components/ReusableSelect";
+import { useIncompleteOrderFilterStore } from "../utils/incomplete-filter-store";
+import { incompleteOrderStatusEnums } from "../utils/constants";
+
+const incompleteStatus = ["all", ...incompleteOrderStatusEnums];
+const incompleteStatusObj = incompleteStatus.map((val) => ({
+  value: val,
+  label:
+    String(val).charAt(0).toUpperCase() +
+    String(val).slice(1).replace("_", " "),
+}));
+
+const Filters = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const {
+    from,
+    to,
+    status,
+    setFrom,
+    setTo,
+    setStatus,
+    setFilters,
+    resetFilters,
+    getDefaultDates,
+  } = useIncompleteOrderFilterStore();
+
+  // Initialize from URL params on mount
+  useEffect(() => {
+    const urlFrom = searchParams.get("from");
+    const urlTo = searchParams.get("to");
+    const urlStatus = searchParams.get("status");
+
+    if (urlFrom || urlTo || urlStatus) {
+      const defaults = getDefaultDates();
+      setFilters({
+        from: urlFrom || defaults.from,
+        to: urlTo || defaults.to,
+        status: urlStatus || "all",
+      });
+    }
+  }, []);
+
+  // Update URL when filters change
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    if (status) params.set("status", status);
+
+    router.push(`?${params.toString()}`, { scroll: false });
+  }, [from, to, status, router, searchParams]);
+
+  const handleClearFilters = () => {
+    resetFilters();
+  };
+
+  return (
+    <div>
+      <Accordion
+        type="single"
+        collapsible
+        className="w-full space-y-2 border-1 rounded-lg mb-2"
+      >
+        <AccordionItem value="arfat" className="border rounded-lg px-4">
+          <AccordionTrigger className="text-left hover:no-underline hover:text-primary transition-colors">
+            <div className="flex items-start gap-3 w-full">
+              <div className="flex-1 flex items-center gap-2">
+                <p className="font-medium">Filters</p>
+              </div>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="text-muted-foreground pt-2 pb-4">
+            <div className="mb-4 flex items-center gap-3 justify-end">
+              <Button onClick={handleClearFilters} type="button">
+                Clear All Filters
+              </Button>
+            </div>
+            {/* All filters */}
+            <div className="grid grid-cols-4 gap-3">
+              {/* Order Created at */}
+              <div>
+                <h5>Order Created At</h5>
+                <DatePickerWithRange
+                  date={{
+                    from: from ? new Date(from) : undefined,
+                    to: to ? new Date(to) : undefined,
+                  }}
+                  setDate={(data) => {
+                    if (data) {
+                      if (data.from) {
+                        const fromDate = new Date(data.from);
+                        const fromStr = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, "0")}-${String(fromDate.getDate()).padStart(2, "0")}`;
+                        setFrom(fromStr);
+                      }
+                      if (data.to) {
+                        const toDate = new Date(data.to);
+                        const toStr = `${toDate.getFullYear()}-${String(toDate.getMonth() + 1).padStart(2, "0")}-${String(toDate.getDate()).padStart(2, "0")}`;
+                        setTo(toStr);
+                      }
+                    }
+                  }}
+                  className="w-full"
+                  buttonClassName="w-full"
+                />
+              </div>
+              {/* Status */}
+              <div>
+                <h5>Status</h5>
+                <ReusableSelect
+                  options={[...incompleteStatusObj]}
+                  value={status}
+                  className="w-full"
+                  onChange={(data) => setStatus(data)}
+                  placeholder="Select Status"
+                />
+              </div>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
+  );
+};
+
+export default Filters;

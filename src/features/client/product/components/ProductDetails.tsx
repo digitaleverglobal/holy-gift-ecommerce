@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,16 +44,6 @@ const formatPrice = (price: number) => {
   }).format(price);
 };
 
-const formatDate = (date: string | Date) => {
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(date));
-};
-
 const calculatePriceRange = (variants: AdminProductVariant[]) => {
   if (variants.length === 0) return null;
 
@@ -70,6 +60,38 @@ const getTotalStock = (variants: AdminProductVariant[]) => {
     0
   );
 };
+
+// Custom debounce hook
+function useDebounce(callback: (...args: any[]) => void, delay: number) {
+  const callbackRef = useRef(callback);
+
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  let timeoutId: NodeJS.Timeout | null = null;
+  const debouncedCallback = useMemo(() => {
+    return (...args: any[]) => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      timeoutId = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    };
+  }, [delay]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, []);
+
+  return debouncedCallback;
+}
 
 interface VariantWithAttributes extends AdminProductVariant {
   attributes?: VariantAttributeData[];
@@ -124,8 +146,6 @@ export function ProductDetails({
     useState<VariantWithAttributes | null>(null);
   const [loadingVariants, setLoadingVariants] = useState(false);
   const [quantity, setQuantity] = useState(1);
-
-  // Combo items state
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
 
@@ -206,10 +226,8 @@ export function ProductDetails({
       );
 
       setVariants(variantsWithAttributes);
-      // Set the first variant as selected by default
       if (variantsWithAttributes.length > 0) {
         setSelectedVariant(variantsWithAttributes[0]);
-        // Reset selected image when variant changes
         setSelectedImage(0);
       }
     } catch (error) {
@@ -219,6 +237,73 @@ export function ProductDetails({
       setLoadingVariants(false);
     }
   };
+
+  // handleIncompleOrder function
+  const handleIncompleOrder = async () => {
+    console.log(selectedVariant);
+    try {
+      const payload = {
+        phone: orderForm.phoneNumber,
+        email: "",
+        address: orderForm.address,
+        name: orderForm.userName,
+        district: orderForm.district,
+        product_id: selectedVariant?.product_id,
+        quantity: quantity,
+        unit_price: currentPrice,
+        order_source: null,
+        order_tag: null,
+        customer_tag: null,
+        order_status: "pending",
+        payment_method: orderForm.paymentMethod,
+        payment_status: "unpaid",
+        subtotal: totalPrice,
+        delivery_location:
+          orderForm.courierOption === "inside_dhaka"
+            ? "inside_dhaka"
+            : "outside_dhaka",
+      };
+
+      const res = await fetch("/api/admin/order-management/incomplete-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      console.log("Res json:", json);
+      if (!json?.success) {
+        toast.error(json?.error?.message || "Failed to create order");
+        return;
+      }
+
+      const data = json.data || {};
+      if (data.GatewayPageURL) {
+        window.location.href = data.GatewayPageURL;
+      } else if (data.bkashURL) {
+        window.location.href = data.bkashURL;
+      } else if (data.order_id) {
+        toast.success("Order placed successfully!");
+      } else {
+        toast.info("Order created, but no payment step returned.");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Error placing order");
+    }
+  };
+
+  const debouncedHandleIncompleOrder = useDebounce(handleIncompleOrder, 300);
+  // Trigger debounced handleIncompleOrder when phoneNumber changes
+  useEffect(() => {
+    const phoneNumber = orderForm.phoneNumber
+      .replace("-", "")
+      .replace("+", "")
+      .replace(" ", "");
+    if (phoneNumber.length > 10 && Number(phoneNumber)) {
+      debouncedHandleIncompleOrder();
+    } else {
+      console.log("Invalid phone number");
+    }
+  }, [orderForm, debouncedHandleIncompleOrder]);
 
   const fetchComboItems = async () => {
     if (!product || product.type !== "combo") return;
@@ -238,7 +323,6 @@ export function ProductDetails({
   const priceRange = calculatePriceRange(variants);
   const totalStock = getTotalStock(variants);
 
-  // Get current images based on selected variant
   const currentImages = useMemo(() => {
     if (
       selectedVariant &&
@@ -250,7 +334,6 @@ export function ProductDetails({
     return product.images || [];
   }, [selectedVariant, product.images]);
 
-  // Enhanced product name based on selected variant
   const enhancedName = useMemo(() => {
     let name = product.title;
     if (selectedVariant?.attributes && selectedVariant.attributes.length > 0) {
@@ -320,12 +403,19 @@ export function ProductDetails({
   const finalTotal = totalPrice + courierFee;
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
-    setOrderForm((prev) => ({ ...prev, [field]: value }));
+    if (field === "phoneNumber" && typeof value === "string") {
+      const phoneNumber = value
+        .replace("-", "")
+        .replace("+", "")
+        .replace(" ", "");
+      setOrderForm((prev) => ({ ...prev, [field]: phoneNumber }));
+    } else {
+      setOrderForm((prev) => ({ ...prev, [field]: value }));
+    }
   };
 
   const handleVariantSelection = (variant: VariantWithAttributes) => {
     setSelectedVariant(variant);
-    // Reset selected image to 0 when variant changes
     setSelectedImage(0);
   };
 
@@ -419,7 +509,6 @@ export function ProductDetails({
       if (data.GatewayPageURL) {
         window.location.href = data.GatewayPageURL;
       } else if (data.bkashURL) {
-        // Handle bKash payment redirect
         window.location.href = data.bkashURL;
       } else if (data.order_id) {
         toast.success("Order placed successfully!");
