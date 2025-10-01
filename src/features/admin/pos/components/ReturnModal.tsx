@@ -56,6 +56,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
   const [note, setNote] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [orderTypeError, setOrderTypeError] = useState<string | null>(null);
   const router = useRouter();
 
   const formatPrice = (price: number) => {
@@ -73,14 +74,29 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
       return;
     }
 
+    // Clear previous errors
+    setOrderTypeError(null);
+
     setIsSearching(true);
     try {
       const response = await getOrderById(orderId.trim());
       if (response.success && response.data.order) {
-        setOrder(response.data.order);
+        const foundOrder = response.data.order;
+
+        // Check if order type is POS
+        if (foundOrder.order_type !== "pos") {
+          setOrderTypeError(
+            `This is a ${foundOrder.order_type.toUpperCase()} order. Only POS orders can be returned through this interface.`
+          );
+          setOrder(null);
+          setReturnItems({});
+          return;
+        }
+
+        setOrder(foundOrder);
         // Initialize return items state
         const initialReturnItems: any = {};
-        response.data.order.items.forEach((item: any) => {
+        foundOrder.items.forEach((item: any) => {
           const itemId = item._id?.toString() || item._id;
           initialReturnItems[itemId] = {
             return_quantity: 0,
@@ -88,10 +104,12 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
           };
         });
         setReturnItems(initialReturnItems);
-        toast.success("Order found!");
+        setOrderTypeError(null);
+        toast.success("POS order found successfully!");
       }
     } catch (error: any) {
       console.error("Error searching order:", error);
+      setOrderTypeError(null);
       toast.error(error.message || "Failed to find order");
       setOrder(null);
       setReturnItems({});
@@ -263,6 +281,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
     setOrder(null);
     setReturnItems({});
     setNote("");
+    setOrderTypeError(null);
   };
 
   useEffect(() => {
@@ -292,7 +311,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
             <CardContent className="p-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
-                  <Search className="h-5 w-5 text-blue-600" />
+                  <Search className="h-5 w-5 text-emerald-600" />
                   <Label
                     htmlFor="order-id"
                     className="text-base font-semibold text-gray-700"
@@ -311,8 +330,18 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                       id="order-id"
                       placeholder="HG-102457568"
                       value={orderId}
-                      onChange={(e) => setOrderId(e.target.value)}
-                      className="pl-12 h-12 text-base border"
+                      onChange={(e) => {
+                        setOrderId(e.target.value);
+                        // Clear error when user starts typing
+                        if (orderTypeError) {
+                          setOrderTypeError(null);
+                        }
+                      }}
+                      className={`pl-12 h-12 text-base border ${
+                        orderTypeError
+                          ? "border-red-300 focus:border-red-500"
+                          : ""
+                      }`}
                       disabled={isSearching || isProcessing}
                       onKeyPress={(e) => {
                         if (e.key === "Enter") {
@@ -324,22 +353,55 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                   <Button
                     onClick={handleOrderSearch}
                     disabled={isSearching || isProcessing || !orderId.trim()}
-                    className="h-12 px-6 bg-blue-600 hover:bg-blue-700"
+                    className="h-12 px-6 bg-emerald-600 hover:bg-emerald-700"
                     size="lg"
                   >
                     {isSearching ? (
                       <>
-                        <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                        <Loader2 className="h-5 w-5 animate-spin" />
                         Searching...
                       </>
                     ) : (
                       <>
-                        <Search className="h-5 w-5 mr-2" />
+                        <Search className="h-5 w-5 " />
                         Find Order
                       </>
                     )}
                   </Button>
                 </div>
+
+                {/* Order Type Error */}
+                {orderTypeError && (
+                  <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg mt-3">
+                    <div className="p-1 bg-red-100 rounded-full">
+                      <svg
+                        className="h-4 w-4 text-red-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-red-800">
+                        Order Type Not Supported
+                      </p>
+                      <p className="text-sm text-red-600 mt-1">
+                        {orderTypeError}
+                      </p>
+                      <p className="text-xs text-red-500 mt-2">
+                        💡 <strong>Tip:</strong> Use the main Orders section to
+                        process returns for online orders.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
