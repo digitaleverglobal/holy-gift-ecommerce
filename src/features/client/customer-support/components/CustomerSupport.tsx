@@ -50,44 +50,82 @@ export function CustomerSupport({
       </section>
 
       {/* Support Features */}
-      <section className=" px-4 ">
-        <div className="max-w-6xl mx-auto grid grid-cols-4 gap-4">
-          <div className="grid md:grid-rows-3 gap-6 col-span-1">
-            {supportFeatures?.map((feature, index) => (
-              <Card
-                key={index}
-                className="text-center hover:shadow-glow transition-all duration-300 animate-fade-in   backdrop-blur-sm border border-slate-300 bg-amber-50"
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
-                <CardContent className="p-6 space-y-4">
-                  <div className="flex justify-center">
-                    <div className="p-3 bg-primary/10 rounded-full">
-                      <feature.icon className="h-6 w-6 text-primary" />
+      <section className="px-4 py-4">
+        <div className="max-w-6xl mx-auto">
+          {/* Mobile Layout - Stack vertically */}
+          <div className="block lg:hidden space-y-6">
+            {/* Features Grid for Mobile */}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              {supportFeatures?.map((feature, index) => (
+                <Card
+                  key={index}
+                  className="text-center hover:shadow-glow transition-all duration-300 animate-fade-in backdrop-blur-sm border border-slate-300 bg-amber-50"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                >
+                  <CardContent className="p-3 sm:p-4 space-y-2 sm:space-y-3">
+                    <div className="flex justify-center">
+                      <div className="p-2 bg-primary/10 rounded-full">
+                        <feature.icon className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg mb-2">
-                      {feature.title}
-                    </h3>
-                    <p className="text-muted-foreground">
-                      {feature.description}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-          <div className="col-span-3">
+                    <div>
+                      <h3 className="font-semibold text-sm sm:text-base mb-1">
+                        {feature.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-muted-foreground">
+                        {feature.description}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            {/* Support Form for Mobile */}
             <CustomerSupportTicketForm
               onSuccess={handleTicketSuccess}
               supportCategoryResponse={supportCategoryResponse}
             />
           </div>
+
+          {/* Desktop Layout - Side by side */}
+          <div className="hidden lg:grid lg:grid-cols-4 gap-6">
+            <div className="grid grid-rows-3 gap-6 col-span-1">
+              {supportFeatures?.map((feature, index) => (
+                <Card
+                  key={index}
+                  className="text-center hover:shadow-glow transition-all duration-300 animate-fade-in backdrop-blur-sm border border-slate-300 bg-amber-50"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                >
+                  <CardContent className="p-6 space-y-4">
+                    <div className="flex justify-center">
+                      <div className="p-3 bg-primary/10 rounded-full">
+                        <feature.icon className="h-6 w-6 text-primary" />
+                      </div>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-lg mb-2">
+                        {feature.title}
+                      </h3>
+                      <p className="text-muted-foreground">
+                        {feature.description}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <div className="col-span-3">
+              <CustomerSupportTicketForm
+                onSuccess={handleTicketSuccess}
+                supportCategoryResponse={supportCategoryResponse}
+              />
+            </div>
+          </div>
         </div>
       </section>
 
       {/* FAQ Section */}
-      <section className="py-12 px-4 bg-background">
+      <section className="py-8 sm:py-12 px-4 bg-background">
         <div className="max-w-6xl mx-auto">
           <FAQ />
         </div>
