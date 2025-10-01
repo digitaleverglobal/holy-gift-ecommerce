@@ -20,7 +20,7 @@ export default async function Page({
   // Fetch product variants with pagination and filters
   const productVariantsResponse = await getProductVariants(
     Number(params.page) || 1,
-    Number(params.limit) || 50,
+    Number(params.limit) || 10,
     (params.sort as string) || "created_at",
     (params.order as "asc" | "desc") || "desc",
     params.product_id as string,

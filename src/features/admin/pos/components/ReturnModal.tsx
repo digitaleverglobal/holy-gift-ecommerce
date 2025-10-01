@@ -136,18 +136,63 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
   };
 
   const calculateTotals = () => {
+    if (!order) {
+      return {
+        originalTotal: 0,
+        returnedTotal: 0,
+        returnedBreakdown: [],
+        payableReceivable: 0,
+        remainingTotal: 0,
+        customerDue: 0,
+      };
+    }
+
     const returnedItems = getReturnedItems();
 
-    const returnedTotal = returnedItems.reduce((total: number, item: any) => {
+    // Calculate order level discount per item
+    const orderLevelDiscountPerItem =
+      (order.discount_amount || 0) / (order.items?.length || 1);
+
+    let returnedTotal = 0;
+    const returnedBreakdown: any[] = [];
+
+    returnedItems.forEach((item: any) => {
       const itemId = item._id?.toString() || item._id;
       const returnQuantity = returnItems[itemId]?.return_quantity || 0;
-      return total + item.unit_price * returnQuantity;
-    }, 0);
+
+      // Calculate actual selling price (unit price - proportional discounts)
+      const itemDiscount = item.discount_amount || 0;
+      const itemOrderDiscount = orderLevelDiscountPerItem;
+      const totalItemDiscount = itemDiscount + itemOrderDiscount;
+      const actualSellingPrice =
+        item.unit_price - totalItemDiscount / item.quantity;
+
+      // Return amount should be based on actual paid amount, not unit price
+      const returnAmount = actualSellingPrice * returnQuantity;
+      returnedTotal += returnAmount;
+
+      returnedBreakdown.push({
+        productName:
+          item.product_variant_id?.product_id?.title || "Unknown Product",
+        returnQuantity,
+        originalUnitPrice: item.unit_price,
+        discountPerUnit: totalItemDiscount / item.quantity,
+        actualSellingPrice,
+        returnAmount,
+      });
+    });
+
+    const originalTotal = order.grand_total || 0;
+    const remainingTotal = originalTotal - returnedTotal;
+    const customerDue = Math.max(0, (order.due_amount || 0) - returnedTotal);
 
     return {
-      productTotal: order?.grand_total || 0,
+      originalTotal,
       returnedTotal,
+      returnedBreakdown,
       payableReceivable: returnedTotal,
+      remainingTotal,
+      customerDue,
     };
   };
 
@@ -672,55 +717,165 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                         Financial Summary
                       </h3>
                       <p className="text-sm text-gray-600">
-                        Return calculation breakdown
+                        Return calculation breakdown with discount distribution
                       </p>
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center p-3 bg-white rounded-lg border">
-                      <span className="font-medium text-gray-700">
-                        Original Order Total
-                      </span>
-                      <span className="font-semibold text-md text-gray-900">
-                        {formatPrice(totals.productTotal)}
-                      </span>
-                    </div>
 
-                    <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg border border-red-200">
-                      <span className="font-medium text-red-700">
-                        Items Being Returned
-                      </span>
-                      <span className="font-semibold text-md text-red-700">
-                        -{formatPrice(totals.returnedTotal)}
-                      </span>
-                    </div>
-
-                    <Separator />
-
-                    <div className="flex justify-between items-center px-4 py-1 bg-gradient-to-r from-green-100 to-teal-100 rounded-lg border-2 border-green-300">
-                      <div>
-                        <span className="font-semibold text-md text-green-800">
-                          Refund Amount
-                        </span>
-                        <p className="text-sm text-green-600">
-                          Amount to return to customer
-                        </p>
+                  <div className="space-y-4">
+                    {/* Original Order Summary */}
+                    <div className="bg-white rounded-lg border p-4">
+                      <h4 className="font-medium text-gray-800 mb-2">
+                        Original Order
+                      </h4>
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span>Total Amount:</span>
+                          <span className="font-medium">
+                            {formatPrice(totals.originalTotal)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span>Paid Amount:</span>
+                          <span className="font-medium text-green-600">
+                            {formatPrice(order.paid_amount || 0)}
+                          </span>
+                        </div>
+                        {(order.due_amount || 0) > 0 && (
+                          <div className="flex justify-between text-sm">
+                            <span>Previous Due:</span>
+                            <span className="font-medium text-red-600">
+                              {formatPrice(order.due_amount || 0)}
+                            </span>
+                          </div>
+                        )}
                       </div>
-                      <span className="font-semibold text-md text-green-700">
-                        {formatPrice(totals.payableReceivable)}
-                      </span>
                     </div>
 
-                    <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg border border-blue-200">
-                      <div>
-                        <span className="font-medium text-blue-700">
-                          Cash Return Status
-                        </span>
-                        <p className="text-xs text-blue-600">To be processed</p>
+                    {/* Return Items Breakdown */}
+                    {totals.returnedBreakdown.length > 0 && (
+                      <div className="bg-red-50 rounded-lg border border-red-200 p-4">
+                        <h4 className="font-medium text-red-800 mb-3">
+                          Items Being Returned
+                        </h4>
+                        <div className="space-y-2">
+                          {totals.returnedBreakdown.map(
+                            (item: any, index: number) => (
+                              <div
+                                key={index}
+                                className="text-xs bg-white p-2 rounded border"
+                              >
+                                <div className="font-medium text-gray-800 mb-1">
+                                  {item.productName}
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>
+                                    Original Price:{" "}
+                                    {formatPrice(item.originalUnitPrice)} ×{" "}
+                                    {item.returnQuantity}
+                                  </span>
+                                  <span>
+                                    {formatPrice(
+                                      item.originalUnitPrice *
+                                        item.returnQuantity
+                                    )}
+                                  </span>
+                                </div>
+                                {item.discountPerUnit > 0 && (
+                                  <div className="flex justify-between text-orange-600">
+                                    <span>
+                                      Applied Discount:{" "}
+                                      {formatPrice(item.discountPerUnit)} ×{" "}
+                                      {item.returnQuantity}
+                                    </span>
+                                    <span>
+                                      -
+                                      {formatPrice(
+                                        item.discountPerUnit *
+                                          item.returnQuantity
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between font-medium border-t pt-1">
+                                  <span>
+                                    Actual Return:{" "}
+                                    {formatPrice(item.actualSellingPrice)} ×{" "}
+                                    {item.returnQuantity}
+                                  </span>
+                                  <span className="text-red-700">
+                                    {formatPrice(item.returnAmount)}
+                                  </span>
+                                </div>
+                              </div>
+                            )
+                          )}
+                        </div>
+                        <div className="border-t pt-2 mt-2">
+                          <div className="flex justify-between font-medium">
+                            <span>Total Return Amount:</span>
+                            <span className="text-red-700">
+                              {formatPrice(totals.returnedTotal)}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <span className="font-semibold text-md text-blue-700">
-                        Pending
-                      </span>
+                    )}
+
+                    {/* Final Calculations */}
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center px-3 py-2  rounded-lg border border-blue-200">
+                        <span className="font-medium text-blue-800">
+                          Remaining Order Value
+                        </span>
+                        <span className="font-medium text-blue-800">
+                          {formatPrice(totals.remainingTotal)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center px-4 py-2 rounded-lg border-2 border-green-300">
+                        <div>
+                          <span className="font-medium text-green-800">
+                            Cash Refund to Customer
+                          </span>
+                          <p className="text-sm text-green-600">
+                            Amount to be returned
+                          </p>
+                        </div>
+                        <span className="font-medium text-lg text-green-700">
+                          {formatPrice(totals.payableReceivable)}
+                        </span>
+                      </div>
+
+                      {totals.customerDue > 0 && (
+                        <div className="flex justify-between items-center p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                          <div>
+                            <span className="font-medium text-yellow-700">
+                              Remaining Customer Due
+                            </span>
+                            <p className="text-xs text-yellow-600">
+                              After return adjustment
+                            </p>
+                          </div>
+                          <span className="font-medium text-yellow-700">
+                            {formatPrice(totals.customerDue)}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between items-center px-3 py-2  rounded-lg border">
+                        <div>
+                          <span className="font-medium text-gray-700">
+                            Return Status
+                          </span>
+                          <p className="text-xs text-gray-600">
+                            Processing required
+                          </p>
+                        </div>
+                        <span className="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-medium">
+                          Pending
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
