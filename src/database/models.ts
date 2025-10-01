@@ -23,6 +23,7 @@ import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHis
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
+import { SocialLinkModel } from "@/features/admin/content-management/schema/social-links.schema";
 
 // Export all models for use in other files
 export {
@@ -45,6 +46,7 @@ export {
   AdminModel,
   RoleModel,
   PermissionModel,
+  SocialLinkModel,
 };
 
 // This function ensures all models are registered
@@ -71,5 +73,6 @@ export function ensureModelsRegistered() {
     AdminModel,
     RoleModel,
     PermissionModel,
+    SocialLinkModel,
   };
 }

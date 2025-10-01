@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Navigation } from "@/components/Shared/Navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 
 const brands = [

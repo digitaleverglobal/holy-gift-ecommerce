@@ -373,6 +373,11 @@ export const menuData: MenuItem[] = [
         label: "Hero Sections",
         href: "/admin/content-management/hero-sections",
       },
+      {
+        id: "social-links",
+        label: "Social Links",
+        href: "/admin/content-management/social-links",
+      },
       // {
       //   id: "site-map",
       //   label: "Site Map",
