@@ -4,7 +4,7 @@ import CreateOrderForm from "@/features/admin/orders/components/CreateOrderForm"
 export default function CreateOrderPage() {
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
-    { label: "Orders", href: "/admin/order-management/orders/all-orders" },
+    { label: "Orders", href: "/admin/order-management" },
     { label: "Create Order", href: "" },
   ];
   return (

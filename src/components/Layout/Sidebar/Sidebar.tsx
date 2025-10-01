@@ -92,7 +92,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
   );
 
   const filteredMenuItems = filterMenuItems(menuItems, searchQuery);
-
   const mobileOverlay = isMobileOpen && (
     <div
       className="fixed inset-0 bg-black/50 z-40 lg:hidden transition-opacity duration-300"
