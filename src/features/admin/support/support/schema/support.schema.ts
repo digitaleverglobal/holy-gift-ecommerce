@@ -98,10 +98,50 @@ const supportSchema = new Schema<ISupport>(
         if (ret.__v !== undefined) {
           delete ret.__v;
         }
-        // Ensure assign_by, assign_to, and completed_by are included even if not populated
-        if (doc.assign_by) ret.assign_by = doc.assign_by;
-        if (doc.assign_to) ret.assign_to = doc.assign_to;
-        if (doc.completed_by) ret.completed_by = doc.completed_by;
+
+        // Handle populated fields properly
+        if (doc.assign_by) {
+          if (typeof doc.assign_by === "object" && doc.assign_by._id) {
+            const assignBy = doc.assign_by as any;
+            ret.assign_by = {
+              id: assignBy._id,
+              name: assignBy.name || "Unknown",
+              email: assignBy.email || "No email",
+              role: assignBy.role || "admin",
+            };
+          } else {
+            ret.assign_by = doc.assign_by;
+          }
+        }
+
+        if (doc.assign_to) {
+          if (typeof doc.assign_to === "object" && doc.assign_to._id) {
+            const assignTo = doc.assign_to as any;
+            ret.assign_to = {
+              id: assignTo._id,
+              name: assignTo.name || "Unknown",
+              email: assignTo.email || "No email",
+              role: assignTo.role || "admin",
+            };
+          } else {
+            ret.assign_to = doc.assign_to;
+          }
+        }
+
+        if (doc.completed_by) {
+          if (typeof doc.completed_by === "object" && doc.completed_by._id) {
+            const completedBy = doc.completed_by as any;
+            ret.completed_by = {
+              id: completedBy._id,
+              name: completedBy.name || "Unknown",
+              email: completedBy.email || "No email",
+              role: completedBy.role || "admin",
+            };
+          } else {
+            ret.completed_by = doc.completed_by;
+          }
+        }
+
         return ret;
       },
     },

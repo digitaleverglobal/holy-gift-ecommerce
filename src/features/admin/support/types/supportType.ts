@@ -30,6 +30,13 @@ export type Pagination = {
   total: number;
   totalPages: number;
 };
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+};
+
 export type SupportTicket = {
   id: string;
   title: string;
@@ -44,9 +51,9 @@ export type SupportTicket = {
   status: "pending" | "inprogress" | "resolved" | "closed";
   priority: "low" | "medium" | "high";
   created_by: string;
-  assign_by: string | null;
-  assign_to: string | null;
-  completed_by: string | null;
+  assign_by: AdminUser | null;
+  assign_to: AdminUser | null;
+  completed_by: AdminUser | null;
   created_at: string;
   updated_at: string;
 };
