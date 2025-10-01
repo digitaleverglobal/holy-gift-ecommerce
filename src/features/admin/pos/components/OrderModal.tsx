@@ -28,6 +28,7 @@ import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 import { printInvoice } from "../../invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
+import { useRouter } from "next/navigation";
 
 interface OrderModalProps {
   isOpen: boolean;
@@ -62,7 +63,7 @@ export function OrderModal({
   const [staffNote, setStaffNote] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-
+  const router = useRouter();
   // Bangladesh districts
   const districts = [
     "Dhaka",
@@ -267,7 +268,7 @@ export function OrderModal({
 
       if (response.success) {
         // toast.success("Order created successfully!");
-
+        router.refresh();
         // Prepare invoice data for printing
         const invoiceData: IPrintInvoiceData = {
           orderNumber: response.data.order.invoice_id || "N/A",
@@ -533,20 +534,63 @@ export function OrderModal({
               <CardContent className="p-4 space-y-4 text-md">
                 <h3 className="font-medium text-gray-900 flex items-center gap-2">
                   <Calculator className="h-4 w-4" />
-                  Summary
+                  Order Summary
                 </h3>
 
                 <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span>Product Total:</span>
-                    <span className="font-medium">
+                  {/* Product-wise breakdown */}
+                  <div className="space-y-2 border-b pb-3">
+                    <h4 className="text-sm font-medium text-gray-700">
+                      Items Breakdown:
+                    </h4>
+                    {cartItems.map((item, index) => {
+                      const price =
+                        item.variant.special_price ||
+                        item.variant.regular_price;
+                      const baseSubtotal = price * item.quantity;
+                      const itemDiscountAmount =
+                        (baseSubtotal * item.discount) / 100;
+                      const itemTotal = baseSubtotal - itemDiscountAmount;
+
+                      return (
+                        <div
+                          key={index}
+                          className="text-xs space-y-1 bg-gray-50 p-2 rounded"
+                        >
+                          <div className="font-medium truncate">
+                            {item.variant.product_id.title}
+                          </div>
+                          <div className="flex justify-between">
+                            <span>
+                              {formatPrice(price)} × {item.quantity}
+                            </span>
+                            <span>{formatPrice(baseSubtotal)}</span>
+                          </div>
+                          {item.discount > 0 && (
+                            <div className="flex justify-between text-red-600">
+                              <span>Discount ({item.discount}%)</span>
+                              <span>-{formatPrice(itemDiscountAmount)}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between font-medium border-t pt-1">
+                            <span>Item Total:</span>
+                            <span>{formatPrice(itemTotal)}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex justify-between font-medium text-lg border-t pt-2">
+                    <span>Total Amount:</span>
+                    <span className="text-teal-600">
                       {formatPrice(totals.productTotal)}
                     </span>
                   </div>
 
-                  <div className="space-y-2 flex justify-between items-center">
+                  {/* <div className="space-y-2 flex justify-between items-center">
                     <Label htmlFor="discount" className="text-md font-medium">
-                      Discount:
+                      Additional Discount(৳):
                     </Label>
                     <Input
                       id="discount"
@@ -563,16 +607,16 @@ export function OrderModal({
                       disabled={isProcessing}
                       className="w-24 text-right"
                     />
-                  </div>
+                  </div> */}
 
                   <div className="flex justify-between border-t pt-2">
-                    <span>Subtotal:</span>
+                    <span>Final Subtotal:</span>
                     <span className="font-medium">
                       {formatPrice(totals.subtotal)}
                     </span>
                   </div>
 
-                  <div className="flex justify-between text-md font-medium">
+                  <div className="flex justify-between text-base font-medium">
                     <span>Payable Amount:</span>
                     <span className="text-teal-600">
                       {formatPrice(totals.payableAmount)}

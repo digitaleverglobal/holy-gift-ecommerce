@@ -134,6 +134,21 @@ export async function GET(request: NextRequest) {
     const [supports, total] = await Promise.all([
       SupportModel.find(filter)
         .populate("support_category", "category_name")
+        .populate({
+          path: "assign_to",
+          select: "name email role",
+          strictPopulate: false,
+        })
+        .populate({
+          path: "assign_by",
+          select: "name email role",
+          strictPopulate: false,
+        })
+        .populate({
+          path: "completed_by",
+          select: "name email role",
+          strictPopulate: false,
+        })
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -149,12 +164,31 @@ export async function GET(request: NextRequest) {
       return {
         id: _id,
         ...cleanSupport,
-        // Ensure assign_by and assign_to are included as strings if they exist
-        assign_by: support.assign_by ? support.assign_by.toString() : undefined,
-        assign_to: support.assign_to ? support.assign_to.toString() : undefined,
+        // Ensure populated fields are properly formatted
+        assign_by: support.assign_by
+          ? {
+              id: support.assign_by._id || support.assign_by,
+              name: support.assign_by.name || "Unknown",
+              email: support.assign_by.email || "No email",
+              role: support.assign_by.role || "admin",
+            }
+          : null,
+        assign_to: support.assign_to
+          ? {
+              id: support.assign_to._id || support.assign_to,
+              name: support.assign_to.name || "Unknown",
+              email: support.assign_to.email || "No email",
+              role: support.assign_to.role || "admin",
+            }
+          : null,
         completed_by: support.completed_by
-          ? support.completed_by.toString()
-          : undefined,
+          ? {
+              id: support.completed_by._id || support.completed_by,
+              name: support.completed_by.name || "Unknown",
+              email: support.completed_by.email || "No email",
+              role: support.completed_by.role || "admin",
+            }
+          : null,
       };
     });
 
@@ -273,8 +307,17 @@ export async function POST(request: NextRequest) {
         support_category: categoryExists.category_name,
       },
     });
-    // Populate related fields before returning (only populate category for now)
-    await support.populate("support_category");
+    // Populate related fields before returning
+    await support.populate([
+      { path: "support_category", select: "category_name" },
+      { path: "assign_to", select: "name email role", strictPopulate: false },
+      { path: "assign_by", select: "name email role", strictPopulate: false },
+      {
+        path: "completed_by",
+        select: "name email role",
+        strictPopulate: false,
+      },
+    ]);
     revalidatePath("/admin/support");
     return createSuccessResponse(support.toJSON(), StatusCodes.CREATED);
   } catch (error) {

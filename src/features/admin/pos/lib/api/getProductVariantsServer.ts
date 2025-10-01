@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 // Fetch all product variants with optional query parameters (Server-side)
 export const getProductVariants = async (
   page: number = 1,
-  limit: number = 50,
+  limit: number = 10,
   sort: string = "created_at",
   order: "asc" | "desc" = "desc",
   productId?: string,

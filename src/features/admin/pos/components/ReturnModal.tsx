@@ -36,6 +36,8 @@ import {
   processReturn,
   ReturnOrderData,
 } from "../lib/api/orderService";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 interface ReturnModalProps {
   isOpen: boolean;
@@ -54,6 +56,8 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
   const [note, setNote] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [orderTypeError, setOrderTypeError] = useState<string | null>(null);
+  const router = useRouter();
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-BD", {
@@ -70,14 +74,29 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
       return;
     }
 
+    // Clear previous errors
+    setOrderTypeError(null);
+
     setIsSearching(true);
     try {
       const response = await getOrderById(orderId.trim());
       if (response.success && response.data.order) {
-        setOrder(response.data.order);
+        const foundOrder = response.data.order;
+
+        // Check if order type is POS
+        if (foundOrder.order_type !== "pos") {
+          setOrderTypeError(
+            `This is a ${foundOrder.order_type.toUpperCase()} order. Only POS orders can be returned through this interface.`
+          );
+          setOrder(null);
+          setReturnItems({});
+          return;
+        }
+
+        setOrder(foundOrder);
         // Initialize return items state
         const initialReturnItems: any = {};
-        response.data.order.items.forEach((item: any) => {
+        foundOrder.items.forEach((item: any) => {
           const itemId = item._id?.toString() || item._id;
           initialReturnItems[itemId] = {
             return_quantity: 0,
@@ -85,10 +104,12 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
           };
         });
         setReturnItems(initialReturnItems);
-        toast.success("Order found!");
+        setOrderTypeError(null);
+        toast.success("POS order found successfully!");
       }
     } catch (error: any) {
       console.error("Error searching order:", error);
+      setOrderTypeError(null);
       toast.error(error.message || "Failed to find order");
       setOrder(null);
       setReturnItems({});
@@ -133,18 +154,63 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
   };
 
   const calculateTotals = () => {
+    if (!order) {
+      return {
+        originalTotal: 0,
+        returnedTotal: 0,
+        returnedBreakdown: [],
+        payableReceivable: 0,
+        remainingTotal: 0,
+        customerDue: 0,
+      };
+    }
+
     const returnedItems = getReturnedItems();
 
-    const returnedTotal = returnedItems.reduce((total: number, item: any) => {
+    // Calculate order level discount per item
+    const orderLevelDiscountPerItem =
+      (order.discount_amount || 0) / (order.items?.length || 1);
+
+    let returnedTotal = 0;
+    const returnedBreakdown: any[] = [];
+
+    returnedItems.forEach((item: any) => {
       const itemId = item._id?.toString() || item._id;
       const returnQuantity = returnItems[itemId]?.return_quantity || 0;
-      return total + item.unit_price * returnQuantity;
-    }, 0);
+
+      // Calculate actual selling price (unit price - proportional discounts)
+      const itemDiscount = item.discount_amount || 0;
+      const itemOrderDiscount = orderLevelDiscountPerItem;
+      const totalItemDiscount = itemDiscount + itemOrderDiscount;
+      const actualSellingPrice =
+        item.unit_price - totalItemDiscount / item.quantity;
+
+      // Return amount should be based on actual paid amount, not unit price
+      const returnAmount = actualSellingPrice * returnQuantity;
+      returnedTotal += returnAmount;
+
+      returnedBreakdown.push({
+        productName:
+          item.product_variant_id?.product_id?.title || "Unknown Product",
+        returnQuantity,
+        originalUnitPrice: item.unit_price,
+        discountPerUnit: totalItemDiscount / item.quantity,
+        actualSellingPrice,
+        returnAmount,
+      });
+    });
+
+    const originalTotal = order.grand_total || 0;
+    const remainingTotal = originalTotal - returnedTotal;
+    const customerDue = Math.max(0, (order.due_amount || 0) - returnedTotal);
 
     return {
-      productTotal: order?.grand_total || 0,
+      originalTotal,
       returnedTotal,
+      returnedBreakdown,
       payableReceivable: returnedTotal,
+      remainingTotal,
+      customerDue,
     };
   };
 
@@ -198,6 +264,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
 
       if (response.success) {
         toast.success("Return processed successfully!");
+        router.refresh();
         onClose();
         resetForm();
       }
@@ -214,6 +281,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
     setOrder(null);
     setReturnItems({});
     setNote("");
+    setOrderTypeError(null);
   };
 
   useEffect(() => {
@@ -221,7 +289,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
       resetForm();
     }
   }, [isOpen]);
-
+  console.log(order);
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="min-w-4/5 max-h-[95vh] overflow-y-auto">
@@ -243,7 +311,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
             <CardContent className="p-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
-                  <Search className="h-5 w-5 text-blue-600" />
+                  <Search className="h-5 w-5 text-emerald-600" />
                   <Label
                     htmlFor="order-id"
                     className="text-base font-semibold text-gray-700"
@@ -262,8 +330,18 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                       id="order-id"
                       placeholder="HG-102457568"
                       value={orderId}
-                      onChange={(e) => setOrderId(e.target.value)}
-                      className="pl-12 h-12 text-base border"
+                      onChange={(e) => {
+                        setOrderId(e.target.value);
+                        // Clear error when user starts typing
+                        if (orderTypeError) {
+                          setOrderTypeError(null);
+                        }
+                      }}
+                      className={`pl-12 h-12 text-base border ${
+                        orderTypeError
+                          ? "border-red-300 focus:border-red-500"
+                          : ""
+                      }`}
                       disabled={isSearching || isProcessing}
                       onKeyPress={(e) => {
                         if (e.key === "Enter") {
@@ -275,22 +353,55 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                   <Button
                     onClick={handleOrderSearch}
                     disabled={isSearching || isProcessing || !orderId.trim()}
-                    className="h-12 px-6 bg-blue-600 hover:bg-blue-700"
+                    className="h-12 px-6 bg-emerald-600 hover:bg-emerald-700"
                     size="lg"
                   >
                     {isSearching ? (
                       <>
-                        <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                        <Loader2 className="h-5 w-5 animate-spin" />
                         Searching...
                       </>
                     ) : (
                       <>
-                        <Search className="h-5 w-5 mr-2" />
+                        <Search className="h-5 w-5 " />
                         Find Order
                       </>
                     )}
                   </Button>
                 </div>
+
+                {/* Order Type Error */}
+                {orderTypeError && (
+                  <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg mt-3">
+                    <div className="p-1 bg-red-100 rounded-full">
+                      <svg
+                        className="h-4 w-4 text-red-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-red-800">
+                        Order Type Not Supported
+                      </p>
+                      <p className="text-sm text-red-600 mt-1">
+                        {orderTypeError}
+                      </p>
+                      <p className="text-xs text-red-500 mt-2">
+                        💡 <strong>Tip:</strong> Use the main Orders section to
+                        process returns for online orders.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -328,7 +439,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                 ) : (
                   <div className="space-y-4">
                     {/* Enhanced Header */}
-                    <div className="grid grid-cols-12 gap-3 text-sm font-bold text-gray-700 bg-gray-50 rounded-lg p-4 border">
+                    <div className="grid grid-cols-12 gap-3 text-sm font-medium text-gray-700 bg-gray-50 rounded-lg p-4 border">
                       <div className="col-span-3">Product Details</div>
                       <div className="col-span-1 text-center">Image</div>
                       <div className="col-span-1 text-center">Variant</div>
@@ -362,7 +473,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                                 <div className="w-2 h-2 bg-red-500 rounded-full mt-2 flex-shrink-0"></div>
                               )}
                               <div>
-                                <p className="text-sm font-semibold text-gray-900 line-clamp-2">
+                                <p className="text-sm font-medium text-gray-900 line-clamp-2">
                                   {item.product_variant_id?.product_id?.title ||
                                     "Product"}
                                 </p>
@@ -375,7 +486,17 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
 
                           <div className="col-span-1 flex justify-center">
                             <div className="w-12 h-12 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center shadow-sm">
-                              <Package className="h-6 w-6 text-gray-500" />
+                              {/* <Package className="h-6 w-6 text-gray-500" /> */}
+                              <Image
+                                src={
+                                  item.product_variant_id?.image_url?.[0] ||
+                                  "/placeholder.png"
+                                }
+                                alt={"P. Image"}
+                                width={48}
+                                height={48}
+                                className="object-cover"
+                              />
                             </div>
                           </div>
 
@@ -465,7 +586,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                           </div>
 
                           <div className="col-span-2 text-center">
-                            <div className="font-bold text-lg text-gray-900">
+                            <div className="font-medium text-md text-gray-900">
                               {formatPrice(item.grand_total)}
                             </div>
                             {returnQuantity > 0 && (
@@ -658,55 +779,165 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                         Financial Summary
                       </h3>
                       <p className="text-sm text-gray-600">
-                        Return calculation breakdown
+                        Return calculation breakdown with discount distribution
                       </p>
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center p-3 bg-white rounded-lg border">
-                      <span className="font-medium text-gray-700">
-                        Original Order Total
-                      </span>
-                      <span className="font-semibold text-md text-gray-900">
-                        {formatPrice(totals.productTotal)}
-                      </span>
-                    </div>
 
-                    <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg border border-red-200">
-                      <span className="font-medium text-red-700">
-                        Items Being Returned
-                      </span>
-                      <span className="font-semibold text-md text-red-700">
-                        -{formatPrice(totals.returnedTotal)}
-                      </span>
-                    </div>
-
-                    <Separator />
-
-                    <div className="flex justify-between items-center px-4 py-1 bg-gradient-to-r from-green-100 to-teal-100 rounded-lg border-2 border-green-300">
-                      <div>
-                        <span className="font-semibold text-md text-green-800">
-                          Refund Amount
-                        </span>
-                        <p className="text-sm text-green-600">
-                          Amount to return to customer
-                        </p>
+                  <div className="space-y-4">
+                    {/* Original Order Summary */}
+                    <div className="bg-white rounded-lg border p-4">
+                      <h4 className="font-medium text-gray-800 mb-2">
+                        Original Order
+                      </h4>
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span>Total Amount:</span>
+                          <span className="font-medium">
+                            {formatPrice(totals.originalTotal)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span>Paid Amount:</span>
+                          <span className="font-medium text-green-600">
+                            {formatPrice(order.paid_amount || 0)}
+                          </span>
+                        </div>
+                        {(order.due_amount || 0) > 0 && (
+                          <div className="flex justify-between text-sm">
+                            <span>Previous Due:</span>
+                            <span className="font-medium text-red-600">
+                              {formatPrice(order.due_amount || 0)}
+                            </span>
+                          </div>
+                        )}
                       </div>
-                      <span className="font-semibold text-md text-green-700">
-                        {formatPrice(totals.payableReceivable)}
-                      </span>
                     </div>
 
-                    <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg border border-blue-200">
-                      <div>
-                        <span className="font-medium text-blue-700">
-                          Cash Return Status
-                        </span>
-                        <p className="text-xs text-blue-600">To be processed</p>
+                    {/* Return Items Breakdown */}
+                    {totals.returnedBreakdown.length > 0 && (
+                      <div className="bg-red-50 rounded-lg border border-red-200 p-4">
+                        <h4 className="font-medium text-red-800 mb-3">
+                          Items Being Returned
+                        </h4>
+                        <div className="space-y-2">
+                          {totals.returnedBreakdown.map(
+                            (item: any, index: number) => (
+                              <div
+                                key={index}
+                                className="text-xs bg-white p-2 rounded border"
+                              >
+                                <div className="font-medium text-gray-800 mb-1">
+                                  {item.productName}
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>
+                                    Original Price:{" "}
+                                    {formatPrice(item.originalUnitPrice)} ×{" "}
+                                    {item.returnQuantity}
+                                  </span>
+                                  <span>
+                                    {formatPrice(
+                                      item.originalUnitPrice *
+                                        item.returnQuantity
+                                    )}
+                                  </span>
+                                </div>
+                                {item.discountPerUnit > 0 && (
+                                  <div className="flex justify-between text-orange-600">
+                                    <span>
+                                      Applied Discount:{" "}
+                                      {formatPrice(item.discountPerUnit)} ×{" "}
+                                      {item.returnQuantity}
+                                    </span>
+                                    <span>
+                                      -
+                                      {formatPrice(
+                                        item.discountPerUnit *
+                                          item.returnQuantity
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between font-medium border-t pt-1">
+                                  <span>
+                                    Actual Return:{" "}
+                                    {formatPrice(item.actualSellingPrice)} ×{" "}
+                                    {item.returnQuantity}
+                                  </span>
+                                  <span className="text-red-700">
+                                    {formatPrice(item.returnAmount)}
+                                  </span>
+                                </div>
+                              </div>
+                            )
+                          )}
+                        </div>
+                        <div className="border-t pt-2 mt-2">
+                          <div className="flex justify-between font-medium">
+                            <span>Total Return Amount:</span>
+                            <span className="text-red-700">
+                              {formatPrice(totals.returnedTotal)}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <span className="font-semibold text-md text-blue-700">
-                        Pending
-                      </span>
+                    )}
+
+                    {/* Final Calculations */}
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center px-3 py-2  rounded-lg border border-blue-200">
+                        <span className="font-medium text-blue-800">
+                          Remaining Order Value
+                        </span>
+                        <span className="font-medium text-blue-800">
+                          {formatPrice(totals.remainingTotal)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center px-4 py-2 rounded-lg border-2 border-green-300">
+                        <div>
+                          <span className="font-medium text-green-800">
+                            Cash Refund to Customer
+                          </span>
+                          <p className="text-sm text-green-600">
+                            Amount to be returned
+                          </p>
+                        </div>
+                        <span className="font-medium text-lg text-green-700">
+                          {formatPrice(totals.payableReceivable)}
+                        </span>
+                      </div>
+
+                      {totals.customerDue > 0 && (
+                        <div className="flex justify-between items-center p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                          <div>
+                            <span className="font-medium text-yellow-700">
+                              Remaining Customer Due
+                            </span>
+                            <p className="text-xs text-yellow-600">
+                              After return adjustment
+                            </p>
+                          </div>
+                          <span className="font-medium text-yellow-700">
+                            {formatPrice(totals.customerDue)}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between items-center px-3 py-2  rounded-lg border">
+                        <div>
+                          <span className="font-medium text-gray-700">
+                            Return Status
+                          </span>
+                          <p className="text-xs text-gray-600">
+                            Processing required
+                          </p>
+                        </div>
+                        <span className="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-medium">
+                          Pending
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </CardContent>

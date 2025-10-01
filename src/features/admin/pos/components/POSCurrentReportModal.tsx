@@ -144,7 +144,7 @@ export function POSCurrentReportModal({
     setIsClosingSession(true);
     try {
       const response = await closePOSSession(activeSession._id, {
-        closing_cash: Math.round(closingCashAmount * 100), // Convert to cents
+        closing_cash: Math.round(closingCashAmount), // Convert to cents
         notes: "Session closed from current report",
       });
 

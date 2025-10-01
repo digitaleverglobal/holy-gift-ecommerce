@@ -38,14 +38,10 @@ import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SelectComboWithSearch } from "./SelectWithSearch";
 import { orderStatus } from "../utils/constant";
-import { formatDate } from "../utils/lib";
+import { formatDate, handleCopy } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
 import api from "@/lib/api";
 import TransferButton from "./TransferButton";
-const handleCopy = (text: string) => {
-  toast.success("Copied to clipboard");
-  navigator.clipboard.writeText(text);
-};
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];

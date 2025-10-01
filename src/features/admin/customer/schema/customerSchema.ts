@@ -8,9 +8,9 @@ const CustomerSchema: Schema = new Schema<ICustomerDoc>(
     alternative_phone: { type: String, trim: true },
     email: {
       type: String,
-      unique: true,
       sparse: true,
       lowercase: true,
+      unique: false,
       trim: true,
     },
     address: { type: String, required: true },

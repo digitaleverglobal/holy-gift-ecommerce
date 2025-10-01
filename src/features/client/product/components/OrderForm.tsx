@@ -22,6 +22,10 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import {
+  ProductCampaign,
+  ProductCampaignProduct,
+} from "@/lib/api/product-campaigns";
 
 // Helper function for price formatting
 const formatPrice = (price: number) => {
@@ -55,6 +59,8 @@ interface OrderFormProps {
   };
   onOrderFormChange: (field: string, value: string | boolean) => void;
   onPlaceOrder: () => void;
+  campaign?: ProductCampaign | null;
+  selectedCampaignProduct?: ProductCampaignProduct | null;
 }
 
 export function OrderForm({
@@ -65,6 +71,8 @@ export function OrderForm({
   orderForm,
   onOrderFormChange,
   onPlaceOrder,
+  campaign,
+  selectedCampaignProduct,
 }: OrderFormProps) {
   const [deliveryOptions, setDeliveryOptions] = useState<DeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
@@ -169,31 +177,35 @@ export function OrderForm({
   }, [totalWithDelivery, payableNow]);
 
   return (
-    <div id="order-form-section" className="max-w-7xl mx-auto">
-      <Card className="shadow-none border border-gray-300 bg-amber-50">
-        <CardHeader className="pb-6">
-          <CardTitle className="text-3xl font-bold text-center text-gray-900">
-            Place Your Order
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            {/* Customer Information */}
-            <div className="space-y-8">
-              <div className="border-b border-gray-200 pb-4">
-                <h3 className="text-xl font-semibold flex items-center gap-3 text-gray-900">
-                  <User className="w-6 h-6 text-primary" />
-                  Customer Information
-                </h3>
-              </div>
+    <div id="order-form-section" className="max-w-6xl mx-auto px-4 py-8">
+      {/* Header */}
+      <div className="text-center mb-6">
+        <h2 className="text-3xl font-bold text-gray-900 mb-1">
+          Complete Your Order
+        </h2>
+        <p className="text-gray-600">
+          Fill in your details to place your order
+        </p>
+      </div>
 
-              <div className="space-y-6">
-                <div className="space-y-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Left Column - Customer Information & Options */}
+        <div className="lg:col-span-2 space-y-5">
+          {/* Customer Information Card */}
+          <Card className="border border-gray-200 shadow-sm gap-1">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold flex items-center gap-2 text-gray-900">
+                <User className="w-5 h-5 text-blue-600" />
+                Customer Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
                   <Label
                     htmlFor="userName"
-                    className="flex items-center gap-2 text-sm font-medium text-gray-700"
+                    className="text-sm font-medium text-gray-700"
                   >
-                    <CircleUserRound className="w-4 h-4 text-gray-500" />
                     Full Name *
                   </Label>
                   <Input
@@ -203,16 +215,14 @@ export function OrderForm({
                     onChange={(e) =>
                       onOrderFormChange("userName", e.target.value)
                     }
-                    className="h-11"
+                    className="h-10 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                   />
                 </div>
-
-                <div className="space-y-2">
+                <div className="space-y-1">
                   <Label
                     htmlFor="phoneNumber"
-                    className="flex items-center gap-2 text-sm font-medium text-gray-700"
+                    className="text-sm font-medium text-gray-700"
                   >
-                    <Phone className="w-4 h-4 text-gray-500" />
                     Phone Number *
                   </Label>
                   <Input
@@ -222,404 +232,384 @@ export function OrderForm({
                     onChange={(e) =>
                       onOrderFormChange("phoneNumber", e.target.value)
                     }
-                    className="h-11"
+                    className="h-10 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                   />
                 </div>
+              </div>
+              <div className="space-y-1">
+                <Label
+                  htmlFor="address"
+                  className="text-sm font-medium text-gray-700"
+                >
+                  Delivery Address *
+                </Label>
+                <Textarea
+                  id="address"
+                  placeholder="Enter your complete address"
+                  value={orderForm.address}
+                  onChange={(e) => onOrderFormChange("address", e.target.value)}
+                  className="min-h-[80px] resize-none border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                />
+              </div>
+            </CardContent>
+          </Card>
 
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="address"
-                    className="flex items-center gap-2 text-sm font-medium text-gray-700"
+          {/* Delivery Options Card */}
+          <Card className="border border-gray-200 shadow-sm gap-1">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold flex items-center gap-2 text-gray-900">
+                <Package className="w-5 h-5 text-green-600" />
+                Delivery Options
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="">
+              {loadingCharges ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                  <span className="ml-2 text-sm text-gray-600">
+                    Loading delivery options...
+                  </span>
+                </div>
+              ) : error ? (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-md">
+                  <span className="text-sm text-red-600">{error}</span>
+                </div>
+              ) : deliveryOptions.length > 0 ? (
+                <RadioGroup
+                  value={orderForm.courierOption}
+                  onValueChange={(value) =>
+                    onOrderFormChange("courierOption", value)
+                  }
+                  className="space-y-2 grid md:grid-cols-2"
+                >
+                  {deliveryOptions.map((opt) => (
+                    <div
+                      key={opt._id}
+                      className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer h-full"
+                    >
+                      <RadioGroupItem
+                        value={opt.location}
+                        id={`delivery-${opt._id}`}
+                      />
+                      <Label
+                        htmlFor={`delivery-${opt._id}`}
+                        className="flex-1 cursor-pointer flex justify-between items-center"
+                      >
+                        <span className="font-medium text-gray-900">
+                          {opt.location === "inside_dhaka"
+                            ? "Inside Dhaka"
+                            : "Outside Dhaka"}
+                        </span>
+                        <span className="font-semibold text-blue-600">
+                          ৳{opt.amount}
+                        </span>
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No delivery options available</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Payment Method Card */}
+          <Card className="border border-gray-200 shadow-sm gap-1">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold flex items-center gap-2 text-gray-900">
+                <CreditCard className="w-5 h-5 text-purple-600" />
+                Payment Method
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {loadingGateways ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                  <span className="ml-2 text-sm text-gray-600">
+                    Loading payment methods...
+                  </span>
+                </div>
+              ) : gatewayError ? (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-md">
+                  <span className="text-sm text-red-600">{gatewayError}</span>
+                </div>
+              ) : gateways.length > 0 ? (
+                <div className="space-y-3">
+                  <RadioGroup
+                    value={orderForm.paymentMethod}
+                    onValueChange={(value) =>
+                      onOrderFormChange("paymentMethod", value)
+                    }
+                    className="space-y-2"
                   >
-                    <MapPinHouse className="w-4 h-4 text-gray-500" />
-                    Address *
-                  </Label>
-                  <Textarea
-                    id="address"
-                    placeholder="Enter your full address"
-                    value={orderForm.address}
-                    onChange={(e) =>
-                      onOrderFormChange("address", e.target.value)
-                    }
-                    className="min-h-[100px] resize-none"
-                  />
-                </div>
-
-                {/* <div>
-                  <Label htmlFor="district" className="flex items-center gap-2">
-                    <MapPinHouse className="w-4 h-4" />
-                    District *
-                  </Label>
-                  <Input
-                    id="district"
-                    placeholder="Enter your district"
-                    value={orderForm.district}
-                    onChange={(e) =>
-                      onOrderFormChange("district", e.target.value)
-                    }
-                  />
-                </div> */}
-              </div>
-
-              <div className="space-y-6">
-                <div className="border-b border-gray-200 pb-3">
-                  <h4 className="text-lg font-semibold flex items-center gap-3 text-gray-900">
-                    <Rocket className="w-5 h-5 text-primary" />
-                    Delivery Options
-                  </h4>
-                </div>
-                <div className="space-y-4">
-                  {loadingCharges && (
-                    <div className="p-4 bg-gray-50 rounded-lg">
-                      <span className="text-sm text-gray-600">
-                        Loading delivery options...
-                      </span>
-                    </div>
-                  )}
-                  {error && (
-                    <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                      <span className="text-sm text-red-600">{error}</span>
-                    </div>
-                  )}
-                  {deliveryOptions.length > 0 && (
-                    <RadioGroup
-                      value={orderForm.courierOption}
-                      onValueChange={(value) =>
-                        onOrderFormChange("courierOption", value)
-                      }
-                      className="space-y-3 grid grid-cols-1 md:grid-cols-2 "
-                    >
-                      {deliveryOptions.map((opt) => (
-                        <div
-                          key={opt._id}
-                          className="flex col-span-1 h-full cursor-pointer items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                        >
-                          <RadioGroupItem
-                            value={opt.location}
-                            id={`delivery-${opt._id}`}
-                          />
-                          <Label
-                            htmlFor={`delivery-${opt._id}`}
-                            className="flex-1 cursor-pointer text-sm font-medium"
-                          >
-                            {opt.location === "inside_dhaka"
-                              ? "Inside Dhaka"
-                              : "Outside Dhaka"}{" "}
-                            <span className="text-primary font-semibold">
-                              (৳{opt.amount})
-                            </span>
-                          </Label>
-                        </div>
-                      ))}
-                    </RadioGroup>
-                  )}
-                  {deliveryOptions.length === 0 &&
-                    !loadingCharges &&
-                    !error && (
-                      <div className="p-4 bg-gray-50 rounded-lg">
-                        <span className="text-sm text-gray-600">
-                          No delivery options available
-                        </span>
-                      </div>
-                    )}
-                </div>
-              </div>
-
-              <div className="space-y-6">
-                <div className="border-b border-gray-200 pb-3">
-                  <h4 className="text-lg font-semibold flex items-center gap-3 text-gray-900">
-                    <HandCoins className="w-5 h-5 text-primary" />
-                    Payment Method
-                  </h4>
-                </div>
-                <div className="space-y-4">
-                  {loadingGateways && (
-                    <div className="p-4 bg-gray-50 rounded-lg">
-                      <span className="text-sm text-gray-600">
-                        Loading payment methods...
-                      </span>
-                    </div>
-                  )}
-                  {gatewayError && (
-                    <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                      <span className="text-sm text-red-600">
-                        {gatewayError}
-                      </span>
-                    </div>
-                  )}
-                  {gateways.length > 0 && (
-                    <RadioGroup
-                      value={orderForm.paymentMethod}
-                      onValueChange={(value) =>
-                        onOrderFormChange("paymentMethod", value)
-                      }
-                      className="space-y-3"
-                    >
-                      {gateways.map((g) => (
-                        <div
-                          key={g.type}
-                          className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                        >
-                          <RadioGroupItem
-                            value={g.type}
-                            id={`payment-${g.type}`}
-                          />
-                          <Label
-                            htmlFor={`payment-${g.type}`}
-                            className="flex-1 cursor-pointer"
-                          >
-                            <span className="flex items-center gap-2 text-sm font-medium">
-                              {g.type === "cod" && (
-                                <Image
-                                  src="/cod.png"
-                                  alt="COD"
-                                  width={50}
-                                  height={50}
-                                />
-                              )}
-                              {g.type === "bkash" && (
-                                <Image
-                                  src="/bkash.png"
-                                  alt="Bkash"
-                                  width={50}
-                                  height={50}
-                                />
-                              )}
-                              {g.type === "sslcommerz" && (
-                                <Image
-                                  src="/sslcommerz.png"
-                                  alt="SSLCommerz"
-                                  width={50}
-                                  height={50}
-                                />
-                              )}
-                              {g.title}
-                            </span>
-                          </Label>
-                        </div>
-                      ))}
-                    </RadioGroup>
-                  )}
-                  {gateways.length === 0 &&
-                    !loadingGateways &&
-                    !gatewayError && (
-                      <div className="p-4 bg-gray-50 rounded-lg">
-                        <span className="text-sm text-gray-600">
-                          No payment methods available
-                        </span>
-                      </div>
-                    )}
-
-                  {/* bKash Payment Instructions */}
-                  {selectedGateway?.type === "bkash" && (
-                    <div className="bg-pink-50 border border-pink-200 rounded-lg p-4 mt-4">
-                      <div className="flex items-start gap-3">
-                        <Image
-                          src="/bkash.png"
-                          alt="bKash"
-                          width={40}
-                          height={40}
-                          className="mt-1"
+                    {gateways.map((g) => (
+                      <div
+                        key={g.type}
+                        className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
+                      >
+                        <RadioGroupItem
+                          value={g.type}
+                          id={`payment-${g.type}`}
                         />
-                        <div className="space-y-2">
-                          <h4 className="font-semibold text-pink-800">bKash Payment</h4>
-                          <p className="text-sm text-pink-700">
-                            You will be redirected to bKash payment gateway to complete your payment securely.
-                          </p>
-                          <div className="text-xs text-pink-600 bg-pink-100 p-2 rounded">
-                            <p className="font-medium">Sandbox Test Credentials:</p>
-                            <p>Number: 01929918378</p>
-                            <p>OTP: 123456</p>
-                            <p>Password: 12121</p>
+                        <Label
+                          htmlFor={`payment-${g.type}`}
+                          className="flex-1 cursor-pointer flex items-center gap-3"
+                        >
+                          <div className="w-8 h-8 flex items-center justify-center">
+                            {g.type === "cod" && (
+                              <Image
+                                src="/cod.png"
+                                alt="COD"
+                                width={32}
+                                height={32}
+                                className="rounded"
+                              />
+                            )}
+                            {g.type === "bkash" && (
+                              <Image
+                                src="/bkash.png"
+                                alt="Bkash"
+                                width={32}
+                                height={32}
+                                className="rounded"
+                              />
+                            )}
+                            {g.type === "sslcommerz" && (
+                              <Image
+                                src="/sslcommerz.png"
+                                alt="SSLCommerz"
+                                width={32}
+                                height={32}
+                                className="rounded"
+                              />
+                            )}
                           </div>
-                        </div>
+                          <span className="font-medium text-gray-900">
+                            {g.title}
+                          </span>
+                        </Label>
                       </div>
-                    </div>
-                  )}
+                    ))}
+                  </RadioGroup>
 
-                  {/* SSLCommerz Payment Instructions */}
-                  {selectedGateway?.type === "sslcommerz" && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+                  {/* Payment Method Info */}
+                  {selectedGateway && (
+                    <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                       <div className="flex items-start gap-3">
-                        <Image
-                          src="/sslcommerz.png"
-                          alt="SSLCommerz"
-                          width={40}
-                          height={40}
-                          className="mt-1"
-                        />
-                        <div className="space-y-2">
-                          <h4 className="font-semibold text-blue-800">SSLCommerz Payment</h4>
-                          <p className="text-sm text-blue-700">
-                            You will be redirected to SSLCommerz payment gateway where you can pay using various methods including cards, mobile banking, and internet banking.
-                          </p>
+                        <div className="w-6 h-6 flex items-center justify-center">
+                          {selectedGateway.type === "cod" && (
+                            <HandCoins className="w-5 h-5 text-green-600" />
+                          )}
+                          {selectedGateway.type === "bkash" && (
+                            <Smartphone className="w-5 h-5 text-pink-600" />
+                          )}
+                          {selectedGateway.type === "sslcommerz" && (
+                            <Landmark className="w-5 h-5 text-blue-600" />
+                          )}
                         </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* COD Payment Instructions */}
-                  {selectedGateway?.type === "cod" && (
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-4 mt-4">
-                      <div className="flex items-start gap-3">
-                        <Image
-                          src="/cod.png"
-                          alt="Cash on Delivery"
-                          width={40}
-                          height={40}
-                          className="mt-1"
-                        />
-                        <div className="space-y-2">
-                          <h4 className="font-semibold text-green-800">Cash on Delivery</h4>
-                          <p className="text-sm text-green-700">
-                            Pay cash when your order is delivered to your doorstep. No advance payment required.
+                        <div>
+                          <h4 className="font-medium text-gray-900 mb-1">
+                            {selectedGateway.type === "cod" &&
+                              "Cash on Delivery"}
+                            {selectedGateway.type === "bkash" &&
+                              "bKash Mobile Payment"}
+                            {selectedGateway.type === "sslcommerz" &&
+                              "Online Payment Gateway"}
+                          </h4>
+                          <p className="text-sm text-gray-600">
+                            {selectedGateway.type === "cod" &&
+                              "Pay cash when your order is delivered to your doorstep."}
+                            {selectedGateway.type === "bkash" &&
+                              "You'll be redirected to bKash for secure payment."}
+                            {selectedGateway.type === "sslcommerz" &&
+                              "Pay using cards, mobile banking, or internet banking."}
                           </p>
                         </div>
                       </div>
                     </div>
                   )}
                 </div>
-              </div>
-            </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  <CreditCard className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No payment methods available</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right Column - Order Summary */}
+        <div className="lg:col-span-1">
+          <div className="sticky top-6 space-y-6">
+            {/* Campaign Info */}
+            {campaign && selectedCampaignProduct && (
+              <Card className="border-2 gap-1 border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="bg-blue-600 text-white text-xs font-semibold px-2 py-1 rounded-full">
+                      CAMPAIGN
+                    </span>
+                    <span className="text-sm font-medium text-blue-800 truncate">
+                      {campaign.title}
+                    </span>
+                  </div>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Product:</span>
+                      <span className="font-medium text-gray-900 text-right flex-1 ml-2 truncate">
+                        {selectedCampaignProduct.product.title}
+                      </span>
+                    </div>
+                    {selectedCampaignProduct.variant_price.special && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-gray-600">Special Price:</span>
+                        <div className="text-right">
+                          <span className="font-semibold text-green-600">
+                            ৳{selectedCampaignProduct.variant_price.special}
+                          </span>
+                          <span className="text-xs text-gray-500 line-through ml-1">
+                            ৳{selectedCampaignProduct.variant_price.regular}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Order Summary */}
-            <div className="space-y-8">
-              <div className="border-b border-gray-200 pb-4">
-                <h3 className="text-xl font-semibold text-gray-900">
+            <Card className="border border-gray-200 shadow-lg gap-1">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-semibold text-gray-900">
                   Order Summary
-                </h3>
-              </div>
-
-              <Card className="border-2 border-gray-100">
-                <CardContent className="p-6 space-y-5">
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-gray-600">Product:</span>
-                    <span className="font-medium text-gray-900 text-right max-w-[200px]">
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Product:</span>
+                    <span className="font-medium text-gray-900 text-right flex-1 ml-4 truncate">
                       {enhancedName}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-gray-600">Price:</span>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Unit Price:</span>
                     <span className="font-medium text-gray-900">
                       {formatPrice(currentPrice)}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-gray-600">Quantity:</span>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Quantity:</span>
                     <span className="font-medium text-gray-900">
                       {quantity}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-gray-600">Subtotal:</span>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Subtotal:</span>
                     <span className="font-medium text-gray-900">
                       {formatPrice(totalPrice)}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-gray-600">Delivery Fee:</span>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Delivery:</span>
                     <span className="font-medium text-gray-900">
                       {orderForm.courierOption
                         ? `৳${selectedDeliveryAmount}`
-                        : "Select delivery option"}
+                        : "TBD"}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-gray-600">
-                      Payment Method:
-                    </span>
-                    <span className="font-medium text-gray-900 text-right max-w-[150px]">
-                      {orderForm.paymentMethod
-                        ? gateways.find(
-                            (g) => g.type === orderForm.paymentMethod
-                          )?.title || orderForm.paymentMethod
-                        : "Select payment method"}
+                </div>
+
+                <Separator />
+
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Total:</span>
+                    <span className="font-semibold text-lg text-gray-900">
+                      {orderForm.courierOption
+                        ? formatPrice(totalWithDelivery)
+                        : "TBD"}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-gray-600">Payable Now:</span>
-                    <span className="font-medium text-gray-900">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Pay Now:</span>
+                    <span className="font-semibold text-blue-600">
                       {orderForm.courierOption && orderForm.paymentMethod
                         ? formatPrice(payableNow)
-                        : "Select delivery & payment"}
+                        : "TBD"}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-gray-600">
-                      Due at Delivery:
-                    </span>
-                    <span className="font-medium text-gray-900">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Due on Delivery:</span>
+                    <span className="font-semibold text-green-600">
                       {orderForm.courierOption && orderForm.paymentMethod
                         ? formatPrice(dueOnDelivery)
-                        : "Select delivery & payment"}
+                        : "TBD"}
                     </span>
                   </div>
-                  <Separator className="my-4" />
-                  <div className="flex justify-between items-center py-3 bg-gray-50 -mx-6 px-6 rounded-lg">
-                    <span className="text-lg font-bold text-gray-900">
-                      Total:
-                    </span>
-                    <span className="text-lg font-bold text-primary">
-                      {orderForm.courierOption
-                        ? `${formatPrice(totalWithDelivery)}`
-                        : "Select delivery option"}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
+                </div>
+              </CardContent>
+            </Card>
 
-              <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
-                <div className="flex items-start space-x-3">
+            {/* Terms and Place Order */}
+            <Card className="border border-gray-200">
+              <CardContent className="p-4 space-y-4">
+                <div className="flex   items-start space-x-3">
                   <Checkbox
                     id="terms"
                     checked={orderForm.agreeToTerms}
                     onCheckedChange={(checked) =>
                       onOrderFormChange("agreeToTerms", checked as boolean)
                     }
-                    className="mt-1"
+                    className="mt-0.5"
                   />
                   <Label
                     htmlFor="terms"
-                    className="text-sm leading-relaxed text-gray-700 cursor-pointer"
+                    className="text-sm text-gray-700 cursor-pointer leading-relaxed"
                   >
                     I agree to the{" "}
                     <a
                       href="/terms"
-                      className="text-primary hover:underline font-medium"
+                      className="text-blue-600 hover:underline font-medium"
                     >
-                      Terms and Conditions
+                      Terms
                     </a>{" "}
                     and{" "}
                     <a
                       href="/privacy"
-                      className="text-primary hover:underline font-medium"
+                      className="text-blue-600 hover:underline font-medium"
                     >
                       Privacy Policy
                     </a>
                   </Label>
                 </div>
-              </div>
 
-              <Button
-                size="lg"
-                className="w-full h-12 text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
-                onClick={onPlaceOrder}
-                disabled={
-                  !orderForm.userName ||
-                  !orderForm.phoneNumber ||
-                  !orderForm.address ||
-                  !orderForm.courierOption ||
-                  !orderForm.paymentMethod ||
-                  !orderForm.agreeToTerms
-                }
-              >
-                <CreditCard className="w-5 h-5 mr-2" />
-                Confirm Order
-              </Button>
-            </div>
+                <Button
+                  size="lg"
+                  className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
+                  onClick={onPlaceOrder}
+                  disabled={
+                    !orderForm.userName ||
+                    !orderForm.phoneNumber ||
+                    !orderForm.address ||
+                    !orderForm.courierOption ||
+                    !orderForm.paymentMethod ||
+                    !orderForm.agreeToTerms
+                  }
+                >
+                  <CreditCard className="w-5 h-5 mr-2" />
+                  Place Order
+                </Button>
+              </CardContent>
+            </Card>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

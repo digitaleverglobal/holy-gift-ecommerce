@@ -54,8 +54,10 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     district: "",
     duplicateOrder: false,
   },
-  setQuery: (updates) =>
-    set((state) => ({ query: { ...state.query, ...updates } })),
+  setQuery: (updates) => {
+    console.log({ updates });
+    set((state) => ({ query: { ...state.query, ...updates } }));
+  },
   initializeQuery: (initial) =>
     set(() => ({ query: { ...initial } as OrderQueryState })),
 }));

@@ -23,16 +23,19 @@ export function ProductCard({
   const hasSpecialPrice = variant.special_price < variant.regular_price;
   const displayPrice = variant.special_price || variant.regular_price;
   const stockCount = Number(variant.stock);
-
+  console.log(variant, "variant in product card");
   return (
     <Card className="group hover:shadow-md transition-all duration-200 border border-gray-200 hover:border-teal-200 p-0">
       <CardContent className="p-4">
         {/* Image Section */}
         <div className="aspect-square bg-gray-100 rounded-lg mb-3 relative overflow-hidden">
-          {variant.variant_wise_image &&
-          variant.variant_wise_image.length > 0 ? (
+          {variant.product_id &&
+          Array.isArray(variant.product_id.images) &&
+          variant.product_id.images.length > 0 ? (
+            // variant.variant_wise_image.length > 0 ? (
             <Image
-              src={variant.variant_wise_image[0]}
+              // src={variant.variant_wise_image[0]}
+              src={variant.product_id?.images?.[0] || "/placeholder.svg"}
               alt={variant.product_id.title}
               height={200}
               width={200}

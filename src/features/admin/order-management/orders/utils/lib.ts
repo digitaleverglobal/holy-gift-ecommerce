@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+
 export function formatDate(dateString: Date): string {
   const date = new Date(dateString);
 
@@ -14,3 +16,7 @@ export function formatDate(dateString: Date): string {
 
   return `${day}/${month}/${year} - ${hours}:${minutes}${ampm}`;
 }
+export const handleCopy = (text: string) => {
+  toast.success("Copied to clipboard");
+  navigator.clipboard.writeText(text);
+};

@@ -60,6 +60,13 @@ export function POSInterface({
   // Cart and Product State
   const [cartItems, setCartItems] = useState<CartItemType[]>([]);
   const [barcodeSearch, setBarcodeSearch] = useState("");
+  const [loadedVariants, setLoadedVariants] =
+    useState<ProductVariant[]>(variants);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMoreProducts, setHasMoreProducts] = useState(
+    pagination.totalPages > pagination.page
+  );
+  const [currentPage, setCurrentPage] = useState(pagination.page);
 
   // Modal State
   const [showOrderModal, setShowOrderModal] = useState(false);
@@ -74,6 +81,13 @@ export function POSInterface({
 
   // Get current search from URL
   const currentSearch = searchParams.get("search") || "";
+
+  // Update loaded variants when variants prop changes (for new search/filter)
+  useEffect(() => {
+    setLoadedVariants(variants);
+    setHasMoreProducts(pagination.totalPages > pagination.page);
+    setCurrentPage(pagination.page);
+  }, [variants, pagination]);
 
   const generateCartId = () => {
     return `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -278,6 +292,36 @@ export function POSInterface({
     }
   };
 
+  // Load more products
+  const loadMoreProducts = async () => {
+    if (isLoadingMore || !hasMoreProducts) return;
+
+    setIsLoadingMore(true);
+    try {
+      const nextPage = currentPage + 1;
+      const response = await fetch(
+        `/api/admin/pos/products?page=${nextPage}&limit=10&search=${currentSearch}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to load more products");
+      }
+
+      const data = await response.json();
+
+      if (data.success && data.data.variants) {
+        setLoadedVariants((prev) => [...prev, ...data.data.variants]);
+        setCurrentPage(nextPage);
+        setHasMoreProducts(data.data.pagination.totalPages > nextPage);
+      }
+    } catch (error) {
+      console.error("Error loading more products:", error);
+      toast.error("Failed to load more products");
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
+
   const renderPagination = () => {
     const { page, totalPages } = pagination;
 
@@ -381,7 +425,7 @@ export function POSInterface({
                 className="flex items-center gap-2"
               >
                 <RotateCcw className="h-4 w-4" />
-                Returns/Exchanges
+                Returns
               </Button>
               <Button
                 size="sm"
@@ -446,14 +490,41 @@ export function POSInterface({
               <CardContent className="flex-1 flex flex-col">
                 <div className="flex-1 overflow-y-auto mb-4">
                   <ProductGrid
-                    variants={variants}
+                    variants={loadedVariants}
                     onAddToCart={addToCart}
                     loading={isPending}
                   />
+
+                  {/* Load More Button */}
+                  {hasMoreProducts && (
+                    <div className="flex justify-center mt-4 pb-4">
+                      <Button
+                        onClick={loadMoreProducts}
+                        disabled={isLoadingMore}
+                        variant="outline"
+                        size="sm"
+                        className="w-full max-w-xs"
+                      >
+                        {isLoadingMore ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Loading...
+                          </>
+                        ) : (
+                          "Load More Products"
+                        )}
+                      </Button>
+                    </div>
+                  )}
                 </div>
 
-                {/* Pagination */}
-                <div className="border-t pt-4">{renderPagination()}</div>
+                {/* Pagination Info */}
+                <div className="border-t pt-4 text-center">
+                  <p className="text-sm text-gray-600">
+                    Showing {loadedVariants.length} of {pagination.total}{" "}
+                    products
+                  </p>
+                </div>
               </CardContent>
             </Card>
           </div>

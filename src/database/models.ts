@@ -24,6 +24,7 @@ import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { OrderPaymentModel } from "@/features/admin/orders/schema/orderPaymentSchema";
+import { SocialLinkModel } from "@/features/admin/content-management/schema/social-links.schema";
 
 // Export all models for use in other files
 export {
@@ -47,6 +48,7 @@ export {
   RoleModel,
   PermissionModel,
   OrderPaymentModel,
+  SocialLinkModel,
 };
 
 // This function ensures all models are registered
@@ -74,5 +76,6 @@ export function ensureModelsRegistered() {
     RoleModel,
     PermissionModel,
     OrderPaymentModel,
+    SocialLinkModel,
   };
 }

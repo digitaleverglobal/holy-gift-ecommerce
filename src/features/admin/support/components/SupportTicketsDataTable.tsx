@@ -22,6 +22,7 @@ import {
   ArrowUpDown,
   Copy,
   Check,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ViewSupportTicketDialog } from "./ViewSupportTicketDialog";
@@ -213,6 +214,55 @@ export function SupportTicketsDataTable({
           {getCategoryName(row.getValue("support_category"))}
         </Badge>
       ),
+    },
+    {
+      accessorKey: "assign_to",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer"
+          >
+            <User className="mr-2 h-4 w-4" />
+            Assigned To
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+      cell: ({ row }) => {
+        const assignedTo = row.getValue("assign_to") as any;
+
+        if (!assignedTo) {
+          return (
+            <div className="flex items-center gap-2 text-gray-500">
+              <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+                <User className="w-4 h-4 text-gray-400" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">No one assigned</span>
+                <span className="text-xs text-gray-400">Unassigned</span>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+              <User className="w-4 h-4 text-blue-600" />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-sm font-medium text-gray-900">
+                {assignedTo.name || "Unknown"}
+              </span>
+              <span className="text-xs text-gray-500 truncate max-w-[120px]">
+                {assignedTo.email || "No email"}
+              </span>
+            </div>
+          </div>
+        );
+      },
     },
     {
       accessorKey: "status",

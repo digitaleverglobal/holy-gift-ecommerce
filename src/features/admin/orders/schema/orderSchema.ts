@@ -96,6 +96,7 @@ const OrderSchema = new Schema<IOrderDoc>(
         "hand_delivery",
         "hand_delivery_completed",
         "other",
+        "in_complete",
       ],
       required: true,
       index: true,
