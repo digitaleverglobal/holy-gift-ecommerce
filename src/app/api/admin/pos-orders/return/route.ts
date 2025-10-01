@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
             await ProductVariantModel.findByIdAndUpdate(
               productVariantId,
               {
-                $inc: { stock_quantity: returnItem.return_quantity },
+                $inc: { stock: returnItem.return_quantity },
                 $set: { updated_at: new Date() },
               },
               { session: mongoSession }
@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
           }
         }
 
-        // Calculate new order totals
+        // Calculate new order totals with proper discount distribution
         const updatedItems = await OrderItemModel.find({
           _id: { $in: orderItems.map((item: any) => item._id) },
         }).session(mongoSession);
@@ -151,21 +151,31 @@ export async function POST(request: NextRequest) {
         let newSubtotal = 0;
         let totalReturnAmount = 0;
 
+        // Calculate order-level discount per item
+        const orderLevelDiscountPerItem =
+          (order.discount_amount || 0) / orderItems.length;
+
         updatedItems.forEach((item) => {
           const remainingQuantity = item.quantity - (item.return_quantity || 0);
-          const itemSubtotal = item.unit_price * remainingQuantity;
-          const itemDiscountAmount = item.discount_amount || 0;
-          newSubtotal +=
-            itemSubtotal -
-            (itemDiscountAmount * remainingQuantity) / item.quantity;
-
-          // Calculate return amount
           const returnQuantity = item.return_quantity || 0;
-          const returnItemSubtotal = item.unit_price * returnQuantity;
-          const returnDiscountAmount = item.discount_amount || 0;
-          totalReturnAmount +=
-            returnItemSubtotal -
-            (returnDiscountAmount * returnQuantity) / item.quantity;
+
+          // Item-level discount
+          const itemDiscountAmount = item.discount_amount || 0;
+          const itemDiscountPerUnit = itemDiscountAmount / item.quantity;
+
+          // Total discount per unit (item + order level)
+          const totalDiscountPerUnit =
+            itemDiscountPerUnit + orderLevelDiscountPerItem / item.quantity;
+
+          // Calculate actual selling price per unit
+          const actualSellingPricePerUnit =
+            item.unit_price - totalDiscountPerUnit;
+
+          // Remaining order value
+          newSubtotal += actualSellingPricePerUnit * remainingQuantity;
+
+          // Return amount (actual amount paid for returned items)
+          totalReturnAmount += actualSellingPricePerUnit * returnQuantity;
         });
 
         // Update order with new totals and return status

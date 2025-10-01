@@ -87,7 +87,7 @@ export default function ProductViewPage() {
       style: "currency",
       currency: "USD",
       minimumFractionDigits: 2,
-    }).format(price / 100);
+    }).format(price);
   };
 
   const formatDate = (dateString: string) => {

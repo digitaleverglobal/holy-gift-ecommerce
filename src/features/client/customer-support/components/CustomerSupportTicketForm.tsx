@@ -125,32 +125,37 @@ export function CustomerSupportTicketForm({
   };
 
   return (
-    <div className="w-full mx-auto p-6 bg-background rounded-lg border border-slate-300 backdrop-blur-sm">
-      <div className="text-center mb-6">
-        <div className="flex justify-center mb-4">
-          <div className="p-3 bg-primary/10 rounded-full">
-            <MessageSquare className="h-6 w-6 text-primary" />
+    <div className="w-full mx-auto p-4 sm:p-6 bg-background rounded-lg border border-slate-300 backdrop-blur-sm">
+      <div className="text-center mb-4 sm:mb-6">
+        <div className="flex justify-center mb-3 sm:mb-4">
+          <div className="p-2 sm:p-3 bg-primary/10 rounded-full">
+            <MessageSquare className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
           </div>
         </div>
-        <h2 className="text-2xl font-semibold">Send us a Message</h2>
-        <p className="text-muted-foreground mt-2">
+        <h2 className="text-xl sm:text-2xl font-semibold">Send us a Message</h2>
+        <p className="text-sm sm:text-base text-muted-foreground mt-2">
           We're here to help! Describe your issue and we'll get back to you
           soon.
         </p>
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 items-start">
+        <form
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="space-y-4 sm:space-y-6"
+        >
+          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 items-start">
             <FormField
               control={form.control}
               name="support_category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category *</FormLabel>
+                  <FormLabel className="text-sm sm:text-base">
+                    Category *
+                  </FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="bg-background w-full">
+                      <SelectTrigger className="bg-background w-full h-10 sm:h-11">
                         <SelectValue placeholder="Select a category" />
                       </SelectTrigger>
                     </FormControl>
@@ -172,10 +177,12 @@ export function CustomerSupportTicketForm({
               name="priority"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Priority</FormLabel>
+                  <FormLabel className="text-sm sm:text-base">
+                    Priority
+                  </FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="bg-background w-full">
+                      <SelectTrigger className="bg-background w-full h-10 sm:h-11">
                         <SelectValue placeholder="Select priority" />
                       </SelectTrigger>
                     </FormControl>
@@ -196,11 +203,13 @@ export function CustomerSupportTicketForm({
             name="title"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Subject *</FormLabel>
+                <FormLabel className="text-sm sm:text-base">
+                  Subject *
+                </FormLabel>
                 <FormControl>
                   <Input
                     placeholder="Brief description of your issue"
-                    className="bg-background"
+                    className="bg-background h-10 sm:h-11"
                     {...field}
                   />
                 </FormControl>
@@ -209,17 +218,19 @@ export function CustomerSupportTicketForm({
             )}
           />
 
-          <div className="grid gap-4 md:grid-cols-2 items-start">
+          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 items-start">
             <FormField
               control={form.control}
               name="customer_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Your Name *</FormLabel>
+                  <FormLabel className="text-sm sm:text-base">
+                    Your Name *
+                  </FormLabel>
                   <FormControl>
                     <Input
                       placeholder="Full name"
-                      className="bg-background"
+                      className="bg-background h-10 sm:h-11"
                       {...field}
                     />
                   </FormControl>
@@ -233,11 +244,13 @@ export function CustomerSupportTicketForm({
               name="customer_email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email *</FormLabel>
+                  <FormLabel className="text-sm sm:text-base">
+                    Email *
+                  </FormLabel>
                   <FormControl>
                     <Input
                       placeholder="your@email.com"
-                      className="bg-background"
+                      className="bg-background h-10 sm:h-11"
                       {...field}
                     />
                   </FormControl>
@@ -252,11 +265,13 @@ export function CustomerSupportTicketForm({
             name="customer_number"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Phone Number *</FormLabel>
+                <FormLabel className="text-sm sm:text-base">
+                  Phone Number *
+                </FormLabel>
                 <FormControl>
                   <Input
                     placeholder="+1 (555) 123-4567"
-                    className="bg-background"
+                    className="bg-background h-10 sm:h-11"
                     {...field}
                   />
                 </FormControl>
@@ -270,11 +285,13 @@ export function CustomerSupportTicketForm({
             name="description"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Message *</FormLabel>
+                <FormLabel className="text-sm sm:text-base">
+                  Message *
+                </FormLabel>
                 <FormControl>
                   <Textarea
                     placeholder="Please describe your issue or question in detail..."
-                    className="resize-none bg-background min-h-[120px]"
+                    className="resize-none bg-background min-h-[100px] sm:min-h-[120px]"
                     {...field}
                   />
                 </FormControl>
@@ -283,59 +300,62 @@ export function CustomerSupportTicketForm({
             )}
           />
 
-          <div className="space-y-3">
-            <FormLabel>Attachments (Optional)</FormLabel>
+          <div className="space-y-2 sm:space-y-3">
+            <FormLabel className="text-sm sm:text-base">
+              Attachments (Optional)
+            </FormLabel>
             <div className="flex gap-2">
               <Input
                 type="file"
                 accept="image/*"
                 multiple
                 onChange={handleFileChange}
-                className="bg-background file:bg-primary file:text-primary-foreground file:border-0 file:rounded-md file:px-3 file:py-1"
+                className="bg-background file:bg-primary file:text-primary-foreground file:border-0 file:rounded-md file:px-2 file:py-1 sm:file:px-3 text-sm"
                 id="file-input"
               />
             </div>
             {files.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
                 {files.map((file, index) => (
                   <div key={index} className="relative group">
                     <img
                       src={URL.createObjectURL(file)}
                       alt={file.name}
-                      className="w-full h-20 object-cover rounded-lg border"
+                      className="w-full h-16 sm:h-20 object-cover rounded-lg border"
                     />
                     <Button
                       type="button"
                       variant="destructive"
                       size="icon"
-                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 h-5 w-5 sm:h-6 sm:w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                       onClick={() => removeFile(index)}
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-2 w-2 sm:h-3 sm:w-3" />
                     </Button>
                   </div>
                 ))}
               </div>
             )}
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               You can attach screenshots to help us understand your issue
               better.
             </p>
           </div>
 
-          <div className="flex justify-end gap-3">
+          <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3">
             <Button
               type="button"
               variant="outline"
               onClick={handleReset}
               disabled={isSubmitting}
+              className="w-full sm:w-auto order-2 sm:order-1"
             >
               Reset
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="hover:bg-amber-700 transition-all"
+              className="hover:bg-amber-700 transition-all w-full sm:w-auto order-1 sm:order-2"
             >
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

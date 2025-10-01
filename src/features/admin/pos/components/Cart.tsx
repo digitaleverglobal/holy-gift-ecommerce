@@ -2,12 +2,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  ShoppingCart,
-  RotateCcw,
-  Receipt,
-  FileChartColumnIncreasing,
-} from "lucide-react";
+import { ShoppingCart, Receipt, FileChartColumnIncreasing } from "lucide-react";
 import { CartItemType } from "../types/pos.types";
 import { CartItem } from "./CartItem";
 
@@ -150,21 +145,6 @@ export function Cart({
                   <FileChartColumnIncreasing className="h-4 w-4 mr-2" />
                   View Current Report
                 </Button>
-
-                {/* <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    onClick={onClearCart}
-                    variant="outline"
-                    size="sm"
-                    className="text-orange-600 border-orange-300 hover:bg-orange-50"
-                  >
-                    <RotateCcw className="h-4 w-4 mr-2" />
-                    Return/Exchange
-                  </Button>
-                  <Button variant="outline" size="sm" className="text-gray-600">
-                    Save Order
-                  </Button>
-                </div> */}
               </div>
             </>
           )}

@@ -16,7 +16,6 @@ import {
   Search,
   ShoppingCart,
   Package,
-  DollarSign,
   Calendar,
   FileText,
   Wallet,
