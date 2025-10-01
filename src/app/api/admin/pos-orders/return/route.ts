@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
             await ProductVariantModel.findByIdAndUpdate(
               productVariantId,
               {
-                $inc: { stock_quantity: returnItem.return_quantity },
+                $inc: { stock: returnItem.return_quantity },
                 $set: { updated_at: new Date() },
               },
               { session: mongoSession }

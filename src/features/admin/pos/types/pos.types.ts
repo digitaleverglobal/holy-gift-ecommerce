@@ -6,6 +6,7 @@ export interface Product {
   category_id: string;
   brand: string;
   SKU: string;
+  images?: string[];
 }
 
 export interface ProductVariant {

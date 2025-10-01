@@ -36,6 +36,8 @@ import {
   processReturn,
   ReturnOrderData,
 } from "../lib/api/orderService";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 interface ReturnModalProps {
   isOpen: boolean;
@@ -54,6 +56,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
   const [note, setNote] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const router = useRouter();
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-BD", {
@@ -198,6 +201,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
 
       if (response.success) {
         toast.success("Return processed successfully!");
+        router.refresh();
         onClose();
         resetForm();
       }
@@ -221,7 +225,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
       resetForm();
     }
   }, [isOpen]);
-
+  console.log(order);
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="min-w-4/5 max-h-[95vh] overflow-y-auto">
@@ -328,7 +332,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                 ) : (
                   <div className="space-y-4">
                     {/* Enhanced Header */}
-                    <div className="grid grid-cols-12 gap-3 text-sm font-bold text-gray-700 bg-gray-50 rounded-lg p-4 border">
+                    <div className="grid grid-cols-12 gap-3 text-sm font-medium text-gray-700 bg-gray-50 rounded-lg p-4 border">
                       <div className="col-span-3">Product Details</div>
                       <div className="col-span-1 text-center">Image</div>
                       <div className="col-span-1 text-center">Variant</div>
@@ -362,7 +366,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                                 <div className="w-2 h-2 bg-red-500 rounded-full mt-2 flex-shrink-0"></div>
                               )}
                               <div>
-                                <p className="text-sm font-semibold text-gray-900 line-clamp-2">
+                                <p className="text-sm font-medium text-gray-900 line-clamp-2">
                                   {item.product_variant_id?.product_id?.title ||
                                     "Product"}
                                 </p>
@@ -375,7 +379,17 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
 
                           <div className="col-span-1 flex justify-center">
                             <div className="w-12 h-12 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center shadow-sm">
-                              <Package className="h-6 w-6 text-gray-500" />
+                              {/* <Package className="h-6 w-6 text-gray-500" /> */}
+                              <Image
+                                src={
+                                  item.product_variant_id?.image_url?.[0] ||
+                                  "/placeholder.png"
+                                }
+                                alt={"P. Image"}
+                                width={48}
+                                height={48}
+                                className="object-cover"
+                              />
                             </div>
                           </div>
 
@@ -465,7 +479,7 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                           </div>
 
                           <div className="col-span-2 text-center">
-                            <div className="font-bold text-lg text-gray-900">
+                            <div className="font-medium text-md text-gray-900">
                               {formatPrice(item.grand_total)}
                             </div>
                             {returnQuantity > 0 && (

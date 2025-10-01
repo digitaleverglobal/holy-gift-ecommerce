@@ -28,6 +28,7 @@ import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 import { printInvoice } from "../../invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
+import { useRouter } from "next/navigation";
 
 interface OrderModalProps {
   isOpen: boolean;
@@ -62,7 +63,7 @@ export function OrderModal({
   const [staffNote, setStaffNote] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-
+  const router = useRouter();
   // Bangladesh districts
   const districts = [
     "Dhaka",
@@ -267,7 +268,7 @@ export function OrderModal({
 
       if (response.success) {
         // toast.success("Order created successfully!");
-
+        router.refresh();
         // Prepare invoice data for printing
         const invoiceData: IPrintInvoiceData = {
           orderNumber: response.data.order.invoice_id || "N/A",
@@ -546,7 +547,7 @@ export function OrderModal({
 
                   <div className="space-y-2 flex justify-between items-center">
                     <Label htmlFor="discount" className="text-md font-medium">
-                      Discount:
+                      Discount(৳):
                     </Label>
                     <Input
                       id="discount"
