@@ -127,10 +127,10 @@ export default async function OrdersPage({
 
   // Fetch all required data
   const data = await fetchOrdersData(resolvedSearchParams);
-  console.log("data", data);
+  console.log("data", data?.data[0]);
   return (
     <div>
-      <IncompleteOrderPage />
+      <IncompleteOrderPage data={data?.data || []} />
     </div>
   );
 }

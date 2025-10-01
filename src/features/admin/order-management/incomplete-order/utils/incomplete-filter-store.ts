@@ -1,3 +1,4 @@
+import { IIncompleteOrderDoc } from "@/features/admin/orders/schema/incompleteOrderInterfaces";
 import { create } from "zustand";
 
 // Helper function to get default dates
@@ -25,30 +26,45 @@ interface FilterState {
   from: string;
   to: string;
   status: string;
+  query: string;
+  limit: number;
+  page: number;
+  selectedRows: IIncompleteOrderDoc[];
+  setSelectedRows: (rows: IIncompleteOrderDoc[]) => void;
   setFrom: (from: string) => void;
   setTo: (to: string) => void;
   setStatus: (status: string) => void;
+  setQuery: (query: string) => void;
+  setLimit: (limit: number) => void;
+  setPage: (page: number) => void;
   setFilters: (
-    filters: Partial<Pick<FilterState, "from" | "to" | "status">>
+    filters: Partial<
+      Pick<FilterState, "from" | "to" | "status" | "limit" | "page">
+    >
   ) => void;
   resetFilters: () => void;
-  getDefaultDates: () => {
-    from: string;
-    to: string;
-  };
+  getDefaultDates: () => { from: string; to: string };
 }
 
-export const useIncompleteOrderFilterStore = create<FilterState>((set) => {
+export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
   const defaults = getDefaultDates();
   return {
     from: defaults.from,
     to: defaults.to,
     status: "all",
-    setFrom: (from) => set({ from }),
-    setTo: (to) => set({ to }),
-    setStatus: (status) => set({ status }),
-    setFilters: (filters) => set(filters),
-    resetFilters: () => set({ ...defaults, status: "all" }),
+    limit: 10,
+    page: 1,
+    query: "",
+    selectedRows: [],
+    setSelectedRows: (rows) => set({ selectedRows: rows }),
+    setFrom: (from) => set({ from, page: 1 }), // reset page on filter change
+    setTo: (to) => set({ to, page: 1 }),
+    setStatus: (status) => set({ status, page: 1 }),
+    setQuery: (query) => set({ query, page: 1 }),
+    setLimit: (limit) => set({ limit, page: 1 }),
+    setPage: (page) => set({ page }),
+    setFilters: (filters) => set({ ...filters }),
+    resetFilters: () => set({ ...defaults, status: "all", limit: 10, page: 1 }),
     getDefaultDates: getDefaultDates,
   };
 });

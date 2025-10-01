@@ -238,6 +238,73 @@ export function ProductDetails({
     }
   };
 
+  // handleIncompleOrder function
+  const handleIncompleOrder = async () => {
+    console.log(selectedVariant);
+    try {
+      const payload = {
+        phone: orderForm.phoneNumber,
+        email: "",
+        address: orderForm.address,
+        name: orderForm.userName,
+        district: orderForm.district,
+        product_id: selectedVariant?.product_id,
+        quantity: quantity,
+        unit_price: currentPrice,
+        order_source: null,
+        order_tag: null,
+        customer_tag: null,
+        order_status: "pending",
+        payment_method: orderForm.paymentMethod,
+        payment_status: "unpaid",
+        subtotal: totalPrice,
+        delivery_location:
+          orderForm.courierOption === "inside_dhaka"
+            ? "inside_dhaka"
+            : "outside_dhaka",
+      };
+
+      const res = await fetch("/api/admin/order-management/incomplete-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      console.log("Res json:", json);
+      if (!json?.success) {
+        toast.error(json?.error?.message || "Failed to create order");
+        return;
+      }
+
+      const data = json.data || {};
+      if (data.GatewayPageURL) {
+        window.location.href = data.GatewayPageURL;
+      } else if (data.bkashURL) {
+        window.location.href = data.bkashURL;
+      } else if (data.order_id) {
+        toast.success("Order placed successfully!");
+      } else {
+        toast.info("Order created, but no payment step returned.");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Error placing order");
+    }
+  };
+
+  const debouncedHandleIncompleOrder = useDebounce(handleIncompleOrder, 300);
+  // Trigger debounced handleIncompleOrder when phoneNumber changes
+  useEffect(() => {
+    const phoneNumber = orderForm.phoneNumber
+      .replace("-", "")
+      .replace("+", "")
+      .replace(" ", "");
+    if (phoneNumber.length > 10 && Number(phoneNumber)) {
+      debouncedHandleIncompleOrder();
+    } else {
+      console.log("Invalid phone number");
+    }
+  }, [orderForm, debouncedHandleIncompleOrder]);
+
   const fetchComboItems = async () => {
     if (!product || product.type !== "combo") return;
 

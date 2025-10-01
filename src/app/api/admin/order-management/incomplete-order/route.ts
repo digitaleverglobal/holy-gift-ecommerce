@@ -1,4 +1,5 @@
 import { connectToDatabase } from "@/database/db";
+import { ProductModel } from "@/database/models";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { validateRequestBody } from "@/utils/validation";
 import { StatusCodes } from "http-status-codes";
+import { Types } from "mongoose";
 import { NextRequest } from "next/server";
 import z from "zod";
 
@@ -20,15 +22,9 @@ const orderValidationSchema = z.object({
   address: z.string().optional(),
   name: z.string().optional(),
   district: z.string().optional(),
-  items: z
-    .array(
-      z.object({
-        product_variant_id: z.string(),
-        quantity: z.number().min(1),
-        unit_price: z.number().min(0),
-      })
-    )
-    .min(1, "At least one item is required"),
+  product_id: z.string(),
+  quantity: z.number().min(1),
+  unit_price: z.number().min(0),
   order_source: z.string().nullable().optional(),
   order_tag: z.string().nullable().optional(),
   customer_tag: z.string().nullable().optional(),
@@ -70,69 +66,98 @@ export async function POST(request: NextRequest) {
       {
         $set: {
           name: payload.name,
-          email: payload.email || `${Date.now()}@gmail.com`,
+          email: payload.email || ``,
+          // phone: payload?.phone || "", // you can't update phone number when you're verifying this
         },
-        $inc: { total_order: 1 },
+        // $inc: { total_order: 1 },
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
-
     // ---------------- Payment Gateway ----------------
-    const gateway = await PaymentGatewayModel.findOne({
-      type: payload.payment_method,
-      status: "active",
-    }).lean();
-    if (!gateway) {
-      return createSuccessResponse(
-        null,
-        StatusCodes.BAD_REQUEST,
-        "Selected payment method is unavailable."
-      );
-    }
+    // const gateway = await PaymentGatewayModel.findOne({
+    //   type: payload.payment_method,
+    //   status: "active",
+    // }).lean();
+    // if (!gateway) {
+    //   return createSuccessResponse(
+    //     null,
+    //     StatusCodes.BAD_REQUEST,
+    //     "Selected payment method is unavailable."
+    //   );
+    // }
 
     // ---------------- Delivery Charge ----------------
-    const delivery = await DeliveryChargeModel.findOne({
-      location: payload.delivery_location,
-      status: "active",
-    }).lean();
-    if (!delivery) {
-      return createSuccessResponse(
-        null,
-        StatusCodes.BAD_REQUEST,
-        "Selected delivery option is unavailable."
-      );
-    }
+    // const delivery = await DeliveryChargeModel.findOne({
+    //   location: payload.delivery_location,
+    //   status: "active",
+    // }).lean();
+    // if (!delivery) {
+    //   return createSuccessResponse(
+    //     null,
+    //     StatusCodes.BAD_REQUEST,
+    //     "Selected delivery option is unavailable."
+    //   );
+    // }
 
     // ---------------- Client IP ----------------
     const clientIp =
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       request.headers.get("x-real-ip") ||
       undefined;
+    const userAgent = request.headers.get("user-agent") || "Unknown";
+    const order_source = request.headers.get("origin") || "Unknown";
 
     // ---------------- Create / Update Incomplete Order ----------------
-    // ---------------- Create / Update Incomplete Order ----------------
+    // Check duplicate by IP
+    const existingIpOrder = await IncompleteOrderModel.exists({
+      product_id: payload?.product_id,
+      user_ip: clientIp,
+      status: { $nin: ["new", "pending"] }, // not new or pending
+    });
+
+    // Check duplicate by Phone
+    const existingPhoneOrder = await IncompleteOrderModel.exists({
+      product_id: payload?.product_id,
+      phone: normalizedPhone,
+      status: { $nin: ["new", "pending"] },
+    });
+
+    const duplicate_ip = !!existingIpOrder;
+    const duplicate_phone = !!existingPhoneOrder;
+    let status = "new";
+
+    // check if there's already a pending order for this customer
+    const existing = await IncompleteOrderModel.findOne({
+      customer: customer._id,
+      status: { $in: ["pending", "new"] },
+    });
+
+    if (existing?.status === "pending") {
+      status = "pending";
+    }
     const incompleteOrder = await IncompleteOrderModel.findOneAndUpdate(
-      { customer: customer._id, status: "pending" }, // filter: one active lead per customer
+      {
+        customer: customer._id,
+        status: { $in: ["pending", "new"] },
+      },
       {
         $set: {
           customer: customer._id,
           phone: normalizedPhone,
-          items: payload.items.map((i) => ({
-            product_variant_id: i.product_variant_id,
-            quantity: i.quantity,
-            unit_price: i.unit_price,
-            subtotal: i.quantity * i.unit_price,
-          })),
-          delivery_option: payload.delivery_location,
-          payment_method: payload.payment_method,
+          product_id: new Types.ObjectId(payload?.product_id),
+          quantity: payload?.quantity,
+          unit_price: payload?.unit_price,
           address: payload.address,
-          district: payload.district || "",
           user_ip: clientIp,
+          user_agent: userAgent,
+          order_source,
           notes: "",
-          status: "new",
+          duplicate_ip,
+          duplicate_phone,
+          status,
         },
         $setOnInsert: {
-          assign_to: null, // only set to null if this is a new document
+          assign_to: null,
         },
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
@@ -177,9 +202,8 @@ export async function GET(req: NextRequest) {
 
     // Fetch filtered orders
     const allOrders = await IncompleteOrderModel.find(filter)
-      .populate("assign_to")
-      .populate("items.product_variant_id");
-
+      .populate("customer")
+      .populate("product_id");
     return createSuccessResponse(allOrders);
   } catch (error) {
     return handleApiError(error);
