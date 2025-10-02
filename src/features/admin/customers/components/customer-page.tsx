@@ -57,6 +57,7 @@ export default function CustomerPage({
     courierSuccessRate: searchParams.get("courier_success_rate") || "all",
     tag: searchParams.get("tag") || "all",
     district: searchParams.get("district") || "",
+    level: searchParams.get("level") || "all",
     minOrders: searchParams.get("min_orders") || "",
     maxOrders: searchParams.get("max_orders") || "",
     minOrderAmount: searchParams.get("min_order_amount") || "",

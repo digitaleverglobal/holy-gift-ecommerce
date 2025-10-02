@@ -29,15 +29,19 @@ export function CustomerInfo({ customer }: CustomerInfoProps) {
   return (
     <div className="space-y-3">
       <div>
-        <div className="font-medium text-gray-900">{customer.name}</div>
+        <div className="font-medium text-gray-900">
+          {customer.customer_info.name}
+        </div>
         <div className="flex items-center gap-2 mt-1">
-          <span className="text-sm text-gray-600">{customer.phone}</span>
+          <span className="text-sm text-gray-600">
+            {customer.customer_info.phone}
+          </span>
           <div className="flex gap-1">
             <Button
               size="sm"
               variant="ghost"
               className="h-6 w-6 p-0 hover:bg-blue-50"
-              onClick={() => handleCall(customer.phone)}
+              onClick={() => handleCall(customer.customer_info.phone)}
             >
               <Phone className="h-3 w-3 text-blue-600" />
             </Button>
@@ -45,7 +49,7 @@ export function CustomerInfo({ customer }: CustomerInfoProps) {
               size="sm"
               variant="ghost"
               className="h-6 w-6 p-0 hover:bg-green-50"
-              onClick={() => handleWhatsApp(customer.phone)}
+              onClick={() => handleWhatsApp(customer.customer_info.phone)}
             >
               <MessageCircle className="h-3 w-3 text-green-600" />
             </Button>
@@ -53,7 +57,7 @@ export function CustomerInfo({ customer }: CustomerInfoProps) {
               size="sm"
               variant="ghost"
               className="h-6 w-6 p-0 hover:bg-gray-50"
-              onClick={() => handleCopyPhone(customer.phone)}
+              onClick={() => handleCopyPhone(customer.customer_info.phone)}
             >
               <Copy className="h-3 w-3 text-gray-600" />
             </Button>
@@ -61,7 +65,7 @@ export function CustomerInfo({ customer }: CustomerInfoProps) {
         </div>
         <div className="flex items-center gap-1 mt-1 text-xs text-gray-500">
           <Calendar className="h-3 w-3" />
-          <span>Joined {formatDate(customer.joinDate)}</span>
+          <span>Joined {formatDate(customer.created_at)}</span>
         </div>
       </div>
     </div>
@@ -89,7 +93,9 @@ export function SuccessRateProgress({
     <div className="space-y-2">
       <div className="flex justify-between text-sm">
         <span className="text-gray-600">Success Rate</span>
-        <span className="font-medium">{formatSuccessRate(successRate)}</span>
+        <span className="font-medium">
+          {formatSuccessRate(successRate.toString())}
+        </span>
       </div>
       <Progress value={successRate} className="h-2" />
       <div className="text-xs text-gray-500">
