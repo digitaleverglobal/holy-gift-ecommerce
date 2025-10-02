@@ -59,6 +59,7 @@ import {
   formatSuccessRate,
   getSuccessRateColor,
   truncateText,
+  formatOrderDate,
 } from "../utils/customer";
 import { toast } from "sonner";
 import Pagination from "@/components/Shared/Pagination";
@@ -231,40 +232,34 @@ export function CustomerTable({
           <Table>
             <TableHeader>
               <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
-                <TableHead className=" text-gray-800  min-w-[280px]">
+                <TableHead className=" text-gray-800  max-w-[150px]">
                   Customer Info
                 </TableHead>
-                <TableHead className=" text-gray-800  text-center min-w-[120px]">
+                <TableHead className=" text-gray-800  text-center max-w-[120px]">
                   Orders
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[180px]">
+                <TableHead className=" text-gray-800  max-w-[180px]">
                   Success Rate
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[150px]">
+                <TableHead className=" text-gray-800  max-w-[100px]">
                   Total Amount
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[200px]">
-                  Ordered Products
+                <TableHead className=" text-gray-800  max-w-[150px]">
+                  Recent Orders
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[120px]">
+                <TableHead className=" text-gray-800  max-w-[80px]">
                   Status
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[150px]">
-                  Last Order
-                </TableHead>
-                <TableHead className=" text-gray-800  min-w-[180px]">
-                  Contact Info
-                </TableHead>
-                <TableHead className=" text-gray-800  min-w-[200px]">
+                <TableHead className=" text-gray-800  max-w-[150px]">
                   Address
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[120px]">
+                <TableHead className=" text-gray-800  max-w-[120px]">
                   Tags
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[200px]">
+                <TableHead className=" text-gray-800  max-w-[150px]">
                   Notes
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[150px]">
+                <TableHead className=" text-gray-800  max-w-[120px]">
                   Actions
                 </TableHead>
               </TableRow>
@@ -324,11 +319,24 @@ export function CustomerTable({
                             </Button>
                           </div>
                         </div>
-                        {/* {customer.customer_info.alternative_phone && (
-                          <div className="text-xs text-gray-500 mt-1">
-                            Alt: {customer.customer_info.alternative_phone}
+                        {customer.customer_info.email && (
+                          <div className="flex items-center gap-2">
+                            <Mail className="h-3 w-3 text-gray-400" />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-auto p-0 text-xs hover:underline text-gray-600"
+                              onClick={() =>
+                                handleEmail(customer.customer_info.email!)
+                              }
+                            >
+                              {truncateText(
+                                customer.customer_info.email || "",
+                                20
+                              )}
+                            </Button>
                           </div>
-                        )} */}
+                        )}
                         <div className="flex items-center gap-1 mt-1 text-xs text-gray-500">
                           <Calendar className="h-3 w-3" />
                           <span>Joined {formatDate(customer.joined)}</span>
@@ -402,41 +410,52 @@ export function CustomerTable({
                     </div>
                   </TableCell>
 
-                  {/* Products */}
+                  {/* Recent Orders */}
                   <TableCell className="py-4 px-4">
                     <div className="space-y-1">
-                      <div className="text-sm font-medium">
-                        {customer.ordered_products.length} product
-                        {customer.ordered_products.length !== 1 ? "s" : ""}
-                      </div>
-                      {customer.ordered_products.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {customer.ordered_products
-                            .slice(0, 2)
-                            .map((product, index) => (
-                              <Badge
+                      {(() => {
+                        // Filter completed orders (successful statuses)
+                        const completedOrders =
+                          customer.ordered_products.filter(
+                            (product) =>
+                              product.order_status === "confirmed" ||
+                              product.order_status === "delivered" ||
+                              product.order_status === "completed" ||
+                              product.order_status === "hand_delivery_completed"
+                          );
+
+                        if (completedOrders.length === 0) {
+                          return (
+                            <div className="text-xs text-gray-500">
+                              No completed orders
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="space-y-1 max-h-20 overflow-y-auto">
+                            {completedOrders?.map((product, index) => (
+                              <div
                                 key={index}
-                                variant="secondary"
-                                className="text-xs"
-                                title={`${
-                                  product.product_name || "Unknown Product"
-                                } - ${product.formatted_date || ""} (Qty: ${
-                                  product.quantity || 0
+                                className="text-xs text-gray-700 leading-tight"
+                                title={`${formatOrderDate(
+                                  product.order_date
+                                )} - ${product.product_name} (Qty: ${
+                                  product.quantity
                                 })`}
                               >
-                                {truncateText(
-                                  product.product_name || "Unknown Product",
-                                  10
-                                )}
-                              </Badge>
+                                <span className="text-blue-600 font-medium">
+                                  {formatOrderDate(product.order_date)}
+                                </span>
+                                {" - "}
+                                <span className="text-gray-800">
+                                  {truncateText(product.product_name, 25)}
+                                </span>
+                              </div>
                             ))}
-                          {customer.ordered_products.length > 2 && (
-                            <Badge variant="outline" className="text-xs">
-                              +{customer.ordered_products.length - 2} more
-                            </Badge>
-                          )}
-                        </div>
-                      )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </TableCell>
 
@@ -446,81 +465,15 @@ export function CustomerTable({
                       variant={
                         customer.status === "active" ? "default" : "secondary"
                       }
-                      className="text-xs"
+                      className={`text-xs ${
+                        customer.status === "active"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
                     >
                       {customer.status.charAt(0).toUpperCase() +
                         customer.status.slice(1)}
                     </Badge>
-                  </TableCell>
-
-                  {/* Last Order */}
-                  <TableCell className="py-4 px-4">
-                    <div className="text-sm">
-                      {customer.last_order_date ? (
-                        <div className="space-y-1">
-                          <div className="font-medium text-gray-900">
-                            {formatDate(customer.last_order_date)}
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            Last order
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-xs text-gray-400 italic">
-                          No orders yet
-                        </div>
-                      )}
-                    </div>
-                  </TableCell>
-
-                  {/* Contact Info */}
-                  <TableCell className="py-4 px-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <Phone className="h-3 w-3 text-gray-400" />
-                        <span className="text-sm text-gray-600 font-medium">
-                          {customer.customer_info.phone}
-                        </span>
-                        <div className="flex gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-5 w-5 p-0 hover:bg-gray-50"
-                            onClick={() =>
-                              handleCopyPhone(customer.customer_info.phone)
-                            }
-                            title="Copy"
-                          >
-                            <Copy className="h-3 w-3 text-gray-600" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      {customer.customer_info.email && (
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-3 w-3 text-gray-400" />
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-auto p-0 text-xs hover:underline text-gray-600"
-                            onClick={() =>
-                              handleEmail(customer.customer_info.email!)
-                            }
-                          >
-                            {truncateText(
-                              customer.customer_info.email || "",
-                              20
-                            )}
-                          </Button>
-                        </div>
-                      )}
-
-                      {customer.customer_info.alternative_phone && (
-                        <div className="text-xs text-gray-500">
-                          Alt: {customer.customer_info.alternative_phone}
-                        </div>
-                      )}
-                    </div>
                   </TableCell>
 
                   {/* Address */}
