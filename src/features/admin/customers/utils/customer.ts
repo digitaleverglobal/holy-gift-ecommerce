@@ -159,7 +159,138 @@ export const getCustomerTypeVariant = (
   return customerType === "repeat" ? "default" : "secondary";
 };
 
-export const truncateText = (text: string, maxLength: number): string => {
+export const truncateText = (
+  text: string | null | undefined,
+  maxLength: number
+): string => {
+  if (!text || typeof text !== "string") return "";
   if (text.length <= maxLength) return text;
   return text.substring(0, maxLength) + "...";
 };
+
+export const formatOrderDate = (dateString: string): string => {
+  try {
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  } catch {
+    return "Invalid date";
+  }
+};
+
+// Customer level utility functions
+export const getCustomerLevel = (completedOrders: number): number => {
+  if (completedOrders >= 11) return 3; // Platinum
+  if (completedOrders >= 6) return 2; // Gold
+  if (completedOrders >= 3) return 1; // Silver
+  return 0; // No level
+};
+
+export const getCustomerLevelTitle = (level: number): string => {
+  switch (level) {
+    case 3:
+      return "Platinum";
+    case 2:
+      return "Gold";
+    case 1:
+      return "Silver";
+    default:
+      return "No Level";
+  }
+};
+
+export const getCustomerLevelBadgeClass = (level: number): string => {
+  switch (level) {
+    case 3:
+      return "bg-purple-100 text-purple-800 border-purple-200";
+    case 2:
+      return "bg-yellow-100 text-yellow-800 border-yellow-200";
+    case 1:
+      return "bg-gray-100 text-gray-600 border-gray-200";
+    default:
+      return "bg-gray-50 text-gray-400 border-gray-100";
+  }
+};
+
+export const getCustomerLevelIcon = (level: number): string => {
+  switch (level) {
+    case 3:
+      return "💎";
+    case 2:
+      return "🥇";
+    case 1:
+      return "🥈";
+    default:
+      return "";
+  }
+};
+
+// Districts list for filtering
+export const districts = [
+  "Dhaka",
+  "Chittagong",
+  "Rajshahi",
+  "Sylhet",
+  "Barisal",
+  "Khulna",
+  "Rangpur",
+  "Mymensingh",
+  "Comilla",
+  "Feni",
+  "Brahmanbaria",
+  "Rangamati",
+  "Noakhali",
+  "Chandpur",
+  "Lakshmipur",
+  "Chattogram",
+  "Coxs Bazar",
+  "Bandarban",
+  "Khagrachhari",
+  "Bogura",
+  "Joypurhat",
+  "Naogaon",
+  "Natore",
+  "Nawabganj",
+  "Pabna",
+  "Sirajganj",
+  "Dinajpur",
+  "Gaibandha",
+  "Kurigram",
+  "Lalmonirhat",
+  "Nilphamari",
+  "Panchagarh",
+  "Thakurgaon",
+  "Habiganj",
+  "Moulvibazar",
+  "Sunamganj",
+  "Narsingdi",
+  "Gazipur",
+  "Shariatpur",
+  "Narayanganj",
+  "Tangail",
+  "Kishoreganj",
+  "Manikganj",
+  "Munshiganj",
+  "Faridpur",
+  "Gopalganj",
+  "Madaripur",
+  "Rajbari",
+  "Jhalokati",
+  "Patuakhali",
+  "Pirojpur",
+  "Barguna",
+  "Bagerhat",
+  "Chuadanga",
+  "Jessore",
+  "Jhenaidah",
+  "Kushtia",
+  "Magura",
+  "Meherpur",
+  "Narail",
+  "Satkhira",
+  "Jamalpur",
+  "Netrokona",
+  "Sherpur",
+];

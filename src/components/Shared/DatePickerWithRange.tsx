@@ -96,7 +96,7 @@ export function DatePickerWithRange({
             id="date"
             variant={"outline"}
             className={cn(
-              "w-[200px] justify-start text-left font-normal cursor-pointer",
+              "w-full justify-start text-left font-normal cursor-pointer",
               !date && "text-muted-foreground",
               buttonClassName
             )}
