@@ -3,16 +3,10 @@
 import { connectToDatabase } from "@/database/db";
 import { AdminModel, OrderModel, OrderPaymentModel } from "@/database/models";
 import { getServerAuthSession } from "@/lib/authOptions";
-import {
-  AuthenticationError,
-  BadRequestError,
-  NotFoundError,
-} from "@/lib/errors/custom-errors";
+import { AuthenticationError } from "@/lib/errors/custom-errors";
 import { IOrderPayment } from "../types/order-details";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { headers } from "next/headers";
-// NOTE: For server actions returning to client components, avoid returning NextResponse.
-// Importing createSuccessResponse/handleApiError removed to ensure plain object return.
 
 export const adjustPaymentOnAddPayment = async (
   orderId: string,
@@ -21,9 +15,9 @@ export const adjustPaymentOnAddPayment = async (
   note?: string
 ) => {
   try {
+    const headerList = await headers();
     const session = await getServerAuthSession();
     if (!session?.user) {
-      // throw new AuthenticationError("Unauthorized");
       return {
         success: false,
         error: "Unauthorized",
@@ -32,7 +26,6 @@ export const adjustPaymentOnAddPayment = async (
     await connectToDatabase();
     const order = await OrderModel.findById(orderId);
     if (!order) {
-      // throw new NotFoundError("Order not found");
       return {
         success: false,
         error: "Order not found",
@@ -49,7 +42,7 @@ export const adjustPaymentOnAddPayment = async (
         note: note || "",
         created_by: session.user._id,
       });
-      const headerList = await headers();
+
       const req = { headers: headerList };
       await logUserActivity(req, {
         userId: session.user._id,
@@ -65,13 +58,11 @@ export const adjustPaymentOnAddPayment = async (
         },
       });
     } else {
-      // throw new BadRequestError("Payment exceeds due amount");
       return {
         success: false,
         error: "Payment exceeds due amount",
       } as const;
     }
-    // Calculate the new total paid amount
     // Here you can add any additional logic if needed, such as updating the order in the database
     return {
       success: true,
@@ -104,7 +95,6 @@ export const getAllPaymentsByOrderId = async (
       model: AdminModel,
       select: "_id name",
     });
-    // return createSuccessResponse(JSON.parse(JSON.stringify(payments)));
     return {
       success: true,
       data: JSON.parse(JSON.stringify(payments)),

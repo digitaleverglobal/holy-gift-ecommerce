@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/database/models";
 import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHistorySchema";
+import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 
 // Steadfast webhook payload types
 interface SteadfastDeliveryStatusPayload {
@@ -33,7 +34,7 @@ type SteadfastWebhookPayload =
   | SteadfastDeliveryStatusPayload
   | SteadfastTrackingUpdatePayload;
 
-// Map Steadfast status to our order status
+// Map Steadfast status to order status
 const mapSteadfastStatusToOrderStatus = (
   steadfastStatus: string,
   currentSteadfastStatus?: string
@@ -48,13 +49,11 @@ const mapSteadfastStatusToOrderStatus = (
     case "cancelled":
       return "cancelled";
     case "in_review":
-      // Special case: If current steadfast_status is "pending",
-      // then "in_review" means "pending_return", otherwise "in_courier"
       return currentSteadfastStatus === "pending"
         ? "pending_return"
         : "in_courier";
     case "unknown":
-      return "in_courier"; // Keep in courier for unknown status
+      return "in_courier";
     default:
       return "in_courier";
   }
@@ -64,23 +63,14 @@ export async function POST(request: NextRequest) {
   try {
     await connectToDatabase();
 
-    // Parse webhook payload
     const payload: SteadfastWebhookPayload = await request.json();
 
-    console.log("Steadfast webhook received:", {
-      notification_type: payload.notification_type,
-      consignment_id: payload.consignment_id,
-      invoice: payload.invoice,
-      timestamp: payload.updated_at,
-    });
-
-    // Validate required fields
+    // Validate payload
     if (
       !payload.notification_type ||
       !payload.consignment_id ||
       !payload.invoice
     ) {
-      console.error("Invalid webhook payload - missing required fields");
       return NextResponse.json(
         {
           status: "error",
@@ -90,7 +80,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find order by Steadfast consignment ID or invoice ID
+    // Find order
     const order = await OrderModel.findOne({
       $or: [
         { steadfast_consignment_id: payload.consignment_id },
@@ -99,9 +89,6 @@ export async function POST(request: NextRequest) {
     });
 
     if (!order) {
-      console.error(
-        `Order not found for consignment ID: ${payload.consignment_id}, invoice: ${payload.invoice}`
-      );
       return NextResponse.json(
         {
           status: "error",
@@ -111,11 +98,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log(
-      `Found order ${order._id} for consignment ${payload.consignment_id}`
-    );
-
-    // Handle different notification types
+    // Prepare update object
     let updateData: any = {
       steadfast_status:
         payload.notification_type === "delivery_status"
@@ -128,44 +111,63 @@ export async function POST(request: NextRequest) {
       updated_at: new Date(),
     };
 
+    // ---- DELIVERY STATUS HANDLER ----
     if (payload.notification_type === "delivery_status") {
       const deliveryPayload = payload as SteadfastDeliveryStatusPayload;
-
-      // Update order status based on Steadfast status
-      // Pass current steadfast_status for special "in_review" handling
-      const newOrderStatus = mapSteadfastStatusToOrderStatus(
+      let newOrderStatus = mapSteadfastStatusToOrderStatus(
         deliveryPayload.status,
         order.steadfast_status
       );
 
-      updateData = {
-        ...updateData,
-        order_status: newOrderStatus,
-        courier_charge_to_me: deliveryPayload.delivery_charge,
-        // If delivered, set completion timestamp
-        ...(deliveryPayload.status === "delivered" && {
+      // Auto-complete logic
+      if (
+        deliveryPayload.status === "delivered" &&
+        order.order_status === "in_courier"
+      ) {
+        newOrderStatus = "completed";
+
+        // Handle due clearance
+        if (order.due_amount! > 0) {
+          order.paid_amount = (order.paid_amount ?? 0) + order.due_amount!;
+          order.due_amount = 0;
+        }
+
+        updateData = {
+          ...updateData,
+          order_status: newOrderStatus,
           completed_at: new Date(),
           delivered_at: new Date(),
-        }),
-        // If cancelled, set cancellation timestamp
-        ...(deliveryPayload.status === "cancelled" && {
-          cancelled_at: new Date(),
-        }),
-      };
+          paid_amount: order.paid_amount,
+          due_amount: order.due_amount,
+        };
 
-      // Log special case for in_review status
-      if (deliveryPayload.status === "in_review") {
+        // Increment customer's total_completed_order
+        if (order.customer) {
+          await CustomerModel.findByIdAndUpdate(order.customer, {
+            $inc: { total_completed_order: 1 },
+          });
+        }
+
         console.log(
-          `Special handling for in_review status: current steadfast_status = ${order.steadfast_status}, new order_status = ${newOrderStatus}`
+          `Order ${order._id} auto-completed. Paid now: ${order.paid_amount}`
         );
+      } else {
+        // Normal update
+        updateData = {
+          ...updateData,
+          order_status: newOrderStatus,
+          courier_charge_to_me: deliveryPayload.delivery_charge,
+          ...(deliveryPayload.status === "delivered" && {
+            delivered_at: new Date(),
+          }),
+          ...(deliveryPayload.status === "cancelled" && {
+            cancelled_at: new Date(),
+          }),
+        };
       }
-
-      console.log(
-        `Updating order status from ${order.order_status} to ${newOrderStatus} for delivery status: ${deliveryPayload.status}`
-      );
     }
 
-    // Create tracking history entry for detailed tracking
+    // ---- TRACKING HISTORY ----
     await TrackingHistoryModel.create({
       order_id: order._id,
       consignment_id: payload.consignment_id,
@@ -179,52 +181,29 @@ export async function POST(request: NextRequest) {
           ? (payload as SteadfastDeliveryStatusPayload).tracking_message
           : (payload as SteadfastTrackingUpdatePayload).tracking_message,
       updated_at: new Date(payload.updated_at),
-      raw_payload: payload, // Store complete payload for debugging
+      raw_payload: payload,
     });
 
-    // Update the order
+    // ---- UPDATE ORDER ----
     await OrderModel.findByIdAndUpdate(order._id, updateData, { new: true });
-
-    console.log(
-      `Successfully updated order ${order._id} with Steadfast webhook data`
-    );
-
-    // Log the update based on notification type
-    if (payload.notification_type === "delivery_status") {
-      const deliveryPayload = payload as SteadfastDeliveryStatusPayload;
-      console.log(
-        `Delivery status update: Order ${order.invoice_id} is now ${deliveryPayload.status}`
-      );
-      console.log(`Tracking message: ${deliveryPayload.tracking_message}`);
-    } else if (payload.notification_type === "tracking_update") {
-      const trackingPayload = payload as SteadfastTrackingUpdatePayload;
-      console.log(
-        `Tracking update for order ${order.invoice_id}: ${trackingPayload.tracking_message}`
-      );
-    }
 
     return NextResponse.json({
       status: "success",
-      message: "Webhook received and processed successfully",
+      message: "Webhook processed successfully",
       order_id: order._id,
       notification_type: payload.notification_type,
     });
   } catch (error: any) {
-    console.error("Steadfast webhook processing error:", error);
-
+    console.error("Steadfast webhook error:", error);
     return NextResponse.json(
-      {
-        status: "error",
-        message: "Internal server error processing webhook",
-      },
+      { status: "error", message: "Internal server error" },
       { status: 500 }
     );
   }
 }
 
-// GET endpoint for webhook verification (some services require this)
+// GET endpoint for webhook verification
 export async function GET(request: NextRequest) {
-  // Some webhook services send a GET request to verify the endpoint
   const { searchParams } = new URL(request.url);
   const challenge = searchParams.get("challenge");
 

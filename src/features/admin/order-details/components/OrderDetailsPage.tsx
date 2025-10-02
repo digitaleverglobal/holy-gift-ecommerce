@@ -6,10 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OrderUpdateService } from "../services/orderUpdateService";
 import { toast } from "sonner";
-import {
-  ShippingInformationCard,
-  ShippingInformationCardRef,
-} from "./ShippingInformationCard";
+import { ShippingInformationCard } from "./ShippingInformationCard";
 import { CourierSuccessRateSection } from "./CourierSuccessRateSection";
 import { OrderProductsTable } from "./OrderProductsTable";
 import { OrderSummarySidebar } from "./OrderSummarySidebar";
@@ -28,6 +25,7 @@ import { CustomerFeedbackSection } from "./CustomerFeedbackSection";
 import { PackingNotesSection } from "./PackingNotesSection";
 import { StaffNotesSection } from "./StaffNotesSection";
 import { getStatusColor } from "../utils/orderDetailsUtil";
+import { ShippingInformationCardRef } from "../types/shippingInformationType";
 
 export function OrderDetailsPage({
   orderId,
@@ -246,7 +244,7 @@ export function OrderDetailsPage({
                   "",
               }}
               orderSource={
-                orderData.orderSource?.name ||
+                orderData.orderSource?._id ||
                 orderData.shippingAddress?.orderSource ||
                 ""
               }
@@ -343,6 +341,13 @@ export function OrderDetailsPage({
                 id: orderData.id,
                 invoiceId: orderData.invoiceId,
                 status: orderData.status as any,
+                courier_status: orderData.courier_status || null,
+                steadfast_consignment_id:
+                  orderData.steadfast_consignment_id || null,
+                courier_submitted_at: orderData.courier_submitted_at || null,
+                steadfast_tracking_code:
+                  orderData.steadfast_tracking_code || null,
+
                 source:
                   orderData.orderSource?.name || orderData.orderSource || "",
                 sourceWebsite: "",
@@ -381,7 +386,7 @@ export function OrderDetailsPage({
                   paidAmount: orderData.orderSummary?.paidAmount || 0,
                   dueAmount: orderData.orderSummary?.dueAmount || 0,
                 },
-                courier: { name: "N/A", chargedToCustomer: false },
+                courier: orderData.courier,
                 courierSuccessRates: [],
                 tags: {
                   orderTag:

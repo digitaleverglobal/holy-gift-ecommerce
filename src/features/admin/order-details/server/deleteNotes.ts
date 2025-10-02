@@ -13,7 +13,6 @@ export const deleteOrderNote = async (orderId: string, noteId: string) => {
     if (!session?.user) {
       return { success: false, error: "Unauthorized" };
     }
-    console.log("Deleting note:", noteId, "from order:", orderId);
     await connectToDatabase();
     const order = await OrderModel.findById(orderId);
     if (!order) {

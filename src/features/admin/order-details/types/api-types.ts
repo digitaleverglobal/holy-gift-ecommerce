@@ -117,6 +117,11 @@ export interface IOrderDetailsResponse {
   invoiceId: string;
   orderType: string;
   status: string;
+  courier: string | null;
+  courier_status: string | null;
+  steadfast_tracking_code: string | null;
+  courier_submitted_at: string | null;
+  steadfast_consignment_id: number | null;
   createdAt: string;
   updatedAt: string;
   assignedTo: string;

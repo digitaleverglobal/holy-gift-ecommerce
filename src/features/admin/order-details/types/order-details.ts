@@ -6,6 +6,11 @@ export interface IOrderDetailsData {
   id: string;
   invoiceId: string;
   status: IOrderStatus;
+  courier: string | null;
+  courier_status: string | null;
+  steadfast_tracking_code: string | null;
+  courier_submitted_at: string | null;
+  steadfast_consignment_id: number | null;
   source: string;
   sourceWebsite: string;
   createdAt: string;
@@ -36,14 +41,6 @@ export interface IOrderDetailsData {
     grandTotal: number;
     paidAmount: number;
     dueAmount: number;
-  };
-
-  // Courier and delivery information
-  courier?: {
-    name: string;
-    trackingCode?: string;
-    submittedAt?: string;
-    chargedToCustomer: boolean;
   };
 
   // Success rates for different couriers
