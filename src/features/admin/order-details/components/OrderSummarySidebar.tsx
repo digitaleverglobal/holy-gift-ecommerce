@@ -23,10 +23,16 @@ import {
   X,
   EditIcon,
   XIcon,
+  Info,
 } from "lucide-react";
 import type { IOrderDetailsData, IOrderStatus } from "../types/order-details";
 import { ORDER_STATUSES } from "../../orders/constants/order-constants";
 import { OrderUpdateService } from "../services/orderUpdateService";
+import { sendToSteadFast } from "../actions/sendToSteadFast";
+import { formatCurrency, formatDate } from "../utils/orderDetailsUtil";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { updateOrderSummary } from "../server/updateOrderSummary";
 
 // Define order status update rules
 // Use business logic from OrderUpdateService for status transitions
@@ -54,6 +60,7 @@ export function OrderSummarySidebar({
   onStatusUpdate,
   onPricingUpdate,
 }: OrderSummarySidebarProps) {
+  const router = useRouter();
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [newStatus, setNewStatus] = useState<string>(orderData.status);
   // const [statusNote, setStatusNote] = useState("");
@@ -71,10 +78,74 @@ export function OrderSummarySidebar({
   // Steadfast courier state
   const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
 
-  console.log("Order Data:", orderData);
-  const formatCurrency = (amount: number) => {
-    return `৳${amount.toFixed(2)}`;
-  };
+  console.log("Order Data in summary:", orderData);
+  //   {
+  //     "id": "68d76eb621c1b6e09212e69f",
+  //     "invoiceId": "HG-1758949046922",
+  //     "status": "confirmed",
+  //     "source": "landing page",
+  //     "sourceWebsite": "",
+  //     "createdAt": "2025-09-27T04:57:26.929Z",
+  //     "updatedAt": "2025-10-01T18:50:34.362Z",
+  //     "customer": {
+  //         "name": "Sajid",
+  //         "phone": "+8801826150764",
+  //         "email": "info@yopmail.com"
+  //     },
+  //     "shippingAddress": {
+  //         "address": "TEST NEW ORDER",
+  //         "district": "Dhaka"
+  //     },
+  //     "products": [
+  //         {
+  //             "id": "68d76eb721c1b6e09212e6a1",
+  //             "name": "ABC",
+  //             "image": "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1757865233/jgckrhqmfmgstwfuwqvh.webp",
+  //             "variant": "WBH-0344-BASE",
+  //             "unitPrice": 15000,
+  //             "quantity": 1,
+  //             "discount": 0,
+  //             "discountPercentage": 0,
+  //             "subtotal": 15000
+  //         }
+  //     ],
+  //     "pricing": {
+  //         "subtotal": 16000,
+  //         "discount": 0,
+  //         "shippingCharge": 100,
+  //         "grandTotal": 16100,
+  //         "paidAmount": 15300,
+  //         "dueAmount": 800
+  //     },
+  //     "courier": {
+  //         "name": "N/A",
+  //         "chargedToCustomer": false
+  //     },
+  //     "courierSuccessRates": [],
+  //     "tags": {
+  //         "orderTag": "Order Tag1",
+  //         "customerTag": "Customer Tag2"
+  //     },
+  //     "orderNotes": [
+  //         {
+  //             "id": "68dc02fe460e4de708f094ba",
+  //             "content": "test note order",
+  //             "createdAt": "2025-09-30T16:19:10.702Z",
+  //             "updatedAt": "2025-09-30T16:19:10.702Z",
+  //             "addedBy": {
+  //                 "_id": "688f838ba4108141b622261d",
+  //                 "email": "superadmin_holygift@yopmail.com",
+  //                 "name": "Mr. King Russel"
+  //             },
+  //             "note": "test note order"
+  //         }
+  //     ],
+  //     "packingNotes": [],
+  //     "staffNotes": [],
+  //     "customerFeedback": [],
+  //     "employeeActivity": [],
+  //     "statusTracking": []
+  // }
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -106,41 +177,83 @@ export function OrderSummarySidebar({
   };
 
   const handlePricingUpdate = () => {
-    if (onPricingUpdate) {
-      onPricingUpdate({
-        discount: parseFloat(discount) || 0,
-        shippingCharge: parseFloat(shippingCharge) || 0,
-        courierCharge: parseFloat(courierCharge) || 0,
+    updateOrderSummary(orderData.id, {
+      discount: parseFloat(discount) || 0,
+      shipping: parseFloat(shippingCharge) || 0,
+      courier_charge_to_me: parseFloat(courierCharge) || 0,
+    })
+      .then((response) => {
+        if (response.success) {
+          toast.success("Order summary updated successfully.");
+        } else {
+          toast.error(response.message);
+        }
+      })
+      .catch((error) => {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to update order summary."
+        );
+      })
+      .finally(() => {
+        router.refresh();
+        setIsEditingPricing(false);
       });
-    }
-    setIsEditingPricing(false);
   };
 
   const handleSendToSteadfast = async () => {
     setIsSendingToSteadfast(true);
-
+    // {
+    //   "invoice": "HG-1758957374044",
+    //   "recipient_name": "Anik",
+    //   "recipient_phone": "01567896550",
+    //   "alternative_phone": "01812345678",
+    //   "recipient_email": "johndoe@example.com",
+    //   "recipient_address": "House #10, Road #5, Dhanmondi, Dhaka",
+    //   "cod_amount": 0,
+    //   "note": "Leave at reception",
+    //   "item_description": "T-shirt (2x), Jeans (1x)",
+    //   "total_lot": 1,
+    //   "delivery_type": 0
+    // }
     try {
       // Simulate API delay
-      await new Promise((resolve) =>
-        setTimeout(resolve, 1000 + Math.random() * 1500)
-      );
-
-      // Simulate 85% success rate
-      const isSuccess = Math.random() > 0.15;
-
-      if (isSuccess) {
-        // Success feedback
-        alert("Order successfully sent to Steadfast!");
-        console.log("Fake Steadfast response: Order submitted successfully");
-      } else {
-        // Error feedback
-        alert("Failed to send order to Steadfast - network error");
-        console.error("Fake Steadfast error: Service temporarily unavailable");
+      const response = await sendToSteadFast(orderData.id, {
+        invoice: orderData.invoiceId,
+        recipient_name: orderData.customer.name,
+        recipient_phone: orderData.customer.phone,
+        alternative_phone: orderData.customer.alternativePhone
+          ? orderData.customer.alternativePhone
+          : "",
+        recipient_email: orderData.customer.email
+          ? orderData.customer.email
+          : "",
+        recipient_address: orderData.shippingAddress.address,
+        cod_amount:
+          orderData.pricing.dueAmount > 0 ? orderData.pricing.dueAmount : 0,
+        // note: orderData.note,
+        item_description: orderData.products
+          .map((item) => `${item.name} (${item.quantity}x)`)
+          .join(", "),
+        total_lot: orderData.products.length,
+        delivery_type: 0,
+      });
+      console.log("Steadfast response:", response);
+      if (response && response.data) {
+        toast.success(
+          response.data.message || "Order sent to Steadfast successfully."
+        );
       }
     } catch (error) {
       console.error("Error sending to Steadfast:", error);
-      alert("Error sending order to Steadfast. Please try again.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Error sending order to Steadfast. Please try again."
+      );
     } finally {
+      router.refresh();
       setIsSendingToSteadfast(false);
     }
   };
@@ -175,9 +288,7 @@ export function OrderSummarySidebar({
             </div>
             <div className="flex justify-between text-sm">
               <span>Courier:</span>
-              <span className="font-medium">
-                {orderData.courier?.name || "N/A"}
-              </span>
+              <span className="font-medium">{orderData.courier || "N/A"}</span>
             </div>
           </div>
 
@@ -383,6 +494,28 @@ export function OrderSummarySidebar({
                 : "Update Status"}
             </Button>
           )}
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <Info className="text-sm" />{" "}
+            <p>
+              NB: If an order is Completed, the due amount will be marked as
+              paid.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <Info className="text-sm" />{" "}
+            <p className="text-wrap">
+              NB: If an order is Pending Return, the products will not be
+              immediately restocked; instead, they will wait for the return
+              process.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <Info />{" "}
+            <p>
+              NB: If an order is Returned, all products will be returned and
+              added back to the stock.
+            </p>
+          </div>
         </CardContent>
       </Card>
 
@@ -398,18 +531,45 @@ export function OrderSummarySidebar({
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Courier:</span>
-              <span className="font-medium">
-                {orderData.courier?.name || "N/A"}
-              </span>
+              <span className="font-medium">{orderData.courier || "N/A"}</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span>Charged to Customer:</span>
-              <span className="font-medium">
-                {orderData.courier?.chargedToCustomer ? "Yes" : "No"}
-              </span>
-            </div>
-          </div>
 
+            {orderData.courier_status && (
+              <div className="flex justify-between text-sm">
+                <span>Courier Status:</span>
+                <Badge className="text-xs" variant="outline">
+                  {orderData.courier_status}
+                </Badge>
+              </div>
+            )}
+
+            {orderData.steadfast_consignment_id && (
+              <div className="flex justify-between text-sm">
+                <span>Consignment ID:</span>
+                <span className="font-medium font-mono text-xs">
+                  {orderData.steadfast_consignment_id}
+                </span>
+              </div>
+            )}
+
+            {orderData.steadfast_tracking_code && (
+              <div className="flex justify-between text-sm">
+                <span>Tracking Code:</span>
+                <span className="font-medium font-mono text-xs">
+                  {orderData.steadfast_tracking_code}
+                </span>
+              </div>
+            )}
+
+            {orderData.courier_submitted_at && (
+              <div className="flex justify-between text-sm">
+                <span>Submitted At:</span>
+                <span className="text-xs text-gray-600">
+                  {formatDate(orderData.courier_submitted_at)}
+                </span>
+              </div>
+            )}
+          </div>
           {/* Show Send to Steadfast button only for specific order statuses */}
           {["confirmed", "processing", "failed"].includes(
             orderData.status.toLowerCase()
@@ -424,11 +584,24 @@ export function OrderSummarySidebar({
               {isSendingToSteadfast ? "Sending..." : "Send to Steadfast"}
             </Button>
           )}
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <Info />{" "}
+            <p>
+              NB: Only confirm, processing and failed orders can be sent to
+              Steadfast.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <Info />{" "}
+            <p>
+              NB: If an order is Submitted to Courier, once the courier status
+              changes to Delivered, the order will be automatically marked as
+              Completed. For this to happen, the order must be in the In Courier
+              state.
+            </p>
+          </div>
         </CardContent>
       </Card>
-      <p>
-        N.B Only confirm, processing and failed orders can be sent to Steadfast.
-      </p>
     </div>
   );
 }

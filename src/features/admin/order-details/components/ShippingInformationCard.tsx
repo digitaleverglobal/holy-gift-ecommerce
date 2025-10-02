@@ -2,7 +2,6 @@
 
 import { useState, useImperativeHandle, forwardRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -24,68 +23,13 @@ import { Phone, Mail, MapPin, User, Globe, Plus, Copy } from "lucide-react";
 import { BANGLADESH_DISTRICTS } from "../../orders/constants/order-constants";
 import { toast } from "sonner";
 import { copyToClipboard } from "../utils/copyToClipboard";
+import {
+  ShippingInformationCardRef,
+  ShippingInformationProps,
+} from "../types/shippingInformationType";
+import { ICustomerTag, IOrderSource, IOrderTag } from "../lib";
 
 // API response interfaces
-interface IOrderSource {
-  _id: string;
-  name: string;
-  is_active: boolean;
-}
-
-interface ICustomerTag {
-  _id: string;
-  name: string;
-  is_active: boolean;
-}
-
-interface IOrderTag {
-  _id: string;
-  name: string;
-  is_active: boolean;
-}
-
-interface DropdownData {
-  orderSources: IOrderSource[];
-  customerTags: ICustomerTag[];
-  orderTags: IOrderTag[];
-}
-
-export interface ShippingInformationCardRef {
-  getPendingChanges: () => {
-    tags: {
-      orderTag: string;
-      customerTag: string;
-    };
-    orderSource: string;
-  };
-}
-
-interface ShippingInformationProps {
-  customer: {
-    name: string;
-    phone: string;
-    alternativePhone?: string;
-    email?: string;
-  };
-  shippingAddress: {
-    address: string;
-    district: string;
-  };
-  tags: {
-    orderTag?: string;
-    customerTag?: string;
-  };
-  orderSource?: string;
-  totalOrders?: number;
-  completedDelivered?: number;
-  dropdownData: DropdownData;
-  onUpdate?: (updates: {
-    customer?: Partial<ShippingInformationProps["customer"]>;
-    shippingAddress?: Partial<ShippingInformationProps["shippingAddress"]>;
-    tags?: Partial<ShippingInformationProps["tags"]>;
-    orderSource?: string;
-  }) => void;
-}
 
 export const ShippingInformationCard = forwardRef<
   ShippingInformationCardRef,
