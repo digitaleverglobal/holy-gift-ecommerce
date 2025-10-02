@@ -180,6 +180,53 @@ export const formatOrderDate = (dateString: string): string => {
   }
 };
 
+// Customer level utility functions
+export const getCustomerLevel = (completedOrders: number): number => {
+  if (completedOrders >= 11) return 3; // Platinum
+  if (completedOrders >= 6) return 2; // Gold
+  if (completedOrders >= 3) return 1; // Silver
+  return 0; // No level
+};
+
+export const getCustomerLevelTitle = (level: number): string => {
+  switch (level) {
+    case 3:
+      return "Platinum";
+    case 2:
+      return "Gold";
+    case 1:
+      return "Silver";
+    default:
+      return "No Level";
+  }
+};
+
+export const getCustomerLevelBadgeClass = (level: number): string => {
+  switch (level) {
+    case 3:
+      return "bg-purple-100 text-purple-800 border-purple-200";
+    case 2:
+      return "bg-yellow-100 text-yellow-800 border-yellow-200";
+    case 1:
+      return "bg-gray-100 text-gray-600 border-gray-200";
+    default:
+      return "bg-gray-50 text-gray-400 border-gray-100";
+  }
+};
+
+export const getCustomerLevelIcon = (level: number): string => {
+  switch (level) {
+    case 3:
+      return "💎";
+    case 2:
+      return "🥇";
+    case 1:
+      return "🥈";
+    default:
+      return "";
+  }
+};
+
 // Districts list for filtering
 export const districts = [
   "Dhaka",

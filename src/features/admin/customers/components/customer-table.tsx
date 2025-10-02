@@ -60,6 +60,10 @@ import {
   getSuccessRateColor,
   truncateText,
   formatOrderDate,
+  getCustomerLevel,
+  getCustomerLevelTitle,
+  getCustomerLevelBadgeClass,
+  getCustomerLevelIcon,
 } from "../utils/customer";
 import { toast } from "sonner";
 import Pagination from "@/components/Shared/Pagination";
@@ -249,6 +253,9 @@ export function CustomerTable({
                 </TableHead>
                 <TableHead className=" text-gray-800  min-w-[80px]">
                   Status
+                </TableHead>
+                <TableHead className=" text-gray-800  min-w-[100px]">
+                  Level
                 </TableHead>
                 <TableHead className=" text-gray-800  min-w-[150px]">
                   Address
@@ -474,6 +481,28 @@ export function CustomerTable({
                       {customer.status.charAt(0).toUpperCase() +
                         customer.status.slice(1)}
                     </Badge>
+                  </TableCell>
+
+                  {/* Level */}
+                  <TableCell className="py-4 px-4">
+                    {(() => {
+                      const level = getCustomerLevel(customer.orders.completed);
+                      const levelTitle = getCustomerLevelTitle(level);
+                      const levelIcon = getCustomerLevelIcon(level);
+                      return (
+                        <Badge
+                          variant="outline"
+                          className={`text-xs ${getCustomerLevelBadgeClass(
+                            level
+                          )}`}
+                        >
+                          {levelIcon && (
+                            <span className="mr-1">{levelIcon}</span>
+                          )}
+                          {levelTitle}
+                        </Badge>
+                      );
+                    })()}
                   </TableCell>
 
                   {/* Address */}

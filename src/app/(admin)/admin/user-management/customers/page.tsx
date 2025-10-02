@@ -43,6 +43,7 @@ export default async function Page({
         courier_success_rate: (params.courier_success_rate as string) || "all",
         customer_type: (params.customer_type as string) || "all",
         tag: params.tag as string,
+        level: params.level as string,
         district: params.district as string,
         min_order_amount: Number(params.min_order_amount) || undefined,
         max_order_amount: Number(params.max_order_amount) || undefined,

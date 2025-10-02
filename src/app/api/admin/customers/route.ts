@@ -63,6 +63,9 @@ const customerQuerySchema = z.object({
   // Tag filter
   tag: z.string().optional(), // "all", "no_tag", or tag ID
 
+  // Level filter
+  level: z.enum(["all", "0", "1", "2", "3"]).default("all"),
+
   // District filter
   district: z.string().optional(),
 
@@ -520,6 +523,25 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
       ...calculatedMatch.total_order_amount,
       $lte: queryParams.max_order_amount,
     };
+  }
+
+  // Level filter based on completed orders
+  if (queryParams.level && queryParams.level !== "all") {
+    const level = parseInt(queryParams.level);
+    switch (level) {
+      case 0: // No level (0-2 completed orders)
+        calculatedMatch.completed_orders = { $lte: 2 };
+        break;
+      case 1: // Silver (3-5 completed orders)
+        calculatedMatch.completed_orders = { $gte: 3, $lte: 5 };
+        break;
+      case 2: // Gold (6-10 completed orders)
+        calculatedMatch.completed_orders = { $gte: 6, $lte: 10 };
+        break;
+      case 3: // Platinum (11+ completed orders)
+        calculatedMatch.completed_orders = { $gte: 11 };
+        break;
+    }
   }
 
   if (Object.keys(calculatedMatch).length > 0) {

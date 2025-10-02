@@ -166,6 +166,7 @@ export interface CustomerQueryParams {
   courier_success_rate?: string;
   customer_type?: string;
   tag?: string;
+  level?: string;
   district?: string;
   min_order_amount?: number;
   max_order_amount?: number;

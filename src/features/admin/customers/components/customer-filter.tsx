@@ -15,8 +15,7 @@ import {
 import { Filter, RotateCcw, Search } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
-import { useDebounce } from "@/hook/useDebounce";
-import { districts } from "../utils/customer";
+import { districts, getCustomerLevelTitle } from "../utils/customer";
 
 interface CustomerFiltersProps {
   filters: {
@@ -25,6 +24,7 @@ interface CustomerFiltersProps {
     courierSuccessRate: string;
     tag: string;
     district: string;
+    level: string;
     minOrders: string;
     maxOrders: string;
     minOrderAmount: string;
@@ -49,6 +49,12 @@ export function CustomerFilters({
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
 
+  // Timeout refs for debouncing
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const phoneTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const minAmountTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const maxAmountTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   // Local state for search inputs to provide immediate UI feedback
   const [searchInput, setSearchInput] = useState(filters.search);
   const [phoneInput, setPhoneInput] = useState(filters.phone);
@@ -59,42 +65,71 @@ export function CustomerFilters({
     filters.maxOrderAmount
   );
 
-  // Debounce the search inputs with shorter delay for better responsiveness
-  const debouncedSearch = useDebounce(searchInput, 300);
-  const debouncedPhone = useDebounce(phoneInput, 300);
-  const debouncedMinOrderAmount = useDebounce(minOrderAmountInput, 500);
-  const debouncedMaxOrderAmount = useDebounce(maxOrderAmountInput, 500);
+  // Custom debouncing with timeout cleanup
+  const debounceFilterUpdate = useCallback(
+    (
+      key: string,
+      value: string,
+      delay: number,
+      timeoutRef: React.MutableRefObject<NodeJS.Timeout | null>
+    ) => {
+      // Clear existing timeout
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
 
-  // Update filters when debounced values change
-  useEffect(() => {
-    if (debouncedSearch !== filtersRef.current.search) {
-      onFiltersChange({ ...filtersRef.current, search: debouncedSearch });
-    }
-  }, [debouncedSearch, onFiltersChange]);
+      // Set new timeout
+      timeoutRef.current = setTimeout(() => {
+        onFiltersChange({ ...filtersRef.current, [key]: value });
+      }, delay);
+    },
+    [onFiltersChange]
+  );
 
-  useEffect(() => {
-    if (debouncedPhone !== filtersRef.current.phone) {
-      onFiltersChange({ ...filtersRef.current, phone: debouncedPhone });
-    }
-  }, [debouncedPhone, onFiltersChange]);
+  // Handle search input changes with debouncing
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearchInput(value);
+      debounceFilterUpdate("search", value, 300, searchTimeoutRef);
+    },
+    [debounceFilterUpdate]
+  );
 
-  useEffect(() => {
-    if (debouncedMinOrderAmount !== filtersRef.current.minOrderAmount) {
-      onFiltersChange({
-        ...filtersRef.current,
-        minOrderAmount: debouncedMinOrderAmount,
-      });
-    }
-  }, [debouncedMinOrderAmount, onFiltersChange]);
+  const handlePhoneChange = useCallback(
+    (value: string) => {
+      setPhoneInput(value);
+      debounceFilterUpdate("phone", value, 300, phoneTimeoutRef);
+    },
+    [debounceFilterUpdate]
+  );
 
+  const handleMinAmountChange = useCallback(
+    (value: string) => {
+      setMinOrderAmountInput(value);
+      debounceFilterUpdate("minOrderAmount", value, 500, minAmountTimeoutRef);
+    },
+    [debounceFilterUpdate]
+  );
+
+  const handleMaxAmountChange = useCallback(
+    (value: string) => {
+      setMaxOrderAmountInput(value);
+      debounceFilterUpdate("maxOrderAmount", value, 500, maxAmountTimeoutRef);
+    },
+    [debounceFilterUpdate]
+  );
+
+  // Cleanup timeouts on unmount
   useEffect(() => {
-    if (debouncedMaxOrderAmount !== filtersRef.current.maxOrderAmount) {
-      onFiltersChange({
-        ...filtersRef.current,
-        maxOrderAmount: debouncedMaxOrderAmount,
-      });
-    }
-  }, [debouncedMaxOrderAmount, onFiltersChange]);
+    return () => {
+      if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+      if (phoneTimeoutRef.current) clearTimeout(phoneTimeoutRef.current);
+      if (minAmountTimeoutRef.current)
+        clearTimeout(minAmountTimeoutRef.current);
+      if (maxAmountTimeoutRef.current)
+        clearTimeout(maxAmountTimeoutRef.current);
+    };
+  }, []);
 
   // Sync local state when filters change from external source (like reset)
   useEffect(() => {
@@ -216,7 +251,7 @@ export function CustomerFilters({
               <Input
                 placeholder="Customer Name"
                 value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="pl-10"
               />
             </div>
@@ -228,7 +263,7 @@ export function CustomerFilters({
             <Input
               placeholder="Search phone number"
               value={phoneInput}
-              onChange={(e) => setPhoneInput(e.target.value)}
+              onChange={(e) => handlePhoneChange(e.target.value)}
             />
           </div>
 
@@ -250,6 +285,27 @@ export function CustomerFilters({
                     {option.label}
                   </SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {/* Level */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Customer Level</label>
+            <Select
+              value={filters.level || "all"}
+              onValueChange={(value) =>
+                updateFilter("level", value === "all" ? "" : value)
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select level" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Levels</SelectItem>
+                <SelectItem value="0">💫 No Level</SelectItem>
+                <SelectItem value="1">🥈 Silver</SelectItem>
+                <SelectItem value="2">🥇 Gold</SelectItem>
+                <SelectItem value="3">💎 Platinum</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -306,7 +362,7 @@ export function CustomerFilters({
                   type="number"
                   placeholder="e.g., 1000"
                   value={minOrderAmountInput}
-                  onChange={(e) => setMinOrderAmountInput(e.target.value)}
+                  onChange={(e) => handleMinAmountChange(e.target.value)}
                 />
               </div>
 
@@ -316,7 +372,7 @@ export function CustomerFilters({
                   type="number"
                   placeholder="e.g., 10000"
                   value={maxOrderAmountInput}
-                  onChange={(e) => setMaxOrderAmountInput(e.target.value)}
+                  onChange={(e) => handleMaxAmountChange(e.target.value)}
                 />
               </div>
 
@@ -431,7 +487,8 @@ export function CustomerFilters({
                         key,
                         key.includes("Type") ||
                           key.includes("Rate") ||
-                          key === "district"
+                          key === "district" ||
+                          key === "level"
                           ? "all"
                           : ""
                       );
@@ -459,6 +516,10 @@ export function CustomerFilters({
                     displayValue = rateOption
                       ? rateOption.label
                       : (value as string);
+                  } else if (key === "level" && value !== "all") {
+                    // Make level more readable
+                    const levelValue = parseInt(value as string);
+                    displayValue = getCustomerLevelTitle(levelValue);
                   }
 
                   return (
