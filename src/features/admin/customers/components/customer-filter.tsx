@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,23 +15,7 @@ import {
 import { Calendar, Filter, RotateCcw, Search } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
-
-// Custom hook for debouncing values
-function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState<T>(value);
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-
-    return () => {
-      clearTimeout(handler);
-    };
-  }, [value, delay]);
-
-  return debouncedValue;
-}
+import { useDebounce } from "@/hook/useDebounce";
 
 interface CustomerFiltersProps {
   filters: {
@@ -60,6 +44,10 @@ export function CustomerFilters({
 }: CustomerFiltersProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // Use ref to store latest filters to avoid dependency issues
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+
   // Local state for search inputs to provide immediate UI feedback
   const [searchInput, setSearchInput] = useState(filters.search);
   const [phoneInput, setPhoneInput] = useState(filters.phone);
@@ -71,74 +59,96 @@ export function CustomerFilters({
   );
   const [districtInput, setDistrictInput] = useState(filters.district);
 
-  // Debounce the search inputs
-  const debouncedSearch = useDebounce(searchInput, 500);
-  const debouncedPhone = useDebounce(phoneInput, 500);
+  // Debounce the search inputs with shorter delay for better responsiveness
+  const debouncedSearch = useDebounce(searchInput, 300);
+  const debouncedPhone = useDebounce(phoneInput, 300);
   const debouncedMinOrderAmount = useDebounce(minOrderAmountInput, 500);
   const debouncedMaxOrderAmount = useDebounce(maxOrderAmountInput, 500);
-  const debouncedDistrict = useDebounce(districtInput, 500);
+  const debouncedDistrict = useDebounce(districtInput, 300);
 
   // Update filters when debounced values change
   useEffect(() => {
-    if (debouncedSearch !== filters.search) {
-      onFiltersChange({ ...filters, search: debouncedSearch });
+    if (debouncedSearch !== filtersRef.current.search) {
+      onFiltersChange({ ...filtersRef.current, search: debouncedSearch });
     }
-  }, [debouncedSearch, filters, onFiltersChange]);
+  }, [debouncedSearch, onFiltersChange]);
 
   useEffect(() => {
-    if (debouncedPhone !== filters.phone) {
-      onFiltersChange({ ...filters, phone: debouncedPhone });
+    if (debouncedPhone !== filtersRef.current.phone) {
+      onFiltersChange({ ...filtersRef.current, phone: debouncedPhone });
     }
-  }, [debouncedPhone, filters, onFiltersChange]);
+  }, [debouncedPhone, onFiltersChange]);
 
   useEffect(() => {
-    if (debouncedMinOrderAmount !== filters.minOrderAmount) {
-      onFiltersChange({ ...filters, minOrderAmount: debouncedMinOrderAmount });
+    if (debouncedMinOrderAmount !== filtersRef.current.minOrderAmount) {
+      onFiltersChange({
+        ...filtersRef.current,
+        minOrderAmount: debouncedMinOrderAmount,
+      });
     }
-  }, [debouncedMinOrderAmount, filters, onFiltersChange]);
+  }, [debouncedMinOrderAmount, onFiltersChange]);
 
   useEffect(() => {
-    if (debouncedMaxOrderAmount !== filters.maxOrderAmount) {
-      onFiltersChange({ ...filters, maxOrderAmount: debouncedMaxOrderAmount });
+    if (debouncedMaxOrderAmount !== filtersRef.current.maxOrderAmount) {
+      onFiltersChange({
+        ...filtersRef.current,
+        maxOrderAmount: debouncedMaxOrderAmount,
+      });
     }
-  }, [debouncedMaxOrderAmount, filters, onFiltersChange]);
+  }, [debouncedMaxOrderAmount, onFiltersChange]);
 
   useEffect(() => {
-    if (debouncedDistrict !== filters.district) {
-      onFiltersChange({ ...filters, district: debouncedDistrict });
+    if (debouncedDistrict !== filtersRef.current.district) {
+      onFiltersChange({ ...filtersRef.current, district: debouncedDistrict });
     }
-  }, [debouncedDistrict, filters, onFiltersChange]);
+  }, [debouncedDistrict, onFiltersChange]);
 
   // Sync local state when filters change from external source (like reset)
   useEffect(() => {
-    setSearchInput(filters.search);
+    if (filters.search !== searchInput) {
+      setSearchInput(filters.search);
+    }
   }, [filters.search]);
 
   useEffect(() => {
-    setPhoneInput(filters.phone);
+    if (filters.phone !== phoneInput) {
+      setPhoneInput(filters.phone);
+    }
   }, [filters.phone]);
 
   useEffect(() => {
-    setMinOrderAmountInput(filters.minOrderAmount);
+    if (filters.minOrderAmount !== minOrderAmountInput) {
+      setMinOrderAmountInput(filters.minOrderAmount);
+    }
   }, [filters.minOrderAmount]);
 
   useEffect(() => {
-    setMaxOrderAmountInput(filters.maxOrderAmount);
+    if (filters.maxOrderAmount !== maxOrderAmountInput) {
+      setMaxOrderAmountInput(filters.maxOrderAmount);
+    }
   }, [filters.maxOrderAmount]);
 
   useEffect(() => {
-    setDistrictInput(filters.district);
+    if (filters.district !== districtInput) {
+      setDistrictInput(filters.district);
+    }
   }, [filters.district]);
 
-  const updateFilter = (key: string, value: string) => {
-    onFiltersChange({ ...filters, [key]: value });
-  };
+  const updateFilter = useCallback(
+    (key: string, value: string) => {
+      onFiltersChange({ ...filtersRef.current, [key]: value });
+    },
+    [onFiltersChange]
+  );
 
-  const updateDateRange = (key: string, range: DateRange | undefined) => {
-    onFiltersChange({ ...filters, [key]: range });
-  };
+  const updateDateRange = useCallback(
+    (key: string, range: DateRange | undefined) => {
+      onFiltersChange({ ...filtersRef.current, [key]: range });
+    },
+    [onFiltersChange]
+  );
 
-  const getActiveFiltersCount = () => {
+  const activeFiltersCount = useMemo(() => {
     const filtersToCheck = {
       ...filters,
       search: searchInput, // Use local input for immediate feedback
@@ -154,9 +164,7 @@ export function CustomerFilters({
       }
     );
     return activeFilters.length;
-  };
-
-  const activeFiltersCount = getActiveFiltersCount();
+  }, [filters, searchInput, phoneInput]);
 
   const courierSuccessRateOptions = [
     { label: "All", value: "all" },
@@ -231,7 +239,7 @@ export function CustomerFilters({
           <div className="space-y-2">
             <label className="text-sm font-medium">Phone Number</label>
             <Input
-              placeholder="Exact phone match"
+              placeholder="Search phone number"
               value={phoneInput}
               onChange={(e) => setPhoneInput(e.target.value)}
             />
@@ -402,8 +410,25 @@ export function CustomerFilters({
                   const handleClearFilter = () => {
                     if (key === "search") {
                       setSearchInput("");
+                      onFiltersChange({ ...filtersRef.current, search: "" });
                     } else if (key === "phone") {
                       setPhoneInput("");
+                      onFiltersChange({ ...filtersRef.current, phone: "" });
+                    } else if (key === "minOrderAmount") {
+                      setMinOrderAmountInput("");
+                      onFiltersChange({
+                        ...filtersRef.current,
+                        minOrderAmount: "",
+                      });
+                    } else if (key === "maxOrderAmount") {
+                      setMaxOrderAmountInput("");
+                      onFiltersChange({
+                        ...filtersRef.current,
+                        maxOrderAmount: "",
+                      });
+                    } else if (key === "district") {
+                      setDistrictInput("");
+                      onFiltersChange({ ...filtersRef.current, district: "" });
                     } else {
                       updateFilter(
                         key,
@@ -414,14 +439,36 @@ export function CustomerFilters({
                     }
                   };
 
+                  // Special handling for tag to show name instead of ID
+                  let displayValue = typeof value === "string" ? value : "";
+                  if (key === "tag") {
+                    if (value === "no_tag") {
+                      displayValue = "No Tag";
+                    } else if (value !== "all") {
+                      const selectedTag = customerTags.find(
+                        (tag) => tag._id === value
+                      );
+                      displayValue = selectedTag
+                        ? selectedTag.name
+                        : (value as string);
+                    }
+                  } else if (key === "courierSuccessRate" && value !== "all") {
+                    // Make success rate more readable
+                    const rateOption = courierSuccessRateOptions.find(
+                      (option) => option.value === value
+                    );
+                    displayValue = rateOption
+                      ? rateOption.label
+                      : (value as string);
+                  }
+
                   return (
                     <Badge
                       key={key}
                       variant="outline"
                       className="flex items-center gap-1"
                     >
-                      {key.replace(/([A-Z])/g, " $1").trim()}:{" "}
-                      {typeof value === "string" ? value : ""}
+                      {key.replace(/([A-Z])/g, " $1").trim()}: {displayValue}
                       <Button
                         variant="ghost"
                         size="sm"

@@ -22,7 +22,7 @@ const customerQuerySchema = z.object({
 
   // Search parameters
   search: z.string().optional(), // Search by name or phone
-  phone: z.string().optional(), // Exact phone search
+  phone: z.string().optional(), // Phone search (exact match prioritized)
 
   // Date filters
   created_start_date: z.string().optional(),
@@ -264,19 +264,44 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
     ];
   }
 
-  // Exact phone search
+  // Phone search (exact match first, then partial match)
   if (queryParams.phone) {
-    customerMatch.phone = queryParams.phone;
+    // If there's already a search filter, we need to combine conditions
+    if (customerMatch.$or) {
+      customerMatch.$and = [
+        { $or: customerMatch.$or },
+        {
+          $or: [
+            { phone: queryParams.phone }, // Exact match first
+            { alternative_phone: queryParams.phone }, // Exact match first
+            { phone: { $regex: queryParams.phone, $options: "i" } }, // Then partial
+            { alternative_phone: { $regex: queryParams.phone, $options: "i" } }, // Then partial
+          ],
+        },
+      ];
+      delete customerMatch.$or;
+    } else {
+      customerMatch.$or = [
+        { phone: queryParams.phone }, // Exact match first
+        { alternative_phone: queryParams.phone }, // Exact match first
+        { phone: { $regex: queryParams.phone, $options: "i" } }, // Then partial
+        { alternative_phone: { $regex: queryParams.phone, $options: "i" } }, // Then partial
+      ];
+    }
   }
 
   // Customer creation date filter
   if (queryParams.created_start_date || queryParams.created_end_date) {
     customerMatch.createdAt = {};
     if (queryParams.created_start_date) {
-      customerMatch.createdAt.$gte = new Date(queryParams.created_start_date);
+      const startDate = new Date(queryParams.created_start_date);
+      startDate.setHours(0, 0, 0, 0); // Start of day
+      customerMatch.createdAt.$gte = startDate;
     }
     if (queryParams.created_end_date) {
-      customerMatch.createdAt.$lte = new Date(queryParams.created_end_date);
+      const endDate = new Date(queryParams.created_end_date);
+      endDate.setHours(23, 59, 59, 999); // End of day
+      customerMatch.createdAt.$lte = endDate;
     }
   }
 
@@ -298,6 +323,58 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
             localField: "_id",
             foreignField: "order_id",
             as: "items",
+            pipeline: [
+              {
+                $lookup: {
+                  from: "productvariants",
+                  localField: "product_variant_id",
+                  foreignField: "_id",
+                  as: "product_variant",
+                  pipeline: [
+                    {
+                      $lookup: {
+                        from: "products",
+                        localField: "product_id",
+                        foreignField: "_id",
+                        as: "product",
+                        pipeline: [
+                          {
+                            $project: {
+                              name: 1,
+                              title: 1, // Include title as fallback
+                              slug: 1,
+                            },
+                          },
+                        ],
+                      },
+                    },
+                    {
+                      $project: {
+                        SKU: 1,
+                        product: { $arrayElemAt: ["$product", 0] },
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                $project: {
+                  product_variant_id: 1,
+                  quantity: 1,
+                  unit_price: 1,
+                  product_variant: { $arrayElemAt: ["$product_variant", 0] },
+                },
+              },
+            ],
+          },
+        },
+        {
+          $project: {
+            order_status: 1,
+            createdAt: 1,
+            grand_total: 1,
+            district: 1,
+            items: 1,
           },
         },
       ],
@@ -353,10 +430,37 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
       },
       ordered_products: {
         $reduce: {
-          input: "$orders.items",
+          input: "$orders",
           initialValue: [],
           in: {
-            $setUnion: ["$$value", ["$$this.product_variant_id"]],
+            $concatArrays: [
+              "$$value",
+              {
+                $map: {
+                  input: "$$this.items",
+                  as: "item",
+                  in: {
+                    product_variant_id: "$$item.product_variant_id",
+                    product_name: {
+                      $ifNull: [
+                        "$$item.product_variant.product.name",
+                        {
+                          $ifNull: [
+                            "$$item.product_variant.product.title",
+                            "Unknown Product",
+                          ],
+                        },
+                      ],
+                    },
+                    sku: { $ifNull: ["$$item.product_variant.SKU", "N/A"] },
+                    quantity: "$$item.quantity",
+                    unit_price: "$$item.unit_price",
+                    order_date: "$$this.createdAt",
+                    order_status: "$$this.order_status",
+                  },
+                },
+              },
+            ],
           },
         },
       },
@@ -381,14 +485,14 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
   if (queryParams.last_order_start_date || queryParams.last_order_end_date) {
     calculatedMatch.last_order_date = {};
     if (queryParams.last_order_start_date) {
-      calculatedMatch.last_order_date.$gte = new Date(
-        queryParams.last_order_start_date
-      );
+      const startDate = new Date(queryParams.last_order_start_date);
+      startDate.setHours(0, 0, 0, 0); // Start of day
+      calculatedMatch.last_order_date.$gte = startDate;
     }
     if (queryParams.last_order_end_date) {
-      calculatedMatch.last_order_date.$lte = new Date(
-        queryParams.last_order_end_date
-      );
+      const endDate = new Date(queryParams.last_order_end_date);
+      endDate.setHours(23, 59, 59, 999); // End of day
+      calculatedMatch.last_order_date.$lte = endDate;
     }
   }
 
@@ -458,9 +562,10 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
                       $anyElementTrue: {
                         $map: {
                           input: "$$this.items",
+                          as: "item",
                           in: {
                             $eq: [
-                              "$$this.product_variant_id",
+                              "$$item.product_variant_id",
                               new mongoose.Types.ObjectId(queryParams.product),
                             ],
                           },
@@ -516,8 +621,30 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
     }
   }
 
-  // Sort stage
+  // Sort stage with phone match priority
   const sortStage: any = {};
+
+  // If phone search is active, prioritize exact matches
+  if (queryParams.phone) {
+    pipeline.push({
+      $addFields: {
+        phoneMatchScore: {
+          $cond: [
+            {
+              $or: [
+                { $eq: ["$phone", queryParams.phone] },
+                { $eq: ["$alternative_phone", queryParams.phone] },
+              ],
+            },
+            1, // Exact match gets score 1
+            0, // Partial match gets score 0
+          ],
+        },
+      },
+    });
+    sortStage.phoneMatchScore = -1; // Sort by match score first (exact matches first)
+  }
+
   sortStage[queryParams.sort] = queryParams.order === "asc" ? 1 : -1;
   pipeline.push({ $sort: sortStage });
 
@@ -531,6 +658,26 @@ function formatCustomerData(customer: any) {
     totalOrders > 0
       ? ((completedOrders / totalOrders) * 100).toFixed(1)
       : "0.0";
+
+  // Format ordered products with proper structure
+  const formattedOrderedProducts = (customer.ordered_products || []).map(
+    (product: any) => ({
+      product_variant_id: product.product_variant_id,
+      product_name: product.product_name || "Unknown Product",
+      sku: product.sku || "N/A",
+      quantity: product.quantity || 0,
+      unit_price: product.unit_price || 0,
+      order_date: product.order_date,
+      order_status: product.order_status,
+      formatted_date: product.order_date
+        ? new Date(product.order_date).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          })
+        : "N/A",
+    })
+  );
 
   return {
     customer_id: customer._id,
@@ -548,7 +695,7 @@ function formatCustomerData(customer: any) {
       success_rate: `${successRate}%`,
       success_rate_text: `${completedOrders}/${totalOrders} orders completed`,
     },
-    ordered_products: customer.ordered_products || [],
+    ordered_products: formattedOrderedProducts,
     tags: customer.tag_info || [],
     notes: customer.notes || null,
     status: customer.status,

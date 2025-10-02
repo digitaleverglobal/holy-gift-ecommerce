@@ -37,6 +37,17 @@
 //   orderCountDateRange?: DateRange;
 // }
 // Customer Types
+export interface OrderedProduct {
+  product_variant_id: string;
+  product_name: string;
+  sku: string;
+  quantity: number;
+  unit_price: number;
+  order_date: string;
+  order_status: string;
+  formatted_date: string;
+}
+
 export interface Customer {
   customer_id: string;
   customer_info: {
@@ -53,7 +64,7 @@ export interface Customer {
     success_rate: string;
     success_rate_text: string;
   };
-  ordered_products: string[];
+  ordered_products: OrderedProduct[];
   tags: CustomerTag[];
   notes?: string | null;
   status: string;

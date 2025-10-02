@@ -418,8 +418,16 @@ export function CustomerTable({
                                 key={index}
                                 variant="secondary"
                                 className="text-xs"
+                                title={`${
+                                  product.product_name || "Unknown Product"
+                                } - ${product.formatted_date || ""} (Qty: ${
+                                  product.quantity || 0
+                                })`}
                               >
-                                {truncateText(product, 10)}
+                                {truncateText(
+                                  product.product_name || "Unknown Product",
+                                  10
+                                )}
                               </Badge>
                             ))}
                           {customer.ordered_products.length > 2 && (
@@ -499,7 +507,10 @@ export function CustomerTable({
                               handleEmail(customer.customer_info.email!)
                             }
                           >
-                            {truncateText(customer.customer_info.email, 20)}
+                            {truncateText(
+                              customer.customer_info.email || "",
+                              20
+                            )}
                           </Button>
                         </div>
                       )}
@@ -519,7 +530,10 @@ export function CustomerTable({
                         <div className="flex items-start gap-2">
                           <MapPin className="h-3 w-3 text-gray-400 mt-0.5 flex-shrink-0" />
                           <span className="text-sm text-gray-700">
-                            {truncateText(customer.customer_info.address, 30)}
+                            {truncateText(
+                              customer.customer_info.address || "",
+                              30
+                            )}
                           </span>
                         </div>
                       )}
@@ -628,7 +642,7 @@ export function CustomerTable({
                         >
                           {customer.notes ? (
                             <span className="text-sm text-gray-700">
-                              {truncateText(customer.notes, 40)}
+                              {truncateText(customer.notes || "", 40)}
                             </span>
                           ) : (
                             <span className="text-xs text-gray-400 italic">
