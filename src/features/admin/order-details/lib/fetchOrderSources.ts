@@ -1,16 +1,13 @@
 import { cookies } from "next/headers";
 import { ApiResponse, IOrderSource } from "./types";
+import { env } from "@/config";
 
 /**
  * Get the base URL for API calls
  * @returns string - The base URL for the application
  */
 export function getBaseUrl(): string {
-  return (
-    process.env.NEXTAUTH_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    "http://localhost:3000"
-  );
+  return env.NEXT_PUBLIC_BASE_URL;
 }
 
 /**
