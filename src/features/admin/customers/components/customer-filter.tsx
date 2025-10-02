@@ -16,6 +16,7 @@ import { Filter, RotateCcw, Search } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
 import { useDebounce } from "@/hook/useDebounce";
+import { districts } from "../utils/customer";
 
 interface CustomerFiltersProps {
   filters: {
@@ -57,14 +58,12 @@ export function CustomerFilters({
   const [maxOrderAmountInput, setMaxOrderAmountInput] = useState(
     filters.maxOrderAmount
   );
-  const [districtInput, setDistrictInput] = useState(filters.district);
 
   // Debounce the search inputs with shorter delay for better responsiveness
   const debouncedSearch = useDebounce(searchInput, 300);
   const debouncedPhone = useDebounce(phoneInput, 300);
   const debouncedMinOrderAmount = useDebounce(minOrderAmountInput, 500);
   const debouncedMaxOrderAmount = useDebounce(maxOrderAmountInput, 500);
-  const debouncedDistrict = useDebounce(districtInput, 300);
 
   // Update filters when debounced values change
   useEffect(() => {
@@ -97,12 +96,6 @@ export function CustomerFilters({
     }
   }, [debouncedMaxOrderAmount, onFiltersChange]);
 
-  useEffect(() => {
-    if (debouncedDistrict !== filtersRef.current.district) {
-      onFiltersChange({ ...filtersRef.current, district: debouncedDistrict });
-    }
-  }, [debouncedDistrict, onFiltersChange]);
-
   // Sync local state when filters change from external source (like reset)
   useEffect(() => {
     if (filters.search !== searchInput) {
@@ -127,12 +120,6 @@ export function CustomerFilters({
       setMaxOrderAmountInput(filters.maxOrderAmount);
     }
   }, [filters.maxOrderAmount]);
-
-  useEffect(() => {
-    if (filters.district !== districtInput) {
-      setDistrictInput(filters.district);
-    }
-  }, [filters.district]);
 
   const updateFilter = useCallback(
     (key: string, value: string) => {
@@ -336,11 +323,24 @@ export function CustomerFilters({
               {/* District */}
               <div className="space-y-2">
                 <label className="text-sm font-medium">District</label>
-                <Input
-                  placeholder="e.g., Dhaka"
-                  value={districtInput}
-                  onChange={(e) => setDistrictInput(e.target.value)}
-                />
+                <Select
+                  value={filters.district || "all"}
+                  onValueChange={(value) =>
+                    updateFilter("district", value === "all" ? "" : value)
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select district" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Districts</SelectItem>
+                    {districts.map((district) => (
+                      <SelectItem key={district} value={district}>
+                        {district}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Tag */}
@@ -426,13 +426,12 @@ export function CustomerFilters({
                         ...filtersRef.current,
                         maxOrderAmount: "",
                       });
-                    } else if (key === "district") {
-                      setDistrictInput("");
-                      onFiltersChange({ ...filtersRef.current, district: "" });
                     } else {
                       updateFilter(
                         key,
-                        key.includes("Type") || key.includes("Rate")
+                        key.includes("Type") ||
+                          key.includes("Rate") ||
+                          key === "district"
                           ? "all"
                           : ""
                       );

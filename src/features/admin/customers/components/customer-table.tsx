@@ -173,7 +173,7 @@ export function CustomerTable({
   };
 
   const handleViewOrders = (customerId: string) => {
-    router.push(`/admin/user-management/customers/${customerId}/orders`);
+    router.push(`/admin/order-management?query=${customerId}`);
   };
 
   const handleDelete = (customerId: string) => {
@@ -232,34 +232,34 @@ export function CustomerTable({
           <Table>
             <TableHeader>
               <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
-                <TableHead className=" text-gray-800  max-w-[150px]">
+                <TableHead className=" text-gray-800  min-w-[150px]">
                   Customer Info
                 </TableHead>
-                <TableHead className=" text-gray-800  text-center max-w-[120px]">
+                <TableHead className=" text-gray-800  text-center min-w-[120px]">
                   Orders
                 </TableHead>
-                <TableHead className=" text-gray-800  max-w-[180px]">
+                <TableHead className=" text-gray-800  min-w-[180px]">
                   Success Rate
                 </TableHead>
-                <TableHead className=" text-gray-800  max-w-[100px]">
-                  Total Amount
+                <TableHead className=" text-gray-800  min-w-[100px]">
+                  Total
                 </TableHead>
-                <TableHead className=" text-gray-800  max-w-[150px]">
+                <TableHead className=" text-gray-800  min-w-[180px]">
                   Recent Orders
                 </TableHead>
-                <TableHead className=" text-gray-800  max-w-[80px]">
+                <TableHead className=" text-gray-800  min-w-[80px]">
                   Status
                 </TableHead>
-                <TableHead className=" text-gray-800  max-w-[150px]">
+                <TableHead className=" text-gray-800  min-w-[150px]">
                   Address
                 </TableHead>
-                <TableHead className=" text-gray-800  max-w-[120px]">
+                <TableHead className=" text-gray-800  min-w-[120px]">
                   Tags
                 </TableHead>
-                <TableHead className=" text-gray-800  max-w-[150px]">
+                <TableHead className=" text-gray-800  min-w-[150px]">
                   Notes
                 </TableHead>
-                <TableHead className=" text-gray-800  max-w-[120px]">
+                <TableHead className=" text-gray-800  min-w-[120px]">
                   Actions
                 </TableHead>
               </TableRow>
@@ -623,7 +623,9 @@ export function CustomerTable({
                           Edit Customer
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => handleViewOrders(customer.customer_id)}
+                          onClick={() =>
+                            handleViewOrders(customer.customer_info.phone)
+                          }
                         >
                           <Eye className="mr-2 h-4 w-4" />
                           View Orders
