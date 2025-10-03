@@ -15,43 +15,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { updateCustomer } from "../lib/api/customerClient";
+import { districts } from "../utils/customer";
 import { toast } from "sonner";
 import { z } from "zod";
+import { customerValidationSchema } from "../validation/customerValidation";
 
 // Validation schema
-const customerValidationSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Name is required")
-    .max(100, "Name must be less than 100 characters"),
-  phone: z
-    .string()
-    .min(10, "Phone number must be at least 10 digits")
-    .max(20, "Phone number must be less than 20 digits")
-    .regex(/^[0-9+\-\s()]+$/, "Invalid phone number format"),
-  alternative_phone: z
-    .string()
-    .max(20, "Alternative phone must be less than 20 digits")
-    .regex(/^[0-9+\-\s()]*$/, "Invalid phone number format")
-    .optional()
-    .or(z.literal("")),
-  email: z.string().email("Invalid email format").optional().or(z.literal("")),
-  address: z
-    .string()
-    .min(1, "Address is required")
-    .max(500, "Address must be less than 500 characters"),
-  district: z
-    .string()
-    .min(1, "District is required")
-    .max(100, "District must be less than 100 characters"),
-  customer_tag: z.string().optional(),
-  notes: z
-    .string()
-    .max(1000, "Notes must be less than 1000 characters")
-    .optional()
-    .or(z.literal("")),
-  status: z.enum(["active", "inactive", "blocked", "blacklisted"]),
-});
 
 interface CustomerTag {
   _id: string;
@@ -239,12 +208,28 @@ export default function EditCustomerForm({
               <Label htmlFor="district">
                 District <span className="text-red-500">*</span>
               </Label>
-              <Input
-                id="district"
+              <Select
                 value={formData.district}
-                onChange={(e) => handleInputChange("district", e.target.value)}
-                placeholder="Enter district"
-              />
+                onValueChange={(value) => handleInputChange("district", value)}
+              >
+                <SelectTrigger
+                  className={validationErrors.district ? "border-red-500" : ""}
+                >
+                  <SelectValue placeholder="Select district" />
+                </SelectTrigger>
+                <SelectContent>
+                  {districts.map((district) => (
+                    <SelectItem key={district} value={district}>
+                      {district}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {validationErrors.district && (
+                <p className="text-sm text-red-500 mt-1">
+                  {validationErrors.district}
+                </p>
+              )}
             </div>
 
             {/* Status */}

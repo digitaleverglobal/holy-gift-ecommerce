@@ -134,7 +134,7 @@ export function CustomerTable({
       await updateCustomerTag(customerId, tagId);
       toast.success("Customer tag updated successfully");
       // Refresh the page to show updated data
-      window.location.reload();
+      router.refresh();
     } catch (error) {
       console.error("Error updating customer tag:", error);
       toast.error("Failed to update customer tag");
@@ -157,7 +157,7 @@ export function CustomerTable({
       toast.success("Customer notes updated successfully");
       setEditingNotes(null);
       // Refresh the page to show updated data
-      window.location.reload();
+      router.refresh();
     } catch (error) {
       console.error("Error updating customer notes:", error);
       toast.error("Failed to update customer notes");
@@ -196,7 +196,7 @@ export function CustomerTable({
       toast.success("Customer deleted successfully");
       setDeleteDialog({ open: false, customerId: null });
       // Refresh the page to show updated data
-      window.location.reload();
+      router.refresh();
     } catch (error) {
       console.error("Error deleting customer:", error);
       toast.error("Failed to delete customer");
