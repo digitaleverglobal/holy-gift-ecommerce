@@ -383,10 +383,7 @@ export default function EmployeesListPage({
                               <Edit className="mr-2 h-4 w-4" />
                               Edit Admin
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Mail className="mr-2 h-4 w-4" />
-                              Send Email
-                            </DropdownMenuItem>
+
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               onClick={() =>
