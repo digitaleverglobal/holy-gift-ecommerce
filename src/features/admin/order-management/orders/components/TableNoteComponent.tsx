@@ -24,7 +24,15 @@ const noteSchema = z.object({
 
 type NoteFormValues = z.infer<typeof noteSchema>;
 
-const TableNoteComponent = ({ data }: { data: OrderDetailsProps }) => {
+const TableNoteComponent = ({
+  data,
+}: {
+  data: {
+    note: string;
+    id: string;
+    url: string;
+  };
+}) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -34,15 +42,15 @@ const TableNoteComponent = ({ data }: { data: OrderDetailsProps }) => {
     formState: { errors },
     reset,
   } = useForm<NoteFormValues>({
-    defaultValues: { note: data?.staff_note || "" },
+    defaultValues: { note: data?.note || "" },
     resolver: zodResolver(noteSchema),
   });
 
   const onSubmit = async (values: NoteFormValues) => {
     try {
       setLoading(true);
-      const response = await api.put("/order-management/stuff-note", {
-        id: data?._id,
+      const response = await api.put(data?.url, {
+        id: data?.id,
         note: values?.note,
       });
       toast.success(response.data?.data.message);
@@ -110,10 +118,10 @@ const TableNoteComponent = ({ data }: { data: OrderDetailsProps }) => {
         </DialogContent>
       </Dialog>
 
-      {data?.staff_note ? (
+      {data?.note ? (
         <TableToolTip
           trigger={<ClipboardPenLine size={16} className="cursor-pointer" />}
-          value={data?.staff_note}
+          value={data?.note}
         />
       ) : null}
     </div>

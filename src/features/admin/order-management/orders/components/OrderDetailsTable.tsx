@@ -212,7 +212,15 @@ Due: ${row.original.due_amount}
     {
       accessorKey: "note",
       header: "Note",
-      cell: ({ row }) => <TableNoteComponent data={row.original} />,
+      cell: ({ row }) => (
+        <TableNoteComponent
+          data={{
+            id: row.original?._id,
+            note: row?.original?.staff_note || "",
+            url: "/order-management/stuff-note",
+          }}
+        />
+      ),
     },
     {
       accessorKey: "invoiceId",

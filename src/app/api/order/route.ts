@@ -203,23 +203,23 @@ export async function POST(request: NextRequest) {
     );
 
     // 🟢 Clean up incomplete orders
-    await IncompleteOrderModel.updateOne(
-      { customer: customer._id },
-      {
-        $pull: {
-          items: {
-            product_variant_id: {
-              $in: payload.items.map((i) => i.product_variant_id),
-            },
-          },
-        },
-      }
-    );
+    // await IncompleteOrderModel.updateOne(
+    //   { customer: customer._id },
+    //   // {
+    //   //   $pull: {
+    //   //     items: {
+    //   //       product_variant_id: {
+    //   //         $in: payload.items.map((i) => i.product_variant_id),
+    //   //       },
+    //   //     },
+    //   //   },
+    //   // }
+    // );
 
     // 🟢 Remove the whole incomplete order if no items remain
     await IncompleteOrderModel.deleteMany({
       customer: customer._id,
-      items: { $size: 0 },
+      product_id: { $in: payload.items.map((i) => i.product_variant_id) },
     });
 
     // If online payment with advance, initiate payment gateway
