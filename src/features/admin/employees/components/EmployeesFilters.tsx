@@ -14,7 +14,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Download } from "lucide-react";
+import { Download, Filter } from "lucide-react";
 
 interface EmployeesFiltersProps {
   statusFilter: string;
@@ -36,12 +36,12 @@ const EmployeesFilters: React.FC<EmployeesFiltersProps> = ({
   uniqueRoles,
 }) => {
   return (
-    <Card>
+    <Card className="gap-1">
       <CardHeader>
-        <CardTitle className="text-lg">Filters & Actions</CardTitle>
-        <CardDescription>
-          Filter admins and perform bulk actions
-        </CardDescription>
+        <CardTitle className="text-lg">
+          <Filter className="h-5 w-5 text-gray-600 inline-block mr-1" />
+          Filters{" "}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col sm:flex-row gap-4">
