@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -603,12 +603,12 @@ export default function ProductVariantsManager({
                             type="number"
                             step="0.01"
                             min="0"
-                            value={variant.regular_price / 100}
+                            value={variant.regular_price}
                             onChange={(e) =>
                               updateExistingVariant(
                                 variant._id,
                                 "regular_price",
-                                parseFloat(e.target.value) * 100
+                                parseFloat(e.target.value) || 0
                               )
                             }
                             placeholder="0.00"
@@ -617,7 +617,7 @@ export default function ProductVariantsManager({
                         ) : (
                           <div className="p-3 bg-muted/30 rounded-md">
                             <span className="text-lg font-semibold text-green-600">
-                              ${(variant.regular_price / 100).toFixed(2)}
+                              ${Number(variant.regular_price).toFixed(2)}
                             </span>
                           </div>
                         )}
@@ -633,16 +633,14 @@ export default function ProductVariantsManager({
                             step="0.01"
                             min="0"
                             value={
-                              variant.special_price
-                                ? variant.special_price / 100
-                                : ""
+                              variant.special_price ? variant.special_price : ""
                             }
                             onChange={(e) =>
                               updateExistingVariant(
                                 variant._id,
                                 "special_price",
                                 e.target.value
-                                  ? parseFloat(e.target.value) * 100
+                                  ? parseFloat(e.target.value)
                                   : undefined
                               )
                             }
@@ -653,7 +651,7 @@ export default function ProductVariantsManager({
                           <div className="p-3 bg-muted/30 rounded-md">
                             {variant.special_price ? (
                               <span className="text-lg font-semibold text-orange-600">
-                                ${(variant.special_price / 100).toFixed(2)}
+                                ${Number(variant.special_price).toFixed(2)}
                               </span>
                             ) : (
                               <span className="text-sm text-muted-foreground">
@@ -720,16 +718,12 @@ export default function ProductVariantsManager({
                             type="number"
                             step="0.01"
                             min="0"
-                            value={
-                              variant.unit_price ? variant.unit_price / 100 : ""
-                            }
+                            value={variant.unit_price ? variant.unit_price : ""}
                             onChange={(e) =>
                               updateExistingVariant(
                                 variant._id,
                                 "unit_price",
-                                e.target.value
-                                  ? parseFloat(e.target.value) * 100
-                                  : 0
+                                e.target.value ? parseFloat(e.target.value) : 0
                               )
                             }
                             placeholder="0.00"
@@ -740,7 +734,7 @@ export default function ProductVariantsManager({
                             <span className="text-sm font-medium">
                               $
                               {variant.unit_price
-                                ? (variant.unit_price / 100).toFixed(2)
+                                ? Number(variant.unit_price).toFixed(2)
                                 : "0.00"}
                             </span>
                           </div>
@@ -1282,12 +1276,12 @@ export default function ProductVariantsManager({
                             type="number"
                             step="0.01"
                             min="0"
-                            value={variant.regular_price / 100}
+                            value={variant.regular_price}
                             onChange={(e) =>
                               updateVariant(
                                 variantIndex,
                                 "regular_price",
-                                parseFloat(e.target.value) * 100
+                                parseFloat(e.target.value) || 0
                               )
                             }
                             placeholder="0.00"
@@ -1301,16 +1295,14 @@ export default function ProductVariantsManager({
                             step="0.01"
                             min="0"
                             value={
-                              variant.special_price
-                                ? variant.special_price / 100
-                                : ""
+                              variant.special_price ? variant.special_price : ""
                             }
                             onChange={(e) =>
                               updateVariant(
                                 variantIndex,
                                 "special_price",
                                 e.target.value
-                                  ? parseFloat(e.target.value) * 100
+                                  ? parseFloat(e.target.value)
                                   : undefined
                               )
                             }
@@ -1324,12 +1316,12 @@ export default function ProductVariantsManager({
                             type="number"
                             step="0.01"
                             min="0"
-                            value={variant.unit_price / 100}
+                            value={variant.unit_price}
                             onChange={(e) =>
                               updateVariant(
                                 variantIndex,
                                 "unit_price",
-                                parseFloat(e.target.value) * 100
+                                parseFloat(e.target.value) || 0
                               )
                             }
                             placeholder="0.00"

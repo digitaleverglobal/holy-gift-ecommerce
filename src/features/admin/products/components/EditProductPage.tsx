@@ -331,9 +331,9 @@ export default function EditProductPage({
         images: data.images,
         slug: data.slug,
         SKU: data.SKU || undefined,
-        regular_price: Math.round(parseFloat(data.regular_price) * 100),
+        regular_price: parseFloat(data.regular_price),
         special_price: data.special_price
-          ? Math.round(parseFloat(data.special_price) * 100)
+          ? parseFloat(data.special_price)
           : undefined,
         barcode: data.barcode || undefined,
         shipping_weight: data.shipping_weight

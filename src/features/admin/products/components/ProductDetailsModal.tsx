@@ -88,7 +88,7 @@ export function ProductDetailsModal({
       style: "currency",
       currency: "USD",
       minimumFractionDigits: 2,
-    }).format(price / 100);
+    }).format(price);
   };
 
   if (!product) return null;
