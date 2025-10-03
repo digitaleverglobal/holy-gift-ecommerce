@@ -16,10 +16,7 @@ import {
 } from "@/features/admin/products/validation/product.validation";
 import { ensureModelsRegistered } from "@/database/models";
 import { StatusCodes } from "http-status-codes";
-import {
-  generateUniqueProductSKU,
-  generateBaseVariantSKU,
-} from "@/utils/skuGenerator";
+import { generateUniqueSKU } from "@/utils/skuGenerator";
 
 export async function GET(request: NextRequest) {
   try {
@@ -43,7 +40,6 @@ export async function GET(request: NextRequest) {
         totalProducts,
         activeProducts,
         inactiveProducts,
-        landingProducts,
         comboProducts,
         recentProducts,
         lowStockProducts,
@@ -51,7 +47,6 @@ export async function GET(request: NextRequest) {
         ProductModel.countDocuments(),
         ProductModel.countDocuments({ status: "active" }),
         ProductModel.countDocuments({ status: "inactive" }),
-        ProductModel.countDocuments({ is_landing: true }),
         ProductModel.countDocuments({ type: "combo" }),
         ProductModel.countDocuments({ created_at: { $gte: thirtyDaysAgo } }),
         ProductModel.countDocuments({
@@ -68,7 +63,6 @@ export async function GET(request: NextRequest) {
         total_products: totalProducts,
         active_products: activeProducts,
         inactive_products: inactiveProducts,
-        landing_products: landingProducts,
         combo_products: comboProducts,
         recent_products: recentProducts,
         products_on_sale: lowStockProducts,
@@ -89,7 +83,6 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get("type");
     const category_id = searchParams.get("category_id");
     const brand = searchParams.get("brand");
-    const is_landing = searchParams.get("is_landing");
     const min_price = searchParams.get("min_price");
     const max_price = searchParams.get("max_price");
 
@@ -123,13 +116,6 @@ export async function GET(request: NextRequest) {
     // Filter by brand
     if (brand) {
       filter.brand = brand;
-    }
-
-    // Filter by landing page products
-    if (is_landing === "true") {
-      filter.is_landing = true;
-    } else if (is_landing === "false") {
-      filter.is_landing = false;
     }
 
     // Filter by price range
@@ -173,7 +159,6 @@ export async function GET(request: NextRequest) {
         type: type || null,
         category_id: category_id || null,
         brand: brand || null,
-        is_landing: is_landing || null,
         min_price: min_price || null,
         max_price: max_price || null,
       },
@@ -202,21 +187,6 @@ export async function POST(request: NextRequest) {
     // Ensure all models are registered
     const { ProductModel, ProductVariantModel } = ensureModelsRegistered();
 
-    // Auto-generate SKU if not provided
-    let finalSKU = productData.SKU;
-    if (!finalSKU) {
-      finalSKU = await generateUniqueProductSKU(productData.title);
-    } else {
-      // Check if provided SKU already exists
-      const existingProduct = await ProductModel.findOne({
-        SKU: finalSKU,
-      });
-
-      if (existingProduct) {
-        throw new BadRequestError("SKU already exists");
-      }
-    }
-
     // Check if slug already exists (if provided)
     if (productData.slug) {
       const existingSlug = await ProductModel.findOne({
@@ -228,15 +198,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create product with auto-generated SKU
     const productDataWithSKU = {
       ...productData,
-      SKU: finalSKU,
     };
     const createdProduct = await ProductModel.create(productDataWithSKU);
 
     // Automatically create a base variant for the product (both single and combo products)
-    const baseVariantSKU = await generateBaseVariantSKU(finalSKU);
+    const baseVariantSKU = await generateUniqueSKU("base");
 
     const baseVariantData = {
       product_id: createdProduct._id,
@@ -246,14 +214,14 @@ export async function POST(request: NextRequest) {
       stock: 0,
       variant_type: "base",
       image_url: createdProduct.images || [],
-      barcode: createdProduct.barcode,
+      barcode: productData.barcode,
       unit_price: createdProduct.regular_price,
       product_unit: "piece",
       shipping_weight: createdProduct.shipping_weight,
     };
 
     // Create base variant
-    const baseVariant = await ProductVariantModel.create(baseVariantData);
+    await ProductVariantModel.create(baseVariantData);
 
     const product = await createdProduct.populate([
       { path: "category_id", select: "title" },

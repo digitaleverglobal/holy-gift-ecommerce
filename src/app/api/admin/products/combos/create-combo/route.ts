@@ -16,11 +16,8 @@ import {
 } from "@/lib/errors/custom-errors";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
-import {
-  generateUniqueProductSKU,
-  generateBaseVariantSKU,
-} from "@/utils/skuGenerator";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { generateUniqueSKU } from "@/utils/skuGenerator";
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,20 +36,8 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Auto-generate SKU if not provided
-    let finalSKU = comboData.SKU;
-    if (!finalSKU) {
-      finalSKU = await generateUniqueProductSKU(comboData.title);
-    } else {
-      // Check if provided SKU already exists
-      const existingProduct = await ProductModel.findOne({
-        SKU: finalSKU,
-      });
-
-      if (existingProduct) {
-        throw new BadRequestError("SKU already exists");
-      }
-    }
+    // Auto-generate unique SKU (always generate new SKU for POST)
+    // const finalSKU = await generateUniqueSKU();
 
     // Check if slug already exists (if provided)
     if (comboData.slug) {
@@ -85,27 +70,30 @@ export async function POST(request: NextRequest) {
       long_description: comboData.long_description,
       images: comboData.images || [],
       slug: comboData.slug,
-      SKU: finalSKU,
+      // SKU: finalSKU,
       regular_price: comboData.regular_price,
       special_price: comboData.special_price,
-      barcode: comboData.barcode,
+      // barcode: comboData.barcode,
       shipping_weight: comboData.shipping_weight,
       type: "combo",
       status: comboData.status || "active",
-      is_landing: comboData.is_landing || false,
     };
 
     const createdComboProduct = await ProductModel.create(comboProductData);
 
     // Create base variant for the combo product
-    const baseVariantSKU = await generateBaseVariantSKU(finalSKU);
+    const baseVariantSKU = await generateUniqueSKU("base");
     const baseVariantData = {
       product_id: createdComboProduct._id,
       SKU: baseVariantSKU,
+      barcode: comboData.barcode,
       regular_price: comboData.regular_price,
       special_price: comboData.special_price,
       stock: 0,
       variant_type: "base",
+      unit_price: comboData.regular_price,
+      product_unit: "piece",
+      shipping_weight: comboData.shipping_weight,
     };
 
     await ProductVariantModel.create(baseVariantData);

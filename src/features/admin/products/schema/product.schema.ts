@@ -10,14 +10,13 @@ export interface IProduct extends Document {
   long_description?: string;
   images: string[];
   slug: string;
-  SKU: string;
+  // SKU: string;
   regular_price: number;
   special_price?: number;
-  barcode?: string;
+  // barcode?: string;
   shipping_weight?: number;
   type: "single" | "combo";
   status: "active" | "inactive";
-  is_landing: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -83,11 +82,11 @@ const productSchema = new Schema<IProduct>(
         "Slug can only contain lowercase letters, numbers, and hyphens",
       ],
     },
-    SKU: {
-      type: String,
-      trim: true,
-      uppercase: true,
-    },
+    // SKU: {
+    //   type: String,
+    //   trim: true,
+    //   uppercase: true,
+    // },
     regular_price: {
       type: Number,
       required: [true, "Regular price is required"],
@@ -106,18 +105,18 @@ const productSchema = new Schema<IProduct>(
         message: "Special price must be less than regular price",
       },
     },
-    barcode: {
-      type: String,
-      trim: true,
-      validate: {
-        validator: function (value: string) {
-          if (!value) return true; // Optional field
-          // Allow alphanumeric barcodes
-          return /^[A-Za-z0-9]+$/.test(value);
-        },
-        message: "Barcode must contain only letters and numbers",
-      },
-    },
+    // barcode: {
+    //   type: String,
+    //   trim: true,
+    //   validate: {
+    //     validator: function (value: string) {
+    //       if (!value) return true; // Optional field
+    //       // Allow alphanumeric barcodes
+    //       return /^[A-Za-z0-9]+$/.test(value);
+    //     },
+    //     message: "Barcode must contain only letters and numbers",
+    //   },
+    // },
     shipping_weight: {
       type: Number,
       min: [0, "Shipping weight must be at least 0"],
@@ -138,10 +137,6 @@ const productSchema = new Schema<IProduct>(
       },
       default: "active",
     },
-    is_landing: {
-      type: Boolean,
-      default: false,
-    },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
@@ -154,12 +149,11 @@ const productSchema = new Schema<IProduct>(
 // Indexes
 productSchema.index({ title: 1 });
 productSchema.index({ slug: 1 }, { unique: true });
-productSchema.index({ SKU: 1 }, { unique: true });
+// productSchema.index({ SKU: 1 }, { unique: true });
 productSchema.index({ category_id: 1 });
 productSchema.index({ brand: 1 });
 productSchema.index({ status: 1 });
 productSchema.index({ type: 1 });
-productSchema.index({ is_landing: 1 });
 productSchema.index({ created_at: -1 });
 productSchema.index({ regular_price: 1 });
 productSchema.index({

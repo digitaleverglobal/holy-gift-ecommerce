@@ -642,14 +642,6 @@ export function ProductDetails({
                   >
                     In Stock
                   </Badge>
-                  {product.is_landing && (
-                    <Badge
-                      variant="outline"
-                      className="bg-blue-50 text-blue-700 border-blue-200"
-                    >
-                      Upcoming
-                    </Badge>
-                  )}
                   {product.status === "inactive" && (
                     <Badge
                       variant="outline"

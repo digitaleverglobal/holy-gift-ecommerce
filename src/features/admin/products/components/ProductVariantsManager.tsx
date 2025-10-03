@@ -249,10 +249,6 @@ export default function ProductVariantsManager({
         toast.error("Regular price must be greater than 0");
         return;
       }
-      if (variant.unit_price <= 0) {
-        toast.error("Unit price must be greater than 0");
-        return;
-      }
       if (!variant.product_unit) {
         toast.error("Product unit is required for each variant");
         return;
