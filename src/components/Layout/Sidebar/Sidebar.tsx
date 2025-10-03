@@ -16,8 +16,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface SidebarProps {
   user: IUserSession;
-  isMobileOpen: boolean;
-  onMobileClose: () => void;
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -52,7 +52,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     (item: MenuItemType) => {
       if (item.href) {
         router.push(item.href);
-        onMobileClose();
+        if (onMobileClose) {
+          onMobileClose();
+        }
       }
     },
     [router, onMobileClose]
