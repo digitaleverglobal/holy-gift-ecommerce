@@ -1,8 +1,6 @@
 import { connectToDatabase } from "@/database/db";
-import { AdminModel, OrderModel, ProductModel } from "@/database/models";
-import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
+import { AdminModel } from "@/database/models";
 import IncompleteOrderPage from "@/features/admin/order-management/incomplete-order/components/IncompleteOrderPage";
-import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import api from "@/lib/api";
 import { Metadata } from "next";
@@ -127,10 +125,18 @@ export default async function OrdersPage({
 
   // Fetch all required data
   const data = await fetchOrdersData(resolvedSearchParams);
-  console.log("data", data?.data[0]);
+  const employees = (await AdminModel.find().select("name _id")).map((emp) => ({
+    label: emp?.name as string,
+    value: emp._id.toString(),
+  }));
   return (
     <div>
-      <IncompleteOrderPage data={data?.data || []} />
+      <IncompleteOrderPage
+        data={data?.data?.data || []}
+        page={data?.data?.pagination?.page}
+        total={data?.data?.pagination?.totalPages}
+        employee={employees}
+      />
     </div>
   );
 }

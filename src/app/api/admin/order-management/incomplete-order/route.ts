@@ -105,7 +105,9 @@ export async function POST(request: NextRequest) {
       request.headers.get("x-real-ip") ||
       undefined;
     const userAgent = request.headers.get("user-agent") || "Unknown";
-    const order_source = request.headers.get("origin") || "Unknown";
+    const order_source = (
+      request.headers.get("x-forwarded-host") || request.headers.get("host")
+    )?.split(":")[0];
 
     // ---------------- Create / Update Incomplete Order ----------------
     // Check duplicate by IP
@@ -175,7 +177,7 @@ export async function GET(req: NextRequest) {
     const url = new URL(req.url);
     const params = url.searchParams;
 
-    // Build the filter object
+    // ------------------ Filters ------------------
     const filter: any = {};
 
     // Date range filter for createdAt
@@ -184,27 +186,199 @@ export async function GET(req: NextRequest) {
     if (from || to) {
       filter.createdAt = {};
       if (from) {
-        filter.createdAt.$gte = new Date(from);
+        const fromDate = new Date(from);
+        if (isNaN(fromDate.getTime())) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Invalid 'from' date format."
+          );
+        }
+        filter.createdAt.$gte = fromDate;
       }
       if (to) {
-        // Set to end of day for 'to' date
         const toDate = new Date(to);
+        if (isNaN(toDate.getTime())) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Invalid 'to' date format."
+          );
+        }
         toDate.setHours(23, 59, 59, 999);
         filter.createdAt.$lte = toDate;
       }
     }
 
-    // Status filter
+    // Status filter (case-insensitive)
     const status = params.get("status");
-    if (status && status !== "all") {
-      filter.status = status;
+    if (status && status.toLowerCase() !== "all") {
+      filter.status = { $regex: new RegExp(`^${status}$`, "i") };
     }
 
-    // Fetch filtered orders
-    const allOrders = await IncompleteOrderModel.find(filter)
-      .populate("customer")
-      .populate("product_id");
-    return createSuccessResponse(allOrders);
+    // ------------------ Pagination ------------------
+    const page = Math.max(1, parseInt(params.get("page") || "1", 10));
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(params.get("limit") || "10", 10))
+    );
+    const skip = (page - 1) * limit;
+
+    // ------------------ Query Search ------------------
+    const query = params.get("query");
+
+    if (query) {
+      // Use aggregation pipeline for searching in populated fields
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(escapedQuery, "i");
+
+      const pipeline: any[] = [
+        {
+          $lookup: {
+            from: "products",
+            localField: "product_id",
+            foreignField: "_id",
+            as: "product",
+          },
+        },
+        {
+          $lookup: {
+            from: "customers",
+            localField: "customer",
+            foreignField: "_id",
+            as: "customer",
+          },
+        },
+        {
+          $lookup: {
+            from: "admins",
+            localField: "assign_to",
+            foreignField: "_id",
+            as: "assign_to",
+          },
+        },
+        {
+          $unwind: { path: "$product", preserveNullAndEmptyArrays: true },
+        },
+        {
+          $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
+        },
+        {
+          $unwind: { path: "$assign_to", preserveNullAndEmptyArrays: true },
+        },
+        {
+          $addFields: {
+            assign_to: {
+              $cond: {
+                if: { $ifNull: ["$assign_to", false] },
+                then: {
+                  _id: "$assign_to._id",
+                  name: "$assign_to.name",
+                  email: "$assign_to.email",
+                  phone: "$assign_to.phone",
+                },
+                else: null,
+              },
+            },
+          },
+        },
+        {
+          $match: {
+            ...filter,
+            $or: [
+              { phone: regex },
+              { address: regex },
+              { notes: regex },
+              { "product.title": regex },
+              { "customer.name": regex },
+              { "customer.email": regex },
+            ],
+          },
+        },
+        { $sort: { createdAt: -1 } },
+        { $skip: skip },
+        { $limit: limit },
+      ];
+
+      const countPipeline: any[] = [
+        {
+          $lookup: {
+            from: "products",
+            localField: "product_id",
+            foreignField: "_id",
+            as: "product",
+          },
+        },
+        {
+          $lookup: {
+            from: "customers",
+            localField: "customer",
+            foreignField: "_id",
+            as: "customer",
+          },
+        },
+        {
+          $unwind: { path: "$product", preserveNullAndEmptyArrays: true },
+        },
+        {
+          $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
+        },
+        {
+          $match: {
+            ...filter,
+            $or: [
+              { phone: regex },
+              { address: regex },
+              { notes: regex },
+              { "product.title": regex },
+              { "customer.name": regex },
+              { "customer.email": regex },
+            ],
+          },
+        },
+        { $count: "total" },
+      ];
+
+      const [allOrders, countResult] = await Promise.all([
+        IncompleteOrderModel.aggregate(pipeline),
+        IncompleteOrderModel.aggregate(countPipeline),
+      ]);
+
+      const totalCount = countResult[0]?.total || 0;
+
+      return createSuccessResponse({
+        data: allOrders,
+        pagination: {
+          total: totalCount,
+          page,
+          limit,
+          totalPages: Math.ceil(totalCount / limit),
+        },
+      });
+    }
+
+    // ------------------ Query Execution (No Search) ------------------
+    const [allOrders, totalCount] = await Promise.all([
+      IncompleteOrderModel.find(filter)
+        .populate("customer")
+        .populate("product_id")
+        .populate("assign_to", "name email phone _id")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      IncompleteOrderModel.countDocuments(filter),
+    ]);
+    // ------------------ Response ------------------
+    return createSuccessResponse({
+      data: allOrders,
+      pagination: {
+        total: totalCount,
+        page,
+        limit,
+        totalPages: Math.ceil(totalCount / limit),
+      },
+    });
   } catch (error) {
     return handleApiError(error);
   }

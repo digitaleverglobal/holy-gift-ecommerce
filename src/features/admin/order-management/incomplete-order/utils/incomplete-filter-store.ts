@@ -44,6 +44,8 @@ interface FilterState {
   ) => void;
   resetFilters: () => void;
   getDefaultDates: () => { from: string; to: string };
+  selectedEmployeeId: string;
+  setSelectedEmployeeId: (id: string) => void;
 }
 
 export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
@@ -66,5 +68,7 @@ export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
     setFilters: (filters) => set({ ...filters }),
     resetFilters: () => set({ ...defaults, status: "all", limit: 10, page: 1 }),
     getDefaultDates: getDefaultDates,
+    selectedEmployeeId: "",
+    setSelectedEmployeeId: (id) => set({ selectedEmployeeId: id }),
   };
 });
