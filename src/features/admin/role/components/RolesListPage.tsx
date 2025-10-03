@@ -47,12 +47,13 @@ import {
   Download,
   ArrowUpDown,
   Loader2,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { IRole } from "../types/role.types";
 import { Types } from "mongoose";
 import { useRouter } from "next/navigation";
-import { deleteRole } from "../lib/rolesMutation"; // Assuming deleteRole is moved to rolesMutation
+import { deleteRole, toggleRoleStatus } from "../lib/rolesMutation"; // Assuming deleteRole is moved to rolesMutation
 import { toast } from "sonner";
 
 type ExtendedRole = IRole & {
@@ -68,6 +69,7 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
   const [roleToDelete, setRoleToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [isTogglingStatus, setIsTogglingStatus] = useState<string | null>(null);
   const router = useRouter();
 
   const formatDate = (date: string | Date) => {
@@ -100,6 +102,25 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
       setRoleToDelete(null);
+    }
+  };
+
+  // Handle status toggle
+  const handleToggleStatus = async (roleId: string, currentStatus: string) => {
+    const newStatus = currentStatus === "active" ? "inactive" : "active";
+    setIsTogglingStatus(roleId);
+    try {
+      const response = await toggleRoleStatus(roleId, newStatus);
+      if (response.success) {
+        toast.success(`Role status updated to ${newStatus}!`);
+        router.refresh(); // Refresh to update the list
+      } else {
+        toast.error(response.message || "Failed to update role status.");
+      }
+    } catch (error) {
+      toast.error("An error occurred while updating the role status.");
+    } finally {
+      setIsTogglingStatus(null);
     }
   };
 
@@ -179,7 +200,11 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
         return (
           <Badge
             variant={role.status === "active" ? "default" : "secondary"}
-            className="text-xs"
+            className={`text-xs ${
+              role.status === "active"
+                ? "bg-green-500 text-white"
+                : "bg-red-500 text-white"
+            }`}
           >
             {role.status}
           </Badge>
@@ -261,6 +286,35 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
               >
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Role
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  handleToggleStatus(String(role._id), role.status)
+                }
+                disabled={isTogglingStatus === String(role._id)}
+              >
+                {isTogglingStatus === String(role._id) ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    {role.status === "active"
+                      ? "Deactivating..."
+                      : "Activating..."}
+                  </>
+                ) : (
+                  <>
+                    {role.status === "active" ? (
+                      <>
+                        <X className="mr-2 h-4 w-4" />
+                        Mark as Inactive
+                      </>
+                    ) : (
+                      <>
+                        <Shield className="mr-2 h-4 w-4" />
+                        Mark as Active
+                      </>
+                    )}
+                  </>
+                )}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -372,12 +426,9 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
       </div>
 
       {/* DataTable */}
-      <Card>
+      <Card className="gap-1">
         <CardHeader>
           <CardTitle>Roles Management</CardTitle>
-          <CardDescription>
-            Manage user roles and their associated permissions
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <DataTable
