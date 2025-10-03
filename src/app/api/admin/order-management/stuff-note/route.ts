@@ -34,9 +34,9 @@ export async function PUT(request: NextRequest) {
       { _id: reqBody.id },
       { $set: { staff_note: reqBody.note } }
     );
-
+    await OrderModel.findById(reqBody?.id);
     return createSuccessResponse({
-      message: "Order note updated successfully",
+      message: "Incomplete order note updated successfully",
     });
   } catch (error) {
     return handleApiError(error);

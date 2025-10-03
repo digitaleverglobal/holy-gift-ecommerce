@@ -19,12 +19,19 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { useIncompleteOrderFilterStore } from "../utils/incomplete-filter-store";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Copy } from "lucide-react";
 import { handleCopy } from "../../orders/utils/lib";
 import { IIncompleteOrderDoc } from "../utils/interface";
 import { FaPhone, FaWhatsapp } from "react-icons/fa";
+import { Input } from "@/components/ui/input";
+import TableNoteComponent from "../../orders/components/TableNoteComponent";
+import Pagination from "@/components/Shared/Pagination";
+import MakeConfirm from "./MakeConfirm";
+import { SelectComboWithSearch } from "../../orders/components/SelectWithSearch";
+import { IOrderSelectorProps } from "../../orders/types";
+import AssignEmployee from "./AssignEmployee";
+import DeleteSelectedOrders from "./DeleteIncompleOrder";
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
@@ -54,7 +61,7 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "action",
     header: "Action",
-    cell: ({ row }) => <Button variant={"ghost"}>Make Confirm</Button>,
+    cell: ({ row }) => <MakeConfirm data={row?.original} />,
   },
   {
     accessorKey: "createdAt",
@@ -69,12 +76,24 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "last_update",
     header: "Last Update",
-    cell: ({ row }) => row.original.notes || "-", // or any last update info
+    cell: ({ row }) => (
+      <div className="max-w-60 whitespace-normal break-words">
+        {row.original.notes || "-"}
+      </div>
+    ), // or any last update info
   },
   {
     accessorKey: "notes",
     header: "Note",
-    cell: ({ row }) => `plus`, // or any last update info
+    cell: ({ row }) => (
+      <TableNoteComponent
+        data={{
+          id: row.original?._id as string,
+          note: row?.original?.notes || "",
+          url: "/order-management/incomplete-order/notes",
+        }}
+      />
+    ),
   },
   {
     accessorKey: "address",
@@ -150,7 +169,7 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "assign_to",
     header: "Employee",
-    cell: ({ row }) => row.original.assign_to?._id || "No Asigned", // or assign_to name if populated
+    cell: ({ row }) => row.original.assign_to?.name || "No Asigned", // or assign_to name if populated
   },
   {
     accessorKey: "status",
@@ -164,17 +183,36 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   },
 ];
 
-const IncompleOrderTable = ({ data }: { data: IIncompleteOrderDoc[] }) => {
-  const limitOptions = [10, 25, 50, 100];
+const IncompleOrderTable = ({
+  data,
+  page,
+  total,
+  employee,
+}: {
+  data: IIncompleteOrderDoc[];
+  total: number;
+  page: number;
+  employee: IOrderSelectorProps[];
+}) => {
+  const limitOptions = [1, 2, 3, 4, 5, 6, 10, 25, 50, 100];
   const searchParams = useSearchParams();
-  const { setQuery, limit, setLimit, query, selectedRows, setSelectedRows } =
-    useIncompleteOrderFilterStore();
+  const {
+    setQuery,
+    limit,
+    setLimit,
+    query,
+    selectedRows,
+    setSelectedRows,
+    selectedEmployeeId,
+    setSelectedEmployeeId,
+  } = useIncompleteOrderFilterStore();
   const router = useRouter();
 
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
+    pageCount: total,
     getPaginationRowModel: getPaginationRowModel(),
     manualPagination: true,
   });
@@ -186,7 +224,6 @@ const IncompleOrderTable = ({ data }: { data: IIncompleteOrderDoc[] }) => {
   useEffect(() => {
     setQuery((searchParams.get("query") as string) ?? "");
   }, [searchParams, setQuery]);
-  console.log(limit);
 
   useEffect(() => {
     setLimit(
@@ -220,49 +257,115 @@ const IncompleOrderTable = ({ data }: { data: IIncompleteOrderDoc[] }) => {
   };
 
   return (
-    <div className="overflow-hidden rounded-md border">
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
-              {headerGroup.headers.map((header) => {
-                return (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={row.getIsSelected() && "selected"}
-              >
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
+    <div className="">
+      {" "}
+      <div className="overflow-hidden rounded-md border">
+        <div className="flex items-center py-4 gap-4">
+          <Input
+            placeholder="Search"
+            value={query}
+            onChange={handleSearchChange}
+            className="max-w-60sm"
+          />
+          <div className="flex items-center gap-2">
+            <label htmlFor="limit" className="text-sm font-medium">
+              Show
+            </label>
+            <select
+              id="limit"
+              value={limit}
+              onChange={(e) => setLimit(Number(e.target.value))}
+              className="border rounded px-2 py-1"
+            >
+              {limitOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="limit" className="text-sm font-medium">
+              entries
+            </label>
+          </div>
+        </div>
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => {
+                  return (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                    </TableHead>
+                  );
+                })}
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-24 text-center">
-                No results.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  No results.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <Pagination
+        pagination={{
+          page: page,
+          limit: limit,
+          total: total,
+          totalPages: Math.ceil(total / limit),
+        }}
+        currentPage={page}
+        updateQuery={(key, value) => {
+          const params = new URLSearchParams(window.location.search);
+          params.set(key, value);
+          router.replace(`?${params.toString()}`);
+        }}
+      />
+      <DeleteSelectedOrders table={table} />
+      <div>
+        <h5 className="text-xl mt-5 font-bold mb-2">Transfer To*</h5>
+        <SelectComboWithSearch
+          options={employee}
+          placeholder="Select an Employee"
+          className="w-auto"
+          value={
+            employee.find((emp) => emp?.value === selectedEmployeeId)?.value ||
+            ""
+          }
+          onChange={(data) => setSelectedEmployeeId(data)}
+        />
+        <AssignEmployee selectedEmployeeId={selectedEmployeeId} table={table} />
+      </div>
     </div>
   );
 };
