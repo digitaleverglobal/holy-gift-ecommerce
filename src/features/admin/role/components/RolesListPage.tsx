@@ -371,36 +371,12 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
         </Card>
       </div>
 
-      {/* Filters Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Filters & Actions</CardTitle>
-          <CardDescription>
-            Filter roles and perform bulk actions
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* DataTable */}
       <Card>
         <CardHeader>
           <CardTitle>Roles Management</CardTitle>
           <CardDescription>
-            {filteredRoles.length} of {roles.length} roles
+            Manage user roles and their associated permissions
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -409,6 +385,18 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
             data={filteredRoles}
             searchKey="role_name"
             searchPlaceholder="Search roles..."
+            customFilter={
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            }
           />
         </CardContent>
       </Card>

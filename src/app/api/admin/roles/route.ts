@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
       .populate({ path: "permissions", model: PermissionModel })
       .sort(sortObj)
       .skip(skip)
-      .limit(limit)
+      // .limit(limit)
       .lean();
 
     // Fetch user counts for each role

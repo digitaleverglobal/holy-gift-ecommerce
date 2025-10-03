@@ -21,6 +21,7 @@ const page = async () => {
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
+  console.log(roles);
   return (
     <>
       <AccessWrapperNew
