@@ -175,7 +175,7 @@ export default function ProductSelector({
                         <div className="font-medium">{product.title}</div>
                         <div className="text-sm text-muted-foreground">
                           SKU: {product.SKU} | $
-                          {(product.regular_price / 100).toFixed(2)}
+                          {Number(product.regular_price).toFixed(2)}
                         </div>
                       </div>
                       <Check

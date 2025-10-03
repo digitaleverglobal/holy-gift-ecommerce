@@ -88,13 +88,12 @@ export default function EditProductPage({
       long_description: "",
       images: [],
       slug: "",
-      SKU: "",
+      // SKU: "",
       regular_price: "",
       special_price: "",
       barcode: "",
       shipping_weight: "",
       type: "single",
-      is_landing: false,
       combo_items: [],
     },
   });
@@ -232,7 +231,7 @@ export default function EditProductPage({
             long_description: foundProduct.long_description || "",
             images: foundProduct.images,
             slug: foundProduct.slug,
-            SKU: foundProduct.SKU,
+            // SKU: foundProduct.SKU,
             regular_price: foundProduct.regular_price.toString(),
             special_price: foundProduct.special_price
               ? foundProduct.special_price.toString()
@@ -240,7 +239,6 @@ export default function EditProductPage({
             barcode: foundProduct.barcode?.toString() || "",
             shipping_weight: foundProduct.shipping_weight?.toString() || "",
             type: foundProduct.type || "single",
-            is_landing: foundProduct.is_landing || false,
             combo_items: fetchedComboItems,
           });
         } else {
@@ -330,10 +328,10 @@ export default function EditProductPage({
         long_description: data.long_description || undefined,
         images: data.images,
         slug: data.slug,
-        SKU: data.SKU || undefined,
-        regular_price: Math.round(parseFloat(data.regular_price) * 100),
+        // SKU: data.SKU || undefined,
+        regular_price: parseFloat(data.regular_price),
         special_price: data.special_price
-          ? Math.round(parseFloat(data.special_price) * 100)
+          ? parseFloat(data.special_price)
           : undefined,
         barcode: data.barcode || undefined,
         shipping_weight: data.shipping_weight
@@ -341,7 +339,6 @@ export default function EditProductPage({
           : undefined,
         status: data.status,
         type: data.type,
-        is_landing: data.is_landing,
       };
 
       // Update product via API
@@ -619,7 +616,7 @@ export default function EditProductPage({
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <FormField
+                    {/* <FormField
                       control={form.control}
                       name="SKU"
                       render={({ field }) => (
@@ -631,7 +628,7 @@ export default function EditProductPage({
                           <FormMessage />
                         </FormItem>
                       )}
-                    />
+                    /> */}
 
                     <FormField
                       control={form.control}
@@ -842,26 +839,6 @@ export default function EditProductPage({
                           </SelectContent>
                         </Select>
                         <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="is_landing"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <div className="space-y-1 leading-none">
-                          <FormLabel className="cursor-pointer">
-                            Show on landing page
-                          </FormLabel>
-                        </div>
                       </FormItem>
                     )}
                   />
