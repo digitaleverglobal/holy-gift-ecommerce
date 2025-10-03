@@ -26,7 +26,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   ArrowLeft,
   Save,
@@ -42,11 +41,7 @@ import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
-import {
-  createProduct,
-  createComboProduct,
-  updateProduct,
-} from "../lib/api/productService";
+import { createProduct, createComboProduct } from "../lib/api/productService";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { CreateProductData } from "../types/products.types";
 import { getCategories } from "../../categories/lib/api/categoryService";
@@ -93,13 +88,12 @@ export default function AddProductPage({
       long_description: "",
       images: [],
       slug: "",
-      SKU: "",
+      // SKU: "",
       regular_price: "",
       special_price: "",
       barcode: "",
       shipping_weight: "",
       type: "single",
-      is_landing: false,
       combo_items: [],
     },
   });
@@ -268,7 +262,7 @@ export default function AddProductPage({
         long_description: data.long_description || undefined,
         images: imageUrls, // Use uploaded image URLs
         slug: data.slug,
-        SKU: data.SKU || undefined,
+        // SKU: data.SKU || undefined,
         regular_price: parseFloat(data.regular_price),
         special_price: data.special_price
           ? parseFloat(data.special_price)
@@ -279,7 +273,6 @@ export default function AddProductPage({
           : undefined,
         type: data.type,
         status: data.status,
-        is_landing: data.is_landing,
       };
 
       let response;
@@ -352,7 +345,7 @@ export default function AddProductPage({
           productId={createdProductId || undefined}
           attributes={attributes}
           attributeItems={attributeItems}
-          onVariantsChange={(variants) => {
+          onVariantsChange={(_variants) => {
             // Optional: Handle variants change
           }}
         />
@@ -675,7 +668,7 @@ export default function AddProductPage({
                     name="brand"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Brand *</FormLabel>
+                        <FormLabel>Brand</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
@@ -754,26 +747,6 @@ export default function AddProductPage({
                       </FormItem>
                     )}
                   />
-
-                  <FormField
-                    control={form.control}
-                    name="is_landing"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <div className="space-y-1 leading-none">
-                          <FormLabel className="cursor-pointer">
-                            Show on landing page
-                          </FormLabel>
-                        </div>
-                      </FormItem>
-                    )}
-                  />
                 </CardContent>
               </Card>
 
@@ -831,7 +804,7 @@ export default function AddProductPage({
                   </div>
 
                   <div className="grid gap-4 ">
-                    <FormField
+                    {/* <FormField
                       control={form.control}
                       name="SKU"
                       render={({ field }) => (
@@ -843,7 +816,7 @@ export default function AddProductPage({
                           <FormMessage />
                         </FormItem>
                       )}
-                    />
+                    /> */}
 
                     <FormField
                       control={form.control}

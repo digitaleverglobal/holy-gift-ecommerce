@@ -26,7 +26,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  ArrowLeft,
   Save,
   User,
   Mail,
@@ -36,6 +35,7 @@ import {
   Lock,
   Camera,
   X,
+  CheckCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -65,6 +65,7 @@ const editAdminSchema = z
       .min(10, "Address must be at least 10 characters")
       .max(200, "Address must be less than 200 characters"),
     admin_role: z.string().min(1, "Please select a role"),
+    isActive: z.boolean(),
     password: z
       .string()
       .optional()
@@ -109,6 +110,7 @@ export default function EditEmployeePage({
       phone: adminData.phone || "",
       address: adminData.address || "",
       admin_role: (adminData.admin_role as any)?.id || "",
+      isActive: adminData.isActive ?? true,
       password: adminData.password || "",
       confirmPassword: adminData.password || "",
     },
@@ -175,7 +177,7 @@ export default function EditEmployeePage({
   };
 
   return (
-    <div className="container mx-auto ">
+    <div className=" mx-auto ">
       <div className="space-y-6">
         {/* Page Header */}
         <div className="flex items-center justify-between">
@@ -346,6 +348,51 @@ export default function EditEmployeePage({
                                     {role.role_name}
                                   </SelectItem>
                                 ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div></div> {/* Empty space for layout */}
+                      <FormField
+                        control={form.control}
+                        name="isActive"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Status *
+                            </FormLabel>
+                            <Select
+                              onValueChange={(value) =>
+                                field.onChange(value === "true")
+                              }
+                              defaultValue={field.value ? "true" : "false"}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="border-gray-200 w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md">
+                                  <div className="flex items-center gap-2">
+                                    <CheckCircle className="h-4 w-4 text-gray-400" />
+                                    <SelectValue placeholder="Select status" />
+                                  </div>
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="true">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                    Active
+                                  </div>
+                                </SelectItem>
+                                <SelectItem value="false">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                                    Inactive
+                                  </div>
+                                </SelectItem>
                               </SelectContent>
                             </Select>
                             <FormMessage className="text-xs text-red-600" />

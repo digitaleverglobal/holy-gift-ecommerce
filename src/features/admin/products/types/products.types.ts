@@ -15,7 +15,6 @@ export interface Product {
   shipping_weight?: number;
   type: "single" | "combo";
   status: "active" | "inactive";
-  is_landing: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -64,14 +63,13 @@ export interface CreateProductData {
   long_description?: string;
   images: string[];
   slug: string;
-  SKU?: string;
+  // SKU?: string;
   regular_price: number;
   special_price?: number;
   barcode: string;
   shipping_weight?: number;
   type?: "single" | "combo";
   status?: "active" | "inactive";
-  is_landing?: boolean;
   combo_items?: { product_id: string }[];
 }
 
@@ -91,7 +89,6 @@ export interface UpdateProductData {
   shipping_weight?: number;
   type?: "single" | "combo";
   status?: "active" | "inactive";
-  is_landing?: boolean;
 }
 
 export interface ProductVariant {

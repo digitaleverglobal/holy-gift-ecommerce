@@ -485,13 +485,13 @@ function CampaignCard({
   const daysLeft = Math.ceil(timeLeft / (1000 * 60 * 60 * 24));
 
   return (
-    <div className="bg-gradient-to-br from-white to-gray-50/50 dark:from-card dark:to-card/50 rounded-xl p-8 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden relative">
+    <div className="bg-[url('/bg1.jpg')] bg-cover bg-center rounded-xl p-8 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden relative">
       {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-3">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-secondary/10" />
+      <div className="absolute inset-0 opacity-85">
+        <div className="absolute inset-0 bg-white" />
       </div>
 
-      <div className="relative z-10">
+      <div className="relative z-10 ">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
           {/* Campaign Info */}
           <div className="space-y-6">

@@ -13,6 +13,7 @@ import {
   ImageIcon,
   Loader2,
   ClipboardMinus,
+  NotebookText,
 } from "lucide-react";
 import {
   Product as AdminProduct,
@@ -638,14 +639,6 @@ export function ProductDetails({
                   >
                     In Stock
                   </Badge>
-                  {product.is_landing && (
-                    <Badge
-                      variant="outline"
-                      className="bg-blue-50 text-blue-700 border-blue-200"
-                    >
-                      Upcoming
-                    </Badge>
-                  )}
                   {product.status === "inactive" && (
                     <Badge
                       variant="outline"
@@ -1065,19 +1058,16 @@ export function ProductDetails({
         )}
 
         {/* Additional Product Information */}
-        <div className="mt-16 space-y-8">
+        <div className="mt-10 space-y-8">
           {/* Product Description */}
           {!activeCampaign && (
-            <Card className="border py-0 border-gray-200 shadow-sm overflow-hidden">
+            <Card className="border py-0 border-gray-200 shadow-none overflow-hidden">
               <CardContent className="p-0">
                 {/* Header */}
-                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-100">
+                <div className=" px-6 py-4 border-b border-gray-100">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                      <ClipboardMinus className="w-4 h-4 text-white" />
-                    </div>
-                    <h2 className="text-xl font-semibold text-gray-900">
-                      Product Description
+                    <h2 className="text-xl font-medium text-gray-900 flex items-center gap-1">
+                      <NotebookText className="" /> Product Description
                     </h2>
                   </div>
                 </div>

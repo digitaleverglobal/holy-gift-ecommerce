@@ -30,3 +30,11 @@ export const deleteRole = async (
   const response = await api.delete(`/roles/${id}`);
   return response.data;
 };
+
+export const toggleRoleStatus = async (
+  id: string,
+  status: "active" | "inactive"
+): Promise<{ success: boolean; data: Role; message: string }> => {
+  const response = await api.put(`/roles/${id}`, { status });
+  return response.data;
+};

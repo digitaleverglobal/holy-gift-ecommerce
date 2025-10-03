@@ -32,6 +32,11 @@ export async function GET(request: NextRequest) {
       paginationSchema
     );
 
+    // Get filter parameters
+    const search = searchParams.get("search") || "";
+    const role = searchParams.get("role") || "";
+    const status = searchParams.get("status") || "";
+
     // Calculate skip value for pagination
     const skip = (page - 1) * limit;
 
@@ -40,16 +45,41 @@ export async function GET(request: NextRequest) {
       ? { [sort]: order === "asc" ? 1 : -1 }
       : { createdAt: -1 };
 
-    // Fetch users with pagination
+    // Build filter query
+    const filterQuery: any = {};
+
+    // Search filter (name or email)
+    if (search) {
+      filterQuery.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    // Role filter - filter by admin_role reference
+    if (role && role !== "all") {
+      filterQuery.admin_role = role;
+    }
+
+    // Status filter
+    if (status && status !== "all") {
+      if (status === "active") {
+        filterQuery.isActive = true;
+      } else if (status === "inactive") {
+        filterQuery.isActive = false;
+      }
+    }
+
+    // Fetch users with pagination and filtering
     const [users, total] = await Promise.all([
-      AdminModel.find({})
+      AdminModel.find(filterQuery)
         .select("-password")
         .populate({ path: "admin_role", model: RoleModel })
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
         .lean(),
-      AdminModel.countDocuments(),
+      AdminModel.countDocuments(filterQuery),
     ]);
 
     const response = {
@@ -59,6 +89,8 @@ export async function GET(request: NextRequest) {
         limit,
         total,
         totalPages: Math.ceil(total / limit),
+        hasNext: page < Math.ceil(total / limit),
+        hasPrev: page > 1,
       },
     };
 

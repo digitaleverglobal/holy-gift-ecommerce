@@ -6,7 +6,7 @@ const productValidationSchema = z
     title: z.string().min(1, "Product title is required"),
     subtitle: z.string().optional(),
     category_id: z.string().min(1, "Category is required"),
-    brand: z.string().min(1, "Brand is required"),
+    brand: z.string().optional(),
     status: z.enum(["active", "inactive"]),
     short_description: z.string().optional(),
     long_description: z.string().optional(),
@@ -18,7 +18,6 @@ const productValidationSchema = z
     barcode: z.string().min(1, "Barcode is required"),
     shipping_weight: z.string().optional(),
     type: z.enum(["single", "combo"]),
-    is_landing: z.boolean(),
     combo_items: z
       .array(
         z.object({
@@ -49,7 +48,7 @@ export const createProductSchema = z
       .max(200, "Title cannot exceed 200 characters")
       .trim(),
     category_id: z.string().min(1, "Category is required"),
-    brand: z.string().min(1, "Brand is required").optional(),
+    brand: z.string().optional(),
     subtitle: z
       .string()
       .max(150, "Subtitle cannot exceed 150 characters")
@@ -86,14 +85,13 @@ export const createProductSchema = z
       .number()
       .min(0, "Special price must be at least 0")
       .optional(),
-    barcode: z.string().min(1, "Barcode is required").optional(),
+    barcode: z.string().min(1, "Barcode is required"),
     shipping_weight: z
       .number()
       .min(0, "Shipping weight must be at least 0")
       .optional(),
     type: z.enum(["single", "combo"]).default("single"),
     status: z.enum(["active", "inactive"]).default("active"),
-    is_landing: z.boolean().default(false),
   })
   .refine(
     (data) => {
