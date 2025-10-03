@@ -48,10 +48,8 @@ async function fetchOrdersData(
         // API call for orders data
         (async () => {
           try {
-            console.time("aggregate");
             const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
             const response = await api.get(apiUrl);
-            console.timeEnd("aggregate");
             return response.data;
           } catch (error) {
             console.error("Failed to fetch orders data:", error);
@@ -128,7 +126,6 @@ export default async function OrdersPage({
   // Fetch all required data
   const { ordersApiData, employees, products, orderTags, orderStatusCount } =
     await fetchOrdersData(resolvedSearchParams);
-
   return (
     <div>
       <OrderPage

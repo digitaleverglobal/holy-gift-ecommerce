@@ -76,11 +76,20 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "last_update",
     header: "Last Update",
-    cell: ({ row }) => (
-      <div className="max-w-60 whitespace-normal break-words">
-        {row.original.notes || "-"}
-      </div>
-    ), // or any last update info
+    cell: ({ row }) => {
+      let note = "-";
+
+      if (row?.original?.duplicate_ip && row?.original?.duplicate_phone) {
+        note = "Duplicate Order by Number & IP!";
+      } else if (row?.original?.duplicate_ip) {
+        note = "Duplicate Order by IP!";
+      } else if (row?.original?.duplicate_phone) {
+        note = "Duplicate Order by Number!";
+      }
+      return (
+        <div className="max-w-60 whitespace-normal break-words">{note}</div>
+      );
+    }, // or any last update info
   },
   {
     accessorKey: "notes",
@@ -106,7 +115,7 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
             href={`admin/orders/${row.original._id}`}
             className="text-primary hover:underline truncate"
           >
-            {row.original.customer?.name}
+            {row.original.customer?.name!}
           </Link>
           <Copy
             className="cursor-pointer"
@@ -158,9 +167,10 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
     cell: ({ row }) => (
       <div className="flex-1">
         <div className="text-sm">
-          {row?.original?.quantity} x {row?.original?.product_id?.title}{" "}
-          {row?.original?.product_id?.special_price ??
-            row?.original?.product_id?.regular_price}
+          {row?.original?.quantity} x{" "}
+          {row?.original?.product_variant_id?.product_id?.title}{" "}
+          {row?.original?.product_variant_id?.product_id?.special_price ??
+            row?.original?.product_variant_id?.product_id?.regular_price}
           Tk
         </div>
       </div>
@@ -313,6 +323,11 @@ const IncompleOrderTable = ({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  className={
+                    row.original.status === "confirm"
+                      ? "bg-green-100 hover:bg-green-200"
+                      : ""
+                  }
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>

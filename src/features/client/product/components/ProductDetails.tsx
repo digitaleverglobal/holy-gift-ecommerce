@@ -240,7 +240,6 @@ export function ProductDetails({
 
   // handleIncompleOrder function
   const handleIncompleOrder = async () => {
-    console.log(selectedVariant);
     try {
       const payload = {
         phone: orderForm.phoneNumber,
@@ -248,7 +247,7 @@ export function ProductDetails({
         address: orderForm.address,
         name: orderForm.userName,
         district: orderForm.district,
-        product_id: selectedVariant?.product_id,
+        product_variant_id: selectedVariant?._id,
         quantity: quantity,
         unit_price: currentPrice,
         order_source: null,
@@ -282,12 +281,10 @@ export function ProductDetails({
       } else if (data.bkashURL) {
         window.location.href = data.bkashURL;
       } else if (data.order_id) {
-        toast.success("Order placed successfully!");
+        // toast.success("Order placed successfully!");
       } else {
-        toast.info("Order created, but no payment step returned.");
+        // toast.info("Order created, but no payment step returned.");
       }
-    } catch (err: any) {
-      toast.error(err?.message || "Error placing order");
     }
   };
 

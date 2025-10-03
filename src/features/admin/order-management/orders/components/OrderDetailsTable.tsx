@@ -254,62 +254,64 @@ Due: ${row.original.due_amount}
     {
       accessorKey: "nameAndNumber",
       header: "Name & Number",
-      cell: ({ row }) => (
-        <div className="flex flex-col gap-1 max-w-60">
-          <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
-            {" "}
-            <Link
-              href={`/admin/order-management/${row.original._id}`}
-              className="text-primary hover:underline truncate"
-            >
-              {row.original.customer?.name}
-            </Link>
-            <Copy
-              className="cursor-pointer"
-              size={18}
-              onClick={() => handleCopy(row.original.customer?.name || "")}
-            />
-          </div>
-          <div className="">
-            <div className="flex items-center rounded-lg justify-between border w-auto px-2">
-              <span className="font-bold text-base py-1">
-                {row.original.customer?.phone}
-              </span>
-              <div className="flex gap-2 items-center">
-                <Link
-                  href={`https://wa.me/${row.original.customer?.phone}`}
-                  className="bg-[#075E54] p-1 rounded cursor-pointer"
-                >
-                  <FaWhatsapp size={18} color="#fff" />
-                </Link>
-                <Link
-                  href={`tel:${row.original?.customer?.phone}`}
-                  className="bg-[#2590d3] p-1 rounded cursor-pointer"
-                >
-                  <FaPhone size={18} color="#fff" />
-                </Link>
-                <div className="bg-[#007bff] p-1 rounded cursor-pointer">
-                  <Copy
-                    size={18}
-                    color="#fff"
-                    onClick={() =>
-                      handleCopy(row.original.customer?.phone || "")
-                    }
-                  />
+      cell: ({ row }) => {
+        return (
+          <div className="flex flex-col gap-1 max-w-60">
+            <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
+              {" "}
+              <Link
+                href={`/admin/order-management/${row.original._id}`}
+                className="text-primary hover:underline truncate"
+              >
+                {row.original.customer?.name}
+              </Link>
+              <Copy
+                className="cursor-pointer"
+                size={18}
+                onClick={() => handleCopy(row.original.customer?.name || "")}
+              />
+            </div>
+            <div className="">
+              <div className="flex items-center rounded-lg justify-between border w-auto px-2">
+                <span className="font-bold text-base py-1">
+                  {row.original.customer?.phone}
+                </span>
+                <div className="flex gap-2 items-center">
+                  <Link
+                    href={`https://wa.me/${row.original.customer?.phone}`}
+                    className="bg-[#075E54] p-1 rounded cursor-pointer"
+                  >
+                    <FaWhatsapp size={18} color="#fff" />
+                  </Link>
+                  <Link
+                    href={`tel:${row.original?.customer?.phone}`}
+                    className="bg-[#2590d3] p-1 rounded cursor-pointer"
+                  >
+                    <FaPhone size={18} color="#fff" />
+                  </Link>
+                  <div className="bg-[#007bff] p-1 rounded cursor-pointer">
+                    <Copy
+                      size={18}
+                      color="#fff"
+                      onClick={() =>
+                        handleCopy(row.original.customer?.phone || "")
+                      }
+                    />
+                  </div>
                 </div>
               </div>
+              {row?.original.order_source?.name ? (
+                <div className="flex gap-2 mt-1">
+                  <strong>Source:</strong>{" "}
+                  {row?.original.order_source?.name ?? ""}
+                </div>
+              ) : (
+                ""
+              )}
             </div>
-            {row?.original.order_source?.name ? (
-              <div className="flex gap-2 mt-1">
-                <strong>Source:</strong>{" "}
-                {row?.original.order_source?.name ?? ""}
-              </div>
-            ) : (
-              ""
-            )}
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       accessorKey: "date",
