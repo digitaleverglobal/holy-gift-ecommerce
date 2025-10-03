@@ -54,8 +54,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   return (
-    <div className="min-h-screen">
-      <main className="pb-4">
+    <div className="min-h-screen bg-[url('/bg1.jpg')] bg-no-repeat bg-cover">
+      <main className="pb-4 bg-white/85">
         <ProductDetails product={product} campaignData={campaignData} />
         <RelatedProducts
           currentProductId={product._id}

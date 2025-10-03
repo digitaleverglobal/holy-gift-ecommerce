@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 export default function CreateRoleSkeleton() {
   return (
-    <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 bg-gray-50 min-h-screen">
+    <div className=" mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 bg-gray-50 min-h-screen">
       {/* Page Header */}
       <div className="space-y-2">
         <Skeleton className="h-8 w-48 bg-gray-200" />
