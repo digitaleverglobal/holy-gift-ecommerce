@@ -57,11 +57,13 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
         </Button>
 
         {/* Sidebar controlled here */}
-        <Sidebar
-          user={session?.user!}
-          isMobileOpen={isMobileOpen}
-          onMobileClose={handleMobileClose}
-        />
+        <div className="md:hidden">
+          <Sidebar
+            user={session?.user!}
+            isMobileOpen={isMobileOpen}
+            onMobileClose={handleMobileClose}
+          />
+        </div>
 
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold text-white">
