@@ -183,7 +183,7 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
       <DialogTrigger asChild>
         <Button variant="ghost">Make Confirm</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] md:max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Confirm Order</DialogTitle>
         </DialogHeader>

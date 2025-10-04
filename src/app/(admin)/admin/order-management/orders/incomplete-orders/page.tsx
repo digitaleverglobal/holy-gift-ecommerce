@@ -68,7 +68,7 @@ export default async function OrdersPage({
     label: emp?.name as string,
     value: emp._id.toString(),
   }));
-  console.log(data?.data?.data[0]);
+  console.log(data?.data?.data.length);
   return (
     <div>
       <IncompleteOrderPage
