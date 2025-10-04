@@ -167,7 +167,7 @@ async function FeaturedProductCard({
             <div className="flex flex-wrap items-center space-x-2">
               {product.special_price ? (
                 <>
-                  <span className="text-xl font-bold text-primary">
+                  <span className="text-md font-bold text-primary">
                     {formatCurrency(product.special_price)}
                   </span>
                   <span className="text-sm text-muted-foreground line-through">
@@ -194,6 +194,45 @@ async function FeaturedProductCard({
   );
 }
 
+async function FeaturedProductsSection({
+  heroSection,
+}: {
+  heroSection: HeroSectionData;
+}) {
+  // Fetch products to check if they actually exist
+  const product1 = heroSection.feature_product_1
+    ? await getProduct(heroSection.feature_product_1)
+    : null;
+  const product2 = heroSection.feature_product_2
+    ? await getProduct(heroSection.feature_product_2)
+    : null;
+
+  // Only show section if at least one product exists
+  const hasValidProducts = product1 || product2;
+
+  if (!hasValidProducts) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="text-center lg:text-left">
+        <h2 className="text-2xl font-bold text-foreground mb-1">
+          Featured Products
+        </h2>
+        <p className="text-muted-foreground">Discover our top picks</p>
+      </div>
+
+      {product1 && (
+        <FeaturedProductCard productPromise={Promise.resolve(product1)} />
+      )}
+      {product2 && (
+        <FeaturedProductCard productPromise={Promise.resolve(product2)} />
+      )}
+    </div>
+  );
+}
+
 export async function HeroSection() {
   const heroSection = await getActiveHeroSection();
 
@@ -211,20 +250,26 @@ export async function HeroSection() {
     );
   }
 
-  // Prepare product fetch promises (do not await yet for streaming via Suspense)
-  const product1Promise = heroSection.feature_product_1
-    ? getProduct(heroSection.feature_product_1)
-    : Promise.resolve(null);
-  const product2Promise = heroSection.feature_product_2
-    ? getProduct(heroSection.feature_product_2)
-    : Promise.resolve(null);
+  // Check if products actually exist by fetching them
+  const product1 = heroSection.feature_product_1
+    ? await getProduct(heroSection.feature_product_1)
+    : null;
+  const product2 = heroSection.feature_product_2
+    ? await getProduct(heroSection.feature_product_2)
+    : null;
+
+  const hasValidProducts = product1 || product2;
 
   return (
     <section>
       <div className="w-full mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Banner - Left Side */}
-          <div className="lg:col-span-2">
+        <div
+          className={`grid grid-cols-1 gap-8 ${
+            hasValidProducts ? "lg:grid-cols-3" : ""
+          }`}
+        >
+          {/* Main Banner */}
+          <div className={hasValidProducts ? "lg:col-span-2" : "w-full"}>
             <div className="relative w-full h-[500px] rounded-md overflow-hidden bg-muted shadow-none border border-slate-300 group">
               <img
                 src={heroSection.banner_image || "/placeholder.svg"}
@@ -236,22 +281,19 @@ export async function HeroSection() {
             </div>
           </div>
 
-          {/* Right Side - Featured Products */}
-          <div className="space-y-6">
-            <div className="text-center lg:text-left">
-              <h2 className="text-2xl font-bold text-foreground mb-2">
-                Featured Products
-              </h2>
-              <p className="text-muted-foreground">Discover our top picks</p>
-            </div>
-
-            <Suspense fallback={<ProductCardSkeleton />}>
-              <FeaturedProductCard productPromise={product1Promise} />
+          {/* Featured Products Section */}
+          {hasValidProducts && (
+            <Suspense
+              fallback={
+                <div className="space-y-6">
+                  <ProductCardSkeleton />
+                  <ProductCardSkeleton />
+                </div>
+              }
+            >
+              <FeaturedProductsSection heroSection={heroSection} />
             </Suspense>
-            <Suspense fallback={<ProductCardSkeleton />}>
-              <FeaturedProductCard productPromise={product2Promise} />
-            </Suspense>
-          </div>
+          )}
         </div>
       </div>
     </section>

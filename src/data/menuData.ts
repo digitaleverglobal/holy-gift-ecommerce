@@ -364,9 +364,9 @@ export const menuData: MenuItem[] = [
     ],
   },
   {
-    id: "others",
-    label: "Others",
-    icon: "MoreHorizontal",
+    id: "content-management",
+    label: "Content Management",
+    icon: "FileText",
     children: [
       {
         id: "hero-sections",
