@@ -207,7 +207,7 @@ export function Navigation({ socialLinks = [] }: NavigationProps) {
 
 function TopHeaderBar({ socialLinks }: { socialLinks: ISocialLink[] }) {
   return (
-    <div className="bg-slate-700 text-white py-2">
+    <div className="bg-[#212222]/90 text-white py-2">
       <div className=" w-full md:max-w-5/6 mx-auto md:px-0 px-4">
         <div className="flex items-center justify-between text-sm">
           {/* Welcome Message */}

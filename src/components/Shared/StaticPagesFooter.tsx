@@ -33,7 +33,7 @@ export function StaticPagesFooter() {
       <div className="space-y-4">
         <h3 className="font-semibold text-lg flex items-center gap-2">
           <FileText className="w-5 h-5" />
-          QUICK PAGES
+          Important Links
         </h3>
         <div className="space-y-3">
           {[...Array(5)].map((_, index) => (
@@ -55,7 +55,7 @@ export function StaticPagesFooter() {
       <div className="space-y-4">
         <h3 className="font-semibold text-lg flex items-center gap-2">
           <FileText className="w-5 h-5" />
-          QUICK PAGES
+          Important Links
         </h3>
         {error ? (
           <div className="flex items-center gap-2 text-gray-400 text-sm">
@@ -72,8 +72,7 @@ export function StaticPagesFooter() {
   return (
     <div className="space-y-4">
       <h3 className="font-semibold text-lg flex items-center gap-2">
-        <FileText className="w-5 h-5 text-yellow-400" />
-        QUICK PAGES
+        Important Links
       </h3>
       <div className="space-y-2">
         {staticPages.slice(0, 6).map((page) => (

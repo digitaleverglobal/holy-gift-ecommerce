@@ -46,7 +46,7 @@ export function NewsletterSection() {
   ];
 
   return (
-    <section className="py-16 lg:py-20 bg-slate-700 relative overflow-hidden">
+    <section className="py-16 lg:py-20 bg-gradient-to-br from-[#212222]/90 to-[#212222]/80 relative overflow-hidden">
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/10 to-transparent"></div>
@@ -66,9 +66,9 @@ export function NewsletterSection() {
           </h2>
 
           {/* Description */}
-          <p className="text-gray-300 text-lg mb-12 max-w-2xl mx-auto leading-relaxed">
-            Praesent fringilla erat a lacinia egestas. Donec vehicula tempor
-            libero et cursus. Donec non quam urna. Quisque vitae porta ipsum.
+          <p className="text-gray-300 text-lg mb-6 max-w-2xl mx-auto leading-relaxed">
+            Stay updated with the latest news, offers, and exclusive deals
+            directly in your inbox.
           </p>
 
           {/* Newsletter Form */}
@@ -102,7 +102,7 @@ export function NewsletterSection() {
           </motion.div>
 
           {/* Brand Logos */}
-          <motion.div
+          {/* <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
@@ -118,7 +118,7 @@ export function NewsletterSection() {
                 viewport={{ once: true }}
                 className="flex items-center justify-center grayscale hover:grayscale-0 transition-all duration-300 opacity-60 hover:opacity-100"
               >
-                {/* Using brand names as text since external images might not load */}
+               
                 <div className="text-white/70 hover:text-white font-medium text-lg tracking-wide transition-colors">
                   {brand.name === "Google" && (
                     <span style={{ fontFamily: "Product Sans, sans-serif" }}>
@@ -148,7 +148,7 @@ export function NewsletterSection() {
                 </div>
               </motion.div>
             ))}
-          </motion.div>
+          </motion.div> */}
         </motion.div>
       </div>
     </section>
