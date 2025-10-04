@@ -8,6 +8,7 @@ import { BestDeals } from "./components/BestDeals";
 import { HighlightProducts } from "./components/HighlightProducts";
 import { CampaignSection } from "./components/CampaignSection";
 import TrustBadge from "./components/TrustBadge";
+import OrderTrack from "@/components/Shared/OrderTrack";
 
 const Template1: React.FC = () => {
   return (
@@ -33,6 +34,7 @@ const Template1: React.FC = () => {
           <HighlightProducts />
         </div>
       </main>
+      <OrderTrack />
       <NewsletterSection />
     </>
   );

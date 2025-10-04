@@ -358,7 +358,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
           >
             <div className="flex items-center gap-2 mb-3">
               <MapPin className="w-5 h-5 text-blue-600" />
-              <h4 className="font-bold text-gray-800 text-lg">
+              <h4 className="font-semibold text-gray-800 text-lg">
                 Delivery Address
               </h4>
             </div>

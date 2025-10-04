@@ -116,8 +116,8 @@ export default function TrackMyOrderPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[url('/bg1.jpg')] bg-no-repeat bg-cover">
-      <div className="bg-white/20 backdrop-blur-xs ">
+    <div className=" bg-[url('/bg1.jpg')]  bg-no-repeat bg-cover">
+      <div className="bg-white/20 backdrop-blur-xs min-h-full">
         <div className="w-full md:max-w-5/6 mx-auto px-4 py-8 ">
           {/* Enhanced Header */}
           <motion.div
