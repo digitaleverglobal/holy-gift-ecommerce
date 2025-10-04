@@ -5,12 +5,23 @@ import SteadfastService from "@/lib/delivery/steadfast";
 import { sendResponse } from "@/utils/sendResponse";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
+import { headers } from "next/headers";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Check authentication
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      return NextResponse.json(sendResponse(false, "Unauthorized"), {
+        status: 401,
+      });
+    }
+
     await connectToDatabase();
 
     const orderId = (await params).id;
@@ -107,6 +118,25 @@ export async function POST(
         courier_submitted_at: new Date(), // Set the time when order was submitted to courier
       });
 
+      // Log user activity for successful Steadfast order submission
+      const headerList = await headers();
+      const req = { headers: headerList };
+      await logUserActivity(req, {
+        userId: session.user._id,
+        role: session.user.role,
+        actionType: "update",
+        entityType: "Order",
+        entityId: orderId,
+        description: `Sent order to Steadfast courier service`,
+        metadata: {
+          orderId,
+          consignment_id: response.consignment.consignment_id,
+          tracking_code: response.consignment.tracking_code,
+          steadfast_status: response.consignment.status,
+          order_status: "in_courier",
+        },
+      });
+
       return NextResponse.json(
         sendResponse(true, "Order successfully sent to Steadfast", {
           consignment_id: response.consignment.consignment_id,
@@ -134,6 +164,23 @@ export async function POST(
         detailedError = `${errorMessage}. Details: ${errorDetails}`;
       }
 
+      // Log failed attempt to send to Steadfast
+      const headerList = await headers();
+      const req = { headers: headerList };
+      await logUserActivity(req, {
+        userId: session.user._id,
+        role: session.user.role,
+        actionType: "update",
+        entityType: "Order",
+        entityId: orderId,
+        description: `Failed to send order to Steadfast courier service`,
+        metadata: {
+          orderId,
+          error: detailedError,
+          steadfast_response: response,
+        },
+      });
+
       return NextResponse.json(
         sendResponse(false, detailedError, {
           steadfast_response: response,
@@ -157,6 +204,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Check authentication
+    const session = await getServerAuthSession();
+    if (!session?.user) {
+      return NextResponse.json(sendResponse(false, "Unauthorized"), {
+        status: 401,
+      });
+    }
+
     await connectToDatabase();
 
     const orderId = (await params).id;

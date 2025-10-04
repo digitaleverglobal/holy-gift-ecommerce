@@ -24,6 +24,16 @@ export interface DropdownData {
 
 export interface ShippingInformationCardRef {
   getPendingChanges: () => {
+    customer: {
+      name: string;
+      phone: string;
+      alternativePhone: string;
+      email: string;
+    };
+    shippingAddress: {
+      address: string;
+      district: string;
+    };
     tags: {
       orderTag: string;
       customerTag: string;
@@ -57,4 +67,5 @@ export interface ShippingInformationProps {
     tags?: Partial<ShippingInformationProps["tags"]>;
     orderSource?: string;
   }) => void;
+  onChange?: () => void; // Callback to notify parent of any changes
 }

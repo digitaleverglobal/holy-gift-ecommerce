@@ -13,8 +13,8 @@ const CustomerSchema: Schema = new Schema<ICustomerDoc>(
       unique: false,
       trim: true,
     },
-    address: { type: String, required: true },
-    district: { type: String, required: true },
+    address: { type: String },
+    district: { type: String },
     joined: { type: Date, default: Date.now },
     status: {
       type: String,
