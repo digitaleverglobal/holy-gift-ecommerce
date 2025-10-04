@@ -403,7 +403,7 @@ export default function TrackMyOrderPage() {
               >
                 {orders.length > 1 && (
                   <motion.div
-                    className="mb-8"
+                    className="mb-6"
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.2 }}
@@ -411,7 +411,7 @@ export default function TrackMyOrderPage() {
                     <Button
                       variant="outline"
                       onClick={goBackToList}
-                      className="px-6 py-3 rounded-xl border-2 hover:bg-gray-50 transition-all duration-300 font-medium"
+                      className="px-6 py-3 rounded-md border-2 hover:bg-gray-50 transition-all duration-300 font-medium"
                     >
                       ← Back to Orders List
                     </Button>

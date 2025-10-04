@@ -40,7 +40,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
   return (
     <div className="bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden">
       {/* Enhanced Order Header */}
-      <div className="bg-gradient-to-r from-emerald-500  to-emerald-600/70 text-white p-8">
+      <div className="bg-gradient-to-r from-emerald-600  to-emerald-500 text-white p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -48,7 +48,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
                 <Package2 className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-2xl lg:text-3xl font-semibold">
+                <h2 className="text-2xl lg:text-2xl font-semibold">
                   Order #
                   {order.reference_no ||
                     order.invoice_id ||
@@ -91,7 +91,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
                   <p className="text-blue-100 text-xs uppercase tracking-wide">
                     Total
                   </p>
-                  <p className="font-bold text-lg">
+                  <p className="font-semibold text-lg">
                     {formatCurrency(order.grand_total)}
                   </p>
                 </div>
@@ -103,7 +103,9 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
             <p className="text-blue-100 text-sm uppercase tracking-wide mb-1">
               Order Date
             </p>
-            <p className="font-bold text-lg">{formatDate(order.created_at)}</p>
+            <p className="font-medium text-lg">
+              {formatDate(order.created_at)}
+            </p>
           </div>
         </div>
       </div>
@@ -199,7 +201,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
                       transition={{ delay: index * 0.15 + 0.4, duration: 0.5 }}
                     >
                       <h3
-                        className={`font-bold text-lg ${
+                        className={`font-semibold text-lg ${
                           step.isActive
                             ? "text-blue-600"
                             : step.isCompleted
@@ -209,7 +211,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
                       >
                         {step.label}
                       </h3>
-                      <p className="text-gray-600 text-sm leading-relaxed px-2">
+                      <p className="text-gray-600 text-xs leading-relaxed px-2">
                         {step.description}
                       </p>
                       {step.completedAt && (
@@ -348,7 +350,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
       </div>
 
       {/* Enhanced Order Details Footer */}
-      <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-8 border-t border-gray-200">
+      <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-6 border-t border-gray-200">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -358,11 +360,11 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
           >
             <div className="flex items-center gap-2 mb-3">
               <MapPin className="w-5 h-5 text-blue-600" />
-              <h4 className="font-semibold text-gray-800 text-lg">
+              <h4 className="font-medium text-gray-800 text-lg">
                 Delivery Address
               </h4>
             </div>
-            <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+            <div className="  ">
               <p className="text-gray-700 leading-relaxed">
                 {order.shipping_address}
                 {order.district && `, ${order.district}`}

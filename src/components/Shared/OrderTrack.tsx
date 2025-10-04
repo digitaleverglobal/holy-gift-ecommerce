@@ -16,9 +16,9 @@ const OrderTrack = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="bg-white rounded-xl shadow-md overflow-hidden"
+          className="bg-[url('/bg1.jpg')] bg-no-repeat bg-cover rounded-xl shadow-md overflow-hidden"
         >
-          <div className="grid lg:grid-cols-2 gap-8 lg:gap-0">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-0 bg-white/80 ">
             {/* Left Content */}
             <div className="p-8 lg:p-12 flex flex-col justify-center">
               <motion.div
@@ -77,7 +77,7 @@ const OrderTrack = () => {
                 {/* CTA Button */}
                 <Link href="/track-my-order">
                   <motion.button
-                    className="group relative overflow-hidden bg-gradient-to-r cursor-pointer from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-4 rounded-md shadow-lg transition-all duration-300 w-full sm:w-auto"
+                    className="group relative overflow-hidden bg-gradient-to-r cursor-pointer from-emerald-500 to-emerald-600 text-white font-semibold px-8 py-4 rounded-md shadow-lg transition-all duration-300 w-full sm:w-auto"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -92,7 +92,7 @@ const OrderTrack = () => {
                       </motion.div>
                     </span>
                     <motion.div
-                      className="absolute inset-0 bg-gradient-to-r from-blue-700 to-purple-700 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                      className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                       layoutId="button-bg"
                     />
                   </motion.button>
