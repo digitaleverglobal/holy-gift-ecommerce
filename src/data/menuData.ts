@@ -378,6 +378,11 @@ export const menuData: MenuItem[] = [
         label: "Social Links",
         href: "/admin/content-management/social-links",
       },
+      {
+        id: "static-pages",
+        label: "Static Pages",
+        href: "/admin/content-management/static-pages",
+      },
       // {
       //   id: "site-map",
       //   label: "Site Map",
