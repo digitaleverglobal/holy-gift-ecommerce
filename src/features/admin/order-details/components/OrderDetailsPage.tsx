@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useTransition } from "react";
+import { useState, useRef, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,12 @@ import {
   addPackingNote,
   addStaffNote,
 } from "../actions/noteAction";
-import { IOrderDetailsProps } from "../types/order-details";
+import { updateOrder } from "../server/updateOrder";
+import type {
+  IOrderDetailsProps,
+  IOrderProduct,
+  IOrderProductUpdate,
+} from "../types/order-details";
 import { CustomerFeedbackSection } from "./CustomerFeedbackSection";
 import { PackingNotesSection } from "./PackingNotesSection";
 import { StaffNotesSection } from "./StaffNotesSection";
@@ -39,7 +44,65 @@ export function OrderDetailsPage({
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
 
+  // State for tracking product updates
+  const [productUpdates, setProductUpdates] = useState<
+    Record<string, IOrderProductUpdate>
+  >({});
+
+  // State to trigger re-renders when shipping info changes
+  const [shippingInfoChanged, setShippingInfoChanged] = useState(false);
+
+  // Merge original products with updates for display
+  const getUpdatedProducts = (): IOrderProduct[] => {
+    const existingProducts = (orderData?.products || [])
+      .map((p: any) => {
+        const updates = productUpdates[p.id] || {};
+
+        // Skip removed products
+        if (updates.isRemoved) return null;
+
+        return {
+          id: p.id,
+          name: p.name,
+          image: p.image,
+          variant: p.variant,
+          unitPrice: updates.unitPrice ?? p.unitPrice,
+          quantity: updates.quantity ?? p.quantity,
+          discount: updates.discount ?? p.discount,
+          discountPercentage:
+            updates.discountPercentage ??
+            (p.unitPrice * p.quantity > 0
+              ? (p.discount / (p.unitPrice * p.quantity)) * 100
+              : 0),
+          subtotal: updates.subtotal ?? p.subTotal,
+        } as IOrderProduct;
+      })
+      .filter((product): product is IOrderProduct => product !== null); // Type guard to filter out nulls
+
+    // Add new products from productUpdates
+    const newProducts: IOrderProduct[] = Object.entries(productUpdates)
+      .filter(([id, updates]) => updates.isNewProduct && !updates.isRemoved)
+      .map(([tempId, updates]) => ({
+        id: tempId,
+        name: `New Product`, // This will be populated from the variant data
+        image: "/placeholder.svg", // Default image, will be updated
+        variant: updates.productVariantId || "",
+        unitPrice: updates.unitPrice || 0,
+        quantity: updates.quantity || 1,
+        discount: updates.discount || 0,
+        discountPercentage: updates.discountPercentage || 0,
+        subtotal: updates.subtotal || 0,
+      }));
+
+    return [...existingProducts, ...newProducts];
+  };
+
   const shippingInfoRef = useRef<ShippingInformationCardRef>(null);
+
+  // Callback when shipping info changes
+  const handleShippingInfoChange = () => {
+    setShippingInfoChanged(true);
+  };
 
   // Helper function for note operations using fake responses
   const handleNoteOperation = async (noteOrId: string, noteType: string) => {
@@ -135,16 +198,269 @@ export function OrderDetailsPage({
   const handleUpdateStatusClick = async () => {
     if (!orderData || isUpdating || !shippingInfoRef.current) return;
 
+    setIsUpdating(true);
+    setUpdateError(null);
+
     try {
       // Get pending changes from shipping information card
-      const pendingChanges = shippingInfoRef.current.getPendingChanges();
+      const shippingChanges = shippingInfoRef.current.getPendingChanges();
 
-      // Raw structure update placeholder – currently no direct update call since normalization removed
-      console.log("Pending changes (raw):", pendingChanges);
+      // Prepare the update payload
+      const updatePayload: any = {};
+
+      // 1. Collect customer updates
+      const customerUpdates: any = {};
+
+      if (
+        shippingChanges.customer.name !==
+        (orderData.shippingAddress?.name || "")
+      ) {
+        customerUpdates.name = shippingChanges.customer.name;
+      }
+
+      if (
+        shippingChanges.customer.phone !==
+        (orderData.shippingAddress?.mobile || "")
+      ) {
+        customerUpdates.phone = shippingChanges.customer.phone;
+      }
+
+      if (
+        shippingChanges.customer.alternativePhone !==
+        (orderData.shippingAddress?.alternativeNumber || "")
+      ) {
+        customerUpdates.alternative_phone =
+          shippingChanges.customer.alternativePhone;
+      }
+
+      if (
+        shippingChanges.customer.email !==
+        (orderData.shippingAddress?.email || "")
+      ) {
+        customerUpdates.email = shippingChanges.customer.email;
+      }
+
+      if (Object.keys(customerUpdates).length > 0) {
+        updatePayload.customer = customerUpdates;
+      }
+
+      // 2. Collect order-level changes (tags, source, shipping address)
+      const orderUpdates: any = {};
+
+      if (
+        shippingChanges.shippingAddress.address !==
+        (orderData.shippingAddress?.address || "")
+      ) {
+        orderUpdates.shipping_address = shippingChanges.shippingAddress.address;
+      }
+
+      if (
+        shippingChanges.shippingAddress.district !==
+        (orderData.shippingAddress?.district || "")
+      ) {
+        orderUpdates.district = shippingChanges.shippingAddress.district;
+      }
+
+      if (
+        shippingChanges.tags.orderTag &&
+        shippingChanges.tags.orderTag !== (orderData.orderTag?._id || "")
+      ) {
+        orderUpdates.order_tag = shippingChanges.tags.orderTag;
+      }
+
+      if (
+        shippingChanges.tags.customerTag &&
+        shippingChanges.tags.customerTag !== (orderData.customerTag?._id || "")
+      ) {
+        orderUpdates.customer_tag = shippingChanges.tags.customerTag;
+      }
+
+      if (
+        shippingChanges.orderSource &&
+        shippingChanges.orderSource !== (orderData.orderSource?._id || "")
+      ) {
+        orderUpdates.order_source = shippingChanges.orderSource;
+      }
+
+      if (Object.keys(orderUpdates).length > 0) {
+        updatePayload.order = orderUpdates;
+      }
+
+      // 3. Collect product/item updates
+      const itemUpdates: any[] = [];
+      const itemsToAdd: any[] = [];
+      const itemsToRemove: string[] = [];
+
+      Object.entries(productUpdates).forEach(([productId, updates]) => {
+        if (updates.isRemoved) {
+          // Only add to remove list if it's not a temporary product
+          if (!productId.startsWith("temp_")) {
+            itemsToRemove.push(productId);
+          }
+        } else if (updates.isNewProduct) {
+          // Handle new products
+          itemsToAdd.push({
+            product_variant_id: updates.productVariantId,
+            quantity: updates.quantity || 1,
+            unit_price: updates.unitPrice || 0,
+            discount_amount: updates.discount || 0,
+          });
+        } else if (Object.keys(updates).length > 0) {
+          // Handle existing product updates
+          itemUpdates.push({
+            _id: productId,
+            ...(updates.quantity !== undefined && {
+              quantity: updates.quantity,
+            }),
+            ...(updates.unitPrice !== undefined && {
+              unit_price: updates.unitPrice,
+            }),
+            ...(updates.discount !== undefined && {
+              discount_amount: updates.discount,
+            }),
+          });
+        }
+      });
+
+      if (
+        itemUpdates.length > 0 ||
+        itemsToAdd.length > 0 ||
+        itemsToRemove.length > 0
+      ) {
+        updatePayload.items = {
+          ...(itemUpdates.length > 0 && { update: itemUpdates }),
+          ...(itemsToAdd.length > 0 && { add: itemsToAdd }),
+          ...(itemsToRemove.length > 0 && { remove: itemsToRemove }),
+        };
+      }
+
+      // 3. Only proceed if there are actual changes
+      if (Object.keys(updatePayload).length === 0) {
+        toast.success("No changes to update");
+        return;
+      }
+
+      console.log("Update payload:", updatePayload);
+      console.log("Product updates:", productUpdates);
+      console.log("Shipping changes:", shippingChanges);
+      console.log("Update payload:", updatePayload);
+      // 4. Call the server action
+      const result = await updateOrder(orderData.id, updatePayload);
+
+      if (result.success) {
+        toast.success(result.message || "Order updated successfully");
+
+        // Clear the local updates
+        setProductUpdates({});
+        setShippingInfoChanged(false);
+
+        // Refresh the page data
+        startTransition(() => {
+          router.refresh();
+        });
+      } else {
+        setUpdateError(result.error || "Failed to update order");
+        toast.error(result.error || "Failed to update order");
+      }
     } catch (error) {
       console.error("Error updating order:", error);
-      setUpdateError("Failed to update order information");
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to update order information";
+      setUpdateError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setIsUpdating(false);
     }
+  };
+
+  // Handle product updates from OrderProductsTable
+  const handleProductUpdate = (
+    productId: string,
+    updates: Partial<IOrderProduct>
+  ) => {
+    setProductUpdates((prev) => ({
+      ...prev,
+      [productId]: {
+        ...prev[productId],
+        ...updates,
+      },
+    }));
+  };
+
+  // Handle adding new products
+  const handleProductAdd = (variant: any, quantity: number) => {
+    // Generate a temporary ID for the new product
+    const tempId = `temp_${Date.now()}_${Math.random()
+      .toString(36)
+      .substr(2, 9)}`;
+
+    // Get effective price (special price if available, otherwise regular price)
+    const effectivePrice =
+      variant.special_price && variant.special_price > 0
+        ? variant.special_price
+        : variant.regular_price;
+
+    // Calculate subtotal (no discount initially)
+    const subtotal = effectivePrice * quantity;
+
+    // Create new product object
+    const newProduct: IOrderProductUpdate = {
+      // This will be handled by the server
+      productVariantId: variant._id,
+      quantity: quantity,
+      unitPrice: effectivePrice,
+      discount: 0,
+      discountPercentage: 0,
+      subtotal: subtotal,
+      isNewProduct: true,
+    };
+
+    // Add to product updates with special flag for new items
+    setProductUpdates((prev) => ({
+      ...prev,
+      [tempId]: {
+        ...newProduct,
+        isNewProduct: true,
+      },
+    }));
+  };
+
+  // Handle removing products
+  const handleProductRemove = (productId: string) => {
+    // If it's a temporary/new product, just remove from updates
+    if (productId.startsWith("temp_")) {
+      setProductUpdates((prev) => {
+        const updated = { ...prev };
+        delete updated[productId];
+        return updated;
+      });
+    } else {
+      // For existing products, mark for removal
+      setProductUpdates((prev) => ({
+        ...prev,
+        [productId]: {
+          ...prev[productId],
+          isRemoved: true,
+        },
+      }));
+    }
+  };
+
+  // Check if there are pending changes
+  const hasPendingChanges = () => {
+    // Check for product updates
+    if (Object.keys(productUpdates).length > 0) {
+      return true;
+    }
+
+    // Check for shipping info changes using state
+    if (shippingInfoChanged) {
+      return true;
+    }
+
+    return false;
   };
 
   if (!orderData) {
@@ -188,8 +504,13 @@ export function OrderDetailsPage({
               <Button
                 disabled={isUpdating || isPending}
                 onClick={handleUpdateStatusClick}
+                variant={hasPendingChanges() ? "default" : "secondary"}
               >
-                {isUpdating || isPending ? "Updating..." : "Update Status"}
+                {isUpdating || isPending
+                  ? "Updating..."
+                  : hasPendingChanges()
+                  ? "Update Order (Changes Pending)"
+                  : "Update Order"}
               </Button>
             </div>
           </div>
@@ -251,6 +572,7 @@ export function OrderDetailsPage({
               totalOrders={orderData.shippingAddress?.totalOrders}
               completedDelivered={orderData.shippingAddress?.completedDelivered}
               dropdownData={dropdownData}
+              onChange={handleShippingInfoChange}
             />
 
             {/* Courier Success Rate */}
@@ -280,21 +602,10 @@ export function OrderDetailsPage({
 
             {/* Order Products */}
             <OrderProductsTable
-              products={orderData.products.map((p: any) => ({
-                id: p.id,
-                name: p.name,
-                image: p.image,
-                variant: p.variant,
-                unitPrice: p.unitPrice,
-                quantity: p.quantity,
-                discount: p.discount,
-                discountPercentage:
-                  p.unitPrice * p.quantity > 0
-                    ? (p.discount / (p.unitPrice * p.quantity)) * 100
-                    : 0,
-                subtotal: p.subTotal,
-              }))}
-              onProductUpdate={() => console.log("Handle Product Table update")}
+              products={getUpdatedProducts()}
+              onProductUpdate={handleProductUpdate}
+              onProductAdd={handleProductAdd}
+              onProductRemove={handleProductRemove}
             />
 
             {/* Packing Notes */}

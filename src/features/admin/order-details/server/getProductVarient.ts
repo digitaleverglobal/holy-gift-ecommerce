@@ -1,0 +1,179 @@
+"use server";
+
+import { connectToDatabase } from "@/database/db";
+import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+
+interface IProductVariantResponse {
+  _id: string;
+  product_id: string;
+  SKU: string;
+  regular_price: number;
+  special_price?: number;
+  stock: number;
+  image_url?: string[];
+  barcode?: string;
+  unit_price: number;
+  product_unit: string;
+  shipping_weight?: number;
+  variant_type: "base" | "variant";
+  product?: {
+    _id: string;
+    title: string;
+    description?: string;
+    category?: string;
+    brand?: string;
+    images?: string[];
+  };
+}
+
+interface IGetProductVariantsParams {
+  search?: string;
+  limit?: number;
+  page?: number;
+}
+
+interface IGetProductVariantsResponse {
+  success: boolean;
+  data?: IProductVariantResponse[];
+  pagination?: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+  error?: string;
+}
+
+/**
+ * Fetches product variants with search and pagination
+ * @param params - Search and pagination parameters
+ * @returns Product variants with pagination info
+ */
+export const getProductVariants = async (
+  params: IGetProductVariantsParams = {}
+): Promise<IGetProductVariantsResponse> => {
+  try {
+    const { search = "", limit = 20, page = 1 } = params;
+
+    await connectToDatabase();
+
+    // Build aggregation pipeline (no stock filtering)
+    const pipeline: any[] = [
+      // Lookup product details
+      {
+        $lookup: {
+          from: "products",
+          localField: "product_id",
+          foreignField: "_id",
+          as: "product",
+          pipeline: [
+            {
+              $project: {
+                title: 1,
+                description: 1,
+                category: 1,
+                brand: 1,
+                images: 1,
+              },
+            },
+          ],
+        },
+      },
+
+      // Unwind product (convert array to object)
+      {
+        $unwind: {
+          path: "$product",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // Search filter (after lookup so we can search product name)
+      ...(search
+        ? [
+            {
+              $match: {
+                $or: [
+                  { SKU: { $regex: search, $options: "i" } },
+                  { "product.title": { $regex: search, $options: "i" } },
+                  { barcode: { $regex: search, $options: "i" } },
+                ],
+              },
+            },
+          ]
+        : []),
+
+      // Sort by product name and SKU
+      {
+        $sort: {
+          "product.title": 1,
+          SKU: 1,
+        },
+      },
+    ];
+
+    // Get total count for pagination
+    const countPipeline = [...pipeline, { $count: "total" }];
+    const countResult = await ProductVariantModel.aggregate(countPipeline);
+    const totalItems = countResult[0]?.total || 0;
+
+    // Add pagination to main pipeline
+    const skip = (page - 1) * limit;
+    pipeline.push({ $skip: skip }, { $limit: limit });
+
+    // Execute main query
+    const variants = await ProductVariantModel.aggregate(pipeline);
+
+    // Calculate pagination info
+    const totalPages = Math.ceil(totalItems / limit);
+    const hasNext = page < totalPages;
+    const hasPrev = page > 1;
+
+    // Transform results to match interface
+    const transformedVariants: IProductVariantResponse[] = variants.map(
+      (variant) => ({
+        _id: variant._id.toString(),
+        product_id: variant.product_id.toString(),
+        SKU: variant.SKU,
+        regular_price: variant.regular_price,
+        special_price: variant.special_price,
+        stock: variant.stock,
+        image_url: variant.image_url,
+        barcode: variant.barcode,
+        unit_price: variant.unit_price,
+        product_unit: variant.product_unit,
+        shipping_weight: variant.shipping_weight,
+        variant_type: variant.variant_type,
+        product: variant.product
+          ? {
+              _id: variant.product._id.toString(),
+              title: variant.product.title,
+              description: variant.product.description,
+              category: variant.product.category,
+              brand: variant.product.brand,
+              images: variant.product.images,
+            }
+          : undefined,
+      })
+    );
+
+    return {
+      success: true,
+      data: JSON.parse(JSON.stringify(transformedVariants)),
+      pagination: {
+        currentPage: page,
+        totalPages,
+        totalItems,
+        hasNext,
+        hasPrev,
+      },
+    };
+  } catch (error) {
+    console.error("Error fetching product variants:", error);
+    return {
+      success: false,
+      error: (error as any)?.message || "Failed to fetch product variants",
+    };
+  }
+};
