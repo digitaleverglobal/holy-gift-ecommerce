@@ -113,7 +113,7 @@ export async function GET(request: NextRequest) {
         { shipping_address: { $regex: keyword, $options: "i" } },
       ];
     }
-
+    console.log(JSON.stringify(matchStage, null, 2));
     // Pagination
     const page = Number(merged.page) || 1;
     const limit = Number(merged.limit) || 10;

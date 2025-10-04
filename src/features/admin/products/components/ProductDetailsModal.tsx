@@ -88,7 +88,7 @@ export function ProductDetailsModal({
       style: "currency",
       currency: "USD",
       minimumFractionDigits: 2,
-    }).format(price / 100);
+    }).format(price);
   };
 
   if (!product) return null;
@@ -208,12 +208,6 @@ export function ProductDetailsModal({
                     </div>
 
                     <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="text-muted-foreground">SKU:</span>
-                        <span className="ml-2 font-mono">
-                          {product.SKU || "N/A"}
-                        </span>
-                      </div>
                       <div>
                         <span className="text-muted-foreground">Type:</span>
                         <Badge variant="outline" className="ml-2 capitalize">
@@ -381,23 +375,12 @@ export function ProductDetailsModal({
                 </Card>
 
                 {/* Product Flags */}
-                {(product.is_landing || product.shipping_weight) && (
+                {product.shipping_weight && (
                   <Card>
                     <CardHeader>
                       <CardTitle>Product Attributes</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                      {product.is_landing && (
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm text-muted-foreground">
-                            Landing Product
-                          </span>
-                          <Badge variant="default">
-                            <Star className="h-3 w-3 mr-1" />
-                            Featured
-                          </Badge>
-                        </div>
-                      )}
                       {product.shipping_weight && (
                         <div className="flex items-center justify-between">
                           <span className="text-sm text-muted-foreground">
@@ -894,11 +877,6 @@ export function ProductDetailsModal({
                       <span className="text-muted-foreground">
                         Landing Product:
                       </span>
-                      <Badge
-                        variant={product.is_landing ? "default" : "outline"}
-                      >
-                        {product.is_landing ? "Yes" : "No"}
-                      </Badge>
                     </div>
 
                     {product.barcode && (

@@ -9,7 +9,7 @@ import {
 } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
-import { validateRequestBody, validateSearchParams } from "@/utils/validation";
+import { validateSearchParams } from "@/utils/validation";
 import {
   createProductVariantSchema,
   createBulkProductVariantsSchema,
@@ -19,12 +19,7 @@ import { ProductVariantModel } from "@/features/admin/products/schema/productVar
 import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { StatusCodes } from "http-status-codes";
-import {
-  generateUniqueVariantSKU,
-  generateColorSizeVariantSKU,
-  generateSingleAttributeVariantSKU,
-  generateVariantSKUFromAttributeItems,
-} from "@/utils/skuGenerator";
+import { generateUniqueSKU } from "@/utils/skuGenerator";
 
 export async function GET(request: NextRequest) {
   try {
@@ -290,25 +285,8 @@ export async function POST(request: NextRequest) {
 
       // Process each variant
       for (const variantData of bulkData.product_variants) {
-        // Generate SKU based on attributes
-        const attributeItems = variantData.attributes.map(
-          (attr: any) => attr.items
-        );
-
-        const generatedSKU = await generateVariantSKUFromAttributeItems(
-          product.SKU,
-          attributeItems
-        );
-
-        // Check if SKU already exists
-        const existingVariant = await ProductVariantModel.findOne({
-          SKU: generatedSKU,
-        });
-        if (existingVariant) {
-          throw new BadRequestError(
-            `Variant with SKU ${generatedSKU} already exists`
-          );
-        }
+        // Generate unique SKU for variant
+        const generatedSKU = await generateUniqueSKU("variant");
 
         // Create variant
         const variantToCreate = {
@@ -393,49 +371,8 @@ export async function POST(request: NextRequest) {
         throw new BadRequestError("Product not found");
       }
 
-      // Auto-generate SKU if not provided
-      let finalSKU = singleVariantData.SKU;
-      if (!finalSKU) {
-        // Generate SKU based on attributes provided
-        if (singleVariantData.color && singleVariantData.size) {
-          // Color and size variant (e.g., BLACK-256)
-          finalSKU = await generateColorSizeVariantSKU(
-            product.SKU,
-            singleVariantData.color,
-            singleVariantData.size
-          );
-        } else if (singleVariantData.color) {
-          // Color only variant (e.g., BLACK)
-          finalSKU = await generateSingleAttributeVariantSKU(
-            product.SKU,
-            singleVariantData.color
-          );
-        } else if (singleVariantData.size) {
-          // Size only variant (e.g., 256)
-          finalSKU = await generateSingleAttributeVariantSKU(
-            product.SKU,
-            singleVariantData.size
-          );
-        } else if (singleVariantData.attribute) {
-          // Custom attribute variant
-          finalSKU = await generateSingleAttributeVariantSKU(
-            product.SKU,
-            singleVariantData.attribute
-          );
-        } else {
-          // Generic variant with timestamp
-          finalSKU = await generateUniqueVariantSKU(product.SKU);
-        }
-      } else {
-        // Check if provided SKU already exists
-        const existingVariant = await ProductVariantModel.findOne({
-          SKU: finalSKU,
-        });
-
-        if (existingVariant) {
-          throw new BadRequestError("SKU already exists");
-        }
-      }
+      // Auto-generate unique SKU (always generate new SKU for POST)
+      const finalSKU = await generateUniqueSKU("variant");
 
       // For new variants (not base), set variant_type to "variant"
       if (
@@ -461,8 +398,12 @@ export async function POST(request: NextRequest) {
       };
 
       // Remove attribute fields from the data before saving
-      const { color, size, attribute, ...cleanVariantData } =
-        variantDataWithSKU;
+      const {
+        color: _color,
+        size: _size,
+        attribute: _attribute,
+        ...cleanVariantData
+      } = variantDataWithSKU;
 
       // Create variant using Mongoose model
       const variant = new ProductVariantModel(cleanVariantData);
