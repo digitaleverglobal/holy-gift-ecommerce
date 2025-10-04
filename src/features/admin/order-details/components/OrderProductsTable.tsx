@@ -16,17 +16,25 @@ import {
 import { Minus, Plus, Edit, Trash2, Package } from "lucide-react";
 import Image from "next/image";
 import type { IOrderProduct } from "../types/order-details";
+import { formatCurrency } from "../utils/orderDetailsUtil";
+import { AddProductModal } from "./AddProductModal";
+import type { IProductVariantForModal } from "../types/product-variant";
 
 interface OrderProductsTableProps {
   products: IOrderProduct[];
   onProductUpdate: (productId: string, updates: Partial<IOrderProduct>) => void;
+  onProductAdd?: (variant: IProductVariantForModal, quantity: number) => void;
+  onProductRemove?: (productId: string) => void;
 }
 
 export function OrderProductsTable({
   products,
   onProductUpdate,
+  onProductAdd,
+  onProductRemove,
 }: OrderProductsTableProps) {
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
 
   const handleQuantityChange = (productId: string, newQuantity: number) => {
     if (newQuantity < 1) return;
@@ -72,15 +80,43 @@ export function OrderProductsTable({
     });
   };
 
-  const formatCurrency = (amount: number) => {
-    return `৳${amount.toFixed(2)}`;
+  // Handle adding a new product
+  const handleAddProduct = (
+    variant: IProductVariantForModal,
+    quantity: number
+  ) => {
+    if (onProductAdd) {
+      onProductAdd(variant, quantity);
+    }
+    setShowAddModal(false);
   };
+
+  // Handle product removal
+  const handleRemoveProduct = (productId: string) => {
+    if (onProductRemove) {
+      onProductRemove(productId);
+    }
+  };
+  console.log("products in OrderProductsTable:", products);
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          <Package className="h-5 w-5" />
-          Order Products
+        <CardTitle className="text-lg font-semibold text-gray-900 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Package className="h-5 w-5" />
+            Order Products
+          </div>
+          {/* Add Product Button */}
+          <div className="mt-4 flex justify-end">
+            <Button
+              variant="default"
+              className="flex items-center gap-2"
+              onClick={() => setShowAddModal(true)}
+            >
+              <Plus className="h-4 w-4" />
+              Add Product
+            </Button>
+          </div>
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -118,7 +154,6 @@ export function OrderProductsTable({
                       <p className="font-medium text-gray-900 truncate">
                         {product.name}
                       </p>
-                      <p className="text-sm text-gray-600">ID: {product.id}</p>
                     </div>
                   </TableCell>
 
@@ -253,10 +288,7 @@ export function OrderProductsTable({
                         variant="ghost"
                         size="sm"
                         className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => {
-                          // Handle product removal
-                          console.log("Remove product:", product.id);
-                        }}
+                        onClick={() => handleRemoveProduct(product.id)}
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -267,15 +299,14 @@ export function OrderProductsTable({
             </TableBody>
           </Table>
         </div>
-
-        {/* Add Product Button */}
-        {/* <div className="mt-4 flex justify-end">
-          <Button variant="outline" className="flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Add Product
-          </Button>
-        </div> */}
       </CardContent>
+
+      {/* Add Product Modal */}
+      <AddProductModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onAddProduct={handleAddProduct}
+      />
     </Card>
   );
 }
