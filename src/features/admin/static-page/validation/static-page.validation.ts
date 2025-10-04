@@ -61,7 +61,7 @@ export const updateStaticPageSchema = z.object({
     .or(z.literal("")), // Allow empty string
   video_url: z
     .string()
-    .url("Please provide a valid video URL")
+    // .url("Please provide a valid video URL")
     .optional()
     .or(z.literal("")), // Allow empty string
   is_active: z.boolean().optional(),

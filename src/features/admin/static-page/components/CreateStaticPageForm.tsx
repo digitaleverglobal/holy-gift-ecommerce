@@ -39,6 +39,7 @@ import { RichTextEditor } from "@/features/admin/categories/components/RichTextE
 import { staticPageService } from "../lib/staticPageService";
 import { STATIC_PAGE_TEMPLATES } from "../types/static-page.types";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { isValidVideoUrl, getVideoPlatform } from "@/lib/video-utils";
 
 // Form validation schema
 const createStaticPageSchema = z.object({
@@ -59,9 +60,12 @@ const createStaticPageSchema = z.object({
   cover_image: z.string().optional().or(z.literal("")),
   video_url: z
     .string()
-    .url("Please provide a valid video URL")
     .optional()
-    .or(z.literal("")),
+    .or(z.literal(""))
+    .refine(
+      (url) => !url || url === "" || isValidVideoUrl(url),
+      "Please enter a valid video URL from YouTube, Vimeo, or Dailymotion"
+    ),
   is_active: z.boolean(),
 });
 

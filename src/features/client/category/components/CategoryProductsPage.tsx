@@ -200,9 +200,9 @@ export function CategoryProductsPage({
   });
 
   return (
-    <div className="min-h-screen bg-background ">
+    <div className="h-full bg-[url('/bg1.jpg')]  bg-cover bg-center bg-fixed ">
       {/* Category Header */}
-      <div className="relative bg-gradient-to-r from-primary/10 to-primary/5 py-4 ">
+      <div className="relative  bg-gradient-to-r from-white/90 to-white/60 py-4 ">
         <div className=" w-full md:max-w-5/6 mx-auto px-4 md:px-0 ">
           <Button
             variant="ghost"
@@ -241,7 +241,7 @@ export function CategoryProductsPage({
       </div>
 
       {/* Filters and Controls */}
-      <div className="border-b bg-background  ">
+      <div className="border-b bg-white  ">
         <div className=" w-full md:max-w-5/6  mx-auto md:px-0 px-4 py-4">
           <div className="flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between">
             {/* Search */}
@@ -284,7 +284,7 @@ export function CategoryProductsPage({
 
               {/* Sort */}
               <Select value={sortBy} onValueChange={handleSortChange}>
-                <SelectTrigger className="w-40">
+                <SelectTrigger className="w-36">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
@@ -295,7 +295,7 @@ export function CategoryProductsPage({
               </Select>
 
               <Select value={sortOrder} onValueChange={handleOrderChange}>
-                <SelectTrigger className="w-32">
+                <SelectTrigger className="w-36">
                   <SelectValue placeholder="Order" />
                 </SelectTrigger>
                 <SelectContent>
@@ -328,65 +328,69 @@ export function CategoryProductsPage({
         </div>
       </div>
 
-      {/* Products */}
-      <div className="  w-full md:max-w-5/6 mx-auto  py-6">
-        {loading ? (
-          <div className="flex justify-center items-center py-20">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
-        ) : products.length > 0 ? (
-          <>
-            <div
-              className={`grid gap-6 ${
-                viewMode === "grid"
-                  ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                  : "grid-cols-1"
-              }`}
-            >
-              {products.map((product, index) => (
-                <ProductCard
-                  key={product.id}
-                  product={transformProductForCard(product)}
-                  index={index}
-                />
-              ))}
+      <div className="bg-gradient-to-r from-white/90 to-white/60 h-full">
+        {/* Products */}
+        <div className="  w-full md:max-w-5/6 mx-auto  py-6 ">
+          {loading ? (
+            <div className="flex justify-center items-center py-20">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
-
-            {/* Pagination */}
-            {pagination.totalPages > 1 && (
-              <div className="flex justify-center mt-12">
-                <div className="flex gap-2">
-                  {Array.from(
-                    { length: pagination.totalPages },
-                    (_, i) => i + 1
-                  ).map((page) => (
-                    <Button
-                      key={page}
-                      variant={page === pagination.page ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => handlePageChange(page)}
-                      disabled={loading}
-                    >
-                      {page}
-                    </Button>
-                  ))}
-                </div>
+          ) : products.length > 0 ? (
+            <>
+              <div
+                className={`grid gap-6 ${
+                  viewMode === "grid"
+                    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    : "grid-cols-1 "
+                }`}
+              >
+                {products.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={transformProductForCard(product)}
+                    index={index}
+                  />
+                ))}
               </div>
-            )}
-          </>
-        ) : (
-          <div className="text-center py-20">
-            <div className="w-24 h-24 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center">
-              <Search className="w-8 h-8 text-muted-foreground" />
+
+              {/* Pagination */}
+              {pagination.totalPages > 1 && (
+                <div className="flex justify-center mt-12">
+                  <div className="flex gap-2">
+                    {Array.from(
+                      { length: pagination.totalPages },
+                      (_, i) => i + 1
+                    ).map((page) => (
+                      <Button
+                        key={page}
+                        variant={
+                          page === pagination.page ? "default" : "outline"
+                        }
+                        size="sm"
+                        onClick={() => handlePageChange(page)}
+                        disabled={loading}
+                      >
+                        {page}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="text-center py-20">
+              <div className="w-24 h-24 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center">
+                <Search className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h3 className="text-xl font-semibold text-foreground mb-2">
+                No products found
+              </h3>
+              <p className="text-muted-foreground">
+                Try adjusting your search criteria or browse other categories.
+              </p>
             </div>
-            <h3 className="text-xl font-semibold text-foreground mb-2">
-              No products found
-            </h3>
-            <p className="text-muted-foreground">
-              Try adjusting your search criteria or browse other categories.
-            </p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

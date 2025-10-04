@@ -42,6 +42,7 @@ import {
   uploadToCloudinary,
   deleteFromCloudinaryByUrl,
 } from "@/lib/cloudinary";
+import { isValidVideoUrl, getVideoPlatform } from "@/lib/video-utils";
 
 // Form validation schema
 const editStaticPageSchema = z.object({
@@ -61,9 +62,12 @@ const editStaticPageSchema = z.object({
   cover_image: z.string().optional().or(z.literal("")),
   video_url: z
     .string()
-    .url("Please provide a valid video URL")
     .optional()
-    .or(z.literal("")),
+    .or(z.literal(""))
+    .refine(
+      (url) => !url || url === "" || isValidVideoUrl(url),
+      "Please enter a valid video URL from YouTube, Vimeo, or Dailymotion"
+    ),
   is_active: z.boolean(),
 });
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Play, Apple } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+import { StaticPagesFooter } from "./StaticPagesFooter";
 
 export function Footer() {
   const topCategories = [
@@ -21,22 +22,6 @@ export function Footer() {
     { name: "Track Order", href: "/track-order" },
     { name: "Customer Help", href: "/support" },
     { name: "About Us", href: "/about" },
-  ];
-
-  const popularTags = [
-    "Game",
-    "iPhone",
-    "TV",
-    "Asus Laptops",
-    "Macbook",
-    "SSD",
-    "Graphics Card",
-    "Power Bank",
-    "Smart TV",
-    "Speaker",
-    "Tablet",
-    "Microwave",
-    "Samsung",
   ];
 
   return (
@@ -158,21 +143,8 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Popular Tags */}
-          <div className="space-y-4">
-            <h3 className="font-semibold text-lg">POPULAR TAG</h3>
-            <div className="flex flex-wrap gap-2">
-              {popularTags.map((tag) => (
-                <Link
-                  key={tag}
-                  href={`/search?q=${tag.toLowerCase()}`}
-                  className="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white text-sm rounded-md transition-colors"
-                >
-                  {tag}
-                </Link>
-              ))}
-            </div>
-          </div>
+          {/* Static Pages */}
+          <StaticPagesFooter />
         </div>
 
         {/* Bottom Copyright */}

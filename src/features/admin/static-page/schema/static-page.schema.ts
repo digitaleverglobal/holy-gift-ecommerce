@@ -45,16 +45,6 @@ const staticPageSchema = new Schema<IStaticPage>(
     video_url: {
       type: String,
       trim: true,
-      validate: {
-        validator: function (v: string) {
-          if (!v) return true; // Optional field
-          // Basic URL validation for video (YouTube, Vimeo, etc.)
-          return /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/.test(
-            v
-          );
-        },
-        message: "Please provide a valid video URL",
-      },
     },
     is_active: {
       type: Boolean,
