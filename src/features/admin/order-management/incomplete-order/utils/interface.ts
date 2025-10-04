@@ -1,12 +1,15 @@
 import { IAdmin } from "@/features/admin/admins/types/admin.types";
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { IProduct } from "@/features/admin/products/schema/product.schema";
+import { IProductVariant } from "@/features/admin/products/schema/productVariant.schema";
 import mongoose from "mongoose";
 
 export interface IIncompleteOrderDoc extends Document {
   _id: mongoose.Types.ObjectId | string;
   customer?: ICustomerDoc;
-  product_id: IProduct;
+  product_variant_id: IProductVariant & {
+    product_id: IProduct;
+  };
   quantity: number;
   unit_price: number;
   assign_to: IAdmin | null;
@@ -18,7 +21,7 @@ export interface IIncompleteOrderDoc extends Document {
   user_agent?: string;
   notes?: string;
   order_source?: string;
-  status: "pending" | "deleted" | "confirmed" | "reject" | "contacted" | "new";
+  status: "pending" | "deleted" | "confirm" | "reject" | "contacted" | "new";
   createdAt: Date;
   updatedAt: Date;
 }

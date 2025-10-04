@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { IIncompleteOrderDoc } from "../utils/interface";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm, useFieldArray, Controller, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -18,74 +18,7 @@ import api from "@/lib/api";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { SelectComboWithSearch } from "../../orders/components/SelectWithSearch";
-
-// ---------------- Districts ----------------
-const districts = [
-  "Dhaka",
-  "Chittagong",
-  "Rajshahi",
-  "Sylhet",
-  "Barisal",
-  "Khulna",
-  "Rangpur",
-  "Mymensingh",
-  "Comilla",
-  "Feni",
-  "Brahmanbaria",
-  "Rangamati",
-  "Noakhali",
-  "Chandpur",
-  "Lakshmipur",
-  "Chattogram",
-  "Coxs Bazar",
-  "Bandarban",
-  "Khagrachhari",
-  "Bogura",
-  "Joypurhat",
-  "Naogaon",
-  "Natore",
-  "Nawabganj",
-  "Pabna",
-  "Sirajganj",
-  "Dinajpur",
-  "Gaibandha",
-  "Kurigram",
-  "Lalmonirhat",
-  "Nilphamari",
-  "Panchagarh",
-  "Thakurgaon",
-  "Habiganj",
-  "Moulvibazar",
-  "Sunamganj",
-  "Narsingdi",
-  "Gazipur",
-  "Shariatpur",
-  "Narayanganj",
-  "Tangail",
-  "Kishoreganj",
-  "Manikganj",
-  "Munshiganj",
-  "Faridpur",
-  "Gopalganj",
-  "Madaripur",
-  "Rajbari",
-  "Jhalokati",
-  "Patuakhali",
-  "Pirojpur",
-  "Barguna",
-  "Bagerhat",
-  "Chuadanga",
-  "Jessore",
-  "Jhenaidah",
-  "Kushtia",
-  "Magura",
-  "Meherpur",
-  "Narail",
-  "Satkhira",
-  "Jamalpur",
-  "Netrokona",
-  "Sherpur",
-];
+import { districts } from "@/features/admin/customers/utils/customer";
 
 const districtOptions = districts.map((district) => ({
   value: district.toLowerCase(),
@@ -109,8 +42,8 @@ const orderFormSchema = z.object({
       z.object({
         productId: z.string().min(1),
         variantId: z.string().min(1),
-        name: z.string(),
-        sku: z.string(),
+        title: z.string(),
+        SKU: z.string(),
         quantity: z.number().min(1),
         unitPrice: z.number().min(0),
         discount: z.number().min(0).optional(),
@@ -142,7 +75,6 @@ type OrderFormValues = z.infer<typeof orderFormSchema>;
 const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  console.log(data);
   const {
     register,
     handleSubmit,
@@ -161,10 +93,10 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
       district: "",
       products: [
         {
-          productId: data?.product_id?._id.toString(),
-          variantId: data?.product_id?._id.toString(),
-          name: data?.product_id?.title,
-          sku: data?.product_id?.SKU,
+          variantId: data?.product_variant_id?._id.toString(),
+          productId: data?.product_variant_id?.product_id?._id.toString(),
+          title: data?.product_variant_id?.product_id?.title,
+          SKU: data?.product_variant_id?.product_id?.SKU,
           quantity: data?.quantity,
           unitPrice: data?.unit_price,
         },
@@ -177,15 +109,13 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
       paymentMethod: "cash_on_delivery",
     },
   });
-
   const { fields } = useFieldArray({
     control,
     name: "products",
   });
-  console.log(errors);
   // Watch district and products for calculations
   const selectedDistrict = watch("district");
-  const watchedProducts = watch("products");
+  // const watchedProducts = watch("products");
 
   // Calculate shipping based on district
   useEffect(() => {
@@ -196,24 +126,45 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
     }
   }, [selectedDistrict, setValue]);
 
+  // Watch shipping separately
+  // const watchedShipping = watch("shipping");
+
   // Calculate subtotal and grand total
-  useEffect(() => {
-    const subtotal = watchedProducts.reduce((sum, product) => {
+  // useEffect(() => {
+  //   const subtotal = watchedProducts.reduce((sum, product) => {
+  //     return sum + (product.quantity || 0) * (product.unitPrice || 0);
+  //   }, 0);
+
+  //   const shipping = watchedShipping || 0;
+  //   const grandTotal = subtotal + shipping;
+
+  //   setValue("subtotal", subtotal);
+  //   setValue("grandTotal", grandTotal);
+  // }, [watchedProducts, watchedShipping, setValue]);
+  const watchedProducts = useWatch({
+    control,
+    name: "products",
+  });
+  const shipping = useWatch({
+    control,
+    name: "shipping",
+  });
+
+  // Derived totals
+  const subtotal =
+    watchedProducts?.reduce((sum, product) => {
       return sum + (product.quantity || 0) * (product.unitPrice || 0);
-    }, 0);
+    }, 0) || 0;
 
-    const shipping = watch("shipping") || 0;
-    const grandTotal = subtotal + shipping;
-
-    setValue("subtotal", subtotal);
-    setValue("grandTotal", grandTotal);
-  }, [watchedProducts, watch, setValue]);
-
+  const grandTotal = subtotal + (shipping || 0);
   const onSubmit = async (values: OrderFormValues) => {
     try {
       setLoading(true);
       console.log(values);
-      const response = await api.post("/api/orders/confirm", values);
+      const response = await api.post("/order-management/make-confirm/", {
+        ...values,
+        incomplete_id: data?._id,
+      });
       toast.success(response.data?.message || "Order submitted successfully!");
       router.refresh();
       reset();
@@ -313,8 +264,8 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
               >
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
-                    <p className="font-medium text-sm">{item.name}</p>
-                    <p className="text-xs text-gray-500">SKU: {item.sku}</p>
+                    <p className="font-medium text-sm">{item.title}</p>
+                    <p className="text-xs text-gray-500">SKU: {item.SKU}</p>
                     <p className="text-sm text-gray-700 mt-1">
                       Price: ৳{item.unitPrice}
                     </p>
@@ -391,7 +342,7 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
             <div className="bg-gray-50 p-3 rounded space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Subtotal:</span>
-                <span className="font-medium">৳{watch("subtotal") || 0}</span>
+                <span className="font-medium">৳{subtotal || 0}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Shipping:</span>
@@ -399,7 +350,7 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
               </div>
               <div className="flex justify-between text-base font-bold border-t pt-2">
                 <span>Grand Total:</span>
-                <span>৳{watch("grandTotal") || 0}</span>
+                <span>৳{grandTotal || 0}</span>
               </div>
             </div>
 

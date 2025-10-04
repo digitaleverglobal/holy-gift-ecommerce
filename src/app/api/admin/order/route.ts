@@ -195,8 +195,8 @@ async function transformFormDataToOrderData(formData: any, session: any) {
       product.discountType === "percentage"
         ? "percentage"
         : product.discount
-        ? "amount"
-        : "none",
+          ? "amount"
+          : "none",
     discount_amount: Math.round((product.discount || 0) * 100),
     grand_total: Math.round((product.subtotal || 0) * 100),
   }));

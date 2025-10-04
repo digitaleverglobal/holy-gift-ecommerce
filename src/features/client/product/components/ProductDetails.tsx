@@ -6,15 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import {
-  Share2,
-  ShoppingCart,
-  Star,
-  ImageIcon,
-  Loader2,
-  ClipboardMinus,
-  NotebookText,
-} from "lucide-react";
+import { Share2, ImageIcon, Loader2, ClipboardMinus } from "lucide-react";
 import {
   Product as AdminProduct,
   ProductVariant as AdminProductVariant,
@@ -241,7 +233,6 @@ export function ProductDetails({
 
   // handleIncompleOrder function
   const handleIncompleOrder = async () => {
-    console.log(selectedVariant);
     try {
       const payload = {
         phone: orderForm.phoneNumber,
@@ -249,7 +240,7 @@ export function ProductDetails({
         address: orderForm.address,
         name: orderForm.userName,
         district: orderForm.district,
-        product_id: selectedVariant?.product_id,
+        product_variant_id: selectedVariant?._id,
         quantity: quantity,
         unit_price: currentPrice,
         order_source: null,
@@ -283,9 +274,9 @@ export function ProductDetails({
       } else if (data.bkashURL) {
         window.location.href = data.bkashURL;
       } else if (data.order_id) {
-        toast.success("Order placed successfully!");
+        // toast.success("Order placed successfully!");
       } else {
-        toast.info("Order created, but no payment step returned.");
+        // toast.info("Order created, but no payment step returned.");
       }
     } catch (err: any) {
       toast.error(err?.message || "Error placing order");
@@ -642,6 +633,14 @@ export function ProductDetails({
                   >
                     In Stock
                   </Badge>
+                  {product?.is_landing! && (
+                    <Badge
+                      variant="outline"
+                      className="bg-blue-50 text-blue-700 border-blue-200"
+                    >
+                      Upcoming
+                    </Badge>
+                  )}
                   {product.status === "inactive" && (
                     <Badge
                       variant="outline"
@@ -1061,16 +1060,19 @@ export function ProductDetails({
         )}
 
         {/* Additional Product Information */}
-        <div className="mt-10 space-y-8">
+        <div className="mt-16 space-y-8">
           {/* Product Description */}
           {!activeCampaign && (
-            <Card className="border py-0 border-gray-200 shadow-none overflow-hidden">
+            <Card className="border py-0 border-gray-200 shadow-sm overflow-hidden">
               <CardContent className="p-0">
                 {/* Header */}
-                <div className=" px-6 py-4 border-b border-gray-100">
+                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-100">
                   <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-medium text-gray-900 flex items-center gap-1">
-                      <NotebookText className="" /> Product Description
+                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                      <ClipboardMinus className="w-4 h-4 text-white" />
+                    </div>
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      Product Description
                     </h2>
                   </div>
                 </div>

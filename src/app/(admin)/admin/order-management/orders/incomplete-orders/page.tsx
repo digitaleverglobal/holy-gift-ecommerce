@@ -33,23 +33,6 @@ async function fetchOrdersData(
       )
       .join("&");
 
-    // // Execute all queries in parallel for better performance
-    // const [apiResponse, employees, products, orderTags, orderStatusCount] =
-    //   await Promise.all([
-    //     // API call for orders data
-    //     (async () => {
-    //       try {
-    //         console.time("aggregate");
-    //         const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
-    //         const response = await api.get(apiUrl);
-    //         console.timeEnd("aggregate");
-    //         return response.data;
-    //       } catch (error) {
-    //         console.error("Failed to fetch orders data:", error);
-    //         return null;
-    //       }
-    //     })(),
-
     const data = await api
       .get(
         `${process.env.NEXT_PUBLIC_API_URL}/order-management/incomplete-order?${queryString}`
@@ -57,50 +40,6 @@ async function fetchOrdersData(
       .catch((e) => console.log(`Error from`, e));
 
     return data?.data;
-    //     // Fetch employees
-    //     AdminModel.find().select("name _id"),
-
-    //     // Fetch products
-    //     ProductModel.find().select("title _id"),
-
-    //     // Fetch order tags
-    //     OrderTagModel.find().select("name _id"),
-
-    //     // Fetch order status count
-    //     OrderModel.aggregate([
-    //       {
-    //         $group: {
-    //           _id: "$order_status", // group by status
-    //           count: { $sum: 1 }, // count orders
-    //         },
-    //       },
-    //       {
-    //         $project: {
-    //           _id: 0,
-    //           order_status: "$_id",
-    //           count: 1,
-    //         },
-    //       },
-    //     ]),
-    //   ]);
-
-    // // Transform data for component props
-    // return {
-    //   ordersApiData: apiResponse,
-    //   employees: employees.map((emp) => ({
-    //     label: emp?.name as string,
-    //     value: emp._id.toString(),
-    //   })),
-    //   products: products.map((product) => ({
-    //     label: product.title,
-    //     value: product._id.toString(),
-    //   })),
-    //   orderTags: orderTags.map((tag) => ({
-    //     label: tag.name,
-    //     value: tag._id.toString(),
-    //   })),
-    //   orderStatusCount: orderStatusCount || [],
-    // };
   } catch (error) {
     console.error("Error in fetchOrdersData:", error);
 
@@ -129,6 +68,7 @@ export default async function OrdersPage({
     label: emp?.name as string,
     value: emp._id.toString(),
   }));
+  console.log(data?.data?.data[0]);
   return (
     <div>
       <IncompleteOrderPage

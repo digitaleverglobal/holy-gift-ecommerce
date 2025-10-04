@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/database/db";
-import { ProductModel } from "@/database/models";
+import { ProductModel, ProductVariantModel } from "@/database/models";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
+import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 
 import {
@@ -22,7 +23,7 @@ const orderValidationSchema = z.object({
   address: z.string().optional(),
   name: z.string().optional(),
   district: z.string().optional(),
-  product_id: z.string(),
+  product_variant_id: z.string(),
   quantity: z.number().min(1),
   unit_price: z.number().min(0),
   order_source: z.string().nullable().optional(),
@@ -67,37 +68,11 @@ export async function POST(request: NextRequest) {
         $set: {
           name: payload.name,
           email: payload.email || ``,
-          // phone: payload?.phone || "", // you can't update phone number when you're verifying this
         },
         // $inc: { total_order: 1 },
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
-    // ---------------- Payment Gateway ----------------
-    // const gateway = await PaymentGatewayModel.findOne({
-    //   type: payload.payment_method,
-    //   status: "active",
-    // }).lean();
-    // if (!gateway) {
-    //   return createSuccessResponse(
-    //     null,
-    //     StatusCodes.BAD_REQUEST,
-    //     "Selected payment method is unavailable."
-    //   );
-    // }
-
-    // ---------------- Delivery Charge ----------------
-    // const delivery = await DeliveryChargeModel.findOne({
-    //   location: payload.delivery_location,
-    //   status: "active",
-    // }).lean();
-    // if (!delivery) {
-    //   return createSuccessResponse(
-    //     null,
-    //     StatusCodes.BAD_REQUEST,
-    //     "Selected delivery option is unavailable."
-    //   );
-    // }
 
     // ---------------- Client IP ----------------
     const clientIp =
@@ -105,21 +80,28 @@ export async function POST(request: NextRequest) {
       request.headers.get("x-real-ip") ||
       undefined;
     const userAgent = request.headers.get("user-agent") || "Unknown";
-    const order_source = (
-      request.headers.get("x-forwarded-host") || request.headers.get("host")
-    )?.split(":")[0];
 
+    const variantExist = await ProductVariantModel.countDocuments({
+      _id: payload?.product_variant_id,
+    });
+    if (!variantExist) {
+      return createSuccessResponse(
+        null,
+        StatusCodes.BAD_REQUEST,
+        "Product variant not found"
+      );
+    }
     // ---------------- Create / Update Incomplete Order ----------------
     // Check duplicate by IP
     const existingIpOrder = await IncompleteOrderModel.exists({
-      product_id: payload?.product_id,
+      product_variant_id: payload?.product_variant_id,
       user_ip: clientIp,
       status: { $nin: ["new", "pending"] }, // not new or pending
     });
 
     // Check duplicate by Phone
     const existingPhoneOrder = await IncompleteOrderModel.exists({
-      product_id: payload?.product_id,
+      product_variant_id: payload?.product_variant_id,
       phone: normalizedPhone,
       status: { $nin: ["new", "pending"] },
     });
@@ -127,7 +109,9 @@ export async function POST(request: NextRequest) {
     const duplicate_ip = !!existingIpOrder;
     const duplicate_phone = !!existingPhoneOrder;
     let status = "new";
-
+    const orderSource = await OrderSourceModel.findOne({
+      is_default: true,
+    });
     // check if there's already a pending order for this customer
     const existing = await IncompleteOrderModel.findOne({
       customer: customer._id,
@@ -146,13 +130,13 @@ export async function POST(request: NextRequest) {
         $set: {
           customer: customer._id,
           phone: normalizedPhone,
-          product_id: new Types.ObjectId(payload?.product_id),
+          product_variant_id: new Types.ObjectId(payload?.product_variant_id),
           quantity: payload?.quantity,
           unit_price: payload?.unit_price,
           address: payload.address,
           user_ip: clientIp,
           user_agent: userAgent,
-          order_source,
+          order_source: orderSource?._id,
           notes: "",
           duplicate_ip,
           duplicate_phone,
@@ -235,10 +219,30 @@ export async function GET(req: NextRequest) {
       const pipeline: any[] = [
         {
           $lookup: {
-            from: "products",
-            localField: "product_id",
+            from: "ProductVariant",
+            localField: "product_variant_id",
             foreignField: "_id",
-            as: "product",
+            as: "product_variant",
+          },
+        },
+        {
+          $unwind: {
+            path: "$product_variant",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: "Product",
+            localField: "product_variant.product_id",
+            foreignField: "_id",
+            as: "product_variant.product",
+          },
+        },
+        {
+          $unwind: {
+            path: "$product_variant.product",
+            preserveNullAndEmptyArrays: true,
           },
         },
         {
@@ -250,6 +254,9 @@ export async function GET(req: NextRequest) {
           },
         },
         {
+          $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
+        },
+        {
           $lookup: {
             from: "admins",
             localField: "assign_to",
@@ -258,13 +265,18 @@ export async function GET(req: NextRequest) {
           },
         },
         {
-          $unwind: { path: "$product", preserveNullAndEmptyArrays: true },
-        },
-        {
-          $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
-        },
-        {
           $unwind: { path: "$assign_to", preserveNullAndEmptyArrays: true },
+        },
+        {
+          $lookup: {
+            from: "OrderSource",
+            localField: "order_source",
+            foreignField: "_id",
+            as: "order_source",
+          },
+        },
+        {
+          $unwind: { path: "$order_source", preserveNullAndEmptyArrays: true },
         },
         {
           $addFields: {
@@ -280,6 +292,8 @@ export async function GET(req: NextRequest) {
                 else: null,
               },
             },
+            order_source: { $ifNull: ["$order_source.name", null] },
+            product: "$product_variant.product", // Alias for easier access in match
           },
         },
         {
@@ -298,15 +312,64 @@ export async function GET(req: NextRequest) {
         { $sort: { createdAt: -1 } },
         { $skip: skip },
         { $limit: limit },
+        {
+          $lookup: {
+            // Re-populate product_variant and its product for the final output
+            from: "ProductVariant",
+            localField: "product_variant_id",
+            foreignField: "_id",
+            as: "product_variant",
+          },
+        },
+        {
+          $unwind: {
+            path: "$product_variant",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: "Product",
+            localField: "product_variant.product_id",
+            foreignField: "_id",
+            as: "product_variant.product",
+          },
+        },
+        {
+          $unwind: {
+            path: "$product_variant.product",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
       ];
 
       const countPipeline: any[] = [
         {
           $lookup: {
-            from: "products",
-            localField: "product_id",
+            from: "ProductVariant",
+            localField: "product_variant_id",
             foreignField: "_id",
-            as: "product",
+            as: "product_variant",
+          },
+        },
+        {
+          $unwind: {
+            path: "$product_variant",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: "Product",
+            localField: "product_variant.product_id",
+            foreignField: "_id",
+            as: "product_variant.product",
+          },
+        },
+        {
+          $unwind: {
+            path: "$product_variant.product",
+            preserveNullAndEmptyArrays: true,
           },
         },
         {
@@ -318,10 +381,12 @@ export async function GET(req: NextRequest) {
           },
         },
         {
-          $unwind: { path: "$product", preserveNullAndEmptyArrays: true },
+          $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
         },
         {
-          $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
+          $addFields: {
+            product: "$product_variant.product", // Alias for easier access in match
+          },
         },
         {
           $match: {
@@ -358,17 +423,30 @@ export async function GET(req: NextRequest) {
     }
 
     // ------------------ Query Execution (No Search) ------------------
-    const [allOrders, totalCount] = await Promise.all([
+    const [allOrdersRaw, totalCount] = await Promise.all([
       IncompleteOrderModel.find(filter)
         .populate("customer")
-        .populate("product_id")
+        .populate({
+          path: "product_variant_id",
+          populate: {
+            path: "product_id",
+            model: "Product",
+          },
+        })
         .populate("assign_to", "name email phone _id")
+        .populate("order_source", "name")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       IncompleteOrderModel.countDocuments(filter),
     ]);
+    console.log(allOrdersRaw[0]);
+    const allOrders = allOrdersRaw.map((order: any) => ({
+      ...order,
+      order_source: order.order_source?.name || null,
+    }));
+
     // ------------------ Response ------------------
     return createSuccessResponse({
       data: allOrders,
