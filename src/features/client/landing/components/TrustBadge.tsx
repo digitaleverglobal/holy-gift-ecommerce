@@ -33,7 +33,7 @@ export default function TrustBadge() {
             return (
               <div
                 key={index}
-                className="flex items-center space-x-4 p-6 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+                className="flex items-center space-x-4 p-6 bg-gradient-to-tl from-amber-300/40 to-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
               >
                 {/* Icon */}
                 <div className="flex-shrink-0">

@@ -25,8 +25,11 @@ const CategoryCard = ({
   index: number;
 }) => {
   return (
-    <Link href={`/categories/${category.slug}`}>
-      <Card className="bg-white border border-gray-200 hover:shadow-md transition-shadow duration-200 h-full">
+    <Link
+      href={`/categories/${category.slug}`}
+      className="bg-[url('/bg1.jpg')] bg-cover bg-center rounded-xl  "
+    >
+      <Card className="bg-gradient-to-tl from-white/60 to-white/70  border border-gray-200 hover:shadow-md transition-shadow duration-200 h-full">
         <CardContent className="p-6 text-center">
           <div className="flex flex-col items-center space-y-4">
             {/* Category Image */}

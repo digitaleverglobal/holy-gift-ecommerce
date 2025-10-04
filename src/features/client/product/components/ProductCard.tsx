@@ -30,9 +30,14 @@ interface Product {
 interface ProductCardProps {
   product: Product;
   index: number;
+  viewMode?: "grid" | "list";
 }
 
-export function ProductCard({ product, index }: ProductCardProps) {
+export function ProductCard({
+  product,
+  index,
+  viewMode = "grid",
+}: ProductCardProps) {
   // console.log("Rendering ProductCard for:", product);
   const formatPrice = (price: number) => {
     return `৳${price.toLocaleString()}`;
@@ -64,6 +69,96 @@ export function ProductCard({ product, index }: ProductCardProps) {
 
   const badge = getBadgeForProduct(product, index);
 
+  if (viewMode === "list") {
+    return (
+      <motion.div
+        key={product._id}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: index * 0.1 }}
+      >
+        <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden bg-[url('/bg1.jpg')] bg-cover border border-gray-200 hover:border-teal-200">
+          <div className="bg-gradient-to-r from-white via-white/70 to-white/85 hover:via-white/70 hover:from-white/90 hover:to-white/90 transition-colors">
+            <CardContent className="p-4">
+              <div className="flex gap-4 sm:gap-6">
+                {/* Product Image */}
+                <div className="relative w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                  <Link href={`/products/${product.slug}`}>
+                    <Image
+                      src={product.images?.[0] || "/placeholder.svg"}
+                      alt={product.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      width={200}
+                      height={200}
+                    />
+                  </Link>
+
+                  {/* Discount Badge */}
+                  {badge && (
+                    <Badge
+                      variant={badge.variant}
+                      className="absolute top-1 right-1 text-xs font-bold"
+                    >
+                      {badge.text}
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Product Info */}
+                <div className="flex-1 min-w-0 flex flex-col justify-between">
+                  <div>
+                    <Link href={`/products/${product.slug}`}>
+                      <h3 className="font-medium text-base sm:text-lg text-gray-900 hover:text-primary transition-colors mb-2 line-clamp-2">
+                        {product.title}
+                      </h3>
+                    </Link>
+
+                    {/* Category */}
+                    {typeof product.category_id === "object" &&
+                      product.category_id && (
+                        <p className="text-sm text-gray-500 mb-2">
+                          Category: {product.category_id.title}
+                        </p>
+                      )}
+                  </div>
+
+                  {/* Price and Buy Now Button */}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-primary text-lg">
+                        {formatPrice(
+                          product.special_price || product.regular_price
+                        )}
+                      </span>
+                      {product.special_price &&
+                        product.special_price < product.regular_price && (
+                          <span className="text-sm text-gray-500 line-through">
+                            {formatPrice(product.regular_price)}
+                          </span>
+                        )}
+                    </div>
+
+                    {/* Buy Now Button */}
+                    <Link href={`/products/${product.slug}`}>
+                      <Button
+                        size="sm"
+                        className="text-sm px-4 py-2 h-9 bg-primary hover:bg-primary/90 transition-colors w-full sm:w-auto"
+                      >
+                        <ShoppingCart className="w-4 h-4 mr-2" />
+                        Buy Now
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </div>
+        </Card>
+      </motion.div>
+    );
+  }
+
+  // Grid view (default)
   return (
     <motion.div
       key={product._id}
