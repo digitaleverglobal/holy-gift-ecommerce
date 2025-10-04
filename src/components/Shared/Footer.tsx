@@ -9,6 +9,7 @@ export function Footer() {
     { name: "Customer Support", href: "/support" },
     { name: "All Products", href: "/products" },
     { name: "Categories", href: "/categories" },
+    { name: "Track My Order", href: "/track-my-order" },
   ];
 
   return (
