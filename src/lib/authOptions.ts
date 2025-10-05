@@ -1,4 +1,5 @@
 import { env } from "@/config";
+import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { getServerSession, NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 
@@ -26,6 +27,15 @@ export const authOptions: NextAuthOptions = {
           // Return a user object
           if (res.ok && data.success) {
             // Return user object with your JWT – NextAuth will handle session
+            // const result = await sendSMS({
+            //   templateKey: "user_login",
+            //   phoneNumber: "01840444881",
+            //   variables: {
+            //     email: email,
+            //     date_and_time: new Date().toLocaleString(),
+            //   },
+            // });
+            // console.log(result);
             return { ...data.data.user, token: data.data.token };
           } else {
             throw new Error("Invalid email or password");

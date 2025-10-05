@@ -13,15 +13,24 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Star, X } from "lucide-react";
+import { Star, X, Package } from "lucide-react";
 import { FilterState } from "./SearchResults";
 import { Product } from "../types/product";
-import { categories } from "../lib/mock-data";
+import {
+  useCategories,
+  getCategoriesWithProducts,
+} from "../hooks/useCategories";
+import { Product as AdminProduct } from "@/features/admin/products/types/products.types";
+import {
+  FilterSkeleton,
+  PriceRangeSkeleton,
+  SortSkeleton,
+} from "./FilterSkeletons";
 
 interface SearchFiltersProps {
   filters: FilterState;
   onFiltersChange: (filters: FilterState) => void;
-  products: Product[];
+  products: AdminProduct[];
 }
 
 export function SearchFilters({
@@ -29,15 +38,28 @@ export function SearchFilters({
   onFiltersChange,
   products,
 }: SearchFiltersProps) {
+  const {
+    categories,
+    loading: categoriesLoading,
+    error: categoriesError,
+  } = useCategories({
+    includeProductCount: true,
+  });
+
   const updateFilters = (updates: Partial<FilterState>) => {
     onFiltersChange({ ...filters, ...updates });
   };
 
+  // Calculate dynamic max price from actual products
+  const maxPrice =
+    products.length > 0
+      ? Math.max(...products.map((p) => p.special_price || p.regular_price))
+      : 1000000;
+
   const clearFilters = () => {
     onFiltersChange({
       categories: [],
-      priceRange: [0, 1000000], // Increased to handle prices in cents
-      status: [],
+      priceRange: [0, maxPrice],
       type: [],
       sortBy: "title",
     });
@@ -46,75 +68,72 @@ export function SearchFilters({
   const hasActiveFilters =
     filters.categories.length > 0 ||
     filters.priceRange[0] > 0 ||
-    filters.priceRange[1] < 1000 ||
-    filters.status.length > 0 ||
+    filters.priceRange[1] < maxPrice ||
     filters.type.length > 0;
 
-  const maxPrice = Math.max(...products.map((p) => p.basePrice));
+  // Get categories that have products
+  const availableCategories = getCategoriesWithProducts(categories);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 lg:space-y-4">
       {/* Active Filters */}
       {hasActiveFilters && (
-        <Card>
-          <CardHeader className="pb-3">
+        <Card className="border-border/40 gap-1 shadow-sm hover:shadow-md transition-shadow duration-200">
+          <CardHeader className="pb-0">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm">Active Filters</CardTitle>
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
+              <CardTitle className="text-sm font-semibold text-foreground">
+                Active Filters
+              </CardTitle>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearFilters}
+                className="h-7 px-2 text-xs hover:bg-destructive/10 hover:text-destructive transition-colors"
+              >
                 Clear All
               </Button>
             </div>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="flex flex-wrap gap-2">
-              {filters.categories.map((category) => (
-                <Badge
-                  key={category}
-                  variant="secondary"
-                  className="flex items-center gap-1"
-                >
-                  {categories.find((c) => c.slug === category)?.title ||
-                    category}
-                  <X
-                    className="w-3 h-3 cursor-pointer"
-                    onClick={() =>
-                      updateFilters({
-                        categories: filters.categories.filter(
-                          (c) => c !== category
-                        ),
-                      })
-                    }
-                  />
-                </Badge>
-              ))}
-              {filters.status.length > 0 &&
-                filters.status.map((status) => (
+              {filters.categories.map((categoryId) => {
+                const category = categories.find(
+                  (c) => c._id === categoryId || c.slug === categoryId
+                );
+                return (
                   <Badge
-                    key={status}
+                    key={categoryId}
                     variant="secondary"
-                    className="flex items-center gap-1"
+                    className="flex items-center gap-1.5 py-1 px-2.5 bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 transition-colors"
                   >
-                    {status}
+                    <span className="text-xs font-medium">
+                      {category?.title || categoryId}
+                    </span>
                     <X
-                      className="w-3 h-3 cursor-pointer"
+                      className="w-3 h-3 cursor-pointer hover:text-destructive transition-colors"
                       onClick={() =>
                         updateFilters({
-                          status: filters.status.filter((s) => s !== status),
+                          categories: filters.categories.filter(
+                            (c) => c !== categoryId
+                          ),
                         })
                       }
                     />
                   </Badge>
-                ))}
+                );
+              })}
               {filters.type.length > 0 &&
                 filters.type.map((type) => (
                   <Badge
                     key={type}
                     variant="secondary"
-                    className="flex items-center gap-1"
+                    className="flex items-center gap-1.5 py-1 px-2.5 bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 transition-colors"
                   >
-                    {type}
+                    <span className="text-xs font-medium capitalize">
+                      {type}
+                    </span>
                     <X
-                      className="w-3 h-3 cursor-pointer"
+                      className="w-3 h-3 cursor-pointer hover:text-destructive transition-colors"
                       onClick={() =>
                         updateFilters({
                           type: filters.type.filter((t) => t !== type),
@@ -129,61 +148,144 @@ export function SearchFilters({
       )}
 
       {/* Sort */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Sort By</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Select
-            value={filters.sortBy}
-            onValueChange={(value: FilterState["sortBy"]) =>
-              updateFilters({ sortBy: value })
-            }
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="title">Title (A-Z)</SelectItem>
-              <SelectItem value="price-low">Price (Low to High)</SelectItem>
-              <SelectItem value="price-high">Price (High to Low)</SelectItem>
-              <SelectItem value="newest">Newest</SelectItem>
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
+      {categoriesLoading ? (
+        <SortSkeleton />
+      ) : (
+        <Card className="border-border/40 gap-1 shadow-sm hover:shadow-md transition-shadow duration-200">
+          <CardHeader className="pb-0">
+            <CardTitle className="text-sm font-semibold text-foreground">
+              Sort By
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Select
+              value={filters.sortBy}
+              onValueChange={(value: FilterState["sortBy"]) =>
+                updateFilters({ sortBy: value })
+              }
+            >
+              <SelectTrigger className="w-full border-border/60 focus:border-primary focus:ring-primary/20">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="title">Title (A-Z)</SelectItem>
+                <SelectItem value="price-low">Price (Low to High)</SelectItem>
+                <SelectItem value="price-high">Price (High to Low)</SelectItem>
+                <SelectItem value="newest">Newest First</SelectItem>
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Categories */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Categories</CardTitle>
+      {categoriesLoading ? (
+        <FilterSkeleton />
+      ) : (
+        <Card className="border-border/40 gap-1 shadow-sm hover:shadow-md transition-shadow duration-200">
+          <CardHeader className="pb-0">
+            <CardTitle className="text-sm font-semibold text-foreground">
+              Categories
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {categoriesError ? (
+              <div className="text-center py-6">
+                <div className="w-12 h-12 mx-auto mb-3 bg-destructive/10 rounded-full flex items-center justify-center">
+                  <X className="w-6 h-6 text-destructive" />
+                </div>
+                <p className="text-sm text-destructive font-medium">
+                  Failed to load categories
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Please try refreshing the page
+                </p>
+              </div>
+            ) : availableCategories.length === 0 ? (
+              <div className="text-center py-6">
+                <div className="w-12 h-12 mx-auto mb-3 bg-muted rounded-full flex items-center justify-center">
+                  <Package className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <p className="text-sm text-muted-foreground font-medium">
+                  No categories available
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {availableCategories.map((category) => (
+                  <div
+                    key={category._id}
+                    className="flex items-center space-x-3 group"
+                  >
+                    <Checkbox
+                      id={category._id}
+                      checked={filters.categories.includes(category._id)}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          updateFilters({
+                            categories: [...filters.categories, category._id],
+                          });
+                        } else {
+                          updateFilters({
+                            categories: filters.categories.filter(
+                              (c) => c !== category._id
+                            ),
+                          });
+                        }
+                      }}
+                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                    />
+                    <Label
+                      htmlFor={category._id}
+                      className="text-sm font-normal cursor-pointer flex-1 group-hover:text-primary transition-colors"
+                    >
+                      <span className="flex items-center gap-1 justify-between">
+                        <span>{category.title}</span>
+                        <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                          {category.productCount}
+                        </span>
+                      </span>
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Type */}
+      <Card className="border-border/40 gap-1 shadow-sm hover:shadow-md transition-shadow duration-200">
+        <CardHeader className="pb-0">
+          <CardTitle className="text-sm font-semibold text-foreground">
+            Product Type
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {categories.map((category) => (
-              <div key={category.id} className="flex items-center space-x-2">
+            {["single", "combo"].map((type) => (
+              <div key={type} className="flex items-center space-x-3 group">
                 <Checkbox
-                  id={category.slug}
-                  checked={filters.categories.includes(category.slug)}
+                  id={`type-${type}`}
+                  checked={filters.type.includes(type)}
                   onCheckedChange={(checked) => {
                     if (checked) {
                       updateFilters({
-                        categories: [...filters.categories, category.slug],
+                        type: [...filters.type, type],
                       });
                     } else {
                       updateFilters({
-                        categories: filters.categories.filter(
-                          (c) => c !== category.slug
-                        ),
+                        type: filters.type.filter((t) => t !== type),
                       });
                     }
                   }}
+                  className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                 />
                 <Label
-                  htmlFor={category.slug}
-                  className="text-sm font-normal cursor-pointer"
+                  htmlFor={`type-${type}`}
+                  className="text-sm font-normal cursor-pointer capitalize group-hover:text-primary transition-colors"
                 >
-                  {category.title} ({category.productCount})
+                  {type} Product
                 </Label>
               </div>
             ))}
@@ -192,69 +294,87 @@ export function SearchFilters({
       </Card>
 
       {/* Price Range */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Price Range</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <Slider
-              value={filters.priceRange}
-              onValueChange={(value) =>
-                updateFilters({ priceRange: value as [number, number] })
-              }
-              max={maxPrice}
-              min={0}
-              step={10}
-              className="w-full"
-            />
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>৳{filters.priceRange[0]}</span>
-              <span>৳{filters.priceRange[1]}</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Rating - Temporarily disabled */}
-      {/* <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Minimum Rating</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {[4, 3, 2, 1].map((rating) => (
-              <div key={rating} className="flex items-center space-x-2">
-                <Checkbox
-                  id={`rating-${rating}`}
-                  checked={false}
-                  onCheckedChange={(checked) => {
-                    // updateFilters({ rating: checked ? rating : 0 });
-                  }}
-                />
-                <Label
-                  htmlFor={`rating-${rating}`}
-                  className="flex items-center space-x-1 cursor-pointer"
-                >
-                  <div className="flex">
-                    {[...Array(5)].map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`w-4 h-4 ${
-                          i < rating
-                            ? "text-yellow-400 fill-current"
-                            : "text-gray-300"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <span className="text-sm">& up</span>
-                </Label>
+      {categoriesLoading ? (
+        <PriceRangeSkeleton />
+      ) : (
+        <Card className="border-border/40 gap-2 shadow-sm hover:shadow-md transition-shadow duration-200">
+          <CardHeader className="pb-0">
+            <CardTitle className="text-sm font-semibold text-foreground">
+              Price Range
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <Slider
+                value={filters.priceRange}
+                onValueChange={(value) =>
+                  updateFilters({ priceRange: value as [number, number] })
+                }
+                max={maxPrice}
+                min={0}
+                step={maxPrice > 10000 ? 1000 : maxPrice > 1000 ? 100 : 10}
+                className="w-full [&_[data-slider-thumb]]:bg-primary [&_[data-slider-thumb]]:border-primary [&_[data-slider-track]]:bg-primary/20"
+              />
+              <div className="flex items-center justify-between text-sm text-muted-foreground">
+                <span className="font-medium">
+                  ৳{filters.priceRange[0].toLocaleString()}
+                </span>
+                <span className="font-medium">
+                  ৳{filters.priceRange[1].toLocaleString()}
+                </span>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card> */}
+              <div className="flex items-center gap-3 text-sm">
+                <div className="flex-1">
+                  <label className="block text-xs text-muted-foreground mb-1.5 font-medium">
+                    Min Price
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full px-3 py-2 border border-border/60 rounded-md text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                    value={filters.priceRange[0]}
+                    onChange={(e) => {
+                      const value = Math.max(0, parseInt(e.target.value) || 0);
+                      updateFilters({
+                        priceRange: [
+                          value,
+                          Math.max(value, filters.priceRange[1]),
+                        ],
+                      });
+                    }}
+                    placeholder="0"
+                  />
+                </div>
+                <span className="text-muted-foreground mt-6 font-medium">
+                  –
+                </span>
+                <div className="flex-1">
+                  <label className="block text-xs text-muted-foreground mb-1.5 font-medium">
+                    Max Price
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full px-3 py-2 border border-border/60 rounded-md text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                    value={filters.priceRange[1]}
+                    onChange={(e) => {
+                      const value = Math.min(
+                        maxPrice,
+                        parseInt(e.target.value) || maxPrice
+                      );
+                      updateFilters({
+                        priceRange: [
+                          Math.min(filters.priceRange[0], value),
+                          value,
+                        ],
+                      });
+                    }}
+                    placeholder={maxPrice.toString()}
+                  />
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
