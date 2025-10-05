@@ -5,6 +5,7 @@ import { CreateSocialLinkInput } from "@/features/admin/content-management/types
 import { connectToDatabase } from "@/database/db";
 // Import models to ensure registration
 import "@/database/models";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { SocialLinkModel } from "@/features/admin/content-management/schema/social-links.schema";
 
 export async function GET(request: NextRequest) {
@@ -35,8 +36,6 @@ export async function GET(request: NextRequest) {
 
     const [socialLinksData, total] = await Promise.all([
       SocialLinkModel.find(query)
-        .populate("createdBy", "name email")
-        .populate("updatedBy", "name email")
         .sort({ priority: 1, createdAt: -1 })
         .skip(skip)
         .limit(limit)

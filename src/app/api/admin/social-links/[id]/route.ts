@@ -5,11 +5,12 @@ import { UpdateSocialLinkInput } from "@/features/admin/content-management/types
 import { connectToDatabase } from "@/database/db";
 // Import models to ensure registration
 import "@/database/models";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { SocialLinkModel } from "@/features/admin/content-management/schema/social-links.schema";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerAuthSession();
@@ -21,10 +22,10 @@ export async function GET(
 
     await connectToDatabase();
 
-    const socialLinkData = await SocialLinkModel.findById(params.id)
-      .populate("createdBy", "name email")
-      .populate("updatedBy", "name email")
-      .lean();
+    // Await params in Next.js 15
+    const { id } = await params;
+
+    const socialLinkData = await SocialLinkModel.findById(id).lean();
 
     if (!socialLinkData) {
       return NextResponse.json(
@@ -71,7 +72,7 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerAuthSession();
@@ -83,11 +84,14 @@ export async function PUT(
 
     await connectToDatabase();
 
+    // Await params in Next.js 15
+    const { id } = await params;
+
     const body: UpdateSocialLinkInput = await request.json();
     const { platform, url, isActive, priority } = body;
 
     // Check if social link exists
-    const existingSocialLink = await SocialLinkModel.findById(params.id);
+    const existingSocialLink = await SocialLinkModel.findById(id);
     if (!existingSocialLink) {
       return NextResponse.json(
         sendResponse(false, "Social link not found", null),
@@ -100,7 +104,7 @@ export async function PUT(
       const conflictingSocialLink = await SocialLinkModel.findOne({
         platform,
         isActive: true,
-        _id: { $ne: params.id },
+        _id: { $ne: id },
       });
 
       if (conflictingSocialLink) {
@@ -125,13 +129,10 @@ export async function PUT(
     if (priority !== undefined) updateData.priority = priority;
 
     const socialLinkData = await SocialLinkModel.findByIdAndUpdate(
-      params.id,
+      id,
       updateData,
       { new: true, runValidators: true }
-    )
-      .populate("createdBy", "name email")
-      .populate("updatedBy", "name email")
-      .lean();
+    ).lean();
 
     // Convert to plain object to avoid serialization issues
     const socialLink = {
@@ -140,12 +141,8 @@ export async function PUT(
       url: (socialLinkData as any).url,
       isActive: (socialLinkData as any).isActive,
       priority: (socialLinkData as any).priority,
-      createdBy:
-        (socialLinkData as any).createdBy?._id?.toString() ||
-        (socialLinkData as any).createdBy,
-      updatedBy:
-        (socialLinkData as any).updatedBy?._id?.toString() ||
-        (socialLinkData as any).updatedBy,
+      createdBy: (socialLinkData as any).createdBy?.toString(),
+      updatedBy: (socialLinkData as any).updatedBy?.toString(),
       createdAt: (socialLinkData as any).createdAt?.toISOString
         ? (socialLinkData as any).createdAt.toISOString()
         : (socialLinkData as any).createdAt,
@@ -183,7 +180,7 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerAuthSession();
@@ -195,7 +192,10 @@ export async function DELETE(
 
     await connectToDatabase();
 
-    const socialLinkData = await SocialLinkModel.findById(params.id).lean();
+    // Await params in Next.js 15
+    const { id } = await params;
+
+    const socialLinkData = await SocialLinkModel.findById(id).lean();
     if (!socialLinkData) {
       return NextResponse.json(
         sendResponse(false, "Social link not found", null),
@@ -203,7 +203,7 @@ export async function DELETE(
       );
     }
 
-    await SocialLinkModel.findByIdAndDelete(params.id);
+    await SocialLinkModel.findByIdAndDelete(id);
 
     // Convert to plain object to avoid serialization issues
     const socialLink = {
