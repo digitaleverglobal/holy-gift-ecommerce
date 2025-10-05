@@ -1,6 +1,7 @@
 import SMSConfigModel from "../schema/smsConfigSchema";
 import SmsTemplateModel from "../schema/SmsTemplateSchema";
 import { ISMSConfig, SMSProvider } from "../types/smsConfig.types";
+import * as Handlebars from "handlebars";
 
 interface SendSMSParams {
   templateKey: string;
@@ -13,11 +14,133 @@ interface SMSResponse {
   success: boolean;
   message: string;
   data?: any;
-  error?: string;
+  error?: string | any;
 }
 
 class SMSService {
   private config: ISMSConfig | null = null;
+
+  constructor() {
+    // Register Handlebars helpers for SMS templates
+    this.registerHandlebarsHelpers();
+  }
+
+  /**
+   * Register custom Handlebars helpers for SMS templates
+   */
+  private registerHandlebarsHelpers() {
+    // Helper for formatting currency
+    Handlebars.registerHelper("currency", function (amount: number | string) {
+      const num = typeof amount === "string" ? parseFloat(amount) : amount;
+      return new Handlebars.SafeString(
+        `৳${num.toLocaleString("en-BD", { minimumFractionDigits: 2 })}`
+      );
+    });
+
+    // Helper for formatting dates
+    Handlebars.registerHelper(
+      "formatDate",
+      function (date: string | Date, format?: string) {
+        const dateObj = typeof date === "string" ? new Date(date) : date;
+        const options: Intl.DateTimeFormatOptions = {};
+
+        switch (format) {
+          case "short":
+            options.dateStyle = "short";
+            break;
+          case "medium":
+            options.dateStyle = "medium";
+            break;
+          case "long":
+            options.dateStyle = "long";
+            break;
+          case "time":
+            options.timeStyle = "short";
+            break;
+          default:
+            options.dateStyle = "medium";
+            options.timeStyle = "short";
+        }
+
+        return new Handlebars.SafeString(
+          dateObj.toLocaleString("en-US", options)
+        );
+      }
+    );
+
+    // Helper for capitalizing text
+    Handlebars.registerHelper("capitalize", function (text: string) {
+      if (!text) return "";
+      return new Handlebars.SafeString(
+        text.charAt(0).toUpperCase() + text.slice(1).toLowerCase()
+      );
+    });
+
+    // Helper for uppercase text
+    Handlebars.registerHelper("upper", function (text: string) {
+      return new Handlebars.SafeString((text || "").toUpperCase());
+    });
+
+    // Helper for lowercase text
+    Handlebars.registerHelper("lower", function (text: string) {
+      return new Handlebars.SafeString((text || "").toLowerCase());
+    });
+
+    // Helper for phone number formatting
+    Handlebars.registerHelper("formatPhone", function (phone: string) {
+      if (!phone) return "";
+      const formatted = phone.replace(/\D/g, "");
+      if (formatted.startsWith("880")) {
+        return new Handlebars.SafeString(
+          `+${formatted.slice(0, 3)} ${formatted.slice(3, 5)} ${formatted.slice(
+            5
+          )}`
+        );
+      } else if (formatted.startsWith("88")) {
+        return new Handlebars.SafeString(
+          `+${formatted.slice(0, 2)} ${formatted.slice(2, 4)} ${formatted.slice(
+            4
+          )}`
+        );
+      }
+      return new Handlebars.SafeString(phone);
+    });
+
+    // Helper for conditional text
+    Handlebars.registerHelper(
+      "ifEquals",
+      function (arg1: any, arg2: any, options: any) {
+        return arg1 == arg2
+          ? options.fn(options.data?.root || {})
+          : options.inverse(options.data?.root || {});
+      }
+    );
+
+    // Helper for order status formatting
+    Handlebars.registerHelper("orderStatus", function (status: string) {
+      const statusMap: Record<string, string> = {
+        pending: "Pending Confirmation",
+        confirmed: "Order Confirmed",
+        processing: "Being Processed",
+        shipped: "On the Way",
+        delivered: "Delivered Successfully",
+        cancelled: "Order Cancelled",
+        refunded: "Refund Processed",
+      };
+      return new Handlebars.SafeString(statusMap[status] || status);
+    });
+
+    // Helper for truncating text
+    Handlebars.registerHelper(
+      "truncate",
+      function (text: string, length: number) {
+        if (!text) return "";
+        return new Handlebars.SafeString(
+          text.length > length ? text.substring(0, length) + "..." : text
+        );
+      }
+    );
+  }
 
   /**
    * Get SMS configuration from database
@@ -25,7 +148,7 @@ class SMSService {
   private async getConfig(): Promise<ISMSConfig | null> {
     try {
       if (!this.config) {
-        this.config = await SMSConfigModel.findOne({ enabled: true });
+        this.config = await (SMSConfigModel as any).findOne({ enabled: true });
       }
       return this.config;
     } catch (error) {
@@ -39,7 +162,7 @@ class SMSService {
    */
   private async getTemplate(key: string) {
     try {
-      const template = await SmsTemplateModel.findOne({
+      const template = await (SmsTemplateModel as any).findOne({
         key,
         enabled: true,
       });
@@ -51,24 +174,62 @@ class SMSService {
   }
 
   /**
-   * Replace variables in template content
+   * Replace variables in template content using Handlebars
    */
   private replaceVariables(
     content: string,
     variables: Record<string, string> = {}
   ): string {
-    let processedContent = content;
+    try {
+      // Compile the template with Handlebars
+      const template = Handlebars.compile(content);
 
-    // Replace variables in format {{variable_name}} or {variable_name}
-    Object.entries(variables).forEach(([key, value]) => {
-      const regex1 = new RegExp(`{{${key}}}`, "g");
-      const regex2 = new RegExp(`{${key}}`, "g");
-      processedContent = processedContent.replace(regex1, value);
-      processedContent = processedContent.replace(regex2, value);
-    });
+      // Prepare context with provided variables
+      const context = {
+        ...variables,
+        // Add default system variables if not provided
+        date_and_time:
+          variables.date_and_time ||
+          new Date().toLocaleString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          }),
+        current_date:
+          variables.current_date ||
+          new Date().toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          }),
+        current_time:
+          variables.current_time ||
+          new Date().toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          }),
+        year: variables.year || new Date().getFullYear().toString(),
+        month:
+          variables.month ||
+          new Date().toLocaleDateString("en-US", { month: "long" }),
+        day: variables.day || new Date().getDate().toString(),
+      };
 
-    // Add current date and time if not provided
-    if (!variables.date_and_time) {
+      // Render the template with context
+      const processedContent = template(context);
+
+      return processedContent;
+    } catch (error) {
+      console.error("Error processing template with Handlebars:", error);
+
+      // Fallback to basic replacement if Handlebars fails
+      let processedContent = content;
+
+      // Add current date and time if not provided
       const now = new Date();
       const dateTime = now.toLocaleString("en-US", {
         year: "numeric",
@@ -78,14 +239,24 @@ class SMSService {
         minute: "2-digit",
         hour12: true,
       });
-      processedContent = processedContent.replace(
-        /{{date_and_time}}/g,
-        dateTime
-      );
-      processedContent = processedContent.replace(/{date_and_time}/g, dateTime);
-    }
 
-    return processedContent;
+      // Basic variable replacement for backward compatibility
+      const allVariables = {
+        ...variables,
+        date_and_time: variables.date_and_time || dateTime,
+        current_date: variables.current_date || now.toLocaleDateString(),
+        current_time: variables.current_time || now.toLocaleTimeString(),
+      };
+
+      Object.entries(allVariables).forEach(([key, value]) => {
+        const regex1 = new RegExp(`{{${key}}}`, "g");
+        const regex2 = new RegExp(`{${key}}`, "g");
+        processedContent = processedContent.replace(regex1, value);
+        processedContent = processedContent.replace(regex2, value);
+      });
+
+      return processedContent;
+    }
   }
 
   /**
@@ -252,7 +423,7 @@ class SMSService {
   }
 
   /**
-   * Send SMS via Custom API
+   * Send SMS via Custom API (Enhanced for SMS in BD)
    */
   private async sendViaCustomAPI(
     config: ISMSConfig,
@@ -266,48 +437,91 @@ class SMSService {
         throw new Error("Custom API URL not configured");
       }
 
-      const method = customConfig.httpMethod || "GET";
-      const numbersString = phoneNumbers.join(",");
+      const method = (customConfig.httpMethod || "GET").toUpperCase();
+
+      // Format phone numbers for SMS in BD (support both single and multiple)
+      const formattedNumbers = phoneNumbers.map((num) =>
+        this.formatPhoneNumber(num)
+      );
+      const numbersString = formattedNumbers.join(",");
 
       let requestOptions: RequestInit = {
         method: method,
-        headers: {},
       };
 
-      // Parse custom headers
+      // Set headers based on method
+      if (method === "POST") {
+        requestOptions.headers = {
+          "Content-Type": "application/x-www-form-urlencoded",
+        };
+      } else {
+        requestOptions.headers = {};
+      }
+
+      // Parse custom headers if provided
       if (customConfig.headers) {
         try {
-          const headers =
-            typeof customConfig.headers === "string"
-              ? JSON.parse(customConfig.headers)
-              : customConfig.headers;
-          requestOptions.headers = { ...requestOptions.headers, ...headers };
+          let headers: Record<string, string>;
+          if (typeof customConfig.headers === "string") {
+            // Handle both JSON string and query string format
+            if (customConfig.headers.trim().startsWith("{")) {
+              headers = JSON.parse(customConfig.headers);
+            } else {
+              // Parse query string format headers
+              headers = {};
+              customConfig.headers.split("&").forEach((pair: string) => {
+                const [key, value] = pair.split("=");
+                if (key && value) {
+                  headers[key.trim()] = decodeURIComponent(value.trim());
+                }
+              });
+            }
+          } else {
+            headers = customConfig.headers;
+          }
+          requestOptions.headers = {
+            ...(requestOptions.headers as Record<string, string>),
+            ...headers,
+          };
         } catch (e) {
-          console.warn("Invalid headers format in config");
+          console.warn("Invalid headers format in config:", e);
         }
       }
 
-      // Parse parameters and replace placeholders
+      // Process parameters with enhanced placeholder replacement
       let url = customConfig.apiUrl;
       let body = null;
 
       if (customConfig.parameters) {
-        const params = customConfig.parameters
-          .replace("{numbers}", numbersString)
-          .replace("{mobile_number}", numbersString)
-          .replace("{message}", encodeURIComponent(message))
-          .replace("{sms_text}", encodeURIComponent(message))
-          .replace("{api_key}", customConfig.apiKey || "")
-          .replace("{sender_id}", customConfig.senderId || "");
+        let params = customConfig.parameters
+          // SMS text/message replacements
+          .replace(/\{sms_text\}/g, encodeURIComponent(message))
+          .replace(/\{message\}/g, encodeURIComponent(message))
+          .replace(/\{message_content\}/g, encodeURIComponent(message))
 
+          // Phone number replacements
+          .replace(/\{mobile_number\}/g, numbersString)
+          .replace(/\{contact_number\}/g, numbersString)
+          .replace(/\{numbers\}/g, numbersString)
+          .replace(/\{phone\}/g, numbersString)
+
+          // API credentials replacements
+          .replace(/\{api_key\}/g, customConfig.apiKey || "")
+          .replace(/\{api_token\}/g, customConfig.apiKey || "")
+          .replace(/\{sender_id\}/g, customConfig.senderId || "")
+          .replace(/\{senderid\}/g, customConfig.senderId || "");
+
+        // Handle GET method
         if (method === "GET") {
           url += (url.includes("?") ? "&" : "?") + params;
         } else {
-          requestOptions.headers = {
-            ...requestOptions.headers,
-            "Content-Type": "application/x-www-form-urlencoded",
-          };
+          // Handle POST method
           body = params;
+          if (!requestOptions.headers) {
+            requestOptions.headers = {};
+          }
+          (requestOptions.headers as Record<string, string>)["Content-Type"] =
+            "application/x-www-form-urlencoded";
         }
       }
 
@@ -315,17 +529,59 @@ class SMSService {
         requestOptions.body = body;
       }
 
-      const response = await fetch(url, requestOptions);
-      const result = await response.text();
+      console.log(`Sending SMS via Custom API (${method}):`, {
+        url: method === "GET" ? url : customConfig.apiUrl,
+        method,
+        body: method === "POST" ? body : null,
+        phoneCount: phoneNumbers.length,
+      });
 
-      return {
-        success: response.ok,
-        message: response.ok
-          ? "SMS sent successfully via Custom API"
-          : "Failed to send SMS",
-        data: result,
-      };
+      const response = await fetch(url, requestOptions);
+      const responseText = await response.text();
+
+      // Enhanced response parsing for SMS in BD API
+      let parsedResponse;
+      try {
+        parsedResponse = JSON.parse(responseText);
+      } catch (e) {
+        // If not JSON, treat as plain text
+        parsedResponse = { message: responseText };
+      }
+
+      // Check for SMS in BD specific success indicators
+      const isSuccess =
+        response.ok &&
+        (parsedResponse.status === "success" ||
+          responseText.toLowerCase().includes("success") ||
+          responseText.toLowerCase().includes("sent"));
+
+      if (isSuccess) {
+        return {
+          success: true,
+          message: "SMS sent successfully via Custom API (SMS in BD)",
+          data: {
+            response: parsedResponse,
+            statusCode: response.status,
+            phoneNumbers: formattedNumbers,
+            smsCount: parsedResponse.SmsCount || phoneNumbers.length,
+            smsId: parsedResponse.smsid || null,
+          },
+        };
+      } else {
+        return {
+          success: false,
+          message: `Failed to send SMS: ${
+            parsedResponse.message || responseText
+          }`,
+          error: JSON.stringify({
+            response: parsedResponse,
+            statusCode: response.status,
+            rawResponse: responseText,
+          }),
+        };
+      }
     } catch (error) {
+      console.error("Custom API SMS Error:", error);
       return {
         success: false,
         message: "Error sending SMS via Custom API",
@@ -339,7 +595,7 @@ class SMSService {
    */
   private async updateTemplateUsage(templateKey: string) {
     try {
-      await SmsTemplateModel.findOneAndUpdate(
+      await (SmsTemplateModel as any).findOneAndUpdate(
         { key: templateKey },
         { $inc: { usage_count: 1 } }
       );
@@ -470,6 +726,159 @@ class SMSService {
       customMessage: message,
     });
   }
+
+  /**
+   * Check SMS balance (SMS in BD specific)
+   */
+  async checkBalance(): Promise<SMSResponse> {
+    try {
+      const config = await this.getConfig();
+      if (!config || config.provider !== SMSProvider.CUSTOM) {
+        return {
+          success: false,
+          message: "Balance check only available for custom SMS providers",
+        };
+      }
+
+      const customConfig = config as any;
+      const apiKey = customConfig.apiKey;
+
+      if (!apiKey) {
+        return {
+          success: false,
+          message: "API key not configured",
+        };
+      }
+
+      // SMS in BD balance check API
+      const balanceUrl = `https://api.smsinbd.com/sms-api/balance?api_token=${apiKey}`;
+
+      const response = await fetch(balanceUrl, { method: "GET" });
+      const result = await response.text();
+
+      let parsedResult;
+      try {
+        parsedResult = JSON.parse(result);
+      } catch (e) {
+        parsedResult = { message: result };
+      }
+
+      if (response.ok && parsedResult.status === "success") {
+        return {
+          success: true,
+          message: "Balance retrieved successfully",
+          data: {
+            mask: parsedResult.mask || 0,
+            nonmask: parsedResult.nonmask || 0,
+            voice: parsedResult.voice || 0,
+            totalBalance:
+              (parsedResult.mask || 0) + (parsedResult.nonmask || 0),
+          },
+        };
+      } else {
+        return {
+          success: false,
+          message: parsedResult.message || "Failed to check balance",
+          error: parsedResult,
+        };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        message: "Error checking SMS balance",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  /**
+   * Check SMS delivery status (SMS in BD specific)
+   */
+  async checkDeliveryStatus(smsId: string): Promise<SMSResponse> {
+    try {
+      const config = await this.getConfig();
+      if (!config || config.provider !== SMSProvider.CUSTOM) {
+        return {
+          success: false,
+          message:
+            "Delivery status check only available for custom SMS providers",
+        };
+      }
+
+      const customConfig = config as any;
+      const apiKey = customConfig.apiKey;
+
+      if (!apiKey) {
+        return {
+          success: false,
+          message: "API key not configured",
+        };
+      }
+
+      if (!smsId) {
+        return {
+          success: false,
+          message: "SMS ID is required",
+        };
+      }
+
+      // SMS in BD delivery status API
+      const statusUrl = `https://api.smsinbd.com/sms-api/delivery-report?api_token=${apiKey}&smsId=${smsId}`;
+
+      const response = await fetch(statusUrl, { method: "GET" });
+      const result = await response.text();
+
+      let parsedResult;
+      try {
+        parsedResult = JSON.parse(result);
+      } catch (e) {
+        parsedResult = { message: result };
+      }
+
+      if (response.ok && parsedResult.status === "success") {
+        return {
+          success: true,
+          message: "Delivery status retrieved successfully",
+          data: {
+            smsId: smsId,
+            status: parsedResult.smsStatus,
+            message: parsedResult.message,
+            statusDescription: this.getStatusDescription(
+              parsedResult.smsStatus
+            ),
+          },
+        };
+      } else {
+        return {
+          success: false,
+          message: parsedResult.message || "Failed to check delivery status",
+          error: parsedResult,
+        };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        message: "Error checking SMS delivery status",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  /**
+   * Get human-readable description for SMS status
+   */
+  private getStatusDescription(status: string): string {
+    const statusDescriptions: Record<string, string> = {
+      Pending: "SMS is waiting to be sent to the desired number",
+      Sent: "SMS was successfully sent",
+      Delivered: "SMS was successfully delivered and received",
+      Failed: "SMS was failed by the operator",
+      UnDelivered: "SMS was not able to be delivered to the mobile number",
+      Transmitted: "SMS was successfully transmitted to the destination",
+    };
+
+    return statusDescriptions[status] || `Unknown status: ${status}`;
+  }
 }
 
 // Export singleton instance
@@ -481,5 +890,8 @@ export const sendFollowupSMS = (params: SendSMSParams) =>
   smsService.sendFollowupSMS(params);
 export const testSMS = (phoneNumber: string, message?: string) =>
   smsService.testSMS(phoneNumber, message);
+export const checkSMSBalance = () => smsService.checkBalance();
+export const checkSMSDeliveryStatus = (smsId: string) =>
+  smsService.checkDeliveryStatus(smsId);
 
 export default smsService;
