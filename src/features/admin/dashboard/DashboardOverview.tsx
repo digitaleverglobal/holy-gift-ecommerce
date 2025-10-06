@@ -1,12 +1,21 @@
+"use client";
+
 import React from "react";
-import { RevenueChart } from "@/features/admin/dashboard/RevenueChart";
-import { SalesChart } from "@/features/admin/dashboard/SalesChart";
 import { StatsCards } from "@/features/admin/dashboard/StatsCard";
-import { TopCustomers } from "@/features/admin/dashboard/TopCustomers";
-import { TopEmployees } from "@/features/admin/dashboard/TopEmployees";
-import { TopProducts } from "@/features/admin/dashboard/TopProducts";
+import { ChartPieDonut } from "@/features/admin/dashboard/chart/PieDonutChart";
+import { OrderSourceChart } from "@/features/admin/dashboard/chart/OrderSourceChart";
+import { useDashboardStats } from "@/features/admin/dashboard/hooks/useDashboardStats";
+import { transformStatusDistributionForChart } from "@/features/admin/dashboard/utils/chartDataTransformers";
+import { PieChart } from "lucide-react";
 
 const DashboardOverview = () => {
+  const { stats, isLoading } = useDashboardStats();
+
+  // Transform status distribution data for the pie chart
+  const orderStatusChartData = stats?.statusDistribution
+    ? transformStatusDistributionForChart(stats.statusDistribution)
+    : [];
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -23,57 +32,24 @@ const DashboardOverview = () => {
       <StatsCards />
 
       {/* Charts Section */}
-      <SalesChart />
-
-      {/* Revenue by Category */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RevenueChart />
-
-        {/* Quick Actions Card */}
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-6 rounded-lg border bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900">
-              <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
-                Quick Actions
-              </h3>
-              <div className="space-y-2">
-                <button className="w-full text-left text-sm text-blue-800 dark:text-blue-200 hover:text-blue-900 dark:hover:text-blue-100 transition-colors">
-                  → Add New Product
-                </button>
-                <button className="w-full text-left text-sm text-blue-800 dark:text-blue-200 hover:text-blue-900 dark:hover:text-blue-100 transition-colors">
-                  → Process Orders
-                </button>
-                <button className="w-full text-left text-sm text-blue-800 dark:text-blue-200 hover:text-blue-900 dark:hover:text-blue-100 transition-colors">
-                  → Generate Report
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-lg border bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900">
-              <h3 className="font-semibold text-green-900 dark:text-green-100 mb-2">
-                Recent Activity
-              </h3>
-              <div className="space-y-2">
-                <p className="text-sm text-green-800 dark:text-green-200">
-                  • 12 new orders today
-                </p>
-                <p className="text-sm text-green-800 dark:text-green-200">
-                  • 5 products restocked
-                </p>
-                <p className="text-sm text-green-800 dark:text-green-200">
-                  • 3 customer reviews
-                </p>
-              </div>
-            </div>
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Order Status Percentage Chart */}
+        <div className="col-span-2">
+          <ChartPieDonut
+            data={orderStatusChartData}
+            isLoading={isLoading}
+            chartTitle="Order Status Percentage"
+            chartDescription="Distribution of orders by current status"
+            icon={<PieChart className="h-4 w-4" />}
+            centerText="Total Orders"
+            enableExport={true}
+          />
         </div>
-      </div>
 
-      {/* Data Tables Section */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <TopCustomers />
-        <TopEmployees />
-        <TopProducts />
+        {/* Order Source Chart */}
+        <div className="col-span-1">
+          <OrderSourceChart />
+        </div>
       </div>
     </div>
   );

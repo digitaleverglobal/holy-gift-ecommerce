@@ -1,13 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   TrendingUp,
   TrendingDown,
@@ -17,8 +11,15 @@ import {
   Target,
   RotateCcw,
   Percent,
+  RefreshCw,
+  AlertCircle,
+  Truck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDashboardStats } from "./hooks/useDashboardStats";
+import { DashboardService } from "./services/dashboardService";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface StatCardProps {
   title: string;
@@ -75,75 +76,193 @@ const StatCard: React.FC<StatCardProps> = ({
   );
 };
 
+// Loading skeleton component
+const StatCardSkeleton: React.FC = () => (
+  <Card className="transition-all duration-200">
+    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
+      <div className="h-4 w-4 bg-gray-200 rounded animate-pulse"></div>
+    </CardHeader>
+    <CardContent>
+      <div className="h-8 w-24 bg-gray-200 rounded animate-pulse mb-2"></div>
+      <div className="h-3 w-32 bg-gray-200 rounded animate-pulse"></div>
+    </CardContent>
+  </Card>
+);
+
+// Error component
+const StatsError: React.FC<{ error: string; onRetry: () => void }> = ({
+  error,
+  onRetry,
+}) => (
+  <div className="col-span-full">
+    <Alert className="border-red-200 bg-red-50">
+      <AlertCircle className="h-4 w-4 text-red-600" />
+      <AlertDescription className="text-red-800">
+        <div className="flex items-center justify-between">
+          <span>{error}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            className="ml-4"
+          >
+            <RefreshCw className="h-3 w-3 mr-1" />
+            Retry
+          </Button>
+        </div>
+      </AlertDescription>
+    </Alert>
+  </div>
+);
+
 export const StatsCards: React.FC = () => {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
+  const { stats, isLoading, error, refetch } = useDashboardStats();
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num);
-  };
+  // Debug logging
+  console.log("Dashboard Stats Debug:", { stats, isLoading, error });
 
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
-      <StatCard
-        title="Total Revenue"
-        value={formatCurrency(2450000)}
-        description="vs last month"
-        icon={<DollarSign className="h-4 w-4" />}
-        trend={{ value: 12.5, isPositive: true }}
-        className="xl:col-span-1 bg-amber-50"
-      />
+  // Loading state
+  if (isLoading) {
+    console.log("Dashboard is loading...");
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <StatCardSkeleton key={index} />
+        ))}
+      </div>
+    );
+  }
 
-      <StatCard
-        title="Total Orders"
-        value={formatNumber(15420)}
-        description="vs last month"
-        icon={<ShoppingCart className="h-4 w-4" />}
-        trend={{ value: 8.2, isPositive: true }}
-        className="xl:col-span-1 bg-emerald-50"
-      />
+  // Error state
+  if (error) {
+    console.log("Dashboard error:", error);
+    return (
+      <div className="grid grid-cols-1 gap-4 mb-6">
+        <StatsError error={error} onRetry={refetch} />
+      </div>
+    );
+  }
 
-      <StatCard
-        title="Total Customers"
-        value={formatNumber(8950)}
-        description="active customers"
-        icon={<Users className="h-4 w-4" />}
-        trend={{ value: 15.3, isPositive: true }}
-        className="xl:col-span-1 bg-blue-50"
-      />
+  // No data state
+  if (!stats) {
+    console.log("No stats data available");
+    return (
+      <div className="grid grid-cols-1 gap-4 mb-6">
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            No dashboard data available at the moment.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
-      <StatCard
-        title="Avg Order Value"
-        value={formatCurrency(158.95)}
-        description="per order"
-        icon={<Target className="h-4 w-4" />}
-        trend={{ value: 3.1, isPositive: true }}
-        className="xl:col-span-1 bg-red-50"
-      />
+  console.log("Rendering stats cards with data:", stats);
 
-      <StatCard
-        title="Conversion Rate"
-        value="3.2%"
-        description="visitors to customers"
-        icon={<Percent className="h-4 w-4" />}
-        trend={{ value: 0.5, isPositive: true }}
-        className="xl:col-span-1 bg-fuchsia-50"
-      />
+  try {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4 mb-6">
+        <StatCard
+          title="Total Revenue"
+          value={DashboardService.formatCurrency(stats.totalRevenue.current)}
+          description="vs last month"
+          icon={<DollarSign className="h-4 w-4" />}
+          trend={{
+            value: Math.abs(stats.totalRevenue.trend),
+            isPositive: DashboardService.getTrendDirection(
+              stats.totalRevenue.trend
+            ),
+          }}
+          className="xl:col-span-1 bg-amber-50"
+        />
 
-      <StatCard
-        title="Return Rate"
-        value="2.1%"
-        description="returned orders"
-        icon={<RotateCcw className="h-4 w-4" />}
-        trend={{ value: 0.3, isPositive: false }}
-        className="xl:col-span-1 bg-teal-50"
-      />
-    </div>
-  );
+        <StatCard
+          title="Total Orders"
+          value={DashboardService.formatNumber(stats.totalOrders.current)}
+          description={`${DashboardService.formatNumber(
+            stats.totalOrders.completed || 0
+          )} completed`}
+          icon={<ShoppingCart className="h-4 w-4" />}
+          trend={{
+            value: Math.abs(stats.totalOrders.trend),
+            isPositive: DashboardService.getTrendDirection(
+              stats.totalOrders.trend
+            ),
+          }}
+          className="xl:col-span-1 bg-emerald-50"
+        />
+
+        <StatCard
+          title="Total Customers"
+          value={DashboardService.formatNumber(stats.totalCustomers.current)}
+          description={stats.totalCustomers.description}
+          icon={<Users className="h-4 w-4" />}
+          className="xl:col-span-1 bg-blue-50"
+        />
+
+        <StatCard
+          title="Avg Order Value"
+          value={DashboardService.formatCurrency(
+            stats.averageOrderValue.current
+          )}
+          description="per order"
+          icon={<Target className="h-4 w-4" />}
+          trend={{
+            value: Math.abs(stats.averageOrderValue.trend),
+            isPositive: DashboardService.getTrendDirection(
+              stats.averageOrderValue.trend
+            ),
+          }}
+          className="xl:col-span-1 bg-red-50"
+        />
+
+        <StatCard
+          title="Conversion Rate"
+          value={DashboardService.formatPercentage(
+            stats.conversionRate.current
+          )}
+          description={stats.conversionRate.description}
+          icon={<Percent className="h-4 w-4" />}
+          className="xl:col-span-1 bg-fuchsia-50"
+        />
+
+        <StatCard
+          title="In Courier"
+          value={DashboardService.formatNumber(stats.courierOrders.current)}
+          description={stats.courierOrders.description}
+          icon={<Truck className="h-4 w-4" />}
+          className="xl:col-span-1 bg-orange-50"
+        />
+
+        <StatCard
+          title="Return Rate"
+          value={DashboardService.formatPercentage(stats.returnRate.current)}
+          description="returned orders"
+          icon={<RotateCcw className="h-4 w-4" />}
+          trend={{
+            value: Math.abs(stats.returnRate.trend),
+            isPositive: !DashboardService.getTrendDirection(
+              stats.returnRate.trend
+            ), // Inverted because lower return rate is better
+          }}
+          className="xl:col-span-1 bg-teal-50"
+        />
+      </div>
+    );
+  } catch (error) {
+    console.error("Error rendering StatsCards:", error);
+    return (
+      <div className="grid grid-cols-1 gap-4 mb-6">
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Error rendering dashboard stats:{" "}
+            {error instanceof Error ? error.message : "Unknown error"}
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 };
