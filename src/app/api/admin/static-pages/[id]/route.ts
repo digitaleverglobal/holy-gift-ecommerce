@@ -16,12 +16,6 @@ interface RouteParams {
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    // Authenticate user and require admin or superadmin role
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
-      throw new AuthorizationError("Unauthorized");
-    }
-
     // Connect to database
     await connectToDatabase();
 

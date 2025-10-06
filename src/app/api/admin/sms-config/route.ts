@@ -28,6 +28,7 @@ export async function GET() {
         enabled: true,
         apiKey: "",
         sendFollowupSMS: false,
+        receive_sms_number: "",
         senderId: "",
         apiUrl: "",
         httpMethod: "GET",

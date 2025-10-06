@@ -27,17 +27,14 @@ export const authOptions: NextAuthOptions = {
           // Return a user object
           if (res.ok && data.success) {
             // Return user object with your JWT – NextAuth will handle session
-            const result = await sendSMS({
+            await sendSMS({
               templateKey: "user_login",
-              phoneNumber: "01701741656",
               variables: {
                 email: email,
-                login_time: new Date().toISOString(),
-                device_info: "Web Browser",
-                ip_address: "192.168.1.1",
+                date_and_time: new Date().toISOString(),
               },
             });
-            console.log(result, "<result>");
+
             return { ...data.data.user, token: data.data.token };
           } else {
             throw new Error("Invalid email or password");

@@ -10,6 +10,7 @@ const smsConfigSchema = new Schema<ISMSConfig>(
       required: true,
     },
     sendFollowupSMS: { type: Boolean, default: false },
+    receive_sms_number: { type: String, required: true },
 
     // BULK_SMS_DHAKA
     apiKey: { type: String, default: "" },
