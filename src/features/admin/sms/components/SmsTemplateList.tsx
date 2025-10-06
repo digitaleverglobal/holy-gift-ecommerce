@@ -56,11 +56,8 @@ export default function SmsTemplateList({
             key={template._id}
             className="border bg-secondary rounded-lg p-4 flex flex-col md:flex-row gap-4 items-start md:items-center"
           >
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-3 items-end gap-4 mb-2">
-                {/* <div>
-                  <strong>Key:</strong> {template.key}
-                </div> */}
                 <div>
                   <span>Title:</span>
                   <Input
@@ -71,6 +68,7 @@ export default function SmsTemplateList({
                     className="bg-white"
                   />
                 </div>
+
                 <div>
                   <span>Type:</span>
                   <Input
@@ -100,8 +98,8 @@ export default function SmsTemplateList({
                   )}
                 </div>
               </div>
-              <div>
-                <span>Content:</span>
+              <div className="flex flex-col gap-1">
+                <span>Content: </span>
                 <Textarea
                   value={template.content}
                   onChange={(e) =>
@@ -109,6 +107,12 @@ export default function SmsTemplateList({
                   }
                   className="bg-white h-24"
                 />
+                <div className="">
+                  <span className="bg-red-200 rounded-2xl px-2">
+                    {template.usage_count || 0}
+                  </span>{" "}
+                  sms sent using this template.
+                </div>
               </div>
             </div>
           </div>
