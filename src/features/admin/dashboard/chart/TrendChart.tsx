@@ -28,13 +28,14 @@ import {
   useOrderTrendStats,
   useSalesTrendStats,
   useTopProductsStats,
+  useOrderSourceValueStats,
   OrderTrendDataPoint,
   SalesTrendDataPoint,
   TopProduct,
 } from "../hooks/useTrendStats";
 import { formatCurrency } from "@/utils/formatCurrency";
 
-type TrendType = "orders" | "sales" | "products";
+type TrendType = "orders" | "sales" | "products" | "orderSourceValue";
 
 export const TrendChart: React.FC = () => {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -59,6 +60,12 @@ export const TrendChart: React.FC = () => {
     error: productsError,
     refetch: refetchProducts,
   } = useTopProductsStats();
+  const {
+    stats: orderSourceValueStats,
+    isLoading: orderSourceValueLoading,
+    error: orderSourceValueError,
+    refetch: refetchOrderSourceValue,
+  } = useOrderSourceValueStats();
 
   // Determine which data to use based on selected trend type
   const stats =
@@ -66,29 +73,48 @@ export const TrendChart: React.FC = () => {
       ? orderStats
       : trendType === "sales"
       ? salesStats
-      : productsStats;
+      : trendType === "products"
+      ? productsStats
+      : orderSourceValueStats;
   const isLoading =
     trendType === "orders"
       ? orderLoading
       : trendType === "sales"
       ? salesLoading
-      : productsLoading;
+      : trendType === "products"
+      ? productsLoading
+      : orderSourceValueLoading;
   const error =
     trendType === "orders"
       ? orderError
       : trendType === "sales"
       ? salesError
-      : productsError;
+      : trendType === "products"
+      ? productsError
+      : orderSourceValueError;
   const refetch =
     trendType === "orders"
       ? refetchOrders
       : trendType === "sales"
       ? refetchSales
-      : refetchProducts;
+      : trendType === "products"
+      ? refetchProducts
+      : refetchOrderSourceValue;
 
   // Transform data for chart
   const chartData = React.useMemo(() => {
     if (trendType === "products") return [];
+    if (trendType === "orderSourceValue") {
+      if (!orderSourceValueStats?.orderSourceValueDistribution) return [];
+
+      return Object.entries(
+        orderSourceValueStats.orderSourceValueDistribution
+      ).map(([name, data]) => ({
+        name,
+        amount: data.amount,
+        orderCount: data.orderCount,
+      }));
+    }
     if (!stats || !("trendData" in stats) || !stats.trendData) return [];
 
     if (trendType === "orders") {
@@ -107,7 +133,7 @@ export const TrendChart: React.FC = () => {
         formattedDate: format(new Date(item.date), "MMM dd"),
       }));
     }
-  }, [stats, trendType]);
+  }, [stats, trendType, orderSourceValueStats]);
 
   const handleDateRangeChange = useCallback(
     (range: DateRange | undefined) => {
@@ -156,6 +182,41 @@ export const TrendChart: React.FC = () => {
           : format(new Date(), "yyyy-MM-dd");
 
       link.download = `top_products_${dateStr}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      return;
+    }
+
+    if (trendType === "orderSourceValue") {
+      if (!chartData || chartData.length === 0) return;
+
+      const csvContent = [
+        ["Source", "Total Amount", "Order Count"],
+        ...chartData.map((item: any) => [
+          item.name,
+          item.amount.toString(),
+          item.orderCount.toString(),
+        ]),
+      ]
+        .map((row) => row.join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+
+      const dateStr =
+        dateRange?.from && dateRange?.to
+          ? `${format(dateRange.from, "yyyy-MM-dd")}_to_${format(
+              dateRange.to,
+              "yyyy-MM-dd"
+            )}`
+          : format(new Date(), "yyyy-MM-dd");
+
+      link.download = `order_source_values_${dateStr}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -216,12 +277,29 @@ export const TrendChart: React.FC = () => {
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg z-20">
           <p className="font-medium text-gray-900">
-            {format(new Date(label), "MMM dd, yyyy")}
+            {trendType === "orderSourceValue"
+              ? label
+              : format(new Date(label), "MMM dd, yyyy")}
           </p>
           {trendType === "orders" ? (
             <p className="text-sm text-gray-600">
               Orders: <span className="font-medium">{data.value}</span>
             </p>
+          ) : trendType === "orderSourceValue" ? (
+            <>
+              <p className="text-sm text-gray-600">
+                Amount:{" "}
+                <span className="font-medium">
+                  {formatCurrency(data.value)}
+                </span>
+              </p>
+              <p className="text-sm text-gray-600">
+                Orders:{" "}
+                <span className="font-medium">
+                  {data.payload?.orderCount || 0}
+                </span>
+              </p>
+            </>
           ) : (
             <>
               <p className="text-sm text-gray-600">
@@ -269,18 +347,23 @@ export const TrendChart: React.FC = () => {
             ? "Order Trend"
             : trendType === "sales"
             ? "Sales Trend"
-            : "Top 7 Products"}
+            : trendType === "products"
+            ? "Top 7 Products"
+            : "Order Source Value"}
         </CardTitle>
         <div className="flex items-center gap-2">
           {/* Trend Type Dropdown */}
           <Select value={trendType} onValueChange={handleTrendTypeChange}>
-            <SelectTrigger className="w-[160px]">
+            <SelectTrigger className="w-[180px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="orders">Order Trend</SelectItem>
               <SelectItem value="sales">Sales Trend</SelectItem>
               <SelectItem value="products">Top 7 Products</SelectItem>
+              <SelectItem value="orderSourceValue">
+                Order Source Value
+              </SelectItem>
             </SelectContent>
           </Select>
 
@@ -327,7 +410,9 @@ export const TrendChart: React.FC = () => {
             ? "Daily order count trend"
             : trendType === "sales"
             ? "Daily sales amount trend"
-            : "Top selling products by revenue"}
+            : trendType === "products"
+            ? "Top selling products by revenue"
+            : "Order amounts by source channel"}
           {stats?.period && (
             <div className="mt-1">
               Period: {format(new Date(stats.period.start), "MMM dd, yyyy")} -{" "}
@@ -414,7 +499,9 @@ export const TrendChart: React.FC = () => {
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis
-                  dataKey="formattedDate"
+                  dataKey={
+                    trendType === "orderSourceValue" ? "name" : "formattedDate"
+                  }
                   tick={{ fontSize: 12 }}
                   tickLine={{ stroke: "#e0e0e0" }}
                   axisLine={{ stroke: "#e0e0e0" }}
@@ -426,10 +513,28 @@ export const TrendChart: React.FC = () => {
                 />
                 <Tooltip content={<CustomTooltip />} />
                 <Bar
-                  dataKey={trendType === "orders" ? "count" : "amount"}
-                  fill={trendType === "orders" ? "#8b5cf6" : "#10b981"}
+                  dataKey={
+                    trendType === "orders"
+                      ? "count"
+                      : trendType === "orderSourceValue"
+                      ? "amount"
+                      : "amount"
+                  }
+                  fill={
+                    trendType === "orders"
+                      ? "#8b5cf6"
+                      : trendType === "orderSourceValue"
+                      ? "#06b6d4"
+                      : "#10b981"
+                  }
                   radius={[4, 4, 0, 0]}
-                  name={trendType === "orders" ? "Order Count" : "Sales Amount"}
+                  name={
+                    trendType === "orders"
+                      ? "Order Count"
+                      : trendType === "orderSourceValue"
+                      ? "Order Value"
+                      : "Sales Amount"
+                  }
                 />
               </BarChart>
             </ResponsiveContainer>

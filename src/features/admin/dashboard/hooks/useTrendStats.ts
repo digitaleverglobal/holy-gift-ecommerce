@@ -68,6 +68,31 @@ export interface TopProductsApiResponse {
   message?: string;
 }
 
+export interface OrderSourceValue {
+  name: string;
+  amount: number;
+  orderCount: number;
+}
+
+export interface OrderSourceValueStats {
+  orderSourceValueDistribution: Record<
+    string,
+    { amount: number; orderCount: number }
+  >;
+  totalAmount: number;
+  totalOrders: number;
+  period: {
+    start: string;
+    end: string;
+  };
+}
+
+export interface OrderSourceValueApiResponse {
+  success: boolean;
+  data: OrderSourceValueStats;
+  message?: string;
+}
+
 export const useOrderTrendStats = () => {
   const [stats, setStats] = useState<OrderTrendStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -248,6 +273,69 @@ export const useTopProductsStats = () => {
   useEffect(() => {
     fetchStats();
   }, []); // Remove fetchStats dependency to prevent loop
+
+  return {
+    stats,
+    isLoading,
+    error,
+    refetch: fetchStats,
+  };
+};
+
+export const useOrderSourceValueStats = () => {
+  const [stats, setStats] = useState<OrderSourceValueStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchStats = useCallback(async (dateFrom?: Date, dateTo?: Date) => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      // Build URL with date parameters if provided
+      let url = "/api/admin/dashboard/order-source-values";
+      const searchParams = new URLSearchParams();
+
+      if (dateFrom) {
+        searchParams.append("dateFrom", dateFrom.toISOString());
+      }
+      if (dateTo) {
+        searchParams.append("dateTo", dateTo.toISOString());
+      }
+
+      if (searchParams.toString()) {
+        url += `?${searchParams.toString()}`;
+      }
+
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data: OrderSourceValueApiResponse = await response.json();
+
+      if (data.success) {
+        setStats(data.data);
+      } else {
+        setError("Failed to fetch order source value statistics");
+      }
+    } catch (err: any) {
+      console.error("Order source value fetch error:", err);
+      setError(err.message || "An error occurred while fetching data");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
 
   return {
     stats,
