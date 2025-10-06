@@ -49,6 +49,17 @@ export type OrderDetailsProps = {
     name: string;
     email: string;
   };
+  assigned_to?: {
+    _id: string;
+    name: string;
+    email: string;
+  };
+  assign_by?: {
+    _id: string;
+    name: string;
+    email: string;
+  };
+  assigned_at?: Date;
   createdAt: Date;
   updatedAt: Date;
 };
