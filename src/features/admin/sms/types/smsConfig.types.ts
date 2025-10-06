@@ -31,8 +31,11 @@ export interface ICustomSMSConfig extends ISMSConfigBase {
   provider: SMSProvider.CUSTOM;
   apiUrl: string;
   httpMethod: "GET" | "POST";
-  parameters: string; // placeholders {sms_text}, {mobile_number}, {unique_id}
+  parameters: string; // placeholders {sms_text}, {mobile_number}, {unique_id}, {api_key}, {sender_id}
   headers?: Record<string, string>;
+  // Optional fields for providers that need API keys or sender IDs
+  apiKey?: string;
+  senderId?: string;
 }
 
 export type ISMSConfig =

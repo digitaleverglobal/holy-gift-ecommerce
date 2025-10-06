@@ -32,9 +32,8 @@ export const authOptions: NextAuthOptions = {
               phoneNumber: "01701741656",
               variables: {
                 email: email,
-                login_time: new Date().toISOString(),
-                device_info: "Web Browser",
-                ip_address: "192.168.1.1",
+                phone: "01701741656",
+                date_and_time: new Date().toISOString(),
               },
             });
             console.log(result, "<result>");
