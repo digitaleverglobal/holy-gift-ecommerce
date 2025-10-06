@@ -106,7 +106,7 @@ export interface TemplateVariables {
  */
 export interface SendSMSParams {
   templateKey?: string; // Optional when customMessage is provided
-  phoneNumber: string | string[];
+  phoneNumber?: string | string[]; // Optional - uses config.receive_sms_number if not provided
   variables?: TemplateVariables; // Now provides full autocomplete and type safety
   customMessage?: string;
 }

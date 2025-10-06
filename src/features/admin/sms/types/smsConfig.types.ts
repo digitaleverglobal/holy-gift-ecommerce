@@ -12,6 +12,7 @@ export interface ISMSConfigBase {
   enabled: boolean;
   provider: SMSProvider;
   sendFollowupSMS?: boolean;
+  receive_sms_number: string; // Required for all configurations
   createdBy?: mongoose.Types.ObjectId;
 }
 

@@ -44,6 +44,7 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
       provider: SMSProvider.BULK_SMS_DHAKA,
       enabled: true,
       sendFollowupSMS: false,
+      receive_sms_number: "",
       apiKey: "",
       senderId: "",
       apiUrl: "",
@@ -106,6 +107,24 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
                     <SelectItem value={SMSProvider.CUSTOM}>Custom</SelectItem>
                   </SelectContent>
                 </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Receive SMS Number - Required for all providers */}
+          <FormField
+            control={form.control}
+            name="receive_sms_number"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Receive SMS Number *</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Enter phone number to receive SMS notifications (e.g., 01700000000)"
+                    {...field}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

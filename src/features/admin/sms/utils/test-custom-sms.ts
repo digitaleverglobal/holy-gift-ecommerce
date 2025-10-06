@@ -13,6 +13,7 @@ async function testCustomSMSProvider() {
   const basicConfig = {
     enabled: true,
     provider: SMSProvider.CUSTOM as const,
+    receive_sms_number: "01700000000", // Required field for all SMS configs
     apiUrl: "https://example.com/sms/send",
     httpMethod: "GET" as const,
     parameters: "message={sms_text}&to={mobile_number}&from=TestSender",
@@ -22,6 +23,7 @@ async function testCustomSMSProvider() {
   const advancedConfig = {
     enabled: true,
     provider: SMSProvider.CUSTOM as const,
+    receive_sms_number: "01700000000", // Required field for all SMS configs
     apiUrl: "https://api.smsinbd.com/sms-api/sendsms",
     httpMethod: "POST" as const,
     parameters:

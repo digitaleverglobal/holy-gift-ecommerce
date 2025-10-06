@@ -98,6 +98,16 @@ class SMSService {
         };
       }
 
+      // Use phoneNumber from params or fallback to config.receive_sms_number
+      const targetPhoneNumber = phoneNumber || config.receive_sms_number;
+      if (!targetPhoneNumber) {
+        return {
+          success: false,
+          message:
+            "No phone number provided and no receive_sms_number configured",
+        };
+      }
+
       // Get template if templateKey is provided
       let message = customMessage;
       if (!message && templateKey) {
@@ -119,9 +129,9 @@ class SMSService {
       }
 
       // Prepare phone numbers
-      const phoneNumbers = Array.isArray(phoneNumber)
-        ? phoneNumber
-        : [phoneNumber];
+      const phoneNumbers = Array.isArray(targetPhoneNumber)
+        ? targetPhoneNumber
+        : [targetPhoneNumber];
 
       if (phoneNumbers.length === 0) {
         return {
@@ -179,7 +189,7 @@ class SMSService {
    * Test SMS sending (for admin testing)
    */
   async testSMS(
-    phoneNumber: string,
+    phoneNumber?: string,
     message: string = "Test SMS from your application"
   ): Promise<SMSResponse> {
     return this.sendSMS({
@@ -276,7 +286,7 @@ export const smsService = new SMSService();
 export const sendSMS = (params: SendSMSParams) => smsService.sendSMS(params);
 export const sendFollowupSMS = (params: SendSMSParams) =>
   smsService.sendFollowupSMS(params);
-export const testSMS = (phoneNumber: string, message?: string) =>
+export const testSMS = (phoneNumber?: string, message?: string) =>
   smsService.testSMS(phoneNumber, message);
 export const checkSMSBalance = () => smsService.checkBalance();
 export const checkSMSDeliveryStatus = (smsId: string) =>

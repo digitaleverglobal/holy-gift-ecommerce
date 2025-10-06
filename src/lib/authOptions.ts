@@ -29,7 +29,6 @@ export const authOptions: NextAuthOptions = {
             // Return user object with your JWT – NextAuth will handle session
             await sendSMS({
               templateKey: "user_login",
-              phoneNumber: process.env.SMS_Number || "01701741656",
               variables: {
                 email: email,
                 date_and_time: new Date().toISOString(),
