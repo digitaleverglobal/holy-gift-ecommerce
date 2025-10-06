@@ -352,6 +352,11 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/sms",
       },
       {
+        id: "email-settings",
+        label: "Email ",
+        href: "/admin/settings/email",
+      },
+      {
         id: "invoice-settings",
         label: "Invoice ",
         href: "/admin/settings/invoice",
@@ -364,9 +369,9 @@ export const menuData: MenuItem[] = [
     ],
   },
   {
-    id: "others",
-    label: "Others",
-    icon: "MoreHorizontal",
+    id: "content-management",
+    label: "Content Management",
+    icon: "FileText",
     children: [
       {
         id: "hero-sections",
@@ -377,6 +382,11 @@ export const menuData: MenuItem[] = [
         id: "social-links",
         label: "Social Links",
         href: "/admin/content-management/social-links",
+      },
+      {
+        id: "static-pages",
+        label: "Static Pages",
+        href: "/admin/content-management/static-pages",
       },
       // {
       //   id: "site-map",

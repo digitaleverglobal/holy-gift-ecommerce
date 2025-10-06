@@ -369,7 +369,9 @@ export function HeroSectionPage() {
     <div className="w-full space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Hero Sections</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Hero Sections
+          </h1>
           <p className="text-muted-foreground">
             Manage your website hero sections and featured products.
           </p>

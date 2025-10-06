@@ -125,6 +125,7 @@ export async function POST(request: NextRequest) {
       {
         customer: customer._id,
         status: { $in: ["pending", "new"] },
+        product_variant_id: payload?.product_variant_id,
       },
       {
         $set: {

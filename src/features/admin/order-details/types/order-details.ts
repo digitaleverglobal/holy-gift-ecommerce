@@ -82,6 +82,13 @@ export interface IOrderProduct {
   subtotal: number;
 }
 
+// Extended interface for internal state management
+export interface IOrderProductUpdate extends Partial<IOrderProduct> {
+  productVariantId?: string;
+  isNewProduct?: boolean;
+  isRemoved?: boolean;
+}
+
 export interface ICourierSuccessRate {
   courierName: string;
   total: number;

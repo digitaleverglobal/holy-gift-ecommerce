@@ -60,18 +60,7 @@ export async function BestDeals() {
   const data = await fetchBestDealsData();
 
   if (!data || !data.products || data.products.length === 0) {
-    return (
-      <section className="bg-gradient-to-br from-red-50 via-pink-50 to-orange-50 py-16">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <h2 className="text-3xl font-bold mb-4 text-gray-900">
-              Best Deals
-            </h2>
-            <p className="text-gray-600">No deals available at the moment.</p>
-          </div>
-        </div>
-      </section>
-    );
+    return;
   }
 
   const products = [...data.products].sort(

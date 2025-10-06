@@ -44,6 +44,7 @@ export const ShippingInformationCard = forwardRef<
     completedDelivered,
     dropdownData,
     onUpdate,
+    onChange,
   },
   ref
 ) {
@@ -61,6 +62,16 @@ export const ShippingInformationCard = forwardRef<
   // Expose methods to parent component
   useImperativeHandle(ref, () => ({
     getPendingChanges: () => ({
+      customer: {
+        name: formData.customer.name,
+        phone: formData.customer.phone,
+        alternativePhone: formData.customer.alternativePhone,
+        email: formData.customer.email,
+      },
+      shippingAddress: {
+        address: formData.shippingAddress.address,
+        district: formData.shippingAddress.district,
+      },
       tags: {
         orderTag:
           formData.tags.orderTag === "none" ? "" : formData.tags.orderTag,
@@ -132,6 +143,11 @@ export const ShippingInformationCard = forwardRef<
         [field]: value,
       },
     }));
+
+    // Notify parent component of changes
+    if (onChange) {
+      onChange();
+    }
 
     // Note: No longer calling onUpdate automatically
     // Updates will be handled by Update Status button
@@ -213,7 +229,6 @@ export const ShippingInformationCard = forwardRef<
                 }
                 className="pl-10 pr-20"
                 placeholder="Enter mobile number"
-                readOnly
               />
               <Button
                 variant="ghost"
@@ -263,7 +278,6 @@ export const ShippingInformationCard = forwardRef<
                 }
                 className="pl-10"
                 placeholder="Enter full name"
-                readOnly
               />
             </div>
           </div>
@@ -582,7 +596,6 @@ export const ShippingInformationCard = forwardRef<
                 }
                 className="pl-10 pr-10"
                 placeholder="Enter full address"
-                readOnly
               />
               <Button
                 variant="ghost"

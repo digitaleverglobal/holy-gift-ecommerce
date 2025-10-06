@@ -1,13 +1,10 @@
-import { IEmployeeType } from "@/features/employee/types/employeeType";
+import { Admin } from "@/features/admin/employees/types/employee";
 
 type Role = "admin" | "employee" | "hr" | "accountant";
 
 type PermissionCheck<Key extends keyof Permissions> =
   | boolean
-  | ((
-      user: Partial<IEmployeeType>,
-      data: Permissions[Key]["dataType"],
-    ) => boolean);
+  | ((user: Partial<Admin>, data: Permissions[Key]["dataType"]) => boolean);
 
 type RolesWithPermissions = {
   [R in Role]: Partial<{
@@ -36,7 +33,7 @@ export type Permissions = {
     action: "view";
   };
   leave: {
-    dataType: Partial<IEmployeeType>;
+    dataType: Partial<Admin>;
     action: "view";
   };
   leaveCreate: {
@@ -164,7 +161,7 @@ export type Permissions = {
     action: "view";
   };
   employmentStatus: {
-    dataType: Partial<IEmployeeType>;
+    dataType: Partial<Admin>;
     action: "view";
   };
   leaveType: {
@@ -652,10 +649,10 @@ const ROLES = {
 } as const satisfies RolesWithPermissions;
 
 export function hasPermission<Resource extends keyof Permissions>(
-  user: Partial<IEmployeeType>,
+  user: Partial<Admin>,
   resource: Resource,
   action: Permissions[Resource]["action"],
-  data?: Permissions[Resource]["dataType"],
+  data?: Permissions[Resource]["dataType"]
 ): boolean {
   if (!user) {
     return false;

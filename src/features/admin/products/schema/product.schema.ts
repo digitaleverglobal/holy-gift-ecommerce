@@ -10,7 +10,7 @@ export interface IProduct extends Document {
   long_description?: string;
   images: string[];
   slug: string;
-  // SKU: string;
+  SKU: string;
   regular_price: number;
   special_price?: number;
   // barcode?: string;

@@ -102,7 +102,7 @@ const SocialLinksPage: React.FC<SocialLinksPageProps> = ({
           </p>
         </div>
         <Button onClick={handleAddNew} size="sm">
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 " />
           Add Social Link
         </Button>
       </div>
@@ -140,7 +140,7 @@ const SocialLinksPage: React.FC<SocialLinksPageProps> = ({
                       <div className="flex items-center space-x-3">
                         <SocialIcon
                           name={link.platform}
-                          className="h-6 w-6 text-primary"
+                          className="h-6 w-6 text-gray-600"
                         />
                         <div>
                           <div className="font-medium">
@@ -154,7 +154,9 @@ const SocialLinksPage: React.FC<SocialLinksPageProps> = ({
                       <div className="flex items-center space-x-2">
                         <Badge
                           variant={link.isActive ? "default" : "secondary"}
-                          className="text-xs"
+                          className={`text-xs ${
+                            link.isActive ? "bg-green-500" : "bg-red-500"
+                          }`}
                         >
                           {link.isActive ? "Active" : "Inactive"}
                         </Badge>
