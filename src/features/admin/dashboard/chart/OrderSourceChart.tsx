@@ -39,6 +39,7 @@ const COLORS = [
 
 export const OrderSourceChart: React.FC = () => {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [activeFilter, setActiveFilter] = useState<string>("all");
 
   const { stats, isLoading, error, refetch } = useOrderSourceStats();
 
@@ -60,6 +61,7 @@ export const OrderSourceChart: React.FC = () => {
   const handleDateRangeChange = useCallback(
     (range: DateRange | undefined) => {
       setDateRange(range);
+      setActiveFilter("custom"); // Set to custom when using date picker
       // Only refetch if we have both dates or both are cleared
       if ((range?.from && range?.to) || (!range?.from && !range?.to)) {
         refetch(range?.from, range?.to);
@@ -135,19 +137,33 @@ export const OrderSourceChart: React.FC = () => {
   }
 
   return (
-    <Card>
+    <Card className="grow h-full">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
           <Target className="h-4 w-4" />
           Order Source
         </CardTitle>
         <div className="flex items-center gap-2">
+          {/* Enhanced Date Range Picker with Quick Filters */}
           <DateRangePicker
             defaultValue={dateRange}
             onDateChange={handleDateRangeChange}
+            onQuickFilterChange={(filterType, range) => {
+              setActiveFilter(filterType);
+              if (filterType === "all") {
+                setDateRange(undefined);
+                refetch();
+              } else if (range) {
+                setDateRange(range);
+                refetch(range.from, range.to);
+              }
+            }}
+            activeFilter={activeFilter}
             className="w-auto"
             placeholder="Filter by date range"
           />
+
+          {/* Export Button */}
           <Button
             variant="outline"
             size="sm"

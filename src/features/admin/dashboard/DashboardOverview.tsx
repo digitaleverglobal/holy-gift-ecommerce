@@ -2,20 +2,11 @@
 
 import React from "react";
 import { StatsCards } from "@/features/admin/dashboard/StatsCard";
-import { ChartPieDonut } from "@/features/admin/dashboard/chart/PieDonutChart";
+import { OrderStatusChart } from "@/features/admin/dashboard/chart/OrderStatusChart";
 import { OrderSourceChart } from "@/features/admin/dashboard/chart/OrderSourceChart";
-import { useDashboardStats } from "@/features/admin/dashboard/hooks/useDashboardStats";
-import { transformStatusDistributionForChart } from "@/features/admin/dashboard/utils/chartDataTransformers";
-import { PieChart } from "lucide-react";
+import { OrderTrendChart } from "@/features/admin/dashboard/chart/OrderTrendChart";
 
 const DashboardOverview = () => {
-  const { stats, isLoading } = useDashboardStats();
-
-  // Transform status distribution data for the pie chart
-  const orderStatusChartData = stats?.statusDistribution
-    ? transformStatusDistributionForChart(stats.statusDistribution)
-    : [];
-
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -32,23 +23,23 @@ const DashboardOverview = () => {
       <StatsCards />
 
       {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Order Status Percentage Chart */}
-        <div className="col-span-2">
-          <ChartPieDonut
-            data={orderStatusChartData}
-            isLoading={isLoading}
-            chartTitle="Order Status Percentage"
-            chartDescription="Distribution of orders by current status"
-            icon={<PieChart className="h-4 w-4" />}
-            centerText="Total Orders"
-            enableExport={true}
-          />
+      <div className="space-y-6">
+        {/* First Row: Order Status and Order Source */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          {/* Order Status Percentage Chart */}
+          <div className="lg:col-span-3">
+            <OrderStatusChart />
+          </div>
+
+          {/* Order Source Chart */}
+          <div className="lg:col-span-2">
+            <OrderSourceChart />
+          </div>
         </div>
 
-        {/* Order Source Chart */}
-        <div className="col-span-1">
-          <OrderSourceChart />
+        {/* Second Row: Order Trend Chart */}
+        <div className="grid grid-cols-1 gap-6">
+          <OrderTrendChart />
         </div>
       </div>
     </div>
