@@ -85,7 +85,7 @@ export async function GET(request: NextRequest) {
       matchStage.order_tag = { $in: merged.orderTag.split(",") };
     if (merged.orderCourier && merged.orderCourier !== "All Courier")
       matchStage.courier = merged.orderCourier;
-    if (merged.employee) matchStage.created_by = merged.employee;
+    if (merged.employee) matchStage.assigned_to = merged.employee;
     if (merged.courierStatus)
       matchStage.courier_status = { $in: merged.courierStatus.split(",") };
 
@@ -286,6 +286,52 @@ export async function GET(request: NextRequest) {
       {
         $unwind: {
           path: "$created_by",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "admins",
+          localField: "assigned_to",
+          foreignField: "_id",
+          as: "assigned_to",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                role: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$assigned_to",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: "admins",
+          localField: "assign_by",
+          foreignField: "_id",
+          as: "assign_by",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                role: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$assign_by",
           preserveNullAndEmptyArrays: true,
         },
       }

@@ -425,7 +425,7 @@ Due: ${row.original.due_amount}
       cell: ({ row }) => {
         return (
           <div className="flex flex-col gap-1">
-            {row.original?.created_by?.name || "N/A"}
+            {row.original?.assigned_to?.name || "N/A"}
           </div>
         );
       },
@@ -492,7 +492,7 @@ Due: ${row.original.due_amount}
       toastMsg: "Send SMS triggered!",
     },
   ];
-
+  console.log("Order Data::", data);
   const handleActionClick = (key: string, toastMsg: string) => {
     if (selectedRows.length === 0) {
       toast.error("No rows selected!");
