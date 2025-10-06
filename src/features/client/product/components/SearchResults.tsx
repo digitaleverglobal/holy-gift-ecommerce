@@ -10,11 +10,11 @@ import {
   getProductsForSearch,
   searchProducts,
 } from "@/features/admin/products/lib/api/productService";
+import LoadingComponent from "@/features/admin/pos/components/LoadingComponent";
 
 export interface FilterState {
   categories: string[];
   priceRange: [number, number];
-  status: string[];
   type: string[];
   sortBy: "title" | "price-low" | "price-high" | "newest";
 }
@@ -25,8 +25,7 @@ export function SearchResults() {
 
   const [filters, setFilters] = useState<FilterState>({
     categories: [],
-    priceRange: [0, 1000000], // Increased to handle prices in cents
-    status: [],
+    priceRange: [0, 100000], // More reasonable default max price
     type: [],
     sortBy: "title",
   });
@@ -73,6 +72,40 @@ export function SearchResults() {
     fetchProducts();
   }, [query]);
 
+  // Helper function to check if any filters are active
+  const hasActiveFilters = useMemo(() => {
+    const maxPrice =
+      allProducts.length > 0
+        ? Math.max(
+            ...allProducts.map((p) => p.special_price || p.regular_price)
+          )
+        : 100000;
+
+    return (
+      filters.categories.length > 0 ||
+      filters.priceRange[0] > 0 ||
+      filters.priceRange[1] < maxPrice ||
+      filters.type.length > 0
+    );
+  }, [filters, allProducts]);
+
+  // Function to clear all filters
+  const clearAllFilters = () => {
+    const maxPrice =
+      allProducts.length > 0
+        ? Math.max(
+            ...allProducts.map((p) => p.special_price || p.regular_price)
+          )
+        : 100000;
+
+    setFilters({
+      categories: [],
+      priceRange: [0, maxPrice],
+      type: [],
+      sortBy: "title",
+    });
+  };
+
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = allProducts;
 
@@ -81,17 +114,10 @@ export function SearchResults() {
       filtered = filtered.filter((product) => {
         const categoryId =
           typeof product.category_id === "object"
-            ? product.category_id._id
-            : product.category_id;
-        return filters.categories.includes(categoryId);
+            ? product.category_id._id?.toString()
+            : product.category_id?.toString();
+        return categoryId && filters.categories.includes(categoryId);
       });
-    }
-
-    // Filter by status
-    if (filters.status.length > 0) {
-      filtered = filtered.filter((product) =>
-        filters.status.includes(product.status)
-      );
     }
 
     // Filter by type
@@ -135,11 +161,8 @@ export function SearchResults() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Loading products...</p>
-        </div>
+      <div className="max-w-7xl min-h-screen mx-auto flex justify-center items-center px-4 sm:px-6 lg:px-8">
+        <LoadingComponent />
       </div>
     );
   }
@@ -191,16 +214,85 @@ export function SearchResults() {
         totalCount={allProducts.length}
       />
 
-      <div className="flex flex-col lg:flex-row gap-8">
-        <aside className="lg:w-64 flex-shrink-0">
-          <SearchFilters
-            filters={filters}
-            onFiltersChange={setFilters}
-            products={[]}
-          />
+      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+        {/* Mobile Filter Toggle - Hidden on desktop */}
+        <div className="lg:hidden mb-0">
+          <details className="group">
+            <summary className="flex items-center justify-between p-4 bg-card border rounded-lg cursor-pointer hover:bg-accent/50 transition-colors">
+              <span className="font-medium text-foreground">
+                Filters & Sort
+              </span>
+              <span className="transform transition-transform group-open:rotate-180">
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </span>
+            </summary>
+            <div className="mt-4">
+              <SearchFilters
+                filters={filters}
+                onFiltersChange={setFilters}
+                products={allProducts}
+              />
+            </div>
+          </details>
+        </div>
+
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:block lg:w-72 xl:w-80 flex-shrink-0">
+          <div className="sticky top-4">
+            <SearchFilters
+              filters={filters}
+              onFiltersChange={setFilters}
+              products={allProducts}
+            />
+          </div>
         </aside>
 
-        <main className="flex-1">
+        <main className="flex-1 min-w-0">
+          {/* Filter Summary */}
+          {hasActiveFilters && (
+            <div className="mb-6 p-4 bg-gradient-to-r from-primary/5 to-blue-50 rounded-lg border border-primary/10">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-sm text-foreground">
+                  <span className="font-semibold">
+                    {filteredAndSortedProducts.length} of {allProducts.length}{" "}
+                    products
+                  </span>
+                  {filters.categories.length > 0 && (
+                    <span className="text-muted-foreground ml-1">
+                      in {filters.categories.length}{" "}
+                      {filters.categories.length === 1
+                        ? "category"
+                        : "categories"}
+                    </span>
+                  )}
+                  {filters.type.length > 0 && (
+                    <span className="text-muted-foreground ml-1">
+                      • {filters.type.join(", ")} products
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={clearAllFilters}
+                  className="text-sm text-primary hover:text-primary/80 underline underline-offset-2 font-medium transition-colors flex-shrink-0"
+                >
+                  Clear all filters
+                </button>
+              </div>
+            </div>
+          )}
+
           <ProductGrid products={filteredAndSortedProducts} />
         </main>
       </div>

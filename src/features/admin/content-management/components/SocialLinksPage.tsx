@@ -155,7 +155,9 @@ const SocialLinksPage: React.FC<SocialLinksPageProps> = ({
                         <Badge
                           variant={link.isActive ? "default" : "secondary"}
                           className={`text-xs ${
-                            link.isActive ? "bg-green-500" : "bg-red-500"
+                            link.isActive
+                              ? "bg-green-500"
+                              : "bg-red-500 text-white"
                           }`}
                         >
                           {link.isActive ? "Active" : "Inactive"}

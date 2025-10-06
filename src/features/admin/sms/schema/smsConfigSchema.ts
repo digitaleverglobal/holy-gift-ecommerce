@@ -15,7 +15,7 @@ const smsConfigSchema = new Schema<ISMSConfig>(
     apiKey: { type: String, default: "" },
 
     // BULK_SMS_BD
-    senderId: { type: String, default: "" },
+    senderId: { type: String, default: "Random" },
 
     // CUSTOM
     apiUrl: { type: String, default: "" },

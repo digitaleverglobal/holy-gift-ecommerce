@@ -208,7 +208,7 @@ export default function CreateStaticPageForm() {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Basic Information */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 items-start sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="page_title"
@@ -257,7 +257,7 @@ export default function CreateStaticPageForm() {
               </div>
 
               {/* Media Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 items-start sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700">
                     Cover Image
