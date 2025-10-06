@@ -4,7 +4,8 @@ import React from "react";
 import { StatsCards } from "@/features/admin/dashboard/StatsCard";
 import { OrderStatusChart } from "@/features/admin/dashboard/chart/OrderStatusChart";
 import { OrderSourceChart } from "@/features/admin/dashboard/chart/OrderSourceChart";
-import { OrderTrendChart } from "@/features/admin/dashboard/chart/OrderTrendChart";
+import { TrendChart } from "@/features/admin/dashboard/chart/TrendChart";
+import { RecentOrdersCard } from "@/features/admin/dashboard/components/RecentOrdersCard";
 
 const DashboardOverview = () => {
   return (
@@ -37,9 +38,17 @@ const DashboardOverview = () => {
           </div>
         </div>
 
-        {/* Second Row: Order Trend Chart */}
-        <div className="grid grid-cols-1 gap-6">
-          <OrderTrendChart />
+        {/* Second Row: Trend Chart and Recent Orders */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          {/* Trend Chart (Order/Sales) */}
+          <div className="lg:col-span-3">
+            <TrendChart />
+          </div>
+
+          {/* Recent Orders */}
+          <div className="lg:col-span-2">
+            <RecentOrdersCard />
+          </div>
         </div>
       </div>
     </div>

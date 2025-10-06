@@ -119,12 +119,8 @@ const StatsError: React.FC<{ error: string; onRetry: () => void }> = ({
 export const StatsCards: React.FC = () => {
   const { stats, isLoading, error, refetch } = useDashboardStats();
 
-  // Debug logging
-  console.log("Dashboard Stats Debug:", { stats, isLoading, error });
-
   // Loading state
   if (isLoading) {
-    console.log("Dashboard is loading...");
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         {Array.from({ length: 6 }).map((_, index) => (
@@ -136,7 +132,6 @@ export const StatsCards: React.FC = () => {
 
   // Error state
   if (error) {
-    console.log("Dashboard error:", error);
     return (
       <div className="grid grid-cols-1 gap-4 mb-6">
         <StatsError error={error} onRetry={refetch} />
@@ -146,7 +141,6 @@ export const StatsCards: React.FC = () => {
 
   // No data state
   if (!stats) {
-    console.log("No stats data available");
     return (
       <div className="grid grid-cols-1 gap-4 mb-6">
         <Alert>
@@ -158,8 +152,6 @@ export const StatsCards: React.FC = () => {
       </div>
     );
   }
-
-  console.log("Rendering stats cards with data:", stats);
 
   try {
     return (
@@ -252,7 +244,6 @@ export const StatsCards: React.FC = () => {
       </div>
     );
   } catch (error) {
-    console.error("Error rendering StatsCards:", error);
     return (
       <div className="grid grid-cols-1 gap-4 mb-6">
         <Alert>

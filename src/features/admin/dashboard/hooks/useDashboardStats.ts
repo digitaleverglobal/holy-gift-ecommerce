@@ -10,27 +10,21 @@ export const useDashboardStats = () => {
 
   const fetchStats = async () => {
     try {
-      console.log("Starting to fetch dashboard stats...");
       setIsLoading(true);
       setError(null);
 
       const response = await DashboardService.fetchDashboardStats();
-      console.log("Dashboard API response:", response);
 
       if (response.success) {
-        console.log("Setting stats data:", response.data);
         setStats(response.data);
         setLastUpdated(new Date());
       } else {
-        console.log("API returned success: false");
         setError("Failed to fetch dashboard statistics");
       }
     } catch (err: any) {
-      console.error("Dashboard fetch error:", err);
       setError(err.message || "An error occurred while fetching data");
     } finally {
       setIsLoading(false);
-      console.log("Dashboard fetch completed");
     }
   };
 
