@@ -75,6 +75,8 @@ export const getProductVariants = async (
                 category: 1,
                 brand: 1,
                 images: 1,
+                short_description: 1,
+                long_description: 1,
               },
             },
           ],

@@ -20,19 +20,17 @@ import { deleteOrderNote } from "../server/deleteNotes";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
-interface PackingNotesSectionProps {
+interface IPackingNotesSectionProps {
   orderId: string;
   notes: IOrderNoteDisplay[];
   onAddNote: (note: string) => void;
-  onDeleteNote?: (noteId: string) => void;
 }
 
 export function PackingNotesSection({
   orderId,
   notes,
   onAddNote,
-  onDeleteNote,
-}: PackingNotesSectionProps) {
+}: IPackingNotesSectionProps) {
   const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isAddingNote, setIsAddingNote] = useState(false);

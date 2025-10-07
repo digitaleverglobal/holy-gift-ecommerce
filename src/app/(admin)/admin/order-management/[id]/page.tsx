@@ -7,6 +7,7 @@ import { fetchOrderTags } from "@/features/admin/order-details/lib/fetchOrderTag
 import React from "react";
 import { getAllPaymentsByOrderId } from "@/features/admin/order-details/server/adjustPaymentOnAddPayment";
 import { getEmployeeActivityByOrderId } from "@/features/admin/order-details/server/employeeActivity";
+import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 
 // Fetch all dropdown data
 async function fetchAllDropdownData() {
@@ -39,13 +40,19 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
 
   try {
     // Fetch order details and dropdown data concurrently
-    const [orderData, dropdownData, paymentHistory, employeeActivity] =
-      await Promise.all([
-        fetchOrderDetails(id),
-        fetchAllDropdownData(),
-        getAllPaymentsByOrderId(id), // If payment history is needed separately
-        getEmployeeActivityByOrderId(id),
-      ]);
+    const [
+      orderData,
+      dropdownData,
+      paymentHistory,
+      employeeActivity,
+      invoiceSettings,
+    ] = await Promise.all([
+      fetchOrderDetails(id),
+      fetchAllDropdownData(),
+      getAllPaymentsByOrderId(id), // If payment history is needed separately
+      getEmployeeActivityByOrderId(id),
+      getOrCreateInvoiceSettings(),
+    ]);
     // Handle case where order is not found
     if (!orderData) {
       return (
@@ -85,6 +92,7 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
           orderData={orderData}
           paymentHistory={paymentHistory}
           employeeActivity={normalizedEmployeeActivity}
+          invoiceSettings={invoiceSettings.data}
         />
       </div>
     );

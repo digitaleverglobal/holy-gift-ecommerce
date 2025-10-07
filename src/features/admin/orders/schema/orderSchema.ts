@@ -186,6 +186,13 @@ const OrderSchema = new Schema<IOrderDoc>(
     return_note: { type: String },
     return_processed_by: { type: Schema.Types.ObjectId, ref: "Admins" },
     return_processed_at: { type: Date },
+
+    // Follow-up tracking fields (for hold status)
+    follow_up_date: { type: Date },
+    follow_up_note: { type: String },
+    hold_reason: { type: String },
+    hold_set_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+    hold_set_at: { type: Date },
   },
   {
     timestamps: true,

@@ -12,16 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Phone, Mail, MapPin, User, Globe, Plus, Copy } from "lucide-react";
+import { Phone, Mail, MapPin, User, Copy } from "lucide-react";
 import { BANGLADESH_DISTRICTS } from "../../orders/constants/order-constants";
-import { toast } from "sonner";
 import { copyToClipboard } from "../utils/copyToClipboard";
 import {
   ShippingInformationCardRef,
@@ -43,22 +35,10 @@ export const ShippingInformationCard = forwardRef<
     totalOrders,
     completedDelivered,
     dropdownData,
-    onUpdate,
     onChange,
   },
   ref
 ) {
-  // Debug logging
-  console.log("ShippingInformationCard props:", {
-    tags,
-    orderSource,
-    dropdownData: {
-      orderSources: dropdownData.orderSources.length,
-      orderTags: dropdownData.orderTags.length,
-      customerTags: dropdownData.customerTags.length,
-    },
-  });
-
   // Expose methods to parent component
   useImperativeHandle(ref, () => ({
     getPendingChanges: () => ({
@@ -93,12 +73,6 @@ export const ShippingInformationCard = forwardRef<
     dropdownData.orderTags
   );
   const [isLoading, setIsLoading] = useState(false);
-
-  // Dialog states for adding new options
-  const [newOrderSourceDialog, setNewOrderSourceDialog] = useState(false);
-  const [newCustomerTagDialog, setNewCustomerTagDialog] = useState(false);
-  const [newOrderTagDialog, setNewOrderTagDialog] = useState(false);
-  const [newItemName, setNewItemName] = useState("");
 
   // Helper function to extract ID from object or return string
   const extractId = (value: any): string => {
@@ -153,59 +127,6 @@ export const ShippingInformationCard = forwardRef<
     // Updates will be handled by Update Status button
   };
 
-  // Helper function to add new items - now using fake data
-  const handleAddNewItem = async (
-    type: "orderSource" | "customerTag" | "orderTag",
-    name: string
-  ) => {
-    try {
-      // Simulate API delay
-      await new Promise((resolve) =>
-        setTimeout(resolve, 500 + Math.random() * 1000)
-      );
-
-      // Generate fake ID for new item
-      const newId = `fake-${type}-${Date.now()}`;
-      const newItem = { _id: newId, name, is_active: true };
-
-      // Generate fake response
-      const result = {
-        success: Math.random() > 0.1, // 90% success rate
-        data: newItem,
-        message: `${name} added successfully`,
-      };
-
-      if (result.success) {
-        // Update the respective state
-        switch (type) {
-          case "orderSource":
-            setOrderSources((prev) => [...prev, result.data]);
-            handleInputChange("stats", "orderSource", result.data._id);
-            setNewOrderSourceDialog(false);
-            break;
-          case "customerTag":
-            setCustomerTags((prev) => [...prev, result.data]);
-            handleInputChange("tags", "customerTag", result.data._id);
-            setNewCustomerTagDialog(false);
-            break;
-          case "orderTag":
-            setOrderTags((prev) => [...prev, result.data]);
-            handleInputChange("tags", "orderTag", result.data._id);
-            setNewOrderTagDialog(false);
-            break;
-        }
-        setNewItemName("");
-        toast.success(result.message);
-      } else {
-        console.error("Error adding new item:", result.message);
-        toast.error(result.message || "Error adding new item");
-      }
-    } catch (error) {
-      console.error("Error adding new item:", error);
-      toast.error("Error adding new item");
-    }
-  };
-
   return (
     <Card>
       <CardHeader>
@@ -227,7 +148,7 @@ export const ShippingInformationCard = forwardRef<
                 onChange={(e) =>
                   handleInputChange("customer", "phone", e.target.value)
                 }
-                className="pl-10 pr-20"
+                className="pl-10 "
                 placeholder="Enter mobile number"
               />
               <Button
@@ -367,72 +288,27 @@ export const ShippingInformationCard = forwardRef<
             <Label className="text-sm font-medium text-gray-700">
               Order Source
             </Label>
-            <div className="flex gap-2">
-              <Select
-                value={formData.stats.orderSource}
-                onValueChange={(value) =>
-                  handleInputChange("stats", "orderSource", value)
-                }
-                disabled={isLoading}
-              >
-                <SelectTrigger className="flex-1">
-                  <SelectValue
-                    placeholder={
-                      isLoading ? "Loading..." : "Select order source"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  {orderSources.map((source) => (
-                    <SelectItem key={source._id} value={source._id}>
-                      {source.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Dialog
-                open={newOrderSourceDialog}
-                onOpenChange={setNewOrderSourceDialog}
-              >
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="icon">
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Order Source</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <Input
-                      placeholder="Enter order source name"
-                      value={newItemName}
-                      onChange={(e) => setNewItemName(e.target.value)}
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={() =>
-                          handleAddNewItem("orderSource", newItemName)
-                        }
-                        disabled={!newItemName.trim()}
-                      >
-                        Add
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setNewOrderSourceDialog(false);
-                          setNewItemName("");
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
+            <Select
+              value={formData.stats.orderSource}
+              onValueChange={(value) =>
+                handleInputChange("stats", "orderSource", value)
+              }
+              disabled={isLoading}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue
+                  placeholder={isLoading ? "Loading..." : "Select order source"}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                {orderSources.map((source) => (
+                  <SelectItem key={source._id} value={source._id}>
+                    {source.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Order Tag */}
@@ -440,70 +316,27 @@ export const ShippingInformationCard = forwardRef<
             <Label className="text-sm font-medium text-gray-700">
               Order Tag
             </Label>
-            <div className="flex gap-2">
-              <Select
-                value={formData.tags.orderTag}
-                onValueChange={(value) =>
-                  handleInputChange("tags", "orderTag", value)
-                }
-                disabled={isLoading}
-              >
-                <SelectTrigger className="flex-1">
-                  <SelectValue
-                    placeholder={isLoading ? "Loading..." : "Select order tag"}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  {orderTags.map((tag) => (
-                    <SelectItem key={tag._id} value={tag._id}>
-                      {tag.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Dialog
-                open={newOrderTagDialog}
-                onOpenChange={setNewOrderTagDialog}
-              >
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="icon">
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Order Tag</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <Input
-                      placeholder="Enter order tag name"
-                      value={newItemName}
-                      onChange={(e) => setNewItemName(e.target.value)}
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={() =>
-                          handleAddNewItem("orderTag", newItemName)
-                        }
-                        disabled={!newItemName.trim()}
-                      >
-                        Add
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setNewOrderTagDialog(false);
-                          setNewItemName("");
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
+            <Select
+              value={formData.tags.orderTag}
+              onValueChange={(value) =>
+                handleInputChange("tags", "orderTag", value)
+              }
+              disabled={isLoading}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue
+                  placeholder={isLoading ? "Loading..." : "Select order tag"}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                {orderTags.map((tag) => (
+                  <SelectItem key={tag._id} value={tag._id}>
+                    {tag.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Customer Tag - spans remaining columns */}
@@ -511,72 +344,27 @@ export const ShippingInformationCard = forwardRef<
             <Label className="text-sm font-medium text-gray-700">
               Customer Tag
             </Label>
-            <div className="flex gap-2">
-              <Select
-                value={formData.tags.customerTag}
-                onValueChange={(value) =>
-                  handleInputChange("tags", "customerTag", value)
-                }
-                disabled={isLoading}
-              >
-                <SelectTrigger className="flex-1">
-                  <SelectValue
-                    placeholder={
-                      isLoading ? "Loading..." : "Select customer tag"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  {customerTags.map((tag) => (
-                    <SelectItem key={tag._id} value={tag._id}>
-                      {tag.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Dialog
-                open={newCustomerTagDialog}
-                onOpenChange={setNewCustomerTagDialog}
-              >
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="icon">
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Customer Tag</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <Input
-                      placeholder="Enter customer tag name"
-                      value={newItemName}
-                      onChange={(e) => setNewItemName(e.target.value)}
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={() =>
-                          handleAddNewItem("customerTag", newItemName)
-                        }
-                        disabled={!newItemName.trim()}
-                      >
-                        Add
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setNewCustomerTagDialog(false);
-                          setNewItemName("");
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
+            <Select
+              value={formData.tags.customerTag}
+              onValueChange={(value) =>
+                handleInputChange("tags", "customerTag", value)
+              }
+              disabled={isLoading}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue
+                  placeholder={isLoading ? "Loading..." : "Select customer tag"}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                {customerTags.map((tag) => (
+                  <SelectItem key={tag._id} value={tag._id}>
+                    {tag.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           {/* Address */}
           <div className="space-y-2 md:col-span-2">

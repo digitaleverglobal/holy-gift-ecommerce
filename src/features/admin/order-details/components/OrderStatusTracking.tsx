@@ -13,17 +13,16 @@ import {
   XCircle,
   Package,
   Truck,
-  Home,
 } from "lucide-react";
 import type { IStatusTracking } from "../types/order-details";
 
-interface OrderStatusTrackingProps {
+interface IOrderStatusTrackingProps {
   statusTracking: IStatusTracking[];
 }
 
 export function OrderStatusTracking({
   statusTracking,
-}: OrderStatusTrackingProps) {
+}: IOrderStatusTrackingProps) {
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",

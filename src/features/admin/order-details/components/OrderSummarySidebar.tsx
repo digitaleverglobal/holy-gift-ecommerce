@@ -7,6 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import {
   Select,
   SelectContent,
@@ -24,7 +31,10 @@ import {
   EditIcon,
   XIcon,
   Info,
+  Calendar as CalendarIcon,
 } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 import type { IOrderDetailsData, IOrderStatus } from "../types/order-details";
 import { ORDER_STATUSES } from "../../orders/constants/order-constants";
 import { OrderUpdateService } from "../services/orderUpdateService";
@@ -47,23 +57,29 @@ const getAvailableStatusOptions = (currentStatus: string) => {
 
 interface OrderSummarySidebarProps {
   orderData: IOrderDetailsData;
-  onStatusUpdate: (status: string) => void;
-  onPricingUpdate?: (updates: {
-    discount?: number;
-    shippingCharge?: number;
-    courierCharge?: number;
-  }) => void;
+  onStatusUpdate: (
+    status: string,
+    holdData?: {
+      followUpDate?: string;
+      followUpNote?: string;
+      holdReason?: string;
+    }
+  ) => void;
 }
 
 export function OrderSummarySidebar({
   orderData,
   onStatusUpdate,
-  onPricingUpdate,
 }: OrderSummarySidebarProps) {
   const router = useRouter();
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const [newStatus, setNewStatus] = useState<string>(orderData.status);
   // const [statusNote, setStatusNote] = useState("");
+
+  // Hold-specific state
+  const [followUpDate, setFollowUpDate] = useState<Date | undefined>(undefined);
+  const [followUpNote, setFollowUpNote] = useState("");
+  const [holdReason, setHoldReason] = useState("");
 
   // Editable pricing fields
   const [isEditingPricing, setIsEditingPricing] = useState(false);
@@ -77,75 +93,6 @@ export function OrderSummarySidebar({
 
   // Steadfast courier state
   const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
-
-  console.log("Order Data in summary:", orderData);
-  //   {
-  //     "id": "68d76eb621c1b6e09212e69f",
-  //     "invoiceId": "HG-1758949046922",
-  //     "status": "confirmed",
-  //     "source": "landing page",
-  //     "sourceWebsite": "",
-  //     "createdAt": "2025-09-27T04:57:26.929Z",
-  //     "updatedAt": "2025-10-01T18:50:34.362Z",
-  //     "customer": {
-  //         "name": "Sajid",
-  //         "phone": "+8801826150764",
-  //         "email": "info@yopmail.com"
-  //     },
-  //     "shippingAddress": {
-  //         "address": "TEST NEW ORDER",
-  //         "district": "Dhaka"
-  //     },
-  //     "products": [
-  //         {
-  //             "id": "68d76eb721c1b6e09212e6a1",
-  //             "name": "ABC",
-  //             "image": "https://res.cloudinary.com/dlhp1vm7x/image/upload/v1757865233/jgckrhqmfmgstwfuwqvh.webp",
-  //             "variant": "WBH-0344-BASE",
-  //             "unitPrice": 15000,
-  //             "quantity": 1,
-  //             "discount": 0,
-  //             "discountPercentage": 0,
-  //             "subtotal": 15000
-  //         }
-  //     ],
-  //     "pricing": {
-  //         "subtotal": 16000,
-  //         "discount": 0,
-  //         "shippingCharge": 100,
-  //         "grandTotal": 16100,
-  //         "paidAmount": 15300,
-  //         "dueAmount": 800
-  //     },
-  //     "courier": {
-  //         "name": "N/A",
-  //         "chargedToCustomer": false
-  //     },
-  //     "courierSuccessRates": [],
-  //     "tags": {
-  //         "orderTag": "Order Tag1",
-  //         "customerTag": "Customer Tag2"
-  //     },
-  //     "orderNotes": [
-  //         {
-  //             "id": "68dc02fe460e4de708f094ba",
-  //             "content": "test note order",
-  //             "createdAt": "2025-09-30T16:19:10.702Z",
-  //             "updatedAt": "2025-09-30T16:19:10.702Z",
-  //             "addedBy": {
-  //                 "_id": "688f838ba4108141b622261d",
-  //                 "email": "superadmin_holygift@yopmail.com",
-  //                 "name": "Mr. King Russel"
-  //             },
-  //             "note": "test note order"
-  //         }
-  //     ],
-  //     "packingNotes": [],
-  //     "staffNotes": [],
-  //     "customerFeedback": [],
-  //     "employeeActivity": [],
-  //     "statusTracking": []
-  // }
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -171,9 +118,29 @@ export function OrderSummarySidebar({
   };
 
   const handleStatusUpdate = () => {
-    onStatusUpdate(newStatus);
+    // Validate hold reason if status is "hold"
+    if (newStatus === "hold" && !holdReason.trim()) {
+      toast.error("Hold reason is required when putting order on hold");
+      return;
+    }
+
+    // Prepare hold data if status is "hold"
+    const holdData =
+      newStatus === "hold"
+        ? {
+            followUpDate: followUpDate?.toISOString(),
+            followUpNote,
+            holdReason,
+          }
+        : undefined;
+
+    onStatusUpdate(newStatus, holdData);
     setIsEditingStatus(false);
-    // setStatusNote("");
+
+    // Reset hold-specific fields
+    setFollowUpDate(undefined);
+    setFollowUpNote("");
+    setHoldReason("");
   };
 
   const handlePricingUpdate = () => {
@@ -204,19 +171,6 @@ export function OrderSummarySidebar({
 
   const handleSendToSteadfast = async () => {
     setIsSendingToSteadfast(true);
-    // {
-    //   "invoice": "HG-1758957374044",
-    //   "recipient_name": "Anik",
-    //   "recipient_phone": "01567896550",
-    //   "alternative_phone": "01812345678",
-    //   "recipient_email": "johndoe@example.com",
-    //   "recipient_address": "House #10, Road #5, Dhanmondi, Dhaka",
-    //   "cod_amount": 0,
-    //   "note": "Leave at reception",
-    //   "item_description": "T-shirt (2x), Jeans (1x)",
-    //   "total_lot": 1,
-    //   "delivery_type": 0
-    // }
     try {
       // Simulate API delay
       const response = await sendToSteadFast(orderData.id, {
@@ -239,7 +193,6 @@ export function OrderSummarySidebar({
         total_lot: orderData.products.length,
         delivery_type: 0,
       });
-      console.log("Steadfast response:", response);
       if (response && response.data) {
         toast.success(
           response.data.message || "Order sent to Steadfast successfully."
@@ -447,16 +400,69 @@ export function OrderSummarySidebar({
                 </Select>
               </div>
 
-              {/* <div className="space-y-2">
-                <Label htmlFor="statusNote">Note (Optional)</Label>
-                <Textarea
-                  id="statusNote"
-                  value={statusNote}
-                  onChange={(e) => setStatusNote(e.target.value)}
-                  placeholder="Add a note about this status change..."
-                  rows={3}
-                />
-              </div> */}
+              {/* Hold-specific fields - only show when "hold" status is selected */}
+              {newStatus === "hold" && (
+                <div className="space-y-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                  <h4 className="text-sm font-medium text-amber-800">
+                    Hold Order Details
+                  </h4>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="holdReason">Hold Reason</Label>
+                    <Textarea
+                      id="holdReason"
+                      value={holdReason}
+                      onChange={(e) => setHoldReason(e.target.value)}
+                      placeholder="Reason for putting order on hold..."
+                      rows={2}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="followUpDate">
+                      Follow-up Date (Optional)
+                    </Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !followUpDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {followUpDate
+                            ? format(followUpDate, "PPP")
+                            : "Select follow-up date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar
+                          mode="single"
+                          selected={followUpDate}
+                          onSelect={setFollowUpDate}
+                          disabled={(date) => date < new Date()}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="followUpNote">
+                      Follow-up Note (Optional)
+                    </Label>
+                    <Textarea
+                      id="followUpNote"
+                      value={followUpNote}
+                      onChange={(e) => setFollowUpNote(e.target.value)}
+                      placeholder="Additional notes for follow-up..."
+                      rows={2}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="flex gap-2">
                 <Button
@@ -464,7 +470,8 @@ export function OrderSummarySidebar({
                   size="sm"
                   className="flex-1"
                   disabled={
-                    getAvailableStatusOptions(orderData.status).length === 0
+                    getAvailableStatusOptions(orderData.status).length === 0 ||
+                    (newStatus === "hold" && !holdReason.trim())
                   }
                 >
                   <Save className="h-4 w-4 mr-2" />
