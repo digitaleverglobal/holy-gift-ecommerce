@@ -627,7 +627,7 @@ export function ProductDetails({
               {/* Status & Title */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <Badge
+                  {/* <Badge
                     variant="outline"
                     className="bg-green-50 text-green-700 border-green-200"
                   >
@@ -640,7 +640,7 @@ export function ProductDetails({
                     >
                       Pre-order
                     </Badge>
-                  )}
+                  )} */}
                   {product.type === "combo" && (
                     <Badge
                       variant="outline"
@@ -805,12 +805,12 @@ export function ProductDetails({
                       +
                     </Button>
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  {/* <p className="text-sm text-muted-foreground">
                     {selectedVariant
                       ? Math.max(0, Number(selectedVariant.stock) || 0)
                       : Math.max(0, totalStock)}{" "}
                     items available
-                  </p>
+                  </p> */}
                 </div>
               )}
 
@@ -825,50 +825,60 @@ export function ProductDetails({
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {variants.map((variant) => (
-                        <div
-                          key={variant._id}
-                          className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                            selectedVariant?._id === variant._id
-                              ? "border-primary bg-primary/5"
-                              : "border-gray-200 hover:border-gray-300"
-                          }`}
-                          onClick={() => handleVariantSelection(variant)}
-                        >
-                          <div className="space-y-2">
-                            <div className="flex justify-between items-start">
-                              <h4 className="font-medium text-sm">
-                                {variant.variant_type === "base"
-                                  ? "Base Variant"
-                                  : "Variant"}
-                              </h4>
-                              <p className="font-semibold text-sm">
-                                {formatPrice(
-                                  variant.special_price || variant.regular_price
+                      {variants
+                        .filter((variant) => {
+                          // If there's more than 1 variant, exclude base variants
+                          if (variants.length > 1) {
+                            return variant.variant_type !== "base";
+                          }
+                          // If there's only 1 variant, show it regardless of type
+                          return true;
+                        })
+                        .map((variant) => (
+                          <div
+                            key={variant._id}
+                            className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                              selectedVariant?._id === variant._id
+                                ? "border-primary bg-primary/5"
+                                : "border-gray-200 hover:border-gray-300"
+                            }`}
+                            onClick={() => handleVariantSelection(variant)}
+                          >
+                            <div className="space-y-2">
+                              <div className="flex justify-between items-start">
+                                <h4 className="font-medium text-sm">
+                                  {variant.variant_type === "base"
+                                    ? "Base Variant"
+                                    : "Variant"}
+                                </h4>
+                                <p className="font-semibold text-sm">
+                                  {formatPrice(
+                                    variant.special_price ||
+                                      variant.regular_price
+                                  )}
+                                </p>
+                              </div>
+                              {variant.attributes &&
+                                variant.attributes.length > 0 && (
+                                  <div className="flex flex-wrap gap-1">
+                                    {variant.attributes.map((attr, index) => (
+                                      <Badge
+                                        key={index}
+                                        variant="outline"
+                                        className="text-xs"
+                                      >
+                                        {attr.attribute_item_id?.item_name ||
+                                          "N/A"}
+                                      </Badge>
+                                    ))}
+                                  </div>
                                 )}
+                              <p className="text-xs text-muted-foreground">
+                                Stock: {variant.stock}
                               </p>
                             </div>
-                            {variant.attributes &&
-                              variant.attributes.length > 0 && (
-                                <div className="flex flex-wrap gap-1">
-                                  {variant.attributes.map((attr, index) => (
-                                    <Badge
-                                      key={index}
-                                      variant="outline"
-                                      className="text-xs"
-                                    >
-                                      {attr.attribute_item_id?.item_name ||
-                                        "N/A"}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              )}
-                            <p className="text-xs text-muted-foreground">
-                              Stock: {variant.stock}
-                            </p>
                           </div>
-                        </div>
-                      ))}
+                        ))}
                     </div>
                   )}
                 </div>
