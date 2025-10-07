@@ -151,7 +151,7 @@ export async function generateMetadata({
   params: { slug: string } | Promise<{ slug: string }>;
 }) {
   const resolved = await Promise.resolve(params);
-  // const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+  // const baseUrl = process.env.NEXT_AUTH_URL || "http://localhost:3000";
   // const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/category`, {
