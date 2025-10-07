@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
-import { Clock, Calendar } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StaticPageImage } from "@/components/Shared/StaticPageImage";
 import { getVideoEmbedUrl } from "@/lib/video-utils";
-
+export const dynamic = "force-dynamic";
 async function getStaticPageBySlug(slug: string) {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
