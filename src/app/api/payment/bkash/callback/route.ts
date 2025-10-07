@@ -51,13 +51,23 @@ export async function POST(request: NextRequest) {
       const order_id = searchParams.get("order_id");
 
       if (order_id) {
+        // Get current order to calculate due amount
+        const currentOrder = await OrderModel.findById(order_id).lean();
+        const paidAmount = parseFloat(paymentResult.amount);
+        const newDueAmount = Math.max(
+          0,
+          (currentOrder?.grand_total || 0) - paidAmount
+        );
+
         await OrderModel.findByIdAndUpdate(
           order_id,
           {
             $set: {
-              payment_status: "paid",
+              payment_status: newDueAmount > 0 ? "partial" : "paid",
               order_status: "confirmed",
               transaction_id: paymentResult.trxID,
+              paid_amount: paidAmount,
+              due_amount: newDueAmount,
               payment_details: {
                 gateway: "bkash",
                 transaction_id: paymentResult.trxID,
@@ -143,11 +153,21 @@ export async function GET(request: NextRequest) {
         // Update order status
         if (order_id) {
           await connectToDatabase();
+          // Get current order to calculate due amount
+          const currentOrder = await OrderModel.findById(order_id).lean();
+          const paidAmount = parseFloat(paymentResult.amount);
+          const newDueAmount = Math.max(
+            0,
+            (currentOrder?.grand_total || 0) - paidAmount
+          );
+
           await OrderModel.findByIdAndUpdate(order_id, {
             $set: {
-              payment_status: "paid",
+              payment_status: newDueAmount > 0 ? "partial" : "paid",
               order_status: "confirmed",
               transaction_id: paymentResult.trxID,
+              paid_amount: paidAmount,
+              due_amount: newDueAmount,
               payment_details: {
                 gateway: "bkash",
                 transaction_id: paymentResult.trxID,
