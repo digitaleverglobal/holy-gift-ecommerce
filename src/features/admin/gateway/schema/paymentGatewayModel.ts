@@ -67,22 +67,6 @@ PaymentGatewaySchema.pre("validate", async function (next) {
   //   }
   // }
 
-  // Constraint: each chargeOption can only exist once across all gateways
-  if (this.charge_option) {
-    const existing = await mongoose.models.PaymentGateway.findOne({
-      _id: { $ne: this._id }, // exclude current doc if updating
-      charge_option: this.charge_option,
-    });
-
-    if (existing) {
-      return next(
-        new Error(
-          `Charge option "${this.charge_option}" is already configured by ${existing.type}. Only one gateway can use a specific charge option at a time.`
-        )
-      );
-    }
-  }
-
   // Constraint: percentage and fixed_amount should have values
   if (
     this.charge_option === "percentage" &&

@@ -7,6 +7,7 @@ import { OrderSourceChart } from "@/features/admin/dashboard/chart/OrderSourceCh
 import { TrendChart } from "@/features/admin/dashboard/chart/TrendChart";
 import { RecentOrdersCard } from "@/features/admin/dashboard/components/RecentOrdersCard";
 import { TopCustomersCard } from "@/features/admin/dashboard/components/TopCustomersCard";
+import { TopEmployeesCard } from "@/features/admin/dashboard/components/TopEmployeesCard";
 
 const DashboardOverview = () => {
   return (
@@ -59,12 +60,9 @@ const DashboardOverview = () => {
             <TopCustomersCard />
           </div>
 
-          {/* Placeholder for Top Employee List */}
-          <div className="flex items-center justify-center bg-gray-50 rounded-lg border-2 border-dashed border-gray-200 p-8">
-            <div className="text-center text-gray-500">
-              <p className="text-sm font-medium">Top Employees</p>
-              <p className="text-xs">Coming Soon</p>
-            </div>
+          {/* Top Employees */}
+          <div>
+            <TopEmployeesCard />
           </div>
         </div>
       </div>

@@ -113,16 +113,8 @@ function GatewayEditForm({
     }
   }, [gateway]);
 
-  // Get unavailable charge options for validation
-  const getUnavailableChargeOptions = useCallback(() => {
-    if (gateway.type === "cod") return [];
-
-    return existingGateways
-      .filter((g) => g._id !== gateway._id && g.charge_option)
-      .map((g) => g.charge_option!);
-  }, [gateway._id, gateway.type, existingGateways]);
-
-  const unavailableOptions = getUnavailableChargeOptions();
+  // All charge options are available for all gateways
+  const unavailableOptions: string[] = [];
 
   // Handle form field changes
   const handleInputChange = useCallback(
