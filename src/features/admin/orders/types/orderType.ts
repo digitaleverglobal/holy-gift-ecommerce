@@ -160,6 +160,13 @@ export interface IOrder {
   // relations
   items?: IOrderItem[];
 
+  // Follow-up tracking fields (for hold status)
+  follow_up_date?: Date;
+  follow_up_note?: string;
+  hold_reason?: string;
+  hold_set_by?: ObjectId;
+  hold_set_at?: Date;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

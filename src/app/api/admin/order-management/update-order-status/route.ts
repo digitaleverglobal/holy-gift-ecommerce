@@ -258,8 +258,9 @@ async function updateOrderItemsStock(
  * @param status - The new status to set
  */
 export async function PUT(req: Request) {
-  const { orderId, status } = await req.json();
   try {
+    const { orderId, status, followUpDate, followUpNote, holdReason } =
+      await req.json();
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthenticationError("Unauthorized");
@@ -347,6 +348,25 @@ export async function PUT(req: Request) {
 
     // 🔹 4. OTHER STATUS-SPECIFIC LOGIC
 
+    // Handle hold status with follow-up date
+    if (status === "hold") {
+      if (followUpDate) {
+        order.follow_up_date = new Date(followUpDate);
+      }
+      if (followUpNote) {
+        order.follow_up_note = followUpNote;
+      }
+      if (holdReason) {
+        order.hold_reason = holdReason;
+      }
+      order.hold_set_by = session.user._id;
+      order.hold_set_at = new Date();
+
+      console.log(
+        `Order ${orderId} put on hold with follow-up date: ${followUpDate}`
+      );
+    }
+
     // Mark delivery timestamp
     if (status === "delivered" && !order.delivered_at) {
       order.delivered_at = new Date();
@@ -399,6 +419,16 @@ export async function PUT(req: Request) {
           !order.cancelled_at)
           ? " and restored inventory stock"
           : ""
+      }${
+        status === "hold"
+          ? ` with ${
+              followUpDate
+                ? `follow-up date: ${new Date(
+                    followUpDate
+                  ).toLocaleDateString()}`
+                : "no follow-up date"
+            }${holdReason ? ` (Reason: ${holdReason})` : ""}`
+          : ""
       }`,
       metadata: {
         newStatus: status,
@@ -409,6 +439,16 @@ export async function PUT(req: Request) {
             (oldStatus === "pending_return" || !order.return_processed_at)) ||
           (status === "cancelled" && !order.cancelled_at),
         dueAmountCleared: status === "completed" ? order.due_amount || 0 : 0,
+        holdInformation:
+          status === "hold"
+            ? {
+                followUpDate: followUpDate || null,
+                followUpNote: followUpNote || null,
+                holdReason: holdReason || null,
+                holdSetBy: session.user._id,
+                holdSetAt: new Date(),
+              }
+            : null,
         timestampsUpdated: {
           completed_at: status === "completed",
           delivered_at: status === "delivered" && !order.delivered_at,
@@ -417,6 +457,7 @@ export async function PUT(req: Request) {
             status === "returned" && !order.return_processed_at,
           courier_submitted_at:
             status === "in_courier" && !order.courier_submitted_at,
+          hold_set_at: status === "hold",
         },
       },
     });

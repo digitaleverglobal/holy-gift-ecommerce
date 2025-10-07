@@ -37,12 +37,37 @@ export const getEffectivePrice = (variant: IProductVariantForModal): number => {
 
 // Helper function to get product image
 export const getProductImage = (variant: IProductVariantForModal): string => {
-  if (variant.image_url && variant.image_url.length > 0) {
-    return variant.image_url[0];
+  // First try variant-specific images
+  if (
+    variant.image_url &&
+    Array.isArray(variant.image_url) &&
+    variant.image_url.length > 0
+  ) {
+    const imageUrl = variant.image_url[0];
+    // Check if it's a full URL or relative path
+    if (imageUrl.startsWith("http") || imageUrl.startsWith("/")) {
+      return imageUrl;
+    }
+    // If it's just a filename, prepend with a base path
+    return `/images/products/${imageUrl}`;
   }
-  if (variant.product?.images && variant.product.images.length > 0) {
-    return variant.product.images[0];
+
+  // Then try product images
+  if (
+    variant.product?.images &&
+    Array.isArray(variant.product.images) &&
+    variant.product.images.length > 0
+  ) {
+    const imageUrl = variant.product.images[0];
+    // Check if it's a full URL or relative path
+    if (imageUrl.startsWith("http") || imageUrl.startsWith("/")) {
+      return imageUrl;
+    }
+    // If it's just a filename, prepend with a base path
+    return `/images/products/${imageUrl}`;
   }
+
+  // Final fallback
   return "/placeholder.svg";
 };
 

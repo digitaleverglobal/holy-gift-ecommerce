@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef, useTransition, useEffect } from "react";
+import { useState, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Printer, Save } from "lucide-react";
 import { OrderUpdateService } from "../services/orderUpdateService";
 import { toast } from "sonner";
 import { ShippingInformationCard } from "./ShippingInformationCard";
@@ -31,6 +32,9 @@ import { PackingNotesSection } from "./PackingNotesSection";
 import { StaffNotesSection } from "./StaffNotesSection";
 import { getStatusColor } from "../utils/orderDetailsUtil";
 import { ShippingInformationCardRef } from "../types/shippingInformationType";
+import { printInvoice } from "../../invoice/lib/printInvoice";
+import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
+import { getProductImage } from "../types/product-variant";
 
 export function OrderDetailsPage({
   orderId,
@@ -38,6 +42,7 @@ export function OrderDetailsPage({
   orderData,
   paymentHistory,
   employeeActivity,
+  invoiceSettings,
 }: IOrderDetailsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -75,6 +80,11 @@ export function OrderDetailsPage({
               ? (p.discount / (p.unitPrice * p.quantity)) * 100
               : 0),
           subtotal: updates.subtotal ?? p.subTotal,
+          // Include return fields from original product data
+          returnQuantity: p.returnQuantity || 0,
+          returnStatus: p.returnStatus || "none",
+          returnReason: p.returnReason || "",
+          returnDate: p.returnDate || "",
         } as IOrderProduct;
       })
       .filter((product): product is IOrderProduct => product !== null); // Type guard to filter out nulls
@@ -84,9 +94,9 @@ export function OrderDetailsPage({
       .filter(([id, updates]) => updates.isNewProduct && !updates.isRemoved)
       .map(([tempId, updates]) => ({
         id: tempId,
-        name: `New Product`, // This will be populated from the variant data
-        image: "/placeholder.svg", // Default image, will be updated
-        variant: updates.productVariantId || "",
+        name: updates.name || "Unknown Product", // Use actual product name
+        image: updates.image || "/placeholder.svg", // Use actual product image
+        variant: updates.variant || "No SKU", // Use actual SKU
         unitPrice: updates.unitPrice || 0,
         quantity: updates.quantity || 1,
         discount: updates.discount || 0,
@@ -144,7 +154,14 @@ export function OrderDetailsPage({
   };
 
   // Handle status updates with business logic using fake responses
-  const handleStatusUpdate = async (newStatus: string) => {
+  const handleStatusUpdate = async (
+    newStatus: string,
+    holdData?: {
+      followUpDate?: string;
+      followUpNote?: string;
+      holdReason?: string;
+    }
+  ) => {
     if (!orderData || isUpdating || isPending) return;
 
     // Validate status transition
@@ -169,7 +186,8 @@ export function OrderDetailsPage({
       // Generate fake response
       const result = await updateOrderStatusWithRevalidation(
         orderId,
-        newStatus
+        newStatus,
+        holdData
       );
 
       if (result.success) {
@@ -339,11 +357,6 @@ export function OrderDetailsPage({
         toast.success("No changes to update");
         return;
       }
-
-      console.log("Update payload:", updatePayload);
-      console.log("Product updates:", productUpdates);
-      console.log("Shipping changes:", shippingChanges);
-      console.log("Update payload:", updatePayload);
       // 4. Call the server action
       const result = await updateOrder(orderData.id, updatePayload);
 
@@ -405,8 +418,13 @@ export function OrderDetailsPage({
     // Calculate subtotal (no discount initially)
     const subtotal = effectivePrice * quantity;
 
-    // Create new product object
+    // Create new product object with proper display data
     const newProduct: IOrderProductUpdate = {
+      // Display information for the product table
+      name: variant.product?.title || `Product ${variant.SKU}`,
+      image: getProductImage(variant),
+      variant: variant.SKU || "No SKU",
+
       // This will be handled by the server
       productVariantId: variant._id,
       quantity: quantity,
@@ -462,7 +480,65 @@ export function OrderDetailsPage({
 
     return false;
   };
+  const handlePrintInvoice = () => {
+    if (!orderData) {
+      toast.error("Order data not available for printing");
+      return;
+    }
 
+    const invoiceData: IPrintInvoiceData = {
+      orderNumber: orderData.invoiceId || "N/A",
+      invoiceNumber: orderData.invoiceId || "N/A",
+      orderDate: orderData.createdAt || new Date().toISOString(),
+      customer: {
+        name: orderData.shippingAddress?.name || "N/A",
+        phone: orderData.shippingAddress?.mobile || "N/A",
+        email: orderData.shippingAddress?.email || undefined,
+        address: orderData.shippingAddress?.address || "N/A",
+        district: orderData.shippingAddress?.district || undefined,
+      },
+      items:
+        orderData.products?.map((item) => ({
+          name: item.name || "Product",
+          sku: item.variant || "N/A",
+          quantity: item.quantity || 0,
+          unitPrice: item.unitPrice || 0,
+          total:
+            item.subTotal ||
+            item.unitPrice * item.quantity - (item.discount || 0),
+        })) || [],
+      subtotal: orderData.orderSummary?.subTotal || 0,
+      shippingCharge: orderData.orderSummary?.shippingCharge || 0,
+      discount: orderData.orderSummary?.discountAmount || 0,
+      total: orderData.orderSummary?.grandTotal || 0,
+      paymentMethod:
+        orderData.orderSummary?.dueAmount === 0
+          ? "Paid"
+          : orderData.orderSummary?.paymentMethod || "Cash on Delivery",
+      paymentStatus:
+        orderData.orderSummary?.dueAmount === 0
+          ? "Paid"
+          : orderData.orderSummary?.paidAmount > 0
+          ? "Partial"
+          : "Unpaid",
+      paid: orderData.orderSummary?.paidAmount || 0,
+      orderNote:
+        orderData.notes?.orderNotes?.length > 0
+          ? orderData.notes.orderNotes[orderData.notes.orderNotes.length - 1]
+              ?.content
+          : orderData.orderSummary?.orderNote || undefined,
+      staffNote:
+        orderData.notes?.staffNotes?.length > 0
+          ? orderData.notes.staffNotes[orderData.notes.staffNotes.length - 1]
+              ?.content
+          : orderData.orderSummary?.salesNote || undefined,
+      courierName: orderData.courier || "Standard Delivery",
+    };
+
+    setTimeout(() => {
+      printInvoice(invoiceData, invoiceSettings, "invoice");
+    }, 100);
+  };
   if (!orderData) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -475,7 +551,6 @@ export function OrderDetailsPage({
       </div>
     );
   }
-  console.log("Order Data:", orderData);
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="">
@@ -500,12 +575,42 @@ export function OrderDetailsPage({
               <Badge className={getStatusColor(orderData.status)}>
                 {orderData.status.toUpperCase()}
               </Badge>
-              <Button variant="outline">Print Invoice</Button>
+
+              {/* Hold Status Indicator */}
+              {orderData.status === "hold" && (
+                <div className="flex items-center gap-2 px-3 py-1 bg-amber-100 text-amber-800 rounded-lg border border-amber-300">
+                  <svg
+                    className="h-4 w-4"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  <span className="text-sm font-medium">
+                    On Hold
+                    {/* Future implementation will show follow-up date:
+                    {orderData.follow_up_date && (
+                      <span> - Follow up: {new Date(orderData.follow_up_date).toLocaleDateString()}</span>
+                    )}
+                    */}
+                  </span>
+                </div>
+              )}
+
+              <Button variant="outline" onClick={handlePrintInvoice}>
+                <Printer className="h-4 w-4 mr-2" />
+                Print Invoice
+              </Button>
               <Button
                 disabled={isUpdating || isPending}
                 onClick={handleUpdateStatusClick}
                 variant={hasPendingChanges() ? "default" : "secondary"}
               >
+                <Save className="h-4 w-4 mr-2" />
                 {isUpdating || isPending
                   ? "Updating..."
                   : hasPendingChanges()
@@ -603,6 +708,7 @@ export function OrderDetailsPage({
             {/* Order Products */}
             <OrderProductsTable
               products={getUpdatedProducts()}
+              orderId={orderId}
               onProductUpdate={handleProductUpdate}
               onProductAdd={handleProductAdd}
               onProductRemove={handleProductRemove}
@@ -709,18 +815,10 @@ export function OrderDetailsPage({
                 packingNotes: [],
                 staffNotes: [],
                 customerFeedback: [],
-                // payments: (orderData.payments || []).map((p: any) => ({
-                //   id: p.id || p._id || "",
-                //   date: p.createdAt || new Date().toISOString(),
-                //   amount: p.amount || 0,
-                //   addedBy: { id: "", name: p.addedBy || "System" },
-                //   paymentMethod: p.paymentMethod || p.method,
-                // })),
                 employeeActivity: [],
                 statusTracking: orderData.statusTracking || [],
               }}
               onStatusUpdate={handleStatusUpdate}
-              onPricingUpdate={() => console.log("Handle Pricing Update")}
             />
             {/* Order Notes */}
             <OrderNotesSection

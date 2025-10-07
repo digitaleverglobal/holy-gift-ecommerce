@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { Search, Package, Plus, X } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Search, Package, Plus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -17,15 +17,8 @@ import Image from "next/image";
 import { getProductVariants } from "../server/getProductVarient";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { useDebounce } from "@/hook/useDebounce";
-import type {
-  IProductVariantForModal,
-  IProductVariantResponse,
-} from "../types/product-variant";
-import {
-  getEffectivePrice,
-  getProductImage,
-  getProductDisplayName,
-} from "../types/product-variant";
+import type { IProductVariantForModal } from "../types/product-variant";
+import { getEffectivePrice, getProductImage } from "../types/product-variant";
 
 interface IAddProductModalProps {
   isOpen: boolean;
@@ -70,6 +63,8 @@ export function AddProductModal({
           setVariants(result.data);
         }
         setHasMore(result.pagination?.hasNext || false);
+      } else {
+        console.error("Failed to load variants:", result.error);
       }
     } catch (error) {
       console.error("Error loading variants:", error);
@@ -122,10 +117,9 @@ export function AddProductModal({
     onClose();
   };
 
-  console.log("All Varients: ", variants);
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="w-full md:max-w-6xl  max-h-fit flex flex-col">
+      <DialogContent className="w-full md:max-w-6xl  max-h-[90vh] overflow-y-auto flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Package className="h-5 w-5" />
@@ -181,10 +175,19 @@ export function AddProductModal({
                           <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0">
                             <Image
                               src={getProductImage(variant)}
-                              alt={variant.product?.title || variant.SKU}
+                              alt={
+                                variant.product?.title ||
+                                variant.SKU ||
+                                "Product"
+                              }
                               fill
                               className="object-cover"
                               sizes="48px"
+                              onError={(e) => {
+                                // Set fallback image on error
+                                (e.target as HTMLImageElement).src =
+                                  "/placeholder.svg";
+                              }}
                             />
                           </div>
 
@@ -197,10 +200,10 @@ export function AddProductModal({
                                 </h4>
                                 <div className="flex items-center gap-2 mt-1">
                                   <Badge variant="outline" className="text-xs">
-                                    {variant.SKU}
+                                    {variant.SKU || "No SKU"}
                                   </Badge>
                                   <span className="text-xs text-gray-500">
-                                    Stock: {variant.stock}
+                                    Stock: {variant.stock || 0}
                                   </span>
                                 </div>
                               </div>
@@ -254,11 +257,18 @@ export function AddProductModal({
                       <Image
                         src={getProductImage(selectedVariant)}
                         alt={
-                          selectedVariant.product?.title || selectedVariant.SKU
+                          selectedVariant.product?.title ||
+                          selectedVariant.SKU ||
+                          "Product"
                         }
                         fill
                         className="object-cover"
                         sizes="320px"
+                        onError={(e) => {
+                          // Set fallback image on error
+                          (e.target as HTMLImageElement).src =
+                            "/placeholder.svg";
+                        }}
                       />
                     </div>
 
@@ -268,12 +278,14 @@ export function AddProductModal({
                         {selectedVariant.product?.title || "Unknown Product"}
                       </h4>
                       <div className="mt-2 space-y-1 text-sm text-gray-600">
-                        <div>SKU: {selectedVariant.SKU}</div>
+                        <div>SKU: {selectedVariant.SKU || "No SKU"}</div>
                         <div>
-                          Stock: {selectedVariant.stock}{" "}
-                          {selectedVariant.product_unit}
+                          Stock: {selectedVariant.stock || 0}{" "}
+                          {selectedVariant.product_unit || "units"}
                         </div>
-                        <div>Unit: {selectedVariant.product_unit}</div>
+                        <div>
+                          Unit: {selectedVariant.product_unit || "units"}
+                        </div>
                         {selectedVariant.barcode && (
                           <div>Barcode: {selectedVariant.barcode}</div>
                         )}

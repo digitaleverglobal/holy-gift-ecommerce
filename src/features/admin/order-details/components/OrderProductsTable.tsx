@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,15 +13,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Minus, Plus, Edit, Trash2, Package } from "lucide-react";
+import { Minus, Plus, Edit, Trash2, Package, RotateCcw } from "lucide-react";
 import Image from "next/image";
 import type { IOrderProduct } from "../types/order-details";
 import { formatCurrency } from "../utils/orderDetailsUtil";
 import { AddProductModal } from "./AddProductModal";
+import { ReturnQuantityModal } from "./ReturnQuantityModal";
+import { returnOrderItem } from "../server/returnOrderItem";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import type { IProductVariantForModal } from "../types/product-variant";
 
 interface OrderProductsTableProps {
   products: IOrderProduct[];
+  orderId: string;
   onProductUpdate: (productId: string, updates: Partial<IOrderProduct>) => void;
   onProductAdd?: (variant: IProductVariantForModal, quantity: number) => void;
   onProductRemove?: (productId: string) => void;
@@ -29,13 +34,18 @@ interface OrderProductsTableProps {
 
 export function OrderProductsTable({
   products,
+  orderId,
   onProductUpdate,
   onProductAdd,
   onProductRemove,
 }: OrderProductsTableProps) {
+  const router = useRouter();
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [selectedProductForReturn, setSelectedProductForReturn] =
+    useState<IOrderProduct | null>(null);
+  const [isProcessingReturn, setIsProcessingReturn] = useState(false);
   const handleQuantityChange = (productId: string, newQuantity: number) => {
     if (newQuantity < 1) return;
 
@@ -97,7 +107,52 @@ export function OrderProductsTable({
       onProductRemove(productId);
     }
   };
-  console.log("products in OrderProductsTable:", products);
+
+  // Handle return modal open
+  const handleReturnProduct = (product: IOrderProduct) => {
+    setSelectedProductForReturn(product);
+    setShowReturnModal(true);
+  };
+
+  // Handle return confirmation
+  const handleConfirmReturn = async (quantity: number, reason: string) => {
+    if (!selectedProductForReturn) return;
+
+    setIsProcessingReturn(true);
+    try {
+      const result = await returnOrderItem({
+        orderId,
+        orderItemId: selectedProductForReturn.id,
+        returnQuantity: quantity,
+        returnReason: reason,
+      });
+
+      if (result.success) {
+        toast.success(result.message || "Product returned successfully");
+        setShowReturnModal(false);
+        setSelectedProductForReturn(null);
+        router.refresh(); // Refresh to show updated data
+      } else {
+        toast.error(result.error || "Failed to process return");
+      }
+    } catch (error) {
+      console.error("Return processing error:", error);
+      toast.error("Failed to process return");
+    } finally {
+      setIsProcessingReturn(false);
+    }
+  };
+
+  // Calculate effective quantities for display
+  const getEffectiveQuantity = (product: IOrderProduct) => {
+    return product.quantity - (product.returnQuantity || 0);
+  };
+
+  // Check if product has returns
+  const hasReturns = (product: IOrderProduct) => {
+    return (product.returnQuantity || 0) > 0;
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -136,108 +191,60 @@ export function OrderProductsTable({
             </TableHeader>
             <TableBody>
               {products.map((product) => (
-                <TableRow key={product.id} className="hover:bg-gray-50">
-                  <TableCell>
-                    <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200">
-                      <Image
-                        src={product.image}
-                        alt={product.name}
-                        fill
-                        className="object-cover"
-                        sizes="48px"
-                      />
-                    </div>
-                  </TableCell>
+                <React.Fragment key={product.id}>
+                  {/* Main Product Row */}
+                  <TableRow
+                    className={`hover:bg-gray-50 ${
+                      product.returnStatus === "completed" ? "opacity-60" : ""
+                    }`}
+                  >
+                    <TableCell>
+                      <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200">
+                        <Image
+                          src={product.image}
+                          alt={product.name}
+                          fill
+                          className="object-cover"
+                          sizes="48px"
+                        />
+                      </div>
+                    </TableCell>
 
-                  <TableCell className="font-medium">
-                    <div className="max-w-xs">
-                      <p className="font-medium text-gray-900 truncate">
-                        {product.name}
-                      </p>
-                    </div>
-                  </TableCell>
+                    <TableCell className="font-medium">
+                      <div className="max-w-xs">
+                        <p className="font-medium text-gray-900 truncate">
+                          {product.name}
+                        </p>
+                        {hasReturns(product) && (
+                          <div className="flex items-center gap-1 mt-1">
+                            <Badge
+                              variant="outline"
+                              className="text-xs text-orange-600 border-orange-300"
+                            >
+                              {product.returnStatus === "completed"
+                                ? "Fully Returned"
+                                : product.returnStatus === "requested"
+                                ? "Return Requested"
+                                : "Partially Returned"}
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
 
-                  <TableCell>
-                    <Badge variant="secondary" className="text-xs">
-                      {product.variant}
-                    </Badge>
-                  </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-xs">
+                        {product.variant}
+                      </Badge>
+                    </TableCell>
 
-                  <TableCell className="text-right">
-                    {editingProduct === product.id ? (
-                      <Input
-                        type="number"
-                        value={product.unitPrice}
-                        onChange={(e) =>
-                          handlePriceChange(
-                            product.id,
-                            parseFloat(e.target.value) || 0
-                          )
-                        }
-                        className="w-20 text-right"
-                        step="0.01"
-                      />
-                    ) : (
-                      <span className="font-medium">
-                        {formatCurrency(product.unitPrice)}
-                      </span>
-                    )}
-                  </TableCell>
-
-                  <TableCell>
-                    <div className="flex items-center justify-center gap-1">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 w-8 p-0"
-                        onClick={() =>
-                          handleQuantityChange(product.id, product.quantity - 1)
-                        }
-                        disabled={product.quantity <= 1}
-                      >
-                        <Minus className="h-3 w-3" />
-                      </Button>
-
+                    <TableCell className="text-right">
                       {editingProduct === product.id ? (
                         <Input
                           type="number"
-                          value={product.quantity}
+                          value={product.unitPrice}
                           onChange={(e) =>
-                            handleQuantityChange(
-                              product.id,
-                              parseInt(e.target.value) || 1
-                            )
-                          }
-                          className="w-16 text-center"
-                          min="1"
-                        />
-                      ) : (
-                        <span className="w-12 text-center font-medium">
-                          {product.quantity}
-                        </span>
-                      )}
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 w-8 p-0"
-                        onClick={() =>
-                          handleQuantityChange(product.id, product.quantity + 1)
-                        }
-                      >
-                        <Plus className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </TableCell>
-
-                  <TableCell className="text-right">
-                    {editingProduct === product.id ? (
-                      <div className="space-y-1">
-                        <Input
-                          type="number"
-                          value={product.discount}
-                          onChange={(e) =>
-                            handleDiscountChange(
+                            handlePriceChange(
                               product.id,
                               parseFloat(e.target.value) || 0
                             )
@@ -245,56 +252,242 @@ export function OrderProductsTable({
                           className="w-20 text-right"
                           step="0.01"
                         />
-                        <p className="text-xs text-gray-500">
-                          {(product.discountPercentage || 0).toFixed(1)}%
-                        </p>
-                      </div>
-                    ) : (
-                      <div>
-                        <span className="font-medium text-red-600">
-                          -{formatCurrency(product.discount)}
+                      ) : (
+                        <span className="font-medium">
+                          {formatCurrency(product.unitPrice)}
                         </span>
-                        {(product.discountPercentage || 0) > 0 && (
+                      )}
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex flex-col items-center gap-1">
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() =>
+                              handleQuantityChange(
+                                product.id,
+                                getEffectiveQuantity(product) - 1
+                              )
+                            }
+                            disabled={getEffectiveQuantity(product) <= 1}
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+
+                          {editingProduct === product.id ? (
+                            <Input
+                              type="number"
+                              value={getEffectiveQuantity(product)}
+                              onChange={(e) =>
+                                handleQuantityChange(
+                                  product.id,
+                                  parseInt(e.target.value) || 1
+                                )
+                              }
+                              className="w-16 text-center"
+                              min="1"
+                            />
+                          ) : (
+                            <span className="w-12 text-center font-medium">
+                              {getEffectiveQuantity(product)}
+                            </span>
+                          )}
+
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() =>
+                              handleQuantityChange(
+                                product.id,
+                                getEffectiveQuantity(product) + 1
+                              )
+                            }
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                        {hasReturns(product) && (
+                          <span className="text-xs text-gray-500">
+                            (Original: {product.quantity})
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      {editingProduct === product.id ? (
+                        <div className="space-y-1">
+                          <Input
+                            type="number"
+                            value={product.discount}
+                            onChange={(e) =>
+                              handleDiscountChange(
+                                product.id,
+                                parseFloat(e.target.value) || 0
+                              )
+                            }
+                            className="w-20 text-right"
+                            step="0.01"
+                          />
                           <p className="text-xs text-gray-500">
                             {(product.discountPercentage || 0).toFixed(1)}%
                           </p>
-                        )}
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="font-medium text-red-600">
+                            -{formatCurrency(product.discount)}
+                          </span>
+                          {(product.discountPercentage || 0) > 0 && (
+                            <p className="text-xs text-gray-500">
+                              {(product.discountPercentage || 0).toFixed(1)}%
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <span className="font-semibold text-gray-900">
+                        {formatCurrency(product.subtotal)}
+                      </span>
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex items-center justify-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => {
+                            setEditingProduct(
+                              editingProduct === product.id ? null : product.id
+                            );
+                          }}
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+                          onClick={() => handleReturnProduct(product)}
+                          disabled={getEffectiveQuantity(product) <= 0}
+                          title="Return Product"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => handleRemoveProduct(product.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
                       </div>
-                    )}
-                  </TableCell>
+                    </TableCell>
+                  </TableRow>
 
-                  <TableCell className="text-right">
-                    <span className="font-semibold text-gray-900">
-                      {formatCurrency(product.subtotal)}
-                    </span>
-                  </TableCell>
+                  {/* Returned Items Row - Show if there are returns */}
+                  {hasReturns(product) && (
+                    <TableRow className="bg-gradient-to-r from-orange-50 to-orange-100 border-l-4 border-orange-500 shadow-sm">
+                      <TableCell>
+                        <div className="relative w-12 h-12 rounded-lg overflow-hidden border-2 border-orange-300 opacity-70">
+                          <Image
+                            src={product.image}
+                            alt={product.name}
+                            fill
+                            className="object-cover grayscale"
+                            sizes="48px"
+                          />
+                          <div className="absolute inset-0 bg-orange-200/30" />
+                        </div>
+                      </TableCell>
 
-                  <TableCell>
-                    <div className="flex items-center justify-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0"
-                        onClick={() => {
-                          setEditingProduct(
-                            editingProduct === product.id ? null : product.id
-                          );
-                        }}
-                      >
-                        <Edit className="h-3 w-3" />
-                      </Button>
+                      <TableCell className="font-medium">
+                        <div className="max-w-xs">
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-1 px-2 py-1 bg-orange-200 rounded-full">
+                              <RotateCcw className="h-3 w-3 text-orange-700" />
+                              <span className="text-xs font-semibold text-orange-700">
+                                RETURNED
+                              </span>
+                            </div>
+                          </div>
+                          <p className="font-medium text-orange-800 truncate">
+                            {product.name}
+                          </p>
+                          {product.returnReason && (
+                            <p className="text-xs text-orange-600 mt-1 bg-orange-100 px-2 py-1 rounded">
+                              <strong>Reason:</strong> {product.returnReason}
+                            </p>
+                          )}
+                          {product.returnDate && (
+                            <p className="text-xs text-gray-600 mt-1">
+                              <strong>Returned on:</strong>{" "}
+                              {new Date(
+                                product.returnDate
+                              ).toLocaleDateString()}
+                            </p>
+                          )}
+                        </div>
+                      </TableCell>
 
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => handleRemoveProduct(product.id)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className="text-xs text-orange-600 border-orange-300"
+                        >
+                          Returned
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <span className="font-medium text-orange-600">
+                          {formatCurrency(product.unitPrice)}
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="text-center">
+                        <span className="font-medium text-orange-600">
+                          -{product.returnQuantity || 0}
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <span className="font-medium text-orange-600">
+                          -
+                          {formatCurrency(
+                            (product.discount || 0) *
+                              ((product.returnQuantity || 0) / product.quantity)
+                          )}
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <span className="font-semibold text-orange-600">
+                          -
+                          {formatCurrency(
+                            (product.returnQuantity || 0) * product.unitPrice
+                          )}
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="text-center">
+                        <span className="text-xs text-orange-600">
+                          Returned Item
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
               ))}
             </TableBody>
           </Table>
@@ -306,6 +499,18 @@ export function OrderProductsTable({
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         onAddProduct={handleAddProduct}
+      />
+
+      {/* Return Quantity Modal */}
+      <ReturnQuantityModal
+        isOpen={showReturnModal}
+        onClose={() => {
+          setShowReturnModal(false);
+          setSelectedProductForReturn(null);
+        }}
+        product={selectedProductForReturn}
+        onConfirmReturn={handleConfirmReturn}
+        isLoading={isProcessingReturn}
       />
     </Card>
   );

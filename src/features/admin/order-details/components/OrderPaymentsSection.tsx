@@ -34,7 +34,7 @@ import {
   getPaymentMethodColor,
 } from "../utils/orderDetailsUtil";
 
-interface OrderPaymentsSectionProps {
+interface IOrderPaymentsSectionProps {
   payments: IOrderPayment[];
   orderId: string;
 }
@@ -42,7 +42,7 @@ interface OrderPaymentsSectionProps {
 export function OrderPaymentsSection({
   payments,
   orderId,
-}: OrderPaymentsSectionProps) {
+}: IOrderPaymentsSectionProps) {
   const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isAddingPayment, setIsAddingPayment] = useState(false);

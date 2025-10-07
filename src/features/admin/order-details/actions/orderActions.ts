@@ -112,7 +112,12 @@ async function makeApiCall<T = any>(
 // Client-side action for status updates with real API call
 export async function updateOrderStatusWithRevalidation(
   orderId: string,
-  newStatus: string
+  newStatus: string,
+  holdData?: {
+    followUpDate?: string;
+    followUpNote?: string;
+    holdReason?: string;
+  }
 ): Promise<OrderStatusUpdateResponse> {
   try {
     // Validate inputs
@@ -122,15 +127,27 @@ export async function updateOrderStatusWithRevalidation(
 
     console.log(`🔄 Updating order ${orderId} status to ${newStatus}...`);
 
+    // Prepare request body
+    const requestBody: any = {
+      orderId,
+      status: newStatus,
+    };
+
+    // Add hold data if status is "hold" and holdData is provided
+    if (newStatus === "hold" && holdData) {
+      if (holdData.followUpDate)
+        requestBody.followUpDate = holdData.followUpDate;
+      if (holdData.followUpNote)
+        requestBody.followUpNote = holdData.followUpNote;
+      if (holdData.holdReason) requestBody.holdReason = holdData.holdReason;
+    }
+
     // Make API call using utility function
     const result = await makeApiCall(
       "/api/admin/order-management/update-order-status",
       {
         method: "PUT",
-        body: JSON.stringify({
-          orderId,
-          status: newStatus,
-        }),
+        body: JSON.stringify(requestBody),
       }
     );
 

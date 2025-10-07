@@ -184,6 +184,11 @@ export async function GET(
         subTotal: item.grand_total || 0,
         followUpDate: "",
         followUpNote: "",
+        // Include return-related fields
+        returnQuantity: item.return_quantity || 0,
+        returnStatus: item.return_status || "none",
+        returnReason: item.return_reason || "",
+        returnDate: item.return_date?.toISOString() || "",
       })),
 
       orderSummary: {

@@ -1,3 +1,4 @@
+import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 import { IOrderDetailsResponse } from "./api-types";
 import { IActivity } from "./employeeActivityType";
 
@@ -80,6 +81,11 @@ export interface IOrderProduct {
   discount: number;
   discountPercentage: number;
   subtotal: number;
+  // Return-related fields (matching schema)
+  returnQuantity?: number;
+  returnStatus?: "none" | "requested" | "approved" | "rejected" | "completed";
+  returnReason?: string;
+  returnDate?: string;
 }
 
 // Extended interface for internal state management
@@ -207,6 +213,7 @@ export interface IOrderDetailsProps {
     data: IActivity[];
     message?: string;
   };
+  invoiceSettings: IInvoiceSettings;
 }
 
 // API Response type
