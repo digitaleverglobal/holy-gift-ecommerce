@@ -10,15 +10,12 @@ import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   User,
-  Phone,
-  CircleUserRound,
-  MapPinHouse,
-  Rocket,
   HandCoins,
   Package,
   Smartphone,
   Landmark,
   CreditCard,
+  Loader2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
@@ -33,6 +30,28 @@ const formatPrice = (price: number) => {
     style: "currency",
     currency: "BDT",
   }).format(price);
+};
+
+// Phone number validation function
+const validatePhoneNumber = (phone: string) => {
+  // Remove all non-digit characters
+  const cleanPhone = phone.replace(/\D/g, "");
+
+  // Check if it's a valid Bangladesh mobile number
+  // Bangladesh mobile numbers start with 01 followed by 3,4,5,6,7,8,9
+  const bangladeshMobilePattern = /^01[3-9]\d{8}$/;
+
+  return {
+    isValid: bangladeshMobilePattern.test(cleanPhone),
+    cleanPhone: cleanPhone,
+    formatted:
+      cleanPhone.length >= 11
+        ? `${cleanPhone.slice(0, 4)}-${cleanPhone.slice(
+            4,
+            7
+          )}-${cleanPhone.slice(7, 10)}`
+        : cleanPhone,
+  };
 };
 
 interface DeliveryCharge {
@@ -59,6 +78,7 @@ interface OrderFormProps {
   };
   onOrderFormChange: (field: string, value: string | boolean) => void;
   onPlaceOrder: () => void;
+  onQuantityChange?: (newQuantity: number) => void;
   campaign?: ProductCampaign | null;
   selectedCampaignProduct?: ProductCampaignProduct | null;
 }
@@ -71,6 +91,7 @@ export function OrderForm({
   orderForm,
   onOrderFormChange,
   onPlaceOrder,
+  onQuantityChange,
   campaign,
   selectedCampaignProduct,
 }: OrderFormProps) {
@@ -93,6 +114,8 @@ export function OrderForm({
   >([]);
   const [loadingGateways, setLoadingGateways] = useState(false);
   const [gatewayError, setGatewayError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
   useEffect(() => {
     const fetchDeliveryCharges = async () => {
@@ -176,6 +199,15 @@ export function OrderForm({
     return due < 0 ? 0 : due;
   }, [totalWithDelivery, payableNow]);
 
+  const handlePlaceOrder = async () => {
+    setIsPlacingOrder(true);
+    try {
+      await onPlaceOrder();
+    } finally {
+      setIsPlacingOrder(false);
+    }
+  };
+
   return (
     <div id="order-form-section" className="max-w-6xl mx-auto px-4 py-8">
       {/* Header */}
@@ -225,15 +257,63 @@ export function OrderForm({
                   >
                     Phone Number *
                   </Label>
-                  <Input
-                    id="phoneNumber"
-                    placeholder="Enter your phone number"
-                    value={orderForm.phoneNumber}
-                    onChange={(e) =>
-                      onOrderFormChange("phoneNumber", e.target.value)
-                    }
-                    className="h-10 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  <div className="flex">
+                    <div className="flex items-center px-3 bg-gray-100 border border-r-0 border-gray-300 rounded-l-md">
+                      <span className="text-sm font-medium text-gray-700">
+                        +88
+                      </span>
+                    </div>
+                    <Input
+                      id="phoneNumber"
+                      placeholder="018XX-XXX-XXX"
+                      value={orderForm.phoneNumber}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        const validation = validatePhoneNumber(value);
+
+                        // Clear phone error when user starts typing
+                        if (phoneError) setPhoneError(null);
+
+                        // Only allow digits and format the input
+                        const cleanValue = value.replace(/\D/g, "");
+                        if (cleanValue.length <= 11) {
+                          onOrderFormChange("phoneNumber", cleanValue);
+                        }
+
+                        // Show validation error for invalid numbers
+                        if (cleanValue.length >= 11 && !validation.isValid) {
+                          setPhoneError(
+                            "Please enter a valid Bangladesh mobile number"
+                          );
+                        }
+                      }}
+                      onBlur={() => {
+                        if (orderForm.phoneNumber) {
+                          const validation = validatePhoneNumber(
+                            orderForm.phoneNumber
+                          );
+                          if (!validation.isValid) {
+                            setPhoneError(
+                              "Please enter a valid Bangladesh mobile number"
+                            );
+                          }
+                        }
+                      }}
+                      className={`h-10 rounded-l-none border-gray-300 focus:border-blue-500 focus:ring-blue-500 ${
+                        phoneError
+                          ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                          : ""
+                      }`}
+                      maxLength={11}
+                    />
+                  </div>
+                  {phoneError && (
+                    <p className="text-sm text-red-600 mt-1">{phoneError}</p>
+                  )}
+                  <p className="text-xs text-gray-500 mt-1">
+                    Enter 11-digit mobile number starting with 013, 014, 015,
+                    016, 017, 018, or 019
+                  </p>
                 </div>
               </div>
               <div className="space-y-1">
@@ -503,11 +583,42 @@ export function OrderForm({
                       {formatPrice(currentPrice)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between text-sm items-center">
                     <span className="text-gray-600">Quantity:</span>
-                    <span className="font-medium text-gray-900">
-                      {quantity}
-                    </span>
+                    {onQuantityChange ? (
+                      <div className="flex items-center border rounded-md bg-white">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            const newQuantity = Math.max(1, quantity - 1);
+                            onQuantityChange(newQuantity);
+                          }}
+                          disabled={quantity <= 1}
+                          className="px-2 py-1 h-7 hover:bg-gray-100 transition-colors"
+                        >
+                          -
+                        </Button>
+                        <span className="px-3 py-1 text-sm min-w-[2.5rem] text-center font-medium bg-gray-50 border-x">
+                          {quantity}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            const newQuantity = quantity + 1;
+                            onQuantityChange(newQuantity);
+                          }}
+                          className="px-2 py-1 h-7 hover:bg-gray-100 transition-colors"
+                        >
+                          +
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="font-medium text-gray-900">
+                        {quantity}
+                      </span>
+                    )}
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Subtotal:</span>
@@ -592,18 +703,25 @@ export function OrderForm({
                 <Button
                   size="lg"
                   className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
-                  onClick={onPlaceOrder}
+                  onClick={handlePlaceOrder}
                   disabled={
+                    isPlacingOrder ||
                     !orderForm.userName ||
                     !orderForm.phoneNumber ||
+                    !validatePhoneNumber(orderForm.phoneNumber).isValid ||
                     !orderForm.address ||
                     !orderForm.courierOption ||
                     !orderForm.paymentMethod ||
-                    !orderForm.agreeToTerms
+                    !orderForm.agreeToTerms ||
+                    !!phoneError
                   }
                 >
-                  <CreditCard className="w-5 h-5 mr-2" />
-                  Place Order
+                  {isPlacingOrder ? (
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  ) : (
+                    <CreditCard className="w-5 h-5 mr-2" />
+                  )}
+                  {isPlacingOrder ? "Placing Order..." : "Place Order"}
                 </Button>
               </CardContent>
             </Card>
