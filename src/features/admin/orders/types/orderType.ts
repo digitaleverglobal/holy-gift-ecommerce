@@ -71,6 +71,7 @@ export interface IOrder {
   // customer
   shipping_address: string;
   district: string;
+  delivery_location?: "inside_dhaka" | "outside_dhaka";
   user_ip?: string;
   order_type: "online" | "pos" | "pre_order" | "dashboard";
   pos_id?: ObjectId; // ref pos._id

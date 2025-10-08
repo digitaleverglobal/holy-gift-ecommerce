@@ -47,13 +47,6 @@ const calculatePriceRange = (variants: AdminProductVariant[]) => {
   return { minPrice, maxPrice };
 };
 
-const getTotalStock = (variants: AdminProductVariant[]) => {
-  return variants.reduce(
-    (total, variant) => total + Number(variant.stock || 0),
-    0
-  );
-};
-
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
   const callbackRef = useRef(callback);
@@ -313,7 +306,6 @@ export function ProductDetails({
   };
 
   const priceRange = calculatePriceRange(variants);
-  const totalStock = getTotalStock(variants);
 
   const currentImages = useMemo(() => {
     if (
@@ -422,6 +414,10 @@ export function ProductDetails({
     }
   };
 
+  const handleQuantityChange = (newQuantity: number) => {
+    setQuantity(newQuantity);
+  };
+
   const handlePlaceOrder = async () => {
     if (
       !orderForm.userName ||
@@ -503,11 +499,16 @@ export function ProductDetails({
       } else if (data.bkashURL) {
         window.location.href = data.bkashURL;
       } else if (data.order_id) {
-        toast.success("Order placed successfully!");
-
         // Track campaign conversion if applicable
         if (activeCampaign) {
           await trackCampaignConversion(activeCampaign._id);
+        }
+
+        // For COD orders, redirect to success page
+        if (orderForm.paymentMethod === "cod") {
+          window.location.href = `/order/success?order_id=${data.order_id}`;
+        } else {
+          toast.success("Order placed successfully!");
         }
       } else {
         toast.info("Order created, but no payment step returned.");
@@ -788,29 +789,14 @@ export function ProductDetails({
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        const maxStock = selectedVariant
-                          ? Math.max(0, Number(selectedVariant.stock) || 0)
-                          : Math.max(0, totalStock);
-                        const newQuantity = Math.min(maxStock, quantity + 1);
+                        const newQuantity = quantity + 1;
                         setQuantity(newQuantity);
                       }}
-                      disabled={
-                        selectedVariant
-                          ? quantity >=
-                            Math.max(0, Number(selectedVariant.stock) || 0)
-                          : quantity >= Math.max(0, totalStock)
-                      }
                       className="px-3 hover:bg-gray-100 transition-colors"
                     >
                       +
                     </Button>
                   </div>
-                  {/* <p className="text-sm text-muted-foreground">
-                    {selectedVariant
-                      ? Math.max(0, Number(selectedVariant.stock) || 0)
-                      : Math.max(0, totalStock)}{" "}
-                    items available
-                  </p> */}
                 </div>
               )}
 
@@ -1214,6 +1200,7 @@ export function ProductDetails({
             orderForm={orderForm}
             onOrderFormChange={handleOrderFormChange}
             onPlaceOrder={handlePlaceOrder}
+            onQuantityChange={handleQuantityChange}
             campaign={activeCampaign}
             selectedCampaignProduct={selectedCampaignProduct}
           />

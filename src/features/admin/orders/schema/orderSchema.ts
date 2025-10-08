@@ -62,6 +62,11 @@ const OrderSchema = new Schema<IOrderDoc>(
     },
     shipping_address: { type: String, required: true },
     district: { type: String },
+    delivery_location: {
+      type: String,
+      enum: ["inside_dhaka", "outside_dhaka"],
+      default: "outside_dhaka",
+    },
     user_ip: { type: String },
     order_type: {
       type: String,
