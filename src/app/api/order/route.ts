@@ -86,7 +86,6 @@ export async function POST(request: NextRequest) {
 
     // Simple blacklist check - if blocked, return user-friendly message
     const blacklistResult = await checkBlacklist(clientIp, normalizedPhone);
-    console.log(blacklistResult, "<blacklistResult>");
     if (blacklistResult.success && blacklistResult.isBlocked) {
       return createSuccessResponse(
         {
