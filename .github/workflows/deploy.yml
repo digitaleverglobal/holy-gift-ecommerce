@@ -44,6 +44,7 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             cd ~/holy-gift-app
+            echo "Starting .env.build creation at $(date)"
             cat > .env.build <<EOL
               NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
               MONGODB_URI=${{ secrets.MONGODB_URI }}
@@ -62,7 +63,13 @@ jobs:
               BKASH_CREATE_PAYMENT_URL=${{ secrets.BKASH_CREATE_PAYMENT_URL }}
               BKASH_EXECUTE_PAYMENT_URL=${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}
               BKASH_REFUND_TRANSACTION_URL=${{ secrets.BKASH_REFUND_TRANSACTION_URL }}
-              EOL
+            EOL
+            echo "📄 .env.build contents:"
+            cat .env.build
+            if [ -z "$(grep MONGODB_URI .env.build)" ] || [ -z "$(grep MONGODB_URI .env.build | cut -d= -f2-)" ]; then
+              echo "Error: MONGODB_URI is missing or empty!"
+              exit 1
+            fi
 
       # --- Build & deploy Docker container ---
       - name: 🚀 Build & Deploy on VPS
