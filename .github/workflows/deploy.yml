@@ -29,7 +29,7 @@ jobs:
         run: |
           echo "MONGODB_URI set: ${{ secrets.MONGODB_URI != '' && 'yes' || 'no' }}"
           echo "JWT_SECRET set: ${{ secrets.JWT_SECRET != '' && 'yes' || 'no' }}"
-          # Add for other secrets
+          # Add for other secrets as needed
 
       - name: 📤 Copy project to VPS
         uses: appleboy/scp-action@v0.1.7
@@ -50,24 +50,25 @@ jobs:
             cd ~/holy-gift-app
             echo "Starting .env.build creation at $(date)"
             cat > .env.build <<EOL
-                NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
-                MONGODB_URI=${{ secrets.MONGODB_URI }}
-                JWT_SECRET=${{ secrets.JWT_SECRET }}
-                NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
-                NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
-                NEXT_PUBLIC_BASE_URL=${{ secrets.NEXT_PUBLIC_BASE_URL }}
-                NEXT_AUTH_URL=${{ secrets.NEXT_AUTH_URL }}
-                SUPERADMIN_MAIL=${{ secrets.SUPERADMIN_MAIL }}
-                SUPERADMIN_PASSWORD=${{ secrets.SUPERADMIN_PASSWORD }}
-                NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}
-                NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
-                CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
-                CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
-                BKASH_GRANT_TOKEN_URL=${{ secrets.BKASH_GRANT_TOKEN_URL }}
-                BKASH_CREATE_PAYMENT_URL=${{ secrets.BKASH_CREATE_PAYMENT_URL }}
-                BKASH_EXECUTE_PAYMENT_URL=${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}
-                BKASH_REFUND_TRANSACTION_URL=${{ secrets.BKASH_REFUND_TRANSACTION_URL }}
-              EOL
+            NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
+            MONGODB_URI=${{ secrets.MONGODB_URI }}
+            JWT_SECRET=${{ secrets.JWT_SECRET }}
+            NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
+            NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_BASE_URL=${{ secrets.NEXT_PUBLIC_BASE_URL }}
+            NEXT_AUTH_URL=${{ secrets.NEXT_AUTH_URL }}
+            SUPERADMIN_MAIL=${{ secrets.SUPERADMIN_MAIL }}
+            SUPERADMIN_PASSWORD=${{ secrets.SUPERADMIN_PASSWORD }}
+            NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}
+            NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
+            CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
+            CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+            BKASH_GRANT_TOKEN_URL=${{ secrets.BKASH_GRANT_TOKEN_URL }}
+            BKASH_CREATE_PAYMENT_URL=${{ secrets.BKASH_CREATE_PAYMENT_URL }}
+            BKASH_EXECUTE_PAYMENT_URL=${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}
+            BKASH_REFUND_TRANSACTION_URL=${{ secrets.BKASH_REFUND_TRANSACTION_URL }}
+            EOL
+
             echo "📄 .env.build contents (post-creation):"
             cat .env.build
             echo "📁 Verifying .env.build existence:"
@@ -86,13 +87,16 @@ jobs:
             cd ~/holy-gift-app
             echo "📁 Verifying .env.build existence before build:"
             ls -la .env.build
+
             if [ ! -f .env.build ]; then
-              echo "Error: .env.build file not found!"
+              echo "❌ Error: .env.build file not found!"
               exit 1
             fi
+
             echo "🧹 Cleaning old containers..."
             docker stop holy-gift || true
             docker rm holy-gift || true
+
             echo "🐳 Building Docker image..."
             export $(grep -v '^#' .env.build | xargs)
             if ! docker build \
@@ -114,9 +118,10 @@ jobs:
               --build-arg BKASH_EXECUTE_PAYMENT_URL="${BKASH_EXECUTE_PAYMENT_URL:-}" \
               --build-arg BKASH_REFUND_TRANSACTION_URL="${BKASH_REFUND_TRANSACTION_URL:-}" \
               -t holy-gift:${{ github.ref_name }} .; then
-              echo "Error: Docker build failed!"
+              echo "❌ Error: Docker build failed!"
               exit 1
             fi
+
             echo "🚀 Running container..."
             docker run -d \
               --name holy-gift \
@@ -124,12 +129,13 @@ jobs:
               --restart always \
               --env-file .env.build \
               holy-gift:${{ github.ref_name }}
+
             # Wait briefly and check if container is running
             sleep 5
             if [ $(docker ps -q -f name=holy-gift) ]; then
               echo "✅ Container is running successfully!"
               rm .env.build
             else
-              echo "Error: Container failed to start!"
+              echo "❌ Error: Container failed to start!"
               exit 1
             fi
