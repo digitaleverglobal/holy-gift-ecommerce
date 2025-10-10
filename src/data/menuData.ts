@@ -40,54 +40,6 @@ export const menuData: MenuItem[] = [
               new Date().toISOString().split("T")[0]
             }+23%3A59%3A59&page=1`,
           },
-          // {
-          //   id: "pending",
-          //   label: "Pending",
-          //   badge: 5,
-          //   href: "/admin/order-management/orders/pending",
-          // },
-          // {
-          //   id: "confirmed",
-          //   label: "Confirmed",
-          //   badge: 12,
-          //   href: "/admin/order-management/orders/confirmed",
-          // },
-          // {
-          //   id: "processing",
-          //   label: "Processing",
-          //   badge: 8,
-          //   href: "/admin/order-management/orders/processing",
-          // },
-          // {
-          //   id: "out-for-delivery",
-          //   label: "Out for Delivery",
-          //   badge: 4,
-          //   href: "/admin/order-management/orders/out-for-delivery",
-          // },
-          // {
-          //   id: "completed",
-          //   label: "Completed",
-          //   badge: 20,
-          //   href: "/admin/order-management/orders/completed",
-          // },
-          // {
-          //   id: "returned",
-          //   label: "Returned",
-          //   badge: 2,
-          //   href: "/admin/order-management/orders/returned",
-          // },
-          // {
-          //   id: "failed-to-deliver",
-          //   label: "Failed to Deliver",
-          //   badge: 1,
-          //   href: "/admin/order-management/orders/failed-to-deliver",
-          // },
-          // {
-          //   id: "cancelled",
-          //   label: "Cancelled",
-          //   badge: 3,
-          //   href: "/admin/order-management/orders/cancelled",
-          // },
         ],
       },
       {
@@ -175,12 +127,6 @@ export const menuData: MenuItem[] = [
           },
         ],
       },
-
-      // {
-      //   id: "sliders",
-      //   label: "Sliders",
-      //   href: "/admin/product-management/sliders",
-      // },
       {
         id: "highlight-products",
         label: "Highlight Products",
@@ -198,16 +144,7 @@ export const menuData: MenuItem[] = [
         label: "Purchase",
         href: "/admin/inventory/purchase",
       },
-      // {
-      //   id: "manufacture",
-      //   label: "Manufacture",
-      //   href: "/admin/inventory/manufacture",
-      // },
-      // {
-      //   id: "mixer",
-      //   label: "Mixer",
-      //   href: "/admin/inventory/mixer",
-      // },
+
       {
         id: "stock-adjustment",
         label: "Stock Adjustment",
@@ -230,11 +167,7 @@ export const menuData: MenuItem[] = [
         label: "Admins",
         href: "/admin/user-management/admins",
       },
-      // {
-      //   id: "employees",
-      //   label: "Employees",
-      //   href: "/admin/user-management/employees",
-      // },
+
       {
         id: "roles-permissions",
         label: "Roles & Permissions",
@@ -279,16 +212,6 @@ export const menuData: MenuItem[] = [
         label: "Collection",
         href: "/admin/promotion-management/collection/collection-list",
       },
-      // {
-      //   id: "discounts",
-      //   label: "Discounts",
-      //   href: "/admin/promotion-management/discounts",
-      // },
-      // {
-      //   id: "flash-sales",
-      //   label: "Flash Sales",
-      //   href: "/admin/promotion-management/flash-sales",
-      // },
     ],
   },
   {
@@ -325,6 +248,12 @@ export const menuData: MenuItem[] = [
     label: "Daily Profit & Loss",
     icon: "TrendingUp",
     href: "/admin/daily-profit-loss",
+  },
+  {
+    id: "ip-mobile-blocked",
+    label: "IP & Mobile Blocked",
+    icon: "Lock",
+    href: "/admin/ip-mobile-blocked",
   },
   {
     id: "settings",
@@ -388,16 +317,6 @@ export const menuData: MenuItem[] = [
         label: "Static Pages",
         href: "/admin/content-management/static-pages",
       },
-      // {
-      //   id: "site-map",
-      //   label: "Site Map",
-      //   href: "/admin/others/site-map",
-      // },
-      // {
-      //   id: "analytics",
-      //   label: "Analytics",
-      //   href: "/admin/others/analytics",
-      // },
     ],
   },
 ];

@@ -1,0 +1,170 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { RefreshCw, Plus } from "lucide-react";
+import { toast } from "sonner";
+import BlockedEntryTable from "./BlockedEntryTable";
+import AddBlockedEntryDialog from "./AddBlockedEntryDialog";
+import { blockedEntryApi } from "../lib/blockedEntryApi";
+import {
+  BlockedEntryTableData,
+  BlockedEntryFilters,
+  BlockedEntryResponse,
+} from "../types/blockedEntryTypes";
+
+const DEFAULT_FILTERS: BlockedEntryFilters = {
+  page: 1,
+  limit: 10,
+  sortBy: "createdAt",
+  sortOrder: "desc",
+};
+
+interface IPMobileBlockedManagerProps {
+  initialData?: BlockedEntryResponse | null;
+  searchParams?: Record<string, string | string[] | undefined>;
+}
+
+export default function IPMobileBlockedManager({
+  initialData,
+  searchParams: serverSearchParams,
+}: IPMobileBlockedManagerProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Initialize data and pagination from server response
+  const [data, setData] = useState<BlockedEntryTableData[]>(
+    initialData?.success && Array.isArray(initialData.data)
+      ? (initialData.data as BlockedEntryTableData[])
+      : []
+  );
+  const [loading, setLoading] = useState(!initialData);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [pagination, setPagination] = useState(
+    initialData?.pagination || {
+      currentPage: 1,
+      totalPages: 1,
+      totalItems: 0,
+      limit: 10,
+    }
+  );
+
+  // Create filters from current URL search params
+  const getCurrentFilters = useCallback((): BlockedEntryFilters => {
+    return {
+      page: Number(searchParams.get("page")) || 1,
+      limit: Number(searchParams.get("limit")) || 10,
+      search: searchParams.get("search") || undefined,
+      type: (searchParams.get("type") as "ip" | "mobile") || undefined,
+      sortBy:
+        (searchParams.get("sortBy") as "createdAt" | "type" | "value") ||
+        "createdAt",
+      sortOrder: (searchParams.get("sortOrder") as "asc" | "desc") || "desc",
+    };
+  }, [searchParams]);
+
+  const [filters, setFilters] =
+    useState<BlockedEntryFilters>(getCurrentFilters);
+
+  // Initialize data and pagination when initialData is available
+  useEffect(() => {
+    if (initialData?.success && Array.isArray(initialData.data)) {
+      setData(initialData.data as BlockedEntryTableData[]);
+      if (initialData.pagination) {
+        setPagination(initialData.pagination);
+      }
+      setLoading(false);
+    }
+  }, [initialData]);
+
+  // Update filters when URL search params change
+  useEffect(() => {
+    const newFilters = getCurrentFilters();
+    setFilters(newFilters);
+  }, [getCurrentFilters]);
+
+  // Handle filters change from table component
+  const handleFiltersChange = useCallback(
+    (newFilters: BlockedEntryFilters) => {
+      // Update URL with all filter parameters
+      const params = new URLSearchParams();
+
+      Object.entries(newFilters).forEach(([key, value]) => {
+        if (
+          value !== undefined &&
+          value !== null &&
+          value !== "" &&
+          value !== "all"
+        ) {
+          params.set(key, String(value));
+        }
+      });
+
+      const newUrl = params.toString()
+        ? `/admin/ip-mobile-blocked?${params.toString()}`
+        : "/admin/ip-mobile-blocked";
+
+      router.push(newUrl, { scroll: false });
+    },
+    [router]
+  );
+
+  // Handle refresh
+  const handleRefresh = () => {
+    router.refresh();
+  };
+
+  // Handle add success
+  const handleAddSuccess = () => {
+    router.refresh();
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            IP & Mobile Block List
+          </h1>
+          <p className="text-muted-foreground">
+            Manage blocked IP addresses and mobile numbers for security
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="flex items-center gap-2"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+            />
+          </Button>
+          <AddBlockedEntryDialog
+            onSuccess={handleAddSuccess}
+            trigger={
+              <Button className="flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                Block IP/Mobile
+              </Button>
+            }
+          />
+        </div>
+      </div>
+
+      {/* Main Table */}
+      <BlockedEntryTable
+        data={data}
+        loading={loading}
+        pagination={pagination}
+        filters={filters}
+        onFiltersChange={handleFiltersChange}
+        onRefresh={handleRefresh}
+      />
+    </div>
+  );
+}

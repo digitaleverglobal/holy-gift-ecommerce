@@ -17,6 +17,7 @@ import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGate
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
+import { checkBlacklist } from "@/features/admin/ip-mobile-blocked/actions/checkBlackListed";
 
 const orderValidationSchema = z.object({
   phone: z.string().min(11, "Phone number must be at least 11 digits"),
@@ -65,6 +66,13 @@ export async function POST(request: NextRequest) {
 
     const payload = await validateRequestBody(request, orderValidationSchema);
 
+    // Get client IP for blacklist checking
+    const clientIp =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      request.headers.get("cf-connecting-ip") ||
+      undefined;
+
     // Normalize and validate Bangladeshi phone numbers
     const localMsisdn = payload.phone.replace(/^\+88/, "");
     if (!/^(01[3-9]\d{8})$/.test(localMsisdn)) {
@@ -75,6 +83,23 @@ export async function POST(request: NextRequest) {
       );
     }
     const normalizedPhone = "+88" + localMsisdn;
+
+    // Simple blacklist check - if blocked, return user-friendly message
+    const blacklistResult = await checkBlacklist(clientIp, normalizedPhone);
+    if (blacklistResult.success && blacklistResult.isBlocked) {
+      return createSuccessResponse(
+        {
+          blocked: true,
+          type: blacklistResult.blockedType,
+          message:
+            "Your account has been temporarily restricted. Please contact our customer support team for assistance.",
+          supportPhone: "+880 17 195 50005",
+          supportEmail: "support@holygift.com.bd",
+        },
+        StatusCodes.FORBIDDEN,
+        "Order blocked - Contact customer support"
+      );
+    }
 
     // Upsert customer by phone
     const customer = await CustomerModel.findOneAndUpdate(
@@ -151,10 +176,10 @@ export async function POST(request: NextRequest) {
     const due_amount = Math.max(0, grand_total - advance_payment);
 
     // Capture client IP
-    const clientIp =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      undefined;
+    // const clientIp =
+    //   request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    //   request.headers.get("x-real-ip") ||
+    //   undefined;
     const orderSource = await OrderSourceModel.findOne({
       is_default: true,
     });

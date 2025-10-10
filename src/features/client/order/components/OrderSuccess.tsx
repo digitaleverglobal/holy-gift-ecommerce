@@ -16,6 +16,7 @@ import {
   Home,
 } from "lucide-react";
 import Link from "next/link";
+import { FaPrint, FaTruck } from "react-icons/fa";
 
 // Helper function for price formatting
 const formatPrice = (price: number | undefined | null) => {
@@ -148,7 +149,7 @@ export function OrderSuccess() {
           <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="w-10 h-10 text-green-600" />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="text-3xl font-semibold text-[#333333] mb-2">
             Order Placed Successfully!
           </h1>
           <p className="text-gray-600 text-lg">
@@ -159,7 +160,7 @@ export function OrderSuccess() {
 
         {/* Order Summary Card */}
         <Card className="mb-6">
-          <CardHeader className="bg-blue-50 border-b">
+          <CardHeader className=" border-b">
             <CardTitle className="flex items-center gap-2 text-blue-900">
               <Package className="w-5 h-5" />
               Order Summary
@@ -412,16 +413,25 @@ export function OrderSuccess() {
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link href="/">
             <Button variant="outline" size="lg" className="w-full sm:w-auto">
-              <Home className="w-4 h-4 mr-2" />
+              <Home className="w-4 h-4 " />
               Continue Shopping
             </Button>
           </Link>
+          <Link href="/track-my-order">
+            <Button variant="outline" size="lg" className="w-full sm:w-auto">
+              <FaTruck className="w-4 h-4 " />
+              Track Order
+            </Button>
+          </Link>
+
           <Button
             size="lg"
             className="w-full sm:w-auto"
             onClick={() => window.print()}
+            variant="outline"
           >
-            Print Order Details
+            <FaPrint className="w-4 h-4 " />
+            Print Order
           </Button>
         </div>
 
@@ -429,19 +439,9 @@ export function OrderSuccess() {
         <div className="mt-8 text-center">
           <p className="text-gray-600 text-sm">
             Have questions about your order? Contact us at{" "}
-            <a
-              href="tel:+8801234567890"
-              className="text-blue-600 hover:underline"
-            >
-              +880 1234 567 890
-            </a>{" "}
-            or email{" "}
-            <a
-              href="mailto:support@example.com"
-              className="text-blue-600 hover:underline"
-            >
-              support@example.com
-            </a>
+            <Link href="/support" className="text-blue-600 hover:underline">
+              support
+            </Link>
           </p>
         </div>
       </div>

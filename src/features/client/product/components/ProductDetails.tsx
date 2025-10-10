@@ -487,14 +487,16 @@ export function ProductDetails({
         body: JSON.stringify(payload),
       });
       const json = await res.json();
-      console.log("Res json:", json);
       if (!json?.success) {
         toast.error(json?.error?.message || "Failed to create order");
         return;
       }
 
       const data = json.data || {};
-      if (data.GatewayPageURL) {
+      if (res.status === 403) {
+        //ip/mobile blacklisted
+        toast.error(data.message || "You are not allowed to place this order.");
+      } else if (data.GatewayPageURL) {
         window.location.href = data.GatewayPageURL;
       } else if (data.bkashURL) {
         window.location.href = data.bkashURL;

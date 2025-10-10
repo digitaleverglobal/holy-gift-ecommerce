@@ -3,8 +3,10 @@ import { ArrowRight, Play, Apple } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { StaticPagesFooter } from "./StaticPagesFooter";
+import { ISocialLink } from "@/features/admin/content-management/types/social-links.types";
+import SocialIcon from "./SocialIcon";
 
-export function Footer() {
+export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
   const quickLinks = [
     { name: "Customer Support", href: "/support" },
     { name: "All Products", href: "/products" },
@@ -15,9 +17,9 @@ export function Footer() {
   return (
     <footer className="bg-[#212222]/90 text-white">
       <div className="w-full md:max-w-5/6  mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 lg:gap-8">
           {/* Brand Section */}
-          <div className="sm:col-span-2 lg:col-span-1 space-y-4 lg:space-y-6">
+          <div className="sm:col-span-2 lg:col-span-2 space-y-4 lg:space-y-6">
             {/* Logo */}
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded flex items-center justify-center">
@@ -43,19 +45,17 @@ export function Footer() {
             {/* Company Info */}
             <div className="space-y-2 text-gray-400 text-xs sm:text-sm leading-relaxed">
               <p>Corporate and promotional gift item supplier in Bangladesh</p>
-              <p className="hidden sm:block">
+              <p className="">
                 ট্রেড লাই: 500/C (ঢাকা দক্ষিণ সিটি কর্পোরেশন এলাকা), মিরপুর ঢাকা
                 ১২১৬
               </p>
-              <p className="hidden sm:block">
-                ট্রেড লাইসেন্স নং: TRAD/ DSCC/009284/2024
-              </p>
+              <p className="">ট্রেড লাইসেন্স নং: TRAD/ DSCC/009284/2024</p>
             </div>
           </div>
 
           {/* Quick Links */}
           <div className="space-y-3 sm:space-y-4">
-            <h3 className="font-semibold text-base sm:text-lg">QUICK LINKS</h3>
+            <h3 className="font-semibold text-base sm:text-lg">Quick Links</h3>
             <ul className="space-y-2 sm:space-y-3">
               {quickLinks.map((link) => (
                 <li key={link.name}>
@@ -72,45 +72,27 @@ export function Footer() {
 
           {/* Download App */}
           <div className="space-y-3 sm:space-y-4">
-            <h3 className="font-semibold text-base sm:text-lg">DOWNLOAD APP</h3>
-            <div className="space-y-2 sm:space-y-3">
-              {/* Google Play */}
-              <Button
-                variant="outline"
-                className="w-full bg-transparent border-gray-600 text-white hover:bg-gray-700 h-auto p-2 sm:p-3 justify-start text-xs sm:text-sm"
-                asChild
-              >
-                <Link
-                  href="#"
-                  className="flex items-center space-x-2 sm:space-x-3"
-                >
-                  <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-current flex-shrink-0" />
-                  <div className="text-left min-w-0">
-                    <p className="text-xs text-gray-400">Get it now</p>
-                    <p className="text-xs sm:text-sm font-medium">
-                      Google Play
-                    </p>
-                  </div>
-                </Link>
-              </Button>
-
-              {/* App Store */}
-              <Button
-                variant="outline"
-                className="w-full bg-transparent border-gray-600 text-white hover:bg-gray-700 h-auto p-2 sm:p-3 justify-start text-xs sm:text-sm"
-                asChild
-              >
-                <Link
-                  href="#"
-                  className="flex items-center space-x-2 sm:space-x-3"
-                >
-                  <Apple className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
-                  <div className="text-left min-w-0">
-                    <p className="text-xs text-gray-400">Get it now</p>
-                    <p className="text-xs sm:text-sm font-medium">App Store</p>
-                  </div>
-                </Link>
-              </Button>
+            <h3 className="font-semibold text-base sm:text-lg">Follow Us</h3>
+            <div className="flex flex-col items-start justify-start gap-2">
+              {socialLinks &&
+                socialLinks
+                  .filter((social) => social.isActive)
+                  .sort((a, b) => a.priority - b.priority)
+                  .map((social) => (
+                    <div className=" " key={social.id}>
+                      <Link
+                        key={social.platform}
+                        href={social.url}
+                        className="hover:text-gray-300 transition-colors flex items-center justify-start gap-2"
+                        aria-label={`Follow us on ${social.platform}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <SocialIcon name={social.platform} />
+                        <span className="">{social.platform}</span>
+                      </Link>
+                    </div>
+                  ))}
             </div>
           </div>
 
@@ -118,10 +100,20 @@ export function Footer() {
           <StaticPagesFooter />
         </div>
 
+        <div className="w-full  ">
+          <Image
+            src="https://securepay.sslcommerz.com/public/image/SSLCommerz-Pay-With-logo-All-Size-01.png"
+            alt="Payment Methods"
+            width={400}
+            height={40}
+            className="w-full h-fit mt-6 md:rounded"
+          />
+        </div>
+
         {/* Bottom Copyright */}
         <div className="border-t border-gray-700 mt-6 sm:mt-8 pt-4 sm:pt-6 text-center">
           <p className="text-gray-400 text-xs sm:text-sm">
-            HOLY GIFT © 2025. Design by SOFT-HEXIS
+            HOLY GIFT © {new Date().getFullYear()}. Design by SOFT-HEXIS
           </p>
         </div>
       </div>
