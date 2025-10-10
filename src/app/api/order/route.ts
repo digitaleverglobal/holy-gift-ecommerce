@@ -163,6 +163,7 @@ export async function POST(request: NextRequest) {
       customer: customer._id,
       shipping_address: payload.address,
       district: payload.district || "",
+      delivery_location: payload.delivery_location,
       user_ip: clientIp,
       invoice_id: `HG-${Date.now()}`,
       order_type: "online",
