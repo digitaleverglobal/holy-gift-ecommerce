@@ -242,7 +242,7 @@ export default function AddBlockedEntryDialog({
                 handleFieldChange("type", value)
               }
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select type" />
               </SelectTrigger>
               <SelectContent>

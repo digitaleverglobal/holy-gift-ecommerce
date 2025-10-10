@@ -50,7 +50,6 @@ export default async function IPMobileBlockedPage({
 
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
-    { label: "Security", href: "/admin/security" },
     { label: "IP & Mobile Blocked", href: "/admin/ip-mobile-blocked" },
   ];
 
