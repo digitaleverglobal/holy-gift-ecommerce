@@ -50,7 +50,7 @@ jobs:
             cd ~/holy-gift-app
             echo "Starting .env.build creation at $(date)"
             cat > .env.build <<EOL
-            NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
+            NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name == 'dev' && 'development' }}
             MONGODB_URI=${{ secrets.MONGODB_URI }}
             JWT_SECRET=${{ secrets.JWT_SECRET }}
             NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
