@@ -3,20 +3,15 @@ name: 🚀 Deploy Holy Gift App (Private Dockerized VPS Deployment)
 on:
   push:
     branches:
-      - main      # → production
-      - staging   # → staging
-      - dev       # → development
+      - main # → production
+      - staging # → staging
+      - dev # → development
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
-    # Set environment based on branch
-    environment: ${{ 
-      github.ref_name == 'main' && 'production' || 
-      github.ref_name == 'staging' && 'staging' || 
-      github.ref_name == 'dev' && 'develop' 
-    }}
+    environment: ${{ github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name == 'dev' && 'develop' }}
 
     steps:
       - name: 📦 Checkout repository
@@ -30,7 +25,9 @@ jobs:
       - name: 🧰 Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # --- Copy project to VPS ---
+      # --- No Docker Hub login, no image push ---
+      # We'll upload source → build → run on VPS instead.
+
       - name: 📤 Copy project files to VPS
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -40,7 +37,6 @@ jobs:
           source: "."
           target: "~/holy-gift-app"
 
-      # --- Deploy & Run on VPS ---
       - name: 🚀 Deploy & Run on VPS
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -51,64 +47,55 @@ jobs:
             set -e
             cd ~/holy-gift-app
 
-            # Stop & remove old container
+            echo "🧹 Cleaning old containers..."
             docker stop holy-gift || true
             docker rm holy-gift || true
 
-            # Determine NODE_ENV based on branch
-            if [ "${GITHUB_REF_NAME}" = "main" ]; then
-              NODE_ENV="production"
-            elif [ "${GITHUB_REF_NAME}" = "staging" ]; then
-              NODE_ENV="staging"
-            else
-              NODE_ENV="develop"
-            fi
-
-            echo "🐳 Building Docker image for $NODE_ENV..."
+            echo "🐳 Building new Docker image..."
             docker build \
-              --build-arg NODE_ENV=$NODE_ENV \
-              --build-arg MONGODB_URI="${{ secrets.MONGODB_URI }}" \
-              --build-arg JWT_SECRET="${{ secrets.JWT_SECRET }}" \
-              --build-arg NEXT_PUBLIC_API_URL="${{ secrets.NEXT_PUBLIC_API_URL }}" \
-              --build-arg NEXT_PUBLIC_BASE_URL="${{ secrets.NEXT_PUBLIC_BASE_URL }}" \
-              --build-arg NEXTAUTH_SECRET="${{ secrets.NEXTAUTH_SECRET }}" \
-              --build-arg NEXT_AUTH_URL="${{ secrets.NEXT_AUTH_URL }}" \
-              --build-arg BASE_URL="${{ secrets.BASE_URL }}" \
-              --build-arg SUPERADMIN_MAIL="${{ secrets.SUPERADMIN_MAIL }}" \
-              --build-arg SUPERADMIN_PASSWORD="${{ secrets.SUPERADMIN_PASSWORD }}" \
-              --build-arg NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME="${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}" \
-              --build-arg NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET="${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}" \
-              --build-arg CLOUDINARY_API_KEY="${{ secrets.CLOUDINARY_API_KEY }}" \
-              --build-arg CLOUDINARY_API_SECRET="${{ secrets.CLOUDINARY_API_SECRET }}" \
-              --build-arg BKASH_GRANT_TOKEN_URL="${{ secrets.BKASH_GRANT_TOKEN_URL }}" \
-              --build-arg BKASH_CREATE_PAYMENT_URL="${{ secrets.BKASH_CREATE_PAYMENT_URL }}" \
-              --build-arg BKASH_EXECUTE_PAYMENT_URL="${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}" \
-              --build-arg BKASH_REFUND_TRANSACTION_URL="${{ secrets.BKASH_REFUND_TRANSACTION_URL }}" \
-              -t holy-gift:$NODE_ENV .
+              --build-arg NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }} \
+              --build-arg MONGODB_URI='${{ secrets.MONGODB_URI }}' \
+              --build-arg JWT_SECRET='${{ secrets.JWT_SECRET }}' \
+              --build-arg NEXT_PUBLIC_API_URL='${{ secrets.NEXT_PUBLIC_API_URL }}' \
+              --build-arg NEXT_PUBLIC_BASE_URL='${{ secrets.NEXT_PUBLIC_BASE_URL }}' \
+              --build-arg NEXTAUTH_SECRET='${{ secrets.NEXTAUTH_SECRET }}' \
+              --build-arg NEXT_AUTH_URL='${{ secrets.NEXT_AUTH_URL }}' \
+              --build-arg BASE_URL='${{ secrets.BASE_URL }}' \
+              --build-arg SUPERADMIN_MAIL='${{ secrets.SUPERADMIN_MAIL }}' \
+              --build-arg SUPERADMIN_PASSWORD='${{ secrets.SUPERADMIN_PASSWORD }}' \
+              --build-arg NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME='${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}' \
+              --build-arg NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET='${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}' \
+              --build-arg CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' \
+              --build-arg CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' \
+              --build-arg BKASH_GRANT_TOKEN_URL='${{ secrets.BKASH_GRANT_TOKEN_URL }}' \
+              --build-arg BKASH_CREATE_PAYMENT_URL='${{ secrets.BKASH_CREATE_PAYMENT_URL }}' \
+              --build-arg BKASH_EXECUTE_PAYMENT_URL='${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}' \
+              --build-arg BKASH_REFUND_TRANSACTION_URL='${{ secrets.BKASH_REFUND_TRANSACTION_URL }}' \
+              -t holy-gift:${{ github.ref_name }} .
 
             echo "🚀 Running new container..."
             docker run -d \
               --name holy-gift \
               -p 3000:3000 \
               --restart always \
-              --env NODE_ENV=$NODE_ENV \
-              --env MONGODB_URI="${{ secrets.MONGODB_URI }}" \
-              --env JWT_SECRET="${{ secrets.JWT_SECRET }}" \
-              --env NEXT_PUBLIC_API_URL="${{ secrets.NEXT_PUBLIC_API_URL }}" \
-              --env NEXT_PUBLIC_BASE_URL="${{ secrets.NEXT_PUBLIC_BASE_URL }}" \
-              --env NEXTAUTH_SECRET="${{ secrets.NEXTAUTH_SECRET }}" \
-              --env NEXT_AUTH_URL="${{ secrets.NEXT_AUTH_URL }}" \
-              --env BASE_URL="${{ secrets.BASE_URL }}" \
-              --env SUPERADMIN_MAIL="${{ secrets.SUPERADMIN_MAIL }}" \
-              --env SUPERADMIN_PASSWORD="${{ secrets.SUPERADMIN_PASSWORD }}" \
-              --env NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME="${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}" \
-              --env NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET="${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}" \
-              --env CLOUDINARY_API_KEY="${{ secrets.CLOUDINARY_API_KEY }}" \
-              --env CLOUDINARY_API_SECRET="${{ secrets.CLOUDINARY_API_SECRET }}" \
-              --env BKASH_GRANT_TOKEN_URL="${{ secrets.BKASH_GRANT_TOKEN_URL }}" \
-              --env BKASH_CREATE_PAYMENT_URL="${{ secrets.BKASH_CREATE_PAYMENT_URL }}" \
-              --env BKASH_EXECUTE_PAYMENT_URL="${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}" \
-              --env BKASH_REFUND_TRANSACTION_URL="${{ secrets.BKASH_REFUND_TRANSACTION_URL }}" \
-              holy-gift:$NODE_ENV
+              --env NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }} \
+              --env MONGODB_URI='${{ secrets.MONGODB_URI }}' \
+              --env JWT_SECRET='${{ secrets.JWT_SECRET }}' \
+              --env NEXT_PUBLIC_API_URL='${{ secrets.NEXT_PUBLIC_API_URL }}' \
+              --env NEXT_PUBLIC_BASE_URL='${{ secrets.NEXT_PUBLIC_BASE_URL }}' \
+              --env NEXTAUTH_SECRET='${{ secrets.NEXTAUTH_SECRET }}' \
+              --env NEXT_AUTH_URL='${{ secrets.NEXT_AUTH_URL }}' \
+              --env BASE_URL='${{ secrets.BASE_URL }}' \
+              --env SUPERADMIN_MAIL='${{ secrets.SUPERADMIN_MAIL }}' \
+              --env SUPERADMIN_PASSWORD='${{ secrets.SUPERADMIN_PASSWORD }}' \
+              --env NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME='${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}' \
+              --env NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET='${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}' \
+              --env CLOUDINARY_API_KEY='${{ secrets.CLOUDINARY_API_KEY }}' \
+              --env CLOUDINARY_API_SECRET='${{ secrets.CLOUDINARY_API_SECRET }}' \
+              --env BKASH_GRANT_TOKEN_URL='${{ secrets.BKASH_GRANT_TOKEN_URL }}' \
+              --env BKASH_CREATE_PAYMENT_URL='${{ secrets.BKASH_CREATE_PAYMENT_URL }}' \
+              --env BKASH_EXECUTE_PAYMENT_URL='${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}' \
+              --env BKASH_REFUND_TRANSACTION_URL='${{ secrets.BKASH_REFUND_TRANSACTION_URL }}' \
+              holy-gift:${{ github.ref_name }}
 
             echo "✅ Deployment completed successfully!"
