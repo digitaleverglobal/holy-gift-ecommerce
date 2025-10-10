@@ -1,13 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Star, ShoppingCart } from "lucide-react";
+import { Star, ShoppingCart, Loader2 } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 interface Product {
   _id: string;
@@ -39,6 +40,15 @@ export function ProductCard({
   viewMode = "grid",
 }: ProductCardProps) {
   // console.log("Rendering ProductCard for:", product);
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+
+  const handleBuyNowClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    router.push(`/products/${product.slug}`);
+  };
+
   const formatPrice = (price: number) => {
     return `৳${price.toLocaleString()}`;
   };
@@ -139,15 +149,19 @@ export function ProductCard({
                     </div>
 
                     {/* Buy Now Button */}
-                    <Link href={`/products/${product.slug}`}>
-                      <Button
-                        size="sm"
-                        className="text-sm px-4 py-2 h-9 bg-primary hover:bg-primary/90 transition-colors w-full sm:w-auto"
-                      >
+                    <Button
+                      size="sm"
+                      className="text-sm px-4 py-2 h-9 bg-primary hover:bg-primary/90 transition-colors w-full sm:w-auto"
+                      onClick={handleBuyNowClick}
+                      disabled={isLoading}
+                    >
+                      {isLoading ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
                         <ShoppingCart className="w-4 h-4 mr-2" />
-                        Buy Now
-                      </Button>
-                    </Link>
+                      )}
+                      {isLoading ? "Loading..." : "Buy Now"}
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -225,15 +239,19 @@ export function ProductCard({
                 </div>
 
                 {/* Buy Now Button */}
-                <Link href={`/products/${product.slug}`}>
-                  <Button
-                    size="sm"
-                    className="text-xs px-3 py-1 h-7 bg-primary hover:bg-primary/90 transition-colors"
-                  >
+                <Button
+                  size="sm"
+                  className="text-xs px-3 py-1 h-7 bg-primary hover:bg-primary/90 transition-colors"
+                  onClick={handleBuyNowClick}
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                  ) : (
                     <ShoppingCart className="w-3 h-3 mr-1" />
-                    Buy Now
-                  </Button>
-                </Link>
+                  )}
+                  {isLoading ? "Loading..." : "Buy Now"}
+                </Button>
               </div>
             </div>
           </CardContent>
