@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
     if (status === "cancel" || status === "failure") {
       // Redirect to failure page with order info
       return Response.redirect(
-        `${process.env.BASE_URL}/payment/failed?order_id=${order_id}&reason=${status}`
+        `${process.env.NEXT_PUBLIC_BASE_URL}/payment/failed?order_id=${order_id}&reason=${status}`
       );
     }
 
@@ -138,7 +138,7 @@ export async function GET(request: NextRequest) {
 
       if (!gateway || !gateway.app_key) {
         return Response.redirect(
-          `${process.env.BASE_URL}/payment/failed?order_id=${order_id}&reason=gateway_config_error`
+          `${process.env.NEXT_PUBLIC_BASE_URL}/payment/failed?order_id=${order_id}&reason=gateway_config_error`
         );
       }
 
@@ -183,24 +183,24 @@ export async function GET(request: NextRequest) {
 
         // Redirect to success page
         return Response.redirect(
-          `${process.env.BASE_URL}/payment/success?order_id=${order_id}&transaction_id=${paymentResult.trxID}`
+          `${process.env.NEXT_PUBLIC_BASE_URL}/payment/success?order_id=${order_id}&transaction_id=${paymentResult.trxID}`
         );
       } else {
         // Payment execution failed
         return Response.redirect(
-          `${process.env.BASE_URL}/payment/failed?order_id=${order_id}&reason=execution_failed`
+          `${process.env.NEXT_PUBLIC_BASE_URL}/payment/failed?order_id=${order_id}&reason=execution_failed`
         );
       }
     }
 
     // Invalid callback
     return Response.redirect(
-      `${process.env.BASE_URL}/payment/failed?reason=invalid_callback`
+      `${process.env.NEXT_PUBLIC_BASE_URL}/payment/failed?reason=invalid_callback`
     );
   } catch (error) {
     console.error("bKash GET callback error:", error);
     return Response.redirect(
-      `${process.env.BASE_URL}/payment/failed?reason=server_error`
+      `${process.env.NEXT_PUBLIC_BASE_URL}/payment/failed?reason=server_error`
     );
   }
 }

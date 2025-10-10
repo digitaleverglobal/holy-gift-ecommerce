@@ -24,6 +24,9 @@ import type { NextConfig } from "next";
 
 // /** @type {import('next').NextConfig} */
 const nextConfig: NextConfig = {
+  // Enable standalone output for Docker
+  output: "standalone",
+
   // experimental: {
   //   // Enable experimental features for Next.js 15
   //   turbo: {
