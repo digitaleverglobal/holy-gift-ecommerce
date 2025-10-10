@@ -25,7 +25,12 @@ jobs:
       - name: 🧰 Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # --- Copy project to VPS ---
+      - name: 🔍 Debug secrets
+        run: |
+          echo "MONGODB_URI set: ${{ secrets.MONGODB_URI != '' && 'yes' || 'no' }}"
+          echo "JWT_SECRET set: ${{ secrets.JWT_SECRET != '' && 'yes' || 'no' }}"
+          # Add for other secrets
+
       - name: 📤 Copy project to VPS
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -35,7 +40,6 @@ jobs:
           source: "."
           target: "~/holy-gift-app"
 
-      # --- Write build-time .env on VPS ---
       - name: 📝 Write build-time .env on VPS
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -71,7 +75,6 @@ jobs:
               exit 1
             fi
 
-      # --- Build & deploy Docker container ---
       - name: 🚀 Build & Deploy on VPS
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -114,4 +117,4 @@ jobs:
               --env-file .env.build \
               holy-gift:${{ github.ref_name }}
             echo "✅ Deployment completed successfully!"
-            rm .env.build # Clean up sensitive file
+            rm .env.build
