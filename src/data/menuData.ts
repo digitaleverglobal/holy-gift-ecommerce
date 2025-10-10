@@ -250,6 +250,12 @@ export const menuData: MenuItem[] = [
     href: "/admin/daily-profit-loss",
   },
   {
+    id: "ip-mobile-blocked",
+    label: "IP & Mobile Blocked",
+    icon: "Lock",
+    href: "/admin/ip-mobile-blocked",
+  },
+  {
     id: "settings",
     label: "Settings",
     icon: "Settings",
