@@ -15,7 +15,7 @@ jobs:
       ${{
         github.ref_name == 'main' && 'production' ||
         github.ref_name == 'staging' && 'staging' ||
-        'development'
+        github.ref_name == 'dev' && 'develop'
       }}
 
     steps:
