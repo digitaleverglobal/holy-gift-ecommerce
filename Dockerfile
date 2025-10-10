@@ -20,25 +20,36 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+
 RUN npm install -g pnpm
+
+# Copy build-time env file
+COPY .env.build .env
+
+# Build Next.js app
 RUN pnpm run build
 
 # --------------------------
-# Stage 4: Runner
+# Stage 4: Runner (production)
 # --------------------------
 FROM node:20-alpine AS runner
 WORKDIR /app
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
+# Copy standalone build
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
 EXPOSE 3000
 
+# Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD curl -f http://localhost:3000/api/health || exit 1
 
+# Switch to non-root user
 USER nextjs
+
+# Start the app
 CMD ["node", "server.js"]

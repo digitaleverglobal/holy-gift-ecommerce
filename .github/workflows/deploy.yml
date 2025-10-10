@@ -17,9 +17,15 @@ jobs:
       - name: 📦 Checkout repository
         uses: actions/checkout@v4
 
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: 🧰 Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # --- Copy project to VPS ---
       - name: 📤 Copy project to VPS
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -29,7 +35,8 @@ jobs:
           source: "."
           target: "~/holy-gift-app"
 
-      - name: 📝 Write .env on VPS
+      # --- Write build-time .env on VPS ---
+      - name: 📝 Write build-time .env on VPS
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_IP }}
@@ -37,27 +44,28 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             cd ~/holy-gift-app
-            cat > .env <<EOL
-              NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
-              MONGODB_URI=${{ secrets.MONGODB_URI }}
-              JWT_SECRET=${{ secrets.JWT_SECRET }}
-              NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
-              NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
-              NEXT_PUBLIC_BASE_URL=${{ secrets.NEXT_PUBLIC_BASE_URL }}
-              NEXT_AUTH_URL=${{ secrets.NEXT_AUTH_URL }}
-              SUPERADMIN_MAIL=${{ secrets.SUPERADMIN_MAIL }}
-              SUPERADMIN_PASSWORD=${{ secrets.SUPERADMIN_PASSWORD }}
-              NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}
-              NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
-              CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
-              CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
-              BKASH_GRANT_TOKEN_URL=${{ secrets.BKASH_GRANT_TOKEN_URL }}
-              BKASH_CREATE_PAYMENT_URL=${{ secrets.BKASH_CREATE_PAYMENT_URL }}
-              BKASH_EXECUTE_PAYMENT_URL=${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}
-              BKASH_REFUND_TRANSACTION_URL=${{ secrets.BKASH_REFUND_TRANSACTION_URL }}
-              EOL
+            cat > .env.build <<EOL
+NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
+MONGODB_URI=${{ secrets.MONGODB_URI }}
+JWT_SECRET=${{ secrets.JWT_SECRET }}
+NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
+NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
+NEXT_PUBLIC_BASE_URL=${{ secrets.NEXT_PUBLIC_BASE_URL }}
+NEXT_AUTH_URL=${{ secrets.NEXT_AUTH_URL }}
+SUPERADMIN_MAIL=${{ secrets.SUPERADMIN_MAIL }}
+SUPERADMIN_PASSWORD=${{ secrets.SUPERADMIN_PASSWORD }}
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}
+NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
+CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
+CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+BKASH_GRANT_TOKEN_URL=${{ secrets.BKASH_GRANT_TOKEN_URL }}
+BKASH_CREATE_PAYMENT_URL=${{ secrets.BKASH_CREATE_PAYMENT_URL }}
+BKASH_EXECUTE_PAYMENT_URL=${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}
+BKASH_REFUND_TRANSACTION_URL=${{ secrets.BKASH_REFUND_TRANSACTION_URL }}
+EOL
 
-      - name: 🚀 Build & Run Docker on VPS
+      # --- Build & deploy Docker container ---
+      - name: 🚀 Build & Deploy on VPS
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_IP }}
@@ -65,12 +73,20 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             cd ~/holy-gift-app
+
+            echo "🧹 Cleaning old containers..."
             docker stop holy-gift || true
             docker rm holy-gift || true
-            docker build -t holy-gift:latest .
+
+            echo "🐳 Building Docker image..."
+            docker build -t holy-gift:${{ github.ref_name }} .
+
+            echo "🚀 Running container..."
             docker run -d \
               --name holy-gift \
-              --restart always \
-              --env-file .env \
               -p 3000:3000 \
-              holy-gift:latest
+              --restart always \
+              --env-file .env.build \
+              holy-gift:${{ github.ref_name }}
+
+            echo "✅ Deployment completed successfully!"
