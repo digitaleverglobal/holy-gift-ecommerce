@@ -8,26 +8,24 @@ WORKDIR /app
 # --------------------------
 # Stage 2: Dependencies
 # --------------------------
-FROM node:22-alpine AS deps
+FROM base AS deps
+WORKDIR /app
 RUN npm install -g pnpm
 COPY package.json pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --prefer-offline
+# Ensure node_modules is preserved for the next stage
+RUN ls -la  # Debug to verify node_modules exists
 
 # --------------------------
 # Stage 3: Builder
 # --------------------------
-FROM node:22-alpine AS builder
+FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
 RUN npm install -g pnpm
-
-# Only non-sensitive build arg
 ARG NODE_ENV
 ENV NODE_ENV=$NODE_ENV
-
-# Build Next.js app
 RUN pnpm run build
 
 # --------------------------
@@ -37,20 +35,11 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
-
-# Copy standalone build
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-
 EXPOSE 3000
-
-# Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD curl -f http://localhost:3000/api/health || exit 1
-
-# Switch to non-root user
 USER nextjs
-
-# Start with env file
 CMD ["node", "server.js"]
