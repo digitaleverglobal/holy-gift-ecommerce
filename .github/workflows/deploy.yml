@@ -1,43 +1,110 @@
-- name: 🚀 Build & Deploy on VPS
-  uses: appleboy/ssh-action@v1.0.3
-  with:
-    host: ${{ secrets.SERVER_IP }}
-    username: ${{ secrets.SSH_USER }}
-    key: ${{ secrets.SSH_PRIVATE_KEY }}
-    port: 22
-    timeout: 30s
-    command_timeout: 10m
-    script: |
-      cd ~/holy-gift-app
-      echo "🧹 Cleaning old containers..."
-      docker stop holy-gift || true
-      docker rm holy-gift || true
-      echo "🐳 Building Docker image..."
-      docker build \
-        --build-arg NODE_ENV=$(grep ^NODE_ENV= .env.build | cut -d= -f2-) \
-        --build-arg MONGODB_URI=$(grep ^MONGODB_URI= .env.build | cut -d= -f2-) \
-        --build-arg JWT_SECRET=$(grep ^JWT_SECRET= .env.build | cut -d= -f2-) \
-        --build-arg NEXTAUTH_SECRET=$(grep ^NEXTAUTH_SECRET= .env.build | cut -d= -f2-) \
-        --build-arg NEXT_PUBLIC_API_URL=$(grep ^NEXT_PUBLIC_API_URL= .env.build | cut -d= -f2-) \
-        --build-arg NEXT_PUBLIC_BASE_URL=$(grep ^NEXT_PUBLIC_BASE_URL= .env.build | cut -d= -f2-) \
-        --build-arg NEXT_AUTH_URL=$(grep ^NEXT_AUTH_URL= .env.build | cut -d= -f2-) \
-        --build-arg SUPERADMIN_MAIL=$(grep ^SUPERADMIN_MAIL= .env.build | cut -d= -f2-) \
-        --build-arg SUPERADMIN_PASSWORD=$(grep ^SUPERADMIN_PASSWORD= .env.build | cut -d= -f2-) \
-        --build-arg NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=$(grep ^NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME= .env.build | cut -d= -f2-) \
-        --build-arg NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=$(grep ^NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET= .env.build | cut -d= -f2-) \
-        --build-arg CLOUDINARY_API_KEY=$(grep ^CLOUDINARY_API_KEY= .env.build | cut -d= -f2-) \
-        --build-arg CLOUDINARY_API_SECRET=$(grep ^CLOUDINARY_API_SECRET= .env.build | cut -d= -f2-) \
-        --build-arg BKASH_GRANT_TOKEN_URL=$(grep ^BKASH_GRANT_TOKEN_URL= .env.build | cut -d= -f2-) \
-        --build-arg BKASH_CREATE_PAYMENT_URL=$(grep ^BKASH_CREATE_PAYMENT_URL= .env.build | cut -d= -f2-) \
-        --build-arg BKASH_EXECUTE_PAYMENT_URL=$(grep ^BKASH_EXECUTE_PAYMENT_URL= .env.build | cut -d= -f2-) \
-        --build-arg BKASH_REFUND_TRANSACTION_URL=$(grep ^BKASH_REFUND_TRANSACTION_URL= .env.build | cut -d= -f2-) \
-        -t holy-gift:${{ github.ref_name }} .
-      echo "🚀 Running container..."
-      docker run -d \
-        --name holy-gift \
-        -p 3000:3000 \
-        --restart always \
-        --env-file .env.build \
-        holy-gift:${{ github.ref_name }}
-      echo "✅ Deployment completed successfully!"
-      rm .env.build # Clean up sensitive file
+name: 🚀 Deploy Holy Gift App
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+      - dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment: ${{ github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name == 'dev' && 'develop' }}
+
+    steps:
+      - name: 📦 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 🧰 Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # --- Copy project to VPS ---
+      - name: 📤 Copy project to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "."
+          target: "~/holy-gift-app"
+
+      # --- Write build-time .env on VPS ---
+      - name: 📝 Write build-time .env on VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~/holy-gift-app
+            cat > .env.build <<EOL
+              NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
+              MONGODB_URI=${{ secrets.MONGODB_URI }}
+              JWT_SECRET=${{ secrets.JWT_SECRET }}
+              NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
+              NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
+              NEXT_PUBLIC_BASE_URL=${{ secrets.NEXT_PUBLIC_BASE_URL }}
+              NEXT_AUTH_URL=${{ secrets.NEXT_AUTH_URL }}
+              SUPERADMIN_MAIL=${{ secrets.SUPERADMIN_MAIL }}
+              SUPERADMIN_PASSWORD=${{ secrets.SUPERADMIN_PASSWORD }}
+              NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}
+              NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
+              CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
+              CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+              BKASH_GRANT_TOKEN_URL=${{ secrets.BKASH_GRANT_TOKEN_URL }}
+              BKASH_CREATE_PAYMENT_URL=${{ secrets.BKASH_CREATE_PAYMENT_URL }}
+              BKASH_EXECUTE_PAYMENT_URL=${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}
+              BKASH_REFUND_TRANSACTION_URL=${{ secrets.BKASH_REFUND_TRANSACTION_URL }}
+              EOL
+
+      # --- Build & deploy Docker container ---
+      - name: 🚀 Build & Deploy on VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          timeout: 30s
+          command_timeout: 10m
+          script: |
+            cd ~/holy-gift-app
+            echo "🧹 Cleaning old containers..."
+            docker stop holy-gift || true
+            docker rm holy-gift || true
+            echo "🐳 Building Docker image..."
+            docker build \
+              --build-arg NODE_ENV=$(grep ^NODE_ENV= .env.build | cut -d= -f2-) \
+              --build-arg MONGODB_URI=$(grep ^MONGODB_URI= .env.build | cut -d= -f2-) \
+              --build-arg JWT_SECRET=$(grep ^JWT_SECRET= .env.build | cut -d= -f2-) \
+              --build-arg NEXTAUTH_SECRET=$(grep ^NEXTAUTH_SECRET= .env.build | cut -d= -f2-) \
+              --build-arg NEXT_PUBLIC_API_URL=$(grep ^NEXT_PUBLIC_API_URL= .env.build | cut -d= -f2-) \
+              --build-arg NEXT_PUBLIC_BASE_URL=$(grep ^NEXT_PUBLIC_BASE_URL= .env.build | cut -d= -f2-) \
+              --build-arg NEXT_AUTH_URL=$(grep ^NEXT_AUTH_URL= .env.build | cut -d= -f2-) \
+              --build-arg SUPERADMIN_MAIL=$(grep ^SUPERADMIN_MAIL= .env.build | cut -d= -f2-) \
+              --build-arg SUPERADMIN_PASSWORD=$(grep ^SUPERADMIN_PASSWORD= .env.build | cut -d= -f2-) \
+              --build-arg NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=$(grep ^NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME= .env.build | cut -d= -f2-) \
+              --build-arg NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=$(grep ^NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET= .env.build | cut -d= -f2-) \
+              --build-arg CLOUDINARY_API_KEY=$(grep ^CLOUDINARY_API_KEY= .env.build | cut -d= -f2-) \
+              --build-arg CLOUDINARY_API_SECRET=$(grep ^CLOUDINARY_API_SECRET= .env.build | cut -d= -f2-) \
+              --build-arg BKASH_GRANT_TOKEN_URL=$(grep ^BKASH_GRANT_TOKEN_URL= .env.build | cut -d= -f2-) \
+              --build-arg BKASH_CREATE_PAYMENT_URL=$(grep ^BKASH_CREATE_PAYMENT_URL= .env.build | cut -d= -f2-) \
+              --build-arg BKASH_EXECUTE_PAYMENT_URL=$(grep ^BKASH_EXECUTE_PAYMENT_URL= .env.build | cut -d= -f2-) \
+              --build-arg BKASH_REFUND_TRANSACTION_URL=$(grep ^BKASH_REFUND_TRANSACTION_URL= .env.build | cut -d= -f2-) \
+              -t holy-gift:${{ github.ref_name }} .
+            echo "🚀 Running container..."
+            docker run -d \
+              --name holy-gift \
+              -p 3000:3000 \
+              --restart always \
+              --env-file .env.build \
+              holy-gift:${{ github.ref_name }}
+            echo "✅ Deployment completed successfully!"
+            rm .env.build # Clean up sensitive file
