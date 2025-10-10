@@ -86,6 +86,12 @@ jobs:
           command_timeout: 10m
           script: |
             cd ~/holy-gift-app
+            echo "📁 Verifying .env.build existence before build:"
+            ls -la .env.build
+            if [ ! -f .env.build ]; then
+              echo "Error: .env.build file not found!"
+              exit 1
+            fi
             echo "🧹 Cleaning old containers..."
             docker stop holy-gift || true
             docker rm holy-gift || true
