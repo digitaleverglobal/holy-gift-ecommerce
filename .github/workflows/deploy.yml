@@ -125,7 +125,7 @@ jobs:
             echo "🚀 Running container..."
             docker run -d \
               --name holy-gift \
-              -p 3000:3000 \
+              -p 3001:3000 \
               --restart always \
               --env-file .env.build \
               holy-gift:${{ github.ref_name }}
