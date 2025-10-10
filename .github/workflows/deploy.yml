@@ -50,24 +50,24 @@ jobs:
             cd ~/holy-gift-app
             echo "Starting .env.build creation at $(date)"
             cat > .env.build <<EOL
-              NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
-              MONGODB_URI=${{ secrets.MONGODB_URI }}
-              JWT_SECRET=${{ secrets.JWT_SECRET }}
-              NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
-              NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
-              NEXT_PUBLIC_BASE_URL=${{ secrets.NEXT_PUBLIC_BASE_URL }}
-              NEXT_AUTH_URL=${{ secrets.NEXT_AUTH_URL }}
-              SUPERADMIN_MAIL=${{ secrets.SUPERADMIN_MAIL }}
-              SUPERADMIN_PASSWORD=${{ secrets.SUPERADMIN_PASSWORD }}
-              NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}
-              NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
-              CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
-              CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
-              BKASH_GRANT_TOKEN_URL=${{ secrets.BKASH_GRANT_TOKEN_URL }}
-              BKASH_CREATE_PAYMENT_URL=${{ secrets.BKASH_CREATE_PAYMENT_URL }}
-              BKASH_EXECUTE_PAYMENT_URL=${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}
-              BKASH_REFUND_TRANSACTION_URL=${{ secrets.BKASH_REFUND_TRANSACTION_URL }}
-            EOL
+                NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }}
+                MONGODB_URI=${{ secrets.MONGODB_URI }}
+                JWT_SECRET=${{ secrets.JWT_SECRET }}
+                NEXTAUTH_SECRET=${{ secrets.NEXTAUTH_SECRET }}
+                NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
+                NEXT_PUBLIC_BASE_URL=${{ secrets.NEXT_PUBLIC_BASE_URL }}
+                NEXT_AUTH_URL=${{ secrets.NEXT_AUTH_URL }}
+                SUPERADMIN_MAIL=${{ secrets.SUPERADMIN_MAIL }}
+                SUPERADMIN_PASSWORD=${{ secrets.SUPERADMIN_PASSWORD }}
+                NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}
+                NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=${{ secrets.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
+                CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
+                CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+                BKASH_GRANT_TOKEN_URL=${{ secrets.BKASH_GRANT_TOKEN_URL }}
+                BKASH_CREATE_PAYMENT_URL=${{ secrets.BKASH_CREATE_PAYMENT_URL }}
+                BKASH_EXECUTE_PAYMENT_URL=${{ secrets.BKASH_EXECUTE_PAYMENT_URL }}
+                BKASH_REFUND_TRANSACTION_URL=${{ secrets.BKASH_REFUND_TRANSACTION_URL }}
+              EOL
             echo "📄 .env.build contents (post-creation):"
             cat .env.build
             echo "📁 Verifying .env.build existence:"
