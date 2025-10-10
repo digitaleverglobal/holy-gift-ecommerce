@@ -95,7 +95,7 @@ jobs:
             docker rm holy-gift || true
             echo "🐳 Building Docker image..."
             export $(grep -v '^#' .env.build | xargs)
-            docker build \
+            if ! docker build \
               --build-arg NODE_ENV="${NODE_ENV:-development}" \
               --build-arg MONGODB_URI="${MONGODB_URI:-}" \
               --build-arg JWT_SECRET="${JWT_SECRET:-}" \
@@ -113,7 +113,10 @@ jobs:
               --build-arg BKASH_CREATE_PAYMENT_URL="${BKASH_CREATE_PAYMENT_URL:-}" \
               --build-arg BKASH_EXECUTE_PAYMENT_URL="${BKASH_EXECUTE_PAYMENT_URL:-}" \
               --build-arg BKASH_REFUND_TRANSACTION_URL="${BKASH_REFUND_TRANSACTION_URL:-}" \
-              -t holy-gift:${{ github.ref_name }} .
+              -t holy-gift:${{ github.ref_name }} .; then
+              echo "Error: Docker build failed!"
+              exit 1
+            fi
             echo "🚀 Running container..."
             docker run -d \
               --name holy-gift \
@@ -121,5 +124,12 @@ jobs:
               --restart always \
               --env-file .env.build \
               holy-gift:${{ github.ref_name }}
-            echo "✅ Deployment completed successfully!"
-            rm .env.build
+            # Wait briefly and check if container is running
+            sleep 5
+            if [ $(docker ps -q -f name=holy-gift) ]; then
+              echo "✅ Container is running successfully!"
+              rm .env.build
+            else
+              echo "Error: Container failed to start!"
+              exit 1
+            fi
