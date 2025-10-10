@@ -11,13 +11,14 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
 
+    # Set GitHub environment based on branch
     environment: ${{ github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || github.ref_name == 'dev' && 'develop' }}
 
     steps:
       - name: 📦 Checkout repository
         uses: actions/checkout@v4
 
-      - name: ⚙️ Set up Node.js (optional, for lint/tests before deploy)
+      - name: ⚙️ Set up Node.js (optional)
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -25,9 +26,7 @@ jobs:
       - name: 🧰 Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # --- No Docker Hub login, no image push ---
-      # We'll upload source → build → run on VPS instead.
-
+      # --- Copy project to VPS ---
       - name: 📤 Copy project files to VPS
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -37,6 +36,7 @@ jobs:
           source: "."
           target: "~/holy-gift-app"
 
+      # --- Build & deploy on VPS ---
       - name: 🚀 Deploy & Run on VPS
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -56,11 +56,10 @@ jobs:
               --build-arg NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }} \
               --build-arg MONGODB_URI='${{ secrets.MONGODB_URI }}' \
               --build-arg JWT_SECRET='${{ secrets.JWT_SECRET }}' \
+              --build-arg NEXTAUTH_SECRET='${{ secrets.NEXTAUTH_SECRET }}' \
               --build-arg NEXT_PUBLIC_API_URL='${{ secrets.NEXT_PUBLIC_API_URL }}' \
               --build-arg NEXT_PUBLIC_BASE_URL='${{ secrets.NEXT_PUBLIC_BASE_URL }}' \
-              --build-arg NEXTAUTH_SECRET='${{ secrets.NEXTAUTH_SECRET }}' \
               --build-arg NEXT_AUTH_URL='${{ secrets.NEXT_AUTH_URL }}' \
-              --build-arg BASE_URL='${{ secrets.BASE_URL }}' \
               --build-arg SUPERADMIN_MAIL='${{ secrets.SUPERADMIN_MAIL }}' \
               --build-arg SUPERADMIN_PASSWORD='${{ secrets.SUPERADMIN_PASSWORD }}' \
               --build-arg NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME='${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}' \
@@ -81,11 +80,10 @@ jobs:
               --env NODE_ENV=${{ github.ref_name == 'main' && 'production' || github.ref_name }} \
               --env MONGODB_URI='${{ secrets.MONGODB_URI }}' \
               --env JWT_SECRET='${{ secrets.JWT_SECRET }}' \
+              --env NEXTAUTH_SECRET='${{ secrets.NEXTAUTH_SECRET }}' \
               --env NEXT_PUBLIC_API_URL='${{ secrets.NEXT_PUBLIC_API_URL }}' \
               --env NEXT_PUBLIC_BASE_URL='${{ secrets.NEXT_PUBLIC_BASE_URL }}' \
-              --env NEXTAUTH_SECRET='${{ secrets.NEXTAUTH_SECRET }}' \
               --env NEXT_AUTH_URL='${{ secrets.NEXT_AUTH_URL }}' \
-              --env BASE_URL='${{ secrets.BASE_URL }}' \
               --env SUPERADMIN_MAIL='${{ secrets.SUPERADMIN_MAIL }}' \
               --env SUPERADMIN_PASSWORD='${{ secrets.SUPERADMIN_PASSWORD }}' \
               --env NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME='${{ secrets.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}' \
