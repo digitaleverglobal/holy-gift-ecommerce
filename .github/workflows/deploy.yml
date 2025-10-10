@@ -134,7 +134,7 @@ jobs:
             sleep 5
             if [ $(docker ps -q -f name=holy-gift) ]; then
               echo "✅ Container is running successfully!"
-              rm .env.build
+              # rm .env.build
             else
               echo "❌ Error: Container failed to start!"
               exit 1
