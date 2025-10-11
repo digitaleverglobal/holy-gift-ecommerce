@@ -101,6 +101,7 @@ jobs:
             export $(grep -v '^#' .env.build | xargs)
             if ! docker build \
               --build-arg NODE_ENV="${NODE_ENV:-development}" \
+              --build-arg CI=true \
               --build-arg MONGODB_URI="${MONGODB_URI:-}" \
               --build-arg JWT_SECRET="${JWT_SECRET:-}" \
               --build-arg NEXTAUTH_SECRET="${NEXTAUTH_SECRET:-}" \

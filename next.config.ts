@@ -24,8 +24,10 @@ import type { NextConfig } from "next";
 
 // /** @type {import('next').NextConfig} */
 const nextConfig: NextConfig = {
-  // Enable standalone output for Docker
-  output: "standalone",
+  // Enable standalone output only in production/CI environments
+  ...(process.env.NODE_ENV === "production" && process.env.CI
+    ? { output: "standalone" }
+    : {}),
 
   // experimental: {
   //   // Enable experimental features for Next.js 15
