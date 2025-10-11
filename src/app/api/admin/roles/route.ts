@@ -16,6 +16,7 @@ import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { StatusCodes } from "http-status-codes";
 import { UserModel } from "@/features/auth/schema/user.schema";
+import { AdminModel } from "@/database/models";
 
 export async function GET(request: NextRequest) {
   try {
@@ -54,21 +55,18 @@ export async function GET(request: NextRequest) {
       // .limit(limit)
       .lean();
 
-    // Fetch user counts for each role
-    const roleIds = roles.map((role) => role._id);
-    const userCounts = await UserModel.aggregate([
-      {
-        $match: {
-          admin_role: { $in: roleIds },
-        },
-      },
-      {
-        $group: {
-          _id: "$admin_role",
-          count: { $sum: 1 },
-        },
-      },
-    ]);
+    // Fetch user counts for each role using a simpler approach
+    const userCounts = [];
+    for (const role of roles) {
+      const count = await AdminModel.countDocuments({
+        admin_role: role._id,
+        isActive: true,
+      });
+      userCounts.push({
+        _id: (role._id as any).toString(),
+        count,
+      });
+    }
 
     // Create a map of role ID to user count for efficient lookup
     const userCountMap = new Map(
@@ -80,6 +78,7 @@ export async function GET(request: NextRequest) {
       ...role,
       usersCount: userCountMap.get((role?._id as string)?.toString()) || 0,
     }));
+    console.log(rolesWithUserCount, "<-");
 
     // Get total role count
     const total = await RoleModel.countDocuments();
