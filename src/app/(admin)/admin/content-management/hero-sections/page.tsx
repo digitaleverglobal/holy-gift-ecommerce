@@ -5,6 +5,7 @@ import AccessWrapper from "@/features/admin/permission/components/AccessWrapper"
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React, { Suspense } from "react";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 
 export default async function Page({
   searchParams,
@@ -26,15 +27,14 @@ export default async function Page({
   }
 
   return (
-    <AccessWrapper
-      user={session?.user}
-      permissionCode={PERMISSIONS.BRANDS.VIEW} // Using existing permission for now
+    <AccessWrapperNew
+      permissionCode={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE} // Using existing permission for now
       loader={<HeroSectionSkeleton />}
     >
       <Breadcrumbs items={breadcrumbsItems} />
       <Suspense fallback={<HeroSectionSkeleton />}>
         <HeroSectionPage />
       </Suspense>
-    </AccessWrapper>
+    </AccessWrapperNew>
   );
 }

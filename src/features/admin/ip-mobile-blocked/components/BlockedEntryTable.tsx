@@ -374,7 +374,7 @@ export default function BlockedEntryTable({
                               onClick={() =>
                                 handleDelete(entry._id, entry.type, entry.value)
                               }
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              className="bg-destructive text-white hover:bg-destructive/90"
                             >
                               Unblock
                             </AlertDialogAction>
