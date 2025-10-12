@@ -182,8 +182,8 @@ export function ProductCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: index * 0.1 }}
     >
-      <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden py-0 bg-[url('/bg1.jpg')] bg-cover border border-gray-200 hover:border-teal-200">
-        <div className="bg-gradient-to-b from-white via-white/70 to-white/85 hover:via-white/70 hover:from-white/90 hover:to-white/90 transition-colors">
+      <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden py-0 bg-[url('/bg1.jpg')] bg-cover border border-gray-200 hover:border-teal-200 h-full">
+        <div className="bg-gradient-to-b from-white via-white/70 to-white/85 hover:via-white/70 hover:from-white/90 hover:to-white/90 transition-colors h-full">
           <CardContent className="p-4">
             {/* Product Image */}
             <div className="relative aspect-square mb-4 overflow-hidden rounded-lg bg-gray-100">
