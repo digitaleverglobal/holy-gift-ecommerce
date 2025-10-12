@@ -3,6 +3,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import IPMobileBlockedManager from "../../../../features/admin/ip-mobile-blocked/components/IPMobileBlockedManager";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { getAllBlockedEntries } from "@/features/admin/ip-mobile-blocked/lib/blockedEntryApiServer";
+import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 export default async function IPMobileBlockedPage({
   searchParams,
@@ -55,8 +57,16 @@ export default async function IPMobileBlockedPage({
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs items={breadcrumbsItems} />
-      <IPMobileBlockedManager initialData={initialData} searchParams={params} />
+      <AccessWrapperNew
+        permissionCode={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
+        loader={<div>Loading...</div>}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <IPMobileBlockedManager
+          initialData={initialData}
+          searchParams={params}
+        />
+      </AccessWrapperNew>
     </div>
   );
 }
