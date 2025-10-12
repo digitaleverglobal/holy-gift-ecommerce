@@ -11,78 +11,25 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 
 interface FAQItem {
-  id: string;
+  _id: string;
   question: string;
   answer: string;
   category: string;
+  order?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
-const faqData: FAQItem[] = [
-  {
-    id: "1",
-    question: "How do I reset my password?",
-    answer:
-      "To reset your password, click on the 'Forgot Password' link on the login page. Enter your email address and we'll send you a reset link within 5 minutes. If you don't receive it, check your spam folder or contact support.",
-    category: "Account",
-  },
-  {
-    id: "2",
-    question: "How can I update my billing information?",
-    answer:
-      "Go to your Account Settings > Billing & Payment section. Here you can update your credit card information, billing address, and view your payment history. Changes take effect immediately for future billing cycles.",
-    category: "Billing",
-  },
-  {
-    id: "3",
-    question: "What are your support hours?",
-    answer:
-      "Our support team is available Monday through Friday, 9 AM to 6 PM EST. We typically respond to tickets within 24-48 hours. For urgent issues, please mark your ticket as 'High Priority'.",
-    category: "Support",
-  },
-  {
-    id: "4",
-    question: "How do I cancel my subscription?",
-    answer:
-      "You can cancel your subscription anytime from your Account Settings > Subscription page. Your account will remain active until the end of your current billing period. No refunds are provided for partial periods.",
-    category: "Billing",
-  },
-  {
-    id: "5",
-    question: "Can I export my data?",
-    answer:
-      "Yes! Go to Settings > Data Export to download all your data in CSV or JSON format. The export includes all your records, settings, and historical data. Large exports may take a few minutes to generate.",
-    category: "Features",
-  },
-  {
-    id: "6",
-    question: "Is my data secure?",
-    answer:
-      "Absolutely. We use enterprise-grade encryption (AES-256) for all data at rest and in transit. Our infrastructure is SOC 2 compliant and regularly audited. We never share your data with third parties without your explicit consent.",
-    category: "Security",
-  },
-  {
-    id: "7",
-    question: "How do I add team members?",
-    answer:
-      "Navigate to Team Management in your dashboard and click 'Invite Members'. Enter their email addresses and select their role permissions. They'll receive an invitation email to join your workspace.",
-    category: "Features",
-  },
-  {
-    id: "8",
-    question: "What happens if I exceed my plan limits?",
-    answer:
-      "If you approach your plan limits, we'll notify you via email. You can upgrade your plan anytime to avoid service interruption. Temporary overages are typically allowed for 7 days before restrictions apply.",
-    category: "Billing",
-  },
-];
+interface FAQProps {
+  faqs: FAQItem[];
+  categories: string[];
+}
 
-const categories = Array.from(new Set(faqData.map((item) => item.category)));
-
-export function FAQ() {
+export function FAQ({ faqs = [], categories = [] }: FAQProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  const filteredFAQs = faqData.filter((item) => {
+  const filteredFAQs = faqs.filter((item) => {
     const matchesSearch =
       item.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.answer.toLowerCase().includes(searchTerm.toLowerCase());
@@ -163,8 +110,8 @@ export function FAQ() {
             <Accordion type="single" collapsible className="w-full space-y-2">
               {filteredFAQs.map((item) => (
                 <AccordionItem
-                  key={item.id}
-                  value={item.id}
+                  key={item._id}
+                  value={item._id}
                   className="border rounded-lg px-3 sm:px-4 bg-amber-100"
                 >
                   <AccordionTrigger className="text-left hover:no-underline hover:text-primary transition-colors py-3 sm:py-4">
