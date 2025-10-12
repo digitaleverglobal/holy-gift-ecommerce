@@ -167,7 +167,7 @@ export const StatsCards: React.FC = () => {
               stats.totalRevenue.trend
             ),
           }}
-          className="xl:col-span-1 bg-amber-50"
+          className="xl:col-span-1 bg-gradient-to-tl from-amber-300/40 to-white "
         />
 
         <StatCard
@@ -183,7 +183,7 @@ export const StatsCards: React.FC = () => {
               stats.totalOrders.trend
             ),
           }}
-          className="xl:col-span-1 bg-emerald-50"
+          className="xl:col-span-1 bg-gradient-to-tl from-emerald-300/40 to-white "
         />
 
         <StatCard
@@ -191,7 +191,7 @@ export const StatsCards: React.FC = () => {
           value={DashboardService.formatNumber(stats.totalCustomers.current)}
           description={stats.totalCustomers.description}
           icon={<Users className="h-4 w-4" />}
-          className="xl:col-span-1 bg-blue-50"
+          className="xl:col-span-1 bg-gradient-to-tl from-blue-300/40 to-white "
         />
 
         <StatCard
@@ -207,7 +207,7 @@ export const StatsCards: React.FC = () => {
               stats.averageOrderValue.trend
             ),
           }}
-          className="xl:col-span-1 bg-red-50"
+          className="xl:col-span-1 bg-gradient-to-tl from-red-300/40 to-white "
         />
 
         <StatCard
@@ -217,7 +217,7 @@ export const StatsCards: React.FC = () => {
           )}
           description={stats.conversionRate.description}
           icon={<Percent className="h-4 w-4" />}
-          className="xl:col-span-1 bg-fuchsia-50"
+          className="xl:col-span-1 bg-gradient-to-tl from-fuchsia-300/40 to-white "
         />
 
         <StatCard
@@ -225,7 +225,7 @@ export const StatsCards: React.FC = () => {
           value={DashboardService.formatNumber(stats.courierOrders.current)}
           description={stats.courierOrders.description}
           icon={<Truck className="h-4 w-4" />}
-          className="xl:col-span-1 bg-orange-50"
+          className="xl:col-span-1 bg-gradient-to-tl from-violet-300/40 to-white "
         />
 
         <StatCard
@@ -239,7 +239,7 @@ export const StatsCards: React.FC = () => {
               stats.returnRate.trend
             ), // Inverted because lower return rate is better
           }}
-          className="xl:col-span-1 bg-teal-50"
+          className="xl:col-span-1 bg-gradient-to-tl from-rose-300/40 to-white "
         />
       </div>
     );
