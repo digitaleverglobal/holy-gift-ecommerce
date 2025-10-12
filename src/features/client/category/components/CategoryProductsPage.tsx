@@ -330,7 +330,7 @@ export function CategoryProductsPage({
 
       <div className="bg-gradient-to-r from-white/90 to-white/60 h-full">
         {/* Products */}
-        <div className="  w-full md:max-w-5/6 mx-auto  py-6 ">
+        <div className="w-full md:max-w-5/6 mx-auto py-6">
           {loading ? (
             <div className="flex justify-center items-center py-20">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
