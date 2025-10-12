@@ -56,14 +56,10 @@ const DashboardOverview = () => {
         {/* Third Row: Top customer list and Top employee list */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Top Customers */}
-          <div>
-            <TopCustomersCard />
-          </div>
+          <TopCustomersCard />
 
           {/* Top Employees */}
-          <div>
-            <TopEmployeesCard />
-          </div>
+          <TopEmployeesCard />
         </div>
       </div>
     </div>
