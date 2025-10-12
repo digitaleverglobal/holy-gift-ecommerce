@@ -120,12 +120,28 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
-    // Delete brand
-    const brand = await BrandModel.findByIdAndDelete(id);
-
+    // Check if brand exists
+    const brand = await BrandModel.findById(id);
     if (!brand) {
       throw new NotFoundError("Brand not found");
     }
+
+    // Check if brand has any products
+    const { ProductModel } = await import(
+      "@/features/admin/products/schema/product.schema"
+    );
+    const productCount = await ProductModel.countDocuments({ brand: id });
+
+    if (productCount > 0) {
+      throw new BadRequestError(
+        `Cannot delete brand. It has ${productCount} product${
+          productCount > 1 ? "s" : ""
+        } associated with it. Please remove or reassign the products first.`
+      );
+    }
+
+    // Delete brand
+    await BrandModel.findByIdAndDelete(id);
 
     return createSuccessResponse({ message: "Brand deleted successfully" });
   } catch (error) {

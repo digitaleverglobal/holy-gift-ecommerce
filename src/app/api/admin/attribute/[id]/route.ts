@@ -88,11 +88,43 @@ export async function DELETE(
       throw new NotFoundError("Attribute not found.");
     }
 
+    // Check if attribute is used in any variant attributes
+    const { VariantAttributeModel } = await import(
+      "@/features/admin/products/schema/variantAttribute.schema"
+    );
+    const variantAttributeCount = await VariantAttributeModel.countDocuments({
+      attribute_id: params.id,
+    });
+
+    if (variantAttributeCount > 0) {
+      throw new Error(
+        `Cannot delete attribute. It is used in ${variantAttributeCount} product variant${
+          variantAttributeCount > 1 ? "s" : ""
+        }. Please remove it from variants first.`
+      );
+    }
+
+    // Check if attribute has any attribute items
+    const { AttributeItemModel } = await import(
+      "@/features/admin/attributes/schema/attributeItem.schema"
+    );
+    const attributeItemCount = await AttributeItemModel.countDocuments({
+      attribute_id: params.id,
+    });
+
+    if (attributeItemCount > 0) {
+      throw new Error(
+        `Cannot delete attribute. It has ${attributeItemCount} attribute item${
+          attributeItemCount > 1 ? "s" : ""
+        }. Please delete the items first.`
+      );
+    }
+
     // Delete attribute
     await AttributeModel.findByIdAndDelete(params.id);
 
     return createSuccessResponse(
-      { message: "Category deleted successfully", id: params.id },
+      { message: "Attribute deleted successfully", id: params.id },
       200
     );
   } catch (error) {

@@ -28,7 +28,60 @@ export async function GET() {
       .sort({ created_at: -1 })
       .lean();
 
-    return createSuccessResponse({ attributes });
+    // Get item count and variant usage for each attribute
+    const { AttributeItemModel } = await import(
+      "@/features/admin/attributes/schema/attributeItem.schema"
+    );
+    const { VariantAttributeModel } = await import(
+      "@/features/admin/products/schema/variantAttribute.schema"
+    );
+
+    const [itemCounts, variantCounts] = await Promise.all([
+      AttributeItemModel.aggregate([
+        {
+          $group: {
+            _id: "$attribute_id",
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      VariantAttributeModel.aggregate([
+        {
+          $group: {
+            _id: "$attribute_id",
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
+
+    // Create maps for counts
+    const itemCountMap: Record<string, number> = {};
+    const variantCountMap: Record<string, number> = {};
+
+    itemCounts.forEach((item) => {
+      if (item._id) {
+        itemCountMap[item._id.toString()] = item.count;
+      }
+    });
+
+    variantCounts.forEach((item) => {
+      if (item._id) {
+        variantCountMap[item._id.toString()] = item.count;
+      }
+    });
+
+    // Add counts to each attribute
+    const attributesWithCounts = attributes.map((attribute: any) => {
+      const attributeIdString = attribute._id.toString();
+      return {
+        ...attribute,
+        itemCount: itemCountMap[attributeIdString] || 0,
+        variantUsageCount: variantCountMap[attributeIdString] || 0,
+      };
+    });
+
+    return createSuccessResponse({ attributes: attributesWithCounts });
   } catch (error) {
     return handleApiError(error);
   }
