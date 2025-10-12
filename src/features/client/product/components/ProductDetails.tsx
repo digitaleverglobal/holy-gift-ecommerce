@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Share2, ImageIcon, Loader2, ClipboardMinus } from "lucide-react";
 import {
   Product as AdminProduct,
@@ -21,7 +22,6 @@ import {
 import { toast } from "sonner";
 import { OrderForm } from "./OrderForm";
 import {
-  getProductCampaigns,
   ProductCampaign,
   ProductCampaignProduct,
   trackCampaignConversion,
@@ -46,6 +46,121 @@ const calculatePriceRange = (variants: AdminProductVariant[]) => {
 
   return { minPrice, maxPrice };
 };
+
+// Product Details Skeleton Loader Component
+function ProductDetailsSkeleton() {
+  return (
+    <div className="max-w-7xl mx-auto px-4">
+      {/* Breadcrumb Skeleton */}
+      <div className="py-4">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-4 w-4" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-4" />
+          <Skeleton className="h-4 w-32" />
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="mt-8 grid gap-8 lg:grid-cols-2">
+        {/* Left Column - Image Skeleton */}
+        <div className="space-y-4">
+          {/* Main Image */}
+          <Skeleton className="aspect-square w-full rounded-lg" />
+          {/* Thumbnails */}
+          <div className="flex gap-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                className="w-16 h-16 rounded-md flex-shrink-0"
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Right Column - Details Skeleton */}
+        <div className="space-y-6">
+          {/* Title & Badge */}
+          <div className="space-y-3">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-6 w-3/4" />
+          </div>
+
+          {/* Price */}
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-6 w-24" />
+          </div>
+
+          {/* Variant Section */}
+          <div className="space-y-3">
+            <Skeleton className="h-5 w-32" />
+            <div className="flex gap-2">
+              <Skeleton className="h-10 w-20" />
+              <Skeleton className="h-10 w-20" />
+              <Skeleton className="h-10 w-20" />
+            </div>
+          </div>
+
+          {/* Quantity */}
+          <div className="space-y-3">
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-10 w-32" />
+          </div>
+
+          {/* Available Variants */}
+          <div className="space-y-3">
+            <Skeleton className="h-6 w-32" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full rounded-lg" />
+              ))}
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <Skeleton className="h-12 w-32" />
+          </div>
+
+          {/* Social Share */}
+          <div className="flex gap-3 pt-4">
+            <Skeleton className="h-10 w-10" />
+            <Skeleton className="h-10 w-10" />
+            <Skeleton className="h-10 w-10" />
+          </div>
+        </div>
+      </div>
+
+      {/* Description Skeleton */}
+      <div className="mt-8 space-y-4">
+        <Skeleton className="h-8 w-48" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+        </div>
+      </div>
+
+      {/* Order Form Skeleton */}
+      <div className="mt-8">
+        <Card>
+          <CardContent className="p-6">
+            <Skeleton className="h-8 w-48 mb-6" />
+            <div className="space-y-4">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
 
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
@@ -130,7 +245,7 @@ export function ProductDetails({
   const [variants, setVariants] = useState<VariantWithAttributes[]>([]);
   const [selectedVariant, setSelectedVariant] =
     useState<VariantWithAttributes | null>(null);
-  const [loadingVariants, setLoadingVariants] = useState(false);
+  const [loadingVariants, setLoadingVariants] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
@@ -384,7 +499,6 @@ export function ProductDetails({
   const savings = originalPrice - currentPrice;
   const totalPrice = currentPrice * quantity;
   const courierFee = orderForm.courierOption === "outside_dhaka" ? 120 : 60;
-  const finalTotal = totalPrice + courierFee;
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
     if (field === "phoneNumber" && typeof value === "string") {
@@ -488,7 +602,12 @@ export function ProductDetails({
       });
       const json = await res.json();
       if (!json?.success) {
-        toast.error(json?.error?.message || "Failed to create order");
+        // Extract detailed validation error message if available
+        const errorMessage =
+          json?.error?.details?.[0]?.message ||
+          json?.error?.message ||
+          "Failed to create order";
+        toast.error(errorMessage);
         return;
       }
 
@@ -519,6 +638,11 @@ export function ProductDetails({
       toast.error(err?.message || "Error placing order");
     }
   };
+
+  // Show skeleton loader while variants are loading initially
+  if (loadingVariants && variants.length === 0) {
+    return <ProductDetailsSkeleton />;
+  }
 
   return (
     <div className="w-full">
@@ -630,20 +754,6 @@ export function ProductDetails({
               {/* Status & Title */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  {/* <Badge
-                    variant="outline"
-                    className="bg-green-50 text-green-700 border-green-200"
-                  >
-                    In Stock
-                  </Badge>
-                  {product.status === "inactive" && (
-                    <Badge
-                      variant="outline"
-                      className="bg-orange-50 text-orange-700 border-orange-200"
-                    >
-                      Pre-order
-                    </Badge>
-                  )} */}
                   {product.type === "combo" && (
                     <Badge
                       variant="outline"
@@ -657,25 +767,6 @@ export function ProductDetails({
                 <h1 className="text-2xl font-semibold text-foreground">
                   {enhancedName}
                 </h1>
-
-                {/* Rating */}
-                {/* <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      className={`h-4 w-4 ${
-                        star <= 4
-                          ? "text-yellow-400 fill-current"
-                          : "text-gray-300"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  4.0 (5 reviews)
-                </span>
-              </div> */}
               </div>
 
               {/* Pricing */}
@@ -803,7 +894,7 @@ export function ProductDetails({
               )}
 
               {/* Available Variants */}
-              {!activeCampaign && variants.length > 0 && (
+              {!activeCampaign && variants.length > 1 && (
                 <div className="space-y-3">
                   <h3 className="text-lg font-semibold">Available Variants</h3>
                   {loadingVariants ? (
@@ -1120,73 +1211,6 @@ export function ProductDetails({
               </CardContent>
             </Card>
           )}
-
-          {/* Product Specifications */}
-          {/* <Card>
-            <CardContent className="p-6">
-              <h2 className="text-xl font-semibold mb-4">Specifications</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">SKU</span>
-                    <span className="font-medium">{product.SKU}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Brand</span>
-                    <span className="font-medium">
-                      {typeof product.brand === "object"
-                        ? product.brand.title
-                        : product.brand}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Category</span>
-                    <span className="font-medium">
-                      {typeof product.category_id === "object"
-                        ? product.category_id.title
-                        : "N/A"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Type</span>
-                    <span className="font-medium capitalize">
-                      {product.type}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Status</span>
-                    <Badge
-                      variant={
-                        product.status === "active" ? "default" : "secondary"
-                      }
-                    >
-                      {product.status}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Created</span>
-                    <span className="font-medium">
-                      {formatDate(product.created_at)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Updated</span>
-                    <span className="font-medium">
-                      {formatDate(product.updated_at)}
-                    </span>
-                  </div>
-                  {product.barcode && (
-                    <div className="flex justify-between py-2 border-b">
-                      <span className="text-muted-foreground">Barcode</span>
-                      <span className="font-medium">{product.barcode}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card> */}
 
           {/* Order Form Component */}
           <OrderForm
