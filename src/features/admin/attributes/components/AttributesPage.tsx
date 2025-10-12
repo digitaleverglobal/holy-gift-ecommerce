@@ -315,8 +315,18 @@ export default function AttributesPage({
                               {attribute.attribute_name}
                             </CardTitle>
                             <p className="text-sm text-muted-foreground">
-                              {items.length} item{items.length !== 1 ? "s" : ""}{" "}
-                              • Created{" "}
+                              {items.length} item{items.length !== 1 ? "s" : ""}
+                              {attribute.variantUsageCount !== undefined &&
+                                attribute.variantUsageCount > 0 && (
+                                  <>
+                                    {" "}
+                                    • {attribute.variantUsageCount} variant
+                                    {attribute.variantUsageCount !== 1
+                                      ? "s"
+                                      : ""}
+                                  </>
+                                )}
+                              {" • Created "}
                               {new Date(
                                 attribute.createdAt ?? ""
                               ).toLocaleDateString()}
@@ -352,11 +362,65 @@ export default function AttributesPage({
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              onClick={() => setDeleteAttributeItem(attribute)}
-                              className="text-destructive cursor-pointer"
+                              onClick={() => {
+                                const itemCount = attribute.itemCount || 0;
+                                const variantCount =
+                                  attribute.variantUsageCount || 0;
+                                const hasItems = itemCount > 0;
+                                const hasVariants = variantCount > 0;
+
+                                if (hasItems || hasVariants) {
+                                  const messages = [];
+                                  if (hasItems) {
+                                    messages.push(
+                                      `${itemCount} item${
+                                        itemCount > 1 ? "s" : ""
+                                      }`
+                                    );
+                                  }
+                                  if (hasVariants) {
+                                    messages.push(
+                                      `${variantCount} variant${
+                                        variantCount > 1 ? "s" : ""
+                                      }`
+                                    );
+                                  }
+                                  toast.error(
+                                    `Cannot delete attribute. It is used in ${messages.join(
+                                      " and "
+                                    )}.`
+                                  );
+                                  return;
+                                }
+                                setDeleteAttributeItem(attribute);
+                              }}
+                              disabled={
+                                !!(
+                                  (attribute.itemCount &&
+                                    attribute.itemCount > 0) ||
+                                  (attribute.variantUsageCount &&
+                                    attribute.variantUsageCount > 0)
+                                )
+                              }
+                              className={`cursor-pointer ${
+                                (attribute.itemCount &&
+                                  attribute.itemCount > 0) ||
+                                (attribute.variantUsageCount &&
+                                  attribute.variantUsageCount > 0)
+                                  ? "opacity-50 cursor-not-allowed"
+                                  : "text-destructive"
+                              }`}
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
                               Delete
+                              {((attribute.itemCount &&
+                                attribute.itemCount > 0) ||
+                                (attribute.variantUsageCount &&
+                                  attribute.variantUsageCount > 0)) ? (
+                                <span className="ml-auto text-xs text-muted-foreground">
+                                  (in use)
+                                </span>
+                              ) : null}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
