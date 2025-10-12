@@ -670,7 +670,7 @@ export function OrderForm({
             {/* Terms and Place Order */}
             <Card className="border border-gray-200">
               <CardContent className="p-4 space-y-4">
-                <div className="flex   items-start space-x-3">
+                <div className="flex items-start space-x-3">
                   <Checkbox
                     id="terms"
                     checked={orderForm.agreeToTerms}
