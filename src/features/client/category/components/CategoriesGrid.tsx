@@ -117,7 +117,7 @@ async function CategoriesContent() {
             key={category._id}
             className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 rounded-xl bg-white"
           >
-            <Card className="group overflow-hidden border-0 shadow-none">
+            <Card className="group overflow-hidden border-0 shadow-none py-0">
               <CardContent className="p-0">
                 <div className="relative overflow-hidden">
                   <img

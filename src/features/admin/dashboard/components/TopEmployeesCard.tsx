@@ -172,84 +172,89 @@ export const TopEmployeesCard: React.FC = () => {
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="text-xs text-muted-foreground mb-4">
-          Top employees by completed orders revenue
-          {stats?.period && (
-            <div className="mt-1">
-              Period: {format(new Date(stats.period.start), "MMM dd, yyyy")} -{" "}
-              {format(new Date(stats.period.end), "MMM dd, yyyy")}
+
+      <CardContent className="grow flex flex-col justify-between">
+        <div>
+          <div className="text-xs text-muted-foreground mb-4">
+            Top employees by completed orders revenue
+            {stats?.period && (
+              <div className="mt-1">
+                Period: {format(new Date(stats.period.start), "MMM dd, yyyy")} -{" "}
+                {format(new Date(stats.period.end), "MMM dd, yyyy")}
+              </div>
+            )}
+          </div>
+
+          {isLoading ? (
+            <div className="h-[400px] flex items-center justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            </div>
+          ) : stats?.employees && stats.employees.length > 0 ? (
+            <div className="space-y-3 max-h-[400px] overflow-y-auto">
+              {stats.employees.map((employee: TopEmployee, index: number) => (
+                <div
+                  key={employee.employeeId}
+                  className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors"
+                >
+                  <div className="flex-shrink-0">{getRankIcon(index)}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h4 className="text-sm font-medium text-gray-900 truncate">
+                        {employee.employeeName}
+                      </h4>
+                      {employee.employeeRole && (
+                        <span
+                          className={`text-xs px-2 py-1 rounded-full font-medium ${getRoleBadgeColor(
+                            employee.employeeRole
+                          )}`}
+                        >
+                          {employee.employeeRole}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className="text-xs text-gray-500 truncate">
+                        {employee.employeeEmail}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-xs text-gray-600">
+                        Orders:{" "}
+                        <span className="font-medium">
+                          {employee.totalOrders}
+                        </span>
+                      </span>
+                      <span className="text-xs text-gray-600">
+                        Avg:{" "}
+                        <span className="font-medium">
+                          {formatCurrency(employee.avgOrderValue)}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-gray-900">
+                      {formatCurrency(employee.totalAmount)}
+                    </p>
+                    <p className="text-xs text-gray-500">Total Revenue</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="h-[400px] flex items-center justify-center text-muted-foreground">
+              <div className="text-center">
+                <UserCheck className="h-12 w-12 mx-auto text-gray-300 mb-3" />
+                <p className="text-sm font-medium">
+                  No employee data available
+                </p>
+                <p className="text-xs">
+                  No completed orders assigned to employees in this period
+                </p>
+              </div>
             </div>
           )}
         </div>
-
-        {isLoading ? (
-          <div className="h-[400px] flex items-center justify-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
-        ) : stats?.employees && stats.employees.length > 0 ? (
-          <div className="space-y-3 max-h-[400px] overflow-y-auto">
-            {stats.employees.map((employee: TopEmployee, index: number) => (
-              <div
-                key={employee.employeeId}
-                className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors"
-              >
-                <div className="flex-shrink-0">{getRankIcon(index)}</div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h4 className="text-sm font-medium text-gray-900 truncate">
-                      {employee.employeeName}
-                    </h4>
-                    {employee.employeeRole && (
-                      <span
-                        className={`text-xs px-2 py-1 rounded-full font-medium ${getRoleBadgeColor(
-                          employee.employeeRole
-                        )}`}
-                      >
-                        {employee.employeeRole}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 mb-2">
-                    <span className="text-xs text-gray-500 truncate">
-                      {employee.employeeEmail}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-xs text-gray-600">
-                      Orders:{" "}
-                      <span className="font-medium">
-                        {employee.totalOrders}
-                      </span>
-                    </span>
-                    <span className="text-xs text-gray-600">
-                      Avg:{" "}
-                      <span className="font-medium">
-                        {formatCurrency(employee.avgOrderValue)}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-gray-900">
-                    {formatCurrency(employee.totalAmount)}
-                  </p>
-                  <p className="text-xs text-gray-500">Total Revenue</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="h-[400px] flex items-center justify-center text-muted-foreground">
-            <div className="text-center">
-              <UserCheck className="h-12 w-12 mx-auto text-gray-300 mb-3" />
-              <p className="text-sm font-medium">No employee data available</p>
-              <p className="text-xs">
-                No completed orders assigned to employees in this period
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* Summary Stats */}
         {stats && stats.employees.length > 0 && (

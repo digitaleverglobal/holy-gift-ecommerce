@@ -180,6 +180,37 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
       },
     },
     {
+      accessorKey: "productCount",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted !p-0"
+          >
+            Total Products
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-4 w-4" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
+      cell: ({ row }) => {
+        const count = row.getValue("productCount") as number;
+        return (
+          <div className="text-center">
+            <Badge variant="outline" className="font-semibold">
+              {count || 0}
+            </Badge>
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: "createdAt",
       header: ({ column }) => {
         return (
@@ -240,11 +271,35 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => setDeleteCategory(category)}
-                className="text-destructive cursor-pointer"
+                onClick={() => {
+                  if (category.productCount && category.productCount > 0) {
+                    toast.error(
+                      `Cannot delete category. It has ${
+                        category.productCount
+                      } product${
+                        category.productCount > 1 ? "s" : ""
+                      } associated with it.`
+                    );
+                    return;
+                  }
+                  setDeleteCategory(category);
+                }}
+                disabled={
+                  !!(category.productCount && category.productCount > 0)
+                }
+                className={`cursor-pointer ${
+                  category.productCount && category.productCount > 0
+                    ? "opacity-50 cursor-not-allowed"
+                    : "text-destructive"
+                }`}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete
+                {category.productCount && category.productCount > 0 ? (
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    ({category.productCount} products)
+                  </span>
+                ) : null}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
