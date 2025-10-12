@@ -11,6 +11,7 @@ import { AlreadyExistsError } from "@/lib/errors/custom-errors";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { CategoryValidation } from "@/features/admin/categories/validation/categoryValidation";
 import { revalidatePath } from "next/cache";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,7 +23,35 @@ export async function GET(request: NextRequest) {
       .sort({ createdAt: -1 })
       .lean();
 
-    return createSuccessResponse({ categories });
+    // Get product count for each category using aggregation
+    const productCounts = await ProductModel.aggregate([
+      {
+        $group: {
+          _id: "$category_id",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    // Create a map of category ID to product count
+    const countMap: Record<string, number> = {};
+    productCounts.forEach((item) => {
+      if (item._id) {
+        countMap[item._id.toString()] = item.count;
+      }
+    });
+
+    // Add product count to each category
+    const categoriesWithCount = categories.map((category: any) => {
+      const categoryIdString = category._id.toString();
+      const productCount = countMap[categoryIdString] || 0;
+      return {
+        ...category,
+        productCount,
+      };
+    });
+
+    return createSuccessResponse({ categories: categoriesWithCount });
   } catch (error) {
     return handleApiError(error);
   }
