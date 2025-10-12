@@ -161,7 +161,7 @@ export default function AttributesPage({
   const totalAttributes = attributes.length;
   const totalItems = attributeItems.length;
   const recentAttributes = attributes.filter((attr) => {
-    const createdDate = new Date(attr.createdAt ?? "");
+    const createdDate = new Date(attr.created_at || attr.createdAt || "");
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     return createdDate >= weekAgo;
@@ -328,7 +328,9 @@ export default function AttributesPage({
                                 )}
                               {" • Created "}
                               {new Date(
-                                attribute.createdAt ?? ""
+                                attribute.created_at ||
+                                  attribute.createdAt ||
+                                  ""
                               ).toLocaleDateString()}
                             </p>
                           </div>
@@ -413,10 +415,10 @@ export default function AttributesPage({
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
                               Delete
-                              {((attribute.itemCount &&
+                              {(attribute.itemCount &&
                                 attribute.itemCount > 0) ||
-                                (attribute.variantUsageCount &&
-                                  attribute.variantUsageCount > 0)) ? (
+                              (attribute.variantUsageCount &&
+                                attribute.variantUsageCount > 0) ? (
                                 <span className="ml-auto text-xs text-muted-foreground">
                                   (in use)
                                 </span>
