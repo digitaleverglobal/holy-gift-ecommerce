@@ -176,6 +176,37 @@ export function BrandDataTable({
       },
     },
     {
+      accessorKey: "productCount",
+      header: ({ column }) => {
+        return (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="cursor-pointer hover:bg-muted"
+          >
+            Total Products
+            {column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-4 w-4" />
+            ) : column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-4 w-4" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+            )}
+          </Button>
+        );
+      },
+      cell: ({ row }) => {
+        const count = row.getValue("productCount") as number;
+        return (
+          <div className="text-center">
+            <Badge variant="outline" className="font-semibold">
+              {count || 0}
+            </Badge>
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: "created_at",
       header: ({ column }) => {
         return (
@@ -250,11 +281,33 @@ export function BrandDataTable({
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => onDelete(brand)}
-                className="text-destructive cursor-pointer"
+                onClick={() => {
+                  if (brand.productCount && brand.productCount > 0) {
+                    toast.error(
+                      `Cannot delete brand. It has ${
+                        brand.productCount
+                      } product${
+                        brand.productCount > 1 ? "s" : ""
+                      } associated with it.`
+                    );
+                    return;
+                  }
+                  onDelete(brand);
+                }}
+                disabled={!!(brand.productCount && brand.productCount > 0)}
+                className={`cursor-pointer ${
+                  brand.productCount && brand.productCount > 0
+                    ? "opacity-50 cursor-not-allowed"
+                    : "text-destructive"
+                }`}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete
+                {brand.productCount && brand.productCount > 0 && (
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    ({brand.productCount} products)
+                  </span>
+                )}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
