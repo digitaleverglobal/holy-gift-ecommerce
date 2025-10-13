@@ -24,13 +24,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2 } from "lucide-react";
+import { Loader2, Upload, X } from "lucide-react";
 import { ImageUpload } from "./ImageUpload";
 import { RichTextEditor } from "./RichTextEditor";
 import { CategoryValidation } from "../validation/categoryValidation";
 import { useCategoriesMutations } from "../lib/useUpdateCategory";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 type CategoryInput = z.infer<
   typeof CategoryValidation.categoryValidationSchema
@@ -49,6 +50,7 @@ export function AddCategoryDialog({
 AddCategoryDialogProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const { createCategory } = useCategoriesMutations();
 
   const form = useForm<CategoryInput>({
@@ -77,19 +79,67 @@ AddCategoryDialogProps) {
     }
   }, [watchTitle, form]);
 
+  // Clean up object URLs when dialog closes
+  useEffect(() => {
+    return () => {
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+    };
+  }, [files]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = event.target.files;
+    if (selectedFiles) {
+      const newFiles = Array.from(selectedFiles).filter((file) =>
+        file.type.startsWith("image/")
+      );
+      if (selectedFiles.length > newFiles.length) {
+        toast.error("Only image files are allowed");
+      }
+      setFiles((prev) => [...prev, ...newFiles]);
+      event.target.value = "";
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => {
+      const newFiles = prev.filter((_, i) => i !== index);
+      // Revoke object URL for the removed file
+      URL.revokeObjectURL(URL.createObjectURL(prev[index]));
+      return newFiles;
+    });
+  };
+
   const handleSubmit = async (data: CategoryInput) => {
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      const res = await createCategory(data);
+      let imageUrl = "";
+
+      // Upload files to Cloudinary if any files are selected
+      if (files.length > 0) {
+        const uploadPromises = files.map((file) => uploadToCloudinary(file));
+        const uploadedUrls = await Promise.all(uploadPromises);
+        // Use the first uploaded image as the main image
+        imageUrl = uploadedUrls[0];
+      }
+
+      // Include image URL in the payload
+      const payload = {
+        ...data,
+        image_url: imageUrl,
+      };
+
+      const res = await createCategory(payload);
       if (!res.success) {
         toast.error(res.message || "Failed to create category");
+        return;
       }
       toast.success("Category created successfully");
       // onSubmit(data);
       form.reset();
+      setFiles([]);
     } catch (error) {
       console.error("Error submitting category:", error);
+      toast.error("Failed to create category");
     } finally {
       router.refresh();
       setIsSubmitting(false);
@@ -100,6 +150,8 @@ AddCategoryDialogProps) {
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       form.reset();
+      files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
+      setFiles([]);
     }
     onOpenChange(newOpen);
   };
@@ -172,26 +224,52 @@ AddCategoryDialogProps) {
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="image_url"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category Image</FormLabel>
-                  <FormControl>
-                    <ImageUpload
-                      value={field.value || ""}
-                      onChange={(url) => form.setValue("image_url", url)}
-                      onRemove={() => form.setValue("image_url", "")}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Upload an image for the category
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
+            <div className="space-y-2">
+              <FormLabel>Category Image</FormLabel>
+              <div className="flex gap-2">
+                <Input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileChange}
+                  className="max-w-sm"
+                  id="file-input"
+                />
+                <Button
+                  type="button"
+                  onClick={() => document.getElementById("file-input")?.click()}
+                  size="sm"
+                >
+                  <Upload className="h-4 w-4" />
+                </Button>
+              </div>
+              {files.length > 0 && (
+                <div className="flex gap-4 flex-wrap">
+                  {files.map((file, index) => (
+                    <div key={index} className="relative w-32 h-32">
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={file.name}
+                        className="w-full h-full object-cover rounded-md border"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                        onClick={() => removeFile(index)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
               )}
-            />
+              <FormDescription>
+                Upload an image for the category. Only the first image will be
+                used as the main category image.
+              </FormDescription>
+            </div>
 
             <FormField
               control={form.control}

@@ -224,7 +224,6 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
       };
 
       const response = await createPurchase(purchaseData);
-      console.log("Purchase created:", response);
       if (data.supplierPaidAmount > 0) {
         const paymentData = {
           supplier_id: data.supplierId,
@@ -257,7 +256,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
           <Card className="gradient-card shadow-card border-dashed border-primary/30 border-2 py-2">
             <CardHeader className="border-b border-border/50">
-              <CardTitle className="flex items-center gap-3 text-2xl">
+              <CardTitle className="flex items-center gap-3 text-xl">
                 <div className="p-2 rounded-lg bg-primary/20">
                   <Search className="h-6 w-6 text-primary" />
                 </div>
@@ -322,7 +321,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
           <Card className="gradient-card shadow-card border-2 border-dashed border-primary/30 pt-2 pb-0">
             <CardHeader className="border-b border-border/50">
               <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-3 text-2xl">
+                <CardTitle className="flex items-center gap-3 text-xl">
                   <div className="p-2 rounded-lg bg-primary/20">
                     <ShoppingCart className="h-6 w-6 text-primary" />
                   </div>
@@ -343,28 +342,28 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
                 <table className="w-full">
                   <thead>
                     <tr className="border-2 border-primary/20 bg-white">
-                      <th className="text-left p-4 font-semibold text-foreground">
+                      <th className="text-left p-4 font-medium text-foreground">
                         Name
                       </th>
-                      <th className="text-left p-4 font-semibold text-foreground">
+                      <th className="text-left p-4 font-medium text-foreground">
                         Image
                       </th>
-                      <th className="text-left p-4 font-semibold text-foreground">
+                      <th className="text-left p-4 font-medium text-foreground">
                         Variation
                       </th>
-                      <th className="text-left p-4 font-semibold text-foreground">
+                      <th className="text-left p-4 font-medium text-foreground">
                         SKU
                       </th>
-                      <th className="text-left p-4 font-semibold text-foreground">
+                      <th className="text-left p-4 font-medium text-foreground">
                         Unit Cost*
                       </th>
-                      <th className="text-left p-4 font-semibold text-foreground">
+                      <th className="text-left p-4 font-medium text-foreground">
                         Purchase Unit*
                       </th>
-                      <th className="text-left p-4 font-semibold text-foreground">
+                      <th className="text-left p-4 font-medium text-foreground">
                         Subtotal*
                       </th>
-                      <th className="text-left p-4 font-semibold text-foreground">
+                      <th className="text-left p-4 font-medium text-foreground">
                         Action
                       </th>
                     </tr>
@@ -526,7 +525,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
 
           <Card className="gradient-card shadow-card border-2 border-dashed border-primary/30 pt-2">
             <CardHeader className="border-b border-border/50">
-              <CardTitle className="flex items-center gap-3 text-2xl">
+              <CardTitle className="flex items-center gap-3 text-xl">
                 <div className="p-2 rounded-lg bg-primary/20">
                   <FileText className="h-6 w-6 text-primary" />
                 </div>
@@ -786,12 +785,12 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                  Purchase Order Submitting...
+                  Purchase Submitting...
                 </>
               ) : (
                 <>
                   <ShoppingCart className="h-5 w-5 mr-2" />
-                  Submit Purchase Order
+                  Submit Purchase
                 </>
               )}
             </Button>

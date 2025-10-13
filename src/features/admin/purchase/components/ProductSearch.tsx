@@ -166,7 +166,7 @@ export default function ProductSearch({
               placeholder="Search by product name or SKU..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 h-12 border-2 focus:border-primary/50"
+              className="pl-10 h-12 border-2 focus-visible:!ring-0 focus-visible:!ring-transparent focus-visible:!border-gray-200 focus:!outline-none"
             />
           </div>
 

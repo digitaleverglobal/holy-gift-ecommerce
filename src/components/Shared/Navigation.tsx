@@ -368,7 +368,8 @@ function DesktopSearchBar({
                 e.stopPropagation();
               }
             }}
-            className="w-full h-10 pl-10 pr-12 text-sm bg-white border border-gray-200 rounded-lg shadow-none hover:border-gray-300 focus:border-primary focus:ring-1 focus:ring-primary/10 transition-all duration-200 placeholder:text-gray-400"
+            className="w-full h-10 pl-10 pr-12 text-sm bg-white border border-gray-200 rounded-lg shadow-none placeholder:text-gray-400 
+             focus-visible:!ring-0 focus-visible:!ring-transparent focus-visible:!border-gray-200 focus:!outline-none"
           />
           <div className="absolute inset-y-0 right-0 flex items-center">
             <Button
@@ -378,7 +379,7 @@ function DesktopSearchBar({
                 // Prevent input from losing focus when clicking search button
                 e.preventDefault();
               }}
-              className="mr-1 h-8 w-8 bg-primary hover:bg-primary/90 text-white rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+              className="mr-1 h-8 w-8 bg-[#333333]/80 hover:bg-primary/90 text-white rounded-md transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <SearchIcon className="h-3.5 w-3.5" />
             </Button>

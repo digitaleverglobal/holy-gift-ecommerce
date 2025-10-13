@@ -213,7 +213,7 @@ export function OrderForm({
     <div id="order-form-section" className="max-w-6xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="text-center mb-6">
-        <h2 className="text-3xl font-bold text-gray-900 mb-1">
+        <h2 className="text-3xl font-bold text-[#333333] mb-1">
           Complete Your Order
         </h2>
         <p className="text-gray-600">
@@ -591,7 +591,7 @@ export function OrderForm({
             )}
 
             {/* Order Summary */}
-            <Card className="border border-gray-200 shadow-lg gap-1">
+            <Card className="border border-gray-200 shadow gap-1">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg font-semibold text-gray-900">
                   Order Summary
