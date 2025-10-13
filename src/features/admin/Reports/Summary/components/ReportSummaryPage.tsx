@@ -1,102 +1,232 @@
 "use client";
 
-import { useState } from "react";
-import { FilterSection, FilterState } from "./FilterSection";
+import { useState, useEffect, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { FilterSection } from "./FilterSection";
 import { SalesAmountSection } from "./SalesAmountSection";
 import { PurchaseSummarySection } from "./PurchaseSummarySection";
 import { CourierSummarySection } from "./CourierSummarySection";
 import { FailedOrderSummarySection } from "./FailedOrderSummarySection";
 import { TotalSummarySection } from "./TotalSummarySection";
+import { ReportSummarySkeleton } from "./ReportSummarySkeleton";
+import { fetchReportSummary } from "../lib/api/getReportSummaryClient";
+import { ReportSummaryResponse } from "../types/report-summary.types";
+import { TrendingUpIcon } from "lucide-react";
+import { DateRange } from "react-day-picker";
 
-// Mock data - replace with actual API calls
-const mockData = {
-  salesAmount: {
-    totalSalesGrandTotal: "3,639,179.00 Tk",
-    totalSalesOrders: "5232 Orders",
-    shippingChargeCollected: "470,730.00 Tk",
-    shippingChargeOrders: "5232 Orders",
-    orderTotalWithShipping: "4,109,909.00 Tk",
-    orderTotalOrders: "5232 Orders",
-    courierChargeFromAPI: "0.00 Tk",
-    courierAPIOrders: "5232 Orders",
-    courierChargeOtherExpense: "0.00 Tk",
-    returnedPendingCharge: "-130.00 Tk",
-    returnedOrders: "335 Order",
-    totalCourierCharge: "-130.00 Tk",
-    afterReducingCourierCharge: "4,110,039.00 Tk",
-    purchaseAmountSoldItems: "63,345.00 Tk",
-    purchaseUnits: "5327 Unit",
-    profitLoss: "4,046,694.00 Tk",
-    profitLossUnits: "5327 Unit",
-  },
-  purchaseSummary: {
-    totalProductPurchased: "0.00 Tk",
-    totalPayment: "0.00 Tk",
-    supplierDue: "0.00 Tk",
-    totalSupplierReturn: "0.00 Tk",
-    totalOtherCost: "0.00 Tk",
-  },
-  courierSummary: {
-    inCourier: "2,018,900.00 Tk",
-    inCourierOrders: "2880 Orders",
-    receivableDelivered: "9,958.00 Tk",
-    receivableOrders: "13 Orders",
-    pendingReturn: "226,377.00 Tk",
-    pendingReturnOrders: "331 Orders",
-    totalOrders: "2893",
-    totalAmount: "2,028,858.00 Tk",
-    purchaseAmountSalesItems: "18,025.00 Tk",
-    profitLoss: "2,010,833.00 Tk",
-  },
-  failedOrderSummary: {
-    totalOrders: "524",
-    completedDelivered: "202",
-    canceledReturned: "15",
-    successRate: "38.55",
-  },
-  totalSummary: {
-    otherExpense: "0.00 Tk",
-    otherIncome: "0.00 Tk",
-    salesProfit: "4,046,694.00 Tk",
-    salesProfitUnits: "5327 Unit",
-    netIncome: "4,046,694.00 Tk",
-  },
-};
+// Initial empty state for loading
 
-export default function ReportsSummaryPage() {
-  const [filters, setFilters] = useState<FilterState>({
-    dateFilter: "today",
-    orderDateFilter: "created",
-  });
+interface ReportSummaryPageProps {
+  initialData?: ReportSummaryResponse;
+}
 
-  const handleFiltersChange = (newFilters: FilterState) => {
-    setFilters(newFilters);
-    // Here you would typically make API calls to fetch new data based on filters
-    console.log("Filters changed:", newFilters);
+export default function ReportsSummaryPage({
+  initialData,
+}: ReportSummaryPageProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
+
+  // Initialize filter states from query params
+  const orderDateFilter = searchParams.get("orderDateFilter") || "created";
+  const startDate = searchParams.get("start_date");
+  const endDate = searchParams.get("end_date");
+
+  // Validate and initialize date range
+  const initialDateRange = (() => {
+    if (startDate && endDate) {
+      const from = new Date(startDate);
+      const to = new Date(endDate);
+      // Ensure dates are valid
+      if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
+        return { from, to };
+      }
+    }
+    // Default to today if no valid dates
+    const today = new Date();
+    return { from: today, to: today };
+  })();
+
+  const [data, setData] = useState<ReportSummaryResponse | null>(
+    initialData || null
+  );
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasData, setHasData] = useState(!!initialData);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(
+    initialDateRange
+  );
+  const [orderFilter, setOrderFilter] = useState(orderDateFilter);
+
+  // Update query params
+  const updateQuery = (key: string, value: string | null | undefined) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!value || value === "all") {
+      params.delete(key);
+    } else {
+      params.set(key, value);
+    }
+
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
   };
 
+  const updateQueries = (
+    entries: Record<string, string | null | undefined>
+  ) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    Object.entries(entries).forEach(([key, value]) => {
+      if (!value || value === "all") {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
+    });
+
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
+  };
+
+  const handleDateRangeChange = (range: DateRange | undefined) => {
+    setDateRange(range);
+
+    if (!range || !range.from) {
+      updateQueries({ start_date: null, end_date: null });
+      return;
+    }
+
+    const startDate = new Date(range.from);
+    startDate.setHours(0, 0, 0, 0);
+
+    const endDate = range.to ? new Date(range.to) : new Date(range.from);
+    endDate.setHours(23, 59, 59, 999);
+
+    updateQueries({
+      start_date: startDate.toISOString(),
+      end_date: endDate.toISOString(),
+    });
+  };
+
+  const handleOrderDateFilterChange = (value: string) => {
+    setOrderFilter(value);
+    updateQuery("orderDateFilter", value);
+  };
+
+  const handleGenerateReport = async () => {
+    if (!dateRange?.from) {
+      toast.error("Please select a date range.");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const startDate = new Date(dateRange.from);
+      startDate.setHours(0, 0, 0, 0);
+
+      const endDate = dateRange.to
+        ? new Date(dateRange.to)
+        : new Date(dateRange.from);
+      endDate.setHours(23, 59, 59, 999);
+
+      const reportData = await fetchReportSummary({
+        orderDateFilter: orderFilter,
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      });
+
+      setData(reportData);
+      setHasData(true);
+
+      // Update URL with current filters
+      updateQueries({
+        orderDateFilter: orderFilter,
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      });
+    } catch (error) {
+      console.error("Error fetching report data:", error);
+      toast.error("Failed to fetch report data. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Auto-load report if we have initial data or URL params
+  useEffect(() => {
+    if (initialData) {
+      setData(initialData);
+      setHasData(true);
+    } else if (startDate && endDate) {
+      handleGenerateReport();
+    }
+  }, []); // Only run on mount
+
   return (
-    <div className="container mx-auto w-full">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Report Summary</h1>
-        <p className="text-gray-600 mt-2">
-          Comprehensive overview of your e-commerce performance
-        </p>
-      </div>
-
-      <FilterSection onFiltersChange={handleFiltersChange} />
-
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <SalesAmountSection data={mockData.salesAmount} />
-          <PurchaseSummarySection data={mockData.purchaseSummary} />
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <CourierSummarySection data={mockData.courierSummary} />
-          <FailedOrderSummarySection data={mockData.failedOrderSummary} />
+    <div className="min-h-screen ">
+      <div className=" mx-auto w-full">
+        {/* Header */}
+        <div className="mb-4">
+          <div className="flex items-center gap-3 mb-4">
+            <div>
+              <h1 className="text-2xl font-medium text-gray-900">
+                Report Summary
+              </h1>
+              <p className="text-sm text-gray-500 mt-1">
+                Comprehensive overview of your e-commerce performance
+              </p>
+            </div>
+          </div>
         </div>
 
-        <TotalSummarySection data={mockData.totalSummary} />
+        {/* Filter Section */}
+        <div className="mb-4">
+          <FilterSection
+            dateRange={dateRange}
+            onDateRangeChange={handleDateRangeChange}
+            orderDateFilter={orderFilter}
+            onOrderDateFilterChange={handleOrderDateFilterChange}
+            onGenerateReport={handleGenerateReport}
+            isLoading={isLoading}
+          />
+        </div>
+
+        {/* Loading State */}
+        {isLoading && <ReportSummarySkeleton />}
+
+        {/* Empty State */}
+        {!isLoading && !hasData && (
+          <div className="text-center py-16">
+            <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+              <TrendingUpIcon className="h-8 w-8 text-gray-400" />
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              Ready to Generate Report
+            </h3>
+            <p className="text-gray-500 max-w-md mx-auto">
+              Select a date range above and click "Generate Report" to view your
+              business analytics.
+            </p>
+          </div>
+        )}
+
+        {/* Report Data */}
+        {!isLoading && hasData && data && (
+          <div className="space-y-4 animate-in fade-in-50 duration-500">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <SalesAmountSection data={data.salesAmount} />
+              <PurchaseSummarySection data={data.purchaseSummary} />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <CourierSummarySection data={data.courierSummary} />
+              <FailedOrderSummarySection data={data.failedOrderSummary} />
+            </div>
+            <TotalSummarySection data={data.totalSummary} />
+          </div>
+        )}
       </div>
     </div>
   );

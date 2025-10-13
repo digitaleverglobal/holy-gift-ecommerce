@@ -22,8 +22,8 @@ export function FailedOrderSummarySection({
   data,
 }: FailedOrderSummarySectionProps) {
   return (
-    <Card className="mb-6">
-      <CardHeader className="pb-3">
+    <Card className="gap-1">
+      <CardHeader className="pb-0">
         <CardTitle className="text-lg font-semibold">
           Failed Order Summary
         </CardTitle>

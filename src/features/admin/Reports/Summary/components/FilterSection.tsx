@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -9,139 +7,134 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-// import { DatePickerWithRange } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { DateRange } from "react-day-picker";
+import { BarChart3Icon, FilterIcon, RotateCcwIcon } from "lucide-react";
+import { ReportDateRangePicker } from "./DatePickerWithRange";
 
 export interface FilterState {
-  dateFilter: string;
   customDateRange?: DateRange;
   orderDateFilter: string;
+  start_date?: string;
+  end_date?: string;
 }
 
 interface FilterSectionProps {
-  onFiltersChange: (filters: FilterState) => void;
+  dateRange?: DateRange;
+  onDateRangeChange: (range: DateRange | undefined) => void;
+  orderDateFilter: string;
+  onOrderDateFilterChange: (value: string) => void;
+  onGenerateReport: () => void;
+  isLoading?: boolean;
 }
 
-export function FilterSection({ onFiltersChange }: FilterSectionProps) {
-  const [filters, setFilters] = useState<FilterState>({
-    dateFilter: "today",
-    orderDateFilter: "created",
-  });
-
-  const [showDatePicker, setShowDatePicker] = useState(false);
-
-  const dateOptions = [
-    { value: "today", label: "Today" },
-    { value: "yesterday", label: "Yesterday" },
-    { value: "last7days", label: "Last 7 Days" },
-    { value: "lastMonth", label: "Last Month" },
-    { value: "thisMonth", label: "This Month" },
-    { value: "lastYear", label: "Last Year" },
-    { value: "thisYear", label: "This Year" },
-    { value: "max", label: "Max" },
-    { value: "custom", label: "Custom Date Range" },
-  ];
-
-  const handleDateFilterChange = (value: string) => {
-    const newFilters = { ...filters, dateFilter: value };
-    if (value === "custom") {
-      setShowDatePicker(true);
-    } else {
-      setShowDatePicker(false);
-      newFilters.customDateRange = undefined;
-    }
-    setFilters(newFilters);
-    onFiltersChange(newFilters);
-  };
-
-  const handleCustomDateChange = (dateRange: DateRange | undefined) => {
-    const newFilters = { ...filters, customDateRange: dateRange };
-    setFilters(newFilters);
-    onFiltersChange(newFilters);
-  };
-
-  const handleOrderDateFilterChange = (value: string) => {
-    const newFilters = { ...filters, orderDateFilter: value };
-    setFilters(newFilters);
-    onFiltersChange(newFilters);
+export function FilterSection({
+  dateRange,
+  onDateRangeChange,
+  orderDateFilter,
+  onOrderDateFilterChange,
+  onGenerateReport,
+  isLoading,
+}: FilterSectionProps) {
+  const handleReset = () => {
+    const today = new Date();
+    onDateRangeChange({
+      from: today,
+      to: today,
+    });
+    onOrderDateFilterChange("created");
   };
 
   return (
-    <Card className="mb-6">
-      <CardHeader>
-        <CardTitle>Filter Reports</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+      <div className="p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="p-2 bg-emerald-50 rounded-lg">
+            <BarChart3Icon className="h-5 w-5 text-emerald-600" />
+          </div>
+          <div>
+            <h3 className="text-lg font-medium text-gray-900">
+              Report Filters
+            </h3>
+            <p className="text-sm text-gray-500">
+              Select date range and order date filter to generate your report.
+              Default today data shown.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-3">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Date Filter</label>
-            <Select
-              value={filters.dateFilter}
-              onValueChange={handleDateFilterChange}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select date range" />
-              </SelectTrigger>
-              <SelectContent>
-                {dateOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+              Date Range
+            </label>
+            <div className="relative">
+              <ReportDateRangePicker
+                date={dateRange}
+                setDate={onDateRangeChange}
+                className="w-full"
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">
-              Order Date Filter Apply On
+            <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+              Order Date Filter
             </label>
             <Select
-              value={filters.orderDateFilter}
-              onValueChange={handleOrderDateFilterChange}
+              value={orderDateFilter}
+              onValueChange={onOrderDateFilterChange}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select order date filter" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="created">Created Date</SelectItem>
-                <SelectItem value="courier">Courier Submitted Date</SelectItem>
+                <SelectItem value="created">Order Created Date</SelectItem>
+                <SelectItem value="updated">Order Updated Date</SelectItem>
               </SelectContent>
             </Select>
           </div>
-
-          {/* {showDatePicker && (
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Custom Date Range</label>
-              <DatePickerWithRange
-                date={filters.customDateRange}
-                onDateChange={handleCustomDateChange}
-              />
-            </div>
-          )} */}
         </div>
 
-        <div className="flex gap-2 pt-2">
-          <Button onClick={() => onFiltersChange(filters)}>
-            Apply Filters
+        <div className="flex items-center gap-3 pt-4 border-t border-gray-200">
+          <Button
+            onClick={onGenerateReport}
+            disabled={isLoading || !dateRange}
+            className="bg-[#333333] hover:bg-amber-500 text-white px-6 py-2.5 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                Generating Report...
+              </>
+            ) : (
+              <>
+                <FilterIcon className="h-4 w-4 " />
+                Generate Report
+              </>
+            )}
           </Button>
           <Button
             variant="outline"
-            onClick={() => {
-              const resetFilters: FilterState = {
-                dateFilter: "today",
-                orderDateFilter: "created",
-              };
-              setFilters(resetFilters);
-              setShowDatePicker(false);
-              onFiltersChange(resetFilters);
-            }}
+            onClick={handleReset}
+            disabled={isLoading}
+            className="border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2.5 rounded-lg transition-colors duration-200"
           >
+            <RotateCcwIcon className="h-4 w-4 " />
             Reset
           </Button>
+
+          {dateRange && (
+            <div className="text-sm text-gray-600 bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
+              <span className="font-medium">Selected:</span>{" "}
+              {dateRange.from?.toLocaleDateString()}
+              {dateRange.to &&
+                dateRange.from !== dateRange.to &&
+                ` - ${dateRange.to.toLocaleDateString()}`}
+            </div>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
