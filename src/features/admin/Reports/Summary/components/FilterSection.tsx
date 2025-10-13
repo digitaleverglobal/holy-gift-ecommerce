@@ -72,6 +72,8 @@ export function FilterSection({
               <ReportDateRangePicker
                 date={dateRange}
                 setDate={onDateRangeChange}
+                onGenerateReport={onGenerateReport}
+                isLoading={isLoading}
                 className="w-full"
               />
             </div>

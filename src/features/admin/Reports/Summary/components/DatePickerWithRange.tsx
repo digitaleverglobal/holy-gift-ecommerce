@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, FilterIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -20,12 +20,15 @@ import {
   endOfWeek,
   subDays,
 } from "date-fns";
+import { useState } from "react";
 
 interface DatePickerWithRangeProps {
   date: DateRange | undefined;
   setDate: (date: DateRange | undefined) => void;
   className?: string;
   buttonClassName?: string;
+  onGenerateReport?: () => void;
+  isLoading?: boolean;
 }
 
 export function ReportDateRangePicker({
@@ -33,8 +36,11 @@ export function ReportDateRangePicker({
   date,
   setDate,
   buttonClassName,
+  onGenerateReport,
+  isLoading,
 }: DatePickerWithRangeProps) {
   const today = new Date();
+  const [open, setOpen] = useState(false);
 
   const presets = [
     {
@@ -90,7 +96,7 @@ export function ReportDateRangePicker({
 
   return (
     <div className={cn("grid gap-2", className)}>
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             id="date"
@@ -144,14 +150,35 @@ export function ReportDateRangePicker({
             </div>
           </div>
           {date && (
-            <div className="p-3 border-t">
+            <div className="p-3 border-t flex gap-3">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setDate(undefined)}
-                className="w-1/6 px-4 cursor-pointer bg-red-500 text-white mx-auto"
+                className="w-1/6 px-4 cursor-pointer bg-red-500 text-white"
               >
                 Clear
+              </Button>
+              <Button
+                onClick={() => {
+                  onGenerateReport?.();
+                  setOpen(false);
+                }}
+                className="bg-[#333333] hover:bg-[#333333]/70 text-white  px-4 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isLoading || !date}
+                size="sm"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin " />
+                    Generating Report...
+                  </>
+                ) : (
+                  <>
+                    <FilterIcon className="h-4 w-4 " />
+                    Generate Report
+                  </>
+                )}
               </Button>
             </div>
           )}
