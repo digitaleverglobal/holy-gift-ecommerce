@@ -40,6 +40,11 @@ export const menuData: MenuItem[] = [
               new Date().toISOString().split("T")[0]
             }+23%3A59%3A59&page=1`,
           },
+          {
+            id: "incomplete-orders",
+            label: "Incomplete Orders",
+            href: "/admin/order-management/orders/incomplete-orders",
+          },
         ],
       },
       {
