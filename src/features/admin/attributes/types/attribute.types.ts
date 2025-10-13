@@ -14,6 +14,8 @@ export interface Attribute {
   // name?: string; // For form use only
   createdAt?: string; // For form use only
   updatedAt?: string; // For form use only
+  itemCount?: number;
+  variantUsageCount?: number;
 }
 
 export interface AttributeItem {

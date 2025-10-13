@@ -1,17 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import Link from "next/link";
-import { Search, Filter, Grid, List, ArrowLeft } from "lucide-react";
+import { Search, Grid, List, ArrowLeft, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ProductCard } from "../../product/components/ProductCard";
 
@@ -78,12 +70,25 @@ export function CategoryProductsPage({
   const [loading, setLoading] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState(searchParams.sort || "created_at");
-  const [sortOrder, setSortOrder] = useState(searchParams.order || "desc");
   const [minPrice, setMinPrice] = useState(searchParams.min_price || "");
   const [maxPrice, setMaxPrice] = useState(searchParams.max_price || "");
 
-  const fetchProducts = async (page: number = 1) => {
+  // Debounce effect for search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchTerm !== undefined) {
+        fetchProducts(1);
+      }
+    }, 500); // 500ms debounce delay
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm]);
+
+  const fetchProducts = async (
+    page: number = 1,
+    clearFilters: boolean = false
+  ) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -91,12 +96,14 @@ export function CategoryProductsPage({
         status: "active",
         page: page.toString(),
         limit: "12",
-        sort: sortBy,
-        order: sortOrder,
-        ...(searchTerm && { search: searchTerm }),
-        ...(minPrice && { min_price: minPrice }),
-        ...(maxPrice && { max_price: maxPrice }),
       });
+
+      // Only add filters if not clearing
+      if (!clearFilters) {
+        if (searchTerm) params.append("search", searchTerm);
+        if (minPrice) params.append("min_price", minPrice);
+        if (maxPrice) params.append("max_price", maxPrice);
+      }
 
       const response = await fetch(`/api/admin/products?${params.toString()}`);
       if (response.ok) {
@@ -150,34 +157,20 @@ export function CategoryProductsPage({
     }
   };
 
-  const handleSearch = () => {
-    fetchProducts(1);
-  };
-
-  const handleSortChange = (newSort: string) => {
-    setSortBy(newSort);
-    fetchProducts(1);
-  };
-
-  const handleOrderChange = (newOrder: string) => {
-    setSortOrder(newOrder);
-    fetchProducts(1);
-  };
-
   const handlePriceFilter = () => {
     fetchProducts(1);
+  };
+
+  const handleClearFilters = () => {
+    setSearchTerm("");
+    setMinPrice("");
+    setMaxPrice("");
+    fetchProducts(1, true); // Pass true to clear filters
   };
 
   const handlePageChange = (page: number) => {
     fetchProducts(page);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(price);
   };
 
   // Transform CategoryProductsPage Product to ProductCard Product format
@@ -252,7 +245,6 @@ export function CategoryProductsPage({
                   placeholder="Search products..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && handleSearch()}
                   className="pl-10"
                 />
               </div>
@@ -277,32 +269,20 @@ export function CategoryProductsPage({
                   className="w-24"
                   type="number"
                 />
-                <Button variant="outline" size="sm" onClick={handlePriceFilter}>
-                  <Filter className="w-4 h-4" />
+                <Button variant="default" size="sm" onClick={handlePriceFilter}>
+                  Apply
                 </Button>
+                {(minPrice || maxPrice) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleClearFilters}
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Clear
+                  </Button>
+                )}
               </div>
-
-              {/* Sort */}
-              <Select value={sortBy} onValueChange={handleSortChange}>
-                <SelectTrigger className="w-36">
-                  <SelectValue placeholder="Sort by" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="created_at">Newest</SelectItem>
-                  <SelectItem value="title">Name</SelectItem>
-                  <SelectItem value="regular_price">Price</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={sortOrder} onValueChange={handleOrderChange}>
-                <SelectTrigger className="w-36">
-                  <SelectValue placeholder="Order" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="asc">Ascending</SelectItem>
-                  <SelectItem value="desc">Descending</SelectItem>
-                </SelectContent>
-              </Select>
 
               {/* View Mode */}
               <div className="flex border rounded-md">
@@ -330,7 +310,7 @@ export function CategoryProductsPage({
 
       <div className="bg-gradient-to-r from-white/90 to-white/60 h-full">
         {/* Products */}
-        <div className="  w-full md:max-w-5/6 mx-auto  py-6 ">
+        <div className="w-full md:max-w-5/6 mx-auto py-6">
           {loading ? (
             <div className="flex justify-center items-center py-20">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

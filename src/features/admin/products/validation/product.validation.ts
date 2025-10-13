@@ -15,7 +15,7 @@ const productValidationSchema = z
     SKU: z.string().optional(),
     regular_price: z.string().min(1, "Regular price is required"),
     special_price: z.string().optional(),
-    barcode: z.string().min(1, "Barcode is required"),
+    barcode: z.string().optional(),
     shipping_weight: z.string().optional(),
     type: z.enum(["single", "combo"]),
     combo_items: z

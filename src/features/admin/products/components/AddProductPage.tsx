@@ -305,11 +305,10 @@ export default function AddProductPage({
       setFiles([]);
       setStep("variants");
     } catch (error: any) {
-      console.error("Error creating product:", error);
+      console.error("Error creating product:", error?.response?.data);
+      // The axios interceptor already extracts the error message
       toast.error(
-        error.message ||
-          error.response?.data?.error.message ||
-          "Failed to create product. Please try again."
+        error.message || "Failed to create product. Please try again."
       );
     } finally {
       setIsLoading(false);

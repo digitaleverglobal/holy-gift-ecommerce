@@ -95,8 +95,39 @@ export async function GET(request: NextRequest) {
       BrandModel.countDocuments(filter),
     ]);
 
+    // Get product count for each brand using aggregation
+    const { ProductModel } = await import(
+      "@/features/admin/products/schema/product.schema"
+    );
+    const productCounts = await ProductModel.aggregate([
+      {
+        $group: {
+          _id: "$brand",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    // Create a map of brand ID to product count
+    const countMap: Record<string, number> = {};
+    productCounts.forEach((item) => {
+      if (item._id) {
+        countMap[item._id.toString()] = item.count;
+      }
+    });
+
+    // Add product count to each brand
+    const brandsWithCount = brands.map((brand: any) => {
+      const brandIdString = brand._id.toString();
+      const productCount = countMap[brandIdString] || 0;
+      return {
+        ...brand,
+        productCount,
+      };
+    });
+
     const response = {
-      brands,
+      brands: brandsWithCount,
       pagination: {
         page,
         limit,

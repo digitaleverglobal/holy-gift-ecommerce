@@ -322,6 +322,11 @@ export const menuData: MenuItem[] = [
         label: "Static Pages",
         href: "/admin/content-management/static-pages",
       },
+      {
+        id: "faq",
+        label: "FAQ",
+        href: "/admin/content-management/faq",
+      },
     ],
   },
 ];

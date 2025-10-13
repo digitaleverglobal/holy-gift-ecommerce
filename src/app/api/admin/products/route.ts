@@ -119,10 +119,100 @@ export async function GET(request: NextRequest) {
     }
 
     // Filter by price range
+    // Priority: special_price if exists, otherwise regular_price
     if (min_price || max_price) {
-      filter.regular_price = {};
-      if (min_price) filter.regular_price.$gte = parseFloat(min_price);
-      if (max_price) filter.regular_price.$lte = parseFloat(max_price);
+      const priceConditions = [];
+
+      if (min_price && max_price) {
+        // Both min and max specified
+        priceConditions.push({
+          $or: [
+            // Has special_price and it's within range
+            {
+              special_price: {
+                $exists: true,
+                $ne: null,
+                $gte: parseFloat(min_price),
+                $lte: parseFloat(max_price),
+              },
+            },
+            // No special_price, check regular_price
+            {
+              $and: [
+                {
+                  $or: [
+                    { special_price: { $exists: false } },
+                    { special_price: null },
+                  ],
+                },
+                {
+                  regular_price: {
+                    $gte: parseFloat(min_price),
+                    $lte: parseFloat(max_price),
+                  },
+                },
+              ],
+            },
+          ],
+        });
+      } else if (min_price) {
+        // Only min price specified
+        priceConditions.push({
+          $or: [
+            // Has special_price and it's >= min
+            {
+              special_price: {
+                $exists: true,
+                $ne: null,
+                $gte: parseFloat(min_price),
+              },
+            },
+            // No special_price, check regular_price >= min
+            {
+              $and: [
+                {
+                  $or: [
+                    { special_price: { $exists: false } },
+                    { special_price: null },
+                  ],
+                },
+                { regular_price: { $gte: parseFloat(min_price) } },
+              ],
+            },
+          ],
+        });
+      } else if (max_price) {
+        // Only max price specified
+        priceConditions.push({
+          $or: [
+            // Has special_price and it's <= max
+            {
+              special_price: {
+                $exists: true,
+                $ne: null,
+                $lte: parseFloat(max_price),
+              },
+            },
+            // No special_price, check regular_price <= max
+            {
+              $and: [
+                {
+                  $or: [
+                    { special_price: { $exists: false } },
+                    { special_price: null },
+                  ],
+                },
+                { regular_price: { $lte: parseFloat(max_price) } },
+              ],
+            },
+          ],
+        });
+      }
+
+      if (priceConditions.length > 0) {
+        filter.$and = filter.$and || [];
+        filter.$and.push(...priceConditions);
+      }
     }
 
     // Calculate skip value for pagination
