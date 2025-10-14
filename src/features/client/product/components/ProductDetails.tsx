@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Share2, ImageIcon, Loader2, ClipboardMinus } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ImageIcon,
+  Loader2,
+  ClipboardMinus,
+  MessageCircle,
+  Copy,
+} from "lucide-react";
 import {
   Product as AdminProduct,
   ProductVariant as AdminProductVariant,
@@ -21,7 +28,6 @@ import {
 import { toast } from "sonner";
 import { OrderForm } from "./OrderForm";
 import {
-  getProductCampaigns,
   ProductCampaign,
   ProductCampaignProduct,
   trackCampaignConversion,
@@ -46,6 +52,121 @@ const calculatePriceRange = (variants: AdminProductVariant[]) => {
 
   return { minPrice, maxPrice };
 };
+
+// Product Details Skeleton Loader Component
+function ProductDetailsSkeleton() {
+  return (
+    <div className="max-w-7xl mx-auto px-4">
+      {/* Breadcrumb Skeleton */}
+      <div className="py-4">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-4 w-4" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-4" />
+          <Skeleton className="h-4 w-32" />
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="mt-8 grid gap-8 lg:grid-cols-2">
+        {/* Left Column - Image Skeleton */}
+        <div className="space-y-4">
+          {/* Main Image */}
+          <Skeleton className="aspect-square w-full rounded-lg" />
+          {/* Thumbnails */}
+          <div className="flex gap-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                className="w-16 h-16 rounded-md flex-shrink-0"
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Right Column - Details Skeleton */}
+        <div className="space-y-6">
+          {/* Title & Badge */}
+          <div className="space-y-3">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-6 w-3/4" />
+          </div>
+
+          {/* Price */}
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-6 w-24" />
+          </div>
+
+          {/* Variant Section */}
+          <div className="space-y-3">
+            <Skeleton className="h-5 w-32" />
+            <div className="flex gap-2">
+              <Skeleton className="h-10 w-20" />
+              <Skeleton className="h-10 w-20" />
+              <Skeleton className="h-10 w-20" />
+            </div>
+          </div>
+
+          {/* Quantity */}
+          <div className="space-y-3">
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-10 w-32" />
+          </div>
+
+          {/* Available Variants */}
+          <div className="space-y-3">
+            <Skeleton className="h-6 w-32" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full rounded-lg" />
+              ))}
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <Skeleton className="h-12 w-32" />
+          </div>
+
+          {/* Social Share */}
+          <div className="flex gap-3 pt-4">
+            <Skeleton className="h-10 w-10" />
+            <Skeleton className="h-10 w-10" />
+            <Skeleton className="h-10 w-10" />
+          </div>
+        </div>
+      </div>
+
+      {/* Description Skeleton */}
+      <div className="mt-8 space-y-4">
+        <Skeleton className="h-8 w-48" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+        </div>
+      </div>
+
+      {/* Order Form Skeleton */}
+      <div className="mt-8">
+        <Card>
+          <CardContent className="p-6">
+            <Skeleton className="h-8 w-48 mb-6" />
+            <div className="space-y-4">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
 
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
@@ -130,7 +251,7 @@ export function ProductDetails({
   const [variants, setVariants] = useState<VariantWithAttributes[]>([]);
   const [selectedVariant, setSelectedVariant] =
     useState<VariantWithAttributes | null>(null);
-  const [loadingVariants, setLoadingVariants] = useState(false);
+  const [loadingVariants, setLoadingVariants] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
@@ -384,7 +505,6 @@ export function ProductDetails({
   const savings = originalPrice - currentPrice;
   const totalPrice = currentPrice * quantity;
   const courierFee = orderForm.courierOption === "outside_dhaka" ? 120 : 60;
-  const finalTotal = totalPrice + courierFee;
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
     if (field === "phoneNumber" && typeof value === "string") {
@@ -487,14 +607,21 @@ export function ProductDetails({
         body: JSON.stringify(payload),
       });
       const json = await res.json();
-      console.log("Res json:", json);
       if (!json?.success) {
-        toast.error(json?.error?.message || "Failed to create order");
+        // Extract detailed validation error message if available
+        const errorMessage =
+          json?.error?.details?.[0]?.message ||
+          json?.error?.message ||
+          "Failed to create order";
+        toast.error(errorMessage);
         return;
       }
 
       const data = json.data || {};
-      if (data.GatewayPageURL) {
+      if (res.status === 403) {
+        //ip/mobile blacklisted
+        toast.error(data.message || "You are not allowed to place this order.");
+      } else if (data.GatewayPageURL) {
         window.location.href = data.GatewayPageURL;
       } else if (data.bkashURL) {
         window.location.href = data.bkashURL;
@@ -517,6 +644,11 @@ export function ProductDetails({
       toast.error(err?.message || "Error placing order");
     }
   };
+
+  // Show skeleton loader while variants are loading initially
+  if (loadingVariants && variants.length === 0) {
+    return <ProductDetailsSkeleton />;
+  }
 
   return (
     <div className="w-full">
@@ -628,20 +760,6 @@ export function ProductDetails({
               {/* Status & Title */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  {/* <Badge
-                    variant="outline"
-                    className="bg-green-50 text-green-700 border-green-200"
-                  >
-                    In Stock
-                  </Badge>
-                  {product.status === "inactive" && (
-                    <Badge
-                      variant="outline"
-                      className="bg-orange-50 text-orange-700 border-orange-200"
-                    >
-                      Pre-order
-                    </Badge>
-                  )} */}
                   {product.type === "combo" && (
                     <Badge
                       variant="outline"
@@ -655,25 +773,6 @@ export function ProductDetails({
                 <h1 className="text-2xl font-semibold text-foreground">
                   {enhancedName}
                 </h1>
-
-                {/* Rating */}
-                {/* <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      className={`h-4 w-4 ${
-                        star <= 4
-                          ? "text-yellow-400 fill-current"
-                          : "text-gray-300"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  4.0 (5 reviews)
-                </span>
-              </div> */}
               </div>
 
               {/* Pricing */}
@@ -801,7 +900,7 @@ export function ProductDetails({
               )}
 
               {/* Available Variants */}
-              {!activeCampaign && variants.length > 0 && (
+              {!activeCampaign && variants.length > 1 && (
                 <div className="space-y-3">
                   <h3 className="text-lg font-semibold">Available Variants</h3>
                   {loadingVariants ? (
@@ -1032,14 +1131,114 @@ export function ProductDetails({
               <div className="flex items-center gap-3 pt-4">
                 <span className="text-sm text-muted-foreground">Share:</span>
                 <div className="flex gap-2">
-                  <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
-                    <span className="text-green-600 text-lg">📱</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-10 h-10 p-0 hover:bg-green-50"
+                    onClick={() => {
+                      const productUrl = `${window.location.origin}/products/${product.slug}`;
+                      const message = `Check out this product: ${
+                        product.title
+                      } - ${formatPrice(currentPrice)}\n${productUrl}`;
+                      const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
+                        message
+                      )}`;
+                      window.open(whatsappUrl, "_blank");
+                    }}
+                    title="Share on WhatsApp"
+                  >
+                    <svg
+                      width="800px"
+                      height="800px"
+                      viewBox="0 0 32 32"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        clip-rule="evenodd"
+                        d="M16 31C23.732 31 30 24.732 30 17C30 9.26801 23.732 3 16 3C8.26801 3 2 9.26801 2 17C2 19.5109 2.661 21.8674 3.81847 23.905L2 31L9.31486 29.3038C11.3014 30.3854 13.5789 31 16 31ZM16 28.8462C22.5425 28.8462 27.8462 23.5425 27.8462 17C27.8462 10.4576 22.5425 5.15385 16 5.15385C9.45755 5.15385 4.15385 10.4576 4.15385 17C4.15385 19.5261 4.9445 21.8675 6.29184 23.7902L5.23077 27.7692L9.27993 26.7569C11.1894 28.0746 13.5046 28.8462 16 28.8462Z"
+                        fill="#BFC8D0"
+                      />
+                      <path
+                        d="M28 16C28 22.6274 22.6274 28 16 28C13.4722 28 11.1269 27.2184 9.19266 25.8837L5.09091 26.9091L6.16576 22.8784C4.80092 20.9307 4 18.5589 4 16C4 9.37258 9.37258 4 16 4C22.6274 4 28 9.37258 28 16Z"
+                        fill="url(#paint0_linear_87_7264)"
+                      />
+                      <path
+                        fill-rule="evenodd"
+                        clip-rule="evenodd"
+                        d="M16 30C23.732 30 30 23.732 30 16C30 8.26801 23.732 2 16 2C8.26801 2 2 8.26801 2 16C2 18.5109 2.661 20.8674 3.81847 22.905L2 30L9.31486 28.3038C11.3014 29.3854 13.5789 30 16 30ZM16 27.8462C22.5425 27.8462 27.8462 22.5425 27.8462 16C27.8462 9.45755 22.5425 4.15385 16 4.15385C9.45755 4.15385 4.15385 9.45755 4.15385 16C4.15385 18.5261 4.9445 20.8675 6.29184 22.7902L5.23077 26.7692L9.27993 25.7569C11.1894 27.0746 13.5046 27.8462 16 27.8462Z"
+                        fill="white"
+                      />
+                      <path
+                        d="M12.5 9.49989C12.1672 8.83131 11.6565 8.8905 11.1407 8.8905C10.2188 8.8905 8.78125 9.99478 8.78125 12.05C8.78125 13.7343 9.52345 15.578 12.0244 18.3361C14.438 20.9979 17.6094 22.3748 20.2422 22.3279C22.875 22.2811 23.4167 20.0154 23.4167 19.2503C23.4167 18.9112 23.2062 18.742 23.0613 18.696C22.1641 18.2654 20.5093 17.4631 20.1328 17.3124C19.7563 17.1617 19.5597 17.3656 19.4375 17.4765C19.0961 17.8018 18.4193 18.7608 18.1875 18.9765C17.9558 19.1922 17.6103 19.083 17.4665 19.0015C16.9374 18.7892 15.5029 18.1511 14.3595 17.0426C12.9453 15.6718 12.8623 15.2001 12.5959 14.7803C12.3828 14.4444 12.5392 14.2384 12.6172 14.1483C12.9219 13.7968 13.3426 13.254 13.5313 12.9843C13.7199 12.7145 13.5702 12.305 13.4803 12.05C13.0938 10.953 12.7663 10.0347 12.5 9.49989Z"
+                        fill="white"
+                      />
+                      <defs>
+                        <linearGradient
+                          id="paint0_linear_87_7264"
+                          x1="26.5"
+                          y1="7"
+                          x2="4"
+                          y2="28"
+                          gradientUnits="userSpaceOnUse"
+                        >
+                          <stop stop-color="#5BD066" />
+                          <stop offset="1" stop-color="#27B43E" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
                   </Button>
-                  <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
-                    <span className="text-blue-600 text-lg">📘</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-10 h-10 p-0 hover:bg-blue-50"
+                    onClick={() => {
+                      const productUrl = `${window.location.origin}/products/${product.slug}`;
+                      const messengerUrl = `https://www.facebook.com/dialog/send?link=${encodeURIComponent(
+                        productUrl
+                      )}&app_id=YOUR_APP_ID&redirect_uri=${encodeURIComponent(
+                        productUrl
+                      )}`;
+                      window.open(messengerUrl, "_blank");
+                    }}
+                    title="Share on Messenger"
+                  >
+                    <MessageCircle className="w-5 h-5 text-blue-600" />
                   </Button>
-                  <Button variant="ghost" size="sm" className="w-10 h-10 p-0">
-                    <Share2 className="w-5 h-5" />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-10 h-10 p-0 hover:bg-gray-100"
+                    onClick={() => {
+                      const productUrl = `${window.location.origin}/products/${product.slug}`;
+                      if (navigator.share) {
+                        navigator
+                          .share({
+                            title: product.title,
+                            text: `Check out this product: ${
+                              product.title
+                            } - ${formatPrice(currentPrice)}`,
+                            url: productUrl,
+                          })
+                          .catch((error) =>
+                            console.log("Error sharing:", error)
+                          );
+                      } else {
+                        // Fallback: Copy to clipboard
+                        navigator.clipboard
+                          .writeText(productUrl)
+                          .then(() => {
+                            toast.success("Product link copied to clipboard!");
+                          })
+                          .catch(() => {
+                            toast.error("Failed to copy link");
+                          });
+                      }
+                    }}
+                    title="Share or Copy Link"
+                  >
+                    <Copy className="w-5 h-5" />
                   </Button>
                 </div>
               </div>
@@ -1056,7 +1255,7 @@ export function ProductDetails({
                 {/* Header */}
                 <div className=" px-6 py-4 border-b border-gray-300">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <div className="w-8 h-8 bg-[#333333]/60 rounded flex items-center justify-center">
                       <ClipboardMinus className="w-4 h-4 text-white" />
                     </div>
                     <h2 className="text-xl font-semibold text-gray-900">
@@ -1118,73 +1317,6 @@ export function ProductDetails({
               </CardContent>
             </Card>
           )}
-
-          {/* Product Specifications */}
-          {/* <Card>
-            <CardContent className="p-6">
-              <h2 className="text-xl font-semibold mb-4">Specifications</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">SKU</span>
-                    <span className="font-medium">{product.SKU}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Brand</span>
-                    <span className="font-medium">
-                      {typeof product.brand === "object"
-                        ? product.brand.title
-                        : product.brand}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Category</span>
-                    <span className="font-medium">
-                      {typeof product.category_id === "object"
-                        ? product.category_id.title
-                        : "N/A"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Type</span>
-                    <span className="font-medium capitalize">
-                      {product.type}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Status</span>
-                    <Badge
-                      variant={
-                        product.status === "active" ? "default" : "secondary"
-                      }
-                    >
-                      {product.status}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Created</span>
-                    <span className="font-medium">
-                      {formatDate(product.created_at)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">Updated</span>
-                    <span className="font-medium">
-                      {formatDate(product.updated_at)}
-                    </span>
-                  </div>
-                  {product.barcode && (
-                    <div className="flex justify-between py-2 border-b">
-                      <span className="text-muted-foreground">Barcode</span>
-                      <span className="font-medium">{product.barcode}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card> */}
 
           {/* Order Form Component */}
           <OrderForm

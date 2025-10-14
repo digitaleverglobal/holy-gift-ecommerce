@@ -115,6 +115,7 @@ export function OrderForm({
   const [loadingGateways, setLoadingGateways] = useState(false);
   const [gatewayError, setGatewayError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [addressError, setAddressError] = useState<string | null>(null);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
   useEffect(() => {
@@ -212,7 +213,7 @@ export function OrderForm({
     <div id="order-form-section" className="max-w-6xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="text-center mb-6">
-        <h2 className="text-3xl font-bold text-gray-900 mb-1">
+        <h2 className="text-3xl font-bold text-[#333333] mb-1">
           Complete Your Order
         </h2>
         <p className="text-gray-600">
@@ -325,11 +326,38 @@ export function OrderForm({
                 </Label>
                 <Textarea
                   id="address"
-                  placeholder="Enter your complete address"
+                  placeholder="Enter your complete address (minimum 5 characters)"
                   value={orderForm.address}
-                  onChange={(e) => onOrderFormChange("address", e.target.value)}
-                  className="min-h-[80px] resize-none border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    onOrderFormChange("address", value);
+
+                    // Clear address error when user starts typing
+                    if (addressError) setAddressError(null);
+
+                    // Validate length
+                    if (value.length > 0 && value.length < 5) {
+                      setAddressError("Address must be at least 5 characters");
+                    }
+                  }}
+                  onBlur={() => {
+                    if (orderForm.address && orderForm.address.length < 5) {
+                      setAddressError("Address must be at least 5 characters");
+                    }
+                  }}
+                  className={`min-h-[80px] resize-none border-gray-300 focus:border-blue-500 focus:ring-blue-500 ${
+                    addressError
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                      : ""
+                  }`}
                 />
+                {addressError && (
+                  <p className="text-sm text-red-600 mt-1">{addressError}</p>
+                )}
+                <p className="text-xs text-gray-500 mt-1">
+                  Please provide your complete delivery address (minimum 5
+                  characters)
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -563,7 +591,7 @@ export function OrderForm({
             )}
 
             {/* Order Summary */}
-            <Card className="border border-gray-200 shadow-lg gap-1">
+            <Card className="border border-gray-200 shadow gap-1">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg font-semibold text-gray-900">
                   Order Summary
@@ -670,7 +698,7 @@ export function OrderForm({
             {/* Terms and Place Order */}
             <Card className="border border-gray-200">
               <CardContent className="p-4 space-y-4">
-                <div className="flex   items-start space-x-3">
+                <div className="flex items-start space-x-3">
                   <Checkbox
                     id="terms"
                     checked={orderForm.agreeToTerms}
@@ -710,10 +738,12 @@ export function OrderForm({
                     !orderForm.phoneNumber ||
                     !validatePhoneNumber(orderForm.phoneNumber).isValid ||
                     !orderForm.address ||
+                    orderForm.address.length < 5 ||
                     !orderForm.courierOption ||
                     !orderForm.paymentMethod ||
                     !orderForm.agreeToTerms ||
-                    !!phoneError
+                    !!phoneError ||
+                    !!addressError
                   }
                 >
                   {isPlacingOrder ? (

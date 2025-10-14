@@ -12,6 +12,7 @@ import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
 import { HeroSectionModel } from "@/features/admin/hero-section/schema/hero-section.schema";
 import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
+import { PurchaseModel } from "@/features/admin/purchase/schema/purchaseSchema";
 import { StockAdjustmentItemModel } from "@/features/admin/stock-adjustment/schema/stockAdjustmentItemModel";
 import { HighlightProductTypeModel } from "@/features/admin/highlight-products/schema/highlightProductType.schema";
 import { HighlightProductModel } from "@/features/admin/highlight-products/schema/highlightProduct.schema";
@@ -25,6 +26,9 @@ import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { OrderPaymentModel } from "@/features/admin/orders/schema/orderPaymentSchema";
 import { SocialLinkModel } from "@/features/admin/content-management/schema/social-links.schema";
+import { FAQModel } from "@/features/admin/faq/schema/faq.schema";
+import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
+import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.schema";
 
 // Export all models for use in other files
 export {
@@ -38,6 +42,7 @@ export {
   BrandModel,
   HeroSectionModel,
   PurchaseItemModel,
+  PurchaseModel,
   StockAdjustmentItemModel,
   HighlightProductTypeModel,
   HighlightProductModel,
@@ -49,6 +54,9 @@ export {
   PermissionModel,
   OrderPaymentModel,
   SocialLinkModel,
+  FAQModel,
+  IncomeModel,
+  ExpenseModel,
 };
 
 // This function ensures all models are registered
@@ -66,6 +74,7 @@ export function ensureModelsRegistered() {
     BrandModel,
     HeroSectionModel,
     PurchaseItemModel,
+    PurchaseModel,
     StockAdjustmentItemModel,
     HighlightProductTypeModel,
     HighlightProductModel,
@@ -77,5 +86,8 @@ export function ensureModelsRegistered() {
     PermissionModel,
     OrderPaymentModel,
     SocialLinkModel,
+    FAQModel,
+    IncomeModel,
+    ExpenseModel,
   };
 }

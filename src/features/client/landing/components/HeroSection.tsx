@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { unstable_noStore as noStore } from "next/cache";
+import Image from "next/image";
 
 interface Product {
   _id: string;
@@ -237,17 +238,7 @@ export async function HeroSection() {
   const heroSection = await getActiveHeroSection();
 
   if (!heroSection) {
-    return (
-      <section>
-        <div className="container mx-auto px-4 py-12">
-          <div className="text-center py-16">
-            <p className="text-muted-foreground text-lg">
-              No hero section available
-            </p>
-          </div>
-        </div>
-      </section>
-    );
+    return;
   }
 
   // Check if products actually exist by fetching them
@@ -262,7 +253,7 @@ export async function HeroSection() {
 
   return (
     <section>
-      <div className="w-full mx-auto px-4 py-12">
+      <div className="w-full mx-auto px-4 py-6 md:py-12">
         <div
           className={`grid grid-cols-1 gap-8 ${
             hasValidProducts ? "lg:grid-cols-3" : ""
@@ -270,12 +261,15 @@ export async function HeroSection() {
         >
           {/* Main Banner */}
           <div className={hasValidProducts ? "lg:col-span-2" : "w-full"}>
-            <div className="relative w-full h-[500px] rounded-md overflow-hidden bg-muted shadow-none border border-slate-300 group">
-              <img
+            <div className="relative w-full h-fit rounded-md overflow-hidden bg-muted shadow-none border border-slate-300 group">
+              <Image
                 src={heroSection.banner_image || "/placeholder.svg"}
+                height={500}
+                width={1000}
                 alt="Hero Banner"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                className="w-full h-fit object-contain transition-transform duration-700 group-hover:scale-105"
                 loading="eager"
+                priority
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>

@@ -9,10 +9,24 @@ import { SuccessModal } from "./SuccessModal";
 import { SupportCategoriesResponse } from "@/features/admin/support/types/supportCategoryTypes";
 import { supportFeatures } from "../data/supportFeatures";
 
+interface FAQData {
+  faqs: Array<{
+    _id: string;
+    question: string;
+    answer: string;
+    category: string;
+    order?: number;
+  }>;
+  categories: string[];
+  total: number;
+}
+
 export function CustomerSupport({
   supportCategoryResponse,
+  faqData,
 }: {
   supportCategoryResponse: SupportCategoriesResponse;
+  faqData?: FAQData;
 }) {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [submittedTicketNumber, setSubmittedTicketNumber] = useState<string>();
@@ -127,7 +141,10 @@ export function CustomerSupport({
       {/* FAQ Section */}
       <section className="py-8 sm:py-12 px-4 bg-background">
         <div className="max-w-6xl mx-auto">
-          <FAQ />
+          <FAQ
+            faqs={faqData?.faqs || []}
+            categories={faqData?.categories || []}
+          />
         </div>
       </section>
 

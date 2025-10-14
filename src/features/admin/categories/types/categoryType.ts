@@ -8,6 +8,7 @@ export type ICategory = {
   image_url?: string;
   createdAt?: string;
   updatedAt?: string;
+  productCount?: number;
 };
 
 export type ICategoriesResponse = {

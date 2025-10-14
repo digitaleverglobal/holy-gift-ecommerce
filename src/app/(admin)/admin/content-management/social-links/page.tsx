@@ -25,7 +25,7 @@ export default async function Page() {
     return (
       <>
         <AccessWrapperNew
-          permissionCode={PERMISSIONS.CONTENT_MANAGEMENT.SOCIAL_LINKS}
+          permissionCode={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
           loader={<SocialLinksPageSkeleton />}
         >
           <Breadcrumbs items={breadcrumbsItems} />

@@ -575,7 +575,7 @@ export default function EditProductPage({
                   )}
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <FormField
                       control={form.control}
                       name="regular_price"
@@ -613,64 +613,6 @@ export default function EditProductPage({
                         </FormItem>
                       )}
                     />
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    {/* <FormField
-                      control={form.control}
-                      name="SKU"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>SKU</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Product SKU" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    /> */}
-
-                    <FormField
-                      control={form.control}
-                      name="barcode"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="flex items-center gap-2">
-                            <BarChart3 className="h-4 w-4" />
-                            Barcode
-                          </FormLabel>
-                          <div className="space-y-3">
-                            <div className="flex gap-2">
-                              <Input
-                                type="text"
-                                placeholder="Enter barcode or generate one"
-                                className="font-mono"
-                                {...field}
-                              />
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={barcodeValue ? true : false}
-                                onClick={generateBarcode}
-                                className="whitespace-nowrap"
-                              >
-                                Generate
-                              </Button>
-                            </div>
-                            {field.value && (
-                              <div className="p-2 bg-white rounded border">
-                                <canvas
-                                  ref={barcodeCanvasRef}
-                                  className="max-w-full"
-                                />
-                              </div>
-                            )}
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
 
                     <FormField
                       control={form.control}
@@ -686,6 +628,7 @@ export default function EditProductPage({
                       )}
                     />
                   </div>
+
 
                   <FormField
                     control={form.control}

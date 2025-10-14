@@ -117,7 +117,7 @@ async function CategoriesContent() {
             key={category._id}
             className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 rounded-xl bg-white"
           >
-            <Card className="group overflow-hidden border-0 shadow-none">
+            <Card className="group overflow-hidden border-0 shadow-none py-0">
               <CardContent className="p-0">
                 <div className="relative overflow-hidden">
                   <img
@@ -143,39 +143,38 @@ async function CategoriesContent() {
                     <h3 className="text-lg font-semibold text-foreground mb-3">
                       Featured Products
                     </h3>
-                    <div className="grid grid-cols-3 gap-2">
-                      {featuredProducts.length > 0
-                        ? featuredProducts.map((product) => (
-                            <Link
-                              key={product._id}
-                              href={`/products/${product.slug}`}
-                            >
-                              <div className="aspect-square rounded-lg overflow-hidden bg-muted hover:opacity-80 transition-opacity">
-                                <img
-                                  src={
-                                    product.images?.[0] || "/placeholder.svg"
-                                  }
-                                  alt={product.title}
-                                  className="w-full h-full object-cover"
-                                  loading="lazy"
-                                />
-                              </div>
-                            </Link>
-                          ))
-                        : Array.from({ length: 3 }).map((_, i) => (
-                            <div
-                              key={i}
-                              className="aspect-square rounded-lg bg-muted animate-pulse"
-                            />
-                          ))}
-                    </div>
+                    {featuredProducts.length > 0 ? (
+                      <div className="grid grid-cols-3 gap-2">
+                        {featuredProducts.map((product) => (
+                          <Link
+                            key={product._id}
+                            href={`/products/${product.slug}`}
+                          >
+                            <div className="aspect-square rounded-lg overflow-hidden bg-muted hover:opacity-80 transition-opacity">
+                              <img
+                                src={product.images?.[0] || "/placeholder.svg"}
+                                alt={product.title}
+                                className="w-full h-full object-cover"
+                                loading="lazy"
+                              />
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <p className="text-sm">No products found</p>
+                      </div>
+                    )}
                   </div>
-                  <Button asChild className="w-full group">
-                    <Link href={`/categories/${category.slug}`}>
-                      Shop {category.title}
-                      <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
-                    </Link>
-                  </Button>
+                  {featuredProducts.length > 0 && (
+                    <Button asChild className="w-full group">
+                      <Link href={`/categories/${category.slug}`}>
+                        Shop {category.title}
+                        <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

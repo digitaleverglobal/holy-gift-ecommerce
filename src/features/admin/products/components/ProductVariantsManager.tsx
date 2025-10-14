@@ -464,7 +464,7 @@ export default function ProductVariantsManager({
     <div className="space-y-6">
       {/* Existing Variants */}
       {existingVariants.length > 0 && (
-        <Card>
+        <Card className="gap-1">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2">
@@ -495,7 +495,7 @@ export default function ProductVariantsManager({
                     : "border-border hover:shadow-sm"
                 }`}
               >
-                <CardHeader className="pb-4">
+                <CardHeader className="pb-1">
                   <div className="flex items-start justify-between">
                     <div className="space-y-2">
                       <div className="flex items-center gap-3">
@@ -613,7 +613,7 @@ export default function ProductVariantsManager({
                         ) : (
                           <div className="p-3 bg-muted/30 rounded-md">
                             <span className="text-lg font-semibold text-green-600">
-                              ${Number(variant.regular_price).toFixed(2)}
+                              ৳{Number(variant.regular_price).toFixed(2)}
                             </span>
                           </div>
                         )}
@@ -647,7 +647,7 @@ export default function ProductVariantsManager({
                           <div className="p-3 bg-muted/30 rounded-md">
                             {variant.special_price ? (
                               <span className="text-lg font-semibold text-orange-600">
-                                ${Number(variant.special_price).toFixed(2)}
+                                ৳{Number(variant.special_price).toFixed(2)}
                               </span>
                             ) : (
                               <span className="text-sm text-muted-foreground">
@@ -728,7 +728,7 @@ export default function ProductVariantsManager({
                         ) : (
                           <div className="p-3 bg-muted/30 rounded-md">
                             <span className="text-sm font-medium">
-                              $
+                              ৳
                               {variant.unit_price
                                 ? Number(variant.unit_price).toFixed(2)
                                 : "0.00"}
@@ -1267,7 +1267,7 @@ export default function ProductVariantsManager({
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div className="space-y-2">
-                          <Label className="text-sm">Regular Price ($)</Label>
+                          <Label className="text-sm">Regular Price (৳)</Label>
                           <Input
                             type="number"
                             step="0.01"
@@ -1285,7 +1285,7 @@ export default function ProductVariantsManager({
                         </div>
 
                         <div className="space-y-2">
-                          <Label className="text-sm">Special Price ($)</Label>
+                          <Label className="text-sm">Special Price (৳)</Label>
                           <Input
                             type="number"
                             step="0.01"
@@ -1307,7 +1307,7 @@ export default function ProductVariantsManager({
                         </div>
 
                         <div className="space-y-2">
-                          <Label className="text-sm">Unit Price ($)</Label>
+                          <Label className="text-sm">Unit Price (৳)</Label>
                           <Input
                             type="number"
                             step="0.01"

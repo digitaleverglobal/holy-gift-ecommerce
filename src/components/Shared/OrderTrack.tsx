@@ -29,7 +29,7 @@ const OrderTrack = () => {
               >
                 <div className="flex items-center gap-3 mb-6">
                   <div className="p-3 bg-emerald-100 rounded-xl">
-                    <Package className="w-8 h-8 text-emerald-600" />
+                    <Package className="w-8 h-8 text-emerald-600 " />
                   </div>
                   <span className="text-emerald-600 font-semibold text-lg">
                     Order Tracking
@@ -82,7 +82,7 @@ const OrderTrack = () => {
                     whileTap={{ scale: 0.98 }}
                   >
                     <span className="relative z-10 flex items-center justify-center gap-3">
-                      <Package className="w-5 h-5" />
+                      <Package className="w-5 h-5 animate-pulse" />
                       Track My Order
                       <motion.div
                         className="group-hover:translate-x-1 transition-transform duration-300"

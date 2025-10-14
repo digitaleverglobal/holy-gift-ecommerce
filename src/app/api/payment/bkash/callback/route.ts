@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
           {
             $set: {
               payment_status: newDueAmount > 0 ? "partial" : "paid",
-              order_status: "confirmed",
+              order_status: "pending",
               transaction_id: paymentResult.trxID,
               paid_amount: paidAmount,
               due_amount: newDueAmount,
@@ -164,7 +164,7 @@ export async function GET(request: NextRequest) {
           await OrderModel.findByIdAndUpdate(order_id, {
             $set: {
               payment_status: newDueAmount > 0 ? "partial" : "paid",
-              order_status: "confirmed",
+              order_status: "pending",
               transaction_id: paymentResult.trxID,
               paid_amount: paidAmount,
               due_amount: newDueAmount,
@@ -181,7 +181,7 @@ export async function GET(request: NextRequest) {
           });
         }
 
-        // Redirect to success page
+        // Redirect to order success page (same as COD)
         return Response.redirect(
           `${process.env.NEXT_PUBLIC_BASE_URL}/payment/success?order_id=${order_id}&transaction_id=${paymentResult.trxID}`
         );

@@ -1,12 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Star, ShoppingCart } from "lucide-react";
+import { Star, ShoppingCart, Loader2 } from "lucide-react";
 import Image from "next/image";
 
 interface Product {
@@ -39,6 +39,16 @@ export function ProductCard({
   viewMode = "grid",
 }: ProductCardProps) {
   // console.log("Rendering ProductCard for:", product);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Reset loading state after navigation
+  useEffect(() => {
+    if (isLoading) {
+      const timer = setTimeout(() => setIsLoading(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading]);
+
   const formatPrice = (price: number) => {
     return `৳${price.toLocaleString()}`;
   };
@@ -143,9 +153,15 @@ export function ProductCard({
                       <Button
                         size="sm"
                         className="text-sm px-4 py-2 h-9 bg-primary hover:bg-primary/90 transition-colors w-full sm:w-auto"
+                        onClick={() => setIsLoading(true)}
+                        disabled={isLoading}
                       >
-                        <ShoppingCart className="w-4 h-4 mr-2" />
-                        Buy Now
+                        {isLoading ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <ShoppingCart className="w-4 h-4 mr-2" />
+                        )}
+                        {isLoading ? "Loading..." : "Buy Now"}
                       </Button>
                     </Link>
                   </div>
@@ -166,8 +182,8 @@ export function ProductCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: index * 0.1 }}
     >
-      <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden py-0 bg-[url('/bg1.jpg')] bg-cover border border-gray-200 hover:border-teal-200">
-        <div className="bg-gradient-to-b from-white via-white/70 to-white/85 hover:via-white/70 hover:from-white/90 hover:to-white/90 transition-colors">
+      <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden py-0 bg-[url('/bg1.jpg')] bg-cover border border-gray-200 hover:border-teal-200 h-full">
+        <div className="bg-gradient-to-b from-white via-white/70 to-white/85 hover:via-white/70 hover:from-white/90 hover:to-white/90 transition-colors h-full">
           <CardContent className="p-4">
             {/* Product Image */}
             <div className="relative aspect-square mb-4 overflow-hidden rounded-lg bg-gray-100">
@@ -229,9 +245,15 @@ export function ProductCard({
                   <Button
                     size="sm"
                     className="text-xs px-3 py-1 h-7 bg-primary hover:bg-primary/90 transition-colors"
+                    onClick={() => setIsLoading(true)}
+                    disabled={isLoading}
                   >
-                    <ShoppingCart className="w-3 h-3 mr-1" />
-                    Buy Now
+                    {isLoading ? (
+                      <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                    ) : (
+                      <ShoppingCart className="w-3 h-3 mr-1" />
+                    )}
+                    {isLoading ? "Loading..." : "Buy Now"}
                   </Button>
                 </Link>
               </div>

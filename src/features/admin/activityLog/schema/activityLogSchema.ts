@@ -40,6 +40,7 @@ const activityLogSchema = new Schema<IActivityLog>(
         "support-ticket",
         "stock-adjustment",
         "pos-order",
+        "ip-mobile-blocked",
       ],
     },
     entity_id: {

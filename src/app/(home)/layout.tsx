@@ -18,7 +18,7 @@ export default async function HomeLayout({
       <>
         <Navigation socialLinks={socialLinks} />
         <div className="bg-[#F6F4ED]">{children}</div>
-        <Footer />
+        <Footer socialLinks={socialLinks} />
       </>
     );
   } catch (error) {
@@ -28,7 +28,7 @@ export default async function HomeLayout({
       <>
         <Navigation socialLinks={[]} />
         <div className="bg-[#F6F4ED]">{children}</div>
-        <Footer />
+        <Footer socialLinks={[]} />
       </>
     );
   }

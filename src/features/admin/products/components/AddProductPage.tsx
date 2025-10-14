@@ -305,11 +305,10 @@ export default function AddProductPage({
       setFiles([]);
       setStep("variants");
     } catch (error: any) {
-      console.error("Error creating product:", error);
+      console.error("Error creating product:", error?.response?.data);
+      // The axios interceptor already extracts the error message
       toast.error(
-        error.message ||
-          error.response?.data?.error.message ||
-          "Failed to create product. Please try again."
+        error.message || "Failed to create product. Please try again."
       );
     } finally {
       setIsLoading(false);
@@ -325,16 +324,8 @@ export default function AddProductPage({
     return (
       <div className="container mx-auto space-y-6">
         <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setStep("product")}
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Product
-          </Button>
           <div>
-            <h1 className="text-2xl font-bold">Add Product Variants</h1>
+            <h1 className="text-2xl font-semibold">Add Product Variants</h1>
             <p className="text-muted-foreground">
               Add variants for your product with different attributes
             </p>

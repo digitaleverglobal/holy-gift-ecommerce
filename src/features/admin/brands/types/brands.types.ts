@@ -21,6 +21,7 @@ export interface Brand {
   status: "active" | "inactive";
   created_at: string;
   updated_at: string;
+  productCount?: number;
 }
 
 export interface BrandSummaryResponse {

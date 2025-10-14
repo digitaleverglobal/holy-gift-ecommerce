@@ -9,7 +9,7 @@ const categoryValidationSchema = z.object({
   parent_category: z.string().optional(),
   short_description: z.string().optional(),
   description: z.string().optional(),
-  image_url: z.string().url("Invalid image URL").optional(),
+  image_url: z.string().optional(),
 });
 const updateCategorySchema = categoryValidationSchema.partial();
 

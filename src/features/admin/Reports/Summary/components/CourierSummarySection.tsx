@@ -26,8 +26,8 @@ interface CourierSummarySectionProps {
 
 export function CourierSummarySection({ data }: CourierSummarySectionProps) {
   return (
-    <Card className="mb-6">
-      <CardHeader className="pb-3">
+    <Card className="gap-1">
+      <CardHeader className="pb-0">
         <CardTitle className="text-lg font-semibold">Courier Summary</CardTitle>
       </CardHeader>
       <CardContent className="p-0">

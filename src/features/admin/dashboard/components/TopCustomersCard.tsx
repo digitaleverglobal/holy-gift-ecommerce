@@ -155,72 +155,75 @@ export const TopCustomersCard: React.FC = () => {
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="text-xs text-muted-foreground mb-4">
-          Top customers by completed orders revenue
-          {stats?.period && (
-            <div className="mt-1">
-              Period: {format(new Date(stats.period.start), "MMM dd, yyyy")} -{" "}
-              {format(new Date(stats.period.end), "MMM dd, yyyy")}
+
+      <CardContent className="grow flex flex-col justify-between">
+        <div>
+          <div className="text-xs text-muted-foreground mb-4">
+            Top customers by completed orders revenue
+            {stats?.period && (
+              <div className="mt-1">
+                Period: {format(new Date(stats.period.start), "MMM dd, yyyy")} -{" "}
+                {format(new Date(stats.period.end), "MMM dd, yyyy")}
+              </div>
+            )}
+          </div>
+
+          {isLoading ? (
+            <div className="h-[400px] flex items-center justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            </div>
+          ) : stats?.customers && stats.customers.length > 0 ? (
+            <div className="space-y-3 max-h-[400px] overflow-y-auto">
+              {stats.customers.map((customer: TopCustomer, index: number) => (
+                <div
+                  key={customer.customerId}
+                  className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors"
+                >
+                  <div className="flex-shrink-0">{getRankIcon(index)}</div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-sm font-medium text-gray-900 truncate">
+                      {customer.customerName}
+                    </h4>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-xs text-gray-500">
+                        {customer.customerEmail}
+                      </span>
+                      {customer.customerPhone && (
+                        <span className="text-xs text-gray-500">
+                          {customer.customerPhone}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-4 mt-2">
+                      <span className="text-xs text-gray-600">
+                        Orders:{" "}
+                        <span className="font-medium">
+                          {customer.totalOrders}
+                        </span>
+                      </span>
+                      <span className="text-xs text-gray-600">
+                        Avg:{" "}
+                        <span className="font-medium">
+                          {formatCurrency(customer.avgOrderValue)}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-gray-900">
+                      {formatCurrency(customer.totalAmount)}
+                    </p>
+                    <p className="text-xs text-gray-500">Total Revenue</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="h-[400px] flex items-center justify-center text-muted-foreground">
+              No customer data available for the selected period
             </div>
           )}
         </div>
-
-        {isLoading ? (
-          <div className="h-[400px] flex items-center justify-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
-        ) : stats?.customers && stats.customers.length > 0 ? (
-          <div className="space-y-3 max-h-[400px] overflow-y-auto">
-            {stats.customers.map((customer: TopCustomer, index: number) => (
-              <div
-                key={customer.customerId}
-                className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors"
-              >
-                <div className="flex-shrink-0">{getRankIcon(index)}</div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-medium text-gray-900 truncate">
-                    {customer.customerName}
-                  </h4>
-                  <div className="flex items-center gap-3 mt-1">
-                    <span className="text-xs text-gray-500">
-                      {customer.customerEmail}
-                    </span>
-                    {customer.customerPhone && (
-                      <span className="text-xs text-gray-500">
-                        {customer.customerPhone}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-4 mt-2">
-                    <span className="text-xs text-gray-600">
-                      Orders:{" "}
-                      <span className="font-medium">
-                        {customer.totalOrders}
-                      </span>
-                    </span>
-                    <span className="text-xs text-gray-600">
-                      Avg:{" "}
-                      <span className="font-medium">
-                        {formatCurrency(customer.avgOrderValue)}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-gray-900">
-                    {formatCurrency(customer.totalAmount)}
-                  </p>
-                  <p className="text-xs text-gray-500">Total Revenue</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="h-[400px] flex items-center justify-center text-muted-foreground">
-            No customer data available for the selected period
-          </div>
-        )}
 
         {/* Summary Stats */}
         {stats && stats.customers.length > 0 && (
