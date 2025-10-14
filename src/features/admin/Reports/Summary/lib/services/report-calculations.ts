@@ -1,5 +1,6 @@
 import { OrderModel, OrderItemModel } from "@/database/models";
 import { PurchaseModel } from "@/features/admin/purchase/schema/purchaseSchema";
+import { PurchaseItemModel } from "@/features/admin/purchase/schema/purchaseItemSchema";
 import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
 import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.schema";
 import {
@@ -130,21 +131,37 @@ export async function calculateSalesAmount(
     },
     {
       $lookup: {
-        from: "productvariants",
-        localField: "product_variant_id",
-        foreignField: "_id",
-        as: "variant",
+        from: "purchaseitems",
+        let: { variantId: "$product_variant_id" },
+        pipeline: [
+          {
+            $match: {
+              $expr: { $eq: ["$product_variant_id", "$$variantId"] },
+            },
+          },
+          {
+            $sort: { created_at: -1 },
+          },
+          {
+            $limit: 1,
+          },
+        ],
+        as: "latestPurchase",
       },
     },
     {
-      $unwind: "$variant",
+      $addFields: {
+        purchasePrice: {
+          $ifNull: [{ $arrayElemAt: ["$latestPurchase.unit_cost", 0] }, 0],
+        },
+      },
     },
     {
       $group: {
         _id: null,
         totalPurchaseAmount: {
           $sum: {
-            $multiply: ["$quantity", "$variant.purchase_price"],
+            $multiply: ["$quantity", "$purchasePrice"],
           },
         },
         totalUnits: {
@@ -289,21 +306,37 @@ export async function calculateCourierSummary(
       },
       {
         $lookup: {
-          from: "productvariants",
-          localField: "product_variant_id",
-          foreignField: "_id",
-          as: "variant",
+          from: "purchaseitems",
+          let: { variantId: "$product_variant_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$product_variant_id", "$$variantId"] },
+              },
+            },
+            {
+              $sort: { created_at: -1 },
+            },
+            {
+              $limit: 1,
+            },
+          ],
+          as: "latestPurchase",
         },
       },
       {
-        $unwind: "$variant",
+        $addFields: {
+          purchasePrice: {
+            $ifNull: [{ $arrayElemAt: ["$latestPurchase.unit_cost", 0] }, 0],
+          },
+        },
       },
       {
         $group: {
           _id: null,
           totalPurchaseAmount: {
             $sum: {
-              $multiply: ["$quantity", "$variant.purchase_price"],
+              $multiply: ["$quantity", "$purchasePrice"],
             },
           },
         },
