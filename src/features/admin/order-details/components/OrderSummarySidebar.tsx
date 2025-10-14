@@ -372,7 +372,7 @@ export function OrderSummarySidebar({
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Current Status:</span>
             <Badge className={getStatusColor(orderData.status)}>
-              {orderData.status.toUpperCase()}
+              {orderData.status}
             </Badge>
           </div>
 
@@ -385,7 +385,7 @@ export function OrderSummarySidebar({
                   onValueChange={setNewStatus}
                   disabled={orderData.status.toLowerCase() === "completed"}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -502,14 +502,14 @@ export function OrderSummarySidebar({
             </Button>
           )}
           <div className="flex items-center gap-2 text-sm text-gray-600">
-            <Info className="text-sm" />{" "}
+            <Info className="h-4 w-4 flex-shrink-0" />{" "}
             <p>
               NB: If an order is Completed, the due amount will be marked as
               paid.
             </p>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600">
-            <Info className="text-sm" />{" "}
+            <Info className="h-4 w-4 flex-shrink-0" />{" "}
             <p className="text-wrap">
               NB: If an order is Pending Return, the products will not be
               immediately restocked; instead, they will wait for the return
@@ -517,7 +517,7 @@ export function OrderSummarySidebar({
             </p>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600">
-            <Info />{" "}
+            <Info className="h-4 w-4 flex-shrink-0" />{" "}
             <p>
               NB: If an order is Returned, all products will be returned and
               added back to the stock.
@@ -578,9 +578,7 @@ export function OrderSummarySidebar({
             )}
           </div>
           {/* Show Send to Steadfast button only for specific order statuses */}
-          {["confirmed", "processing", "failed"].includes(
-            orderData.status.toLowerCase()
-          ) && (
+          {["confirmed"].includes(orderData.status.toLowerCase()) && (
             <Button
               onClick={handleSendToSteadfast}
               className="w-full"
@@ -592,14 +590,11 @@ export function OrderSummarySidebar({
             </Button>
           )}
           <div className="flex items-center gap-2 text-sm text-gray-600">
-            <Info />{" "}
-            <p>
-              NB: Only confirm, processing and failed orders can be sent to
-              Steadfast.
-            </p>
+            <Info className="h-4 w-4 flex-shrink-0" />{" "}
+            <p>NB: Only confirm can be sent to Steadfast.</p>
           </div>
           <div className="flex items-center gap-2 text-sm text-gray-600">
-            <Info />{" "}
+            <Info className="h-4 w-4 flex-shrink-0" />
             <p>
               NB: If an order is Submitted to Courier, once the courier status
               changes to Delivered, the order will be automatically marked as
