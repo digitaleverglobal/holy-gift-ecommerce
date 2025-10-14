@@ -59,8 +59,7 @@ export default function EditPurchasePage({
         id: item.product_variant_id._id,
         name: item.product_variant_id?.product_id.title || "Unknown Product",
         image:
-          item.product_variant_id?.variant_wise_image?.[0] ||
-          "/productPlaceholder.png",
+          item.product_variant_id?.image_url?.[0] || "/productPlaceholder.png",
         variation: item.product_variant_id?.variant_type || "Simple",
         sku: item.product_variant_id?.SKU || "N/A",
         unitCost: item.unit_cost || 0,
@@ -155,7 +154,7 @@ export default function EditPurchasePage({
         append({
           id: product._id,
           name: product.product_id.title,
-          image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
+          image: product.image_url?.[0] || "/productPlaceholder.png",
           variation: product.variant_type || "Simple",
           sku: product.SKU,
           unitCost: 0,
@@ -179,7 +178,7 @@ export default function EditPurchasePage({
           append({
             id: product._id,
             name: product.product_id.title,
-            image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
+            image: product.image_url?.[0] || "/productPlaceholder.png",
             variation: product.variant_type || "Simple",
             sku: product.SKU,
             unitCost: 0,
