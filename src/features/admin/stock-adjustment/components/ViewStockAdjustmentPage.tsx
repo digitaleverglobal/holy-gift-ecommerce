@@ -20,7 +20,7 @@ interface ProductVariant {
   SKU: string;
   stock: number;
   variant_type: string;
-  variant_wise_image?: string[];
+  image_url?: string[];
   product_unit: string;
   regular_price: number;
   special_price: number;
@@ -191,7 +191,7 @@ export default function ViewStockAdjustmentPage({
                   >
                     <img
                       src={
-                        item.product_variant_id.variant_wise_image?.[0] ||
+                        item.product_variant_id.image_url?.[0] ||
                         "/productPlaceholder.png"
                       }
                       alt={item.product_variant_id.SKU}
