@@ -552,13 +552,13 @@ export function OrderDetailsPage({
     );
   }
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen ">
       <div className="">
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">
+              <h1 className="text-2xl font-semibold text-gray-900">
                 Order Details - {orderData.invoiceId}
               </h1>
               <p className="text-gray-600 mt-1">

@@ -1255,7 +1255,7 @@ export function ProductDetails({
                 {/* Header */}
                 <div className=" px-6 py-4 border-b border-gray-300">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <div className="w-8 h-8 bg-[#333333]/60 rounded flex items-center justify-center">
                       <ClipboardMinus className="w-4 h-4 text-white" />
                     </div>
                     <h2 className="text-xl font-semibold text-gray-900">
