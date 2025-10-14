@@ -34,6 +34,7 @@ import type {
   VariantWithAttributes,
   ComboProduct,
 } from "./ProductDetailsModalServer";
+import { BarcodeGeneratorModalEnhanced } from "./BarcodeGeneratorModalEnhanced";
 
 // Helper functions
 const formatDate = (date: string | Date) => {
@@ -66,7 +67,7 @@ export function ProductDetailsModal({
   onOpenChange,
   onToggleStatus,
   onDelete,
-  onPrintBarcode,
+  onPrintBarcode: _onPrintBarcode,
   onEdit,
   variants,
   comboProducts,
@@ -77,6 +78,7 @@ export function ProductDetailsModal({
   const [selectedVariant, setSelectedVariant] =
     useState<VariantWithAttributes | null>(null);
   const [selectedVariantImage, setSelectedVariantImage] = useState(0);
+  const [showBarcodeModal, setShowBarcodeModal] = useState(false);
 
   // Auto-select first variant when variants are loaded
   if (variants.length > 0 && !selectedVariant) {
@@ -357,7 +359,7 @@ export function ProductDetailsModal({
                     <Button
                       variant="outline"
                       className="w-full"
-                      onClick={() => onPrintBarcode(product)}
+                      onClick={() => setShowBarcodeModal(true)}
                     >
                       <Printer className="mr-2 h-4 w-4" />
                       Print Barcode
@@ -1061,6 +1063,24 @@ export function ProductDetailsModal({
           </TabsContent>
         </Tabs>
       </DialogContent>
+
+      {/* Barcode Generator Modal */}
+      <BarcodeGeneratorModalEnhanced
+        product={{
+          _id: product._id,
+          title: product.title,
+          SKU: product.SKU,
+          barcode: product.barcode,
+        }}
+        variants={variants.map((v) => ({
+          _id: v._id,
+          SKU: v.SKU,
+          barcode: v.barcode,
+          variant_type: v.variant_type,
+        }))}
+        open={showBarcodeModal}
+        onOpenChange={setShowBarcodeModal}
+      />
     </Dialog>
   );
 }
