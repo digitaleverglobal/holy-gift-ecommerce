@@ -149,7 +149,6 @@ export const returnOrderItem = async ({
         returnReason,
         returnAmount: returnAmount - returnDiscountAmount,
         returnedBy: session.user.name || session.user.email,
-        returnedById: session.user.id,
         returnedAt: new Date().toISOString(),
         actionType: "order_item_return",
         originalQuantity: orderItem.quantity,

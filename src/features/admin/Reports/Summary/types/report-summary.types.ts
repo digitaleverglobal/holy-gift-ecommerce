@@ -14,7 +14,7 @@ export interface ReportSummaryFilters {
     from?: Date;
     to?: Date;
   };
-  orderDateFilter: "created" | "courier";
+  orderDateFilter: "created" | "steadfast";
   start_date?: string;
   end_date?: string;
 }

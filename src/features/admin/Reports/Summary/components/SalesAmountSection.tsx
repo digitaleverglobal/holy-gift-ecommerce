@@ -54,11 +54,11 @@ export function SalesAmountSection({ data }: SalesAmountSectionProps) {
       className: "text-orange-600",
       orderCount: data.courierAPIOrders,
     },
-    {
-      type: "Courier Charge Other Expense",
-      amount: data.courierChargeOtherExpense,
-      className: "text-orange-600",
-    },
+    // {
+    //   type: "Courier Charge Other Expense",
+    //   amount: data.courierChargeOtherExpense,
+    //   className: "text-orange-600",
+    // },
     {
       type: "Returned/Pending Return & Damage Orders Courier Charge",
       amount: data.returnedPendingCharge,

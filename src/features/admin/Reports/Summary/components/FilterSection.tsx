@@ -25,6 +25,7 @@ interface FilterSectionProps {
   orderDateFilter: string;
   onOrderDateFilterChange: (value: string) => void;
   onGenerateReport: () => void;
+  onReset?: () => void;
   isLoading?: boolean;
 }
 
@@ -34,15 +35,29 @@ export function FilterSection({
   orderDateFilter,
   onOrderDateFilterChange,
   onGenerateReport,
+  onReset,
   isLoading,
 }: FilterSectionProps) {
   const handleReset = () => {
-    const today = new Date();
-    onDateRangeChange({
-      from: today,
-      to: today,
-    });
-    onOrderDateFilterChange("created");
+    if (onReset) {
+      onReset();
+    } else {
+      // Fallback to original reset logic
+      const today = new Date();
+      const todayRange = {
+        from: today,
+        to: today,
+      };
+
+      // Reset all filters
+      onDateRangeChange(todayRange);
+      onOrderDateFilterChange("created");
+
+      // Auto-generate report after reset with a longer delay to ensure state updates
+      setTimeout(() => {
+        onGenerateReport();
+      }, 200);
+    }
   };
 
   return (
@@ -92,30 +107,15 @@ export function FilterSection({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="created">Order Created Date</SelectItem>
-                <SelectItem value="updated">Order Updated Date</SelectItem>
+                <SelectItem value="steadfast">
+                  Courier Date (Steadfast Sent)
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
 
         <div className="flex items-center gap-3 pt-4 border-t border-gray-200">
-          <Button
-            onClick={onGenerateReport}
-            disabled={isLoading || !dateRange}
-            className="bg-[#333333] hover:bg-amber-500 text-white px-6 py-2.5 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                Generating Report...
-              </>
-            ) : (
-              <>
-                <FilterIcon className="h-4 w-4 " />
-                Generate Report
-              </>
-            )}
-          </Button>
           <Button
             variant="outline"
             onClick={handleReset}
