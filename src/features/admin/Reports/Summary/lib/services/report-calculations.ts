@@ -20,11 +20,11 @@ export async function calculateSalesAmount(
 
   // Create date filter based on the selected order date filter
   const dateFilter: any = {};
-  if (dateField === "courier_submitted_at") {
-    dateFilter.courier_submitted_at = {
+  if (dateField === "steadfast_sent_at") {
+    dateFilter.steadfast_sent_at = {
       $gte: startDate,
       $lte: endDate,
-      $ne: null, // Only include orders that have courier_submitted_at set
+      $ne: null, // Only include orders that have steadfast_sent_at set
     };
   } else {
     dateFilter.createdAt = {
@@ -113,7 +113,7 @@ export async function calculateSalesAmount(
     {
       $match: {
         [`order.${dateField}`]:
-          dateField === "courier_submitted_at"
+          dateField === "steadfast_sent_at"
             ? {
                 $gte: startDate,
                 $lte: endDate,
@@ -183,8 +183,8 @@ export async function calculateCourierSummary(
 
   // Create date filter
   const dateFilter: any = {};
-  if (dateField === "courier_submitted_at") {
-    dateFilter.courier_submitted_at = {
+  if (dateField === "steadfast_sent_at") {
+    dateFilter.steadfast_sent_at = {
       $gte: startDate,
       $lte: endDate,
       $ne: null,
@@ -272,7 +272,7 @@ export async function calculateCourierSummary(
       {
         $match: {
           [`order.${dateField}`]:
-            dateField === "courier_submitted_at"
+            dateField === "steadfast_sent_at"
               ? {
                   $gte: startDate,
                   $lte: endDate,
@@ -409,8 +409,8 @@ export async function calculateFailedOrderSummary(
 
   // Create date filter
   const dateFilter: any = {};
-  if (dateField === "courier_submitted_at") {
-    dateFilter.courier_submitted_at = {
+  if (dateField === "steadfast_sent_at") {
+    dateFilter.steadfast_sent_at = {
       $gte: startDate,
       $lte: endDate,
       $ne: null,

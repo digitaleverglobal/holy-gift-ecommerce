@@ -17,27 +17,27 @@ export function PurchaseSummarySection({ data }: PurchaseSummarySectionProps) {
     {
       type: "Total Product Purchased",
       amount: data.totalProductPurchased,
-      className: "text-blue-600",
+      className: "text-[#333333]",
     },
     {
       type: "Total Payment",
       amount: data.totalPayment,
-      className: "text-blue-600",
+      className: "text-[#333333]",
     },
     {
       type: "Supplier Due",
       amount: data.supplierDue,
-      className: "text-blue-600",
+      className: "text-[#333333]",
     },
     {
       type: "Total Supplier Return",
       amount: data.totalSupplierReturn,
-      className: "text-blue-600",
+      className: "text-[#333333]",
     },
     {
       type: "Total Other Cost",
       amount: data.totalOtherCost,
-      className: "text-blue-600",
+      className: "text-[#333333]",
     },
   ];
 
