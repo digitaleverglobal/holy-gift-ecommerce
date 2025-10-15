@@ -162,8 +162,8 @@ export async function GET(request: NextRequest) {
 const createCustomerSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   phone: z.string().min(10, "Phone must be at least 10 digits").max(20),
-  alternative_phone: z.string().min(10).max(20).optional(),
-  email: z.string().email("Invalid email format").optional(),
+  alternative_phone: z.string().min(10).max(20).optional().or(z.literal("")),
+  email: z.string().email("Invalid email format").optional().or(z.literal("")),
   address: z.string().min(1, "Address is required").max(500),
   district: z.string().min(1, "District is required").max(100),
   customer_tag: z.string().optional(),
@@ -306,6 +306,11 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
       endDate.setHours(23, 59, 59, 999); // End of day
       customerMatch.createdAt.$lte = endDate;
     }
+  }
+
+  // District filter (customer's district, not order's district)
+  if (queryParams.district) {
+    customerMatch.district = queryParams.district;
   }
 
   if (Object.keys(customerMatch).length > 0) {
@@ -549,11 +554,7 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
   }
 
   // Additional complex filters that require order-level filtering
-  if (
-    queryParams.order_statuses ||
-    queryParams.product ||
-    queryParams.district
-  ) {
+  if (queryParams.order_statuses || queryParams.product) {
     pipeline.push({
       $addFields: {
         filtered_orders: {
@@ -568,13 +569,6 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
                         "$$this.order_status",
                         queryParams.order_statuses.split(","),
                       ],
-                    }
-                  : true,
-
-                // District filter
-                queryParams.district
-                  ? {
-                      $eq: ["$$this.district", queryParams.district],
                     }
                   : true,
 
@@ -603,11 +597,7 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
     });
 
     // If we're filtering by these criteria, only include customers who have matching orders
-    if (
-      queryParams.order_statuses ||
-      queryParams.product ||
-      queryParams.district
-    ) {
+    if (queryParams.order_statuses || queryParams.product) {
       pipeline.push({
         $match: {
           filtered_orders: { $ne: [] },
