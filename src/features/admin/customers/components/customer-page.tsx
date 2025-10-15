@@ -56,7 +56,7 @@ export default function CustomerPage({
     phone: searchParams.get("phone") || "",
     courierSuccessRate: searchParams.get("courier_success_rate") || "all",
     tag: searchParams.get("tag") || "all",
-    district: searchParams.get("district") || "",
+    district: searchParams.get("district") || "all",
     level: searchParams.get("level") || "all",
     minOrders: searchParams.get("min_orders") || "",
     maxOrders: searchParams.get("max_orders") || "",
