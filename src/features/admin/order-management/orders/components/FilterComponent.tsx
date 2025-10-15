@@ -45,7 +45,6 @@ const getTodayHoldFollowUpDates = () => {
     to: to.toISOString(),
   };
 };
-
 const parseQueryParams = (params: URLSearchParams) => {
   const getArray = (key: string) => {
     const val = params.get(key);
@@ -76,6 +75,9 @@ const parseQueryParams = (params: URLSearchParams) => {
     duplicateOrder: params.get("duplicateOrder") === "true",
     holdFollowUpFrom: params.get("holdFollowUpFrom") || "",
     holdFollowUpTo: params.get("holdFollowUpTo") || "",
+    // Add these new fields
+    noteAddedAtFrom: params.get("noteAddedAtFrom") || "",
+    noteAddedAtTo: params.get("noteAddedAtTo") || "",
   };
 };
 
@@ -371,6 +373,31 @@ const FilterComponent = ({
                   placeholder="Select Payment Status"
                   value={query.paymentStatus}
                   onChange={(data) => updateQuery({ paymentStatus: data })}
+                  className="w-full"
+                />
+              </div>
+
+              {/* Note added at */}
+              <div>
+                <h5>Note Added at</h5>
+                <DatePickerWithRange
+                  date={{
+                    from: query.noteAddedAtFrom
+                      ? new Date(query.noteAddedAtFrom)
+                      : undefined,
+                    to: query.noteAddedAtTo
+                      ? new Date(query.noteAddedAtTo)
+                      : undefined,
+                  }}
+                  setDate={(data) => {
+                    updateQuery({
+                      noteAddedAtFrom: data?.from
+                        ? data.from.toISOString()
+                        : "",
+                      noteAddedAtTo: data?.to ? data.to.toISOString() : "",
+                    });
+                  }}
+                  buttonClassName="w-full"
                   className="w-full"
                 />
               </div>

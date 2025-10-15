@@ -52,13 +52,14 @@ export async function GET(request: NextRequest) {
     await connectToDatabase();
     const url = new URL(request.url);
     const params = url.searchParams;
-    console.log({ params });
+
     // Build merged object with only present keys (all optional)
     const merged: Record<string, string> = {};
     for (const key of orderManagementQueryKeysName) {
       const val = params.get(key);
       if (val !== null) merged[key] = val;
     }
+
     // Build base filter object
     const matchStage: any = {};
     if (merged.ref && merged.ref !== "all") {
@@ -102,7 +103,25 @@ export async function GET(request: NextRequest) {
       matchStage.order_tag = { $in: merged.orderTag.split(",") };
     if (merged.orderCourier && merged.orderCourier !== "All Courier")
       matchStage.courier = merged.orderCourier;
-    if (merged.employee) matchStage.assigned_to = merged.employee;
+    // Fix: ensure assigned_to is always an ObjectId for matching and population
+    if (merged.employee) {
+      let assignedToId: any = merged.employee;
+      if (Array.isArray(assignedToId)) {
+        assignedToId = assignedToId.map((id: string) => {
+          try {
+            return new mongoose.Types.ObjectId(id);
+          } catch {
+            return id;
+          }
+        });
+        matchStage.assigned_to = { $in: assignedToId };
+      } else {
+        try {
+          assignedToId = new mongoose.Types.ObjectId(assignedToId);
+        } catch {}
+        matchStage.assigned_to = assignedToId;
+      }
+    }
     if (merged.courierStatus)
       matchStage.courier_status = { $in: merged.courierStatus.split(",") };
 
@@ -130,7 +149,8 @@ export async function GET(request: NextRequest) {
         { shipping_address: { $regex: keyword, $options: "i" } },
       ];
     }
-    console.log(JSON.stringify(matchStage, null, 2));
+    // console.log(JSON.stringify(matchStage, null, 2));
+
     // Pagination
     const page = Number(merged.page) || 1;
     const limit = Number(merged.limit) || 10;
@@ -244,25 +264,29 @@ export async function GET(request: NextRequest) {
         },
       },
 
-      // Lookup staff notes
+      // Enhanced staff_note lookup with date filtering support
       {
         $lookup: {
           from: "ordernotes",
-          localField: "_id",
-          foreignField: "order_id",
-          as: "staff_note",
+          let: { orderId: "$_id" },
           pipeline: [
             {
               $match: {
+                $expr: { $eq: ["$order_id", "$$orderId"] },
                 note_type: "staff_note",
                 status: "active",
-              },
-            },
-            {
-              $project: {
-                content: 1,
-                created_by: 1,
-                createdAt: 1,
+                ...(merged.noteAddedAtFrom || merged.noteAddedAtTo
+                  ? {
+                      createdAt: {
+                        $gte: merged.noteAddedAtFrom
+                          ? parseDate(merged.noteAddedAtFrom, new Date(0))
+                          : new Date(0),
+                        $lte: merged.noteAddedAtTo
+                          ? parseDate(merged.noteAddedAtTo, new Date())
+                          : new Date(),
+                      },
+                    }
+                  : {}),
               },
             },
             {
@@ -271,7 +295,15 @@ export async function GET(request: NextRequest) {
             {
               $limit: 1, // Get only the latest staff note
             },
+            {
+              $project: {
+                content: 1,
+                created_by: 1,
+                createdAt: 1,
+              },
+            },
           ],
+          as: "staff_note",
         },
       },
       {
@@ -280,6 +312,47 @@ export async function GET(request: NextRequest) {
           preserveNullAndEmptyArrays: true, // Keep orders without staff notes
         },
       },
+
+      // Add note existence filter if note date range is specified
+      ...(merged.noteAddedAtFrom || merged.noteAddedAtTo
+        ? [
+            {
+              $lookup: {
+                from: "ordernotes",
+                let: { orderId: "$_id" },
+                pipeline: [
+                  {
+                    $match: {
+                      $expr: { $eq: ["$order_id", "$$orderId"] },
+                      note_type: "staff_note",
+                      status: "active",
+                      createdAt: {
+                        $gte: merged.noteAddedAtFrom
+                          ? parseDate(merged.noteAddedAtFrom, new Date(0))
+                          : new Date(0),
+                        $lte: merged.noteAddedAtTo
+                          ? parseDate(merged.noteAddedAtTo, new Date())
+                          : new Date(),
+                      },
+                    },
+                  },
+                  { $limit: 1 }, // Just check existence
+                ],
+                as: "has_staff_note_in_range",
+              },
+            },
+            {
+              $match: {
+                $expr: { $gt: [{ $size: "$has_staff_note_in_range" }, 0] },
+              },
+            },
+            {
+              $project: {
+                has_staff_note_in_range: 0,
+              },
+            },
+          ]
+        : []),
 
       // Lookup latest activity log for the order
       {
@@ -361,7 +434,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Add other lookups
+    // Add other lookups (move assigned_to $lookup/$unwind after $match for correct filtering)
     pipeline.push(
       {
         $lookup: {
@@ -409,29 +482,7 @@ export async function GET(request: NextRequest) {
           preserveNullAndEmptyArrays: true,
         },
       },
-      {
-        $lookup: {
-          from: "admins",
-          localField: "assigned_to",
-          foreignField: "_id",
-          as: "assigned_to",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                role: 1,
-              },
-            },
-          ],
-        },
-      },
-      {
-        $unwind: {
-          path: "$assigned_to",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
+      // assigned_to $lookup and $unwind will be pushed after $match
       {
         $lookup: {
           from: "admins",
@@ -457,10 +508,37 @@ export async function GET(request: NextRequest) {
       }
     );
 
-    // Apply all other filters
+    // Apply all other filters (excluding note date filter which is handled separately)
     if (Object.keys(matchStage).length > 0) {
       pipeline.push({ $match: matchStage });
     }
+
+    // assigned_to $lookup and $unwind must come after $match for correct population
+    pipeline.push(
+      {
+        $lookup: {
+          from: "admins",
+          localField: "assigned_to",
+          foreignField: "_id",
+          as: "assigned_to",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                role: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$assigned_to",
+          preserveNullAndEmptyArrays: true,
+        },
+      }
+    );
 
     // Add facet for both data and count
     pipeline.push({

@@ -1,5 +1,4 @@
 import { create } from "zustand";
-
 export interface OrderQueryState {
   ref: string;
   from: string | Date;
@@ -24,8 +23,10 @@ export interface OrderQueryState {
   duplicateOrder?: boolean;
   holdFollowUpFrom?: string | Date;
   holdFollowUpTo?: string | Date;
+  // Add these new fields
+  noteAddedAtFrom?: string | Date;
+  noteAddedAtTo?: string | Date;
 }
-
 interface OrderQueryStore {
   query: OrderQueryState;
   setQuery: (updates: Partial<OrderQueryState>) => void;
@@ -57,6 +58,9 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     duplicateOrder: false,
     holdFollowUpFrom: "",
     holdFollowUpTo: "",
+    // Add these with empty defaults (no value inserted)
+    noteAddedAtFrom: "",
+    noteAddedAtTo: "",
   },
   setQuery: (updates) => {
     console.log({ updates });
@@ -67,7 +71,6 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
 }));
 
 // Updated getDefaultFilters to include hold follow up defaults
-// Updated getDefaultFilters - Hold Follow Up defaults to full 24 hours
 export const getDefaultFilters = (
   allCourier: { value: string }[] = [],
   allCourierSuccessRate: { value: string }[] = [],
@@ -116,7 +119,10 @@ export const getDefaultFilters = (
     website: allWebsites.length ? allWebsites[0].value : "",
     printStatus: "",
     district: allDistricts.length ? allDistricts[0].value : "",
-    holdFollowUpFrom: holdFollowUpFromStr,
-    holdFollowUpTo: holdFollowUpToStr,
+    holdFollowUpFrom: "",
+    holdFollowUpTo: "",
+    // Add these with empty values (no default inserted)
+    noteAddedAtFrom: "",
+    noteAddedAtTo: "",
   };
 };

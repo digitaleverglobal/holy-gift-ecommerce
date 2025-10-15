@@ -197,5 +197,7 @@ export const orderManagementQueryKeysName = [
   "limit",
   "holdFollowUpFrom",
   "holdFollowUpTo",
+  "noteAddedAtFrom",
+  "noteAddedAtTo",
   "ref",
 ];
