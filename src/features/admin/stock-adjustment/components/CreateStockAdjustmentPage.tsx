@@ -102,7 +102,7 @@ export default function CreateStockAdjustmentPage() {
         append({
           id: product._id,
           name: product.product_id.title,
-          image: product.variant_wise_image?.[0] || "/productPlaceholder.png",
+          image: product.image_url?.[0] || "/productPlaceholder.png",
           variation: product.variant_type || "Simple",
           sku: product.SKU,
           stock: product.stock || 0,

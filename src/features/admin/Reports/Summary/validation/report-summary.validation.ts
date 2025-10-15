@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const reportSummaryFiltersSchema = z.object({
-  orderDateFilter: z.enum(["created", "courier"]).default("created"),
+  orderDateFilter: z.enum(["created", "steadfast"]).default("created"),
 
   start_date: z
     .string()
@@ -20,4 +20,6 @@ export const reportSummaryFiltersSchema = z.object({
     }, "Invalid end date format"),
 });
 
-export type ReportSummaryFiltersType = z.infer<typeof reportSummaryFiltersSchema>;
+export type ReportSummaryFiltersType = z.infer<
+  typeof reportSummaryFiltersSchema
+>;
