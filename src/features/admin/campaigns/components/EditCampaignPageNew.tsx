@@ -47,7 +47,7 @@ import {
   deleteFromCloudinaryByUrl as deleteFromCloudinary,
 } from "@/lib/cloudinary";
 import ProductSearch from "../../purchase/components/ProductSearch";
-import { Campaign } from "../types/campaign.types";
+import { Campaign, PopulatedCampaign } from "../types/campaign.types";
 
 // Dynamically import JoditEditor to avoid SSR issues
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
@@ -73,7 +73,7 @@ interface ProductVariant {
 }
 
 interface EditCampaignPageProps {
-  campaign: Campaign;
+  campaign: Campaign | PopulatedCampaign;
 }
 
 export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
@@ -88,7 +88,6 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [description, setDescription] = useState(campaign.description || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const form = useForm<EditCampaignFormSchema>({
     resolver: zodResolver(editCampaignFormSchema),
     defaultValues: {
@@ -106,15 +105,43 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   useEffect(() => {
     const loadExistingProducts = async () => {
       try {
-        // In a real implementation, you'd fetch the product details for campaign.product_variants
-        // For now, we'll assume the campaign already has populated product_variants
-        // This would typically come from the populated campaign data from the API
         if (campaign.product_variants && campaign.product_variants.length > 0) {
-          // Convert the IDs to actual product data (this assumes the campaign comes with populated data)
-          // In practice, you might need to make another API call to get the full product details
+          // Check if product_variants are already populated objects or just IDs
+          const firstVariant = campaign.product_variants[0];
+
+          if (typeof firstVariant === "object" && "_id" in firstVariant) {
+            // Product variants are already populated, use them directly
+            setSelectedProducts(campaign.product_variants as ProductVariant[]);
+          } else {
+            // Product variants are just IDs, need to fetch the data
+            const { getProductVariants } = await import(
+              "../../purchase/lib/api/purchase.api"
+            );
+
+            const response = await getProductVariants(
+              1,
+              1000, // Get a large number to ensure we find all variants
+              "created_at",
+              "desc",
+              undefined,
+              "" // No search filter
+            );
+
+            if (response.data && response.data.variants) {
+              // Filter the variants to only include those in the campaign
+              const campaignProducts = response.data.variants.filter(
+                (variant: ProductVariant) =>
+                  (campaign.product_variants as string[]).includes(variant._id)
+              );
+
+              console.log("Found campaign products:", campaignProducts);
+              setSelectedProducts(campaignProducts);
+            }
+          }
         }
       } catch (error) {
         console.error("Error loading existing products:", error);
+        toast.error("Failed to load existing campaign products");
       }
     };
 
