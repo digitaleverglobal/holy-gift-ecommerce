@@ -18,7 +18,7 @@ export interface ProductVariant {
   unit_price?: number;
   stock: number;
   variant_type: "base" | "variant";
-  variant_wise_image: string[];
+  image_url: string[];
   product_unit?: string;
   created_at: string;
   updated_at: string;

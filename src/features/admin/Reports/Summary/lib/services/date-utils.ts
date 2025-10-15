@@ -1,7 +1,4 @@
-import {
-  startOfDay,
-  endOfDay,
-} from "date-fns";
+import { startOfDay, endOfDay } from "date-fns";
 import { ReportSummaryFiltersType } from "../../validation/report-summary.validation";
 
 export interface DateRangeResult {
@@ -14,8 +11,10 @@ export function getDateRange(
 ): DateRangeResult {
   // Always use custom date range from start_date and end_date
   if (filters.start_date && filters.end_date) {
+    // Parse dates and ensure proper timezone handling
     const startDate = startOfDay(new Date(filters.start_date));
     const endDate = endOfDay(new Date(filters.end_date));
+
     return { startDate, endDate };
   }
 
@@ -26,6 +25,6 @@ export function getDateRange(
   return { startDate, endDate };
 }
 
-export function getOrderDateFilter(orderDateFilter: "created" | "courier") {
-  return orderDateFilter === "created" ? "createdAt" : "courier_submitted_at";
+export function getOrderDateFilter(orderDateFilter: "created" | "steadfast") {
+  return orderDateFilter === "created" ? "createdAt" : "steadfast_sent_at";
 }

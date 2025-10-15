@@ -503,6 +503,7 @@ export function OrderProductsTable({
 
       {/* Return Quantity Modal */}
       <ReturnQuantityModal
+        key={selectedProductForReturn?.id || "no-product"}
         isOpen={showReturnModal}
         onClose={() => {
           setShowReturnModal(false);

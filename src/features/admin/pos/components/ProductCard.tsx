@@ -51,7 +51,7 @@ export function ProductCard({
           {/* Fallback for no image */}
           <div
             className={`w-full h-full flex items-center justify-center ${
-              variant.variant_wise_image?.length > 0 ? "hidden" : ""
+              variant.image_url?.length > 0 ? "hidden" : ""
             }`}
           >
             <div className="text-center text-gray-400">

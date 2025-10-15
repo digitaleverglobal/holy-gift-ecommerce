@@ -155,6 +155,48 @@ export default function ReportsSummaryPage({
     }
   };
 
+  const handleReset = async () => {
+    const today = new Date();
+    const todayRange = {
+      from: today,
+      to: today,
+    };
+
+    // Reset local state
+    setDateRange(todayRange);
+    setOrderFilter("created");
+
+    // Reset URL parameters
+    const startDate = new Date(today);
+    startDate.setHours(0, 0, 0, 0);
+    const endDate = new Date(today);
+    endDate.setHours(23, 59, 59, 999);
+
+    updateQueries({
+      orderDateFilter: "created",
+      start_date: startDate.toISOString(),
+      end_date: endDate.toISOString(),
+    });
+
+    // Auto-generate today's report
+    setIsLoading(true);
+    try {
+      const reportData = await fetchReportSummary({
+        orderDateFilter: "created",
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      });
+      setData(reportData);
+      setHasData(true);
+      toast.success("Filters reset to today's data");
+    } catch (error) {
+      console.error("Error fetching report data:", error);
+      toast.error("Failed to fetch report data. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Auto-load report if we have initial data or URL params
   useEffect(() => {
     if (initialData) {
@@ -190,6 +232,7 @@ export default function ReportsSummaryPage({
             orderDateFilter={orderFilter}
             onOrderDateFilterChange={handleOrderDateFilterChange}
             onGenerateReport={handleGenerateReport}
+            onReset={handleReset}
             isLoading={isLoading}
           />
         </div>

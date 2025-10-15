@@ -25,8 +25,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Save, Package, Loader2, BarChart3 } from "lucide-react";
+import { ArrowLeft, Save, Package, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import JsBarcode from "jsbarcode";

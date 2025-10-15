@@ -494,7 +494,7 @@ export function StockAdjustmentDataTable({
                   <TableRow>
                     <TableCell
                       colSpan={columns.length}
-                      className="h-24 text-left"
+                      className="h-24 text-center"
                     >
                       No data available in table
                     </TableCell>

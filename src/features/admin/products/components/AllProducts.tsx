@@ -51,9 +51,13 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { useDebounce } from "@/hook/useDebounce";
-import { BarcodeGeneratorModal } from "./BarcodeGeneratorModal";
+import { BarcodeGeneratorModalEnhanced } from "./BarcodeGeneratorModalEnhanced";
 import { ProductDetailsModalWrapper } from "./ProductDetailsModalWrapper";
-import { deleteProduct, toggleProductStatus } from "../lib/api/productService";
+import {
+  deleteProduct,
+  toggleProductStatus,
+  getProductVariants,
+} from "../lib/api/productService";
 import { Product } from "../types/products.types";
 import {
   Attribute,
@@ -97,6 +101,7 @@ export function AllProducts({
   // Dialog states
   const [deleteProductId, setDeleteProductId] = useState<string | null>(null);
   const [barcodeProduct, setBarcodeProduct] = useState<Product | null>(null);
+  const [barcodeVariants, setBarcodeVariants] = useState<any[]>([]);
   const [viewProduct, setViewProduct] = useState<Product | null>(null);
 
   // View state
@@ -169,6 +174,17 @@ export function AllProducts({
     brandValue,
     typeValue,
   ]);
+
+  const handleOpenBarcodeModal = async (product: Product) => {
+    setBarcodeProduct(product);
+    try {
+      const response = await getProductVariants(product._id);
+      setBarcodeVariants(response.data.variants || []);
+    } catch (error) {
+      console.error("Error fetching variants:", error);
+      setBarcodeVariants([]);
+    }
+  };
 
   const handleDeleteProduct = async (productId: string) => {
     try {
@@ -496,7 +512,7 @@ export function AllProducts({
                               )}
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => setBarcodeProduct(product)}
+                              onClick={() => handleOpenBarcodeModal(product)}
                               className="cursor-pointer"
                             >
                               <Printer className="mr-2 h-4 w-4" />
@@ -655,7 +671,9 @@ export function AllProducts({
                                     )}
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
-                                    onClick={() => setBarcodeProduct(product)}
+                                    onClick={() =>
+                                      handleOpenBarcodeModal(product)
+                                    }
                                     className="cursor-pointer"
                                   >
                                     <Printer className="mr-2 h-4 w-4" />
@@ -730,15 +748,26 @@ export function AllProducts({
 
       {/* Barcode Generator Modal */}
       {barcodeProduct && (
-        <BarcodeGeneratorModal
+        <BarcodeGeneratorModalEnhanced
           product={{
             _id: barcodeProduct._id,
             title: barcodeProduct.title,
             SKU: barcodeProduct.SKU,
             barcode: barcodeProduct.barcode || "",
           }}
+          variants={barcodeVariants.map((v) => ({
+            _id: v._id,
+            SKU: v.SKU,
+            barcode: v.barcode,
+            variant_type: v.variant_type,
+          }))}
           open={!!barcodeProduct}
-          onOpenChange={() => setBarcodeProduct(null)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setBarcodeProduct(null);
+              setBarcodeVariants([]);
+            }
+          }}
         />
       )}
 
@@ -749,7 +778,7 @@ export function AllProducts({
         onOpenChange={(open) => !open && setViewProduct(null)}
         onToggleStatus={handleToggleStatus}
         onDelete={handleDeleteProduct}
-        onPrintBarcode={setBarcodeProduct}
+        onPrintBarcode={handleOpenBarcodeModal}
         onEdit={(product) => {
           router.push(`/admin/product-management/products/${product._id}/edit`);
         }}
