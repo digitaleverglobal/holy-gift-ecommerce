@@ -4,7 +4,14 @@ export type OrderDetailsProps = {
   invoice_id: string;
   name: string;
   phone: string;
-  staff_note?: string;
+  is_duplicate: boolean;
+  // staff_note?: string;
+  staff_note: {
+    content: string;
+    createdAt: Date;
+    created_by: boolean;
+    _id: string;
+  };
   order_source: {
     _id: string;
     name: string;
@@ -13,6 +20,20 @@ export type OrderDetailsProps = {
     _id: string;
     name: string;
     phone: string;
+  };
+  activity_log: {
+    _id: string;
+    action_type: string;
+    entity_type: string;
+    entity_id: string;
+    description: string;
+    created_at: string;
+    admin_details: {
+      _id: string;
+      email: string;
+      role: string;
+      name: string;
+    };
   };
   items: {
     product_variant_id: {

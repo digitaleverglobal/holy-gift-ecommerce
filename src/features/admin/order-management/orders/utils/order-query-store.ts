@@ -22,6 +22,8 @@ export interface OrderQueryState {
   district?: string;
   printStatus?: string;
   duplicateOrder?: boolean;
+  holdFollowUpFrom?: string | Date;
+  holdFollowUpTo?: string | Date;
 }
 
 interface OrderQueryStore {
@@ -53,6 +55,8 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     productIds: [],
     district: "",
     duplicateOrder: false,
+    holdFollowUpFrom: "",
+    holdFollowUpTo: "",
   },
   setQuery: (updates) => {
     console.log({ updates });
@@ -62,7 +66,8 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     set(() => ({ query: { ...initial } as OrderQueryState })),
 }));
 
-// Move getDefaultFilters here
+// Updated getDefaultFilters to include hold follow up defaults
+// Updated getDefaultFilters - Hold Follow Up defaults to full 24 hours
 export const getDefaultFilters = (
   allCourier: { value: string }[] = [],
   allCourierSuccessRate: { value: string }[] = [],
@@ -77,6 +82,17 @@ export const getDefaultFilters = (
   from.setDate(from.getDate() - 29); // last 30 days including today
   const toStr = to.toISOString().slice(0, 10) + " 23:59:59";
   const fromStr = from.toISOString().slice(0, 10) + " 00:00:00";
+
+  // Hold Follow Up defaults - today FULL 24 hours (00:00:00 to 23:59:59)
+  const today = new Date();
+  const holdFollowUpFromDate = new Date(today);
+  holdFollowUpFromDate.setHours(0, 0, 0, 0);
+  const holdFollowUpToDate = new Date(today);
+  holdFollowUpToDate.setHours(23, 59, 59, 999);
+
+  const holdFollowUpFromStr = holdFollowUpFromDate.toISOString();
+  const holdFollowUpToStr = holdFollowUpToDate.toISOString();
+
   return {
     ref: "all",
     from: fromStr,
@@ -100,5 +116,7 @@ export const getDefaultFilters = (
     website: allWebsites.length ? allWebsites[0].value : "",
     printStatus: "",
     district: allDistricts.length ? allDistricts[0].value : "",
+    holdFollowUpFrom: holdFollowUpFromStr,
+    holdFollowUpTo: holdFollowUpToStr,
   };
 };

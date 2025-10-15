@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
     await connectToDatabase();
     const url = new URL(request.url);
     const params = url.searchParams;
-
+    console.log({ params });
     // Build merged object with only present keys (all optional)
     const merged: Record<string, string> = {};
     for (const key of orderManagementQueryKeysName) {
@@ -62,11 +62,16 @@ export async function GET(request: NextRequest) {
     // Build base filter object
     const matchStage: any = {};
     if (merged.ref && merged.ref !== "all") {
-      matchStage.order_status = merged.ref;
+      if (merged.ref === "hold_follow_up") {
+        matchStage.order_status = "hold";
+      } else {
+        matchStage.order_status = merged.ref;
+      }
     }
     if (merged.paymentStatus && merged.paymentStatus !== "all") {
       matchStage.payment_status = merged.paymentStatus;
     }
+
     if (merged?.duplicateOrder === "true") {
       matchStage.is_duplicate = true;
     }
@@ -80,7 +85,19 @@ export async function GET(request: NextRequest) {
       if (merged.to)
         matchStage.createdAt.$lte = parseDate(merged.to, new Date());
     }
-
+    if (merged.holdFollowUpFrom || merged.holdFollowUpTo) {
+      matchStage.follow_up_date = {};
+      if (merged.holdFollowUpFrom)
+        matchStage.follow_up_date.$gte = parseDate(
+          merged.holdFollowUpFrom,
+          new Date(0)
+        );
+      if (merged.holdFollowUpTo)
+        matchStage.follow_up_date.$lte = parseDate(
+          merged.holdFollowUpTo,
+          new Date()
+        );
+    }
     if (merged.orderTag)
       matchStage.order_tag = { $in: merged.orderTag.split(",") };
     if (merged.orderCourier && merged.orderCourier !== "All Courier")
@@ -224,6 +241,109 @@ export async function GET(request: NextRequest) {
               },
             },
           ],
+        },
+      },
+
+      // Lookup staff notes
+      {
+        $lookup: {
+          from: "ordernotes",
+          localField: "_id",
+          foreignField: "order_id",
+          as: "staff_note",
+          pipeline: [
+            {
+              $match: {
+                note_type: "staff_note",
+                status: "active",
+              },
+            },
+            {
+              $project: {
+                content: 1,
+                created_by: 1,
+                createdAt: 1,
+              },
+            },
+            {
+              $sort: { createdAt: -1 }, // Sort by latest note
+            },
+            {
+              $limit: 1, // Get only the latest staff note
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$staff_note",
+          preserveNullAndEmptyArrays: true, // Keep orders without staff notes
+        },
+      },
+
+      // Lookup latest activity log for the order
+      {
+        $lookup: {
+          from: "activitylogs",
+          let: { orderId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$entity_type", "Order"] },
+                    { $eq: ["$entity_id", { $toString: "$$orderId" }] },
+                  ],
+                },
+              },
+            },
+            {
+              $sort: { created_at: -1 }, // Sort by latest activity log
+            },
+            {
+              $limit: 1, // Get only the latest activity log
+            },
+            {
+              $lookup: {
+                from: "admins",
+                localField: "user_id",
+                foreignField: "_id",
+                as: "admin_details",
+                pipeline: [
+                  {
+                    $project: {
+                      name: 1,
+                      email: 1,
+                      role: 1,
+                    },
+                  },
+                ],
+              },
+            },
+            {
+              $unwind: {
+                path: "$admin_details",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
+              $project: {
+                action_type: 1,
+                entity_type: 1,
+                entity_id: 1,
+                description: 1,
+                created_at: 1,
+                admin_details: 1,
+              },
+            },
+          ],
+          as: "activity_log",
+        },
+      },
+      {
+        $unwind: {
+          path: "$activity_log",
+          preserveNullAndEmptyArrays: true, // Keep orders without activity logs
         },
       },
     ];

@@ -126,6 +126,7 @@ export default async function OrdersPage({
   // Fetch all required data
   const { ordersApiData, employees, products, orderTags, orderStatusCount } =
     await fetchOrdersData(resolvedSearchParams);
+
   return (
     <div>
       <OrderPage
