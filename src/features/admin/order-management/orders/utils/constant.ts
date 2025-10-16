@@ -195,5 +195,9 @@ export const orderManagementQueryKeysName = [
   "duplicateOrder",
   "query",
   "limit",
+  "holdFollowUpFrom",
+  "holdFollowUpTo",
+  "noteAddedAtFrom",
+  "noteAddedAtTo",
   "ref",
 ];
