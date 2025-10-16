@@ -10,8 +10,8 @@ import handleZodError from "@/utils/handleZodError";
 const updateCustomerSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   phone: z.string().min(10).max(20).optional(),
-  alternative_phone: z.string().min(10).max(20).optional(),
-  email: z.string().email().optional(),
+  alternative_phone: z.string().min(10).max(20).optional().or(z.literal("")),
+  email: z.string().email().optional().or(z.literal("")),
   address: z.string().min(1).max(500).optional(),
   district: z.string().min(1).max(100).optional(),
   customer_tag: z.string().nullable().optional(),

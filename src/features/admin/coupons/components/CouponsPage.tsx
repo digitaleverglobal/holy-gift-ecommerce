@@ -385,144 +385,159 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredCoupons.map((coupon) => {
-                    const status = getCouponStatus(coupon);
-                    const usagePercentage =
-                      (coupon.used_count / coupon.maximum_use) * 100;
+                  {filteredCoupons.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={7}
+                        className="h-24 text-center text-muted-foreground"
+                      >
+                        No coupons found. Try adjusting your filters or create a
+                        new coupon.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredCoupons.map((coupon) => {
+                      const status = getCouponStatus(coupon);
+                      const usagePercentage =
+                        (coupon.used_count / coupon.maximum_use) * 100;
 
-                    return (
-                      <TableRow key={coupon._id} className="hover:bg-muted/50">
-                        <TableCell>
-                          <div
-                            className="font-mono font-semibold text-gray-600 cursor-pointer  transition-colors flex items-center gap-2"
-                            onClick={() =>
-                              handleCopyCouponCode(coupon.coupon_code)
-                            }
-                            title="Click to copy coupon code"
-                          >
-                            {coupon.coupon_code}
-                            {copiedCode === coupon.coupon_code ? (
-                              <Check className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <Copy className="h-4 w-4 opacity-50 hover:opacity-100" />
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div
-                            className="max-w-xs truncate"
-                            title={coupon.description}
-                          >
-                            {coupon.description}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {/* {coupon.discount_type === "percentage" ? (
+                      return (
+                        <TableRow
+                          key={coupon._id}
+                          className="hover:bg-muted/50"
+                        >
+                          <TableCell>
+                            <div
+                              className="font-mono font-semibold text-gray-600 cursor-pointer  transition-colors flex items-center gap-2"
+                              onClick={() =>
+                                handleCopyCouponCode(coupon.coupon_code)
+                              }
+                              title="Click to copy coupon code"
+                            >
+                              {coupon.coupon_code}
+                              {copiedCode === coupon.coupon_code ? (
+                                <Check className="h-4 w-4 text-green-500" />
+                              ) : (
+                                <Copy className="h-4 w-4 opacity-50 hover:opacity-100" />
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div
+                              className="max-w-xs truncate"
+                              title={coupon.description}
+                            >
+                              {coupon.description}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              {/* {coupon.discount_type === "percentage" ? (
                               <Percent className="h-4 w-4 text-blue-500" />
                             ) : (
                               <DollarSign className="h-4 w-4 text-green-500" />
                             )} */}
-                            <span className="font-semibold">
-                              {coupon.discount_type === "percentage"
-                                ? `${coupon.coupon_amount} %`
-                                : `৳ ${coupon.coupon_amount}`}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium">
-                                {coupon.used_count} / {coupon.maximum_use}
+                              <span className="font-semibold">
+                                {coupon.discount_type === "percentage"
+                                  ? `${coupon.coupon_amount} %`
+                                  : `৳ ${coupon.coupon_amount}`}
                               </span>
                             </div>
-                            <div className="w-full bg-gray-200 rounded-full h-1">
+                          </TableCell>
+                          <TableCell>
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium">
+                                  {coupon.used_count} / {coupon.maximum_use}
+                                </span>
+                              </div>
+                              <div className="w-full bg-gray-200 rounded-full h-1">
+                                <div
+                                  className={`h-1 rounded-full transition-all duration-300 ${
+                                    usagePercentage >= 100
+                                      ? "bg-red-500"
+                                      : usagePercentage >= 80
+                                      ? "bg-orange-500"
+                                      : "bg-green-500"
+                                  }`}
+                                  style={{
+                                    width: `${Math.min(usagePercentage, 100)}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
                               <div
-                                className={`h-1 rounded-full transition-all duration-300 ${
-                                  usagePercentage >= 100
-                                    ? "bg-red-500"
-                                    : usagePercentage >= 80
-                                    ? "bg-orange-500"
-                                    : "bg-green-500"
+                                className={`font-medium ${
+                                  isCouponExpired(coupon.expiry_date)
+                                    ? "text-red-600"
+                                    : "text-green-600"
                                 }`}
-                                style={{
-                                  width: `${Math.min(usagePercentage, 100)}%`,
-                                }}
-                              />
+                              >
+                                {format(
+                                  new Date(coupon.expiry_date),
+                                  "MMM dd, yyyy"
+                                )}
+                              </div>
+                              <div className="text-muted-foreground">
+                                {format(new Date(coupon.expiry_date), "HH:mm")}
+                              </div>
                             </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="text-sm">
-                            <div
-                              className={`font-medium ${
-                                isCouponExpired(coupon.expiry_date)
-                                  ? "text-red-600"
-                                  : "text-green-600"
-                              }`}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              className={
+                                status === "active"
+                                  ? "bg-green-100 text-green-800 hover:bg-green-100"
+                                  : status === "expired"
+                                  ? "bg-red-100 text-red-800 hover:bg-red-100"
+                                  : "bg-orange-100 text-orange-800 hover:bg-orange-100"
+                              }
                             >
-                              {format(
-                                new Date(coupon.expiry_date),
-                                "MMM dd, yyyy"
-                              )}
-                            </div>
-                            <div className="text-muted-foreground">
-                              {format(new Date(coupon.expiry_date), "HH:mm")}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            className={
-                              status === "active"
-                                ? "bg-green-100 text-green-800 hover:bg-green-100"
-                                : status === "expired"
-                                ? "bg-red-100 text-red-800 hover:bg-red-100"
-                                : "bg-orange-100 text-orange-800 hover:bg-orange-100"
-                            }
-                          >
-                            {status.charAt(0).toUpperCase() + status.slice(1)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => setViewCoupon(coupon)}
-                                className="cursor-pointer"
-                              >
-                                <Eye className="mr-2 h-4 w-4" />
-                                View Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => setEditCoupon(coupon)}
-                                className="cursor-pointer"
-                              >
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit Coupon
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setDeleteCouponData(coupon);
-                                  setIsDeleteDialogOpen(true);
-                                }}
-                                className="text-red-600 cursor-pointer"
-                              >
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                              {status.charAt(0).toUpperCase() + status.slice(1)}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() => setViewCoupon(coupon)}
+                                  className="cursor-pointer"
+                                >
+                                  <Eye className="mr-2 h-4 w-4" />
+                                  View Details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => setEditCoupon(coupon)}
+                                  className="cursor-pointer"
+                                >
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Edit Coupon
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setDeleteCouponData(coupon);
+                                    setIsDeleteDialogOpen(true);
+                                  }}
+                                  className="text-red-600 cursor-pointer"
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
                 </TableBody>
               </Table>
             </div>

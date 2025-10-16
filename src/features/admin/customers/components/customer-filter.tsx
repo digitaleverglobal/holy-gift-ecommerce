@@ -347,9 +347,7 @@ export function CustomerFilters({
                 <label className="text-sm font-medium">District</label>
                 <Select
                   value={filters.district || "all"}
-                  onValueChange={(value) =>
-                    updateFilter("district", value === "all" ? "" : value)
-                  }
+                  onValueChange={(value) => updateFilter("district", value)}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select district" />
