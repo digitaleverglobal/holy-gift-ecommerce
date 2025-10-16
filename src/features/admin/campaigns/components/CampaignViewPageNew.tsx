@@ -127,10 +127,6 @@ export default function CampaignViewPageNew({
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Button>
           <div>
             <h1 className="text-3xl font-semibold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
               {campaign.title}
@@ -448,7 +444,7 @@ export default function CampaignViewPageNew({
               </div>
 
               {/* Conversion Rate */}
-              {campaign.clicks && campaign.clicks > 0 && (
+              {campaign.clicks && campaign.clicks > 0 ? (
                 <div className="text-center p-3 bg-orange-50 dark:bg-orange-950 rounded-lg">
                   <p className="text-2xl font-bold text-orange-600">
                     {(
@@ -461,6 +457,8 @@ export default function CampaignViewPageNew({
                     Conversion Rate
                   </p>
                 </div>
+              ) : (
+                ""
               )}
             </CardContent>
           </Card>

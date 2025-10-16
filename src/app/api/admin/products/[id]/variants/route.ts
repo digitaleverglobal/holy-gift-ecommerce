@@ -12,7 +12,7 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import mongoose from "mongoose";
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {

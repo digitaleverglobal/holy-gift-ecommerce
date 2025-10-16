@@ -38,20 +38,15 @@ export function AdminFilters({
   onReset,
   roles = [], // Default to empty array
 }: AdminFiltersProps) {
-  // Debug log to see what we're getting
-  console.log("AdminFilters roles prop:", roles);
-  console.log("AdminFilters roles type:", typeof roles);
-  console.log("AdminFilters roles isArray:", Array.isArray(roles));
-
-  // Use ref to store latest filters to avoid dependency issues
-  const filtersRef = useRef(filters);
-  filtersRef.current = filters;
-
-  // Local state for search input to provide immediate UI feedback
-  const [searchInput, setSearchInput] = useState(filters.search);
-
-  // Debounce the search input for consistent behavior
+  const [searchInput, setSearchInput] = useState(filters.search || "");
   const debouncedSearch = useDebounce(searchInput, 300);
+
+  // Sync with URL params when debounced search changes
+  useEffect(() => {
+    if (debouncedSearch !== filters.search) {
+      onFiltersChange({ ...filters, search: debouncedSearch || "" });
+    }
+  }, [debouncedSearch, onFiltersChange, filters]);
 
   // Ensure roles is always an array with additional safety checks
   const safeRoles = useMemo(() => {
@@ -76,29 +71,14 @@ export function AdminFilters({
       return (roles as any).roles;
     }
 
-    console.warn("AdminFilters: roles prop is not an array:", roles);
     return [];
   }, [roles]);
 
-  // Update filters when debounced values change
-  useEffect(() => {
-    if (debouncedSearch !== filters.search) {
-      onFiltersChange({ ...filtersRef.current, search: debouncedSearch });
-    }
-  }, [debouncedSearch, onFiltersChange]);
-
-  // Sync local state when filters change from external source (like reset)
-  useEffect(() => {
-    if (filters.search !== searchInput) {
-      setSearchInput(filters.search);
-    }
-  }, [filters.search]);
-
   const updateFilter = useCallback(
     (key: string, value: string) => {
-      onFiltersChange({ ...filtersRef.current, [key]: value });
+      onFiltersChange({ ...filters, [key]: value });
     },
-    [onFiltersChange]
+    [onFiltersChange, filters]
   );
 
   const activeFiltersCount = useMemo(() => {
@@ -224,7 +204,7 @@ export function AdminFilters({
                   const handleClearFilter = () => {
                     if (key === "search") {
                       setSearchInput("");
-                      onFiltersChange({ ...filtersRef.current, search: "" });
+                      onFiltersChange({ ...filters, search: "" });
                     } else {
                       updateFilter(key, "all");
                     }

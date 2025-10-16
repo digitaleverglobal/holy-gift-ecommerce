@@ -334,7 +334,7 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
           </div>
 
           <div className="space-y-2">
-            <h4 className="font-semibold text-sm line-clamp-2 group-hover:text-primary transition-colors">
+            <h4 className="font-semibold text-sm line-clamp-2 group-hover:text-primary transition-colors truncate">
               {product.product.title}
             </h4>
 

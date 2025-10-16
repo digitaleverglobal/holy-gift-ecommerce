@@ -31,5 +31,5 @@ export const customerValidationSchema = z.object({
     .max(1000, "Notes must be less than 1000 characters")
     .optional()
     .or(z.literal("")),
-  status: z.enum(["active", "inactive", "blocked", "blacklisted"]),
+  status: z.enum(["active", "inactive", "blocked", "blacklisted"]).optional(),
 });

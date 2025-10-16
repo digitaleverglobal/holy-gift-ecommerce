@@ -11,6 +11,7 @@ import {
   FileText,
   SquareChartGantt,
   BanknoteArrowUp,
+  X,
 } from "lucide-react";
 import {
   Select,
@@ -73,8 +74,16 @@ export function IncomesPage({
     if (startDate && endDate) {
       const from = new Date(startDate);
       const to = new Date(endDate);
-      // Ensure dates are valid
-      if (!isNaN(from.getTime()) && !isNaN(to.getTime())) {
+      const today = new Date();
+      today.setHours(23, 59, 59, 999); // End of today
+
+      // Ensure dates are valid and not in the future
+      if (
+        !isNaN(from.getTime()) &&
+        !isNaN(to.getTime()) &&
+        from <= today &&
+        to <= today
+      ) {
         return { from, to };
       }
     }
@@ -178,12 +187,25 @@ export function IncomesPage({
   };
 
   const handleDateRangeChange = (range: DateRange | undefined) => {
-    setDateRange(range);
-
     if (!range || !range.from) {
+      setDateRange(range);
       updateQueries({ start_date: null, end_date: null });
       return;
     }
+
+    const today = new Date();
+    today.setHours(23, 59, 59, 999); // End of today
+
+    // Validate that dates are not in the future
+    const fromDate = new Date(range.from);
+    const toDate = range.to ? new Date(range.to) : new Date(range.from);
+
+    if (fromDate > today || toDate > today) {
+      toast.error("Cannot select future dates for income filtering");
+      return;
+    }
+
+    setDateRange(range);
 
     const startDate = new Date(range.from);
     startDate.setHours(0, 0, 0, 0);
@@ -205,6 +227,37 @@ export function IncomesPage({
   const handleMaxAmountChange = (value: string) => {
     setMaxAmountInput(value);
     updateQuery("max_amount", value);
+  };
+
+  const handleClearFilters = () => {
+    // Reset all filter states
+    setSearchInput("");
+    setPurpose("all");
+    setDateRange(undefined);
+    setMinAmountInput("");
+    setMaxAmountInput("");
+
+    // Clear all query parameters except tab and page
+    const params = new URLSearchParams(searchParams.toString());
+    const currentTab = params.get("tab");
+
+    // Clear all filter-related params
+    params.delete("search");
+    params.delete("purpose");
+    params.delete("start_date");
+    params.delete("end_date");
+    params.delete("min_amount");
+    params.delete("max_amount");
+    params.delete("page"); // Reset to first page
+
+    // Keep the current tab
+    if (currentTab) {
+      params.set("tab", currentTab);
+    }
+
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: false });
+    });
   };
 
   // Action handlers
@@ -333,57 +386,82 @@ export function IncomesPage({
             <Card>
               <CardHeader>
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center">
-                    <div className="flex items-center space-x-2">
-                      <Search className="h-4 w-4 text-muted-foreground" />
-                      <Input
-                        placeholder="Search incomes by note..."
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                        className="max-w-sm cursor-pointer"
+                  {/* Left side - Search and Filters */}
+                  <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:flex-wrap">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                      <div className="flex items-center space-x-2">
+                        <Search className="h-4 w-4 text-muted-foreground" />
+                        <Input
+                          placeholder="Search incomes by note..."
+                          value={searchInput}
+                          onChange={(e) => setSearchInput(e.target.value)}
+                          className="max-w-sm cursor-pointer"
+                        />
+                      </div>
+                      <Select
+                        value={purpose}
+                        onValueChange={handlePurposeChange}
+                      >
+                        <SelectTrigger className="w-[200px] cursor-pointer">
+                          <SelectValue placeholder="Filter by purpose" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all" className="cursor-pointer">
+                            All Purposes
+                          </SelectItem>
+                          {incomePurposes.map((purpose) => (
+                            <SelectItem
+                              key={purpose._id}
+                              value={purpose._id}
+                              className="cursor-pointer"
+                            >
+                              {purpose.purpose}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                      <div className="flex items-center space-x-2">
+                        <Input
+                          type="number"
+                          placeholder="Min amount"
+                          value={minAmountInput}
+                          onChange={(e) =>
+                            handleMinAmountChange(e.target.value)
+                          }
+                          className="w-[120px]"
+                        />
+                        <Input
+                          type="number"
+                          placeholder="Max amount"
+                          value={maxAmountInput}
+                          onChange={(e) =>
+                            handleMaxAmountChange(e.target.value)
+                          }
+                          className="w-[120px]"
+                        />
+                      </div>
+                      <DatePickerWithRange
+                        date={dateRange}
+                        setDate={handleDateRangeChange}
                       />
                     </div>
-                    <Select value={purpose} onValueChange={handlePurposeChange}>
-                      <SelectTrigger className="w-[200px] cursor-pointer">
-                        <SelectValue placeholder="Filter by purpose" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all" className="cursor-pointer">
-                          All Purposes
-                        </SelectItem>
-                        {incomePurposes.map((purpose) => (
-                          <SelectItem
-                            key={purpose._id}
-                            value={purpose._id}
-                            className="cursor-pointer"
-                          >
-                            {purpose.purpose}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Input
-                      type="number"
-                      placeholder="Min amount"
-                      value={minAmountInput}
-                      onChange={(e) => handleMinAmountChange(e.target.value)}
-                      className="w-[120px]"
-                    />
-                    <Input
-                      type="number"
-                      placeholder="Max amount"
-                      value={maxAmountInput}
-                      onChange={(e) => handleMaxAmountChange(e.target.value)}
-                      className="w-[120px]"
-                    />
                   </div>
 
-                  <DatePickerWithRange
-                    date={dateRange}
-                    setDate={handleDateRangeChange}
-                  />
+                  {/* Right side - Clear Filters Button */}
+                  <div className="flex justify-end">
+                    <Button
+                      variant="outline"
+                      onClick={handleClearFilters}
+                      className="cursor-pointer border-red-500 text-red-500 hover:bg-red-500 hover:text-white"
+                      title="Clear all filters"
+                    >
+                      <X className="mr-2 h-4 w-4" />
+                      Clear Filters
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>

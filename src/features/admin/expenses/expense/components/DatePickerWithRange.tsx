@@ -33,6 +33,9 @@ export function DatePickerWithRange({
   setDate,
 }: DatePickerWithRangeProps) {
   const today = new Date();
+  // Set today's end time to prevent selecting future dates
+  const todayEnd = new Date();
+  todayEnd.setHours(23, 59, 59, 999);
 
   const presets = [
     {
@@ -53,14 +56,17 @@ export function DatePickerWithRange({
       label: "This Week",
       value: {
         from: startOfWeek(today, { weekStartsOn: 1 }), // Monday as start of week
-        to: endOfWeek(today, { weekStartsOn: 1 }),
+        to:
+          endOfWeek(today, { weekStartsOn: 1 }) > todayEnd
+            ? today
+            : endOfWeek(today, { weekStartsOn: 1 }),
       },
     },
     {
       label: "This Month",
       value: {
         from: startOfMonth(today),
-        to: endOfMonth(today),
+        to: endOfMonth(today) > todayEnd ? today : endOfMonth(today),
       },
     },
     {
@@ -74,7 +80,7 @@ export function DatePickerWithRange({
       label: "This Year",
       value: {
         from: startOfYear(today),
-        to: endOfYear(today),
+        to: endOfYear(today) > todayEnd ? today : endOfYear(today),
       },
     },
     {
@@ -94,23 +100,38 @@ export function DatePickerWithRange({
             id="date"
             variant={"outline"}
             className={cn(
-              "w-[200px] justify-start text-left font-normal cursor-pointer",
+              "w-[280px] justify-start text-left font-normal cursor-pointer text-sm",
               !date && "text-muted-foreground"
             )}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {date?.from ? (
-              date.to ? (
-                <>
-                  {date.from.toLocaleDateString()} -{" "}
-                  {date.to.toLocaleDateString()}
-                </>
+            <CalendarIcon className="mr-2 h-4 w-4 flex-shrink-0" />
+            <span className="truncate">
+              {date?.from ? (
+                date.to ? (
+                  <>
+                    {date.from.toLocaleDateString("en-GB", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                    })}{" "}
+                    -{" "}
+                    {date.to.toLocaleDateString("en-GB", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                    })}
+                  </>
+                ) : (
+                  date.from.toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  })
+                )
               ) : (
-                date.from.toLocaleDateString()
-              )
-            ) : (
-              <span>Pick a date range</span>
-            )}
+                "Pick a date range"
+              )}
+            </span>
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0 mr-10" align="start">
@@ -137,6 +158,7 @@ export function DatePickerWithRange({
                 selected={date}
                 onSelect={setDate}
                 numberOfMonths={2}
+                disabled={(date) => date > today}
               />
             </div>
           </div>

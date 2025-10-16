@@ -6,7 +6,7 @@ export const env = {
   NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL as string,
   SSLCOMMERZ_STORE_ID: process.env.SSLCOMMERZ_STORE_ID as string,
   SSLCOMMERZ_STORE_PASSWORD: process.env.SSLCOMMERZ_STORE_PASSWORD as string,
-  BASE_URL: process.env.BASE_URL as string,
+  BASE_URL: process.env.NEXT_PUBLIC_BASE_URL as string,
   SSLCOMMERZ_MODE: process.env.SSLCOMMERZ_MODE as string,
 
   // MONGO_USERNAME: process.env.DATABASE_USER as string,

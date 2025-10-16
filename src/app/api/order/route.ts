@@ -279,7 +279,7 @@ export async function POST(request: NextRequest) {
     if (gateway.type === "bkash" && advance_payment > 0) {
       try {
         const bkashResponse = await fetch(
-          `${process.env.BASE_URL}/api/payment/bkash/create`,
+          `${process.env.NEXT_PUBLIC_BASE_URL}/api/payment/bkash/create`,
           {
             method: "POST",
             headers: {

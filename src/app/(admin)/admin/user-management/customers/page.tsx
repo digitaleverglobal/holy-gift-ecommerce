@@ -50,7 +50,6 @@ export default async function Page({
       }),
       getCustomerTagsServer(),
     ]);
-
     if (!customersResponse.success) {
       return (
         <div className="p-4">
@@ -69,7 +68,6 @@ export default async function Page({
       { label: "User Management", href: "/admin/user-management" },
       { label: "Customers", href: "/admin/user-management/customers" },
     ];
-    console.log("customerTagsResponse", customerTagsResponse);
     return (
       <>
         <AccessWrapperNew
