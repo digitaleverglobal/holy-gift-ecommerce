@@ -42,6 +42,7 @@ import { formatDate, handleCopy } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
 import api from "@/lib/api";
 import TransferButton from "./TransferButton";
+import { cn } from "@/lib/utils";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -216,7 +217,7 @@ Due: ${row.original.due_amount}
         <TableNoteComponent
           data={{
             id: row.original?._id,
-            note: row?.original?.staff_note || "",
+            note: row?.original?.staff_note?.content || "",
             url: "/order-management/stuff-note",
           }}
         />
@@ -326,7 +327,10 @@ Due: ${row.original.due_amount}
             <br />
             <strong>U:</strong> {formatDate(row.original.updatedAt)}
             <br />
-            <strong>By:</strong> {row.original?.created_by?.name || "N/A"}
+            <strong>By:</strong>{" "}
+            {row.original?.activity_log?.admin_details?.name
+              ? row.original?.activity_log?.admin_details?.name
+              : "N/A"}
           </Link>
           <div className="flex-1">{row.original.shipping_address}</div>
         </div>
@@ -492,7 +496,7 @@ Due: ${row.original.due_amount}
       toastMsg: "Send SMS triggered!",
     },
   ];
-  console.log("Order Data::", data);
+  // console.log("Order Data::", data);
   const handleActionClick = (key: string, toastMsg: string) => {
     if (selectedRows.length === 0) {
       toast.error("No rows selected!");
@@ -555,7 +559,12 @@ Due: ${row.original.due_amount}
                 <React.Fragment key={row.id}>
                   <TableRow data-state={row.getIsSelected() && "selected"}>
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
+                      <TableCell
+                        className={cn(
+                          row.original.is_duplicate ? "bg-yellow-600/20" : ""
+                        )}
+                        key={cell.id}
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()

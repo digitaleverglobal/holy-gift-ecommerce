@@ -30,10 +30,22 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { IOrderSelectorProps } from "../types";
 
-// State is now managed by zustand store
+// Helper function to get today's default dates
+// Helper function to get today's default dates - FULL 24 HOURS
+const getTodayHoldFollowUpDates = () => {
+  const today = new Date();
+  const from = new Date(today);
+  from.setHours(0, 0, 0, 0); // 00:00:00 AM (start of day)
 
+  const to = new Date(today);
+  to.setHours(23, 59, 59, 999); // 23:59:59.999 PM (end of day)
+
+  return {
+    from: from.toISOString(),
+    to: to.toISOString(),
+  };
+};
 const parseQueryParams = (params: URLSearchParams) => {
-  // Helper to parse query params into state
   const getArray = (key: string) => {
     const val = params.get(key);
     if (!val) return [];
@@ -61,6 +73,11 @@ const parseQueryParams = (params: URLSearchParams) => {
     printStatus: params.get("printStatus") || "",
     district: params.get("district") || "",
     duplicateOrder: params.get("duplicateOrder") === "true",
+    holdFollowUpFrom: params.get("holdFollowUpFrom") || "",
+    holdFollowUpTo: params.get("holdFollowUpTo") || "",
+    // Add these new fields
+    noteAddedAtFrom: params.get("noteAddedAtFrom") || "",
+    noteAddedAtTo: params.get("noteAddedAtTo") || "",
   };
 };
 
@@ -89,26 +106,52 @@ const FilterComponent = ({
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  // Auto-set Hold Follow Up dates when ref changes to "hold_follow_up"
+  useEffect(() => {
+    if (query.ref === "hold_follow_up") {
+      // Check if hold follow up dates are not already set
+      if (!query.holdFollowUpFrom || !query.holdFollowUpTo) {
+        const { from, to } = getTodayHoldFollowUpDates();
+        setQuery({
+          holdFollowUpFrom: from,
+          holdFollowUpTo: to,
+        });
+      }
+    }
+  }, [query.ref, query.holdFollowUpFrom, query.holdFollowUpTo, setQuery]);
+
   // On mount, initialize from URL
   useEffect(() => {
     const params = searchParams;
     if (params) {
       const initial = parseQueryParams(params);
       initializeQuery(initial);
+
+      // If ref is "hold_follow_up" but no hold dates in URL, set defaults
+      if (
+        initial.ref === "hold_follow_up" &&
+        (!initial.holdFollowUpFrom || !initial.holdFollowUpTo)
+      ) {
+        const { from, to } = getTodayHoldFollowUpDates();
+        setQuery({
+          holdFollowUpFrom: from,
+          holdFollowUpTo: to,
+        });
+      }
     }
-    // eslint-disable-next-line
-  }, []);
+  }, [searchParams, initializeQuery, setQuery]);
 
   // When query changes, update URL
   useEffect(() => {
     const str = buildQueryString(query);
     router.replace(`?${str}`);
-    // eslint-disable-next-line
-  }, [query]);
+  }, [query, router]);
 
   const updateQuery = (updates: Partial<typeof query>) => {
     setQuery(updates);
   };
+
+  const isHoldFollowUp = query.ref === "hold_follow_up";
 
   return (
     <div>
@@ -142,7 +185,6 @@ const FilterComponent = ({
                 </label>
               </div>
               <Button
-                // className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded text-sm font-medium border border-gray-300"
                 onClick={() => {
                   const defaults = getDefaultFilters();
                   initializeQuery(defaults);
@@ -215,7 +257,17 @@ const FilterComponent = ({
                     options={[{ label: "All", value: "all" }, ...allStatus]}
                     value={query.ref}
                     className="w-full"
-                    onChange={(data) => updateQuery({ ref: data })}
+                    onChange={(data) => {
+                      updateQuery({ ref: data });
+                      // Auto-set hold follow up dates when switching to hold_follow_up
+                      if (data === "hold_follow_up") {
+                        const { from, to } = getTodayHoldFollowUpDates();
+                        updateQuery({
+                          holdFollowUpFrom: from,
+                          holdFollowUpTo: to,
+                        });
+                      }
+                    }}
                     placeholder="Select Status"
                   />
                 </div>
@@ -325,17 +377,55 @@ const FilterComponent = ({
                 />
               </div>
 
-              {/* Website */}
-              {/* <div>
-                <h5>Website</h5>
-                <ReusableSelect
-                  options={allWebsites}
-                  placeholder="Select Website"
-                  value={query.website}
-                  onChange={(data) => updateQuery({ website: data })}
+              {/* Note added at */}
+              <div>
+                <h5>Note Added at</h5>
+                <DatePickerWithRange
+                  date={{
+                    from: query.noteAddedAtFrom
+                      ? new Date(query.noteAddedAtFrom)
+                      : undefined,
+                    to: query.noteAddedAtTo
+                      ? new Date(query.noteAddedAtTo)
+                      : undefined,
+                  }}
+                  setDate={(data) => {
+                    updateQuery({
+                      noteAddedAtFrom: data?.from
+                        ? data.from.toISOString()
+                        : "",
+                      noteAddedAtTo: data?.to ? data.to.toISOString() : "",
+                    });
+                  }}
+                  buttonClassName="w-full"
                   className="w-full"
                 />
-              </div> */}
+              </div>
+
+              {/* Hold Follow Up - Show when ref is "hold_follow_up" */}
+              {isHoldFollowUp && (
+                <div>
+                  <h5>Hold Follow Up</h5>
+                  <DatePickerWithRange
+                    date={{
+                      from: query.holdFollowUpFrom
+                        ? new Date(query.holdFollowUpFrom)
+                        : undefined,
+                      to: query.holdFollowUpTo
+                        ? new Date(query.holdFollowUpTo)
+                        : undefined,
+                    }}
+                    setDate={(data) => {
+                      updateQuery({
+                        holdFollowUpFrom: data?.from || "",
+                        holdFollowUpTo: data?.to || "",
+                      });
+                    }}
+                    buttonClassName="w-full"
+                    className="w-full"
+                  />
+                </div>
+              )}
             </div>
           </AccordionContent>
         </AccordionItem>

@@ -74,7 +74,7 @@ const TableNoteComponent = ({
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add New Note</DialogTitle>
+            <DialogTitle>Add Staff Note</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
