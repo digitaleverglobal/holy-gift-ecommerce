@@ -30,6 +30,7 @@ const OrderPage = ({
         employee={employee}
         allProductOptions={allProductOptions}
         allOrderTag={allOrderTag}
+        data={data}
       />
       <OrderStatusButtons orderStatusCount={orderStatusCount} />
       <OrderDetailsTable

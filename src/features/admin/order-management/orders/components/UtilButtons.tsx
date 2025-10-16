@@ -1,0 +1,19 @@
+import React from "react";
+import { OrderDetailsProps } from "../types";
+import PrintOrders from "./PrintOrders";
+import OrderSource from "./OrderSource";
+import EmployeeOrders from "./EmployeeOrders";
+import OrderByLocation from "./OrderByLocation";
+
+const UtilButtons = ({}: { data: OrderDetailsProps[] }) => {
+  return (
+    <div className="mt-5 flex items-center gap-2.5">
+      <PrintOrders />
+      <OrderSource />
+      <EmployeeOrders />
+      <OrderByLocation />
+    </div>
+  );
+};
+
+export default UtilButtons;

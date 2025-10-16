@@ -93,3 +93,29 @@ export type IOrderStatusCount = {
   order_status: string;
   count: number;
 };
+export interface IOrderSource {
+  name: string;
+  description?: string;
+  is_active: boolean;
+  is_default: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  count: number;
+  id: string;
+}
+export interface IEmployeeOrderCount {
+  employeeId: string;
+  employeeName: string;
+  employeeEmail: string;
+  employeeImage?: string;
+  orderCount: number;
+  assignedAt?: Date;
+  _id: string;
+}
+export interface IDistrictOrderCount {
+  district: string;
+  orderCount: number;
+  _id: string;
+  totalRevenue: number;
+  averageOrderValue: number;
+}
