@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     // Create payment with bKash
     const paymentData = await bkash_create_payment({
       amount,
-      callbackURL: `${process.env.BASE_URL}/api/payment/bkash/callback?id_token=${id_token}&order_id=${order_id}`,
+      callbackURL: `${process.env.NEXT_PUBLIC_BASE_URL}/api/payment/bkash/callback?id_token=${id_token}&order_id=${order_id}`,
       merchantInvoiceNumber: "HG-" + uuidv4().substring(0, 8).toUpperCase(),
       id_token,
       app_key: gateway?.app_key,

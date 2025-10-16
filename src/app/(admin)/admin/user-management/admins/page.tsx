@@ -1,5 +1,4 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { IAdmin } from "@/features/admin/admins/types/admin.types";
 import EmployeesListPageSkeleton from "@/features/admin/employees/components/EmployeeListPageSkeleton";
 import EmployesslistPage from "@/features/admin/employees/components/EmployeesListPage";
 import getAdmins from "@/features/admin/employees/lib/getEmployee";
@@ -7,7 +6,6 @@ import getRoles from "@/features/admin/employees/lib/getRoles";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
-import React from "react";
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -40,15 +38,10 @@ const page = async ({ searchParams }: PageProps) => {
       getRoles(),
     ]);
 
-    // Debug log to see the structure
-    console.log("Roles Response:", rolesResponse);
-
     // Extract roles data with proper fallbacks
     const rolesData = rolesResponse?.success
       ? rolesResponse.data?.roles || rolesResponse.data || []
       : [];
-
-    console.log("Processed Roles Data:", rolesData);
 
     return (
       <>

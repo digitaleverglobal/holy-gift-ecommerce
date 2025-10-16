@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,7 @@ export default function EmployeesListPage({
   const searchParams = useSearchParams();
 
   const { users: admins, pagination } = adminsData;
+  const [isPending, startTransition] = useTransition();
 
   // Ensure rolesData is always an array
   const safeRolesData = Array.isArray(rolesData) ? rolesData : [];
@@ -138,11 +139,12 @@ export default function EmployeesListPage({
       });
 
       // Navigate with new filters
-      const newUrl = params.toString()
-        ? `/admin/user-management/admins?${params.toString()}`
-        : "/admin/user-management/admins";
-
-      router.push(newUrl, { scroll: false });
+      startTransition(() => {
+        const newUrl = params.toString()
+          ? `/admin/user-management/admins?${params.toString()}`
+          : "/admin/user-management/admins";
+        router.push(newUrl, { scroll: false });
+      });
     },
     [router]
   );
@@ -363,7 +365,7 @@ export default function EmployeesListPage({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem
+                            {/* <DropdownMenuItem
                               onClick={() =>
                                 router.push(
                                   `/admin/user-management/admins/${admin._id}/activity`
@@ -372,7 +374,7 @@ export default function EmployeesListPage({
                             >
                               <Eye className="mr-2 h-4 w-4" />
                               View Details
-                            </DropdownMenuItem>
+                            </DropdownMenuItem> */}
                             <DropdownMenuItem
                               onClick={() =>
                                 router.push(

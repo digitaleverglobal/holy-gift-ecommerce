@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "ngrok": "ngrok http 3000",
-    "lint": "next lint"
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

@@ -46,94 +46,59 @@ export function CustomerFilters({
 }: CustomerFiltersProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Use ref to store latest filters to avoid dependency issues
-  const filtersRef = useRef(filters);
-  filtersRef.current = filters;
-
-  // Local state for search inputs to provide immediate UI feedback
-  const [searchInput, setSearchInput] = useState(filters.search);
-  const [phoneInput, setPhoneInput] = useState(filters.phone);
+  // Local state for search inputs
+  const [searchInput, setSearchInput] = useState(filters.search || "");
+  const [phoneInput, setPhoneInput] = useState(filters.phone || "");
   const [minOrderAmountInput, setMinOrderAmountInput] = useState(
-    filters.minOrderAmount
+    filters.minOrderAmount || ""
   );
   const [maxOrderAmountInput, setMaxOrderAmountInput] = useState(
-    filters.maxOrderAmount
+    filters.maxOrderAmount || ""
   );
 
-  // Debounce the search inputs for consistent behavior
+  // Debounce the search inputs
   const debouncedSearch = useDebounce(searchInput, 300);
   const debouncedPhone = useDebounce(phoneInput, 300);
   const debouncedMinOrderAmount = useDebounce(minOrderAmountInput, 500);
   const debouncedMaxOrderAmount = useDebounce(maxOrderAmountInput, 500);
 
-  // Update filters when debounced values change
+  // Sync debounced values with URL params
   useEffect(() => {
-    if (debouncedSearch !== filters.search) {
-      onFiltersChange({ ...filtersRef.current, search: debouncedSearch });
-    }
-  }, [debouncedSearch, onFiltersChange]);
-
-  useEffect(() => {
-    if (debouncedPhone !== filters.phone) {
-      onFiltersChange({ ...filtersRef.current, phone: debouncedPhone });
-    }
-  }, [debouncedPhone, onFiltersChange]);
-
-  useEffect(() => {
-    if (debouncedMinOrderAmount !== filters.minOrderAmount) {
+    if (
+      debouncedSearch !== filters.search ||
+      debouncedPhone !== filters.phone ||
+      debouncedMinOrderAmount !== filters.minOrderAmount ||
+      debouncedMaxOrderAmount !== filters.maxOrderAmount
+    ) {
       onFiltersChange({
-        ...filtersRef.current,
+        ...filters,
+        search: debouncedSearch,
+        phone: debouncedPhone,
         minOrderAmount: debouncedMinOrderAmount,
-      });
-    }
-  }, [debouncedMinOrderAmount, onFiltersChange]);
-
-  useEffect(() => {
-    if (debouncedMaxOrderAmount !== filters.maxOrderAmount) {
-      onFiltersChange({
-        ...filtersRef.current,
         maxOrderAmount: debouncedMaxOrderAmount,
       });
     }
-  }, [debouncedMaxOrderAmount, onFiltersChange]);
-
-  // Sync local state when filters change from external source (like reset)
-  useEffect(() => {
-    if (filters.search !== searchInput) {
-      setSearchInput(filters.search);
-    }
-  }, [filters.search]);
-
-  useEffect(() => {
-    if (filters.phone !== phoneInput) {
-      setPhoneInput(filters.phone);
-    }
-  }, [filters.phone]);
-
-  useEffect(() => {
-    if (filters.minOrderAmount !== minOrderAmountInput) {
-      setMinOrderAmountInput(filters.minOrderAmount);
-    }
-  }, [filters.minOrderAmount]);
-
-  useEffect(() => {
-    if (filters.maxOrderAmount !== maxOrderAmountInput) {
-      setMaxOrderAmountInput(filters.maxOrderAmount);
-    }
-  }, [filters.maxOrderAmount]);
+  }, [
+    debouncedSearch,
+    debouncedPhone,
+    debouncedMinOrderAmount,
+    debouncedMaxOrderAmount,
+    filters,
+    onFiltersChange,
+  ]);
 
   const updateFilter = useCallback(
     (key: string, value: string) => {
-      onFiltersChange({ ...filtersRef.current, [key]: value });
+      onFiltersChange({ ...filters, [key]: value });
     },
-    [onFiltersChange]
+    [onFiltersChange, filters]
   );
 
   const updateDateRange = useCallback(
     (key: string, range: DateRange | undefined) => {
-      onFiltersChange({ ...filtersRef.current, [key]: range });
+      onFiltersChange({ ...filters, [key]: range });
     },
-    [onFiltersChange]
+    [onFiltersChange, filters]
   );
 
   const activeFiltersCount = useMemo(() => {
@@ -430,20 +395,20 @@ export function CustomerFilters({
                   const handleClearFilter = () => {
                     if (key === "search") {
                       setSearchInput("");
-                      onFiltersChange({ ...filtersRef.current, search: "" });
+                      onFiltersChange({ ...filters, search: "" });
                     } else if (key === "phone") {
                       setPhoneInput("");
-                      onFiltersChange({ ...filtersRef.current, phone: "" });
+                      onFiltersChange({ ...filters, phone: "" });
                     } else if (key === "minOrderAmount") {
                       setMinOrderAmountInput("");
                       onFiltersChange({
-                        ...filtersRef.current,
+                        ...filters,
                         minOrderAmount: "",
                       });
                     } else if (key === "maxOrderAmount") {
                       setMaxOrderAmountInput("");
                       onFiltersChange({
-                        ...filtersRef.current,
+                        ...filters,
                         maxOrderAmount: "",
                       });
                     } else {

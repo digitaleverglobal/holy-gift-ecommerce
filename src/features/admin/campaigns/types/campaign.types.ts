@@ -48,6 +48,23 @@ export interface Campaign {
   __v: number;
 }
 
+// Extended campaign interface for when product_variants are populated
+export interface PopulatedCampaign extends Omit<Campaign, "product_variants"> {
+  product_variants: Array<{
+    _id: string;
+    product_id: {
+      _id: string;
+      title: string;
+      category_id: string;
+      images: string[];
+    };
+    SKU: string;
+    regular_price: number;
+    special_price?: number;
+    stock: number;
+  }>;
+}
+
 export interface CampaignStats {
   total_campaigns: number;
   active_campaigns: number;
