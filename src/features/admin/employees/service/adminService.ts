@@ -58,6 +58,7 @@ export const adminService = {
   ): Promise<{ success: boolean; data?: PartialAdmin; message?: string }> {
     try {
       const { data } = await api.put(`/admins/${adminId}`, payload);
+      console.log("Data: ", data);
       return data;
     } catch (error: any) {
       if (error.response) {

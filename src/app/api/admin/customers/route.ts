@@ -151,7 +151,6 @@ export async function GET(request: NextRequest) {
         },
       },
     };
-
     return createSuccessResponse(response);
   } catch (error) {
     return handleApiError(error);
@@ -269,6 +268,12 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
 
   // Phone search (exact match first, then partial match)
   if (queryParams.phone) {
+    // Escape special characters in the phone number for regex
+    const escapedPhone = queryParams.phone.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
     // If there's already a search filter, we need to combine conditions
     if (customerMatch.$or) {
       customerMatch.$and = [
@@ -277,8 +282,8 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
           $or: [
             { phone: queryParams.phone }, // Exact match first
             { alternative_phone: queryParams.phone }, // Exact match first
-            { phone: { $regex: queryParams.phone, $options: "i" } }, // Then partial
-            { alternative_phone: { $regex: queryParams.phone, $options: "i" } }, // Then partial
+            { phone: { $regex: escapedPhone, $options: "i" } }, // Then partial
+            { alternative_phone: { $regex: escapedPhone, $options: "i" } }, // Then partial
           ],
         },
       ];
@@ -287,8 +292,8 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
       customerMatch.$or = [
         { phone: queryParams.phone }, // Exact match first
         { alternative_phone: queryParams.phone }, // Exact match first
-        { phone: { $regex: queryParams.phone, $options: "i" } }, // Then partial
-        { alternative_phone: { $regex: queryParams.phone, $options: "i" } }, // Then partial
+        { phone: { $regex: escapedPhone, $options: "i" } }, // Then partial
+        { alternative_phone: { $regex: escapedPhone, $options: "i" } }, // Then partial
       ];
     }
   }
