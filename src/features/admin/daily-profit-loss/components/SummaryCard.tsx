@@ -69,22 +69,46 @@ export function SummaryCard({
             const { jsPDF } = (window as any).jspdf;
             const doc = new jsPDF();
 
+            // Helper function to safely add text
+            const safeText = (
+              text: any,
+              x: number,
+              y: number,
+              options?: any
+            ) => {
+              const str = String(text || "");
+              if (options && options.align) {
+                // Handle alignment manually for compatibility
+                if (options.align === "center") {
+                  const width = doc.getTextWidth(str);
+                  doc.text(str, x - width / 2, y);
+                } else if (options.align === "right") {
+                  const width = doc.getTextWidth(str);
+                  doc.text(str, x - width, y);
+                } else {
+                  doc.text(str, x, y);
+                }
+              } else {
+                doc.text(str, x, y);
+              }
+            };
+
             // === Header Section ===
             doc.setFont("helvetica", "bold");
             doc.setFontSize(22);
-            doc.text("📊 Daily Profit/Loss Report", 105, 20, {
+            safeText("📊 Daily Profit/Loss Report", 105, 20, {
               align: "center",
             });
 
             doc.setFont("helvetica", "normal");
             doc.setFontSize(12);
-            doc.text(
+            safeText(
               `Date: ${new Date(summary.date).toLocaleDateString()}`,
               105,
               28,
               { align: "center" }
             );
-            doc.text(`Generated: ${new Date().toLocaleString()}`, 105, 34, {
+            safeText(`Generated: ${new Date().toLocaleString()}`, 105, 34, {
               align: "center",
             });
 
@@ -96,7 +120,7 @@ export function SummaryCard({
             let yPos = 50;
             doc.setFontSize(16);
             doc.setFont("helvetica", "bold");
-            doc.text("Summary", 10, yPos);
+            safeText("Summary", 10, yPos);
 
             yPos += 10;
             doc.setFontSize(12);
@@ -120,16 +144,16 @@ export function SummaryCard({
             summaryData.forEach(([label, value], i) => {
               const rowY = yPos + i * 10;
               doc.setFont("helvetica", "bold");
-              doc.text(label + ":", 15, rowY);
+              safeText(label + ":", 15, rowY);
               doc.setFont("helvetica", "normal");
-              doc.text(value, 190, rowY, { align: "right" });
+              safeText(value, 190, rowY, { align: "right" });
             });
 
             // === Products Table ===
             yPos += summaryData.length * 10 + 20;
             doc.setFont("helvetica", "bold");
             doc.setFontSize(16);
-            doc.text("Product Details", 10, yPos);
+            safeText("Product Details", 10, yPos);
 
             yPos += 10;
             doc.setFontSize(10);
@@ -151,7 +175,7 @@ export function SummaryCard({
 
             headers.forEach((h, i) => {
               doc.setFont("helvetica", "bold");
-              doc.text(h, colX[i], yPos);
+              safeText(h, colX[i], yPos);
             });
 
             yPos += 6;
@@ -163,13 +187,34 @@ export function SummaryCard({
                 yPos = 20;
               }
 
-              doc.text(product.title.substring(0, 20), colX[0], yPos);
-              doc.text(product.SKU, colX[1], yPos);
-              doc.text(`৳${product.costPrice.toFixed(2)}`, colX[2], yPos);
-              doc.text(`৳${product.sellingPrice.toFixed(2)}`, colX[3], yPos);
-              doc.text(String(product.unitsSold), colX[4], yPos);
-              doc.text(`৳${product.totalRevenue.toFixed(2)}`, colX[5], yPos);
-              doc.text(`৳${product.profit.toFixed(2)}`, colX[6], yPos);
+              // Ensure all values are strings and handle undefined/null values
+              safeText(
+                (product.title || "N/A").substring(0, 20),
+                colX[0],
+                yPos
+              );
+              safeText(product.SKU || "N/A", colX[1], yPos);
+              safeText(
+                `৳${(product.costPrice || 0).toFixed(2)}`,
+                colX[2],
+                yPos
+              );
+              safeText(
+                `৳${(
+                  product.sellingPrice ||
+                  product.special_price ||
+                  0
+                ).toFixed(2)}`,
+                colX[3],
+                yPos
+              );
+              safeText(String(product.unitsSold || 0), colX[4], yPos);
+              safeText(
+                `৳${(product.totalRevenue || 0).toFixed(2)}`,
+                colX[5],
+                yPos
+              );
+              safeText(`৳${(product.profit || 0).toFixed(2)}`, colX[6], yPos);
 
               yPos += 8;
             });
@@ -197,15 +242,17 @@ export function SummaryCard({
       });
       const result = await res.json();
       if (result.success) {
-        setSendSuccess("Email sent successfully!");
+        setSendSuccess(result.message || "Email sent successfully!");
         handleClose();
-        toast.success("Email sent successfully!");
+        toast.success(result.message || "Email sent successfully!");
       } else {
         setSendError(result.error || "Failed to send email");
         toast.error(result.error || "Failed to send email");
       }
-    } catch (err) {
-      setSendError("Failed to send email");
+    } catch (err: any) {
+      const errorMessage = err?.message || "Failed to send email";
+      setSendError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setSending(false);
     }

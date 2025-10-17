@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calculator, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
 import {
   Product,
   ProfitLossSummary,
@@ -17,6 +18,7 @@ import { SummaryCard } from "./SummaryCard";
 import { generatePDF } from "../pdfGenerator";
 
 export default function DailyProfitLossPage() {
+  const { data: session, status } = useSession();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
@@ -28,20 +30,150 @@ export default function DailyProfitLossPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isCalculating, setIsCalculating] = useState(false);
 
-  // Fetch products on component mount
+  // Fetch products on component mount and when session is available
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    if (status === "loading") return; // Still loading session
+    if (status === "unauthenticated") {
+      toast.error("Please log in to access this feature.");
+      setIsLoading(false);
+      return;
+    }
+    if (status === "authenticated") {
+      fetchProducts();
+    }
+  }, [status]);
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch("/api/admin/products");
-      const result = await response.json();
-      if (result.success) {
-        setProducts(result.data.products);
+      let allVariants: any[] = [];
+      let page = 1;
+      let hasMorePages = true;
+      const limit = 100; // API maximum
+
+      // Fetch all pages of variants
+      while (hasMorePages && page <= 10) {
+        // Limit to 10 pages max (1000 variants)
+        const response = await fetch(
+          `/api/admin/products/variants?limit=${limit}&page=${page}`,
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            credentials: "include", // Include session cookies
+          }
+        );
+
+        console.log(`Response status for page ${page}:`, response.status); // Debug log
+
+        if (!response.ok) {
+          if (page === 1) {
+            // If first page fails, throw error
+            throw new Error(`HTTP error! status: ${response.status}`);
+          } else {
+            // If subsequent pages fail, just break and use what we have
+            console.warn(
+              `Failed to fetch page ${page}, using ${allVariants.length} variants`
+            );
+            break;
+          }
+        }
+
+        const result = await response.json();
+        console.log(`API Response for page ${page}:`, result); // Debug log
+
+        if (result.success && result.data && result.data.variants) {
+          allVariants = [...allVariants, ...result.data.variants];
+
+          // Check if there are more pages
+          const { pagination } = result.data;
+          hasMorePages = pagination && pagination.page < pagination.totalPages;
+          page++;
+
+          console.log(
+            `Fetched ${result.data.variants.length} variants from page ${
+              page - 1
+            }, total so far: ${allVariants.length}`
+          );
+        } else {
+          console.error(`Page ${page} returned unexpected structure:`, result);
+          break;
+        }
+      }
+
+      console.log(`Total variants fetched: ${allVariants.length}`); // Debug log
+
+      if (allVariants.length > 0) {
+        // Transform product variants to match our Product interface
+        const transformedProducts = allVariants.map((variant: any) => ({
+          _id: variant._id,
+          title: variant.product_id?.title
+            ? `${variant.product_id.title} - ${variant.variant_type}`
+            : "Unknown Product",
+          SKU: variant.SKU,
+          special_price: variant.special_price || variant.regular_price,
+          regular_price: variant.regular_price,
+          costPrice: 0, // Will be set by user in the table
+          category:
+            variant.product_id?.category_id?.title || "Unknown Category",
+          stock: variant.stock,
+          product_id: variant.product_id,
+          variant_type: variant.variant_type,
+        }));
+        console.log("Transformed Products:", transformedProducts); // Debug log
+        setProducts(transformedProducts);
+        toast.success(
+          `Loaded ${transformedProducts.length} product variants successfully!`
+        );
+      } else {
+        // Fallback: try to fetch regular products if no variants are found
+        console.log(
+          "No variants found, trying to fetch regular products as fallback..."
+        );
+        const productsResponse = await fetch("/api/admin/products?limit=100", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+        });
+
+        if (productsResponse.ok) {
+          const productsResult = await productsResponse.json();
+          if (productsResult.success && productsResult.data) {
+            const transformedFallbackProducts = productsResult.data.map(
+              (product: any) => ({
+                _id: product._id,
+                title: product.title,
+                SKU: product.SKU,
+                special_price: product.special_price,
+                regular_price: product.regular_price,
+                costPrice: 0,
+                category: product.category_id?.title || "Unknown Category",
+                stock: product.stock,
+                product_id: product._id,
+                variant_type: "default",
+              })
+            );
+            setProducts(transformedFallbackProducts);
+            console.log(
+              `Fallback: Set ${transformedFallbackProducts.length} regular products`
+            );
+          }
+        } else {
+          console.error("Failed to fetch fallback products");
+          toast.error("No products found. Please try again later.");
+        }
       }
     } catch (error) {
-      console.error("Failed to fetch products:", error);
+      console.error("Error fetching products:", error);
+      if (session) {
+        toast.error(
+          "Failed to fetch product variants. Please check your authentication."
+        );
+      } else {
+        toast.error("Please sign in to view products.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -55,6 +187,8 @@ export default function DailyProfitLossPage() {
       totalRevenue: 0,
       totalCost: 0,
       profit: 0,
+      // Ensure we have the correct title from product or product_id
+      title: product.title || product.product_id?.title || "Unknown Product",
     };
     setSelectedProducts((prev) => [...prev, selectedProduct]);
   };
@@ -146,12 +280,32 @@ export default function DailyProfitLossPage() {
     setOtherExpenses(0);
   };
 
-  if (isLoading) {
+  if (status === "loading" || isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading products...</p>
+          <p className="text-muted-foreground">
+            {status === "loading"
+              ? "Checking authentication..."
+              : "Loading product variants..."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <AlertCircle className="h-12 w-12 text-red-600 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+            Authentication Required
+          </h2>
+          <p className="text-muted-foreground">
+            Please log in to access the Daily Profit/Loss Calculator.
+          </p>
         </div>
       </div>
     );
@@ -187,7 +341,7 @@ export default function DailyProfitLossPage() {
 
           <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100 ">
             <CardHeader>
-              <CardTitle>Add Products</CardTitle>
+              <CardTitle>Add Product Variants</CardTitle>
             </CardHeader>
             <CardContent>
               <ProductSelector
@@ -297,11 +451,12 @@ export default function DailyProfitLossPage() {
                       profit/loss
                     </li>
                     <li>
-                      Choose products from the dropdown menu to add them to your
-                      calculation
+                      Choose product variants from the dropdown menu to add them
+                      to your calculation
                     </li>
                     <li>
-                      Enter the selling price and units sold for each product
+                      Enter the cost price and units sold for each product
+                      variant
                     </li>
                     <li>
                       Click "Calculate Profit/Loss" to generate the summary

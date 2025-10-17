@@ -6,6 +6,14 @@ export interface Product {
   costPrice: number;
   category: string;
   stock: number;
+  regular_price: number;
+  product_id: {
+    _id: string;
+    title: string;
+    category_id: { _id: string; title: string; slug: string };
+    brand: { _id: string; title: string };
+  };
+  variant_type: "base" | "variant";
 }
 
 export interface SelectedProduct extends Product {

@@ -65,7 +65,7 @@ export function ProductTable({
       <Card>
         <CardContent className="p-8 text-center">
           <p className="text-muted-foreground">
-            No products selected yet. Add products to start calculating.
+            No product variants selected yet. Add variants to start calculating.
           </p>
         </CardContent>
       </Card>
@@ -75,7 +75,7 @@ export function ProductTable({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Selected Products</CardTitle>
+        <CardTitle>Selected Product Variants</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
@@ -96,7 +96,18 @@ export function ProductTable({
             <TableBody>
               {selectedProducts.map((product) => (
                 <TableRow key={product._id} className="hover:bg-muted/50">
-                  <TableCell className="font-medium">{product.title}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex flex-col">
+                      <span className="max-w-48 truncate">
+                        {product.title || product.product_id?.title}
+                      </span>
+                      {/* {product.variant_type === "variant" && (
+                        <span className="text-xs text-muted-foreground">
+                          (Variant)
+                        </span>
+                      )} */}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-muted-foreground">
                     {product.SKU}
                   </TableCell>
