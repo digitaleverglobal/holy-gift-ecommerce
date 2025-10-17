@@ -19,11 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  IOrderSelectorProps,
-  IOrderStatusCount,
-  OrderDetailsProps,
-} from "../types";
+import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import { Button } from "@/components/ui/button";
 import React, { useEffect } from "react";
 import { useTableStore } from "../utils/tableStore";
@@ -40,9 +36,9 @@ import { SelectComboWithSearch } from "./SelectWithSearch";
 import { orderStatus } from "../utils/constant";
 import { formatDate, handleCopy } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
-import api from "@/lib/api";
 import TransferButton from "./TransferButton";
 import { cn } from "@/lib/utils";
+import { printContent } from "./printContent";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -76,16 +72,17 @@ export function OrderDetailsTable({
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
+
   useEffect(() => {
     setSearchValue((searchParams.get("query") as string) ?? "");
   }, [searchParams, setSearchValue]);
-  console.log(limit);
 
   useEffect(() => {
     setLimit(
       searchParams.get("limit") ? Number(searchParams.get("limit")) : 10
     );
   }, [searchParams, setLimit]);
+
   // Debounce updating the URL
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -109,6 +106,38 @@ export function OrderDetailsTable({
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchValue(event.target.value);
+  };
+
+  // Print Selected Functionality
+  const handlePrintSelected = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No rows selected!");
+      return;
+    }
+
+    // Create print window
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Popup blocked! Please allow popups for this site.");
+      return;
+    }
+
+    // Write content to print window
+    printWindow.document.write(printContent(selectedRows));
+    printWindow.document.close();
+
+    // Handle print completion
+    printWindow.onafterprint = () => {
+      printWindow.close();
+      toast.success("Selected orders printed successfully!");
+    };
+
+    // Fallback in case onafterprint doesn't fire
+    setTimeout(() => {
+      if (!printWindow.closed) {
+        printWindow.close();
+      }
+    }, 5000);
   };
 
   const columns: ColumnDef<OrderDetailsProps>[] = [
@@ -463,7 +492,7 @@ Due: ${row.original.due_amount}
       label: "Print Selected",
       color: "bg-blue-600 hover:bg-blue-700 text-white",
       key: "printSelected",
-      toastMsg: "Print Selected triggered!",
+      handler: handlePrintSelected,
     },
     {
       label: "Print Barcode",
@@ -496,15 +525,24 @@ Due: ${row.original.due_amount}
       toastMsg: "Send SMS triggered!",
     },
   ];
-  // console.log("Order Data::", data);
-  const handleActionClick = (key: string, toastMsg: string) => {
-    if (selectedRows.length === 0) {
+
+  const handleActionClick = (
+    key: string,
+    toastMsg?: string,
+    handler?: () => void
+  ) => {
+    if (selectedRows.length === 0 && key !== "printSelected") {
       toast.error("No rows selected!");
       return;
     }
-    console.log(`${toastMsg.replace(" triggered!", "")}:`, selectedRows);
-    toast.success(toastMsg);
+
+    if (handler) {
+      handler();
+    } else if (toastMsg) {
+      toast.success(toastMsg);
+    }
   };
+
   return (
     <div className="">
       <div className="flex items-center py-4 gap-4">
@@ -648,7 +686,9 @@ Due: ${row.original.due_amount}
               key={btn.key}
               variant={btn.key === "printSelected" ? "default" : "outline"}
               className={btn.color}
-              onClick={() => handleActionClick(btn.key, btn.toastMsg)}
+              onClick={() =>
+                handleActionClick(btn.key, btn.toastMsg, btn.handler)
+              }
             >
               {btn.label}
             </Button>
