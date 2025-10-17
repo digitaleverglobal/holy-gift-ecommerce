@@ -128,7 +128,6 @@ export function FAQManagement() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
-
       const data = await response.json();
 
       if (data.success) {
@@ -137,7 +136,15 @@ export function FAQManagement() {
         setFormData(initialFormData);
         fetchFAQs();
       } else {
-        toast.error(data.error?.message || "Failed to create FAQ");
+        // Handle validation errors specifically
+        if (data.error?.details && Array.isArray(data.error.details)) {
+          const errorMessages = data.error.details
+            .map((detail: any) => detail.message)
+            .join(", ");
+          toast.error(errorMessages);
+        } else {
+          toast.error(data.error?.message || "Failed to create FAQ");
+        }
       }
     } catch (error: any) {
       toast.error(error.message || "Failed to create FAQ");
@@ -167,7 +174,15 @@ export function FAQManagement() {
         setFormData(initialFormData);
         fetchFAQs();
       } else {
-        toast.error(data.error?.message || "Failed to update FAQ");
+        // Handle validation errors specifically
+        if (data.error?.details && Array.isArray(data.error.details)) {
+          const errorMessages = data.error.details
+            .map((detail: any) => detail.message)
+            .join(", ");
+          toast.error(errorMessages);
+        } else {
+          toast.error(data.error?.message || "Failed to update FAQ");
+        }
       }
     } catch (error: any) {
       toast.error(error.message || "Failed to update FAQ");
@@ -223,9 +238,10 @@ export function FAQManagement() {
   };
 
   // Filter FAQs
-  const filteredFAQs = faqs.filter((faq) =>
-    faq.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    faq.answer.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredFAQs = faqs.filter(
+    (faq) =>
+      faq.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      faq.answer.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -233,8 +249,7 @@ export function FAQManagement() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <HelpCircle className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-semibold flex items-center gap-2">
             FAQ Management
           </h1>
           <p className="text-muted-foreground mt-1">
@@ -261,7 +276,7 @@ export function FAQManagement() {
               />
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -271,7 +286,7 @@ export function FAQManagement() {
               </SelectContent>
             </Select>
             <Select value={filterCategory} onValueChange={setFilterCategory}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Filter by category" />
               </SelectTrigger>
               <SelectContent>

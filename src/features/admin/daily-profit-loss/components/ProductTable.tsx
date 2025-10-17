@@ -136,9 +136,9 @@ export function ProductTable({
                     />
                   </TableCell>
                   <TableCell className="font-medium">
-                    ${product.totalRevenue.toFixed(2)}
+                    ৳{product.totalRevenue.toFixed(2)}
                   </TableCell>
-                  <TableCell>${product.totalCost.toFixed(2)}</TableCell>
+                  <TableCell>৳{product.totalCost.toFixed(2)}</TableCell>
                   <TableCell>
                     <span
                       className={cn(
@@ -146,7 +146,7 @@ export function ProductTable({
                         product.profit >= 0 ? "text-green-600" : "text-red-600"
                       )}
                     >
-                      ${product.profit.toFixed(2)}
+                      ৳{product.profit.toFixed(2)}
                     </span>
                   </TableCell>
                   <TableCell>

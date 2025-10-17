@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calculator, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import {
   Product,
   ProfitLossSummary,
@@ -77,7 +78,7 @@ export default function DailyProfitLossPage() {
 
   const calculateProfitLoss = async () => {
     if (selectedProducts.length === 0) {
-      alert("Please add at least one product to calculate");
+      toast.error("Please add at least one product to calculate");
       return;
     }
 
@@ -86,7 +87,9 @@ export default function DailyProfitLossPage() {
     );
 
     if (hasIncompleteProducts) {
-      alert("Please fill in selling price and units sold for all products");
+      toast.error(
+        "Please fill in selling price and units sold for all products"
+      );
       return;
     }
 
@@ -109,18 +112,30 @@ export default function DailyProfitLossPage() {
       if (result.success) {
         console.log("Calculation result:", result.data);
         setSummary(result.data);
+        toast.success("Profit/Loss calculation completed successfully!");
+      } else {
+        toast.error(result.message || "Failed to calculate profit/loss");
       }
     } catch (error) {
       console.error("Failed to calculate profit/loss:", error);
-      alert("Failed to calculate. Please try again.");
+      toast.error("Failed to calculate. Please try again.");
     } finally {
       setIsCalculating(false);
     }
   };
 
-  const handleDownloadPDF = () => {
-    if (summary) {
-      generatePDF(summary);
+  const handleDownloadPDF = async () => {
+    if (!summary) {
+      toast.error("No summary data available to generate PDF");
+      return;
+    }
+
+    try {
+      await generatePDF(summary);
+      toast.success("PDF report generated successfully!");
+    } catch (error) {
+      console.error("Failed to generate PDF:", error);
+      toast.error("Failed to generate PDF report. Please try again.");
     }
   };
 
@@ -158,7 +173,7 @@ export default function DailyProfitLossPage() {
 
         {/* Controls Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          <Card>
+          <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100   ">
             <CardHeader>
               <CardTitle>Date Selection</CardTitle>
             </CardHeader>
@@ -170,7 +185,7 @@ export default function DailyProfitLossPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-100 ">
             <CardHeader>
               <CardTitle>Add Products</CardTitle>
             </CardHeader>
@@ -206,7 +221,7 @@ export default function DailyProfitLossPage() {
               <input
                 type="number"
                 className="mt-2 w-full border border-gray-300 rounded-md p-2"
-                placeholder="Enter marketing spends"
+                placeholder="Enter marketing spends (৳)"
                 value={marketingSpends}
                 onChange={(e) =>
                   setMarketingSpends(parseFloat(e.target.value) || 0)
@@ -226,7 +241,7 @@ export default function DailyProfitLossPage() {
               <input
                 type="number"
                 className="mt-2 w-full border border-gray-300 rounded-md p-2"
-                placeholder="Enter other expenses"
+                placeholder="Enter other expenses (৳)"
                 value={otherExpenses}
                 onChange={(e) =>
                   setOtherExpenses(parseFloat(e.target.value) || 0)

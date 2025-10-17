@@ -24,15 +24,6 @@ const socialLinkSchema = new Schema<ISocialLinkDocument>(
       type: String,
       required: [true, "URL is required"],
       trim: true,
-      validate: {
-        validator: function (v: string) {
-          // Basic URL validation
-          const urlPattern =
-            /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/;
-          return urlPattern.test(v);
-        },
-        message: "Please enter a valid URL",
-      },
     },
     isActive: {
       type: Boolean,

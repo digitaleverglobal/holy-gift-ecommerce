@@ -20,7 +20,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { generatePDF } from "../pdfGenerator";
 import { toast } from "sonner";
 
 interface SummaryCardProps {
@@ -105,11 +104,11 @@ export function SummaryCard({
 
             const summaryData = [
               ["Total Products", String(summary.totalProducts)],
-              ["Total Revenue", `$${summary.totalRevenue.toFixed(2)}`],
-              ["Total Cost", `$${summary.totalCost.toFixed(2)}`],
+              ["Total Revenue", `৳${summary.totalRevenue.toFixed(2)}`],
+              ["Total Cost", `৳${summary.totalCost.toFixed(2)}`],
               [
                 summary.totalProfit >= 0 ? "Total Profit" : "Total Loss",
-                `$${Math.abs(summary.totalProfit).toFixed(2)}`,
+                `৳${Math.abs(summary.totalProfit).toFixed(2)}`,
               ],
               ["Profit Margin", `${summary.profitMargin.toFixed(2)}%`],
             ];
@@ -166,11 +165,11 @@ export function SummaryCard({
 
               doc.text(product.title.substring(0, 20), colX[0], yPos);
               doc.text(product.SKU, colX[1], yPos);
-              doc.text(`$${product.costPrice.toFixed(2)}`, colX[2], yPos);
-              doc.text(`$${product.sellingPrice.toFixed(2)}`, colX[3], yPos);
+              doc.text(`৳${product.costPrice.toFixed(2)}`, colX[2], yPos);
+              doc.text(`৳${product.sellingPrice.toFixed(2)}`, colX[3], yPos);
               doc.text(String(product.unitsSold), colX[4], yPos);
-              doc.text(`$${product.totalRevenue.toFixed(2)}`, colX[5], yPos);
-              doc.text(`$${product.profit.toFixed(2)}`, colX[6], yPos);
+              doc.text(`৳${product.totalRevenue.toFixed(2)}`, colX[5], yPos);
+              doc.text(`৳${product.profit.toFixed(2)}`, colX[6], yPos);
 
               yPos += 8;
             });
@@ -274,7 +273,7 @@ export function SummaryCard({
               </span>
             </div>
             <p className="text-2xl font-bold text-green-900">
-              ${summary.totalRevenue.toFixed(2)}
+              ৳{summary.totalRevenue.toFixed(2)}
             </p>
           </div>
 
@@ -284,7 +283,7 @@ export function SummaryCard({
               <span className="text-sm font-medium text-orange-800">Cost</span>
             </div>
             <p className="text-2xl font-bold text-orange-900">
-              ${summary.totalCost.toFixed(2)}
+              ৳{summary.totalCost.toFixed(2)}
             </p>
           </div>
 
@@ -312,7 +311,7 @@ export function SummaryCard({
                 isProfit ? "text-green-900" : "text-red-900"
               }`}
             >
-              ${Math.abs(summary.totalProfit).toFixed(2)}
+              ৳{Math.abs(summary.totalProfit).toFixed(2)}
             </p>
           </div>
         </div>

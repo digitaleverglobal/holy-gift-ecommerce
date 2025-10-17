@@ -20,7 +20,6 @@ interface PageProps {
 const page = async ({ searchParams }: PageProps) => {
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
-    { label: "Content Management", href: "/admin/content-management" },
     {
       label: "Static Pages",
       href: "/admin/content-management/static-pages",

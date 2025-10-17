@@ -67,7 +67,17 @@ const socialLinkSchema = z.object({
     "telegram",
     "discord",
   ]),
-  url: z.string().min(1, "URL is required").url("Please enter a valid URL"),
+  url: z
+    .string()
+    .min(1, "URL is required")
+    .refine((val) => {
+      try {
+        new URL(val);
+        return true;
+      } catch {
+        return false;
+      }
+    }, "Please enter a valid URL (must include http:// or https://)"),
   isActive: z.boolean(),
   priority: z.number().min(0, "Priority must be at least 0"),
 });
