@@ -28,7 +28,8 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { IOrderSelectorProps } from "../types";
+import { IOrderSelectorProps, OrderDetailsProps } from "../types";
+import UtilButtons from "./UtilButtons";
 
 // Helper function to get today's default dates
 // Helper function to get today's default dates - FULL 24 HOURS
@@ -97,10 +98,12 @@ const FilterComponent = ({
   employee,
   allProductOptions,
   allOrderTag,
+  data,
 }: {
   employee: IOrderSelectorProps[];
   allProductOptions: IOrderSelectorProps[];
   allOrderTag: IOrderSelectorProps[];
+  data: OrderDetailsProps[];
 }) => {
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
@@ -427,6 +430,7 @@ const FilterComponent = ({
                 </div>
               )}
             </div>
+            <UtilButtons data={data} />
           </AccordionContent>
         </AccordionItem>
       </Accordion>
