@@ -27,7 +27,6 @@ const fetchCourierHistory = async (
     }
 
     const details = await response.json();
-    console.log(JSON.stringify(details, null, 2));
 
     const Summaries = details?.data?.Summaries || {};
 

@@ -63,7 +63,6 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     noteAddedAtTo: "",
   },
   setQuery: (updates) => {
-    console.log({ updates });
     set((state) => ({ query: { ...state.query, ...updates } }));
   },
   initializeQuery: (initial) =>
