@@ -97,7 +97,7 @@ staticPageSchema.pre("save", async function (next) {
 });
 
 // Indexes for better performance
-staticPageSchema.index({ slug: 1 });
+// Note: slug already has unique index from schema definition
 staticPageSchema.index({ page_title: 1 });
 staticPageSchema.index({ is_active: 1 });
 staticPageSchema.index({ created_at: -1 });

@@ -2,12 +2,25 @@ import { getSupportCategoriesV2 } from "@/features/admin/support/lib/api/getSupp
 import { CustomerSupport } from "@/features/client/customer-support/components/CustomerSupport";
 import React from "react";
 
+// Force this page to be dynamic to avoid fetch issues during build
+export const dynamic = "force-dynamic";
+
 // Server-side function to fetch FAQs
 async function getFAQs() {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-    const response = await fetch(`${baseUrl}/api/faq`, {
+    // Skip fetching during build time if no base URL is configured
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+
+    // During build time, if no base URL is set, return null gracefully
+    if (!baseUrl && process.env.NODE_ENV === "production") {
+      console.log("Skipping FAQ fetch during build - no base URL configured");
+      return null;
+    }
+
+    const fetchUrl = baseUrl;
+    const response = await fetch(`${fetchUrl}/api/faq`, {
       next: { revalidate: 300 }, // Revalidate every 5 minutes
+      cache: "no-store", // Don't cache during build
     });
 
     if (!response.ok) {

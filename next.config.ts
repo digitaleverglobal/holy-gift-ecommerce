@@ -1,45 +1,11 @@
 import type { NextConfig } from "next";
 
-// const nextConfig: NextConfig = {
-//   /* config options here */
-//   images: {
-//     remotePatterns: [
-//       {
-//         protocol: "https",
-//         hostname: "images.pexels.com",
-//         port: "",
-//         pathname: "/**",
-//       },
-//       {
-//         protocol: "https",
-//         hostname: "another-example.com",
-//         port: "",
-//         pathname: "/**",
-//       },
-//     ],
-//   },
-// };
-
-// export default nextConfig;
-
 // /** @type {import('next').NextConfig} */
 const nextConfig: NextConfig = {
   // Enable standalone output only in production/CI environments
   ...(process.env.NODE_ENV === "production" && process.env.CI
     ? { output: "standalone" }
     : {}),
-
-  // experimental: {
-  //   // Enable experimental features for Next.js 15
-  //   turbo: {
-  //     rules: {
-  //       "*.svg": {
-  //         loaders: ["@svgr/webpack"],
-  //         as: "*.js",
-  //       },
-  //     },
-  //   },
-  // },
 
   // Security headers
   async headers() {
@@ -120,6 +86,35 @@ const nextConfig: NextConfig = {
   // TypeScript configuration
   typescript: {
     ignoreBuildErrors: true, // Added ignoreBuildErrors field
+  },
+  webpack(config, { isServer }) {
+    // Handle Handlebars properly to avoid require.extensions warning
+    config.module.rules.push({
+      test: /\.hbs$/, // Matches .hbs files
+      use: [
+        {
+          loader: "handlebars-loader",
+        },
+      ],
+    });
+
+    // Ignore the require.extensions warning from Handlebars
+    config.ignoreWarnings = [
+      { module: /node_modules\/handlebars\/lib\/index\.js/ },
+      /require\.extensions/,
+    ];
+
+    // Add externals for handlebars on server side
+    if (isServer) {
+      config.externals = config.externals || [];
+      if (Array.isArray(config.externals)) {
+        config.externals.push({
+          handlebars: "commonjs handlebars",
+        });
+      }
+    }
+
+    return config;
   },
 };
 
