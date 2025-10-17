@@ -303,7 +303,7 @@ Due: ${row.original.due_amount}
             </div>
             <div className="">
               <div className="flex items-center rounded-lg justify-between border w-auto px-2">
-                <span className="font-bold text-base py-1">
+                <span className="font-semibold text-base mr-1 py-1">
                   {row.original.customer?.phone}
                 </span>
                 <div className="flex gap-2 items-center">
@@ -361,7 +361,7 @@ Due: ${row.original.due_amount}
               ? row.original?.activity_log?.admin_details?.name
               : "N/A"}
           </Link>
-          <div className="flex-1">{row.original.shipping_address}</div>
+          {/* <div className="flex-1">{row.original.shipping_address}</div> */}
         </div>
       ),
     },
@@ -374,7 +374,9 @@ Due: ${row.original.due_amount}
             href={`/admin/order-management/${row.original._id}`}
             className="text-primary hover:underline"
           >
-            <div className="flex-1">{row.original.shipping_address}</div>
+            <div className="flex-1 max-w-[300px] text-wrap">
+              {row.original.shipping_address}
+            </div>
           </Link>
           <Copy
             className="cursor-pointer"
@@ -573,7 +575,7 @@ Due: ${row.original.due_amount}
           </label>
         </div>
       </div>
-      <div className="overflow-hidden rounded-md border">
+      <div className="overflow-hidden rounded-md border bg-white/60">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
