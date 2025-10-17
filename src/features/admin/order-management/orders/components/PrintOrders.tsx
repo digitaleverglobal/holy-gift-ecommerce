@@ -11,6 +11,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import * as XLSX from "xlsx";
 import api from "@/lib/api";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
@@ -30,9 +31,6 @@ import {
 } from "@/components/ui/table";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 import { Printer } from "lucide-react";
 
 interface OrderData {
@@ -58,36 +56,6 @@ interface PaginationInfo {
 }
 
 const limitOptions = [2, 5, 10, 25, 50, 100];
-
-// Bengali font loader utility - loads from public folder
-const loadBengaliFont = async (doc: jsPDF): Promise<boolean> => {
-  try {
-    // Fetch the font from public folder
-    const fontUrl = "/BalooDa2-VariableFont_wght.ttf";
-
-    const response = await fetch(fontUrl);
-    if (!response.ok) throw new Error("Font fetch failed");
-
-    const fontArrayBuffer = await response.arrayBuffer();
-    const fontBytes = new Uint8Array(fontArrayBuffer);
-
-    // Convert to base64
-    let binary = "";
-    for (let i = 0; i < fontBytes.byteLength; i++) {
-      binary += String.fromCharCode(fontBytes[i]);
-    }
-    const fontBase64 = btoa(binary);
-
-    // Add font to jsPDF
-    doc.addFileToVFS("BalooDa2.ttf", fontBase64);
-    doc.addFont("BalooDa2.ttf", "BalooDa2", "normal");
-
-    return true;
-  } catch (error) {
-    console.error("Failed to load Bengali font:", error);
-    return false;
-  }
-};
 
 const PrintOrders = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -294,150 +262,232 @@ const PrintOrders = () => {
     return pages;
   };
 
-  // Handle Print Function with Bengali Support
-  const handlePrint = async () => {
-    setIsLoading(true);
-    try {
-      // PDF margin constants
-      const PDF_MARGIN_X = 7;
-      const PDF_MARGIN_Y = 7;
-
-      const doc = new jsPDF();
-
-      // Load Bengali font
-      toast.info("Loading Bengali font...");
-      const fontLoaded = await loadBengaliFont(doc);
-
-      if (fontLoaded) {
-        doc.setFont("BalooDa2");
-        toast.success("Bengali font loaded successfully!");
-      } else {
-        toast.warning(
-          "Using default font. Bengali characters may not display correctly."
-        );
-        doc.setFont("helvetica");
-      }
-
-      // Add title
-      doc.setFontSize(18);
-      doc.setTextColor(40, 40, 40);
-      doc.text("Print Orders", PDF_MARGIN_X, 20);
-
-      // Add date range and total orders
-      doc.setFontSize(10);
-      doc.setTextColor(100, 100, 100);
-      doc.text(
-        `Date range: ${fromDate.split("T")[0]} to ${toDate.split("T")[0]}`,
-        PDF_MARGIN_X,
-        28
-      );
-      doc.text(`Total orders: ${pagination.totalItems}`, PDF_MARGIN_X, 34);
-
-      if (debouncedSearch) {
-        doc.text(`Filtered by: "${debouncedSearch}"`, PDF_MARGIN_X, 40);
-      }
-
-      // Prepare table data
-      const tableData = ordersData.map((order, index) => {
-        const serialNo = (pagination.currentPage - 1) * limit + index + 1;
-        return [
-          serialNo.toString(),
-          order.title,
-          order.available_quantity.toString(),
-          order.order_quantity.toString(),
-          `$${order.amount.toFixed(2)}`,
-          `$${order.discount.toFixed(2)}`,
-          `$${order.after_discount.toFixed(2)}`,
-        ];
-      });
-
-      // Generate table with Bengali font support
-      autoTable(doc, {
-        head: [
-          [
-            "S.No.",
-            "Name",
-            "Available Quantity",
-            "Order Quantity",
-            "Amount",
-            "Discount",
-            "After Discount",
-          ],
-        ],
-        body: tableData,
-        startY: debouncedSearch ? 45 : 40,
-        theme: "striped",
-        headStyles: {
-          fillColor: [241, 245, 249],
-          textColor: [15, 23, 42],
-          fontStyle: "bold",
-          fontSize: 10,
-          halign: "left",
-          lineWidth: 0.5,
-          lineColor: [226, 232, 240],
-          font: fontLoaded ? "BalooDa2" : "helvetica",
-        },
-        bodyStyles: {
-          textColor: [51, 65, 85],
-          fontSize: 9,
-          cellPadding: 4,
-          font: fontLoaded ? "BalooDa2" : "helvetica",
-        },
-        alternateRowStyles: {
-          fillColor: [248, 250, 252],
-        },
-        styles: {
-          lineWidth: 0.5,
-          lineColor: [226, 232, 240],
-          cellPadding: 3,
-          font: fontLoaded ? "BalooDa2" : "helvetica",
-        },
-        columnStyles: {
-          0: { cellWidth: 15, halign: "center" },
-          1: { cellWidth: 50 },
-          2: { cellWidth: 30, halign: "center" },
-          3: { cellWidth: 25, halign: "center" },
-          4: { cellWidth: 25, halign: "right" },
-          5: { cellWidth: 25, halign: "right" },
-          6: { cellWidth: 25, halign: "right" },
-        },
-        margin: {
-          top: PDF_MARGIN_Y,
-          right: PDF_MARGIN_X,
-          bottom: PDF_MARGIN_Y,
-          left: PDF_MARGIN_X,
-        },
-      });
-
-      // Add footer with page numbers
-      const pageCount = (doc as any).internal.getNumberOfPages();
-      for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        doc.setFontSize(8);
-        doc.setTextColor(150, 150, 150);
-        doc.text(
-          `Page ${i} of ${pageCount}`,
-          doc.internal.pageSize.getWidth() / 2,
-          doc.internal.pageSize.getHeight() - 10,
-          { align: "center" }
-        );
-      }
-
-      // Save the PDF
-      const fileName = `orders_${fromDate.split("T")[0]}_to_${
-        toDate.split("T")[0]
-      }_page_${pagination.currentPage}.pdf`;
-      doc.save(fileName);
-
-      toast.success("PDF generated successfully!");
-    } catch (error) {
-      console.error("Error generating PDF:", error);
-      toast.error("Failed to generate PDF");
-    } finally {
-      setIsLoading(false);
+  // Handle Print Function - Opens print dialog with exact same UI
+  const handlePrint = () => {
+    if (ordersData.length === 0) {
+      toast.error("No data available to print");
+      return;
     }
-  };
 
+    setIsLoading(true);
+
+    // Create print window
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Popup blocked! Please allow popups for this site.");
+      setIsLoading(false);
+      return;
+    }
+
+    // Generate the HTML content that matches the modal UI exactly
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Print Orders - ${fromDate.split("T")[0]} to ${toDate.split("T")[0]}</title>
+          <meta charset="utf-8">
+          <style>
+            @media print {
+              @page {
+                size: A4 landscape;
+                margin: 15mm;
+              }
+              body {
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                line-height: 1.4;
+                color: #333;
+              }
+            }
+            body {
+              font-family: Arial, sans-serif;
+              font-size: 12px;
+              line-height: 1.4;
+              color: #333;
+              max-width: 100%;
+              margin: 0;
+              padding: 20px;
+            }
+            .print-header {
+              text-align: center;
+              margin-bottom: 20px;
+              border-bottom: 2px solid #333;
+              padding-bottom: 10px;
+            }
+            .print-header h1 {
+              margin: 0 0 5px 0;
+              font-size: 24px;
+              color: #333;
+            }
+            .print-header .subtitle {
+              margin: 0;
+              color: #666;
+              font-size: 14px;
+            }
+            .print-info {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 20px;
+              padding: 10px;
+              background: #f8f9fa;
+              border-radius: 4px;
+            }
+            .print-info div {
+              flex: 1;
+            }
+            .print-table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 20px;
+            }
+            .print-table th {
+              background-color: #f8f9fa;
+              border: 1px solid #dee2e6;
+              padding: 8px 12px;
+              text-align: left;
+              font-weight: bold;
+            }
+            .print-table td {
+              border: 1px solid #dee2e6;
+              padding: 8px 12px;
+              vertical-align: top;
+            }
+            .print-table img {
+              max-width: 70px;
+              height: auto;
+              border-radius: 4px;
+            }
+            .print-footer {
+              margin-top: 30px;
+              text-align: center;
+              font-size: 11px;
+              color: #666;
+              border-top: 1px solid #dee2e6;
+              padding-top: 10px;
+            }
+            .text-right {
+              text-align: right;
+            }
+            .text-center {
+              text-align: center;
+            }
+            .no-data {
+              text-align: center;
+              padding: 40px;
+              color: #666;
+              font-style: italic;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="print-header">
+            <h1>Orders Report</h1>
+            <p class="subtitle">Date Range: ${fromDate.split("T")[0]} to ${toDate.split("T")[0]}</p>
+          </div>
+          
+          <div class="print-info">
+            <div>
+              <strong>Total Orders:</strong> ${pagination.totalItems}
+            </div>
+            <div>
+              <strong>Current Page:</strong> ${pagination.currentPage} of ${pagination.totalPages}
+            </div>
+            <div>
+              <strong>Generated:</strong> ${new Date().toLocaleString()}
+            </div>
+          </div>
+
+          ${
+            debouncedSearch
+              ? `
+            <div style="margin-bottom: 15px; padding: 10px; background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px;">
+              <strong>Filtered by:</strong> "${debouncedSearch}"
+            </div>
+          `
+              : ""
+          }
+
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th>S.No.</th>
+                <th>Name</th>
+                <th>Image</th>
+                <th>Available Quantity</th>
+                <th>Order Quantity</th>
+                <th>Amount ($)</th>
+                <th>Discount ($)</th>
+                <th>After Discount ($)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                ordersData.length > 0
+                  ? ordersData
+                      .map((order, index) => {
+                        const serialNo =
+                          (pagination.currentPage - 1) * limit + index + 1;
+                        return `
+                    <tr>
+                      <td class="text-center">${serialNo}</td>
+                      <td>${order.title}</td>
+                      <td class="text-center">
+                        ${
+                          order.images[0]
+                            ? `<img src="${order.images[0]}" alt="${order.title}" onerror="this.style.display='none'">`
+                            : "No Image"
+                        }
+                      </td>
+                      <td class="text-center">${order.available_quantity}</td>
+                      <td class="text-center">${order.order_quantity}</td>
+                      <td class="text-right">$${order.amount.toFixed(2)}</td>
+                      <td class="text-right">$${order.discount.toFixed(2)}</td>
+                      <td class="text-right">$${order.after_discount.toFixed(2)}</td>
+                    </tr>
+                  `;
+                      })
+                      .join("")
+                  : `<tr><td colspan="8" class="no-data">No orders found for the selected criteria</td></tr>`
+              }
+            </tbody>
+          </table>
+
+          <div class="print-footer">
+            <p>Generated from HolyGift Order Management System</p>
+            <p>Page ${pagination.currentPage} of ${pagination.totalPages} | Total Records: ${pagination.totalItems}</p>
+          </div>
+
+          <script>
+            // Auto-print when loaded
+            window.onload = function() {
+              setTimeout(function() {
+                window.print();
+                setTimeout(function() {
+                  window.close();
+                }, 500);
+              }, 250);
+            };
+          </script>
+        </body>
+      </html>
+    `;
+
+    // Write content to print window
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+
+    // Handle print completion
+    printWindow.onafterprint = () => {
+      printWindow.close();
+      setIsLoading(false);
+      toast.success("Print completed successfully!");
+    };
+
+    // Fallback in case onafterprint doesn't fire
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 3000);
+  };
   // Handle Excel Download
   const handleExcelDownload = async () => {
     setIsExporting(true);
@@ -554,13 +604,11 @@ const PrintOrders = () => {
       setIsExporting(false);
     }
   };
-
   return (
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
           <Button onClick={() => setIsOpen(true)}>
-            {" "}
             <Printer className="h-4 w-4" /> Print
           </Button>
         </DialogTrigger>
