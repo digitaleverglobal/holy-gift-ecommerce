@@ -83,6 +83,7 @@ export async function POST(request: Request) {
       }
 
       order.paid_amount = paidAmount; // 🔑 optional: store actual paid amount
+      order.due_amount = Math.max(0, grandTotal - paidAmount);
       // order.order_status = "confirmed"; // business choice: confirm order after payment
       console.log(`✅ Order ${order._id} updated → ${order.payment_status}`);
     } else if (status === "FAILED" || status === "CANCELLED") {

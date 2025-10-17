@@ -47,6 +47,11 @@ export const menuData: MenuItem[] = [
           },
         ],
       },
+      {
+        id: "return-collection",
+        label: "Return Collection",
+        href: "/admin/order-management/return-collection",
+      },
       // {
       //   id: "refund-requests",
       //   label: "Refund Requests",
