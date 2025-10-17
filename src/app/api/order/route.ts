@@ -173,7 +173,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const due_amount = Math.max(0, grand_total - advance_payment);
+    const due_amount = grand_total;
 
     // Capture client IP
     // const clientIp =
@@ -227,20 +227,6 @@ export async function POST(request: NextRequest) {
         });
       })
     );
-
-    // 🟢 Clean up incomplete orders
-    // await IncompleteOrderModel.updateOne(
-    //   { customer: customer._id },
-    //   // {
-    //   //   $pull: {
-    //   //     items: {
-    //   //       product_variant_id: {
-    //   //         $in: payload.items.map((i) => i.product_variant_id),
-    //   //       },
-    //   //     },
-    //   //   },
-    //   // }
-    // );
 
     // 🟢 Remove the whole incomplete order if no items remain
     await IncompleteOrderModel.deleteMany({

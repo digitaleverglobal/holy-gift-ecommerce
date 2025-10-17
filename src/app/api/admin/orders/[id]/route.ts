@@ -201,8 +201,12 @@ export async function GET(
         total: { total: 0, success: 0, failed: 0, percentage: 0 },
       },
 
-      staffNotes: notesByType.staff_note || [],
-      customerNotes: notesByType.customer_note || [],
+      // Courier information
+      courier: order.courier || null,
+      courier_status: order.courier_status || null,
+      steadfast_tracking_code: order.steadfast_tracking_code || null,
+      courier_submitted_at: order.courier_submitted_at?.toISOString() || null,
+      steadfast_consignment_id: order.steadfast_consignment_id || null,
 
       // All notes grouped by type for component access
       notes: {
