@@ -180,7 +180,7 @@ export function SupportTicketsTab({
       header: "Title",
       cell: ({ row }) => (
         <div>
-          <div className="font-medium max-w-[200px] truncate">
+          <div className="font-medium max-w-[200px] text-wrap">
             {row.getValue("title")}
           </div>
           <div className="text-sm text-muted-foreground ">
