@@ -119,3 +119,11 @@ export interface IDistrictOrderCount {
   totalRevenue: number;
   averageOrderValue: number;
 }
+
+export interface ICourierStatusCount {
+  status: string;
+  statusLabel: string;
+  orderCount: number;
+  totalValue: number;
+  averageOrderValue: number;
+}

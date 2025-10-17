@@ -3,7 +3,12 @@ import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/database/models";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import mongoose from "mongoose";
-import { IDistrictOrderCount, IEmployeeOrderCount } from "../types";
+import {
+  IDistrictOrderCount,
+  IEmployeeOrderCount,
+  ICourierStatusCount,
+} from "../types";
+import { allStatus } from "../utils/constant";
 
 export const getOrderSourcesCount = async () => {
   await connectToDatabase();
@@ -168,5 +173,77 @@ export const getOrdersByLocation = async (): Promise<IDistrictOrderCount[]> => {
   } catch (error) {
     console.error("Error fetching district order counts:", error);
     throw new Error("Failed to fetch district order counts");
+  }
+};
+
+export const getOrderStatusCount = async (
+  fromDate?: string,
+  toDate?: string
+): Promise<ICourierStatusCount[]> => {
+  await connectToDatabase();
+
+  try {
+    // Build date filter
+    const dateFilter: any = {};
+    if (fromDate && toDate) {
+      dateFilter.createdAt = {
+        $gte: new Date(fromDate),
+        $lte: new Date(toDate),
+      };
+    }
+
+    const orderStatusCounts = await OrderModel.aggregate([
+      {
+        $match: {
+          order_status: { $exists: true, $ne: null },
+          ...dateFilter,
+        },
+      },
+      {
+        $group: {
+          _id: "$order_status",
+          orderCount: { $sum: 1 },
+          totalValue: { $sum: "$grand_total" },
+          averageOrderValue: { $avg: "$grand_total" },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          status: "$_id",
+          orderCount: 1,
+          totalValue: { $round: ["$totalValue", 2] },
+          averageOrderValue: { $round: ["$averageOrderValue", 2] },
+        },
+      },
+      {
+        $sort: { orderCount: -1 },
+      },
+    ]);
+
+    // Map status codes to labels and include all statuses
+    const statusMap = new Map(allStatus.map((s) => [s.value, s.label]));
+    const countsMap = new Map(
+      orderStatusCounts.map((item) => [item.status, item])
+    );
+
+    const result: ICourierStatusCount[] = allStatus.map((status) => {
+      const data = countsMap.get(status.value);
+      return {
+        status: status.value,
+        statusLabel: status.label,
+        orderCount: data?.orderCount || 0,
+        totalValue: data?.totalValue || 0,
+        averageOrderValue: data?.averageOrderValue || 0,
+      };
+    });
+
+    // Filter out statuses with 0 orders and sort by count
+    return result
+      .filter((item) => item.orderCount > 0)
+      .sort((a, b) => b.orderCount - a.orderCount);
+  } catch (error) {
+    console.error("Error fetching order status counts:", error);
+    throw new Error("Failed to fetch order status counts");
   }
 };
