@@ -616,7 +616,7 @@ function GatewayCard({ gateway, onEdit, isSelected }: GatewayCardProps) {
             <StatusIcon className="h-3 w-3" />
             {capitalizeFirst(gateway.status)}
           </Badge>
-          <Button
+          {/* <Button
             variant="outline"
             size="sm"
             onClick={(e) => {
@@ -629,7 +629,7 @@ function GatewayCard({ gateway, onEdit, isSelected }: GatewayCardProps) {
           >
             <Edit className="h-4 w-4 mr-1" />
             Edit
-          </Button>
+          </Button> */}
         </div>
       </CardHeader>
 
