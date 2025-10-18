@@ -260,9 +260,6 @@ export function OrderDetailsTable({
           invoiceSettings,
           "invoice"
         );
-        toast.success(
-          `${selectedRows.length} orders sent to printer (${selectedRows.length} pages)!`
-        );
       }
     } catch (error) {
       console.error("Error printing invoices:", error);

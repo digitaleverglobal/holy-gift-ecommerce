@@ -795,7 +795,7 @@ const PrintOrders = () => {
     printWindow.onafterprint = () => {
       printWindow.close();
       setIsLoading(false);
-      toast.success("✅ Print completed successfully!");
+      // toast.success("✅ Print completed successfully!");
     };
 
     // Fallback in case onafterprint doesn't fire
@@ -845,8 +845,6 @@ const PrintOrders = () => {
         toDate.split("T")[0]
       }_page_${pagination.currentPage}.xlsx`;
       XLSX.writeFile(wb, fileName);
-
-      toast.success("✅ Excel file downloaded successfully!");
     } catch (error) {
       console.error("Error generating Excel file:", error);
       toast.error("❌ Failed to generate Excel file");
@@ -913,8 +911,6 @@ const PrintOrders = () => {
           toDate.split("T")[0]
         }_all_data.xlsx`;
         XLSX.writeFile(wb, fileName);
-
-        toast.success("✅ All orders exported to Excel successfully!");
       }
     } catch (error) {
       console.error("Error exporting all data:", error);
