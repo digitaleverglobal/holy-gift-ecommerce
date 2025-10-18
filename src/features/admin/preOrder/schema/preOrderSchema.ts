@@ -39,7 +39,7 @@ export interface IPreOrderDoc extends Document {
     | "confirmed"
     | "hold"
     | "pending_return"
-    | "demaged"
+    | "damaged"
     | "hand_delivery"
     | "hand_delivery_completed"
     | "other";
@@ -204,7 +204,7 @@ const PreOrderSchema = new Schema<IPreOrderDoc>(
         "confirmed",
         "hold",
         "pending_return",
-        "demaged",
+        "damaged",
         "hand_delivery",
         "hand_delivery_completed",
         "other",

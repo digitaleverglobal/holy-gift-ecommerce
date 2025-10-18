@@ -79,7 +79,7 @@ export const ORDER_STATUSES = [
   { value: "returned", label: "Returned" },
   { value: "hold", label: "Hold" },
   { value: "pending_return", label: "Pending Return" },
-  { value: "demaged", label: "Damaged" },
+  { value: "damaged", label: "Damaged" },
   { value: "hand_delivery", label: "Hand Delivery" },
   { value: "hand_delivery_completed", label: "Hand Delivery Completed" },
   { value: "other", label: "Other" },

@@ -10,7 +10,7 @@ export const allStatus = [
   { value: "confirmed", label: "Confirmed" },
   { value: "hold", label: "Hold" },
   { value: "pending_return", label: "Pending Return" },
-  { value: "demaged", label: "Demaged" },
+  { value: "damaged", label: "damaged" },
   { value: "hand_delivery", label: "Hand Delivery" },
   { value: "hand_delivery_completed", label: "Hand Delivery Completed" },
   { value: "other", label: "Other" },

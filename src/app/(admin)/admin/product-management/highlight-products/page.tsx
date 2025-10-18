@@ -7,7 +7,6 @@ import { Suspense } from "react";
 export default async function Page() {
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
-    { label: "Product Management", href: "/admin/product-management" },
     {
       label: "Highlight Products",
       href: "/admin/product-management/highlight-products",
