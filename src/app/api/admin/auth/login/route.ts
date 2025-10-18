@@ -30,77 +30,64 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError("Invalid email or password");
     }
 
-    const token = jwt.sign(
-      { _id: admin._id, email: admin.email, role: admin.role },
-      env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    // admin.lastLogin = new Date();
-    // await admin.save();
-    // ✅ Extract IP and User Agent
-    // const ip =
-    //   request.headers.get("x-forwarded-for") ||
-    //   request.headers.get("x-real-ip") ||
-    //   "Unknown IP";
-    // const userAgent = request.headers.get("user-agent") || "Unknown";
-
-    // await AdminLoginLogModel.create({
-    //   adminId: admin._id,
-    //   email: admin.email,
-    //   ip,
-    //   userAgent,
-    // });
-
-    // // 🔹 Log user login activity
-    // await logUserActivity(request, {
-    //   userId: admin._id,
-    //   role: admin.role,
-    //   actionType: "login",
-    //   entityType: "user-session",
-    //   entityId: admin._id,
-    //   description: `User logged in successfully`,
-    //   ipAddress:
-    //     request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    //     request.headers.get("x-real-ip") ||
-    //     "unknown",
-    //   userAgent: request.headers.get("user-agent") || "unknown",
-    //   metadata: {
-    //     email: admin.email,
-    //     loginTime: new Date().toISOString(),
-    //     tokenGenerated: true,
-    //   },
-    // });
-
-    // const response = NextResponse.json(
-    //   {
-    //     success: true,
-    //     data: {
-    //       token,
-    //       user: admin.toJSON(),
-    //     },
-    //     timestamp: new Date().toISOString(),
-    //   },
-    //   { status: StatusCodes.OK }
+    // const token = jwt.sign(
+    //   { _id: admin._id, email: admin.email, role: admin.role },
+    //   env.JWT_SECRET,
+    //   { expiresIn: "7d" }
     // );
 
-    // response.cookies.set("token", token, {
-    //   httpOnly: true,
-    //   secure: false, // 🔥 force off for Postman/local testing
-    //   maxAge: 7 * 24 * 60 * 60,
-    //   path: "/",
-    //   sameSite: "lax",
-    // });
+    // Extract IP and User Agent
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+    const userAgent = request.headers.get("user-agent") || "unknown";
 
-    // return response;
-    return NextResponse.json(
+    // Update last login timestamp using updateOne to avoid re-hashing password
+    await AdminModel.updateOne(
+      { _id: admin._id },
+      { $set: { lastLogin: new Date() } }
+    );
+
+    // Create admin login log entry (don't await to not block response)
+    AdminLoginLogModel.create({
+      adminId: admin._id,
+      email: admin.email,
+      ip,
+      userAgent,
+    }).catch((err) => console.error("Failed to create login log:", err));
+
+    // Log user login activity with device and location info (don't await to not block response)
+    logUserActivity(request, {
+      userId: admin._id.toString(),
+      role: admin.role,
+      actionType: "login",
+      entityType: "User",
+      entityId: admin._id.toString(),
+      description: `Admin ${admin.email} logged in successfully`,
+      ipAddress: ip,
+      userAgent: userAgent,
+      metadata: {
+        email: admin.email,
+        name: admin.name,
+        loginTime: new Date().toISOString(),
+        tokenGenerated: true,
+        expiresIn: "7d",
+      },
+    }).catch((err) => console.error("Failed to log user activity:", err));
+
+    const response = NextResponse.json(
       {
         success: true,
-        data: { token, user: admin.toJSON() },
+        data: {
+          user: admin.toJSON(),
+        },
         timestamp: new Date().toISOString(),
       },
       { status: StatusCodes.OK }
     );
+
+    return response;
   } catch (error) {
     return handleApiError(error);
   }

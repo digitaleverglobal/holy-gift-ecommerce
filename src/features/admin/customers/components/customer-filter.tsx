@@ -21,7 +21,6 @@ import { useDebounce } from "@/hook/useDebounce";
 interface CustomerFiltersProps {
   filters: {
     search: string;
-    phone: string;
     courierSuccessRate: string;
     tag: string;
     district: string;
@@ -48,7 +47,6 @@ export function CustomerFilters({
 
   // Local state for search inputs
   const [searchInput, setSearchInput] = useState(filters.search || "");
-  const [phoneInput, setPhoneInput] = useState(filters.phone || "");
   const [minOrderAmountInput, setMinOrderAmountInput] = useState(
     filters.minOrderAmount || ""
   );
@@ -58,7 +56,6 @@ export function CustomerFilters({
 
   // Debounce the search inputs
   const debouncedSearch = useDebounce(searchInput, 300);
-  const debouncedPhone = useDebounce(phoneInput, 300);
   const debouncedMinOrderAmount = useDebounce(minOrderAmountInput, 500);
   const debouncedMaxOrderAmount = useDebounce(maxOrderAmountInput, 500);
 
@@ -66,21 +63,18 @@ export function CustomerFilters({
   useEffect(() => {
     if (
       debouncedSearch !== filters.search ||
-      debouncedPhone !== filters.phone ||
       debouncedMinOrderAmount !== filters.minOrderAmount ||
       debouncedMaxOrderAmount !== filters.maxOrderAmount
     ) {
       onFiltersChange({
         ...filters,
         search: debouncedSearch,
-        phone: debouncedPhone,
         minOrderAmount: debouncedMinOrderAmount,
         maxOrderAmount: debouncedMaxOrderAmount,
       });
     }
   }, [
     debouncedSearch,
-    debouncedPhone,
     debouncedMinOrderAmount,
     debouncedMaxOrderAmount,
     filters,
@@ -105,7 +99,6 @@ export function CustomerFilters({
     const filtersToCheck = {
       ...filters,
       search: searchInput, // Use local input for immediate feedback
-      phone: phoneInput, // Use local input for immediate feedback
     };
 
     const activeFilters = Object.entries(filtersToCheck).filter(
@@ -117,7 +110,7 @@ export function CustomerFilters({
       }
     );
     return activeFilters.length;
-  }, [filters, searchInput, phoneInput]);
+  }, [filters, searchInput]);
 
   const courierSuccessRateOptions = [
     { label: "All", value: "all" },
@@ -174,28 +167,23 @@ export function CustomerFilters({
               : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4"
           }`}
         >
-          {/* Search */}
+          {/* Unified Search */}
           <div className="space-y-2">
             <label className="text-sm font-medium">Search Customer</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
-                placeholder="Customer Name"
+                placeholder="Search by name or phone number"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-10"
               />
             </div>
-          </div>
-
-          {/* Phone Search */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Phone Number</label>
-            <Input
-              placeholder="Search phone number"
-              value={phoneInput}
-              onChange={(e) => setPhoneInput(e.target.value)}
-            />
+            {searchInput && (
+              <p className="text-xs text-gray-500 mt-1">
+                Searching in: Name, Phone, Alternative Phone
+              </p>
+            )}
           </div>
 
           {/* Success Rate */}
@@ -363,7 +351,6 @@ export function CustomerFilters({
               {Object.entries({
                 ...filters,
                 search: searchInput, // Show current input values
-                phone: phoneInput, // Show current input values
               }).map(([key, value]) => {
                 if (key.includes("DateRange")) {
                   const dateRange = value as DateRange;
@@ -396,9 +383,6 @@ export function CustomerFilters({
                     if (key === "search") {
                       setSearchInput("");
                       onFiltersChange({ ...filters, search: "" });
-                    } else if (key === "phone") {
-                      setPhoneInput("");
-                      onFiltersChange({ ...filters, phone: "" });
                     } else if (key === "minOrderAmount") {
                       setMinOrderAmountInput("");
                       onFiltersChange({

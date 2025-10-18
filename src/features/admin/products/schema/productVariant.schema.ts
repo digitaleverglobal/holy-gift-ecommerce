@@ -51,7 +51,7 @@ const productVariantSchema = new Schema<IProductVariant>(
     stock: {
       type: Number,
       required: [true, "Stock is required"],
-      min: [0, "Stock must be at least 0"],
+      default: 0,
     },
     variant_type: {
       type: String,

@@ -114,7 +114,7 @@ export default function SMTPConfigForm() {
             reply_to: config.reply_to || "",
             is_active: config.is_active !== false,
           });
-          toast.success("Loaded existing SMTP configuration");
+          // toast.success("Loaded existing SMTP configuration");
         } else {
           toast.info(
             "No existing SMTP configuration found. Please configure your SMTP settings."

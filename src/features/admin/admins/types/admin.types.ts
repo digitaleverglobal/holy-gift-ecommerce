@@ -12,6 +12,7 @@ export interface IAdmin extends Document {
   address?: string;
   image?: string;
   isActive: boolean;
+  lastLogin?: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;

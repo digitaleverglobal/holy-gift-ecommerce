@@ -2,6 +2,7 @@ import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
 import {
@@ -27,7 +28,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "completed",
     "returned",
     "pending_return",
-    "demaged",
+    "damaged",
     "hand_delivery",
     "hand_delivery_completed",
     "other",
@@ -42,7 +43,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "completed",
     "returned",
     "pending_return",
-    "demaged",
+    "damaged",
     "hand_delivery",
     "hand_delivery_completed",
     "other",
@@ -58,7 +59,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "completed",
     "returned",
     "pending_return",
-    "demaged",
+    "damaged",
     "hand_delivery",
     "hand_delivery_completed",
     "other",
@@ -73,7 +74,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "completed",
     "returned",
     "pending_return",
-    "demaged",
+    "damaged",
     "hand_delivery",
     "hand_delivery_completed",
     "other",
@@ -84,7 +85,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "completed",
     "pending_return",
     "returned",
-    "demaged",
+    "damaged",
   ],
   cod_changed: [
     "in_courier",
@@ -92,7 +93,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "completed",
     "pending_return",
     "returned",
-    "demaged",
+    "damaged",
   ],
   delivered: ["delivered", "completed"],
   completed: [], // No updates allowed
@@ -102,9 +103,9 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "delivered",
     "completed",
     "returned",
-    "demaged",
+    "damaged",
   ],
-  returned: ["completed", "returned", "demaged"],
+  returned: ["completed", "returned", "damaged"],
   other: [
     "pending",
     "processing",
@@ -116,7 +117,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "completed",
     "returned",
     "pending_return",
-    "demaged",
+    "damaged",
     "hand_delivery",
     "hand_delivery_completed",
     "other",
@@ -158,11 +159,8 @@ async function updateOrderItemsStock(
       if (operation === "restore") {
         productVariant.stock += item.quantity;
       } else if (operation === "reduce") {
-        // Ensure stock doesn't go negative
-        productVariant.stock = Math.max(
-          0,
-          productVariant.stock - item.quantity
-        );
+        // Allow negative stock
+        productVariant.stock -= item.quantity;
       }
 
       await productVariant.save();
@@ -187,7 +185,7 @@ async function updateOrderItemsStock(
         userId: session.user._id,
         role: session.user.role,
         actionType: "update",
-        entityType: "ProductStock",
+        entityType: "ProductVariant",
         entityId: orderId, // Using order ID as the main entity reference
         description: `${
           operation === "restore" ? "Restored" : "Reduced"
@@ -219,8 +217,8 @@ async function updateOrderItemsStock(
       await logUserActivity(req, {
         userId: session.user._id,
         role: session.user.role,
-        actionType: "error",
-        entityType: "Product",
+        actionType: "update",
+        entityType: "ProductVariant",
         entityId: orderId,
         description: `Failed to ${operation} stock for product variant ${item.product_variant_id} - ${reason}`,
         metadata: {
@@ -314,6 +312,71 @@ export async function PUT(req: Request) {
           autoPaymentTrigger: "order_completed",
         },
       });
+    }
+
+    // 🔹 1a. REDUCE STOCK when order is COMPLETED or DELIVERED
+    // Reduce product variant stock when order is marked as completed or delivered
+    if (
+      (status === "completed" || status === "delivered") &&
+      oldStatus !== "completed" &&
+      oldStatus !== "delivered"
+    ) {
+      await updateOrderItemsStock(
+        req,
+        session,
+        orderId,
+        "reduce",
+        `Order ${status} - reducing stock (negative stock allowed)`
+      );
+
+      console.log(
+        `Order ${orderId} ${status} - stock reduced (negative values allowed)`
+      );
+    }
+
+    // 🔹 1b. UPDATE CUSTOMER TOTAL COMPLETED ORDERS
+    // Increment total_completed_order on customer when order is marked as completed or delivered
+    if (
+      (status === "completed" || status === "delivered") &&
+      oldStatus !== "completed" &&
+      oldStatus !== "delivered"
+    ) {
+      try {
+        const customer = await CustomerModel.findById(order.customer);
+        if (customer) {
+          const oldCompletedOrders = customer.total_completed_order || 0;
+          customer.total_completed_order = oldCompletedOrders + 1;
+          await customer.save();
+
+          console.log(
+            `Customer ${customer._id} total_completed_order updated: ${oldCompletedOrders} → ${customer.total_completed_order}`
+          );
+
+          // 🔹 LOG CUSTOMER COMPLETED ORDER UPDATE
+          await logUserActivity(req, {
+            userId: session.user._id,
+            role: session.user.role,
+            actionType: "update",
+            entityType: "Customer",
+            entityId: customer._id.toString(),
+            description: `Incremented customer's total completed orders from ${oldCompletedOrders} to ${customer.total_completed_order}`,
+            metadata: {
+              customerId: customer._id.toString(),
+              customerName: customer.name,
+              customerPhone: customer.phone,
+              oldCompletedOrders,
+              newCompletedOrders: customer.total_completed_order,
+              orderId,
+              orderStatus: status,
+            },
+          });
+        } else {
+          console.warn(`Customer not found for order ${orderId}`);
+        }
+      } catch (error) {
+        console.error("Error updating customer total_completed_order:", error);
+        // Don't throw error - allow order update to succeed even if customer update fails
+      }
     }
 
     // 🔹 2. PENDING RETURN - DO NOT UPDATE STOCK YET
@@ -413,6 +476,12 @@ export async function PUT(req: Request) {
           ? " and auto-paid due amount"
           : ""
       }${
+        (status === "completed" || status === "delivered") &&
+        oldStatus !== "completed" &&
+        oldStatus !== "delivered"
+          ? ", reduced product stock (negative allowed), and incremented customer completed orders"
+          : ""
+      }${
         (status === "returned" || status === "cancelled") &&
         (oldStatus === "pending_return" ||
           !order.return_processed_at ||
@@ -434,7 +503,15 @@ export async function PUT(req: Request) {
         newStatus: status,
         oldStatus: oldStatus,
         autoPaidDue: status === "completed" && (order.due_amount || 0) > 0,
-        stockUpdated:
+        stockReduced:
+          (status === "completed" || status === "delivered") &&
+          oldStatus !== "completed" &&
+          oldStatus !== "delivered",
+        customerCompletedOrderUpdated:
+          (status === "completed" || status === "delivered") &&
+          oldStatus !== "completed" &&
+          oldStatus !== "delivered",
+        stockRestored:
           (status === "returned" &&
             (oldStatus === "pending_return" || !order.return_processed_at)) ||
           (status === "cancelled" && !order.cancelled_at),

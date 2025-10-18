@@ -81,7 +81,7 @@ export async function calculateSalesAmount(
         $match: {
           ...dateFilter,
           order_status: {
-            $in: ["returned", "pending_return", "demaged"],
+            $in: ["returned", "pending_return", "damaged"],
           },
         },
       },
@@ -92,7 +92,7 @@ export async function calculateSalesAmount(
     OrderModel.countDocuments({
       ...dateFilter,
       order_status: {
-        $in: ["returned", "pending_return", "demaged"],
+        $in: ["returned", "pending_return", "damaged"],
       },
     }),
   ]);
@@ -439,7 +439,7 @@ export async function calculateFailedOrderSummary(
       OrderModel.countDocuments({
         ...dateFilter,
         order_status: {
-          $in: ["cancelled", "returned", "pending_return", "demaged"],
+          $in: ["cancelled", "returned", "pending_return", "damaged"],
         },
       }),
     ]);

@@ -30,8 +30,7 @@ export default async function Page({
         limit: Number(params.limit) || 10,
         sort: (params.sort as string) || "createdAt",
         order: (params.order as "asc" | "desc") || "desc",
-        search: params.search as string,
-        phone: params.phone as string,
+        search: params.search as string, // Now searches both name and phone
         created_start_date: params.created_start_date as string,
         created_end_date: params.created_end_date as string,
         last_order_start_date: params.last_order_start_date as string,
@@ -65,8 +64,7 @@ export default async function Page({
 
     const breadcrumbsItems = [
       { label: "Dashboard", href: "/admin/dashboard" },
-      { label: "User Management", href: "/admin/user-management" },
-      { label: "Customers", href: "/admin/user-management/customers" },
+      { label: "Customers", href: "" },
     ];
     return (
       <>

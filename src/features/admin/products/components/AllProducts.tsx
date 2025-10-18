@@ -140,16 +140,13 @@ export function AllProducts({
     }
 
     return products.filter((product) => {
+      const searchLower = debouncedSearchTerm.toLowerCase();
       const matchesSearch =
         !debouncedSearchTerm ||
-        product.title
-          .toLowerCase()
-          .includes(debouncedSearchTerm.toLowerCase()) ||
-        product.SKU.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        (product.title && product.title.toLowerCase().includes(searchLower)) ||
+        (product.SKU && product.SKU.toLowerCase().includes(searchLower)) ||
         (product.short_description &&
-          product.short_description
-            .toLowerCase()
-            .includes(debouncedSearchTerm.toLowerCase()));
+          product.short_description.toLowerCase().includes(searchLower));
 
       const matchesStatus =
         statusValue === "all" || product.status === statusValue;
@@ -191,6 +188,12 @@ export function AllProducts({
       await deleteProduct(productId);
       setProducts((prev) => prev.filter((p) => p._id !== productId));
       setDeleteProductId(null);
+
+      // Close modal if the deleted product is currently being viewed
+      if (viewProduct && viewProduct._id === productId) {
+        setViewProduct(null);
+      }
+
       toast.success("Product deleted successfully");
     } catch (error) {
       console.error("Error deleting product:", error);
@@ -200,12 +203,19 @@ export function AllProducts({
 
   const handleToggleStatus = async (product: Product) => {
     const originalProducts = [...products];
-    const newStatus = product.status === "active" ? "inactive" : "active";
+    const newStatus: "active" | "inactive" =
+      product.status === "active" ? "inactive" : "active";
+    const updatedProduct: Product = { ...product, status: newStatus };
 
-    // Optimistic update
+    // Optimistic update for products list
     setProducts((prev) =>
-      prev.map((p) => (p._id === product._id ? { ...p, status: newStatus } : p))
+      prev.map((p) => (p._id === product._id ? updatedProduct : p))
     );
+
+    // Update viewProduct if it's the same product
+    if (viewProduct && viewProduct._id === product._id) {
+      setViewProduct(updatedProduct);
+    }
 
     try {
       await toggleProductStatus(product._id, newStatus);
@@ -217,14 +227,18 @@ export function AllProducts({
     } catch (error) {
       console.error("Error toggling product status:", error);
       setProducts(originalProducts);
+      // Revert viewProduct on error
+      if (viewProduct && viewProduct._id === product._id) {
+        setViewProduct(product);
+      }
       toast.error("Failed to update product status");
     }
   };
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-BD", {
       style: "currency",
-      currency: "USD",
+      currency: "BDT",
       minimumFractionDigits: 2,
     }).format(price);
   };
@@ -249,18 +263,18 @@ export function AllProducts({
               className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
               noValidate
             >
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 flex-1">
                 <Search className="h-4 w-4 text-muted-foreground" />
                 <FormField
                   control={form.control}
                   name="search"
                   render={({ field }) => (
-                    <FormItem className="w-full max-w-sm">
+                    <FormItem className="w-full max-w-2xl">
                       <FormControl>
                         <Input
                           placeholder="Search products by name, SKU, or description..."
                           {...field}
-                          className="max-w-sm"
+                          className="max-w-2xl"
                           onChange={(e) => {
                             field.onChange(e);
                             updateSearchParams("search", e.target.value);
