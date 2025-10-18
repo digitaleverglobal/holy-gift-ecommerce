@@ -40,6 +40,7 @@ import Pagination from "@/components/Shared/Pagination";
 import TransferButton from "./TransferButton";
 import { cn } from "@/lib/utils";
 import { printContent } from "./printContent";
+import ExportDialog from "./ExportDialog";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -61,6 +62,9 @@ export function OrderDetailsTable({
 
   // Local search state for immediate UI updates
   const [localSearchValue, setLocalSearchValue] = useState("");
+
+  // Export dialog state
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
 
   const {
     expandedRowId,
@@ -159,6 +163,15 @@ export function OrderDetailsTable({
         printWindow.close();
       }
     }, 5000);
+  };
+
+  // Export Selected Functionality
+  const handleExportSelected = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No rows selected!");
+      return;
+    }
+    setIsExportDialogOpen(true);
   };
 
   const columns: ColumnDef<OrderDetailsProps>[] = [
@@ -543,7 +556,7 @@ Due: ${row.original.due_amount}
       label: "Export",
       color: "border-purple-600 text-purple-700 hover:bg-purple-50",
       key: "export",
-      toastMsg: "Export triggered!",
+      handler: handleExportSelected,
     },
     {
       label: "Send SMS",
@@ -768,6 +781,13 @@ Due: ${row.original.due_amount}
           />
         </div>
       </div>
+
+      {/* Export Dialog */}
+      <ExportDialog
+        isOpen={isExportDialogOpen}
+        onClose={() => setIsExportDialogOpen(false)}
+        selectedOrders={selectedRows}
+      />
     </div>
   );
 }
