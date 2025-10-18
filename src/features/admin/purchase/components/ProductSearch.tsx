@@ -268,20 +268,29 @@ export default function ProductSearch({
                             : "hover:bg-gray-50 cursor-pointer"
                         }`}
                         onClick={() => {
-                          if (!isBulkMode) {
+                          if (isBulkMode) {
+                            handleProductToggle(product, !isSelected);
+                          } else {
                             handleSingleSelect(product);
                           }
                         }}
                       >
                         {isBulkMode && (
-                          <Checkbox
-                            checked={isSelected}
-                            onCheckedChange={(checked) => {
-                              handleProductToggle(product, checked as boolean);
-                              event?.stopPropagation();
-                            }}
-                            className={`data-[state=checked]:bg-amber-600 data-[state=checked]:border-secondary `}
-                          />
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center"
+                          >
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={(checked) => {
+                                handleProductToggle(
+                                  product,
+                                  checked as boolean
+                                );
+                              }}
+                              className={`data-[state=checked]:bg-amber-600 data-[state=checked]:border-secondary `}
+                            />
+                          </div>
                         )}
 
                         <Image

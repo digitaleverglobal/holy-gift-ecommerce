@@ -109,9 +109,36 @@ export function CustomerTable({
   });
   const [isLoading, setIsLoading] = useState<Record<string, boolean>>({});
 
-  const handleCopyPhone = (phone: string) => {
-    navigator.clipboard.writeText(phone);
-    toast.success("Phone number copied to clipboard");
+  const handleCopyPhone = async (phone: string) => {
+    try {
+      // Try modern clipboard API first
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(phone);
+        toast.success("Phone number copied to clipboard");
+      } else {
+        // Fallback method for older browsers or non-secure contexts
+        const textArea = document.createElement("textarea");
+        textArea.value = phone;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        const successful = document.execCommand("copy");
+        document.body.removeChild(textArea);
+
+        if (successful) {
+          toast.success("Phone number copied to clipboard");
+        } else {
+          toast.error("Failed to copy phone number");
+        }
+      }
+    } catch (error) {
+      console.error("Copy failed:", error);
+      toast.error("Failed to copy phone number");
+    }
   };
 
   const handleWhatsApp = (phone: string) => {
@@ -228,7 +255,6 @@ export function CustomerTable({
       </Card>
     );
   }
-
   return (
     <Card className="shadow-sm border-0 ring-1 ring-gray-200 py-0">
       <CardContent className="p-0">
@@ -283,9 +309,14 @@ export function CustomerTable({
                   <TableCell className="py-4 px-6">
                     <div className="space-y-2">
                       <div>
-                        <div className="font-medium text-gray-900">
+                        <button
+                          className="font-medium text-gray-900 cursor-pointer hover:underline"
+                          onClick={() =>
+                            handleViewOrders(customer.customer_info.phone)
+                          }
+                        >
                           {customer.customer_info.name}
-                        </div>
+                        </button>
                         <div className="flex items-center gap-2 mt-1">
                           <span className="text-sm text-blue-600 font-medium">
                             {customer.customer_info.phone}

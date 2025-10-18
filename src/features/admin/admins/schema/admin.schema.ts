@@ -62,6 +62,10 @@ const adminSchema = new Schema<IAdmin>(
       type: Boolean,
       default: true,
     },
+    lastLogin: {
+      type: Date,
+      required: false,
+    },
   },
   {
     timestamps: true,

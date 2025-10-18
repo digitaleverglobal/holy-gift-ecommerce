@@ -160,8 +160,8 @@ export const ORDER_STATUS_CONFIG: Record<string, OrderStatusConfig> = {
     stepIndex: -1,
     isNegative: true,
   },
-  demaged: {
-    status: "demaged",
+  damaged: {
+    status: "damaged",
     displayName: "Damaged",
     description: "Your order was damaged during delivery",
     icon: AlertTriangle,

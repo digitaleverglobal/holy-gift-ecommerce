@@ -53,7 +53,6 @@ export default function CustomerPage({
   // Create filters object from search params for CustomerFilters component
   const filters = {
     search: searchParams.get("search") || "",
-    phone: searchParams.get("phone") || "",
     courierSuccessRate: searchParams.get("courier_success_rate") || "all",
     tag: searchParams.get("tag") || "all",
     district: searchParams.get("district") || "all",

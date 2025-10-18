@@ -153,7 +153,7 @@ const CourierStatuses = () => {
       confirmed: <Package className="h-4 w-4 text-cyan-600" />,
       hold: <Package className="h-4 w-4 text-amber-600" />,
       pending_return: <Package className="h-4 w-4 text-yellow-500" />,
-      demaged: <Package className="h-4 w-4 text-red-500" />,
+      damaged: <Package className="h-4 w-4 text-red-500" />,
       hand_delivery: <Package className="h-4 w-4 text-indigo-600" />,
       hand_delivery_completed: <Package className="h-4 w-4 text-indigo-700" />,
       other: <Package className="h-4 w-4 text-gray-600" />,

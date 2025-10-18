@@ -14,7 +14,7 @@ export type OrderStatus =
   | "confirmed"
   | "hold"
   | "pending_return"
-  | "demaged"
+  | "damaged"
   | "hand_delivery"
   | "hand_delivery_completed"
   | "other";
@@ -160,7 +160,7 @@ const STATUS_CONFIG: Record<OrderStatus, StatusConfig> = {
     icon: "↩️",
     priority: 12,
   },
-  demaged: {
+  damaged: {
     label: "Damaged",
     description: "Order was damaged during delivery",
     variant: "destructive",
@@ -264,7 +264,7 @@ export function isActiveStatus(status: OrderStatus): boolean {
     "cancelled",
     "returned",
     "partially_returned",
-    "demaged",
+    "damaged",
   ];
   return !inactiveStatuses.includes(status);
 }
@@ -302,7 +302,7 @@ export function isProblematicStatus(status: OrderStatus): boolean {
     "cancelled",
     "returned",
     "partially_returned",
-    "demaged",
+    "damaged",
     "hold",
     "pending_return",
   ];
@@ -351,12 +351,12 @@ export function getNextPossibleStatuses(
       "cancelled",
     ],
     confirmed: ["in_courier", "hand_delivery", "processing", "cancelled"],
-    in_courier: ["delivered", "returned", "demaged", "hold"],
+    in_courier: ["delivered", "returned", "damaged", "hold"],
     hand_delivery: [
       "hand_delivery_completed",
       "delivered",
       "returned",
-      "demaged",
+      "damaged",
     ],
     delivered: ["completed", "pending_return", "returned"],
     hand_delivery_completed: ["completed", "pending_return", "returned"],
@@ -365,7 +365,7 @@ export function getNextPossibleStatuses(
     pending_return: ["returned", "partially_returned", "completed"],
     partially_returned: ["returned", "completed"],
     returned: [], // Final status
-    demaged: ["returned", "cancelled"],
+    damaged: ["returned", "cancelled"],
     cancelled: [], // Final status
     other: ["pending", "processing", "confirmed"],
   };
@@ -401,7 +401,7 @@ export function getStatusProgress(status: OrderStatus): number {
     pending_return: 70,
     partially_returned: 50,
     returned: 0,
-    demaged: 0,
+    damaged: 0,
     cancelled: 0,
     other: 20,
   };
@@ -694,7 +694,7 @@ const ORDER_TO_STEADFAST_STATUS_MAP: Record<OrderStatus, SteadfastStatus[]> = {
     "partial_delivered_approval_pending",
   ],
   returned: ["cancelled"],
-  demaged: ["cancelled"],
+  damaged: ["cancelled"],
   cancelled: ["cancelled", "cancelled_approval_pending"],
   other: ["unknown", "unknown_approval_pending"],
 };

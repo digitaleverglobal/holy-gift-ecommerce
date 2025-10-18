@@ -259,20 +259,52 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
 
   // Search by name or phone
   if (queryParams.search) {
-    customerMatch.$or = [
-      { name: { $regex: queryParams.search, $options: "i" } },
-      { phone: { $regex: queryParams.search, $options: "i" } },
-      { alternative_phone: { $regex: queryParams.search, $options: "i" } },
-    ];
+    try {
+      // Clean search term for phone matching (remove non-digits)
+      const cleanSearch = queryParams.search.replace(/\D/g, "");
+
+      // Escape ALL special regex characters to prevent regex errors
+      const escapeRegex = (str: string) =>
+        str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      const escapedSearch = escapeRegex(queryParams.search);
+
+      const searchConditions: any[] = [
+        { name: { $regex: escapedSearch, $options: "i" } }, // Name search with escaped chars
+      ];
+
+      // Add phone searches if the search contains digits
+      if (cleanSearch.length > 0) {
+        searchConditions.push(
+          { phone: { $regex: cleanSearch, $options: "i" } }, // Digit-only search
+          { alternative_phone: { $regex: cleanSearch, $options: "i" } }, // Digit-only search
+          { phone: queryParams.search }, // Exact match with original
+          { alternative_phone: queryParams.search } // Exact match with original
+        );
+      } else {
+        // If no digits, still search phone fields with escaped pattern
+        searchConditions.push(
+          { phone: { $regex: escapedSearch, $options: "i" } },
+          { alternative_phone: { $regex: escapedSearch, $options: "i" } }
+        );
+      }
+
+      customerMatch.$or = searchConditions;
+    } catch (error) {
+      console.error("Error building search query:", error);
+      // If there's an error, just do a simple name search
+      customerMatch.name = { $regex: queryParams.search, $options: "i" };
+    }
   }
 
   // Phone search (exact match first, then partial match)
   if (queryParams.phone) {
-    // Escape special characters in the phone number for regex
-    const escapedPhone = queryParams.phone.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      "\\$&"
-    );
+    // Remove non-digit characters for flexible matching
+    const cleanPhone = queryParams.phone.replace(/\D/g, "");
+
+    // Escape special characters for regex, but remove + signs first
+    const phoneForRegex = queryParams.phone.replace(/\+/g, "");
+    const escapedPhone = phoneForRegex.replace(/[.*?^${}()|[\]\\]/g, "\\$&");
 
     // If there's already a search filter, we need to combine conditions
     if (customerMatch.$or) {
@@ -280,20 +312,28 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
         { $or: customerMatch.$or },
         {
           $or: [
-            { phone: queryParams.phone }, // Exact match first
-            { alternative_phone: queryParams.phone }, // Exact match first
-            { phone: { $regex: escapedPhone, $options: "i" } }, // Then partial
-            { alternative_phone: { $regex: escapedPhone, $options: "i" } }, // Then partial
+            { phone: queryParams.phone }, // Exact match with + symbol
+            { alternative_phone: queryParams.phone }, // Exact match with + symbol
+            { phone: cleanPhone }, // Exact match without + symbol (digits only)
+            { alternative_phone: cleanPhone }, // Exact match without + symbol
+            { phone: { $regex: escapedPhone, $options: "i" } }, // Partial match
+            { alternative_phone: { $regex: escapedPhone, $options: "i" } }, // Partial match
+            { phone: { $regex: cleanPhone, $options: "i" } }, // Partial match digits only
+            { alternative_phone: { $regex: cleanPhone, $options: "i" } }, // Partial match digits only
           ],
         },
       ];
       delete customerMatch.$or;
     } else {
       customerMatch.$or = [
-        { phone: queryParams.phone }, // Exact match first
-        { alternative_phone: queryParams.phone }, // Exact match first
-        { phone: { $regex: escapedPhone, $options: "i" } }, // Then partial
-        { alternative_phone: { $regex: escapedPhone, $options: "i" } }, // Then partial
+        { phone: queryParams.phone }, // Exact match with + symbol
+        { alternative_phone: queryParams.phone }, // Exact match with + symbol
+        { phone: cleanPhone }, // Exact match without + symbol (digits only)
+        { alternative_phone: cleanPhone }, // Exact match without + symbol
+        { phone: { $regex: escapedPhone, $options: "i" } }, // Partial match
+        { alternative_phone: { $regex: escapedPhone, $options: "i" } }, // Partial match
+        { phone: { $regex: cleanPhone, $options: "i" } }, // Partial match digits only
+        { alternative_phone: { $regex: cleanPhone, $options: "i" } }, // Partial match digits only
       ];
     }
   }
@@ -402,7 +442,12 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
         $size: {
           $filter: {
             input: "$orders",
-            cond: { $in: ["$$this.order_status", ["confirmed", "delivered"]] },
+            cond: {
+              $in: [
+                "$$this.order_status",
+                ["delivered", "completed", "hand_delivery_completed"],
+              ],
+            },
           },
         },
       },
@@ -420,7 +465,11 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
                         cond: {
                           $in: [
                             "$$this.order_status",
-                            ["confirmed", "delivered"],
+                            [
+                              "delivered",
+                              "completed",
+                              "hand_delivery_completed",
+                            ],
                           ],
                         },
                       },
