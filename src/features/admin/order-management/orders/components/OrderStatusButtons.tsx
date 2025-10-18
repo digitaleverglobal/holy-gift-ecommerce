@@ -35,7 +35,18 @@ const OrderStatusButtons = ({
     }
   }, [ref, keys, setQuery]);
 
-  const handleClick = (key: string) => setQuery({ ref: key });
+  const handleClick = (key: string) => {
+    // If navigating away from hold_follow_up, clear hold follow up specific filters
+    if (ref === "hold_follow_up" && key !== "hold_follow_up") {
+      setQuery({
+        ref: key,
+        holdFollowUpFrom: "",
+        holdFollowUpTo: "",
+      });
+    } else {
+      setQuery({ ref: key });
+    }
+  };
 
   return (
     <div className="flex flex-wrap gap-2 w-full mb-0 items-center justify-start ">
