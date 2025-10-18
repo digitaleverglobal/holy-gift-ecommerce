@@ -72,7 +72,7 @@ export function MultiSelect({
           role="combobox"
           aria-expanded={open}
           className={cn(
-            "justify-start w-full items-start flex-wrap gap-1 py-1 h-auto",
+            "justify-start w-full items-start flex-wrap gap-1 py-[6px] h-auto",
             buttonClassName
           )}
         >
@@ -84,7 +84,7 @@ export function MultiSelect({
                 return (
                   <div
                     key={val}
-                    className="flex items-center gap-1 px-2 py-1 rounded-xl border bg-slate-200 text-xs font-medium"
+                    className="flex items-center gap-1 px-2 py-1 rounded-xl border bg-slate-200 text-xs "
                   >
                     {option.label}
                     <div
