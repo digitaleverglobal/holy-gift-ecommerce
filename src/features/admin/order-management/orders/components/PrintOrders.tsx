@@ -975,7 +975,7 @@ const PrintOrders = () => {
                 placeholder="Search orders by product name..."
                 value={searchQuery}
                 onChange={handleSearchChange}
-                className="pl-10 pr-4 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                className=" bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pl-8"
                 disabled={isFetching}
               />
               {isFetching && (
