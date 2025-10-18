@@ -395,7 +395,6 @@ Due: ${row.original.due_amount}
               ? row.original?.activity_log?.admin_details?.name
               : "N/A"}
           </Link>
-          {/* <div className="flex-1">{row.original.shipping_address}</div> */}
         </div>
       ),
     },
@@ -433,32 +432,39 @@ Due: ${row.original.due_amount}
 
         return (
           <div className="flex flex-col gap-1">
-            <div className="w-full h-2 rounded-lg flex overflow-hidden">
-              <div
-                className={`h-full bg-green-600`}
-                style={{
-                  flexBasis: `${successPercent}%`,
-                  flexGrow: 0,
-                  flexShrink: 0,
-                }}
-              />
-              <div
-                className={`h-full bg-red-600`}
-                style={{
-                  flexBasis: `${failedPercent}%`,
-                  flexGrow: 0,
-                  flexShrink: 0,
-                }}
-              />
+            <div className="w-full h-2 rounded-lg flex overflow-hidden bg-gray-200">
+              {total > 0 ? (
+                <>
+                  <div
+                    className={`h-full bg-emerald-600`}
+                    style={{
+                      flexBasis: `${successPercent}%`,
+                      flexGrow: 0,
+                      flexShrink: 0,
+                    }}
+                  />
+                  <div
+                    className={`h-full bg-red-600`}
+                    style={{
+                      flexBasis: `${failedPercent}%`,
+                      flexGrow: 0,
+                      flexShrink: 0,
+                    }}
+                  />
+                </>
+              ) : (
+                // Empty bar when all values are 0
+                <div className="w-full h-full bg-gray-200"></div>
+              )}
             </div>
             <div className="flex justify-between gap-2">
-              <span className="  rounded font-bold">
+              <span className="  rounded font-semibold">
                 <strong>To:</strong> {total}
               </span>
-              <span className=" text-green-600 rounded font-bold">
+              <span className=" text-emerald-500 rounded font-semibold">
                 <strong>Su:</strong> {success}
               </span>
-              <span className=" text-red-600 rounded font-bold">
+              <span className=" text-red-600 rounded font-semibold">
                 <strong>Fa:</strong> {failed}
               </span>
             </div>
