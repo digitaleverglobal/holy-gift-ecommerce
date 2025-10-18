@@ -547,12 +547,12 @@ Due: ${row.original.due_amount}
 
   return (
     <div className="">
-      <div className="flex items-center py-4 gap-4">
+      <div className="flex items-center justify-end py-4 gap-4">
         <Input
           placeholder="Search"
           value={searchValue}
           onChange={handleSearchChange}
-          className="max-w-60sm"
+          className="max-w-60 sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none"
         />
         <div className="flex items-center gap-2">
           <label htmlFor="limit" className="text-sm font-medium">
