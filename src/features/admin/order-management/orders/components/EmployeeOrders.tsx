@@ -83,25 +83,25 @@ const EmployeeOrders = () => {
               {/* Summary Stats */}
               {employees.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                  <div className="bg-blue-50 p-4 rounded-lg border">
+                  <div className="bg-gradient-to-b from-pink-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                     <h4 className="text-2xl font-bold text-blue-700">
                       {totalOrders}
                     </h4>
                     <p className="text-sm text-blue-600">Total Orders</p>
                   </div>
-                  <div className="bg-green-50 p-4 rounded-lg border">
+                  <div className="bg-gradient-to-b from-emerald-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                     <h4 className="text-2xl font-bold text-green-700">
                       {employees.length}
                     </h4>
                     <p className="text-sm text-green-600">Active Employees</p>
                   </div>
-                  <div className="bg-purple-50 p-4 rounded-lg border">
+                  <div className="bg-gradient-to-b from-purple-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                     <h4 className="text-2xl font-bold text-purple-700">
                       {Math.round(totalOrders / employees.length)}
                     </h4>
                     <p className="text-sm text-purple-600">Avg per Employee</p>
                   </div>
-                  <div className="bg-orange-50 p-4 rounded-lg border">
+                  <div className="bg-gradient-to-b from-orange-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                     <h4 className="text-2xl font-bold text-orange-700">
                       {Math.max(...employees.map((emp) => emp.orderCount))}
                     </h4>
@@ -115,7 +115,7 @@ const EmployeeOrders = () => {
                 {employees.map((employee, index) => (
                   <div
                     key={employee.employeeId}
-                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white"
+                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white/5 backdrop-blur-xs "
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div>
@@ -126,7 +126,7 @@ const EmployeeOrders = () => {
                           {employee.employeeEmail}
                         </p>
                       </div>
-                      <span className="bg-primary text-white text-xs px-2 py-1 rounded-full min-w-6 text-center">
+                      <span className="bg-transparent border  text-xs px-2 py-1 rounded-full min-w-6 text-center">
                         #{index + 1}
                       </span>
                     </div>
@@ -152,7 +152,7 @@ const EmployeeOrders = () => {
                     {/* Progress bar showing percentage of total orders */}
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
-                        className="bg-primary h-2 rounded-full transition-all duration-500"
+                        className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
                         style={{
                           width: `${
                             (employee.orderCount / totalOrders) * 100

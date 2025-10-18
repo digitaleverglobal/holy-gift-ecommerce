@@ -85,7 +85,7 @@ const OrderSource = () => {
               {/* Summary Statistics */}
               {sources.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <div className="bg-gradient-to-b from-blue-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-blue-200">
                     <div className="flex items-center gap-2 mb-2">
                       <TrendingUp className="h-4 w-4 text-blue-600" />
                       <h4 className="text-2xl font-bold text-blue-700">
@@ -95,21 +95,21 @@ const OrderSource = () => {
                     <p className="text-sm text-blue-600">Total Orders</p>
                   </div>
 
-                  <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                  <div className="bg-gradient-to-b from-emerald-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-green-200">
                     <h4 className="text-2xl font-bold text-green-700">
                       {sources.length}
                     </h4>
                     <p className="text-sm text-green-600">Order Sources</p>
                   </div>
 
-                  <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                  <div className="bg-gradient-to-b from-purple-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-purple-200">
                     <h4 className="text-2xl font-bold text-purple-700">
                       {activeSources}
                     </h4>
                     <p className="text-sm text-purple-600">Active Sources</p>
                   </div>
 
-                  <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                  <div className="bg-gradient-to-b from-orange-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-orange-200">
                     <h4 className="text-2xl font-bold text-orange-700">
                       {defaultSource ? "Yes" : "No"}
                     </h4>
@@ -126,7 +126,7 @@ const OrderSource = () => {
                     className={`border rounded-lg p-4 transition-all hover:shadow-md ${
                       source.is_default
                         ? "border-yellow-300 bg-yellow-50"
-                        : "border-gray-200 bg-white"
+                        : "border-gray-200 bg-white/5 backdrop-blur-xs"
                     } ${!source.is_active ? "opacity-60" : ""}`}
                   >
                     <div className="flex items-start justify-between mb-3">
@@ -153,7 +153,7 @@ const OrderSource = () => {
                           </p>
                         )}
                       </div>
-                      <span className="bg-primary text-white text-xs px-2 py-1 rounded-full min-w-6 text-center">
+                      <span className="bg-transparent border text-xs px-2 py-1 rounded-full min-w-6 text-center">
                         #{index + 1}
                       </span>
                     </div>
@@ -193,7 +193,7 @@ const OrderSource = () => {
                       <>
                         <div className="w-full bg-gray-200 rounded-full h-2 mb-1">
                           <div
-                            className="bg-primary h-2 rounded-full transition-all duration-500"
+                            className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
                             style={{
                               width: `${(source.count / totalOrders) * 100}%`,
                             }}

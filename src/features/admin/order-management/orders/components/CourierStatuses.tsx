@@ -114,22 +114,28 @@ const CourierStatuses = () => {
 
   const getStatusColor = (status: string) => {
     const colorMap: Record<string, string> = {
-      pending: "text-[#333333] bg-yellow-50 border-yellow-200",
-      processing: "text-[#333333] bg-blue-50 border-blue-200",
-      delivered: "text-[#333333] bg-green-50 border-green-200",
-      completed: "text-[#333333] bg-emerald-50 border-emerald-200",
-      in_courier: "text-[#333333] bg-purple-50 border-purple-200",
-      cancelled: "text-[#333333] bg-red-50 border-red-200",
-      returned: "text-[#333333] bg-orange-50 border-orange-200",
-      partially_returned: "text-[#333333] bg-orange-50 border-orange-200",
-      confirmed: "text-[#333333] bg-cyan-50 border-cyan-200",
-      hold: "text-[#333333] bg-amber-50 border-amber-200",
-      pending_return: "text-[#333333] bg-yellow-50 border-yellow-200",
-      demaged: "text-[#333333] bg-red-50 border-red-200",
-      hand_delivery: "text-[#333333] bg-indigo-50 border-indigo-200",
-      hand_delivery_completed: "text-[#333333] bg-indigo-50 border-indigo-200",
-      other: "text-[#333333] bg-gray-50 border-gray-200",
-      in_complete: "text-[#333333] bg-rose-50 border-rose-200",
+      pending: "text-[#333333] bg-white/5 backdrop-blur-xs border-yellow-200",
+      processing: "text-[#333333] bg-white/5 backdrop-blur-xs border-blue-200",
+      delivered: "text-[#333333] bg-white/5 backdrop-blur-xs border-green-200",
+      completed:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-emerald-200",
+      in_courier:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-purple-200",
+      cancelled: "text-[#333333] bg-white/5 backdrop-blur-xs border-red-200",
+      returned: "text-[#333333] bg-white/5 backdrop-blur-xs border-orange-200",
+      partially_returned:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-orange-200",
+      confirmed: "text-[#333333] bg-white/5 backdrop-blur-xs border-cyan-200",
+      hold: "text-[#333333] bg-white/5 backdrop-blur-xs border-amber-200",
+      pending_return:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-yellow-200",
+      demaged: "text-[#333333] bg-white/5 backdrop-blur-xs border-red-200",
+      hand_delivery:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-indigo-200",
+      hand_delivery_completed:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-indigo-200",
+      other: "text-[#333333] bg-white/5 backdrop-blur-xs border-gray-200",
+      in_complete: "text-[#333333] bg-white/5 backdrop-blur-xs border-rose-200",
     };
     return colorMap[status] || "text-gray-600 bg-gray-50 border-gray-200";
   };
@@ -200,7 +206,7 @@ const CourierStatuses = () => {
               {/* Summary Statistics */}
               {courierStatuses.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <div className="bg-gradient-to-b from-blue-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-blue-200">
                     <div className="flex items-center gap-2 mb-2">
                       <TrendingUp className="h-4 w-4 text-blue-600" />
                       <h4 className="text-2xl font-bold text-blue-700">
@@ -210,7 +216,7 @@ const CourierStatuses = () => {
                     <p className="text-sm text-blue-600">Total Orders</p>
                   </div>
 
-                  <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                  <div className="bg-gradient-to-b from-emerald-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-green-200">
                     <div className="flex items-center gap-2 mb-2">
                       <FaWallet className="h-4 w-4 text-green-600" />
                       <h4 className="text-2xl font-semibold text-green-700">
@@ -220,14 +226,14 @@ const CourierStatuses = () => {
                     <p className="text-sm text-green-600">Total Value</p>
                   </div>
 
-                  <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                  <div className="bg-gradient-to-b from-purple-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-purple-200">
                     <h4 className="text-2xl font-semibold text-purple-700">
                       {activeStatuses}
                     </h4>
                     <p className="text-sm text-purple-600">Active Statuses</p>
                   </div>
 
-                  <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                  <div className="bg-gradient-to-b from-orange-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-orange-200">
                     <div className="flex items-center gap-2 mb-2">
                       <Package className="h-4 w-4 text-orange-600" />
                       <h4 className="text-2xl font-semibold text-orange-700">
@@ -290,7 +296,7 @@ const CourierStatuses = () => {
                       <>
                         <div className="w-full bg-gray-200 rounded-full h-2 mb-1">
                           <div
-                            className="bg-primary h-2 rounded-full transition-all duration-500"
+                            className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
                             style={{
                               width: `${
                                 (status.orderCount / totalOrders) * 100
