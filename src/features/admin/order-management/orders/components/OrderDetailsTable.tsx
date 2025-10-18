@@ -174,6 +174,226 @@ export function OrderDetailsTable({
     setIsExportDialogOpen(true);
   };
 
+  // Print Barcode Functionality
+  const handlePrintBarcode = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No orders selected!");
+      return;
+    }
+
+    // Create print window
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Popup blocked! Please allow popups for this site.");
+      return;
+    }
+
+    // Load JsBarcode dynamically if not available
+    const loadJsBarcode = (): Promise<void> => {
+      return new Promise((resolve, reject) => {
+        if (typeof (printWindow as any).JsBarcode !== "undefined") {
+          resolve();
+          return;
+        }
+
+        const script = printWindow.document.createElement("script");
+        script.src =
+          "https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js";
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Failed to load JsBarcode"));
+        printWindow.document.head.appendChild(script);
+      });
+    };
+
+    // Generate print content
+    const generatePrintContent = () => {
+      let printContent = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>Print Order Barcodes</title>
+            <style>
+              @media print {
+                @page { 
+                  size: A4;
+                  margin: 0; 
+                }
+                body { margin: 0; padding: 0; }
+                .page-break { page-break-before: always; }
+              }
+              body {
+                font-family: Arial, sans-serif;
+                padding: 0;
+                margin: 0;
+                line-height: 1.4;
+              }
+              .order-container {
+                width: 100%;
+                height: 100vh;
+                padding: 40px 40px 20px 40px;
+                margin: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: center;
+                text-align: center;
+                box-sizing: border-box;
+              }
+              .barcode-section {
+                margin-bottom: 25px;
+                margin-top: 10px;
+              }
+              .invoice-title {
+                font-size: 24px;
+                font-weight: bold;
+                margin-bottom: 20px;
+                color: #000;
+                letter-spacing: 1px;
+              }
+              .barcode-canvas {
+                margin: 15px 0;
+              }
+              .customer-info {
+                margin-top: 20px;
+                font-size: 16px;
+                line-height: 1.4;
+                max-width: 500px;
+              }
+              .customer-name {
+                font-size: 20px;
+                font-weight: bold;
+                margin-bottom: 8px;
+                color: #000;
+              }
+              .customer-phone {
+                font-size: 18px;
+                font-weight: 600;
+                margin-bottom: 8px;
+                color: #000;
+              }
+              .customer-address {
+                font-size: 16px;
+                margin-bottom: 10px;
+                max-width: 500px;
+                word-wrap: break-word;
+                line-height: 1.3;
+                color: #000;
+              }
+              .steadfast-id {
+                font-size: 16px;
+                font-weight: bold;
+                color: #0066cc;
+                margin-top: 10px;
+              }
+            </style>
+            <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+          </head>
+          <body>
+      `;
+
+      selectedRows.forEach((order, index) => {
+        const isFirstPage = index === 0;
+        printContent += `
+          <div class="order-container ${!isFirstPage ? "page-break" : ""}">
+            <div class="barcode-section">
+              <div class="invoice-title">Invoice: ${order.invoice_id}</div>
+              <canvas id="barcode-${order._id}" class="barcode-canvas"></canvas>
+            </div>
+            
+            <div class="customer-info">
+              ${
+                order.customer?.name
+                  ? `<div class="customer-name">${order.customer.name}</div>`
+                  : ""
+              }
+              ${
+                order.customer?.phone
+                  ? `<div class="customer-phone">${order.customer.phone}</div>`
+                  : ""
+              }
+              ${
+                order.shipping_address
+                  ? `<div class="customer-address">${order.shipping_address}</div>`
+                  : ""
+              }
+            </div>
+          </div>
+        `;
+      });
+
+      printContent += `
+          <script>
+            window.onload = function() {
+              // Generate barcodes after page loads
+              ${selectedRows
+                .map(
+                  (order) => `
+                try {
+                  const canvas${order._id.replace(
+                    /[^a-zA-Z0-9]/g,
+                    ""
+                  )} = document.getElementById('barcode-${order._id}');
+                  if (canvas${order._id.replace(
+                    /[^a-zA-Z0-9]/g,
+                    ""
+                  )} && window.JsBarcode) {
+                    window.JsBarcode(canvas${order._id.replace(
+                      /[^a-zA-Z0-9]/g,
+                      ""
+                    )}, '${order.invoice_id}', {
+                      format: 'CODE128',
+                      width: 3,
+                      height: 80,
+                      displayValue: true,
+                      fontSize: 16,
+                      textMargin: 8,
+                      background: '#ffffff',
+                      lineColor: '#000000'
+                    });
+                  }
+                } catch (error) {
+                  console.error('Error generating barcode for ${
+                    order.invoice_id
+                  }:', error);
+                }
+              `
+                )
+                .join("\n")}
+              
+              // Auto print after a short delay
+              setTimeout(function() {
+                window.print();
+              }, 1000);
+            };
+          </script>
+        </body>
+      </html>
+      `;
+
+      return printContent;
+    };
+
+    // Write content and close
+    const content = generatePrintContent();
+    printWindow.document.write(content);
+    printWindow.document.close();
+
+    // Handle print completion
+    printWindow.onafterprint = () => {
+      printWindow.close();
+      toast.success(
+        `${selectedRows.length} order barcode(s) printed successfully!`
+      );
+    };
+
+    // Fallback in case onafterprint doesn't fire
+    setTimeout(() => {
+      if (!printWindow.closed) {
+        printWindow.close();
+      }
+    }, 10000);
+  };
+
   const columns: ColumnDef<OrderDetailsProps>[] = [
     {
       accessorKey: "status",
@@ -544,7 +764,7 @@ Due: ${row.original.due_amount}
       label: "Print Barcode",
       color: "border-green-600 text-green-700 hover:bg-green-50",
       key: "printBarcode",
-      toastMsg: "Print Barcode triggered!",
+      handler: handlePrintBarcode,
     },
     {
       label: "Print Info",
@@ -648,7 +868,7 @@ Due: ${row.original.due_amount}
           </label>
         </div>
       </div>
-      <div className="overflow-hidden rounded-md border bg-white/60">
+      <div className="overflow-hidden rounded-md border bg-white/70">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
