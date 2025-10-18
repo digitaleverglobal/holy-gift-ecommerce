@@ -3,6 +3,7 @@ import {
   IOrderStatusCount,
   OrderDetailsProps,
 } from "../types";
+import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
 import FilterComponent from "./FilterComponent";
 import { OrderDetailsTable } from "./OrderDetailsTable";
 import OrderStatusButtons from "./OrderStatusButtons";
@@ -16,6 +17,7 @@ const OrderPage = ({
   allOrderTag,
   allOrderSources,
   orderStatusCount,
+  invoiceSettings,
 }: {
   data: OrderDetailsProps[];
   total: number;
@@ -25,6 +27,7 @@ const OrderPage = ({
   allOrderTag: IOrderSelectorProps[];
   allOrderSources: IOrderSelectorProps[];
   orderStatusCount: IOrderStatusCount[];
+  invoiceSettings?: IInvoiceSettings;
 }) => {
   return (
     <div>
@@ -41,6 +44,7 @@ const OrderPage = ({
         employee={employee}
         total={total}
         page={page}
+        invoiceSettings={invoiceSettings}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
+import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import api from "@/lib/api";
 import { Metadata } from "next";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
@@ -20,6 +21,7 @@ interface OrdersData {
   orderTags: { label: string; value: string }[];
   orderSources: { label: string; value: string }[];
   orderStatusCount: { order_status: string; count: number }[];
+  invoiceSettings: any;
 }
 
 async function fetchOrdersData(
@@ -53,6 +55,7 @@ async function fetchOrdersData(
       orderTags,
       orderSources,
       orderStatusCount,
+      invoiceSettings,
     ] = await Promise.all([
       // API call for orders data
       (async () => {
@@ -94,6 +97,9 @@ async function fetchOrdersData(
           },
         },
       ]),
+
+      // Fetch invoice settings
+      getOrCreateInvoiceSettings(),
     ]);
 
     // Transform data for component props
@@ -116,6 +122,7 @@ async function fetchOrdersData(
         value: source._id.toString(),
       })),
       orderStatusCount: orderStatusCount || [],
+      invoiceSettings: invoiceSettings.data,
     };
   } catch (error) {
     console.error("Error in fetchOrdersData:", error);
@@ -128,6 +135,7 @@ async function fetchOrdersData(
       orderTags: [],
       orderSources: [],
       orderStatusCount: [],
+      invoiceSettings: null,
     };
   }
 }
@@ -148,6 +156,7 @@ export default async function OrdersPage({
     orderTags,
     orderSources,
     orderStatusCount,
+    invoiceSettings,
   } = await fetchOrdersData(resolvedSearchParams);
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
@@ -168,6 +177,7 @@ export default async function OrdersPage({
         allProductOptions={products}
         allOrderTag={orderTags}
         allOrderSources={orderSources}
+        invoiceSettings={invoiceSettings}
       />
     </>
   );

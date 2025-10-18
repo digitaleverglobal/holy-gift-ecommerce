@@ -606,6 +606,29 @@ export async function GET(request: NextRequest) {
           path: "$assign_by",
           preserveNullAndEmptyArrays: true,
         },
+      },
+      // Lookup payment gateway method
+      {
+        $lookup: {
+          from: "paymentgateways",
+          localField: "payment_method",
+          foreignField: "_id",
+          as: "payment_gateway",
+          pipeline: [
+            {
+              $project: {
+                title: 1,
+                type: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$payment_gateway",
+          preserveNullAndEmptyArrays: true,
+        },
       }
     );
 

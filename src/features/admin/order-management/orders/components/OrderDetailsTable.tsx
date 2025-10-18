@@ -41,12 +41,16 @@ import TransferButton from "./TransferButton";
 import { cn } from "@/lib/utils";
 import { printContent } from "./printContent";
 import ExportDialog from "./ExportDialog";
+import { printInvoice } from "@/features/admin/invoice/lib/printInvoice";
+import { IPrintInvoiceData } from "@/features/admin/invoice/lib/invoiceUtils";
+import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
   data: OrderDetailsProps[];
   total: number;
   page: number;
+  invoiceSettings?: IInvoiceSettings;
 }
 
 export function OrderDetailsTable({
@@ -54,6 +58,7 @@ export function OrderDetailsTable({
   employee,
   total,
   page,
+  invoiceSettings,
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -140,29 +145,129 @@ export function OrderDetailsTable({
       return;
     }
 
-    // Create print window
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      toast.error("Popup blocked! Please allow popups for this site.");
+    if (!invoiceSettings) {
+      toast.error("Invoice settings not available!");
       return;
     }
 
-    // Write content to print window
-    printWindow.document.write(printContent(selectedRows));
-    printWindow.document.close();
+    try {
+      if (selectedRows.length === 1) {
+        // Single order - use normal invoice printing
+        const order = selectedRows[0];
+        const invoiceData: IPrintInvoiceData = {
+          orderNumber: order.invoice_id || "N/A",
+          invoiceNumber: order.invoice_id || "N/A",
+          orderDate: order.createdAt
+            ? typeof order.createdAt === "string"
+              ? order.createdAt
+              : order.createdAt.toString()
+            : new Date().toISOString(),
+          customer: {
+            name: order.customer?.name || "N/A",
+            phone: order.customer?.phone || "N/A",
+            email: (order.customer as any)?.email || undefined,
+            address: order.shipping_address || "N/A",
+            district: (order.customer as any)?.district || undefined,
+          },
+          items:
+            order.items?.map((item) => {
+              const variant = item.product_variant_id;
+              const product = variant?.product_id;
+              const unitPrice =
+                variant?.special_price || variant?.regular_price || 0;
+              const quantity = item.quantity || 1;
 
-    // Handle print completion
-    printWindow.onafterprint = () => {
-      printWindow.close();
-      toast.success("Selected orders printed successfully!");
-    };
+              return {
+                name: product?.title || "Product",
+                sku: variant?.SKU || "N/A",
+                quantity: quantity,
+                unitPrice: parseFloat(unitPrice.toString()),
+                total: parseFloat((unitPrice * quantity).toString()),
+              };
+            }) || [],
+          subtotal: parseFloat((order.subtotal || 0).toString()),
+          shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
+          discount: parseFloat((order.discount_amount || 0).toString()),
+          total: parseFloat((order.grand_total || 0).toString()),
+          paymentMethod:
+            (order as any).payment_gateway?.title ||
+            (order as any).payment_gateway?.type ||
+            "COD",
+          paymentStatus: (order as any).payment_status || "Pending",
+          paid: parseFloat((order.paid_amount || 0).toString()),
+          orderNote: (order as any).customer_note || undefined,
+          staffNote: order.staff_note?.content || undefined,
+          courierName: (order as any).courier_name || "Standard Delivery",
+        };
 
-    // Fallback in case onafterprint doesn't fire
-    setTimeout(() => {
-      if (!printWindow.closed) {
-        printWindow.close();
+        printInvoice(invoiceData, invoiceSettings, "invoice");
+        toast.success("Order invoice sent to printer!");
+      } else {
+        // Multiple orders - use multi-page printing with invoice templates
+        const multiPageInvoiceData = selectedRows.map((order) => ({
+          orderNumber: order.invoice_id || "N/A",
+          invoiceNumber: order.invoice_id || "N/A",
+          orderDate: order.createdAt
+            ? typeof order.createdAt === "string"
+              ? order.createdAt
+              : order.createdAt.toString()
+            : new Date().toISOString(),
+          customer: {
+            name: order.customer?.name || "N/A",
+            phone: order.customer?.phone || "N/A",
+            email: (order.customer as any)?.email || undefined,
+            address: order.shipping_address || "N/A",
+            district: (order.customer as any)?.district || undefined,
+          },
+          items:
+            order.items?.map((item) => {
+              const variant = item.product_variant_id;
+              const product = variant?.product_id;
+              const unitPrice =
+                variant?.special_price || variant?.regular_price || 0;
+              const quantity = item.quantity || 1;
+
+              return {
+                name: product?.title || "Product",
+                sku: variant?.SKU || "N/A",
+                quantity: quantity,
+                unitPrice: parseFloat(unitPrice.toString()),
+                total: parseFloat((unitPrice * quantity).toString()),
+              };
+            }) || [],
+          subtotal: parseFloat((order.subtotal || 0).toString()),
+          shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
+          discount: parseFloat((order.discount_amount || 0).toString()),
+          total: parseFloat((order.grand_total || 0).toString()),
+          paymentMethod:
+            (order as any).payment_gateway?.title ||
+            (order as any).payment_gateway?.type ||
+            "COD",
+          paymentStatus: (order as any).payment_status || "Pending",
+          paid: parseFloat((order.paid_amount || 0).toString()),
+          orderNote: (order as any).customer_note || undefined,
+          staffNote: order.staff_note?.content || undefined,
+          courierName: (order as any).courier_name || "Standard Delivery",
+        }));
+
+        // Use the first order data as base and pass all orders for multi-page
+        const baseInvoiceData = multiPageInvoiceData[0];
+        (baseInvoiceData as any).multiPageOrders = multiPageInvoiceData;
+        (baseInvoiceData as any).isMultiPage = true;
+
+        printInvoice(
+          baseInvoiceData as IPrintInvoiceData,
+          invoiceSettings,
+          "invoice"
+        );
+        toast.success(
+          `${selectedRows.length} orders sent to printer (${selectedRows.length} pages)!`
+        );
       }
-    }, 5000);
+    } catch (error) {
+      console.error("Error printing invoices:", error);
+      toast.error("Failed to print invoices");
+    }
   };
 
   // Export Selected Functionality
@@ -381,9 +486,6 @@ export function OrderDetailsTable({
     // Handle print completion
     printWindow.onafterprint = () => {
       printWindow.close();
-      toast.success(
-        `${selectedRows.length} order barcode(s) printed successfully!`
-      );
     };
 
     // Fallback in case onafterprint doesn't fire
