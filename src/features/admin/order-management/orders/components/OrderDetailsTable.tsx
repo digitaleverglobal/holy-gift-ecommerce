@@ -44,6 +44,7 @@ import ExportDialog from "./ExportDialog";
 import { printInvoice } from "@/features/admin/invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "@/features/admin/invoice/lib/invoiceUtils";
 import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
+import { SendSMSDialog } from "./SendSMSDialog";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -70,6 +71,9 @@ export function OrderDetailsTable({
 
   // Export dialog state
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+
+  // SMS dialog state
+  const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
 
   const {
     expandedRowId,
@@ -274,6 +278,15 @@ export function OrderDetailsTable({
       return;
     }
     setIsExportDialogOpen(true);
+  };
+
+  // Send SMS Functionality
+  const handleSendSMS = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No rows selected!");
+      return;
+    }
+    setIsSMSDialogOpen(true);
   };
 
   // Print Barcode Functionality
@@ -861,39 +874,39 @@ Due: ${row.original.due_amount}
     },
     {
       label: "Print Barcode",
-      color: "border-green-600 text-green-700 hover:bg-green-50",
+      color: "border-green-600 text-white bg-emerald-500",
       key: "printBarcode",
       handler: handlePrintBarcode,
     },
-    {
-      label: "Print Info",
-      color: "border-yellow-500 text-yellow-700 hover:bg-yellow-50",
-      key: "printInfo",
-      toastMsg: "Print Info triggered!",
-    },
-    {
-      label: "Print Info 2",
-      color: "border-yellow-700 text-yellow-900 hover:bg-yellow-100",
-      key: "printInfo2",
-      toastMsg: "Print Info 2 triggered!",
-    },
+    // {
+    //   label: "Print Info",
+    //   color: "border-yellow-500 text-yellow-700 hover:bg-yellow-50",
+    //   key: "printInfo",
+    //   toastMsg: "Print Info triggered!",
+    // },
+    // {
+    //   label: "Print Info 2",
+    //   color: "border-yellow-700 text-yellow-900 hover:bg-yellow-100",
+    //   key: "printInfo2",
+    //   toastMsg: "Print Info 2 triggered!",
+    // },
     {
       label: "Export",
-      color: "border-purple-600 text-purple-700 hover:bg-purple-50",
+      color: "border-rose-600 text-white bg-rose-500",
       key: "export",
       handler: handleExportSelected,
     },
     {
       label: "Send SMS",
-      color: "border-pink-600 text-pink-700 hover:bg-pink-50",
+      color: "border-pink-600 text-white bg-pink-500",
       key: "sendSMS",
-      toastMsg: "Send SMS triggered!",
+      handler: handleSendSMS,
     },
   ];
 
   const handleActionClick = (
     key: string,
-    toastMsg?: string,
+    // toastMsg?: string,
     handler?: () => void
   ) => {
     if (selectedRows.length === 0 && key !== "printSelected") {
@@ -903,9 +916,10 @@ Due: ${row.original.due_amount}
 
     if (handler) {
       handler();
-    } else if (toastMsg) {
-      toast.success(toastMsg);
     }
+    // else if (toastMsg) {
+    //   toast.success(toastMsg);
+    // }
   };
 
   return (
@@ -1071,7 +1085,7 @@ Due: ${row.original.due_amount}
           router.replace(`?${params.toString()}`);
         }}
       />
-      <div className="border rounded-lg p-4 mt-4 bg-gradient-to-b from-white/20 to-amber-50 backdrop-blur-xs">
+      <div className="border rounded-lg p-4 mt-4 bg-gradient-to-b from-white/20 to-amber-100 backdrop-blur-xs">
         <h5 className="text-xl font-semibold mb-2">Actions</h5>
         <hr className="mb-4" />
         <div className="flex flex-wrap gap-3">
@@ -1081,7 +1095,8 @@ Due: ${row.original.due_amount}
               variant={btn.key === "printSelected" ? "default" : "outline"}
               className={btn.color}
               onClick={() =>
-                handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                // handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                handleActionClick(btn.key, btn.handler)
               }
             >
               {btn.label}
@@ -1111,6 +1126,13 @@ Due: ${row.original.due_amount}
       <ExportDialog
         isOpen={isExportDialogOpen}
         onClose={() => setIsExportDialogOpen(false)}
+        selectedOrders={selectedRows}
+      />
+
+      {/* Send SMS Dialog */}
+      <SendSMSDialog
+        isOpen={isSMSDialogOpen}
+        onClose={() => setIsSMSDialogOpen(false)}
         selectedOrders={selectedRows}
       />
     </div>
