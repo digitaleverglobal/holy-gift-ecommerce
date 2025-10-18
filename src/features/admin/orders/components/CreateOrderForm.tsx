@@ -323,7 +323,7 @@ export default function CreateOrderForm() {
     <div className="bg-gradient-to-br from-background via-muted/20 to-primary/5 min-h-full">
       <div className="py-6 relative">
         <div className="mb-6">
-          <h1 className="text-3xl font-bold">Create New Order</h1>
+          <h1 className="text-2xl font-semibold">Create New Order</h1>
           <p className="text-muted-foreground">
             Fill in the customer information and product details to create a new
             order.

@@ -733,8 +733,8 @@ Due: ${row.original.due_amount}
           router.replace(`?${params.toString()}`);
         }}
       />
-      <div className="border rounded-lg p-4 mt-4">
-        <h5 className="text-xl font-bold mb-2">Actions</h5>
+      <div className="border rounded-lg p-4 mt-4 bg-gradient-to-b from-white/20 to-amber-50 backdrop-blur-xs">
+        <h5 className="text-xl font-semibold mb-2">Actions</h5>
         <hr className="mb-4" />
         <div className="flex flex-wrap gap-3">
           {actionButtons.map((btn) => (
@@ -751,7 +751,7 @@ Due: ${row.original.due_amount}
           ))}
         </div>
         <div>
-          <h5 className="text-xl mt-5 font-bold mb-2">Transfer To*</h5>
+          <h5 className="text-xl mt-5 font-semibold mb-2">Transfer To*</h5>
           <SelectComboWithSearch
             options={employee}
             placeholder="Select an Employee"
