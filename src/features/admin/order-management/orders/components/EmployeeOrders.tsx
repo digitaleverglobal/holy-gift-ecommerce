@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/dialog";
 import { getEmployeeOrderCount } from "../actions";
 import { IEmployeeOrderCount } from "../types";
-import { Loader2, Users } from "lucide-react";
+import { Users } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const EmployeeOrders = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -44,7 +45,7 @@ const EmployeeOrders = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button>
+          <Button className="bg-emerald-500 ">
             <Users className="h-4 w-4" />
             Employee Orders
           </Button>
@@ -62,9 +63,43 @@ const EmployeeOrders = () => {
           </DialogHeader>
 
           {loading ? (
-            <div className="flex justify-center items-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="ml-2">Loading employee data...</span>
+            <div className="py-4 space-y-6">
+              {/* Summary cards skeleton */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="border rounded-lg p-4">
+                    <Skeleton className="h-8 w-16 mb-2" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                ))}
+              </div>
+
+              {/* Employee cards skeleton */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="border rounded-lg p-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <Skeleton className="h-6 w-32 mb-2" />
+                        <Skeleton className="h-4 w-40" />
+                      </div>
+                      <Skeleton className="h-6 w-8 rounded-full" />
+                    </div>
+                    <div className="space-y-2 mb-3">
+                      <div className="flex justify-between items-center">
+                        <Skeleton className="h-4 w-20" />
+                        <Skeleton className="h-6 w-12" />
+                      </div>
+                      <div className="flex justify-between">
+                        <Skeleton className="h-3 w-16" />
+                        <Skeleton className="h-3 w-20" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-2 w-full mb-1" />
+                    <Skeleton className="h-3 w-16 ml-auto" />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : error ? (
             <div className="flex justify-center items-center py-12 text-red-500">
@@ -83,25 +118,25 @@ const EmployeeOrders = () => {
               {/* Summary Stats */}
               {employees.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                  <div className="bg-blue-50 p-4 rounded-lg border">
+                  <div className="bg-gradient-to-b from-pink-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                     <h4 className="text-2xl font-bold text-blue-700">
                       {totalOrders}
                     </h4>
                     <p className="text-sm text-blue-600">Total Orders</p>
                   </div>
-                  <div className="bg-green-50 p-4 rounded-lg border">
+                  <div className="bg-gradient-to-b from-emerald-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                     <h4 className="text-2xl font-bold text-green-700">
                       {employees.length}
                     </h4>
                     <p className="text-sm text-green-600">Active Employees</p>
                   </div>
-                  <div className="bg-purple-50 p-4 rounded-lg border">
+                  <div className="bg-gradient-to-b from-purple-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                     <h4 className="text-2xl font-bold text-purple-700">
                       {Math.round(totalOrders / employees.length)}
                     </h4>
                     <p className="text-sm text-purple-600">Avg per Employee</p>
                   </div>
-                  <div className="bg-orange-50 p-4 rounded-lg border">
+                  <div className="bg-gradient-to-b from-orange-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                     <h4 className="text-2xl font-bold text-orange-700">
                       {Math.max(...employees.map((emp) => emp.orderCount))}
                     </h4>
@@ -115,7 +150,7 @@ const EmployeeOrders = () => {
                 {employees.map((employee, index) => (
                   <div
                     key={employee.employeeId}
-                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white"
+                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow bg-white/5 backdrop-blur-xs "
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div>
@@ -126,7 +161,7 @@ const EmployeeOrders = () => {
                           {employee.employeeEmail}
                         </p>
                       </div>
-                      <span className="bg-primary text-white text-xs px-2 py-1 rounded-full min-w-6 text-center">
+                      <span className="bg-transparent border  text-xs px-2 py-1 rounded-full min-w-6 text-center">
                         #{index + 1}
                       </span>
                     </div>
@@ -152,9 +187,11 @@ const EmployeeOrders = () => {
                     {/* Progress bar showing percentage of total orders */}
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
-                        className="bg-primary h-2 rounded-full transition-all duration-500"
+                        className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
                         style={{
-                          width: `${(employee.orderCount / totalOrders) * 100}%`,
+                          width: `${
+                            (employee.orderCount / totalOrders) * 100
+                          }%`,
                         }}
                       ></div>
                     </div>

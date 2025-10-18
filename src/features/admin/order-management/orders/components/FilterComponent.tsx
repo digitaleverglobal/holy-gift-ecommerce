@@ -17,7 +17,6 @@ import {
   allCourierStatus,
   allCourierSuccessRate,
   allDistricts,
-  allOrderSouces,
   allPaymentStatus,
   allStatus,
 } from "../utils/constant";
@@ -57,6 +56,8 @@ const parseQueryParams = (params: URLSearchParams) => {
     from: params.get("from") || "",
     to: params.get("to") || "",
     page: params.get("page") ? Number(params.get("page")) : 1,
+    limit: params.get("limit") ? Number(params.get("limit")) : 10, // Add limit parsing
+    query: params.get("query") || "", // Add query parsing
     status: getArray("status"),
     employeeAction: params.get("employeeAction") || "",
     orderSource: getArray("orderSource"),
@@ -98,11 +99,13 @@ const FilterComponent = ({
   employee,
   allProductOptions,
   allOrderTag,
+  allOrderSources,
   data,
 }: {
   employee: IOrderSelectorProps[];
   allProductOptions: IOrderSelectorProps[];
   allOrderTag: IOrderSelectorProps[];
+  allOrderSources: IOrderSelectorProps[];
   data: OrderDetailsProps[];
 }) => {
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
@@ -161,17 +164,20 @@ const FilterComponent = ({
       <Accordion
         type="single"
         collapsible
-        className="w-full space-y-2 border-1 rounded-lg mb-2"
+        className="w-full space-y-2 border-1 rounded-lg mb-2 bg-white/5  backdrop-blur-xs transition-all duration-300 ease-in-out"
       >
-        <AccordionItem value="arfat" className="border rounded-lg px-4">
-          <AccordionTrigger className="text-left hover:no-underline hover:text-primary transition-colors">
-            <div className="flex items-start gap-3 w-full">
+        <AccordionItem
+          value="arfat"
+          className="border rounded-lg  transition-all duration-300 ease-in-out overflow-hidden"
+        >
+          <AccordionTrigger className="text-left pr-4 bg-gradient-to-b rounded-none from-white to-amber-50 hover:no-underline hover:text-primary transition-all duration-300 ease-in-out cursor-pointer">
+            <div className="flex items-start gap-3 w-full ">
               <div className="flex-1 flex items-center gap-2">
-                <p className="font-medium">Filters</p>
+                <p className="font-medium pl-4">Filters</p>
               </div>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="text-muted-foreground pt-2 pb-4">
+          <AccordionContent className="border-t pt-2 pb-4 px-4  transition-all duration-300 ease-in-out">
             <div className="mb-4 flex items-center gap-3 justify-end">
               <div className="flex items-center gap-2">
                 <Checkbox
@@ -193,6 +199,7 @@ const FilterComponent = ({
                   initializeQuery(defaults);
                 }}
                 type="button"
+                variant="link"
               >
                 Clear All Filters
               </Button>
@@ -201,7 +208,7 @@ const FilterComponent = ({
             <div className="grid grid-cols-4 gap-3">
               {/* Order Created at */}
               <div>
-                <h5>Order Created At</h5>
+                <h5 className="mb-1">Order Created At</h5>
                 <DatePickerWithRange
                   date={{
                     from: query.from ? new Date(query.from) : undefined,
@@ -220,7 +227,7 @@ const FilterComponent = ({
 
               {/* Courier Submitted At */}
               <div>
-                <h5>Courier Submitted At</h5>
+                <h5 className="mb-1">Courier Submitted At</h5>
                 <DatePickerWithRange
                   date={{
                     from: query.courierSubmittedAtFrom
@@ -243,7 +250,7 @@ const FilterComponent = ({
 
               {/* Employee */}
               <div>
-                <h5>Employee</h5>
+                <h5 className="mb-1">Employee</h5>
                 <SelectComboWithSearch
                   options={employee}
                   placeholder="Select an Employee"
@@ -255,7 +262,7 @@ const FilterComponent = ({
               {/* Status */}
               {searchParams.get("ref") !== "all" && (
                 <div>
-                  <h5>Status</h5>
+                  <h5 className="mb-1">Status</h5>
                   <ReusableSelect
                     options={[{ label: "All", value: "all" }, ...allStatus]}
                     value={query.ref}
@@ -278,9 +285,9 @@ const FilterComponent = ({
 
               {/* Order Source */}
               <div>
-                <h5>Order Source</h5>
+                <h5 className="mb-1">Order Source</h5>
                 <MultiSelect
-                  options={allOrderSouces}
+                  options={allOrderSources}
                   value={query.orderSource}
                   onChange={(data) => updateQuery({ orderSource: data })}
                   placeholder="Select Order Sources"
@@ -289,7 +296,7 @@ const FilterComponent = ({
 
               {/* Order Tag */}
               <div>
-                <h5>Order Tag</h5>
+                <h5 className="mb-1">Order Tag</h5>
                 <MultiSelect
                   options={allOrderTag}
                   value={query.orderTag}
@@ -300,7 +307,7 @@ const FilterComponent = ({
 
               {/* Courier */}
               <div>
-                <h5>Courier</h5>
+                <h5 className="mb-1">Courier</h5>
                 <ReusableSelect
                   options={allCourier}
                   placeholder="Select a Courier"
@@ -312,7 +319,7 @@ const FilterComponent = ({
 
               {/* Courier Status */}
               <div>
-                <h5>Courier Status</h5>
+                <h5 className="mb-1">Courier Status</h5>
                 <MultiSelect
                   options={allCourierStatus}
                   value={query.courierStatus}
@@ -323,7 +330,7 @@ const FilterComponent = ({
 
               {/* Courier Success Rate */}
               <div>
-                <h5>Courier Success Rate</h5>
+                <h5 className="mb-1">Courier Success Rate</h5>
                 <ReusableSelect
                   options={allCourierSuccessRate}
                   placeholder="Select Success Rate"
@@ -335,7 +342,7 @@ const FilterComponent = ({
 
               {/* Courier Charged */}
               <div>
-                <h5>Courier Charged</h5>
+                <h5 className="mb-1">Courier Charged</h5>
                 <ReusableSelect
                   options={allCourierCharged}
                   placeholder="Select if Charged"
@@ -347,7 +354,7 @@ const FilterComponent = ({
 
               {/* Product */}
               <div>
-                <h5>Select Product</h5>
+                <h5 className="mb-1">Select Product</h5>
                 <MultiSelect
                   options={allProductOptions}
                   value={query.productIds}
@@ -358,7 +365,7 @@ const FilterComponent = ({
 
               {/* District */}
               <div>
-                <h5>District</h5>
+                <h5 className="mb-1">District</h5>
                 <ReusableSelect
                   options={allDistricts}
                   placeholder="Select District"
@@ -370,7 +377,7 @@ const FilterComponent = ({
 
               {/* Payment Status */}
               <div>
-                <h5>Payment Status</h5>
+                <h5 className="mb-1">Payment Status</h5>
                 <ReusableSelect
                   options={allPaymentStatus}
                   placeholder="Select Payment Status"
@@ -382,7 +389,7 @@ const FilterComponent = ({
 
               {/* Note added at */}
               <div>
-                <h5>Note Added at</h5>
+                <h5 className="mb-1">Note Added at</h5>
                 <DatePickerWithRange
                   date={{
                     from: query.noteAddedAtFrom

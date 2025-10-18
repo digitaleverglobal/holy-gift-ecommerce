@@ -1,10 +1,13 @@
 import { connectToDatabase } from "@/database/db";
 import { AdminModel, OrderModel, ProductModel } from "@/database/models";
 import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
+import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
+import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import api from "@/lib/api";
 import { Metadata } from "next";
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 
 export const metadata: Metadata = {
   title: "Order Management - Orders",
@@ -16,7 +19,9 @@ interface OrdersData {
   employees: { label: string; value: string }[];
   products: { label: string; value: string }[];
   orderTags: { label: string; value: string }[];
+  orderSources: { label: string; value: string }[];
   orderStatusCount: { order_status: string; count: number }[];
+  invoiceSettings: any;
 }
 
 async function fetchOrdersData(
@@ -43,46 +48,59 @@ async function fetchOrdersData(
       .join("&");
 
     // Execute all queries in parallel for better performance
-    const [apiResponse, employees, products, orderTags, orderStatusCount] =
-      await Promise.all([
-        // API call for orders data
-        (async () => {
-          try {
-            const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
-            const response = await api.get(apiUrl);
-            return response.data;
-          } catch (error) {
-            console.error("Failed to fetch orders data:", error);
-            return null;
-          }
-        })(),
+    const [
+      apiResponse,
+      employees,
+      products,
+      orderTags,
+      orderSources,
+      orderStatusCount,
+      invoiceSettings,
+    ] = await Promise.all([
+      // API call for orders data
+      (async () => {
+        try {
+          const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
+          const response = await api.get(apiUrl);
+          return response.data;
+        } catch (error) {
+          console.error("Failed to fetch orders data:", error);
+          return null;
+        }
+      })(),
 
-        // Fetch employees
-        AdminModel.find().select("name _id"),
+      // Fetch employees
+      AdminModel.find().select("name _id"),
 
-        // Fetch products
-        ProductModel.find().select("title _id"),
+      // Fetch products
+      ProductModel.find().select("title _id"),
 
-        // Fetch order tags
-        OrderTagModel.find().select("name _id"),
+      // Fetch order tags
+      OrderTagModel.find().select("name _id"),
 
-        // Fetch order status count
-        OrderModel.aggregate([
-          {
-            $group: {
-              _id: "$order_status", // group by status
-              count: { $sum: 1 }, // count orders
-            },
+      // Fetch order sources
+      OrderSourceModel.find().select("name _id"),
+
+      // Fetch order status count
+      OrderModel.aggregate([
+        {
+          $group: {
+            _id: "$order_status", // group by status
+            count: { $sum: 1 }, // count orders
           },
-          {
-            $project: {
-              _id: 0,
-              order_status: "$_id",
-              count: 1,
-            },
+        },
+        {
+          $project: {
+            _id: 0,
+            order_status: "$_id",
+            count: 1,
           },
-        ]),
-      ]);
+        },
+      ]),
+
+      // Fetch invoice settings
+      getOrCreateInvoiceSettings(),
+    ]);
 
     // Transform data for component props
     return {
@@ -99,7 +117,12 @@ async function fetchOrdersData(
         label: tag.name,
         value: tag._id.toString(),
       })),
+      orderSources: orderSources.map((source) => ({
+        label: source.name,
+        value: source._id.toString(),
+      })),
       orderStatusCount: orderStatusCount || [],
+      invoiceSettings: invoiceSettings.data,
     };
   } catch (error) {
     console.error("Error in fetchOrdersData:", error);
@@ -110,7 +133,9 @@ async function fetchOrdersData(
       employees: [],
       products: [],
       orderTags: [],
+      orderSources: [],
       orderStatusCount: [],
+      invoiceSettings: null,
     };
   }
 }
@@ -124,11 +149,25 @@ export default async function OrdersPage({
   const resolvedSearchParams = await searchParams;
 
   // Fetch all required data
-  const { ordersApiData, employees, products, orderTags, orderStatusCount } =
-    await fetchOrdersData(resolvedSearchParams);
-
+  const {
+    ordersApiData,
+    employees,
+    products,
+    orderTags,
+    orderSources,
+    orderStatusCount,
+    invoiceSettings,
+  } = await fetchOrdersData(resolvedSearchParams);
+  const breadcrumbsItems = [
+    { label: "Dashboard", href: "/admin/dashboard" },
+    {
+      label: "All Orders",
+      href: "/admin/order-management",
+    },
+  ];
   return (
-    <div>
+    <>
+      <Breadcrumbs items={breadcrumbsItems} />
       <OrderPage
         data={ordersApiData?.data?.data || []}
         total={ordersApiData?.data?.total || 0}
@@ -137,7 +176,9 @@ export default async function OrdersPage({
         employee={employees}
         allProductOptions={products}
         allOrderTag={orderTags}
+        allOrderSources={orderSources}
+        invoiceSettings={invoiceSettings}
       />
-    </div>
+    </>
   );
 }

@@ -74,6 +74,34 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
 
       {/* Right Section */}
       <div className="flex items-center gap-1 sm:gap-2">
+        {/* Order Management Button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            router.push(
+              `/admin/order-management?from=${
+                new Date(new Date().setDate(new Date().getDate() - 30))
+                  .toISOString()
+                  .split("T")[0]
+              }+00%3A00%3A00&to=${
+                new Date().toISOString().split("T")[0]
+              }+23%3A59%3A59&page=1`
+            )
+          }
+          className="hidden sm:flex h-9 px-3 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-colors duration-200"
+        >
+          All Orders
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push(`/admin/order-management/create`)}
+          className="hidden sm:flex h-9 px-3 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-colors duration-200"
+        >
+          Create Order
+        </Button>
+
         {/* Mobile search button */}
         <Button variant="ghost" size="icon" className="h-9 w-9 md:hidden">
           <Search className="h-4 w-4" />

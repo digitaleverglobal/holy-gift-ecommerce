@@ -12,6 +12,7 @@ import { ICourierStatusCount } from "../types";
 import { Loader2, Truck, TrendingUp, Package, DollarSign } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FaWallet } from "react-icons/fa6";
 
 const CourierStatuses = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -33,8 +34,8 @@ const CourierStatuses = () => {
       const data = await getOrderStatusCount(fromDate, toDate);
       setCourierStatuses(data);
     } catch (err) {
-      console.error("Error fetching order statuses:", err);
-      setError("Failed to load order status data");
+      console.error("Error fetching courier statuses:", err);
+      setError("Failed to load courier status data");
     } finally {
       setLoading(false);
     }
@@ -113,22 +114,28 @@ const CourierStatuses = () => {
 
   const getStatusColor = (status: string) => {
     const colorMap: Record<string, string> = {
-      pending: "text-yellow-600 bg-yellow-50 border-yellow-200",
-      processing: "text-blue-600 bg-blue-50 border-blue-200",
-      delivered: "text-green-600 bg-green-50 border-green-200",
-      completed: "text-emerald-600 bg-emerald-50 border-emerald-200",
-      in_courier: "text-purple-600 bg-purple-50 border-purple-200",
-      cancelled: "text-red-600 bg-red-50 border-red-200",
-      returned: "text-orange-600 bg-orange-50 border-orange-200",
-      partially_returned: "text-orange-500 bg-orange-50 border-orange-200",
-      confirmed: "text-cyan-600 bg-cyan-50 border-cyan-200",
-      hold: "text-amber-600 bg-amber-50 border-amber-200",
-      pending_return: "text-yellow-500 bg-yellow-50 border-yellow-200",
-      damaged: "text-red-500 bg-red-50 border-red-200",
-      hand_delivery: "text-indigo-600 bg-indigo-50 border-indigo-200",
-      hand_delivery_completed: "text-indigo-700 bg-indigo-50 border-indigo-200",
-      other: "text-gray-600 bg-gray-50 border-gray-200",
-      in_complete: "text-rose-600 bg-rose-50 border-rose-200",
+      pending: "text-[#333333] bg-white/5 backdrop-blur-xs border-yellow-200",
+      processing: "text-[#333333] bg-white/5 backdrop-blur-xs border-blue-200",
+      delivered: "text-[#333333] bg-white/5 backdrop-blur-xs border-green-200",
+      completed:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-emerald-200",
+      in_courier:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-purple-200",
+      cancelled: "text-[#333333] bg-white/5 backdrop-blur-xs border-red-200",
+      returned: "text-[#333333] bg-white/5 backdrop-blur-xs border-orange-200",
+      partially_returned:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-orange-200",
+      confirmed: "text-[#333333] bg-white/5 backdrop-blur-xs border-cyan-200",
+      hold: "text-[#333333] bg-white/5 backdrop-blur-xs border-amber-200",
+      pending_return:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-yellow-200",
+      demaged: "text-[#333333] bg-white/5 backdrop-blur-xs border-red-200",
+      hand_delivery:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-indigo-200",
+      hand_delivery_completed:
+        "text-[#333333] bg-white/5 backdrop-blur-xs border-indigo-200",
+      other: "text-[#333333] bg-white/5 backdrop-blur-xs border-gray-200",
+      in_complete: "text-[#333333] bg-white/5 backdrop-blur-xs border-rose-200",
     };
     return colorMap[status] || "text-gray-600 bg-gray-50 border-gray-200";
   };
@@ -159,16 +166,16 @@ const CourierStatuses = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button className="gap-2">
+          <Button className="gap-2 bg-emerald-500 ">
             <Truck className="h-4 w-4" />
-            Order Statuses
+            Courier Statuses
           </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-7xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Truck className="h-5 w-5" />
-              Order Status Analytics
+              Courier Status Analytics
               {courierStatuses.length > 0 && !loading && (
                 <span className="text-sm font-normal text-gray-500">
                   ({activeStatuses} statuses, {totalOrders} total orders)
@@ -199,7 +206,7 @@ const CourierStatuses = () => {
               {/* Summary Statistics */}
               {courierStatuses.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <div className="bg-gradient-to-b from-blue-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-blue-200">
                     <div className="flex items-center gap-2 mb-2">
                       <TrendingUp className="h-4 w-4 text-blue-600" />
                       <h4 className="text-2xl font-bold text-blue-700">
@@ -209,27 +216,27 @@ const CourierStatuses = () => {
                     <p className="text-sm text-blue-600">Total Orders</p>
                   </div>
 
-                  <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                  <div className="bg-gradient-to-b from-emerald-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-green-200">
                     <div className="flex items-center gap-2 mb-2">
-                      <DollarSign className="h-4 w-4 text-green-600" />
-                      <h4 className="text-2xl font-bold text-green-700">
+                      <FaWallet className="h-4 w-4 text-green-600" />
+                      <h4 className="text-2xl font-semibold text-green-700">
                         ৳{totalValue.toFixed(0)}
                       </h4>
                     </div>
                     <p className="text-sm text-green-600">Total Value</p>
                   </div>
 
-                  <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                    <h4 className="text-2xl font-bold text-purple-700">
+                  <div className="bg-gradient-to-b from-purple-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-purple-200">
+                    <h4 className="text-2xl font-semibold text-purple-700">
                       {activeStatuses}
                     </h4>
                     <p className="text-sm text-purple-600">Active Statuses</p>
                   </div>
 
-                  <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                  <div className="bg-gradient-to-b from-orange-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border border-orange-200">
                     <div className="flex items-center gap-2 mb-2">
                       <Package className="h-4 w-4 text-orange-600" />
-                      <h4 className="text-2xl font-bold text-orange-700">
+                      <h4 className="text-2xl font-semibold text-orange-700">
                         ৳{avgOrderValue.toFixed(0)}
                       </h4>
                     </div>
@@ -255,9 +262,6 @@ const CourierStatuses = () => {
                             {status.statusLabel}
                           </h3>
                         </div>
-                        <p className="text-sm opacity-75">
-                          Status: {status.status}
-                        </p>
                       </div>
                       <span className="bg-primary text-white text-xs px-2 py-1 rounded-full min-w-6 text-center">
                         #{index + 1}
@@ -267,7 +271,7 @@ const CourierStatuses = () => {
                     <div className="space-y-2 mb-3">
                       <div className="flex justify-between items-center">
                         <span className="opacity-75">Orders:</span>
-                        <span className="font-bold text-2xl text-primary">
+                        <span className="font-bold text-2xl text-[#333333]">
                           {status.orderCount}
                         </span>
                       </div>
@@ -292,7 +296,7 @@ const CourierStatuses = () => {
                       <>
                         <div className="w-full bg-gray-200 rounded-full h-2 mb-1">
                           <div
-                            className="bg-primary h-2 rounded-full transition-all duration-500"
+                            className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
                             style={{
                               width: `${
                                 (status.orderCount / totalOrders) * 100
@@ -313,9 +317,10 @@ const CourierStatuses = () => {
               {courierStatuses.length === 0 && !loading && (
                 <div className="text-center py-12 text-gray-500">
                   <Truck className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <p>No order status data available</p>
+                  <p>No courier status data available</p>
                   <p className="text-sm mt-2">
-                    Order statuses will appear here once orders are created
+                    Courier statuses will appear here once orders are submitted
+                    to couriers
                   </p>
                 </div>
               )}

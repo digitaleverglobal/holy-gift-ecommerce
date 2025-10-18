@@ -21,8 +21,9 @@ import {
 } from "@/components/ui/table";
 import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import { Button } from "@/components/ui/button";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useTableStore } from "../utils/tableStore";
+import { useOrderQueryStore } from "../utils/order-query-store";
 import { Copy, Minus, Plus, Truck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
@@ -39,12 +40,18 @@ import Pagination from "@/components/Shared/Pagination";
 import TransferButton from "./TransferButton";
 import { cn } from "@/lib/utils";
 import { printContent } from "./printContent";
+import ExportDialog from "./ExportDialog";
+import { printInvoice } from "@/features/admin/invoice/lib/printInvoice";
+import { IPrintInvoiceData } from "@/features/admin/invoice/lib/invoiceUtils";
+import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
+import { SendSMSDialog } from "./SendSMSDialog";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
   data: OrderDetailsProps[];
   total: number;
   page: number;
+  invoiceSettings?: IInvoiceSettings;
 }
 
 export function OrderDetailsTable({
@@ -52,15 +59,25 @@ export function OrderDetailsTable({
   employee,
   total,
   page,
+  invoiceSettings,
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const limitOptions = [10, 25, 50, 100];
+  const { query, setQuery } = useOrderQueryStore();
+
+  // Local search state for immediate UI updates
+  const [localSearchValue, setLocalSearchValue] = useState("");
+
+  // Export dialog state
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+
+  // SMS dialog state
+  const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
+
   const {
     expandedRowId,
     setExpandedRowId,
-    limit,
-    setLimit,
     searchValue,
     setSearchValue,
     selectedEmployeeId,
@@ -73,45 +90,209 @@ export function OrderDetailsTable({
     []
   );
 
+  // Initialize from URL on mount only
   useEffect(() => {
-    setSearchValue((searchParams.get("query") as string) ?? "");
-  }, [searchParams, setSearchValue]);
+    const urlLimit = searchParams.get("limit");
+    const urlQuery = searchParams.get("query") || "";
+    const newLimit = urlLimit ? Number(urlLimit) : 10;
 
+    setQuery({ limit: newLimit, query: urlQuery });
+    setSearchValue(urlQuery);
+    setLocalSearchValue(urlQuery); // Initialize local search state
+  }, []); // Only run on mount
+
+  // Handle subsequent search param changes (sync all states)
   useEffect(() => {
-    setLimit(
-      searchParams.get("limit") ? Number(searchParams.get("limit")) : 10
-    );
-  }, [searchParams, setLimit]);
+    const urlQuery = searchParams.get("query") || "";
+    setSearchValue(urlQuery);
+    setLocalSearchValue(urlQuery);
+    setQuery({ query: urlQuery }); // Sync with order query store
+  }, [searchParams, setSearchValue, setQuery]);
 
-  // Debounce updating the URL
+  // Debounced search: Update URL and store when local search value changes
   useEffect(() => {
     const handler = setTimeout(() => {
+      // Update the store state (for other components)
+      setSearchValue(localSearchValue);
+
+      // Update URL parameters
       const params = new URLSearchParams(window.location.search);
-      if (searchValue) {
-        params.set("query", searchValue);
+      if (localSearchValue.trim()) {
+        params.set("query", localSearchValue.trim());
       } else {
         params.delete("query");
       }
+      params.set("page", "1"); // Reset to page 1 when searching
       router.replace(`?${params.toString()}`);
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [searchValue, router]);
+    }, 500); // 500ms debounce delay
 
+    return () => clearTimeout(handler);
+  }, [localSearchValue, router, setSearchValue]);
+
+  // Handle limit changes - update URL and reset to page 1
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    params.set("limit", String(limit));
+    params.set("limit", String(query.limit));
+    params.set("page", "1"); // Reset to page 1 when changing limit
     router.replace(`?${params.toString()}`);
-    table.setPageSize(limit);
-  }, [limit, router]);
+  }, [query.limit, router]);
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchValue(event.target.value);
+    const value = event.target.value;
+    setLocalSearchValue(value); // Update local state immediately for UI responsiveness
   };
 
   // Print Selected Functionality
   const handlePrintSelected = () => {
     if (selectedRows.length === 0) {
       toast.error("No rows selected!");
+      return;
+    }
+
+    if (!invoiceSettings) {
+      toast.error("Invoice settings not available!");
+      return;
+    }
+
+    try {
+      if (selectedRows.length === 1) {
+        // Single order - use normal invoice printing
+        const order = selectedRows[0];
+        const invoiceData: IPrintInvoiceData = {
+          orderNumber: order.invoice_id || "N/A",
+          invoiceNumber: order.invoice_id || "N/A",
+          orderDate: order.createdAt
+            ? typeof order.createdAt === "string"
+              ? order.createdAt
+              : order.createdAt.toString()
+            : new Date().toISOString(),
+          customer: {
+            name: order.customer?.name || "N/A",
+            phone: order.customer?.phone || "N/A",
+            email: (order.customer as any)?.email || undefined,
+            address: order.shipping_address || "N/A",
+            district: (order.customer as any)?.district || undefined,
+          },
+          items:
+            order.items?.map((item) => {
+              const variant = item.product_variant_id;
+              const product = variant?.product_id;
+              const unitPrice =
+                variant?.special_price || variant?.regular_price || 0;
+              const quantity = item.quantity || 1;
+
+              return {
+                name: product?.title || "Product",
+                sku: variant?.SKU || "N/A",
+                quantity: quantity,
+                unitPrice: parseFloat(unitPrice.toString()),
+                total: parseFloat((unitPrice * quantity).toString()),
+              };
+            }) || [],
+          subtotal: parseFloat((order.subtotal || 0).toString()),
+          shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
+          discount: parseFloat((order.discount_amount || 0).toString()),
+          total: parseFloat((order.grand_total || 0).toString()),
+          paymentMethod:
+            (order as any).payment_gateway?.title ||
+            (order as any).payment_gateway?.type ||
+            "COD",
+          paymentStatus: (order as any).payment_status || "Pending",
+          paid: parseFloat((order.paid_amount || 0).toString()),
+          orderNote: (order as any).customer_note || undefined,
+          staffNote: order.staff_note?.content || undefined,
+          courierName: (order as any).courier_name || "Standard Delivery",
+        };
+
+        printInvoice(invoiceData, invoiceSettings, "invoice");
+        toast.success("Order invoice sent to printer!");
+      } else {
+        // Multiple orders - use multi-page printing with invoice templates
+        const multiPageInvoiceData = selectedRows.map((order) => ({
+          orderNumber: order.invoice_id || "N/A",
+          invoiceNumber: order.invoice_id || "N/A",
+          orderDate: order.createdAt
+            ? typeof order.createdAt === "string"
+              ? order.createdAt
+              : order.createdAt.toString()
+            : new Date().toISOString(),
+          customer: {
+            name: order.customer?.name || "N/A",
+            phone: order.customer?.phone || "N/A",
+            email: (order.customer as any)?.email || undefined,
+            address: order.shipping_address || "N/A",
+            district: (order.customer as any)?.district || undefined,
+          },
+          items:
+            order.items?.map((item) => {
+              const variant = item.product_variant_id;
+              const product = variant?.product_id;
+              const unitPrice =
+                variant?.special_price || variant?.regular_price || 0;
+              const quantity = item.quantity || 1;
+
+              return {
+                name: product?.title || "Product",
+                sku: variant?.SKU || "N/A",
+                quantity: quantity,
+                unitPrice: parseFloat(unitPrice.toString()),
+                total: parseFloat((unitPrice * quantity).toString()),
+              };
+            }) || [],
+          subtotal: parseFloat((order.subtotal || 0).toString()),
+          shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
+          discount: parseFloat((order.discount_amount || 0).toString()),
+          total: parseFloat((order.grand_total || 0).toString()),
+          paymentMethod:
+            (order as any).payment_gateway?.title ||
+            (order as any).payment_gateway?.type ||
+            "COD",
+          paymentStatus: (order as any).payment_status || "Pending",
+          paid: parseFloat((order.paid_amount || 0).toString()),
+          orderNote: (order as any).customer_note || undefined,
+          staffNote: order.staff_note?.content || undefined,
+          courierName: (order as any).courier_name || "Standard Delivery",
+        }));
+
+        // Use the first order data as base and pass all orders for multi-page
+        const baseInvoiceData = multiPageInvoiceData[0];
+        (baseInvoiceData as any).multiPageOrders = multiPageInvoiceData;
+        (baseInvoiceData as any).isMultiPage = true;
+
+        printInvoice(
+          baseInvoiceData as IPrintInvoiceData,
+          invoiceSettings,
+          "invoice"
+        );
+      }
+    } catch (error) {
+      console.error("Error printing invoices:", error);
+      toast.error("Failed to print invoices");
+    }
+  };
+
+  // Export Selected Functionality
+  const handleExportSelected = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No rows selected!");
+      return;
+    }
+    setIsExportDialogOpen(true);
+  };
+
+  // Send SMS Functionality
+  const handleSendSMS = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No rows selected!");
+      return;
+    }
+    setIsSMSDialogOpen(true);
+  };
+
+  // Print Barcode Functionality
+  const handlePrintBarcode = () => {
+    if (selectedRows.length === 0) {
+      toast.error("No orders selected!");
       return;
     }
 
@@ -122,14 +303,199 @@ export function OrderDetailsTable({
       return;
     }
 
-    // Write content to print window
-    printWindow.document.write(printContent(selectedRows));
+    // Load JsBarcode dynamically if not available
+    const loadJsBarcode = (): Promise<void> => {
+      return new Promise((resolve, reject) => {
+        if (typeof (printWindow as any).JsBarcode !== "undefined") {
+          resolve();
+          return;
+        }
+
+        const script = printWindow.document.createElement("script");
+        script.src =
+          "https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js";
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Failed to load JsBarcode"));
+        printWindow.document.head.appendChild(script);
+      });
+    };
+
+    // Generate print content
+    const generatePrintContent = () => {
+      let printContent = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>Print Order Barcodes</title>
+            <style>
+              @media print {
+                @page { 
+                  size: A4;
+                  margin: 0; 
+                }
+                body { margin: 0; padding: 0; }
+                .page-break { page-break-before: always; }
+              }
+              body {
+                font-family: Arial, sans-serif;
+                padding: 0;
+                margin: 0;
+                line-height: 1.4;
+              }
+              .order-container {
+                width: 100%;
+                height: 100vh;
+                padding: 40px 40px 20px 40px;
+                margin: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: center;
+                text-align: center;
+                box-sizing: border-box;
+              }
+              .barcode-section {
+                margin-bottom: 25px;
+                margin-top: 10px;
+              }
+              .invoice-title {
+                font-size: 24px;
+                font-weight: bold;
+                margin-bottom: 20px;
+                color: #000;
+                letter-spacing: 1px;
+              }
+              .barcode-canvas {
+                margin: 15px 0;
+              }
+              .customer-info {
+                margin-top: 20px;
+                font-size: 16px;
+                line-height: 1.4;
+                max-width: 500px;
+              }
+              .customer-name {
+                font-size: 20px;
+                font-weight: bold;
+                margin-bottom: 8px;
+                color: #000;
+              }
+              .customer-phone {
+                font-size: 18px;
+                font-weight: 600;
+                margin-bottom: 8px;
+                color: #000;
+              }
+              .customer-address {
+                font-size: 16px;
+                margin-bottom: 10px;
+                max-width: 500px;
+                word-wrap: break-word;
+                line-height: 1.3;
+                color: #000;
+              }
+              .steadfast-id {
+                font-size: 16px;
+                font-weight: bold;
+                color: #0066cc;
+                margin-top: 10px;
+              }
+            </style>
+            <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+          </head>
+          <body>
+      `;
+
+      selectedRows.forEach((order, index) => {
+        const isFirstPage = index === 0;
+        printContent += `
+          <div class="order-container ${!isFirstPage ? "page-break" : ""}">
+            <div class="barcode-section">
+              <div class="invoice-title">Invoice: ${order.invoice_id}</div>
+              <canvas id="barcode-${order._id}" class="barcode-canvas"></canvas>
+            </div>
+            
+            <div class="customer-info">
+              ${
+                order.customer?.name
+                  ? `<div class="customer-name">${order.customer.name}</div>`
+                  : ""
+              }
+              ${
+                order.customer?.phone
+                  ? `<div class="customer-phone">${order.customer.phone}</div>`
+                  : ""
+              }
+              ${
+                order.shipping_address
+                  ? `<div class="customer-address">${order.shipping_address}</div>`
+                  : ""
+              }
+            </div>
+          </div>
+        `;
+      });
+
+      printContent += `
+          <script>
+            window.onload = function() {
+              // Generate barcodes after page loads
+              ${selectedRows
+                .map(
+                  (order) => `
+                try {
+                  const canvas${order._id.replace(
+                    /[^a-zA-Z0-9]/g,
+                    ""
+                  )} = document.getElementById('barcode-${order._id}');
+                  if (canvas${order._id.replace(
+                    /[^a-zA-Z0-9]/g,
+                    ""
+                  )} && window.JsBarcode) {
+                    window.JsBarcode(canvas${order._id.replace(
+                      /[^a-zA-Z0-9]/g,
+                      ""
+                    )}, '${order.invoice_id}', {
+                      format: 'CODE128',
+                      width: 3,
+                      height: 80,
+                      displayValue: true,
+                      fontSize: 16,
+                      textMargin: 8,
+                      background: '#ffffff',
+                      lineColor: '#000000'
+                    });
+                  }
+                } catch (error) {
+                  console.error('Error generating barcode for ${
+                    order.invoice_id
+                  }:', error);
+                }
+              `
+                )
+                .join("\n")}
+              
+              // Auto print after a short delay
+              setTimeout(function() {
+                window.print();
+              }, 1000);
+            };
+          </script>
+        </body>
+      </html>
+      `;
+
+      return printContent;
+    };
+
+    // Write content and close
+    const content = generatePrintContent();
+    printWindow.document.write(content);
     printWindow.document.close();
 
     // Handle print completion
     printWindow.onafterprint = () => {
       printWindow.close();
-      toast.success("Selected orders printed successfully!");
     };
 
     // Fallback in case onafterprint doesn't fire
@@ -137,7 +503,7 @@ export function OrderDetailsTable({
       if (!printWindow.closed) {
         printWindow.close();
       }
-    }, 5000);
+    }, 10000);
   };
 
   const columns: ColumnDef<OrderDetailsProps>[] = [
@@ -199,7 +565,7 @@ export function OrderDetailsTable({
           />
           <Copy
             className="cursor-pointer"
-            size={18}
+            size={15}
             onClick={() =>
               handleCopy(`
 ${row.original.customer?.name || ""} 
@@ -228,7 +594,7 @@ Due: ${row.original.due_amount}
           />
           {row.original.order_status === "in_courier" ? (
             <TableToolTip
-              trigger={<Truck className="cursor-pointer" size={18} />}
+              trigger={<Truck className="cursor-pointer" size={15} />}
               value={`Courier mark`}
             />
           ) : (
@@ -297,13 +663,13 @@ Due: ${row.original.due_amount}
               </Link>
               <Copy
                 className="cursor-pointer"
-                size={18}
+                size={15}
                 onClick={() => handleCopy(row.original.customer?.name || "")}
               />
             </div>
             <div className="">
               <div className="flex items-center rounded-lg justify-between border w-auto px-2">
-                <span className="font-semibold text-base mr-1 py-1">
+                <span className="font-semibold text-base mr-1 py-1 text-[#333333]">
                   {row.original.customer?.phone}
                 </span>
                 <div className="flex gap-2 items-center">
@@ -311,17 +677,17 @@ Due: ${row.original.due_amount}
                     href={`https://wa.me/${row.original.customer?.phone}`}
                     className="bg-[#075E54] p-1 rounded cursor-pointer"
                   >
-                    <FaWhatsapp size={18} color="#fff" />
+                    <FaWhatsapp size={12} color="#fff" />
                   </Link>
                   <Link
                     href={`tel:${row.original?.customer?.phone}`}
                     className="bg-[#2590d3] p-1 rounded cursor-pointer"
                   >
-                    <FaPhone size={18} color="#fff" />
+                    <FaPhone size={12} color="#fff" />
                   </Link>
                   <div className="bg-[#007bff] p-1 rounded cursor-pointer">
                     <Copy
-                      size={18}
+                      size={12}
                       color="#fff"
                       onClick={() =>
                         handleCopy(row.original.customer?.phone || "")
@@ -361,7 +727,6 @@ Due: ${row.original.due_amount}
               ? row.original?.activity_log?.admin_details?.name
               : "N/A"}
           </Link>
-          {/* <div className="flex-1">{row.original.shipping_address}</div> */}
         </div>
       ),
     },
@@ -372,15 +737,15 @@ Due: ${row.original.due_amount}
         <div className="flex flex-col gap-1">
           <Link
             href={`/admin/order-management/${row.original._id}`}
-            className="text-primary hover:underline"
+            className="text-[#333333] hover:underline"
           >
-            <div className="flex-1 max-w-[300px] text-wrap">
+            <div className="flex-1 max-w-[300px]  text-wrap">
               {row.original.shipping_address}
             </div>
           </Link>
           <Copy
             className="cursor-pointer"
-            size={18}
+            size={15}
             onClick={() => handleCopy(row.original.shipping_address)}
           />
         </div>
@@ -399,32 +764,39 @@ Due: ${row.original.due_amount}
 
         return (
           <div className="flex flex-col gap-1">
-            <div className="w-full h-2 rounded-lg flex overflow-hidden">
-              <div
-                className={`h-full bg-green-600`}
-                style={{
-                  flexBasis: `${successPercent}%`,
-                  flexGrow: 0,
-                  flexShrink: 0,
-                }}
-              />
-              <div
-                className={`h-full bg-red-600`}
-                style={{
-                  flexBasis: `${failedPercent}%`,
-                  flexGrow: 0,
-                  flexShrink: 0,
-                }}
-              />
+            <div className="w-full h-2 rounded-lg flex overflow-hidden bg-gray-200">
+              {total > 0 ? (
+                <>
+                  <div
+                    className={`h-full bg-emerald-600`}
+                    style={{
+                      flexBasis: `${successPercent}%`,
+                      flexGrow: 0,
+                      flexShrink: 0,
+                    }}
+                  />
+                  <div
+                    className={`h-full bg-red-600`}
+                    style={{
+                      flexBasis: `${failedPercent}%`,
+                      flexGrow: 0,
+                      flexShrink: 0,
+                    }}
+                  />
+                </>
+              ) : (
+                // Empty bar when all values are 0
+                <div className="w-full h-full bg-gray-200"></div>
+              )}
             </div>
             <div className="flex justify-between gap-2">
-              <span className="  rounded font-bold">
+              <span className="  rounded font-semibold">
                 <strong>To:</strong> {total}
               </span>
-              <span className=" text-green-600 rounded font-bold">
+              <span className=" text-emerald-500 rounded font-semibold">
                 <strong>Su:</strong> {success}
               </span>
-              <span className=" text-red-600 rounded font-bold">
+              <span className=" text-red-600 rounded font-semibold">
                 <strong>Fa:</strong> {failed}
               </span>
             </div>
@@ -475,11 +847,15 @@ Due: ${row.original.due_amount}
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
-    pageCount: total,
+    pageCount: Math.ceil(total / query.limit), // Calculate total pages correctly
     manualPagination: true,
     state: {
       sorting,
       columnFilters,
+      pagination: {
+        pageIndex: page - 1, // TanStack Table uses 0-based indexing
+        pageSize: query.limit,
+      },
     },
   });
   useEffect(() => {
@@ -498,39 +874,39 @@ Due: ${row.original.due_amount}
     },
     {
       label: "Print Barcode",
-      color: "border-green-600 text-green-700 hover:bg-green-50",
+      color: "border-green-600 text-white bg-emerald-500",
       key: "printBarcode",
-      toastMsg: "Print Barcode triggered!",
+      handler: handlePrintBarcode,
     },
-    {
-      label: "Print Info",
-      color: "border-yellow-500 text-yellow-700 hover:bg-yellow-50",
-      key: "printInfo",
-      toastMsg: "Print Info triggered!",
-    },
-    {
-      label: "Print Info 2",
-      color: "border-yellow-700 text-yellow-900 hover:bg-yellow-100",
-      key: "printInfo2",
-      toastMsg: "Print Info 2 triggered!",
-    },
+    // {
+    //   label: "Print Info",
+    //   color: "border-yellow-500 text-yellow-700 hover:bg-yellow-50",
+    //   key: "printInfo",
+    //   toastMsg: "Print Info triggered!",
+    // },
+    // {
+    //   label: "Print Info 2",
+    //   color: "border-yellow-700 text-yellow-900 hover:bg-yellow-100",
+    //   key: "printInfo2",
+    //   toastMsg: "Print Info 2 triggered!",
+    // },
     {
       label: "Export",
-      color: "border-purple-600 text-purple-700 hover:bg-purple-50",
+      color: "border-rose-600 text-white bg-rose-500",
       key: "export",
-      toastMsg: "Export triggered!",
+      handler: handleExportSelected,
     },
     {
       label: "Send SMS",
-      color: "border-pink-600 text-pink-700 hover:bg-pink-50",
+      color: "border-pink-600 text-white bg-pink-500",
       key: "sendSMS",
-      toastMsg: "Send SMS triggered!",
+      handler: handleSendSMS,
     },
   ];
 
   const handleActionClick = (
     key: string,
-    toastMsg?: string,
+    // toastMsg?: string,
     handler?: () => void
   ) => {
     if (selectedRows.length === 0 && key !== "printSelected") {
@@ -540,28 +916,58 @@ Due: ${row.original.due_amount}
 
     if (handler) {
       handler();
-    } else if (toastMsg) {
-      toast.success(toastMsg);
     }
+    // else if (toastMsg) {
+    //   toast.success(toastMsg);
+    // }
   };
 
   return (
     <div className="">
-      <div className="flex items-center py-4 gap-4">
-        <Input
-          placeholder="Search"
-          value={searchValue}
-          onChange={handleSearchChange}
-          className="max-w-60sm"
-        />
+      <div className="flex items-center justify-end py-4 gap-4">
+        <div className="relative">
+          <Input
+            placeholder="Search orders..."
+            value={localSearchValue}
+            onChange={handleSearchChange}
+            className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
+          />
+          {/* Show loading indicator when there's a pending search */}
+          {localSearchValue !== searchValue && localSearchValue.length > 0 && (
+            <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+            </div>
+          )}
+          {/* Show search icon when not searching */}
+          {localSearchValue === searchValue && (
+            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
+              </svg>
+            </div>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <label htmlFor="limit" className="text-sm font-medium">
             Show
           </label>
           <select
             id="limit"
-            value={limit}
-            onChange={(e) => setLimit(Number(e.target.value))}
+            value={query.limit}
+            onChange={(e) => {
+              const newLimit = Number(e.target.value);
+              setQuery({ limit: newLimit });
+            }}
             className="border rounded px-2 py-1"
           >
             {limitOptions.map((option) => (
@@ -575,7 +981,7 @@ Due: ${row.original.due_amount}
           </label>
         </div>
       </div>
-      <div className="overflow-hidden rounded-md border bg-white/60">
+      <div className="overflow-hidden rounded-md border bg-white/70">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -668,9 +1074,9 @@ Due: ${row.original.due_amount}
       <Pagination
         pagination={{
           page: page,
-          limit: limit,
+          limit: query.limit,
           total: total,
-          totalPages: Math.ceil(total / limit),
+          totalPages: Math.ceil(total / query.limit),
         }}
         currentPage={page}
         updateQuery={(key, value) => {
@@ -679,8 +1085,8 @@ Due: ${row.original.due_amount}
           router.replace(`?${params.toString()}`);
         }}
       />
-      <div className="border rounded-lg p-4 mt-4">
-        <h5 className="text-xl font-bold mb-2">Actions</h5>
+      <div className="border rounded-lg p-4 mt-4 bg-gradient-to-b from-white/20 to-amber-100 backdrop-blur-xs">
+        <h5 className="text-xl font-semibold mb-2">Actions</h5>
         <hr className="mb-4" />
         <div className="flex flex-wrap gap-3">
           {actionButtons.map((btn) => (
@@ -689,7 +1095,8 @@ Due: ${row.original.due_amount}
               variant={btn.key === "printSelected" ? "default" : "outline"}
               className={btn.color}
               onClick={() =>
-                handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                // handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                handleActionClick(btn.key, btn.handler)
               }
             >
               {btn.label}
@@ -697,7 +1104,7 @@ Due: ${row.original.due_amount}
           ))}
         </div>
         <div>
-          <h5 className="text-xl mt-5 font-bold mb-2">Transfer To*</h5>
+          <h5 className="text-xl mt-5 font-semibold mb-2">Transfer To*</h5>
           <SelectComboWithSearch
             options={employee}
             placeholder="Select an Employee"
@@ -714,6 +1121,20 @@ Due: ${row.original.due_amount}
           />
         </div>
       </div>
+
+      {/* Export Dialog */}
+      <ExportDialog
+        isOpen={isExportDialogOpen}
+        onClose={() => setIsExportDialogOpen(false)}
+        selectedOrders={selectedRows}
+      />
+
+      {/* Send SMS Dialog */}
+      <SendSMSDialog
+        isOpen={isSMSDialogOpen}
+        onClose={() => setIsSMSDialogOpen(false)}
+        selectedOrders={selectedRows}
+      />
     </div>
   );
 }

@@ -32,6 +32,9 @@ export interface IPrintInvoiceData {
   orderNote?: string;
   staffNote?: string;
   courierName?: string;
+  // Multi-page support
+  isMultiPage?: boolean;
+  multiPageOrders?: IPrintInvoiceData[];
 }
 
 export const generateTemplateHTML = (
@@ -39,6 +42,80 @@ export const generateTemplateHTML = (
   invoiceData: IPrintInvoiceData,
   settings: IInvoiceSettings
 ): string => {
+  // Handle multi-page invoice generation
+  if (invoiceData.isMultiPage && invoiceData.multiPageOrders) {
+    const multiPageHTML = invoiceData.multiPageOrders
+      .map((order, index) => {
+        let singleOrderHTML = "";
+        switch (templateName.toLowerCase()) {
+          case "style_1":
+            singleOrderHTML = generateStyle1InvoiceHTML(order, settings);
+            break;
+          case "style_2":
+            singleOrderHTML = generateStyle2InvoiceHTML(order, settings);
+            break;
+          default:
+            singleOrderHTML = generateStyle1InvoiceHTML(order, settings);
+        }
+
+        // Extract body content and add page break CSS for multi-page
+        const bodyMatch = singleOrderHTML.match(
+          /<body[^>]*>([\s\S]*?)<\/body>/i
+        );
+        const bodyContent = bodyMatch ? bodyMatch[1] : singleOrderHTML;
+
+        return `
+          ${index > 0 ? '<div style="page-break-before: always;"></div>' : ""}
+          ${bodyContent}
+        `;
+      })
+      .join("");
+
+    // Get the head section from the first template
+    const firstOrderHTML = (() => {
+      switch (templateName.toLowerCase()) {
+        case "style_1":
+          return generateStyle1InvoiceHTML(
+            invoiceData.multiPageOrders[0],
+            settings
+          );
+        case "style_2":
+          return generateStyle2InvoiceHTML(
+            invoiceData.multiPageOrders[0],
+            settings
+          );
+        default:
+          return generateStyle1InvoiceHTML(
+            invoiceData.multiPageOrders[0],
+            settings
+          );
+      }
+    })();
+
+    const headMatch = firstOrderHTML.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+    const headContent = headMatch ? headMatch[1] : "";
+
+    // Combine head and multi-page body
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          ${headContent}
+          <style>
+            @media print {
+              body { margin: 0; }
+              .page-break { page-break-before: always; }
+            }
+          </style>
+        </head>
+        <body>
+          ${multiPageHTML}
+        </body>
+      </html>
+    `;
+  }
+
+  // Single page invoice generation
   switch (templateName.toLowerCase()) {
     case "style_1":
       return generateStyle1InvoiceHTML(invoiceData, settings);

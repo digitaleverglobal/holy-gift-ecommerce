@@ -171,6 +171,16 @@ export async function GET(request: NextRequest) {
     }
     if (merged.orderTag)
       matchStage.order_tag = { $in: merged.orderTag.split(",") };
+    if (merged.orderSource) {
+      const orderSourceIds = merged.orderSource.split(",").map((id: string) => {
+        try {
+          return new mongoose.Types.ObjectId(id);
+        } catch {
+          return id;
+        }
+      });
+      matchStage.order_source = { $in: orderSourceIds };
+    }
     if (merged.orderCourier && merged.orderCourier !== "All Courier")
       matchStage.courier = merged.orderCourier;
     // Fix: ensure assigned_to is always an ObjectId for matching and population
@@ -219,7 +229,8 @@ export async function GET(request: NextRequest) {
         { shipping_address: { $regex: keyword, $options: "i" } },
       ];
     }
-    // console.log(JSON.stringify(matchStage, null, 2));
+    console.log("🚀 Merged Parameters:", merged);
+    console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
 
     // Pagination
     const page = Number(merged.page) || 1;
@@ -258,6 +269,26 @@ export async function GET(request: NextRequest) {
           preserveNullAndEmptyArrays: true,
         },
       },
+
+      // Early filtering for basic fields to reduce pipeline load
+      ...(merged.orderSource
+        ? [
+            {
+              $match: {
+                order_source: {
+                  $in: merged.orderSource.split(",").map((id: string) => {
+                    try {
+                      return new mongoose.Types.ObjectId(id);
+                    } catch {
+                      return id;
+                    }
+                  }),
+                },
+              },
+            },
+          ]
+        : []),
+
       // Lookup order items with product filtering
       {
         $lookup: {
@@ -575,12 +606,38 @@ export async function GET(request: NextRequest) {
           path: "$assign_by",
           preserveNullAndEmptyArrays: true,
         },
+      },
+      // Lookup payment gateway method
+      {
+        $lookup: {
+          from: "paymentgateways",
+          localField: "payment_method",
+          foreignField: "_id",
+          as: "payment_gateway",
+          pipeline: [
+            {
+              $project: {
+                title: 1,
+                type: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$payment_gateway",
+          preserveNullAndEmptyArrays: true,
+        },
       }
     );
 
-    // Apply all other filters (excluding note date filter which is handled separately)
-    if (Object.keys(matchStage).length > 0) {
-      pipeline.push({ $match: matchStage });
+    // Apply remaining filters that depend on lookups (search queries, etc.)
+    const lateMatchStage: any = {};
+    if (matchStage.$or) lateMatchStage.$or = matchStage.$or; // Search queries that depend on customer lookup
+
+    if (Object.keys(lateMatchStage).length > 0) {
+      pipeline.push({ $match: lateMatchStage });
     }
 
     // assigned_to $lookup and $unwind must come after $match for correct population
@@ -623,10 +680,28 @@ export async function GET(request: NextRequest) {
     });
 
     // Execute aggregation
-    const result = await OrderModel.aggregate(pipeline);
+    console.log(
+      "🚀 About to execute aggregation with",
+      pipeline.length,
+      "stages"
+    );
+
+    let result;
+    try {
+      result = await OrderModel.aggregate(pipeline);
+    } catch (aggregationError) {
+      console.error("🚀 Aggregation Error:", aggregationError);
+      throw aggregationError;
+    }
 
     const orders = result[0]?.data || [];
     const total = result[0]?.totalCount[0]?.count || 0;
+
+    console.log("🚀 Aggregation Result:", {
+      ordersCount: orders.length,
+      total: total,
+      hasOrderSourceFilter: !!merged.orderSource,
+    });
 
     // Add courier history
     const orderWith = await (async () => {

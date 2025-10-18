@@ -795,7 +795,7 @@ const PrintOrders = () => {
     printWindow.onafterprint = () => {
       printWindow.close();
       setIsLoading(false);
-      toast.success("✅ Print completed successfully!");
+      // toast.success("✅ Print completed successfully!");
     };
 
     // Fallback in case onafterprint doesn't fire
@@ -845,8 +845,6 @@ const PrintOrders = () => {
         toDate.split("T")[0]
       }_page_${pagination.currentPage}.xlsx`;
       XLSX.writeFile(wb, fileName);
-
-      toast.success("✅ Excel file downloaded successfully!");
     } catch (error) {
       console.error("Error generating Excel file:", error);
       toast.error("❌ Failed to generate Excel file");
@@ -913,8 +911,6 @@ const PrintOrders = () => {
           toDate.split("T")[0]
         }_all_data.xlsx`;
         XLSX.writeFile(wb, fileName);
-
-        toast.success("✅ All orders exported to Excel successfully!");
       }
     } catch (error) {
       console.error("Error exporting all data:", error);
@@ -929,7 +925,7 @@ const PrintOrders = () => {
         <DialogTrigger asChild>
           <Button
             onClick={() => setIsOpen(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+            className="bg-emerald-500  text-white shadow-sm"
           >
             <Printer className="h-4 w-4 " />
             Print Orders
@@ -975,7 +971,7 @@ const PrintOrders = () => {
                 placeholder="Search orders by product name..."
                 value={searchQuery}
                 onChange={handleSearchChange}
-                className="pl-10 pr-4 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                className=" bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pl-8"
                 disabled={isFetching}
               />
               {isFetching && (

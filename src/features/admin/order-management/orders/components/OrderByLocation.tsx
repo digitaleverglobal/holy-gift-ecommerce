@@ -10,6 +10,7 @@ import {
 import { getOrdersByLocation } from "../actions";
 import { IDistrictOrderCount } from "../types";
 import { MapPin } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const OrderByLocation = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -39,7 +40,7 @@ const OrderByLocation = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button>
+          <Button className="bg-emerald-500 ">
             <MapPin className="h-4 w-4" />
             District Orders
           </Button>
@@ -50,14 +51,49 @@ const OrderByLocation = () => {
           </DialogHeader>
 
           {loading ? (
-            <div className="flex justify-center py-8">
-              <p>Loading district data...</p>
+            <div className="py-4 space-y-6">
+              {/* Summary cards skeleton */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="border rounded-lg p-4">
+                    <Skeleton className="h-8 w-20 mb-2" />
+                    <Skeleton className="h-4 w-16" />
+                  </div>
+                ))}
+              </div>
+
+              {/* District cards skeleton */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="border rounded-lg p-4">
+                    <div className="flex justify-between items-start mb-3">
+                      <Skeleton className="h-6 w-32" />
+                      <Skeleton className="h-6 w-8 rounded-full" />
+                    </div>
+                    <div className="space-y-2 mb-4">
+                      <div className="flex justify-between">
+                        <Skeleton className="h-4 w-12" />
+                        <Skeleton className="h-4 w-8" />
+                      </div>
+                      <div className="flex justify-between">
+                        <Skeleton className="h-4 w-16" />
+                        <Skeleton className="h-4 w-16" />
+                      </div>
+                      <div className="flex justify-between">
+                        <Skeleton className="h-4 w-16" />
+                        <Skeleton className="h-4 w-16" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-2 w-full" />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="py-4">
               {/* Summary Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div className="bg-primary p-4 rounded-lg text-white">
+                <div className="bg-gradient-to-b from-pink-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                   <h4 className="text-2xl font-semibold">
                     {districts.reduce(
                       (sum, district) => sum + district.orderCount,
@@ -66,11 +102,11 @@ const OrderByLocation = () => {
                   </h4>
                   <p className="text-sm">Total Orders</p>
                 </div>
-                <div className="bg-green-600 p-4 rounded-lg text-white">
+                <div className="bg-gradient-to-b from-emerald-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                   <h4 className="text-2xl font-semibold">{districts.length}</h4>
                   <p className="text-sm">Districts Covered</p>
                 </div>
-                <div className="bg-purple-600 p-4 rounded-lg text-white">
+                <div className="bg-gradient-to-b from-red-50 to-white/5 backdrop-blur-xs  p-4 rounded-lg text-[#212222] border">
                   <h4 className="text-2xl font-semibold">
                     ৳
                     {districts
@@ -86,13 +122,13 @@ const OrderByLocation = () => {
                 {districts.map((district, index) => (
                   <div
                     key={district.district}
-                    className="border border-gray-200 p-4 rounded-lg shadow-sm hover:shadow-md transition-shadow"
+                    className="bg-white/5 backdrop-blur-xs border-gray-200 p-4 rounded-lg shadow-sm hover:shadow-md transition-shadow"
                   >
                     <div className="flex justify-between items-start mb-3">
                       <h3 className="text-lg font-semibold text-gray-800">
                         {district.district || "Unknown District"}
                       </h3>
-                      <span className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
+                      <span className="bg-transparent border  text-xs px-2 py-1 rounded-full">
                         #{index + 1}
                       </span>
                     </div>
@@ -123,9 +159,15 @@ const OrderByLocation = () => {
                     <div className="mt-4 pt-3 border-t border-gray-100">
                       <div className="w-full bg-gray-200 rounded-full h-2">
                         <div
-                          className="bg-primary h-2 rounded-full"
+                          className="bg-emerald-500 h-2 rounded-full"
                           style={{
-                            width: `${(district.orderCount / Math.max(...districts.map((d) => d.orderCount))) * 100}%`,
+                            width: `${
+                              (district.orderCount /
+                                Math.max(
+                                  ...districts.map((d) => d.orderCount)
+                                )) *
+                              100
+                            }%`,
                           }}
                         ></div>
                       </div>
