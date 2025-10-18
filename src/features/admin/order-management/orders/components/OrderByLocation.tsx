@@ -39,7 +39,7 @@ const OrderByLocation = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button className="bg-[#212222]">
+          <Button className="bg-emerald-500 ">
             <MapPin className="h-4 w-4" />
             District Orders
           </Button>

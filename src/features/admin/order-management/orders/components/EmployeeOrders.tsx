@@ -44,7 +44,7 @@ const EmployeeOrders = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button className="bg-[#212222]">
+          <Button className="bg-emerald-500 ">
             <Users className="h-4 w-4" />
             Employee Orders
           </Button>

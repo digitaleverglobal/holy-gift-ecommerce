@@ -929,7 +929,7 @@ const PrintOrders = () => {
         <DialogTrigger asChild>
           <Button
             onClick={() => setIsOpen(true)}
-            className="bg-[#212222] text-white shadow-sm"
+            className="bg-emerald-500  text-white shadow-sm"
           >
             <Printer className="h-4 w-4 " />
             Print Orders

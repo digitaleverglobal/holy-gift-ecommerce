@@ -160,7 +160,7 @@ const CourierStatuses = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button className="gap-2 bg-[#212222]">
+          <Button className="gap-2 bg-emerald-500 ">
             <Truck className="h-4 w-4" />
             Courier Statuses
           </Button>
