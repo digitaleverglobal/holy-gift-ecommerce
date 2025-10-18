@@ -1,88 +1,141 @@
 import { ProfitLossSummary } from "./types/profitLoss";
 
-declare global {
-  interface Window {
-    jspdf: any;
+// Use @react-pdf/renderer for better React integration
+export async function generatePDF(summary: ProfitLossSummary) {
+  try {
+    // Check if we're in the browser
+    if (typeof window === "undefined") {
+      throw new Error("PDF generation is only available in the browser");
+    }
+
+    // Use a simpler approach with HTML to PDF conversion
+    // Create HTML content for the PDF
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Daily Profit/Loss Report</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 20px; font-size: 12px; }
+          .header { text-align: center; margin-bottom: 30px; }
+          .title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+          .subtitle { color: #666; margin-bottom: 5px; }
+          .section { margin: 20px 0; }
+          .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: #333; }
+          .summary-item { margin-bottom: 8px; }
+          .profit { color: #16a34a; font-weight: bold; }
+          .loss { color: #dc2626; font-weight: bold; }
+          table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+          th, td { border: 1px solid #ddd; padding: 8px; text-align: center; font-size: 10px; }
+          th { background-color: #f3f4f6; font-weight: bold; }
+          tr:nth-child(even) { background-color: #f9fafb; }
+          .currency { font-family: monospace; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="title">Daily Profit/Loss Report</div>
+          <div class="subtitle">Date: ${new Date(
+            summary.date
+          ).toLocaleDateString()}</div>
+          <div class="subtitle">Generated on: ${new Date().toLocaleString()}</div>
+        </div>
+        
+        <div class="section">
+          <div class="section-title">Summary</div>
+          <div class="summary-item">Total Products: ${
+            summary.totalProducts
+          }</div>
+          <div class="summary-item">Total Revenue: <span class="currency">৳${summary.totalRevenue?.toFixed(
+            2
+          )}</span></div>
+          <div class="summary-item">Total Cost: <span class="currency">৳${summary.totalCost?.toFixed(
+            2
+          )}</span></div>
+          <div class="summary-item">Marketing Spends: <span class="currency">৳${
+            summary.marketingSpends?.toFixed(2) || "0.00"
+          }</span></div>
+          <div class="summary-item">Other Expenses: <span class="currency">৳${
+            summary.otherExpenses?.toFixed(2) || "0.00"
+          }</span></div>
+          <div class="summary-item ${
+            summary.totalProfit >= 0 ? "profit" : "loss"
+          }">
+            Total ${
+              summary.totalProfit >= 0 ? "Profit" : "Loss"
+            }: <span class="currency">৳${Math.abs(summary.totalProfit)?.toFixed(
+      2
+    )}</span>
+          </div>
+          <div class="summary-item">Profit Margin: ${summary.profitMargin?.toFixed(
+            2
+          )}%</div>
+        </div>
+        
+        <div class="section">
+          <div class="section-title">Product Details</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Product Name</th>
+                <th>SKU</th>
+                <th>Cost Price</th>
+                <th>Selling Price</th>
+                <th>Units Sold</th>
+                <th>Revenue</th>
+                <th>Profit/Loss</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${summary.products
+                .map(
+                  (product) => `
+                <tr>
+                  <td>${product.title.substring(0, 20)}</td>
+                  <td>${product.SKU || "N/A"}</td>
+                  <td class="currency">৳${
+                    product.costPrice?.toFixed(2) || "0.00"
+                  }</td>
+                  <td class="currency">৳${
+                    product.sellingPrice?.toFixed(2) || "0.00"
+                  }</td>
+                  <td>${product.unitsSold?.toString() || "0"}</td>
+                  <td class="currency">৳${
+                    product.totalRevenue?.toFixed(2) || "0.00"
+                  }</td>
+                  <td class="currency ${
+                    (product.profit || 0) >= 0 ? "profit" : "loss"
+                  }">৳${product.profit?.toFixed(2) || "0.00"}</td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </body>
+      </html>
+    `;
+
+    // Convert HTML to PDF using browser's print functionality
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      throw new Error("Unable to open print window");
+    }
+
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+
+    // Wait for content to load then trigger print dialog
+    printWindow.onload = () => {
+      printWindow.print();
+      setTimeout(() => {
+        printWindow.close();
+      }, 1000);
+    };
+  } catch (error) {
+    console.error("Error generating PDF:", error);
+    throw new Error("Failed to generate PDF report");
   }
-}
-
-export function generatePDF(summary: ProfitLossSummary) {
-  // Load jsPDF dynamically
-  const script = document.createElement("script");
-  script.src =
-    "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-  script.onload = () => {
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-
-    // Header
-    doc.setFontSize(20);
-    doc.text("Daily Profit/Loss Report", 20, 30);
-
-    doc.setFontSize(12);
-    doc.text(`Date: ${new Date(summary.date).toLocaleDateString()}`, 20, 45);
-    doc.text(`Generated on: ${new Date().toLocaleString()}`, 20, 55);
-
-    // Summary Section
-    doc.setFontSize(16);
-    doc.text("Summary", 20, 80);
-
-    doc.setFontSize(12);
-    doc.text(`Total Products: ${summary.totalProducts}`, 20, 95);
-    doc.text(`Total Revenue: $${summary.totalRevenue?.toFixed(2)}`, 20, 105);
-    doc.text(`Total Cost: $${summary.totalCost?.toFixed(2)}`, 20, 115);
-
-    const isProfit = summary.totalProfit >= 0;
-    doc.text(
-      `Total ${isProfit ? "Profit" : "Loss"}: $${Math.abs(summary.totalProfit)?.toFixed(2)}`,
-      20,
-      125
-    );
-    doc.text(`Profit Margin: ${summary.profitMargin?.toFixed(2)}%`, 20, 135);
-
-    // Products Table Header
-    doc.setFontSize(16);
-    doc.text("Product Details", 5, 160);
-
-    doc.setFontSize(10);
-    let yPos = 175;
-
-    // Table headers
-    doc.text("Product Name", 5, yPos);
-    doc.text("SKU", 55, yPos);
-    doc.text("Cost", 85, yPos);
-    doc.text("Selling", 110, yPos);
-    doc.text("Units", 135, yPos);
-    doc.text("Revenue", 155, yPos);
-    doc.text("Profit/Loss", 175, yPos);
-
-    yPos += 10;
-
-    // Draw line
-    doc.line(5, yPos - 5, 220, yPos - 5);
-
-    // Table content
-    summary.products.forEach((product, index) => {
-      if (yPos > 270) {
-        // Check if we need a new page
-        doc.addPage();
-        yPos = 30;
-      }
-
-      doc.text(product.title.substring(0, 15), 5, yPos);
-      doc.text(product.SKU, 55, yPos);
-      doc.text(`$${product.costPrice?.toFixed(2)}`, 85, yPos);
-      doc.text(`$${product.sellingPrice?.toFixed(2)}`, 110, yPos);
-      doc.text(product.unitsSold.toString(), 135, yPos);
-      doc.text(`$${product.totalRevenue?.toFixed(2)}`, 155, yPos);
-      doc.text(`$${product.profit?.toFixed(2)}`, 175, yPos);
-
-      yPos += 15;
-    });
-
-    // Save the PDF
-    doc.save(`daily-profit-loss-${summary.date}.pdf`);
-  };
-
-  document.head.appendChild(script);
 }

@@ -16,7 +16,6 @@ export default async function Page({
 
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
-    { label: "Content Management", href: "/admin/content-management" },
     { label: "Hero Sections", href: "/admin/content-management/hero-sections" },
   ];
 

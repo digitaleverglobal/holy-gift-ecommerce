@@ -103,6 +103,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate session user
+    if (!session.user?.id) {
+      return NextResponse.json(
+        sendResponse(false, "User session is invalid", null),
+        { status: 401 }
+      );
+    }
+
     // Check if platform already exists and is active
     const existingSocialLink = await SocialLinkModel.findOne({
       platform,
@@ -152,14 +160,56 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("Error creating social link:", error);
 
-    if (error.code === 11000) {
+    // Handle validation errors
+    if (error.name === "ValidationError") {
+      const validationErrors = Object.values(error.errors).map(
+        (err: any) => err.message
+      );
       return NextResponse.json(
         sendResponse(
           false,
-          "Social link for this platform already exists",
+          `Validation failed: ${validationErrors.join(", ")}`,
+          null
+        ),
+        { status: 400 }
+      );
+    }
+
+    // Handle duplicate key errors
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyPattern)[0];
+      const value = error.keyValue[field];
+      return NextResponse.json(
+        sendResponse(
+          false,
+          `A social link with ${field} '${value}' already exists`,
           null
         ),
         { status: 409 }
+      );
+    }
+
+    // Handle URL validation errors
+    if (error.message && error.message.includes("Please enter a valid URL")) {
+      return NextResponse.json(
+        sendResponse(
+          false,
+          "Please enter a valid URL format (e.g., https://example.com)",
+          null
+        ),
+        { status: 400 }
+      );
+    }
+
+    // Handle other specific errors
+    if (error.message) {
+      return NextResponse.json(
+        sendResponse(
+          false,
+          `Failed to create social link: ${error.message}`,
+          null
+        ),
+        { status: 500 }
       );
     }
 

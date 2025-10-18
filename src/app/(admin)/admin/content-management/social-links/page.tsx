@@ -9,7 +9,6 @@ import SocialLinksPage from "@/features/admin/content-management/components/Soci
 export default async function Page() {
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
-    { label: "Content Management", href: "/admin/content-management" },
     { label: "Social Links", href: "/admin/content-management/social-links" },
   ];
 

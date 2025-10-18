@@ -9,12 +9,12 @@ export const allStatus = [
   { value: "partially_returned", label: "Partially Returned" },
   { value: "confirmed", label: "Confirmed" },
   { value: "hold", label: "Hold" },
-  { value: "hold_follow_up", label: "Hold Follow Up" },
   { value: "pending_return", label: "Pending Return" },
   { value: "demaged", label: "Demaged" },
   { value: "hand_delivery", label: "Hand Delivery" },
   { value: "hand_delivery_completed", label: "Hand Delivery Completed" },
   { value: "other", label: "Other" },
+  { value: "in_complete", label: "Incomplete" },
 ];
 export const allOrderSouces = [
   { value: "No Souce", label: "No Souce" },

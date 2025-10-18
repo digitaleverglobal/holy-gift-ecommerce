@@ -110,10 +110,10 @@ export function OrderTable({
   return (
     <div className="space-y-4">
       {/* Search and Actions */}
-      <Card>
+      <Card className="">
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-            <div className="relative flex-1 max-w-md">
+            <div className="relative flex-1 max-w-md ">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
                 placeholder="Search orders..."
@@ -142,7 +142,7 @@ export function OrderTable({
 
       {/* Order Table */}
       <Card>
-        <CardContent className="p-0">
+        <CardContent className="p-0 ">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>

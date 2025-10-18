@@ -168,7 +168,9 @@ export function ViewSupportTicketDialog({
                       <User className="h-4 w-4" />
                       <span>
                         <span className="font-medium">Assigned to:</span>{" "}
-                        {ticket.assign_to}
+                        {ticket.assign_to?.name ||
+                          ticket.assign_to?.email ||
+                          "N/A"}
                       </span>
                     </div>
                   )}
@@ -177,7 +179,9 @@ export function ViewSupportTicketDialog({
                       <User className="h-4 w-4" />
                       <span>
                         <span className="font-medium">Assigned by:</span>{" "}
-                        {ticket.assign_by}
+                        {ticket.assign_by?.name ||
+                          ticket.assign_by?.email ||
+                          "N/A"}
                       </span>
                     </div>
                   )}
@@ -186,7 +190,9 @@ export function ViewSupportTicketDialog({
                       <User className="h-4 w-4" />
                       <span>
                         <span className="font-medium">Completed by:</span>{" "}
-                        {ticket.completed_by}
+                        {ticket.completed_by?.name ||
+                          ticket.completed_by?.email ||
+                          "N/A"}
                       </span>
                     </div>
                   )}

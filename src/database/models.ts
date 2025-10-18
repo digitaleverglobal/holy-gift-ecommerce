@@ -29,6 +29,7 @@ import { SocialLinkModel } from "@/features/admin/content-management/schema/soci
 import { FAQModel } from "@/features/admin/faq/schema/faq.schema";
 import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
 import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.schema";
+import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
 
 // Export all models for use in other files
 export {
@@ -57,6 +58,7 @@ export {
   FAQModel,
   IncomeModel,
   ExpenseModel,
+  SMTPConfigModel,
 };
 
 // This function ensures all models are registered
@@ -89,5 +91,6 @@ export function ensureModelsRegistered() {
     FAQModel,
     IncomeModel,
     ExpenseModel,
+    SMTPConfigModel,
   };
 }

@@ -33,12 +33,17 @@ export function ProductSelector({
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
 
-  console.log("ProductSelector products:", products);
-  console.log("Selected product IDs:", selectedProductIds);
+  // Debug log to see what products are being passed
+  useEffect(() => {
+    console.log("ProductSelector received products:", products);
+    console.log("Available products count:", products.length);
+  }, [products]);
 
   const availableProducts = products.filter(
     (p) => !selectedProductIds.includes(p._id)
   );
+
+  console.log("Available products after filtering:", availableProducts);
 
   const handleSelect = (productId: string) => {
     const product = products.find((p) => p._id === productId);
@@ -51,7 +56,9 @@ export function ProductSelector({
 
   return (
     <div className="flex flex-col space-y-2">
-      <label className="text-sm font-medium text-gray-700">Add Product</label>
+      <label className="text-sm font-medium text-gray-700">
+        Add Product Variant
+      </label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -61,16 +68,18 @@ export function ProductSelector({
             className="w-[300px] justify-between"
           >
             {value
-              ? products.find((product) => product._id === value)?.title
-              : "Select product..."}
+              ? products.find((product) => product._id === value)?.title ||
+                products.find((product) => product._id === value)?.product_id
+                  ?.title
+              : "Select product variant..."}
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[300px] p-0">
           <Command>
-            <CommandInput placeholder="Search products..." />
+            <CommandInput placeholder="Search product variants..." />
             <CommandList>
-              <CommandEmpty>No product found.</CommandEmpty>
+              <CommandEmpty>No product variant found.</CommandEmpty>
               <CommandGroup>
                 {availableProducts.map((product) => (
                   <CommandItem
@@ -80,10 +89,14 @@ export function ProductSelector({
                     className="flex items-center justify-between"
                   >
                     <div className="flex flex-col">
-                      <span className="font-medium">{product?.title}</span>
+                      <span className="font-medium">
+                        {product?.title || product?.product_id?.title}
+                        {product?.variant_type === "variant" && " (Variant)"}
+                      </span>
                       <span className="text-sm text-muted-foreground">
-                        SKU: {product.SKU}
-                        {/* | Stock: {product.stock} */}
+                        SKU: {product.SKU} | Stock: {product.stock}
+                        {product?.special_price &&
+                          ` | Price: ৳${product.special_price}`}
                       </span>
                     </div>
                     <Check

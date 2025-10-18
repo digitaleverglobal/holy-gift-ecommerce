@@ -4,6 +4,7 @@ import PrintOrders from "./PrintOrders";
 import OrderSource from "./OrderSource";
 import EmployeeOrders from "./EmployeeOrders";
 import OrderByLocation from "./OrderByLocation";
+import CourierStatuses from "./CourierStatuses";
 
 const UtilButtons = ({}: { data: OrderDetailsProps[] }) => {
   return (
@@ -12,6 +13,7 @@ const UtilButtons = ({}: { data: OrderDetailsProps[] }) => {
       <OrderSource />
       <EmployeeOrders />
       <OrderByLocation />
+      <CourierStatuses />
     </div>
   );
 };

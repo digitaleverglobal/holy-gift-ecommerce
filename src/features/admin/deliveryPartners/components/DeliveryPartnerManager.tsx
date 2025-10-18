@@ -18,6 +18,7 @@ import { DeliveryPartnerEditDialog } from "./DeliveryPartnerEditDialog";
 import { updateDeliveryPartner } from "../lib/api/delivery-partnerMutations";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function DeliveryPartnerManager({
   deliveryPartners,
@@ -45,11 +46,12 @@ export function DeliveryPartnerManager({
 
       // Call the API to update the partner status
       const response = await updateDeliveryPartner(partner._id, {
+        name: partner.name,
         is_active: newStatus,
       });
 
       // Check if the API call was successful
-      if (response && (response.success || response.data)) {
+      if (response && response.data) {
         // Update the local state with the new status
         setPartners((prev) =>
           prev.map((p) =>
@@ -142,20 +144,22 @@ export function DeliveryPartnerManager({
                     </div>
                   </div>
                 </div>
-                <Switch
-                  checked={partner.is_active}
-                  onCheckedChange={(checked) => {
-                    console.log(
-                      `Switch toggled for ${partner.name}: ${partner.is_active} -> ${checked}`
-                    );
-                    handleStatusToggle(partner, checked);
-                  }}
-                  disabled={updatingStatus === partner._id}
-                  className="cursor-pointer"
-                />
-                {updatingStatus === partner._id && (
-                  <Loader2 className="h-4 w-4 animate-spin absolute top-4 right-16" />
-                )}
+                <div className="relative">
+                  <Switch
+                    checked={partner.is_active}
+                    onCheckedChange={(checked) => {
+                      console.log(
+                        `Switch toggled for ${partner.name}: ${partner.is_active} -> ${checked}`
+                      );
+                      handleStatusToggle(partner, checked);
+                    }}
+                    disabled={updatingStatus === partner._id}
+                    className="cursor-pointer"
+                  />
+                  {updatingStatus === partner._id && (
+                    <Skeleton className="absolute inset-0 h-6 w-11 rounded-full" />
+                  )}
+                </div>
               </div>
             </CardHeader>
 
