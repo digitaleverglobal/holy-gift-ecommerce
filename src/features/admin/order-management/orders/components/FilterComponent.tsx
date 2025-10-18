@@ -17,7 +17,6 @@ import {
   allCourierStatus,
   allCourierSuccessRate,
   allDistricts,
-  allOrderSouces,
   allPaymentStatus,
   allStatus,
 } from "../utils/constant";
@@ -100,11 +99,13 @@ const FilterComponent = ({
   employee,
   allProductOptions,
   allOrderTag,
+  allOrderSources,
   data,
 }: {
   employee: IOrderSelectorProps[];
   allProductOptions: IOrderSelectorProps[];
   allOrderTag: IOrderSelectorProps[];
+  allOrderSources: IOrderSelectorProps[];
   data: OrderDetailsProps[];
 }) => {
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
@@ -286,7 +287,7 @@ const FilterComponent = ({
               <div>
                 <h5 className="mb-1">Order Source</h5>
                 <MultiSelect
-                  options={allOrderSouces}
+                  options={allOrderSources}
                   value={query.orderSource}
                   onChange={(data) => updateQuery({ orderSource: data })}
                   placeholder="Select Order Sources"

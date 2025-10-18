@@ -171,6 +171,16 @@ export async function GET(request: NextRequest) {
     }
     if (merged.orderTag)
       matchStage.order_tag = { $in: merged.orderTag.split(",") };
+    if (merged.orderSource) {
+      const orderSourceIds = merged.orderSource.split(",").map((id: string) => {
+        try {
+          return new mongoose.Types.ObjectId(id);
+        } catch {
+          return id;
+        }
+      });
+      matchStage.order_source = { $in: orderSourceIds };
+    }
     if (merged.orderCourier && merged.orderCourier !== "All Courier")
       matchStage.courier = merged.orderCourier;
     // Fix: ensure assigned_to is always an ObjectId for matching and population
@@ -219,7 +229,26 @@ export async function GET(request: NextRequest) {
         { shipping_address: { $regex: keyword, $options: "i" } },
       ];
     }
-    // console.log(JSON.stringify(matchStage, null, 2));
+    console.log("🚀 Merged Parameters:", merged);
+    console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
+
+    // Debug: Check what order_source values exist in the database
+    if (merged.orderSource) {
+      const uniqueOrderSources = await OrderModel.distinct("order_source");
+      console.log(
+        "🚀 All unique order_source values in DB:",
+        uniqueOrderSources
+      );
+
+      // Check if any orders exist with this specific order_source
+      const orderCount = await OrderModel.countDocuments({
+        order_source: new mongoose.Types.ObjectId(merged.orderSource),
+      });
+      console.log(
+        `🚀 Orders with order_source ${merged.orderSource}:`,
+        orderCount
+      );
+    }
 
     // Pagination
     const page = Number(merged.page) || 1;
@@ -627,6 +656,12 @@ export async function GET(request: NextRequest) {
 
     const orders = result[0]?.data || [];
     const total = result[0]?.totalCount[0]?.count || 0;
+
+    console.log("🚀 Aggregation Result:", {
+      ordersCount: orders.length,
+      total: total,
+      hasOrderSourceFilter: !!merged.orderSource,
+    });
 
     // Add courier history
     const orderWith = await (async () => {

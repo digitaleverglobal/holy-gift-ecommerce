@@ -14,6 +14,7 @@ const OrderPage = ({
   employee,
   allProductOptions,
   allOrderTag,
+  allOrderSources,
   orderStatusCount,
 }: {
   data: OrderDetailsProps[];
@@ -22,6 +23,7 @@ const OrderPage = ({
   employee: IOrderSelectorProps[];
   allProductOptions: IOrderSelectorProps[];
   allOrderTag: IOrderSelectorProps[];
+  allOrderSources: IOrderSelectorProps[];
   orderStatusCount: IOrderStatusCount[];
 }) => {
   return (
@@ -30,6 +32,7 @@ const OrderPage = ({
         employee={employee}
         allProductOptions={allProductOptions}
         allOrderTag={allOrderTag}
+        allOrderSources={allOrderSources}
         data={data}
       />
       <OrderStatusButtons orderStatusCount={orderStatusCount} />
