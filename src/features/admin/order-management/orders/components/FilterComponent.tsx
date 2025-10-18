@@ -161,17 +161,20 @@ const FilterComponent = ({
       <Accordion
         type="single"
         collapsible
-        className="w-full space-y-2 border-1 rounded-lg mb-2"
+        className="w-full space-y-2 border-1 rounded-lg mb-2 bg-white/60 transition-all duration-300 ease-in-out"
       >
-        <AccordionItem value="arfat" className="border rounded-lg px-4">
-          <AccordionTrigger className="text-left hover:no-underline hover:text-primary transition-colors">
+        <AccordionItem
+          value="arfat"
+          className="border rounded-lg px-4 transition-all duration-300 ease-in-out overflow-hidden"
+        >
+          <AccordionTrigger className="text-left hover:no-underline hover:text-primary transition-all duration-300 ease-in-out cursor-pointer">
             <div className="flex items-start gap-3 w-full">
               <div className="flex-1 flex items-center gap-2">
                 <p className="font-medium">Filters</p>
               </div>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="text-muted-foreground pt-2 pb-4">
+          <AccordionContent className="pt-2 pb-4 transition-all duration-300 ease-in-out">
             <div className="mb-4 flex items-center gap-3 justify-end">
               <div className="flex items-center gap-2">
                 <Checkbox

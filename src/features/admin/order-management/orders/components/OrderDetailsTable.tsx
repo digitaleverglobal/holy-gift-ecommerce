@@ -199,7 +199,7 @@ export function OrderDetailsTable({
           />
           <Copy
             className="cursor-pointer"
-            size={18}
+            size={15}
             onClick={() =>
               handleCopy(`
 ${row.original.customer?.name || ""} 
@@ -228,7 +228,7 @@ Due: ${row.original.due_amount}
           />
           {row.original.order_status === "in_courier" ? (
             <TableToolTip
-              trigger={<Truck className="cursor-pointer" size={18} />}
+              trigger={<Truck className="cursor-pointer" size={15} />}
               value={`Courier mark`}
             />
           ) : (
@@ -297,13 +297,13 @@ Due: ${row.original.due_amount}
               </Link>
               <Copy
                 className="cursor-pointer"
-                size={18}
+                size={15}
                 onClick={() => handleCopy(row.original.customer?.name || "")}
               />
             </div>
             <div className="">
               <div className="flex items-center rounded-lg justify-between border w-auto px-2">
-                <span className="font-semibold text-base mr-1 py-1">
+                <span className="font-semibold text-base mr-1 py-1 text-[#333333]">
                   {row.original.customer?.phone}
                 </span>
                 <div className="flex gap-2 items-center">
@@ -311,17 +311,17 @@ Due: ${row.original.due_amount}
                     href={`https://wa.me/${row.original.customer?.phone}`}
                     className="bg-[#075E54] p-1 rounded cursor-pointer"
                   >
-                    <FaWhatsapp size={18} color="#fff" />
+                    <FaWhatsapp size={12} color="#fff" />
                   </Link>
                   <Link
                     href={`tel:${row.original?.customer?.phone}`}
                     className="bg-[#2590d3] p-1 rounded cursor-pointer"
                   >
-                    <FaPhone size={18} color="#fff" />
+                    <FaPhone size={12} color="#fff" />
                   </Link>
                   <div className="bg-[#007bff] p-1 rounded cursor-pointer">
                     <Copy
-                      size={18}
+                      size={12}
                       color="#fff"
                       onClick={() =>
                         handleCopy(row.original.customer?.phone || "")
@@ -372,15 +372,15 @@ Due: ${row.original.due_amount}
         <div className="flex flex-col gap-1">
           <Link
             href={`/admin/order-management/${row.original._id}`}
-            className="text-primary hover:underline"
+            className="text-[#333333] hover:underline"
           >
-            <div className="flex-1 max-w-[300px] text-wrap">
+            <div className="flex-1 max-w-[300px]  text-wrap">
               {row.original.shipping_address}
             </div>
           </Link>
           <Copy
             className="cursor-pointer"
-            size={18}
+            size={15}
             onClick={() => handleCopy(row.original.shipping_address)}
           />
         </div>

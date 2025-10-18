@@ -12,6 +12,7 @@ import { ICourierStatusCount } from "../types";
 import { Loader2, Truck, TrendingUp, Package, DollarSign } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FaWallet } from "react-icons/fa6";
 
 const CourierStatuses = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -113,22 +114,22 @@ const CourierStatuses = () => {
 
   const getStatusColor = (status: string) => {
     const colorMap: Record<string, string> = {
-      pending: "text-yellow-600 bg-yellow-50 border-yellow-200",
-      processing: "text-blue-600 bg-blue-50 border-blue-200",
-      delivered: "text-green-600 bg-green-50 border-green-200",
-      completed: "text-emerald-600 bg-emerald-50 border-emerald-200",
-      in_courier: "text-purple-600 bg-purple-50 border-purple-200",
-      cancelled: "text-red-600 bg-red-50 border-red-200",
-      returned: "text-orange-600 bg-orange-50 border-orange-200",
-      partially_returned: "text-orange-500 bg-orange-50 border-orange-200",
-      confirmed: "text-cyan-600 bg-cyan-50 border-cyan-200",
-      hold: "text-amber-600 bg-amber-50 border-amber-200",
-      pending_return: "text-yellow-500 bg-yellow-50 border-yellow-200",
-      demaged: "text-red-500 bg-red-50 border-red-200",
-      hand_delivery: "text-indigo-600 bg-indigo-50 border-indigo-200",
-      hand_delivery_completed: "text-indigo-700 bg-indigo-50 border-indigo-200",
-      other: "text-gray-600 bg-gray-50 border-gray-200",
-      in_complete: "text-rose-600 bg-rose-50 border-rose-200",
+      pending: "text-[#333333] bg-yellow-50 border-yellow-200",
+      processing: "text-[#333333] bg-blue-50 border-blue-200",
+      delivered: "text-[#333333] bg-green-50 border-green-200",
+      completed: "text-[#333333] bg-emerald-50 border-emerald-200",
+      in_courier: "text-[#333333] bg-purple-50 border-purple-200",
+      cancelled: "text-[#333333] bg-red-50 border-red-200",
+      returned: "text-[#333333] bg-orange-50 border-orange-200",
+      partially_returned: "text-[#333333] bg-orange-50 border-orange-200",
+      confirmed: "text-[#333333] bg-cyan-50 border-cyan-200",
+      hold: "text-[#333333] bg-amber-50 border-amber-200",
+      pending_return: "text-[#333333] bg-yellow-50 border-yellow-200",
+      demaged: "text-[#333333] bg-red-50 border-red-200",
+      hand_delivery: "text-[#333333] bg-indigo-50 border-indigo-200",
+      hand_delivery_completed: "text-[#333333] bg-indigo-50 border-indigo-200",
+      other: "text-[#333333] bg-gray-50 border-gray-200",
+      in_complete: "text-[#333333] bg-rose-50 border-rose-200",
     };
     return colorMap[status] || "text-gray-600 bg-gray-50 border-gray-200";
   };
@@ -211,8 +212,8 @@ const CourierStatuses = () => {
 
                   <div className="bg-green-50 p-4 rounded-lg border border-green-200">
                     <div className="flex items-center gap-2 mb-2">
-                      <DollarSign className="h-4 w-4 text-green-600" />
-                      <h4 className="text-2xl font-bold text-green-700">
+                      <FaWallet className="h-4 w-4 text-green-600" />
+                      <h4 className="text-2xl font-semibold text-green-700">
                         ৳{totalValue.toFixed(0)}
                       </h4>
                     </div>
@@ -220,7 +221,7 @@ const CourierStatuses = () => {
                   </div>
 
                   <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                    <h4 className="text-2xl font-bold text-purple-700">
+                    <h4 className="text-2xl font-semibold text-purple-700">
                       {activeStatuses}
                     </h4>
                     <p className="text-sm text-purple-600">Active Statuses</p>
@@ -229,7 +230,7 @@ const CourierStatuses = () => {
                   <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
                     <div className="flex items-center gap-2 mb-2">
                       <Package className="h-4 w-4 text-orange-600" />
-                      <h4 className="text-2xl font-bold text-orange-700">
+                      <h4 className="text-2xl font-semibold text-orange-700">
                         ৳{avgOrderValue.toFixed(0)}
                       </h4>
                     </div>
@@ -255,9 +256,6 @@ const CourierStatuses = () => {
                             {status.statusLabel}
                           </h3>
                         </div>
-                        <p className="text-sm opacity-75">
-                          Status: {status.status}
-                        </p>
                       </div>
                       <span className="bg-primary text-white text-xs px-2 py-1 rounded-full min-w-6 text-center">
                         #{index + 1}
@@ -267,7 +265,7 @@ const CourierStatuses = () => {
                     <div className="space-y-2 mb-3">
                       <div className="flex justify-between items-center">
                         <span className="opacity-75">Orders:</span>
-                        <span className="font-bold text-2xl text-primary">
+                        <span className="font-bold text-2xl text-[#333333]">
                           {status.orderCount}
                         </span>
                       </div>
