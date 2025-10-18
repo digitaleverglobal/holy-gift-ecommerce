@@ -4,8 +4,6 @@ import { OrderDetailsProps } from "../types";
 interface TableState {
   expandedRowId: string | null;
   setExpandedRowId: (id: string | null) => void;
-  limit: number;
-  setLimit: (limit: number) => void;
   searchValue: string;
   setSearchValue: (val: string) => void;
   selectedEmployeeId: string;
@@ -17,8 +15,6 @@ interface TableState {
 export const useTableStore = create<TableState>((set) => ({
   expandedRowId: null,
   setExpandedRowId: (id) => set({ expandedRowId: id }),
-  limit: 10,
-  setLimit: (limit) => set({ limit }),
   searchValue: "",
   setSearchValue: (val) => set({ searchValue: val }),
   selectedEmployeeId: "",

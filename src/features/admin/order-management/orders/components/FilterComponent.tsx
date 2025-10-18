@@ -57,6 +57,8 @@ const parseQueryParams = (params: URLSearchParams) => {
     from: params.get("from") || "",
     to: params.get("to") || "",
     page: params.get("page") ? Number(params.get("page")) : 1,
+    limit: params.get("limit") ? Number(params.get("limit")) : 10, // Add limit parsing
+    query: params.get("query") || "", // Add query parsing
     status: getArray("status"),
     employeeAction: params.get("employeeAction") || "",
     orderSource: getArray("orderSource"),
@@ -204,7 +206,7 @@ const FilterComponent = ({
             <div className="grid grid-cols-4 gap-3">
               {/* Order Created at */}
               <div>
-                <h5>Order Created At</h5>
+                <h5 className="mb-1">Order Created At</h5>
                 <DatePickerWithRange
                   date={{
                     from: query.from ? new Date(query.from) : undefined,
@@ -223,7 +225,7 @@ const FilterComponent = ({
 
               {/* Courier Submitted At */}
               <div>
-                <h5>Courier Submitted At</h5>
+                <h5 className="mb-1">Courier Submitted At</h5>
                 <DatePickerWithRange
                   date={{
                     from: query.courierSubmittedAtFrom
@@ -246,7 +248,7 @@ const FilterComponent = ({
 
               {/* Employee */}
               <div>
-                <h5>Employee</h5>
+                <h5 className="mb-1">Employee</h5>
                 <SelectComboWithSearch
                   options={employee}
                   placeholder="Select an Employee"
@@ -258,7 +260,7 @@ const FilterComponent = ({
               {/* Status */}
               {searchParams.get("ref") !== "all" && (
                 <div>
-                  <h5>Status</h5>
+                  <h5 className="mb-1">Status</h5>
                   <ReusableSelect
                     options={[{ label: "All", value: "all" }, ...allStatus]}
                     value={query.ref}
@@ -281,7 +283,7 @@ const FilterComponent = ({
 
               {/* Order Source */}
               <div>
-                <h5>Order Source</h5>
+                <h5 className="mb-1">Order Source</h5>
                 <MultiSelect
                   options={allOrderSouces}
                   value={query.orderSource}
@@ -292,7 +294,7 @@ const FilterComponent = ({
 
               {/* Order Tag */}
               <div>
-                <h5>Order Tag</h5>
+                <h5 className="mb-1">Order Tag</h5>
                 <MultiSelect
                   options={allOrderTag}
                   value={query.orderTag}
@@ -303,7 +305,7 @@ const FilterComponent = ({
 
               {/* Courier */}
               <div>
-                <h5>Courier</h5>
+                <h5 className="mb-1">Courier</h5>
                 <ReusableSelect
                   options={allCourier}
                   placeholder="Select a Courier"
@@ -315,7 +317,7 @@ const FilterComponent = ({
 
               {/* Courier Status */}
               <div>
-                <h5>Courier Status</h5>
+                <h5 className="mb-1">Courier Status</h5>
                 <MultiSelect
                   options={allCourierStatus}
                   value={query.courierStatus}
@@ -326,7 +328,7 @@ const FilterComponent = ({
 
               {/* Courier Success Rate */}
               <div>
-                <h5>Courier Success Rate</h5>
+                <h5 className="mb-1">Courier Success Rate</h5>
                 <ReusableSelect
                   options={allCourierSuccessRate}
                   placeholder="Select Success Rate"
@@ -338,7 +340,7 @@ const FilterComponent = ({
 
               {/* Courier Charged */}
               <div>
-                <h5>Courier Charged</h5>
+                <h5 className="mb-1">Courier Charged</h5>
                 <ReusableSelect
                   options={allCourierCharged}
                   placeholder="Select if Charged"
@@ -350,7 +352,7 @@ const FilterComponent = ({
 
               {/* Product */}
               <div>
-                <h5>Select Product</h5>
+                <h5 className="mb-1">Select Product</h5>
                 <MultiSelect
                   options={allProductOptions}
                   value={query.productIds}
@@ -361,7 +363,7 @@ const FilterComponent = ({
 
               {/* District */}
               <div>
-                <h5>District</h5>
+                <h5 className="mb-1">District</h5>
                 <ReusableSelect
                   options={allDistricts}
                   placeholder="Select District"
@@ -373,7 +375,7 @@ const FilterComponent = ({
 
               {/* Payment Status */}
               <div>
-                <h5>Payment Status</h5>
+                <h5 className="mb-1">Payment Status</h5>
                 <ReusableSelect
                   options={allPaymentStatus}
                   placeholder="Select Payment Status"
@@ -385,7 +387,7 @@ const FilterComponent = ({
 
               {/* Note added at */}
               <div>
-                <h5>Note Added at</h5>
+                <h5 className="mb-1">Note Added at</h5>
                 <DatePickerWithRange
                   date={{
                     from: query.noteAddedAtFrom

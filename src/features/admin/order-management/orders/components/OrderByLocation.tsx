@@ -39,7 +39,7 @@ const OrderByLocation = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button>
+          <Button className="bg-[#212222]">
             <MapPin className="h-4 w-4" />
             District Orders
           </Button>
@@ -125,7 +125,13 @@ const OrderByLocation = () => {
                         <div
                           className="bg-primary h-2 rounded-full"
                           style={{
-                            width: `${(district.orderCount / Math.max(...districts.map((d) => d.orderCount))) * 100}%`,
+                            width: `${
+                              (district.orderCount /
+                                Math.max(
+                                  ...districts.map((d) => d.orderCount)
+                                )) *
+                              100
+                            }%`,
                           }}
                         ></div>
                       </div>

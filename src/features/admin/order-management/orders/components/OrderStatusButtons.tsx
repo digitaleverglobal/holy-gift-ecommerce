@@ -38,18 +38,19 @@ const OrderStatusButtons = ({
   const handleClick = (key: string) => setQuery({ ref: key });
 
   return (
-    <div className="flex flex-wrap gap-3 w-full mb-4 items-center justify-start">
+    <div className="flex flex-wrap gap-2 w-full mb-0 items-center justify-start ">
       {keys.map((key) => {
         const label = { all: "All", ...orderStatus }[
           key as keyof typeof orderStatus
         ];
-        const count = key === "all" ? totalCount : (countMap[key] ?? 0);
+        const count = key === "all" ? totalCount : countMap[key] ?? 0;
 
         return (
           <Button
             key={key}
             variant={ref === key ? "default" : "outline"}
             onClick={() => handleClick(key)}
+            className={`px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap `}
           >
             {label} {count !== undefined && count !== 0 ? `(${count})` : ""}
           </Button>

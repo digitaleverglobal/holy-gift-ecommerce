@@ -34,8 +34,8 @@ const CourierStatuses = () => {
       const data = await getOrderStatusCount(fromDate, toDate);
       setCourierStatuses(data);
     } catch (err) {
-      console.error("Error fetching order statuses:", err);
-      setError("Failed to load order status data");
+      console.error("Error fetching courier statuses:", err);
+      setError("Failed to load courier status data");
     } finally {
       setLoading(false);
     }
@@ -160,16 +160,16 @@ const CourierStatuses = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button className="gap-2">
+          <Button className="gap-2 bg-[#212222]">
             <Truck className="h-4 w-4" />
-            Order Statuses
+            Courier Statuses
           </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-7xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Truck className="h-5 w-5" />
-              Order Status Analytics
+              Courier Status Analytics
               {courierStatuses.length > 0 && !loading && (
                 <span className="text-sm font-normal text-gray-500">
                   ({activeStatuses} statuses, {totalOrders} total orders)
@@ -311,9 +311,10 @@ const CourierStatuses = () => {
               {courierStatuses.length === 0 && !loading && (
                 <div className="text-center py-12 text-gray-500">
                   <Truck className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <p>No order status data available</p>
+                  <p>No courier status data available</p>
                   <p className="text-sm mt-2">
-                    Order statuses will appear here once orders are created
+                    Courier statuses will appear here once orders are submitted
+                    to couriers
                   </p>
                 </div>
               )}

@@ -8,7 +8,7 @@ import {
   IEmployeeOrderCount,
   ICourierStatusCount,
 } from "../types";
-import { allStatus } from "../utils/constant";
+import { allCourierStatus } from "../utils/constant";
 
 export const getOrderSourcesCount = async () => {
   await connectToDatabase();
@@ -195,13 +195,13 @@ export const getOrderStatusCount = async (
     const orderStatusCounts = await OrderModel.aggregate([
       {
         $match: {
-          order_status: { $exists: true, $ne: null },
+          courier_status: { $exists: true, $ne: null },
           ...dateFilter,
         },
       },
       {
         $group: {
-          _id: "$order_status",
+          _id: "$courier_status",
           orderCount: { $sum: 1 },
           totalValue: { $sum: "$grand_total" },
           averageOrderValue: { $avg: "$grand_total" },
@@ -221,13 +221,13 @@ export const getOrderStatusCount = async (
       },
     ]);
 
-    // Map status codes to labels and include all statuses
-    const statusMap = new Map(allStatus.map((s) => [s.value, s.label]));
+    // Map status codes to labels and include all courier statuses
+    const statusMap = new Map(allCourierStatus.map((s) => [s.value, s.label]));
     const countsMap = new Map(
       orderStatusCounts.map((item) => [item.status, item])
     );
 
-    const result: ICourierStatusCount[] = allStatus.map((status) => {
+    const result: ICourierStatusCount[] = allCourierStatus.map((status) => {
       const data = countsMap.get(status.value);
       return {
         status: status.value,

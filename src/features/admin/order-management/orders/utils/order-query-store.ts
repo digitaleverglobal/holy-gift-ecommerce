@@ -4,6 +4,8 @@ export interface OrderQueryState {
   from: string | Date;
   to: string | Date;
   page: number;
+  limit: number; // Add limit to the query state
+  query: string; // Add search query to the state
   status: string[];
   employeeAction: string;
   orderSource: string[];
@@ -39,6 +41,8 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     from: "",
     to: "",
     page: 1,
+    limit: 10, // Add default limit
+    query: "", // Add default search query
     status: [],
     employeeAction: "",
     orderSource: [],
@@ -100,6 +104,8 @@ export const getDefaultFilters = (
     from: fromStr,
     to: toStr,
     page: 1,
+    limit: 10, // Add default limit
+    query: "", // Add default query
     status: [],
     employeeAction: "",
     orderSource: [],

@@ -45,7 +45,7 @@ const OrderSource = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button className="gap-2">
+          <Button className="gap-2 bg-[#212222]">
             <BarChart3 className="h-4 w-4" />
             Order Sources
           </Button>

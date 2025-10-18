@@ -21,8 +21,9 @@ import {
 } from "@/components/ui/table";
 import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import { Button } from "@/components/ui/button";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useTableStore } from "../utils/tableStore";
+import { useOrderQueryStore } from "../utils/order-query-store";
 import { Copy, Minus, Plus, Truck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
@@ -56,11 +57,14 @@ export function OrderDetailsTable({
   const router = useRouter();
   const searchParams = useSearchParams();
   const limitOptions = [10, 25, 50, 100];
+  const { query, setQuery } = useOrderQueryStore();
+
+  // Local search state for immediate UI updates
+  const [localSearchValue, setLocalSearchValue] = useState("");
+
   const {
     expandedRowId,
     setExpandedRowId,
-    limit,
-    setLimit,
     searchValue,
     setSearchValue,
     selectedEmployeeId,
@@ -73,39 +77,56 @@ export function OrderDetailsTable({
     []
   );
 
+  // Initialize from URL on mount only
   useEffect(() => {
-    setSearchValue((searchParams.get("query") as string) ?? "");
-  }, [searchParams, setSearchValue]);
+    const urlLimit = searchParams.get("limit");
+    const urlQuery = searchParams.get("query") || "";
+    const newLimit = urlLimit ? Number(urlLimit) : 10;
 
+    setQuery({ limit: newLimit, query: urlQuery });
+    setSearchValue(urlQuery);
+    setLocalSearchValue(urlQuery); // Initialize local search state
+  }, []); // Only run on mount
+
+  // Handle subsequent search param changes (sync all states)
   useEffect(() => {
-    setLimit(
-      searchParams.get("limit") ? Number(searchParams.get("limit")) : 10
-    );
-  }, [searchParams, setLimit]);
+    const urlQuery = searchParams.get("query") || "";
+    setSearchValue(urlQuery);
+    setLocalSearchValue(urlQuery);
+    setQuery({ query: urlQuery }); // Sync with order query store
+  }, [searchParams, setSearchValue, setQuery]);
 
-  // Debounce updating the URL
+  // Debounced search: Update URL and store when local search value changes
   useEffect(() => {
     const handler = setTimeout(() => {
+      // Update the store state (for other components)
+      setSearchValue(localSearchValue);
+
+      // Update URL parameters
       const params = new URLSearchParams(window.location.search);
-      if (searchValue) {
-        params.set("query", searchValue);
+      if (localSearchValue.trim()) {
+        params.set("query", localSearchValue.trim());
       } else {
         params.delete("query");
       }
+      params.set("page", "1"); // Reset to page 1 when searching
       router.replace(`?${params.toString()}`);
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [searchValue, router]);
+    }, 500); // 500ms debounce delay
 
+    return () => clearTimeout(handler);
+  }, [localSearchValue, router, setSearchValue]);
+
+  // Handle limit changes - update URL and reset to page 1
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    params.set("limit", String(limit));
+    params.set("limit", String(query.limit));
+    params.set("page", "1"); // Reset to page 1 when changing limit
     router.replace(`?${params.toString()}`);
-    table.setPageSize(limit);
-  }, [limit, router]);
+  }, [query.limit, router]);
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchValue(event.target.value);
+    const value = event.target.value;
+    setLocalSearchValue(value); // Update local state immediately for UI responsiveness
   };
 
   // Print Selected Functionality
@@ -475,11 +496,15 @@ Due: ${row.original.due_amount}
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
-    pageCount: total,
+    pageCount: Math.ceil(total / query.limit), // Calculate total pages correctly
     manualPagination: true,
     state: {
       sorting,
       columnFilters,
+      pagination: {
+        pageIndex: page - 1, // TanStack Table uses 0-based indexing
+        pageSize: query.limit,
+      },
     },
   });
   useEffect(() => {
@@ -548,20 +573,49 @@ Due: ${row.original.due_amount}
   return (
     <div className="">
       <div className="flex items-center justify-end py-4 gap-4">
-        <Input
-          placeholder="Search"
-          value={searchValue}
-          onChange={handleSearchChange}
-          className="max-w-60 sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none"
-        />
+        <div className="relative">
+          <Input
+            placeholder="Search orders..."
+            value={localSearchValue}
+            onChange={handleSearchChange}
+            className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
+          />
+          {/* Show loading indicator when there's a pending search */}
+          {localSearchValue !== searchValue && localSearchValue.length > 0 && (
+            <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+            </div>
+          )}
+          {/* Show search icon when not searching */}
+          {localSearchValue === searchValue && (
+            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
+              </svg>
+            </div>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <label htmlFor="limit" className="text-sm font-medium">
             Show
           </label>
           <select
             id="limit"
-            value={limit}
-            onChange={(e) => setLimit(Number(e.target.value))}
+            value={query.limit}
+            onChange={(e) => {
+              const newLimit = Number(e.target.value);
+              setQuery({ limit: newLimit });
+            }}
             className="border rounded px-2 py-1"
           >
             {limitOptions.map((option) => (
@@ -668,9 +722,9 @@ Due: ${row.original.due_amount}
       <Pagination
         pagination={{
           page: page,
-          limit: limit,
+          limit: query.limit,
           total: total,
-          totalPages: Math.ceil(total / limit),
+          totalPages: Math.ceil(total / query.limit),
         }}
         currentPage={page}
         updateQuery={(key, value) => {

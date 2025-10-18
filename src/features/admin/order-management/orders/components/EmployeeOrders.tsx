@@ -44,7 +44,7 @@ const EmployeeOrders = () => {
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button>
+          <Button className="bg-[#212222]">
             <Users className="h-4 w-4" />
             Employee Orders
           </Button>
@@ -154,7 +154,9 @@ const EmployeeOrders = () => {
                       <div
                         className="bg-primary h-2 rounded-full transition-all duration-500"
                         style={{
-                          width: `${(employee.orderCount / totalOrders) * 100}%`,
+                          width: `${
+                            (employee.orderCount / totalOrders) * 100
+                          }%`,
                         }}
                       ></div>
                     </div>
