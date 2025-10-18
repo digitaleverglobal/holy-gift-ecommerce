@@ -62,7 +62,6 @@ export async function GET(
         select: "name _id",
       })
       .lean();
-    console.log("order:", order);
     if (!order) {
       return NextResponse.json(
         { succcess: false, message: "Order not found" },
