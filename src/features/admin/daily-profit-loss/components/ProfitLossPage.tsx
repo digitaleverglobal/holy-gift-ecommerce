@@ -122,9 +122,9 @@ export default function DailyProfitLossPage() {
         }));
         console.log("Transformed Products:", transformedProducts); // Debug log
         setProducts(transformedProducts);
-        toast.success(
-          `Loaded ${transformedProducts.length} product variants successfully!`
-        );
+        // toast.success(
+        //   `Loaded ${transformedProducts.length} product variants successfully!`
+        // );
       } else {
         // Fallback: try to fetch regular products if no variants are found
         console.log(
