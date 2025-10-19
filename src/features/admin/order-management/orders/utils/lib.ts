@@ -16,7 +16,12 @@ export function formatDate(dateString: Date): string {
 
   return `${day}/${month}/${year} - ${hours}:${minutes}${ampm}`;
 }
-export const handleCopy = (text: string) => {
-  toast.success("Copied to clipboard");
-  navigator.clipboard.writeText(text);
+export const handleCopy = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    console.error("Failed to copy text:", error);
+    return false;
+  }
 };

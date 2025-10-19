@@ -28,12 +28,8 @@ const OrderStatusButtons = ({
     [orderStatusCount]
   );
 
-  // Set default ref
-  useEffect(() => {
-    if (!ref && keys.length > 0) {
-      setQuery({ ref: keys[0] });
-    }
-  }, [ref, keys, setQuery]);
+  // Note: Default ref is now handled by FilterComponent initialization
+  // This prevents conflicts between URL params and default setting
 
   const handleClick = (key: string) => {
     // If navigating away from hold_follow_up, clear hold follow up specific filters

@@ -20,6 +20,141 @@ import {
 } from "@/lib/errors/error-handler";
 import { NextRequest, NextResponse } from "next/server";
 
+// Types for fraud check result
+interface FraudCheckResult {
+  mobile_number: string;
+  total_parcels: number;
+  total_delivered: number;
+  total_cancel: number;
+  apis: {
+    Pathao: {
+      total_parcels: number;
+      total_delivered_parcels: number;
+      total_cancelled_parcels: number;
+    };
+    Steadfast: {
+      total_parcels: number;
+      total_delivered_parcels: number;
+      total_cancelled_parcels: number;
+    };
+    RedX: {
+      total_parcels: number;
+      total_delivered_parcels: number;
+      total_cancelled_parcels: number;
+    };
+    Paperfly: {
+      total_parcels: number;
+      total_delivered_parcels: number;
+      total_cancelled_parcels: number;
+    };
+  };
+}
+
+// Fetch courier history from external API
+const fetchCourierHistory = async (
+  mobileNumber: string
+): Promise<FraudCheckResult> => {
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 15));
+
+    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`);
+
+    if (!response.ok) {
+      throw new Error(`API request failed with status ${response.status}`);
+    }
+
+    const details = await response.json();
+
+    const Summaries = details?.data?.Summaries || {};
+
+    // Safely extract values with fallbacks
+    const steadfast = Summaries.Steadfast || {};
+    const redx = Summaries.RedX || {};
+    const pathao = Summaries.Pathao || {};
+    const paperfly = Summaries.Paperfly || {};
+
+    // Calculate totals
+    const totalParcels =
+      (steadfast["Total Parcels"] || 0) +
+      (redx["Total Parcels"] || 0) +
+      (pathao["Total Delivery"] || 0) +
+      (paperfly["Total Parcels"] || 0);
+
+    const totalDelivered =
+      (steadfast["Delivered Parcels"] || 0) +
+      (redx["Delivered Parcels"] || 0) +
+      (pathao["Successful Delivery"] || 0) +
+      (paperfly["Delivered Parcels"] || 0);
+
+    const totalCancel =
+      (steadfast["Canceled Parcels"] || 0) +
+      (redx["Canceled Parcels"] || 0) +
+      (pathao["Canceled Delivery"] || 0) +
+      (paperfly["Canceled Parcels"] || 0);
+
+    return {
+      mobile_number: mobileNumber,
+      total_parcels: totalParcels,
+      total_delivered: totalDelivered,
+      total_cancel: totalCancel,
+      apis: {
+        Pathao: {
+          total_parcels: pathao["Total Delivery"] || 0,
+          total_delivered_parcels: pathao["Successful Delivery"] || 0,
+          total_cancelled_parcels: pathao["Canceled Delivery"] || 0,
+        },
+        Steadfast: {
+          total_parcels: steadfast["Total Parcels"] || 0,
+          total_delivered_parcels: steadfast["Delivered Parcels"] || 0,
+          total_cancelled_parcels: steadfast["Canceled Parcels"] || 0,
+        },
+        RedX: {
+          total_parcels: redx["Total Parcels"] || 0,
+          total_delivered_parcels: redx["Delivered Parcels"] || 0,
+          total_cancelled_parcels: redx["Canceled Parcels"] || 0,
+        },
+        Paperfly: {
+          total_parcels: paperfly["Total Parcels"] || 0,
+          total_delivered_parcels: paperfly["Delivered Parcels"] || 0,
+          total_cancelled_parcels: paperfly["Canceled Parcels"] || 0,
+        },
+      },
+    };
+  } catch (error) {
+    console.error("Error fetching courier history:", error);
+
+    // Return fallback data in case of error
+    return {
+      mobile_number: mobileNumber,
+      total_parcels: 0,
+      total_delivered: 0,
+      total_cancel: 0,
+      apis: {
+        Pathao: {
+          total_parcels: 0,
+          total_delivered_parcels: 0,
+          total_cancelled_parcels: 0,
+        },
+        Steadfast: {
+          total_parcels: 0,
+          total_delivered_parcels: 0,
+          total_cancelled_parcels: 0,
+        },
+        RedX: {
+          total_parcels: 0,
+          total_delivered_parcels: 0,
+          total_cancelled_parcels: 0,
+        },
+        Paperfly: {
+          total_parcels: 0,
+          total_delivered_parcels: 0,
+          total_cancelled_parcels: 0,
+        },
+      },
+    };
+  }
+};
+
 // GET - Get single order details
 export async function GET(
   request: NextRequest,
@@ -131,6 +266,86 @@ export async function GET(
       return acc;
     }, {});
 
+    // Fetch courier success rates from external API
+    let courierHistory: FraudCheckResult | null = null;
+    const customerPhone = (order.customer as any)?.phone;
+
+    if (customerPhone) {
+      try {
+        courierHistory = await fetchCourierHistory(customerPhone);
+      } catch (error) {
+        console.error("Error fetching courier history:", error);
+      }
+    }
+
+    // Calculate courier success rates from the fetched data
+    const calculateSuccessRate = (delivered: number, total: number) => {
+      return total > 0 ? Math.round((delivered / total) * 100) : 0;
+    };
+
+    const courierSuccessRates = courierHistory
+      ? {
+          pathao: {
+            total: courierHistory.apis.Pathao.total_parcels,
+            success: courierHistory.apis.Pathao.total_delivered_parcels,
+            failed: courierHistory.apis.Pathao.total_cancelled_parcels,
+            percentage: calculateSuccessRate(
+              courierHistory.apis.Pathao.total_delivered_parcels,
+              courierHistory.apis.Pathao.total_parcels
+            ),
+          },
+          steadfast: {
+            total: courierHistory.apis.Steadfast.total_parcels,
+            success: courierHistory.apis.Steadfast.total_delivered_parcels,
+            failed: courierHistory.apis.Steadfast.total_cancelled_parcels,
+            percentage: calculateSuccessRate(
+              courierHistory.apis.Steadfast.total_delivered_parcels,
+              courierHistory.apis.Steadfast.total_parcels
+            ),
+          },
+          redx: {
+            total: courierHistory.apis.RedX.total_parcels,
+            success: courierHistory.apis.RedX.total_delivered_parcels,
+            failed: courierHistory.apis.RedX.total_cancelled_parcels,
+            percentage: calculateSuccessRate(
+              courierHistory.apis.RedX.total_delivered_parcels,
+              courierHistory.apis.RedX.total_parcels
+            ),
+          },
+          paperfly: {
+            total: courierHistory.apis.Paperfly.total_parcels,
+            success: courierHistory.apis.Paperfly.total_delivered_parcels,
+            failed: courierHistory.apis.Paperfly.total_cancelled_parcels,
+            percentage: calculateSuccessRate(
+              courierHistory.apis.Paperfly.total_delivered_parcels,
+              courierHistory.apis.Paperfly.total_parcels
+            ),
+          },
+          bizmation: {
+            total: 0,
+            success: 0,
+            failed: 0,
+            percentage: 0,
+          },
+          total: {
+            total: courierHistory.total_parcels,
+            success: courierHistory.total_delivered,
+            failed: courierHistory.total_cancel,
+            percentage: calculateSuccessRate(
+              courierHistory.total_delivered,
+              courierHistory.total_parcels
+            ),
+          },
+        }
+      : {
+          pathao: { total: 0, success: 0, failed: 0, percentage: 0 },
+          steadfast: { total: 0, success: 0, failed: 0, percentage: 0 },
+          redx: { total: 0, success: 0, failed: 0, percentage: 0 },
+          paperfly: { total: 0, success: 0, failed: 0, percentage: 0 },
+          bizmation: { total: 0, success: 0, failed: 0, percentage: 0 },
+          total: { total: 0, success: 0, failed: 0, percentage: 0 },
+        };
+
     // Transform data to match OrderDetails interface
     const transformedOrder = {
       id: order._id.toString(),
@@ -205,15 +420,8 @@ export async function GET(
         paymentMethod: "Cash on Delivery",
       },
 
-      // Mock data for now
-      courierSuccessRates: {
-        pathao: { total: 0, success: 0, failed: 0, percentage: 0 },
-        steadfast: { total: 0, success: 0, failed: 0, percentage: 0 },
-        redx: { total: 0, success: 0, failed: 0, percentage: 0 },
-        paperfly: { total: 0, success: 0, failed: 0, percentage: 0 },
-        bizmation: { total: 0, success: 0, failed: 0, percentage: 0 },
-        total: { total: 0, success: 0, failed: 0, percentage: 0 },
-      },
+      // Real courier success rates from external API
+      courierSuccessRates,
 
       // All notes grouped by type for component access
       notes: {
