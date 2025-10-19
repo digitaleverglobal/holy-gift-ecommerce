@@ -238,18 +238,16 @@ export function FeaturedCategories() {
           ))}
         </div>
 
-        {
-          categories.length > 6 && (
-            <div className="text-center mt-8">
-              <Link
-                href="/categories"
-                className="inline-block px-6 py-3 bg-primary text-white rounded-lg transition-colors"
-              >
-                View All Categories
-              </Link>
-            </div>
-          )
-        }
+        {categories.length > 8 && (
+          <div className="text-center mt-8">
+            <Link
+              href="/categories"
+              className="inline-block px-6 py-3 bg-primary text-white rounded-lg transition-colors"
+            >
+              View All Categories
+            </Link>
+          </div>
+        )}
 
         {/* Show error message if there are fallback categories */}
         {error && categories.length > 0 && (
