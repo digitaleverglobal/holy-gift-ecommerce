@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import React, { useEffect, useState } from "react";
 import { useTableStore } from "../utils/tableStore";
 import { useOrderQueryStore } from "../utils/order-query-store";
-import { Copy, Minus, Plus, Truck } from "lucide-react";
+import { Copy, Minus, Plus, Truck, Check } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
 import TableToolTip from "./TableToolTip";
@@ -39,7 +39,6 @@ import { formatDate, handleCopy } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
 import TransferButton from "./TransferButton";
 import { cn } from "@/lib/utils";
-import { printContent } from "./printContent";
 import ExportDialog from "./ExportDialog";
 import { printInvoice } from "@/features/admin/invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "@/features/admin/invoice/lib/invoiceUtils";
@@ -74,6 +73,9 @@ export function OrderDetailsTable({
 
   // SMS dialog state
   const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
+
+  // Copy state to track which items have been copied
+  const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
 
   const {
     expandedRowId,
@@ -140,6 +142,53 @@ export function OrderDetailsTable({
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setLocalSearchValue(value); // Update local state immediately for UI responsiveness
+  };
+
+  // Custom copy handler with visual feedback
+  const handleCopyWithFeedback = async (text: string, itemId: string) => {
+    const success = await handleCopy(text);
+    if (success) {
+      setCopiedItems((prev) => new Set(prev).add(itemId));
+      // Reset the tick after 2 seconds
+      setTimeout(() => {
+        setCopiedItems((prev) => {
+          const newSet = new Set(prev);
+          newSet.delete(itemId);
+          return newSet;
+        });
+      }, 2000);
+    }
+  };
+
+  // CopyButton component with tick feedback
+  const CopyButton = ({
+    text,
+    itemId,
+    size = 15,
+    className = "cursor-pointer",
+  }: {
+    text: string;
+    itemId: string;
+    size?: number;
+    className?: string;
+  }) => {
+    const isCopied = copiedItems.has(itemId);
+
+    return (
+      <div
+        className={`${className} ${isCopied ? "text-green-600" : ""}`}
+        onClick={() => handleCopyWithFeedback(text, itemId)}
+      >
+        {isCopied ? (
+          <Check
+            size={size}
+            className="animate-in fade-in-0 zoom-in-95 duration-200"
+          />
+        ) : (
+          <Copy size={size} />
+        )}
+      </div>
+    );
   };
 
   // Print Selected Functionality
@@ -563,11 +612,8 @@ export function OrderDetailsTable({
             aria-label="Select row"
             className="cursor-pointer  border-primary"
           />
-          <Copy
-            className="cursor-pointer"
-            size={15}
-            onClick={() =>
-              handleCopy(`
+          <CopyButton
+            text={`
 ${row.original.customer?.name || ""} 
 ${row.original.shipping_address || ""} 
 ${row.original.customer?.phone || ""} 
@@ -589,8 +635,9 @@ Shipping: ${row.original.shipping_charge ?? "N/A"}
 Total: ${row.original.subtotal}
 Paid: ${row.original.paid_amount}
 Due: ${row.original.due_amount}
-`)
-            }
+`}
+            itemId={`select-${row.original._id}`}
+            size={15}
           />
           {row.original.order_status === "in_courier" ? (
             <TableToolTip
@@ -661,10 +708,10 @@ Due: ${row.original.due_amount}
               >
                 {row.original.customer?.name}
               </Link>
-              <Copy
-                className="cursor-pointer"
+              <CopyButton
+                text={row.original.customer?.name || ""}
+                itemId={`name-${row.original._id}`}
                 size={15}
-                onClick={() => handleCopy(row.original.customer?.name || "")}
               />
             </div>
             <div className="">
@@ -686,12 +733,11 @@ Due: ${row.original.due_amount}
                     <FaPhone size={12} color="#fff" />
                   </Link>
                   <div className="bg-[#007bff] p-1 rounded cursor-pointer">
-                    <Copy
+                    <CopyButton
+                      text={row.original.customer?.phone || ""}
+                      itemId={`phone-${row.original._id}`}
                       size={12}
-                      color="#fff"
-                      onClick={() =>
-                        handleCopy(row.original.customer?.phone || "")
-                      }
+                      className="text-white cursor-pointer"
                     />
                   </div>
                 </div>
@@ -743,10 +789,10 @@ Due: ${row.original.due_amount}
               {row.original.shipping_address}
             </div>
           </Link>
-          <Copy
-            className="cursor-pointer"
+          <CopyButton
+            text={row.original.shipping_address}
+            itemId={`address-${row.original._id}`}
             size={15}
-            onClick={() => handleCopy(row.original.shipping_address)}
           />
         </div>
       ),
