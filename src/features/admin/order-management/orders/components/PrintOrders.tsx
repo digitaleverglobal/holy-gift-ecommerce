@@ -47,16 +47,8 @@ interface OrderData {
   after_discount: number;
 }
 
-interface PaginationInfo {
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  itemsPerPage: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
-}
-
-const limitOptions = [10, 25, 50, 100];
+// Configuration for maximum records to load
+const MAX_RECORDS_TO_LOAD = 1000; // Adjust this number as needed
 
 // Skeleton component for loading state
 const TableSkeleton = () => {
@@ -130,18 +122,10 @@ const PrintOrders = () => {
   const [ordersData, setOrdersData] = useState<OrderData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [limit, setLimit] = useState(10);
   const [isFetching, setIsFetching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [pagination, setPagination] = useState<PaginationInfo>({
-    currentPage: 1,
-    totalPages: 1,
-    totalItems: 0,
-    itemsPerPage: 10,
-    hasNextPage: false,
-    hasPrevPage: false,
-  });
+  const [totalItems, setTotalItems] = useState(0);
   const searchParams = useSearchParams();
 
   // Debounce search input - increased delay for smoother typing
@@ -160,7 +144,7 @@ const PrintOrders = () => {
       header: "S.No.",
       size: 60,
       cell: ({ row }) => {
-        const serialNo = (pagination.currentPage - 1) * limit + row.index + 1;
+        const serialNo = row.index + 1;
         return <div className="text-center font-medium">{serialNo}</div>;
       },
     },
@@ -290,85 +274,56 @@ const PrintOrders = () => {
     setToDate(defaultTo);
   }, [searchParams]);
 
-  // Fetch orders data with pagination and search
-  const fetchOrdersData = useCallback(
-    async (page: number = 1) => {
-      setIsFetching(true);
-      try {
-        const params = new URLSearchParams({
-          from: fromDate,
-          to: toDate,
-          limit: limit.toString(),
-          page: page.toString(),
-        });
-        if (debouncedSearch.trim()) {
-          params.append("search", debouncedSearch.trim());
-        }
-        const response = await api.get(`/order/print?${params.toString()}`);
-        if (response?.data) {
-          const { data, pagination: paginationData } = response.data.data;
-          setOrdersData(data);
-          setPagination(paginationData);
-        }
-      } catch (error) {
-        console.error("Error fetching orders:", error);
-        if (error instanceof AxiosError) {
-          toast.error(error.message);
-        }
-        setOrdersData([]);
-        setPagination({
-          currentPage: 1,
-          totalPages: 1,
-          totalItems: 0,
-          itemsPerPage: limit,
-          hasNextPage: false,
-          hasPrevPage: false,
-        });
-      } finally {
-        setIsFetching(false);
+  // Fetch all orders data by requesting a large limit
+  const fetchOrdersData = useCallback(async () => {
+    setIsFetching(true);
+    try {
+      const params = new URLSearchParams({
+        from: fromDate,
+        to: toDate,
+        limit: MAX_RECORDS_TO_LOAD.toString(), // Request large number of records to get all data
+        page: "1",
+      });
+      if (debouncedSearch.trim()) {
+        params.append("search", debouncedSearch.trim());
       }
-    },
-    [fromDate, toDate, limit, debouncedSearch]
-  );
+      const response = await api.get(`/order/print?${params.toString()}`);
+      if (response?.data) {
+        const { data } = response.data.data;
+        setOrdersData(data);
+        setTotalItems(data.length);
+
+        // Show warning if we hit the maximum limit (might indicate more data available)
+        if (data.length >= MAX_RECORDS_TO_LOAD) {
+          toast.warning(
+            `Loaded ${MAX_RECORDS_TO_LOAD} records (maximum). There might be more data available.`
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching orders:", error);
+      if (error instanceof AxiosError) {
+        toast.error(error.message);
+      }
+      setOrdersData([]);
+      setTotalItems(0);
+    } finally {
+      setIsFetching(false);
+    }
+  }, [fromDate, toDate, debouncedSearch]);
 
   useEffect(() => {
     if (isOpen) {
-      fetchOrdersData(1);
+      fetchOrdersData();
     } else {
       setOrdersData([]);
       setSearchQuery("");
       setDebouncedSearch("");
     }
-  }, [isOpen, fromDate, toDate, limit, debouncedSearch, fetchOrdersData]);
-
-  const handlePageChange = (page: number) => {
-    if (page >= 1 && page <= pagination.totalPages) {
-      fetchOrdersData(page);
-    }
-  };
-
-  const handleLimitChange = (newLimit: number) => {
-    setLimit(newLimit);
-  };
+  }, [isOpen, fromDate, toDate, debouncedSearch, fetchOrdersData]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
-  };
-
-  const getPageNumbers = () => {
-    const pages = [];
-    const maxVisiblePages = 5;
-    const currentPage = pagination.currentPage;
-    const totalPages = pagination.totalPages;
-    let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
-    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
-    if (endPage - startPage + 1 < maxVisiblePages) {
-      startPage = Math.max(1, endPage - maxVisiblePages + 1);
-    }
-    for (let i = startPage; i <= endPage; i++) {
-      pages.push(i);
-    }
-    return pages;
   };
 
   // Handle Print Function - A4 optimized format
@@ -687,8 +642,7 @@ const PrintOrders = () => {
                   ordersData.length > 0
                     ? ordersData
                         .map((order, index) => {
-                          const serialNo =
-                            (pagination.currentPage - 1) * limit + index + 1;
+                          const serialNo = index + 1;
                           return `
                       <tr>
                         <td class="text-center font-semibold">${serialNo}</td>
@@ -754,11 +708,7 @@ const PrintOrders = () => {
 
             <div class="print-footer">
               <p><strong>Generated from HolyGift Order Management System</strong></p>
-              <p>Page ${pagination.currentPage} of ${
-      pagination.totalPages
-    } | Showing ${ordersData.length} of ${
-      pagination.totalItems
-    } total records</p>
+              <p>Showing all ${ordersData.length} records</p>
               <p>Printed on ${new Date().toLocaleString()} | Report ID: ${Date.now()}</p>
             </div>
           </div>
@@ -809,7 +759,7 @@ const PrintOrders = () => {
     try {
       // Prepare data for Excel
       const excelData = ordersData.map((order, index) => {
-        const serialNo = (pagination.currentPage - 1) * limit + index + 1;
+        const serialNo = index + 1;
         return {
           "S.No.": serialNo,
           "Product Name": order.title,
@@ -843,7 +793,7 @@ const PrintOrders = () => {
       // Generate Excel file
       const fileName = `orders_${fromDate.split("T")[0]}_to_${
         toDate.split("T")[0]
-      }_page_${pagination.currentPage}.xlsx`;
+      }_export.xlsx`;
       XLSX.writeFile(wb, fileName);
     } catch (error) {
       console.error("Error generating Excel file:", error);
@@ -853,72 +803,6 @@ const PrintOrders = () => {
     }
   };
 
-  // Handle Export All Data (if you want to export all pages, not just current page)
-  const handleExportAll = async () => {
-    setIsExporting(true);
-    try {
-      // Fetch all data without pagination
-      const params = new URLSearchParams({
-        from: fromDate,
-        to: toDate,
-        limit: "10000", // Large number to get all data
-        page: "1",
-      });
-      if (debouncedSearch.trim()) {
-        params.append("search", debouncedSearch.trim());
-      }
-
-      const response = await api.get(`/order/print?${params.toString()}`);
-      if (response?.data) {
-        const { data: allOrdersData } = response.data.data;
-
-        // Prepare data for Excel
-        const excelData = allOrdersData.map(
-          (order: OrderData, index: number) => {
-            return {
-              "S.No.": index + 1,
-              "Product Name": order.title,
-              "Available Quantity": order.available_quantity,
-              "Order Quantity": order.order_quantity,
-              "Amount (৳)": order.amount,
-              "Discount (৳)": order.discount,
-              "Final Amount (৳)": order.after_discount,
-            };
-          }
-        );
-
-        // Create workbook and worksheet
-        const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.json_to_sheet(excelData);
-
-        // Set column widths
-        const colWidths = [
-          { wch: 8 }, // S.No.
-          { wch: 40 }, // Product Name
-          { wch: 18 }, // Available Quantity
-          { wch: 15 }, // Order Quantity
-          { wch: 15 }, // Amount (৳)
-          { wch: 15 }, // Discount (৳)
-          { wch: 18 }, // Final Amount (৳)
-        ];
-        ws["!cols"] = colWidths;
-
-        // Add worksheet to workbook
-        XLSX.utils.book_append_sheet(wb, ws, "Orders");
-
-        // Generate Excel file
-        const fileName = `orders_${fromDate.split("T")[0]}_to_${
-          toDate.split("T")[0]
-        }_all_data.xlsx`;
-        XLSX.writeFile(wb, fileName);
-      }
-    } catch (error) {
-      console.error("Error exporting all data:", error);
-      toast.error("❌ Failed to export all data");
-    } finally {
-      setIsExporting(false);
-    }
-  };
   return (
     <div>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -948,9 +832,7 @@ const PrintOrders = () => {
                 </div>
                 <div className="flex items-center gap-1">
                   <Package className="h-4 w-4" />
-                  <span className="font-medium">
-                    {pagination.totalItems} total orders
-                  </span>
+                  <span className="font-medium">{totalItems} total orders</span>
                 </div>
               </div>
               {debouncedSearch && (
@@ -1001,49 +883,17 @@ const PrintOrders = () => {
                 </div>
               ) : (
                 <>
-                  {/* Controls Bar */}
+                  {/* Summary Info */}
                   <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-3">
-                      <label
-                        htmlFor="limit"
-                        className="text-sm font-medium text-gray-700"
-                      >
-                        Show
-                      </label>
-                      <select
-                        id="limit"
-                        value={limit}
-                        onChange={(e) =>
-                          handleLimitChange(Number(e.target.value))
-                        }
-                        className="border border-gray-300 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        disabled={isFetching}
-                      >
-                        {limitOptions.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="text-sm text-gray-700">entries</span>
-                    </div>
                     <div className="text-sm text-gray-600 bg-gray-50 px-3 py-1.5 rounded-md border">
-                      Showing{" "}
+                      Loaded{" "}
                       <span className="font-medium text-gray-900">
-                        {(pagination.currentPage - 1) * limit + 1}
+                        {totalItems}
                       </span>{" "}
-                      to{" "}
-                      <span className="font-medium text-gray-900">
-                        {Math.min(
-                          pagination.currentPage * limit,
-                          pagination.totalItems
-                        )}
-                      </span>{" "}
-                      of{" "}
-                      <span className="font-medium text-gray-900">
-                        {pagination.totalItems}
-                      </span>{" "}
-                      entries
+                      products{" "}
+                      {totalItems >= MAX_RECORDS_TO_LOAD
+                        ? "(max limit reached)"
+                        : ""}
                     </div>
                   </div>
 
@@ -1110,78 +960,6 @@ const PrintOrders = () => {
                       </TableBody>
                     </Table>
                   </div>
-
-                  {/* Pagination */}
-                  <div className="flex items-center justify-between mt-6">
-                    <div className="text-sm text-gray-600">
-                      Page{" "}
-                      <span className="font-medium text-gray-900">
-                        {pagination.currentPage}
-                      </span>{" "}
-                      of{" "}
-                      <span className="font-medium text-gray-900">
-                        {pagination.totalPages}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePageChange(1)}
-                        disabled={!pagination.hasPrevPage || isFetching}
-                        className="text-xs"
-                      >
-                        First
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          handlePageChange(pagination.currentPage - 1)
-                        }
-                        disabled={!pagination.hasPrevPage || isFetching}
-                        className="text-xs"
-                      >
-                        Previous
-                      </Button>
-                      {getPageNumbers().map((page) => (
-                        <Button
-                          key={page}
-                          variant={
-                            pagination.currentPage === page
-                              ? "default"
-                              : "outline"
-                          }
-                          size="sm"
-                          onClick={() => handlePageChange(page)}
-                          disabled={isFetching}
-                          className="text-xs min-w-[32px]"
-                        >
-                          {page}
-                        </Button>
-                      ))}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          handlePageChange(pagination.currentPage + 1)
-                        }
-                        disabled={!pagination.hasNextPage || isFetching}
-                        className="text-xs"
-                      >
-                        Next
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePageChange(pagination.totalPages)}
-                        disabled={!pagination.hasNextPage || isFetching}
-                        className="text-xs"
-                      >
-                        Last
-                      </Button>
-                    </div>
-                  </div>
                 </>
               )}
             </div>
@@ -1234,24 +1012,7 @@ const PrintOrders = () => {
                   ) : (
                     <>
                       <FileDown className="h-4 w-4 mr-2" />
-                      Export Page
-                    </>
-                  )}
-                </Button>
-                <Button
-                  onClick={handleExportAll}
-                  disabled={
-                    isFetching || isExporting || ordersData.length === 0
-                  }
-                  variant="outline"
-                  className="flex-1 sm:flex-none"
-                >
-                  {isExporting ? (
-                    "Exporting..."
-                  ) : (
-                    <>
-                      <FileDown className="h-4 w-4 mr-2" />
-                      Export All
+                      Export Excel
                     </>
                   )}
                 </Button>
