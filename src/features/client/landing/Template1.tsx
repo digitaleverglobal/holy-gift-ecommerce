@@ -9,6 +9,7 @@ import { HighlightProducts } from "./components/HighlightProducts";
 import { CampaignSection } from "./components/CampaignSection";
 import TrustBadge from "./components/TrustBadge";
 import OrderTrack from "@/components/Shared/OrderTrack";
+import WhatsAppFloat from "@/components/Shared/WhatsAppFloat";
 
 const Template1: React.FC = () => {
   return (
@@ -36,6 +37,12 @@ const Template1: React.FC = () => {
       </main>
       <OrderTrack />
       <NewsletterSection />
+
+      {/* WhatsApp Floating Button */}
+      <WhatsAppFloat
+        phoneNumber="+8801712345678"
+        message="Hello! I'm interested in your products from Holy Gift E-commerce. Can you help me?"
+      />
     </>
   );
 };

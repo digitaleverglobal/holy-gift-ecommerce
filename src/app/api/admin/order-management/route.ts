@@ -231,6 +231,12 @@ export async function GET(request: NextRequest) {
     }
     console.log("🚀 Merged Parameters:", merged);
     console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
+    console.log(
+      "🚀 Order Status Filter:",
+      merged.ref,
+      "->",
+      matchStage.order_status
+    );
 
     // Pagination
     const page = Number(merged.page) || 1;
@@ -631,6 +637,14 @@ export async function GET(request: NextRequest) {
         },
       }
     );
+
+    // Apply main filters (order_status, payment_status, etc.) - must come after customer lookup
+    const earlyMatchStage: any = { ...matchStage };
+    delete earlyMatchStage.$or; // Remove search queries for late application
+
+    if (Object.keys(earlyMatchStage).length > 0) {
+      pipeline.push({ $match: earlyMatchStage });
+    }
 
     // Apply remaining filters that depend on lookups (search queries, etc.)
     const lateMatchStage: any = {};

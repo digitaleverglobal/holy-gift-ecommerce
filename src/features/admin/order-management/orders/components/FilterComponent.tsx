@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import React, { useEffect } from "react";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
 import { SelectComboWithSearch } from "./SelectWithSearch";
 import { MultiSelect } from "./MultiSelect";
@@ -52,7 +52,7 @@ const parseQueryParams = (params: URLSearchParams) => {
     return val.split(",").filter(Boolean);
   };
   return {
-    ref: params.get("ref") || "",
+    ref: params.get("ref") || "all",
     from: params.get("from") || "",
     to: params.get("to") || "",
     page: params.get("page") ? Number(params.get("page")) : 1,
@@ -112,6 +112,9 @@ const FilterComponent = ({
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  // Track if we're in the initial load to prevent immediate navigation
+  const [isInitializing, setIsInitializing] = React.useState(true);
+
   // Auto-set Hold Follow Up dates when ref changes to "hold_follow_up"
   useEffect(() => {
     if (query.ref === "hold_follow_up") {
@@ -145,13 +148,20 @@ const FilterComponent = ({
         });
       }
     }
+    // Mark initialization as complete
+    setIsInitializing(false);
   }, [searchParams, initializeQuery, setQuery]);
 
-  // When query changes, update URL
+  // When query changes, update URL and refresh data (but not during initial load)
   useEffect(() => {
+    // Skip navigation during initial load
+    if (isInitializing) return;
+
     const str = buildQueryString(query);
-    router.replace(`?${str}`);
-  }, [query, router]);
+    router.push(`?${str}`);
+    // Force server component refresh to re-fetch data
+    router.refresh();
+  }, [query, router, isInitializing]);
 
   const updateQuery = (updates: Partial<typeof query>) => {
     setQuery(updates);
