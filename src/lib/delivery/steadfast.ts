@@ -167,7 +167,7 @@ export class SteadfastService {
       this.validateOrderData(orderData);
 
       console.log("Steadfast API request:", {
-        url: `${SteadfastService.NEXT_PUBLIC_BASE_URL}/create_order`,
+        url: `${SteadfastService.BASE_URL}/create_order`,
         orderData,
         hasApiKey: !!this.apiKey,
         hasSecretKey: !!this.secretKey,
@@ -196,7 +196,7 @@ export class SteadfastService {
 
         try {
           const response = await axios.post<SteadfastResponse>(
-            `${SteadfastService.NEXT_PUBLIC_BASE_URL}/create_order`,
+            `${SteadfastService.BASE_URL}/create_order`,
             orderData,
             {
               headers,
