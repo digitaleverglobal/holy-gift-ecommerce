@@ -324,7 +324,7 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
           </p>
         </div>
         <Button onClick={handleAddNew}>
-          <Plus className="w-4 h-4 mr-2" />
+          <Plus className="w-4 h-4 " />
           Add Navbar Item
         </Button>
       </div>

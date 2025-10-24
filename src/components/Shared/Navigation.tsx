@@ -410,7 +410,7 @@ function DesktopSearchBar({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="hidden md:flex items-center justify-end flex-1 max-w-lg ">
+    <div className="hidden md:flex items-center justify-end flex-1 max-w-sm ">
       <form onSubmit={handleSearch} className="w-full relative">
         <div className="relative group ">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
