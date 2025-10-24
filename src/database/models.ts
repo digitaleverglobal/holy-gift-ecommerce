@@ -26,6 +26,7 @@ import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { OrderPaymentModel } from "@/features/admin/orders/schema/orderPaymentSchema";
 import { SocialLinkModel } from "@/features/admin/content-management/schema/social-links.schema";
+import { NavbarItemModel } from "@/features/admin/content-management/schema/navbar.schema";
 import { FAQModel } from "@/features/admin/faq/schema/faq.schema";
 import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
 import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.schema";
@@ -55,6 +56,7 @@ export {
   PermissionModel,
   OrderPaymentModel,
   SocialLinkModel,
+  NavbarItemModel,
   FAQModel,
   IncomeModel,
   ExpenseModel,
@@ -88,6 +90,7 @@ export function ensureModelsRegistered() {
     PermissionModel,
     OrderPaymentModel,
     SocialLinkModel,
+    NavbarItemModel,
     FAQModel,
     IncomeModel,
     ExpenseModel,
