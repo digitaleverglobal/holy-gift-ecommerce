@@ -189,12 +189,14 @@ interface CampaignHeaderProps {
   campaign: ProductCampaign;
   onProductSelect?: (productId: string) => void;
   className?: string;
+  selectedProduct?: any; // Add selectedProduct prop
 }
 
 export function CampaignHeader({
   campaign,
   onProductSelect,
   className = "",
+  selectedProduct,
 }: CampaignHeaderProps) {
   // Track campaign view when component mounts
   useEffect(() => {
@@ -204,7 +206,7 @@ export function CampaignHeader({
   return (
     <div className={`space-y-6 ${className}`}>
       {/* Campaign Titles - Display all titles one by one */}
-      <div className="text-center space-y-4">
+      <div className="text-center space-y-3 sm:space-y-4">
         {campaign.titles && campaign.titles.length > 0 ? (
           campaign.titles.map((title, index) => (
             <motion.h1
@@ -212,14 +214,19 @@ export function CampaignHeader({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: index * 0.2 }}
-              className={`text-lg  md:text-xl lg:text-2xl font-semibold text-[#333333] ${getFontClass(
-                title,
-                "title"
-              )} ${
-                index === 0
-                  ? "text-lg md:text-xl lg:text-2xl bg-yellow-100/50 px-4 py-2 rounded-lg "
-                  : "bg-violet-100/50 px-3 py-1 rounded-md"
-              }`}
+              className={`
+                ${getFontClass(title, "title")}
+                ${
+                  index === 0
+                    ? "text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold text-[#333333] bg-yellow-100/50 px-3 sm:px-4 py-2 sm:py-3 rounded-lg mx-2"
+                    : "text-sm sm:text-base md:text-lg lg:text-xl font-semibold text-[#333333] bg-violet-100/50 px-2 sm:px-3 py-1 sm:py-2 rounded-md mx-1"
+                }
+                leading-relaxed break-words hyphens-auto
+              `}
+              style={{
+                lineHeight: isBengaliText(title) ? "1.6" : "1.4",
+                wordBreak: "break-word",
+              }}
             >
               {title}
             </motion.h1>
@@ -229,7 +236,7 @@ export function CampaignHeader({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900"
+            className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900"
           >
             Campaign Title
           </motion.h1>
@@ -244,21 +251,21 @@ export function CampaignHeader({
           transition={{ duration: 0.6, delay: 0.3 }}
           className="space-y-4"
         >
-          <div className="grid grid-cols-1  gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             {campaign.cover_images.map((image, index) => (
               <motion.div
                 key={index}
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="relative aspect-video overflow-hidden  rounded-lg "
+                className="relative aspect-video overflow-hidden rounded-lg shadow-lg"
               >
                 <Image
                   src={image || "/placeholder.svg"}
                   alt={`Cover Image ${index + 1}`}
-                  className="w-full h-full object-cover  transition-transform duration-300"
+                  className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                   layout="fill"
-                  objectFit="contain"
+                  objectFit="cover"
                 />
               </motion.div>
             ))}
@@ -302,7 +309,7 @@ export function CampaignHeader({
           transition={{ duration: 0.6, delay: 0.7 }}
           className="space-y-4"
         >
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-3">
             {campaign.gallery_images.map((image, index) => (
               <motion.div
                 key={index}
@@ -317,7 +324,7 @@ export function CampaignHeader({
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300"></div>
-                <div className="absolute bottom-2 right-2 bg-white/80 text-gray-800 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <div className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 bg-white/80 text-gray-800 text-xs px-1 sm:px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                   {index + 1}
                 </div>
               </motion.div>
@@ -327,8 +334,8 @@ export function CampaignHeader({
       )}
 
       {/* Two Column Layout for Countdown Timer */}
-      {/* <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-start-2 lg:col-span-2">
+      {/* <div className="flex justify-center">
+        <div className="w-full max-w-md">
           <CountdownTimer endDate={campaign.ending_date} />
         </div>
       </div> */}
