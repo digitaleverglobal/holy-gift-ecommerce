@@ -142,13 +142,15 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if any title already exists
+    // Check if all titles already exist in the same campaign
     const existingCampaign = await CampaignModel.findOne({
-      titles: { $in: campaignData.titles },
+      titles: { $all: campaignData.titles, $size: campaignData.titles.length },
     });
 
     if (existingCampaign) {
-      throw new BadRequestError("One or more campaign titles already exist");
+      throw new BadRequestError(
+        "Campaign with all these titles already exists"
+      );
     }
 
     // Create campaign using Mongoose model

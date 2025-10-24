@@ -93,15 +93,6 @@ const campaignSchema = new Schema<ICampaign>(
   }
 );
 
-// Indexes
-campaignSchema.index({ titles: 1 });
-campaignSchema.index({ status: 1 });
-campaignSchema.index({ created_at: -1 });
-campaignSchema.index({ ending_date: 1 });
-campaignSchema.index({ is_show_home_page: 1 });
-campaignSchema.index({ product_variants: 1 });
-campaignSchema.index({ titles: "text" });
-
 // Prevent duplicate model compilation
 export const CampaignModel =
   mongoose.models.Campaign ||
