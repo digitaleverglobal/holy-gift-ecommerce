@@ -23,6 +23,7 @@ import {
   ProductCampaign,
   ProductCampaignProduct,
 } from "@/lib/api/product-campaigns";
+import { CampaignProductSelector } from "./CampaignProductSelector";
 
 // Helper function for price formatting
 const formatPrice = (price: number) => {
@@ -81,6 +82,9 @@ interface OrderFormProps {
   onQuantityChange?: (newQuantity: number) => void;
   campaign?: ProductCampaign | null;
   selectedCampaignProduct?: ProductCampaignProduct | null;
+  // Campaign product selector props
+  currentProductSlug?: string;
+  onCampaignProductSelect?: (product: ProductCampaignProduct) => void;
 }
 
 export function OrderForm({
@@ -94,6 +98,8 @@ export function OrderForm({
   onQuantityChange,
   campaign,
   selectedCampaignProduct,
+  currentProductSlug,
+  onCampaignProductSelect,
 }: OrderFormProps) {
   const [deliveryOptions, setDeliveryOptions] = useState<DeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
@@ -210,7 +216,10 @@ export function OrderForm({
   };
 
   return (
-    <div id="order-form-section" className="max-w-6xl mx-auto px-4 py-8">
+    <div
+      id="order-form-section"
+      className="max-w-7xl mx-auto px-4 md:px-0 py-8"
+    >
       {/* Header */}
       <div className="text-center mb-6">
         <h2 className="text-3xl font-bold text-[#333333] mb-1">
@@ -553,39 +562,18 @@ export function OrderForm({
         {/* Right Column - Order Summary */}
         <div className="lg:col-span-1">
           <div className="sticky top-6 space-y-6">
-            {/* Campaign Info */}
-            {campaign && selectedCampaignProduct && (
-              <Card className="border-2 gap-1 border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50">
+            {/* Campaign Product Selector - Show for any active campaign */}
+            {campaign && (
+              <Card className="border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50">
                 <CardContent className="p-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="bg-blue-600 text-white text-xs font-semibold px-2 py-1 rounded-full">
-                      CAMPAIGN
-                    </span>
-                    <span className="text-sm font-medium text-blue-800 truncate">
-                      {campaign.title}
-                    </span>
-                  </div>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Product:</span>
-                      <span className="font-medium text-gray-900 text-right flex-1 ml-2 truncate">
-                        {selectedCampaignProduct.product.title}
-                      </span>
-                    </div>
-                    {selectedCampaignProduct.variant_price.special && (
-                      <div className="flex justify-between items-center">
-                        <span className="text-gray-600">Special Price:</span>
-                        <div className="text-right">
-                          <span className="font-semibold text-green-600">
-                            ৳{selectedCampaignProduct.variant_price.special}
-                          </span>
-                          <span className="text-xs text-gray-500 line-through ml-1">
-                            ৳{selectedCampaignProduct.variant_price.regular}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <CampaignProductSelector
+                    products={campaign.products}
+                    campaignId={campaign._id}
+                    currentProductSlug={currentProductSlug}
+                    selectedProduct={selectedCampaignProduct}
+                    onProductSelect={onCampaignProductSelect || (() => {})}
+                    className="space-y-4"
+                  />
                 </CardContent>
               </Card>
             )}

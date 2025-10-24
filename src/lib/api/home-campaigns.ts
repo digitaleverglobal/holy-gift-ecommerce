@@ -23,9 +23,10 @@ export interface HomeCampaignProduct {
 
 export interface HomeCampaign {
   _id: string;
-  title: string;
-  description: string;
-  images: string[];
+  titles: string[]; // Changed from single title to array of titles
+  cover_images: string[]; // Added cover images
+  gallery_images: string[]; // Added gallery images
+  gallery_image_titles: string[]; // Added gallery image titles
   ending_date: string;
   status: string;
   views: number;
@@ -34,6 +35,10 @@ export interface HomeCampaign {
   created_at: string;
   updated_at: string;
   products: HomeCampaignProduct[];
+  // Computed field for backward compatibility
+  title?: string;
+  description?: string;
+  images?: string[];
 }
 
 export interface HomeCampaignsResponse {

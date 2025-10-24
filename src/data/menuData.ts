@@ -313,6 +313,11 @@ export const menuData: MenuItem[] = [
     icon: "FileText",
     children: [
       {
+        id: "navbar",
+        label: "Navbar",
+        href: "/admin/content-management/navbar",
+      },
+      {
         id: "hero-sections",
         label: "Hero Sections",
         href: "/admin/content-management/hero-sections",

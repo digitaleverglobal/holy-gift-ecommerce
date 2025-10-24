@@ -134,7 +134,7 @@ export function CampaignsListPage({
 
   const columns: ColumnDef<Campaign>[] = [
     {
-      accessorKey: "title",
+      accessorKey: "titles",
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -147,21 +147,39 @@ export function CampaignsListPage({
       ),
       cell: ({ row }) => {
         const campaign = row.original;
+
+        // Get the primary cover image
+        const primaryImage =
+          campaign.cover_images && campaign.cover_images.length > 0
+            ? campaign.cover_images[0]
+            : null;
+
+        // Calculate total images count
+        const totalImages =
+          (campaign.cover_images?.length || 0) +
+          (campaign.gallery_images?.length || 0);
+
+        // Get the first title or fallback
+        const primaryTitle =
+          campaign.titles && campaign.titles.length > 0
+            ? campaign.titles[0]
+            : "Untitled Campaign";
+
         return (
           <div className="flex items-center gap-4">
             <div className="relative group">
-              {campaign.images && campaign.images.length > 0 ? (
+              {primaryImage ? (
                 <div className="relative">
                   <Image
-                    src={campaign.images[0] || "/placeholder.svg"}
-                    alt={campaign.title}
+                    src={primaryImage}
+                    alt={primaryTitle}
                     width={80}
                     height={64}
                     className="h-16 w-20 rounded-lg object-cover border-2 border-border group-hover:border-primary transition-colors"
                   />
-                  {campaign.images.length > 1 && (
+                  {totalImages > 1 && (
                     <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center font-semibold">
-                      {campaign.images.length}
+                      {totalImages}
                     </div>
                   )}
                 </div>
@@ -173,24 +191,41 @@ export function CampaignsListPage({
               <div className="absolute inset-0 bg-black/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-sm truncate">{campaign.title}</p>
-              <p className="text-xs text-muted-foreground mb-1">
-                {(() => {
-                  // Remove HTML tags to get plain text
-                  const text = campaign.description
-                    ? campaign.description.replace(/<[^>]+>/g, "")
-                    : "No description";
-
-                  // Limit to 50 chars
-                  const truncated =
-                    text.length > 50 ? text.slice(0, 50).trim() + "..." : text;
-
-                  return truncated;
-                })()}
+              <p
+                className="font-medium text-sm text-wrap max-w-[500px]"
+                title={primaryTitle}
+              >
+                {primaryTitle}
               </p>
+              {campaign.titles && campaign.titles.length > 1 && (
+                <p className="text-xs text-muted-foreground mb-1">
+                  +{campaign.titles.length - 1} more title
+                  {campaign.titles.length > 2 ? "s" : ""}
+                </p>
+              )}
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                {campaign.cover_images && campaign.cover_images.length > 0 && (
+                  <span>Cover: {campaign.cover_images.length}</span>
+                )}
+                {campaign.gallery_images &&
+                  campaign.gallery_images.length > 0 && (
+                    <span>Gallery: {campaign.gallery_images.length}</span>
+                  )}
+              </div>
             </div>
           </div>
         );
+      },
+      sortingFn: (rowA, rowB, columnId) => {
+        const titleA =
+          rowA.original.titles && rowA.original.titles.length > 0
+            ? rowA.original.titles[0].toLowerCase()
+            : "";
+        const titleB =
+          rowB.original.titles && rowB.original.titles.length > 0
+            ? rowB.original.titles[0].toLowerCase()
+            : "";
+        return titleA.localeCompare(titleB);
       },
     },
     {

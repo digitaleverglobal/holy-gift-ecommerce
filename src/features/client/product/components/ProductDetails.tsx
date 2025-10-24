@@ -280,6 +280,14 @@ export function ProductDetails({
 
   // Initialize campaign product selection when campaign data is available
   useEffect(() => {
+    console.log("Campaign data check:", {
+      campaignData,
+      activeCampaign,
+      hasActiveCampaign: !!activeCampaign,
+      campaignTitles: activeCampaign?.titles,
+      campaignCoverImages: activeCampaign?.cover_images,
+    });
+
     if (activeCampaign) {
       const currentProductInCampaign = activeCampaign.products.find(
         (p) => p.product.slug === product.slug
@@ -288,7 +296,7 @@ export function ProductDetails({
         setSelectedCampaignProduct(currentProductInCampaign);
       }
     }
-  }, [activeCampaign, product.slug]);
+  }, [activeCampaign, product.slug, campaignData]);
 
   // Fetch variants and combo items when component mounts
   useEffect(() => {
@@ -677,26 +685,15 @@ export function ProductDetails({
       {/* Campaign Header - Show if product is in an active campaign */}
       {activeCampaign && !loadingCampaigns && (
         <div className="max-w-7xl mx-auto px-4 mb-6">
-          <CampaignHeader campaign={activeCampaign} />
+          <CampaignHeader
+            campaign={activeCampaign}
+            selectedProduct={selectedCampaignProduct}
+          />
         </div>
       )}
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4">
-        {/* Campaign Product Selector - Show if campaign has multiple products */}
-        {activeCampaign &&
-          activeCampaign.products.length > 1 &&
-          !loadingCampaigns && (
-            <div className="mb-6">
-              <CampaignProductSelector
-                products={activeCampaign.products}
-                campaignId={activeCampaign._id}
-                currentProductSlug={product.slug}
-                selectedProduct={selectedCampaignProduct}
-                onProductSelect={handleCampaignProductSelection}
-              />
-            </div>
-          )}
         {!activeCampaign && (
           <div className="mt-8 grid gap-8 lg:grid-cols-2">
             {/* Left Column - Product Images */}
@@ -1155,8 +1152,8 @@ export function ProductDetails({
                       xmlns="http://www.w3.org/2000/svg"
                     >
                       <path
-                        fill-rule="evenodd"
-                        clip-rule="evenodd"
+                        fillRule="evenodd"
+                        clipRule="evenodd"
                         d="M16 31C23.732 31 30 24.732 30 17C30 9.26801 23.732 3 16 3C8.26801 3 2 9.26801 2 17C2 19.5109 2.661 21.8674 3.81847 23.905L2 31L9.31486 29.3038C11.3014 30.3854 13.5789 31 16 31ZM16 28.8462C22.5425 28.8462 27.8462 23.5425 27.8462 17C27.8462 10.4576 22.5425 5.15385 16 5.15385C9.45755 5.15385 4.15385 10.4576 4.15385 17C4.15385 19.5261 4.9445 21.8675 6.29184 23.7902L5.23077 27.7692L9.27993 26.7569C11.1894 28.0746 13.5046 28.8462 16 28.8462Z"
                         fill="#BFC8D0"
                       />
@@ -1165,8 +1162,8 @@ export function ProductDetails({
                         fill="url(#paint0_linear_87_7264)"
                       />
                       <path
-                        fill-rule="evenodd"
-                        clip-rule="evenodd"
+                        fillRule="evenodd"
+                        clipRule="evenodd"
                         d="M16 30C23.732 30 30 23.732 30 16C30 8.26801 23.732 2 16 2C8.26801 2 2 8.26801 2 16C2 18.5109 2.661 20.8674 3.81847 22.905L2 30L9.31486 28.3038C11.3014 29.3854 13.5789 30 16 30ZM16 27.8462C22.5425 27.8462 27.8462 22.5425 27.8462 16C27.8462 9.45755 22.5425 4.15385 16 4.15385C9.45755 4.15385 4.15385 9.45755 4.15385 16C4.15385 18.5261 4.9445 20.8675 6.29184 22.7902L5.23077 26.7692L9.27993 25.7569C11.1894 27.0746 13.5046 27.8462 16 27.8462Z"
                         fill="white"
                       />
@@ -1335,6 +1332,8 @@ export function ProductDetails({
             onQuantityChange={handleQuantityChange}
             campaign={activeCampaign}
             selectedCampaignProduct={selectedCampaignProduct}
+            currentProductSlug={product.slug}
+            onCampaignProductSelect={handleCampaignProductSelection}
           />
         </div>
       </div>

@@ -375,13 +375,20 @@ function CompactCampaignCard({
   campaign: HomeCampaign;
   index: number;
 }) {
+  // Handle new data structure with backward compatibility
+  const campaignTitles = campaign.titles || [
+    campaign.title || "Special Campaign",
+  ];
+  const campaignImages = campaign.cover_images || campaign.images || [];
+  const allImages = [...campaignImages, ...(campaign.gallery_images || [])];
+
   return (
     <div className="bg-card rounded-xl p-6 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Campaign Image */}
         <div className="relative">
           <div className="aspect-video rounded-lg overflow-hidden bg-muted">
-            {campaign.images && campaign.images.length > 1 ? (
+            {allImages && allImages.length > 1 ? (
               <Swiper
                 modules={[Autoplay, EffectFade]}
                 effect="fade"
@@ -392,11 +399,11 @@ function CompactCampaignCard({
                 loop={true}
                 className="w-full h-full rounded-lg"
               >
-                {campaign.images.map((image, imgIndex) => (
+                {allImages.map((image, imgIndex) => (
                   <SwiperSlide key={imgIndex}>
                     <img
                       src={image || "/placeholder.svg"}
-                      alt={`${campaign.title} - ${imgIndex + 1}`}
+                      alt={`Campaign Image ${imgIndex + 1}`}
                       className="w-full h-full object-cover"
                       loading="lazy"
                     />
@@ -405,8 +412,8 @@ function CompactCampaignCard({
               </Swiper>
             ) : (
               <img
-                src={campaign.images?.[0] || "/placeholder.svg"}
-                alt={campaign.title}
+                src={allImages?.[0] || "/placeholder.svg"}
+                alt="Campaign"
                 className="w-full h-full object-cover"
                 loading="lazy"
               />
@@ -417,21 +424,40 @@ function CompactCampaignCard({
         {/* Campaign Info */}
         <div className="md:col-span-2 space-y-4">
           <div>
-            <h3
-              className={`text-lg font-bold text-foreground mb-2 line-clamp-1 ${getFontClass(
-                campaign.title,
-                "title"
-              )}`}
-            >
-              {campaign.title}
-            </h3>
-            <div
-              className={`text-sm text-muted-foreground line-clamp-2 prose prose-sm max-w-none ${getFontClass(
-                campaign.description,
-                "description"
-              )}`}
-              dangerouslySetInnerHTML={{ __html: campaign.description }}
-            />
+            {/* Multiple Titles */}
+            <div className="space-y-2 mb-3">
+              {campaignTitles.slice(0, 2).map((title, titleIndex) => (
+                <h3
+                  key={titleIndex}
+                  className={`font-bold text-foreground line-clamp-1 ${getFontClass(
+                    title,
+                    "title"
+                  )} ${
+                    titleIndex === 0
+                      ? "text-lg"
+                      : "text-sm text-muted-foreground"
+                  }`}
+                >
+                  {title}
+                </h3>
+              ))}
+              {campaignTitles.length > 2 && (
+                <p className="text-xs text-muted-foreground">
+                  +{campaignTitles.length - 2} more titles
+                </p>
+              )}
+            </div>
+
+            {/* Description (for backward compatibility) */}
+            {campaign.description && (
+              <div
+                className={`text-sm text-muted-foreground line-clamp-2 prose prose-sm max-w-none ${getFontClass(
+                  campaign.description,
+                  "description"
+                )}`}
+                dangerouslySetInnerHTML={{ __html: campaign.description }}
+              />
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -484,6 +510,13 @@ function CampaignCard({
     new Date(campaign.ending_date).getTime() - new Date().getTime();
   const daysLeft = Math.ceil(timeLeft / (1000 * 60 * 60 * 24));
 
+  // Handle new data structure with backward compatibility
+  const campaignTitles = campaign.titles || [
+    campaign.title || "Special Campaign",
+  ];
+  const campaignImages = campaign.cover_images || campaign.images || [];
+  const allImages = [...campaignImages, ...(campaign.gallery_images || [])];
+
   return (
     <div className="bg-[url('/bg1.jpg')] bg-cover bg-center rounded-xl p-8 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden relative">
       {/* Background Pattern */}
@@ -506,28 +539,41 @@ function CampaignCard({
                 <span>Featured Campaign</span>
               </motion.div>
 
-              <motion.h3
-                initial={{ opacity: 0, x: -30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.2 + 0.4 }}
-                className={`text-2xl lg:text-2xl font-semibold text-foreground mb-3 leading-tight ${getFontClass(
-                  campaign.title,
-                  "title"
-                )}`}
-              >
-                {campaign.title}
-              </motion.h3>
+              {/* Multiple Titles with Bengali Support */}
+              <div className="space-y-3 mb-4">
+                {campaignTitles.map((title, titleIndex) => (
+                  <motion.h3
+                    key={titleIndex}
+                    initial={{ opacity: 0, x: -30 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.2 + 0.4 + titleIndex * 0.1 }}
+                    className={`text-lg lg:text-xl font-semibold text-foreground leading-tight ${getFontClass(
+                      title,
+                      "title"
+                    )} ${
+                      titleIndex === 0
+                        ? "text-2xl lg:text-2xl"
+                        : "text-base lg:text-lg"
+                    }`}
+                  >
+                    {title}
+                  </motion.h3>
+                ))}
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0, x: -30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.2 + 0.5 }}
-                className={`text-muted-foreground leading-relaxed line-clamp-3 prose prose-sm max-w-none ${getFontClass(
-                  campaign.description,
-                  "description"
-                )}`}
-                dangerouslySetInnerHTML={{ __html: campaign.description }}
-              />
+              {/* Description (for backward compatibility) */}
+              {campaign.description && (
+                <motion.div
+                  initial={{ opacity: 0, x: -30 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.2 + 0.5 }}
+                  className={`text-muted-foreground leading-relaxed line-clamp-3 prose prose-sm max-w-none ${getFontClass(
+                    campaign.description,
+                    "description"
+                  )}`}
+                  dangerouslySetInnerHTML={{ __html: campaign.description }}
+                />
+              )}
             </div>
 
             <motion.div
@@ -553,7 +599,7 @@ function CampaignCard({
             className="relative"
           >
             <div className="aspect-video rounded-xl overflow-hidden shadow-lg bg-muted">
-              {campaign.images && campaign.images.length > 1 ? (
+              {allImages && allImages.length > 1 ? (
                 <Swiper
                   modules={[Autoplay, Pagination, EffectFade]}
                   effect="fade"
@@ -568,12 +614,12 @@ function CampaignCard({
                   loop={true}
                   className="campaign-swiper w-full h-full rounded-xl"
                 >
-                  {campaign.images.map((image, imgIndex) => (
+                  {allImages.map((image, imgIndex) => (
                     <SwiperSlide key={imgIndex}>
                       <img
                         src={image || "/placeholder.svg"}
-                        alt={`${campaign.title} - Image ${imgIndex + 1}`}
-                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                        alt={`Campaign Image ${imgIndex + 1}`}
+                        className="w-full h-full object-contain hover:scale-105 transition-transform duration-700"
                         loading={imgIndex === 0 ? "eager" : "lazy"}
                       />
                     </SwiperSlide>
@@ -581,8 +627,8 @@ function CampaignCard({
                 </Swiper>
               ) : (
                 <img
-                  src={campaign.images?.[0] || "/placeholder.svg"}
-                  alt={campaign.title}
+                  src={allImages?.[0] || "/placeholder.svg"}
+                  alt="Campaign"
                   className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                   loading="lazy"
                 />
@@ -591,11 +637,28 @@ function CampaignCard({
             <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-xl opacity-0 hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
             {/* Image Counter Badge */}
-            {campaign.images && campaign.images.length > 1 && (
+            {allImages && allImages.length > 1 && (
               <div className="absolute top-4 right-4 bg-black/50 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
-                {campaign.images.length} images
+                {allImages.length} images
               </div>
             )}
+
+            {/* Gallery Image Titles */}
+            {campaign.gallery_image_titles &&
+              campaign.gallery_image_titles.length > 0 && (
+                <div className="absolute bottom-4 left-4 right-4">
+                  <div className="bg-black/50 text-white text-xs px-3 py-2 rounded-full backdrop-blur-sm">
+                    <div
+                      className={`${getFontClass(
+                        campaign.gallery_image_titles[0],
+                        "description"
+                      )} text-center`}
+                    >
+                      {campaign.gallery_image_titles[0]}
+                    </div>
+                  </div>
+                </div>
+              )}
           </motion.div>
         </div>
 
@@ -640,28 +703,14 @@ function CampaignContent() {
   const [campaigns, setCampaigns] = useState<HomeCampaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currentCampaignIndex, setCurrentCampaignIndex] = useState(0);
-  const [displayMode, setDisplayMode] = useState<
-    "single" | "carousel" | "grid"
-  >("single");
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
   useEffect(() => {
     const fetchCampaigns = async () => {
       try {
         setLoading(true);
-        const data = await getHomeCampaigns({ limit: 6 });
+        const data = await getHomeCampaigns({ limit: 10 }); // Increased limit to show more campaigns
         const fetchedCampaigns = data.campaigns || [];
         setCampaigns(fetchedCampaigns);
-
-        // Determine display mode based on number of campaigns
-        if (fetchedCampaigns.length === 1) {
-          setDisplayMode("single");
-        } else if (fetchedCampaigns.length <= 3) {
-          setDisplayMode("carousel");
-        } else {
-          setDisplayMode("grid");
-        }
       } catch (err) {
         console.error("Failed to fetch campaigns:", err);
         setError("Failed to load campaigns");
@@ -674,17 +723,6 @@ function CampaignContent() {
     fetchCampaigns();
   }, []);
 
-  // Auto-rotate campaigns in carousel mode
-  useEffect(() => {
-    if (displayMode === "carousel" && campaigns.length > 1 && isAutoPlaying) {
-      const interval = setInterval(() => {
-        setCurrentCampaignIndex((prev) => (prev + 1) % campaigns.length);
-      }, 8000); // Change campaign every 8 seconds
-
-      return () => clearInterval(interval);
-    }
-  }, [displayMode, campaigns.length, isAutoPlaying]);
-
   if (loading) {
     return <CampaignSkeleton />;
   }
@@ -694,7 +732,7 @@ function CampaignContent() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {/* Section Header */}
       <div className="text-center space-y-4 w-full">
         <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
@@ -704,137 +742,29 @@ function CampaignContent() {
           Discover our exclusive campaigns featuring amazing deals and curated
           product collections
         </p>
-
-        {/* Campaign Counter & Controls */}
-        {campaigns.length > 1 && (
-          <div className="flex flex-col items-center space-y-4">
-            <div className="flex items-center justify-center space-x-4">
-              <span className="text-sm text-muted-foreground">
-                {campaigns.length} Active Campaign
-                {campaigns.length !== 1 ? "s" : ""}
-              </span>
-
-              {displayMode === "carousel" && (
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    {campaigns.map((_, index) => (
-                      <button
-                        key={index}
-                        onClick={() => {
-                          setCurrentCampaignIndex(index);
-                          setIsAutoPlaying(false);
-                          // Resume autoplay after 5 seconds
-                          setTimeout(() => setIsAutoPlaying(true), 5000);
-                        }}
-                        className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                          index === currentCampaignIndex
-                            ? "bg-primary scale-125"
-                            : "bg-muted-foreground/30 hover:bg-muted-foreground/50"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Dynamic Campaign Display */}
-      {displayMode === "single" && (
-        <CampaignCard
-          key={campaigns[0]._id}
-          campaign={campaigns[0]}
-          index={0}
-        />
-      )}
+      {/* All Campaigns - Individual Sections */}
+      <div className="space-y-12">
+        {campaigns.map((campaign, index) => (
+          <motion.div
+            key={campaign._id}
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.3, duration: 0.8 }}
+            className="relative"
+          >
+            <CampaignCard campaign={campaign} index={index} />
 
-      {displayMode === "carousel" && (
-        <div className="relative">
-          <div key={currentCampaignIndex}>
-            <CampaignCard
-              key={campaigns[currentCampaignIndex]._id}
-              campaign={campaigns[currentCampaignIndex]}
-              index={0}
-            />
-          </div>
-
-          {/* Navigation Arrows - Bottom Right */}
-          <div className="absolute bottom-4 right-4 flex items-center space-x-2">
-            <button
-              onClick={() =>
-                setCurrentCampaignIndex(
-                  (prev) => (prev - 1 + campaigns.length) % campaigns.length
-                )
-              }
-              className="bg-white/90 cursor-pointer dark:bg-gray-900/90 backdrop-blur-sm rounded-full p-2.5 shadow-lg hover:bg-white dark:hover:bg-gray-900 transition-all group"
-            >
-              <svg
-                className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-primary transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </button>
-            <button
-              onClick={() =>
-                setCurrentCampaignIndex((prev) => (prev + 1) % campaigns.length)
-              }
-              className="bg-white/90 cursor-pointer dark:bg-gray-900/90 backdrop-blur-sm rounded-full p-2.5 shadow-lg hover:bg-white dark:hover:bg-gray-900 transition-all group"
-            >
-              <svg
-                className="w-4 h-4 text-gray-700 dark:text-gray-300 group-hover:text-primary transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {displayMode === "grid" && (
-        <div className="space-y-8">
-          {campaigns.length > 3 ? (
-            // Use compact cards for many campaigns
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {campaigns.map((campaign, index) => (
-                <CompactCampaignCard
-                  key={campaign._id}
-                  campaign={campaign}
-                  index={index}
-                />
-              ))}
-            </div>
-          ) : (
-            // Use full cards for fewer campaigns
-            <div className="space-y-16">
-              {campaigns.map((campaign, index) => (
-                <CampaignCard
-                  key={campaign._id}
-                  campaign={campaign}
-                  index={index}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+            {/* Campaign Separator */}
+            {index < campaigns.length - 1 && (
+              <div className="mt-16 flex justify-center">
+                <div className="w-32 h-px bg-gradient-to-r from-transparent via-muted-foreground/30 to-transparent"></div>
+              </div>
+            )}
+          </motion.div>
+        ))}
+      </div>
     </div>
   );
 }
