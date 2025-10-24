@@ -78,10 +78,7 @@ export async function GET(request: NextRequest) {
       // Escape special regex characters to prevent errors
       const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-      filter.$or = [
-        { title: { $regex: escapedSearch, $options: "i" } },
-        { description: { $regex: escapedSearch, $options: "i" } },
-      ];
+      filter.$or = [{ titles: { $in: [new RegExp(escapedSearch, "i")] } }];
     }
 
     // Filter by status
@@ -145,13 +142,13 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if title already exists
+    // Check if any title already exists
     const existingCampaign = await CampaignModel.findOne({
-      title: { $regex: new RegExp(`^${campaignData.title}$`, "i") },
+      titles: { $in: campaignData.titles },
     });
 
     if (existingCampaign) {
-      throw new BadRequestError("Campaign title already exists");
+      throw new BadRequestError("One or more campaign titles already exist");
     }
 
     // Create campaign using Mongoose model

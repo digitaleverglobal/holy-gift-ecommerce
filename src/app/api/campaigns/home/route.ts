@@ -54,11 +54,13 @@ export async function GET(request: NextRequest) {
     // Transform data for better frontend consumption
     const transformedCampaigns = campaigns.map((campaign: any) => ({
       _id: campaign._id,
-      title: campaign.title,
-      description: campaign.description,
-      images: campaign.images || [],
+      titles: campaign.titles || [],
+      cover_images: campaign.cover_images || [],
+      gallery_images: campaign.gallery_images || [],
+      gallery_image_titles: campaign.gallery_image_titles || [],
       ending_date: campaign.ending_date,
       status: campaign.status,
+      is_show_home_page: campaign.is_show_home_page,
       views: campaign.views || 0,
       clicks: campaign.clicks || 0,
       conversion_count: campaign.conversion_count || 0,

@@ -82,20 +82,15 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if title is being updated and already exists
-    if (updateData.title) {
+    // Check if titles are being updated and already exist
+    if (updateData.titles) {
       const existingCampaign = await CampaignModel.findOne({
-        title: {
-          $regex: new RegExp(
-            `^${updateData.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
-            "i"
-          ),
-        },
+        titles: { $in: updateData.titles },
         _id: { $ne: id },
       });
 
       if (existingCampaign) {
-        throw new BadRequestError("Campaign title already exists");
+        throw new BadRequestError("One or more campaign titles already exist");
       }
     }
 

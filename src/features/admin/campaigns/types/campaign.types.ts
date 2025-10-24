@@ -2,9 +2,10 @@ import mongoose, { Document } from "mongoose";
 
 export interface ICampaign extends Document {
   _id: mongoose.Types.ObjectId;
-  title: string;
-  description?: string;
-  images: string[];
+  titles: string[];
+  cover_images: string[];
+  gallery_images: string[];
+  gallery_image_titles: string[];
   is_show_home_page: boolean;
   ending_date: Date;
   product_variants: mongoose.Types.ObjectId[];
@@ -33,9 +34,10 @@ export interface ICampaign extends Document {
 // }
 export interface Campaign {
   _id: string;
-  title: string;
-  description?: string;
-  images: string[];
+  titles: string[];
+  cover_images: string[];
+  gallery_images: string[];
+  gallery_image_titles: string[];
   is_show_home_page: boolean;
   ending_date: string;
   product_variants: string[];

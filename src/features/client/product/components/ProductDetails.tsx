@@ -280,6 +280,14 @@ export function ProductDetails({
 
   // Initialize campaign product selection when campaign data is available
   useEffect(() => {
+    console.log("Campaign data check:", {
+      campaignData,
+      activeCampaign,
+      hasActiveCampaign: !!activeCampaign,
+      campaignTitles: activeCampaign?.titles,
+      campaignCoverImages: activeCampaign?.cover_images,
+    });
+
     if (activeCampaign) {
       const currentProductInCampaign = activeCampaign.products.find(
         (p) => p.product.slug === product.slug
@@ -288,7 +296,7 @@ export function ProductDetails({
         setSelectedCampaignProduct(currentProductInCampaign);
       }
     }
-  }, [activeCampaign, product.slug]);
+  }, [activeCampaign, product.slug, campaignData]);
 
   // Fetch variants and combo items when component mounts
   useEffect(() => {

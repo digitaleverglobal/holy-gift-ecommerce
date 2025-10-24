@@ -3,27 +3,37 @@ import { ICampaign } from "../types/campaign.types";
 
 const campaignSchema = new Schema<ICampaign>(
   {
-    title: {
-      type: String,
-      required: [true, "Title is required"],
-      trim: true,
-      minlength: [2, "Title must be at least 2 characters long"],
-      maxlength: [200, "Title cannot exceed 200 characters"],
+    titles: {
+      type: [String],
+      required: [true, "At least one title is required"],
+      validate: {
+        validator: function (titles: string[]) {
+          return (
+            titles.length >= 1 &&
+            titles.every((title) => title.trim().length >= 2)
+          );
+        },
+        message:
+          "At least one title is required and each title must be at least 2 characters long",
+      },
     },
-    description: {
-      type: String,
-      trim: true,
-      maxlength: [1000, "Description cannot exceed 1000 characters"],
-    },
-    images: {
+    cover_images: {
       type: [String],
       default: [],
       validate: {
         validator: function (images: string[]) {
           return images.length >= 1;
         },
-        message: "At least one image is required",
+        message: "At least one cover image is required",
       },
+    },
+    gallery_images: {
+      type: [String],
+      default: [],
+    },
+    gallery_image_titles: {
+      type: [String],
+      default: [],
     },
     is_show_home_page: {
       type: Boolean,
@@ -84,13 +94,13 @@ const campaignSchema = new Schema<ICampaign>(
 );
 
 // Indexes
-campaignSchema.index({ title: 1 });
+campaignSchema.index({ titles: 1 });
 campaignSchema.index({ status: 1 });
 campaignSchema.index({ created_at: -1 });
 campaignSchema.index({ ending_date: 1 });
 campaignSchema.index({ is_show_home_page: 1 });
 campaignSchema.index({ product_variants: 1 });
-campaignSchema.index({ title: "text", description: "text" });
+campaignSchema.index({ titles: "text" });
 
 // Prevent duplicate model compilation
 export const CampaignModel =

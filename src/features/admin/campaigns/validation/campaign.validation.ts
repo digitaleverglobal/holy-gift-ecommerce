@@ -1,20 +1,34 @@
 import { z } from "zod";
 
 export const createCampaignSchema = z.object({
-  title: z
-    .string()
-    .min(2, "Title must be at least 2 characters long")
-    .max(200, "Title cannot exceed 200 characters")
-    .trim(),
-  description: z
-    .string()
-    .max(1000, "Description cannot exceed 1000 characters")
-    .trim()
-    .optional(),
-  images: z
-    .array(z.string().url("Each image must be a valid URL"))
-    .min(1, "At least one image is required")
-    .max(10, "Maximum 10 images allowed"),
+  titles: z
+    .array(
+      z
+        .string()
+        .min(2, "Each title must be at least 2 characters long")
+        .max(200, "Each title cannot exceed 200 characters")
+        .trim()
+    )
+    .min(1, "At least one title is required")
+    .max(5, "Maximum 5 titles allowed"),
+  cover_images: z
+    .array(z.string().url("Each cover image must be a valid URL"))
+    .min(1, "At least one cover image is required")
+    .max(10, "Maximum 10 cover images allowed"),
+  gallery_images: z
+    .array(z.string().url("Each gallery image must be a valid URL"))
+    .max(20, "Maximum 20 gallery images allowed")
+    .default([]),
+  gallery_image_titles: z
+    .array(
+      z
+        .string()
+        .min(1, "Gallery image title cannot be empty")
+        .max(100, "Gallery image title cannot exceed 100 characters")
+        .trim()
+    )
+    .max(20, "Maximum 20 gallery image titles allowed")
+    .default([]),
   is_show_home_page: z.boolean().default(false),
   ending_date: z.string().refine((date) => new Date(date) > new Date(), {
     message: "Campaign ending date must be in the future",
@@ -26,13 +40,23 @@ export const createCampaignSchema = z.object({
 });
 // Form validation schema
 export const createCampaignFormSchema = z.object({
-  title: z
-    .string()
-    .min(3, { message: "Title must be at least 3 characters" })
-    .max(100, { message: "Title must be less than 100 characters" }),
-  description: z
-    .string()
-    .min(10, { message: "Description must be at least 10 characters" }),
+  titles: z
+    .array(
+      z
+        .string()
+        .min(3, { message: "Each title must be at least 3 characters" })
+        .max(500, { message: "Each title must be less than 500 characters" })
+    )
+    .min(1, { message: "At least one title is required" })
+    .max(5, { message: "Maximum 5 titles allowed" }),
+  gallery_image_titles: z.array(
+    z
+      .string()
+      .min(1, { message: "Gallery image title cannot be empty" })
+      .max(100, {
+        message: "Gallery image title must be less than 100 characters",
+      })
+  ),
   is_show_home_page: z.boolean(),
   ending_date: z
     .string()
@@ -47,13 +71,23 @@ export const createCampaignFormSchema = z.object({
 
 // Edit form validation schema
 export const editCampaignFormSchema = z.object({
-  title: z
-    .string()
-    .min(3, { message: "Title must be at least 3 characters" })
-    .max(100, { message: "Title must be less than 100 characters" }),
-  description: z
-    .string()
-    .min(10, { message: "Description must be at least 10 characters" }),
+  titles: z
+    .array(
+      z
+        .string()
+        .min(3, { message: "Each title must be at least 3 characters" })
+        .max(500, { message: "Each title must be less than 500 characters" })
+    )
+    .min(1, { message: "At least one title is required" })
+    .max(5, { message: "Maximum 5 titles allowed" }),
+  gallery_image_titles: z.array(
+    z
+      .string()
+      .min(1, { message: "Gallery image title cannot be empty" })
+      .max(100, {
+        message: "Gallery image title must be less than 100 characters",
+      })
+  ),
   is_show_home_page: z.boolean(),
   ending_date: z.string().min(1, { message: "Ending date is required" }),
   status: z.enum(["active", "inactive", "expired"], {
@@ -61,21 +95,35 @@ export const editCampaignFormSchema = z.object({
   }),
 });
 export const updateCampaignSchema = z.object({
-  title: z
-    .string()
-    .min(2, "Title must be at least 2 characters long")
-    .max(200, "Title cannot exceed 200 characters")
-    .trim()
+  titles: z
+    .array(
+      z
+        .string()
+        .min(2, "Each title must be at least 2 characters long")
+        .max(200, "Each title cannot exceed 200 characters")
+        .trim()
+    )
+    .min(1, "At least one title is required")
+    .max(5, "Maximum 5 titles allowed")
     .optional(),
-  description: z
-    .string()
-    .max(1000, "Description cannot exceed 1000 characters")
-    .trim()
+  cover_images: z
+    .array(z.string().url("Each cover image must be a valid URL"))
+    .min(1, "At least one cover image is required")
+    .max(10, "Maximum 10 cover images allowed")
     .optional(),
-  images: z
-    .array(z.string().url("Each image must be a valid URL"))
-    .min(1, "At least one image is required")
-    .max(10, "Maximum 10 images allowed")
+  gallery_images: z
+    .array(z.string().url("Each gallery image must be a valid URL"))
+    .max(20, "Maximum 20 gallery images allowed")
+    .optional(),
+  gallery_image_titles: z
+    .array(
+      z
+        .string()
+        .min(1, "Gallery image title cannot be empty")
+        .max(100, "Gallery image title cannot exceed 100 characters")
+        .trim()
+    )
+    .max(20, "Maximum 20 gallery image titles allowed")
     .optional(),
   is_show_home_page: z.boolean().optional(),
   ending_date: z

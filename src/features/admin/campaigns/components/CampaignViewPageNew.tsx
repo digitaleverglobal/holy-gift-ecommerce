@@ -105,19 +105,38 @@ export default function CampaignViewPageNew({
     }
   };
 
-  // Navigate to next/previous image
-  const nextImage = () => {
-    if (campaign.images && campaign.images.length > 1) {
+  // Navigate to next/previous cover image
+  const nextCoverImage = () => {
+    if (campaign.cover_images && campaign.cover_images.length > 1) {
       setCurrentImageIndex((prev) =>
-        prev === campaign.images!.length - 1 ? 0 : prev + 1
+        prev === campaign.cover_images!.length - 1 ? 0 : prev + 1
       );
     }
   };
 
-  const prevImage = () => {
-    if (campaign.images && campaign.images.length > 1) {
+  const prevCoverImage = () => {
+    if (campaign.cover_images && campaign.cover_images.length > 1) {
       setCurrentImageIndex((prev) =>
-        prev === 0 ? campaign.images!.length - 1 : prev - 1
+        prev === 0 ? campaign.cover_images!.length - 1 : prev - 1
+      );
+    }
+  };
+
+  // Navigate to next/previous gallery image
+  const [currentGalleryIndex, setCurrentGalleryIndex] = useState(0);
+
+  const nextGalleryImage = () => {
+    if (campaign.gallery_images && campaign.gallery_images.length > 1) {
+      setCurrentGalleryIndex((prev) =>
+        prev === campaign.gallery_images!.length - 1 ? 0 : prev + 1
+      );
+    }
+  };
+
+  const prevGalleryImage = () => {
+    if (campaign.gallery_images && campaign.gallery_images.length > 1) {
+      setCurrentGalleryIndex((prev) =>
+        prev === 0 ? campaign.gallery_images!.length - 1 : prev - 1
       );
     }
   };
@@ -129,7 +148,9 @@ export default function CampaignViewPageNew({
         <div className="flex items-center gap-4">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-              {campaign.title}
+              {campaign.titles && campaign.titles.length > 0
+                ? campaign.titles[0]
+                : "Untitled Campaign"}
             </h1>
             <p className="text-muted-foreground">
               Campaign details and analytics
@@ -213,20 +234,28 @@ export default function CampaignViewPageNew({
             </CardContent>
           </Card>
 
-          {/* Campaign Description */}
+          {/* Campaign Titles */}
           <Card className="border-2 border-green-100 dark:border-green-900">
             <CardHeader>
-              <CardTitle>Campaign Description</CardTitle>
+              <CardTitle>Campaign Titles</CardTitle>
             </CardHeader>
             <CardContent>
-              {campaign.description ? (
-                <div
-                  className="prose dark:prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{ __html: campaign.description }}
-                />
+              {campaign.titles && campaign.titles.length > 0 ? (
+                <div className="space-y-3">
+                  {campaign.titles.map((title, index) => (
+                    <div key={index} className="p-3 bg-muted rounded-lg">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xs font-medium text-muted-foreground">
+                          Title {index + 1}
+                        </span>
+                      </div>
+                      <p className="text-sm leading-relaxed">{title}</p>
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <p className="text-muted-foreground italic">
-                  No description provided
+                  No titles provided
                 </p>
               )}
             </CardContent>
@@ -335,35 +364,35 @@ export default function CampaignViewPageNew({
 
         {/* Sidebar */}
         <div className="space-y-6">
-          {/* Campaign Images */}
+          {/* Cover Images */}
           <Card className="border-2 border-orange-100 dark:border-orange-900">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ImageIcon className="h-5 w-5 text-orange-600" />
-                Campaign Images ({campaign.images?.length || 0})
+                Cover Images ({campaign.cover_images?.length || 0})
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {!campaign.images || campaign.images.length === 0 ? (
+              {!campaign.cover_images || campaign.cover_images.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <ImageIcon className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <p>No images uploaded</p>
+                  <p>No cover images uploaded</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {/* Main Image Display */}
+                  {/* Main Cover Image Display */}
                   <div className="relative">
                     <img
-                      src={campaign.images[currentImageIndex]}
-                      alt={`Campaign image ${currentImageIndex + 1}`}
+                      src={campaign.cover_images[currentImageIndex]}
+                      alt={`Cover image ${currentImageIndex + 1}`}
                       className="w-full h-48 object-cover rounded-lg"
                     />
-                    {campaign.images.length > 1 && (
+                    {campaign.cover_images.length > 1 && (
                       <>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={prevImage}
+                          onClick={prevCoverImage}
                           className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
                         >
                           <ChevronLeft className="h-4 w-4" />
@@ -371,22 +400,23 @@ export default function CampaignViewPageNew({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={nextImage}
+                          onClick={nextCoverImage}
                           className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
                         >
                           <ChevronRight className="h-4 w-4" />
                         </Button>
                         <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-2 py-1 rounded text-xs">
-                          {currentImageIndex + 1} / {campaign.images.length}
+                          {currentImageIndex + 1} /{" "}
+                          {campaign.cover_images.length}
                         </div>
                       </>
                     )}
                   </div>
 
-                  {/* Thumbnail Navigation */}
-                  {campaign.images.length > 1 && (
+                  {/* Cover Thumbnail Navigation */}
+                  {campaign.cover_images.length > 1 && (
                     <div className="flex space-x-2 overflow-x-auto">
-                      {campaign.images.map((image, index) => (
+                      {campaign.cover_images.map((image, index) => (
                         <button
                           key={index}
                           onClick={() => setCurrentImageIndex(index)}
@@ -398,7 +428,102 @@ export default function CampaignViewPageNew({
                         >
                           <img
                             src={image}
-                            alt={`Thumbnail ${index + 1}`}
+                            alt={`Cover ${index + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Gallery Images */}
+          <Card className="border-2 border-blue-100 dark:border-blue-900">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ImageIcon className="h-5 w-5 text-blue-600" />
+                Gallery Images ({campaign.gallery_images?.length || 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!campaign.gallery_images ||
+              campaign.gallery_images.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <ImageIcon className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p>No gallery images uploaded</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Main Gallery Image Display */}
+                  <div className="relative">
+                    <img
+                      src={campaign.gallery_images[currentGalleryIndex]}
+                      alt={`Gallery image ${currentGalleryIndex + 1}`}
+                      className="w-full h-48 object-cover rounded-lg"
+                    />
+                    {campaign.gallery_images.length > 1 && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={prevGalleryImage}
+                          className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={nextGalleryImage}
+                          className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-2 py-1 rounded text-xs">
+                          {currentGalleryIndex + 1} /{" "}
+                          {campaign.gallery_images.length}
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Gallery Image Titles */}
+                  {campaign.gallery_image_titles &&
+                    campaign.gallery_image_titles.length > 0 && (
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">
+                          Gallery Titles:
+                        </Label>
+                        {campaign.gallery_image_titles.map((title, index) => (
+                          <div
+                            key={index}
+                            className="p-2 bg-muted rounded text-sm"
+                          >
+                            {index + 1}. {title}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                  {/* Gallery Thumbnail Navigation */}
+                  {campaign.gallery_images.length > 1 && (
+                    <div className="flex space-x-2 overflow-x-auto">
+                      {campaign.gallery_images.map((image, index) => (
+                        <button
+                          key={index}
+                          onClick={() => setCurrentGalleryIndex(index)}
+                          className={`flex-shrink-0 w-16 h-16 rounded-md border-2 overflow-hidden transition-all ${
+                            index === currentGalleryIndex
+                              ? "border-blue-500 ring-2 ring-blue-200"
+                              : "border-gray-200 hover:border-blue-300"
+                          }`}
+                        >
+                          <img
+                            src={image}
+                            alt={`Gallery ${index + 1}`}
                             className="w-full h-full object-cover"
                           />
                         </button>
