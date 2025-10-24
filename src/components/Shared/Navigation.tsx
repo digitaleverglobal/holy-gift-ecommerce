@@ -3,9 +3,10 @@
 import type React from "react";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useDebounce } from "@/hook/useDebounce";
 import { ISocialLink } from "@/features/admin/content-management/types/social-links.types";
+import { INavbarItem } from "@/features/admin/content-management/types/navbar.types";
 import SocialIcon from "@/components/Shared/SocialIcon";
 
 import { Button } from "@/components/ui/button";
@@ -56,9 +57,13 @@ interface SearchSuggestion {
 
 interface NavigationProps {
   socialLinks?: ISocialLink[];
+  navbarItems?: INavbarItem[];
 }
 
-export function Navigation({ socialLinks = [] }: NavigationProps) {
+export function Navigation({
+  socialLinks = [],
+  navbarItems = [],
+}: NavigationProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
@@ -186,6 +191,7 @@ export function Navigation({ socialLinks = [] }: NavigationProps) {
       <TopHeaderBar socialLinks={socialLinks} />
 
       <MainNavigation
+        navbarItems={navbarItems}
         searchQuery={searchQuery}
         handleSearchInput={handleSearchInput}
         handleSearch={handleSearch}
@@ -250,6 +256,7 @@ function TopHeaderBar({ socialLinks }: { socialLinks: ISocialLink[] }) {
 }
 
 interface MainNavigationProps {
+  navbarItems: INavbarItem[];
   searchQuery: string;
   handleSearchInput: (query: string) => void;
   handleSearch: (e: React.FormEvent) => void;
@@ -262,6 +269,7 @@ interface MainNavigationProps {
 }
 
 function MainNavigation({
+  navbarItems,
   searchQuery,
   handleSearchInput,
   handleSearch,
@@ -272,11 +280,41 @@ function MainNavigation({
   isMenuOpen,
   setIsMenuOpen,
 }: MainNavigationProps) {
+  // Filter and sort active navbar items
+  const activeNavbarItems = navbarItems
+    .filter((item) => item.is_active)
+    .sort((a, b) => a.priority - b.priority);
+
+  const pathname = usePathname();
+
   return (
     <nav className="bg-white w-full  md:max-w-5/6 mx-auto shadow-none border-b border-gray-100">
       <div className="  px-4 md:px-0">
         <div className="flex items-center justify-between h-16 sm:h-20">
           <Logo />
+
+          {/* Desktop Navbar Items */}
+          <div className="hidden md:flex items-center space-x-3 flex-1 justify-center">
+            {activeNavbarItems.map((item) => {
+              const isActive =
+                pathname === item.slug ||
+                (item.slug !== "/" && pathname.startsWith(item.slug));
+
+              return (
+                <Link
+                  key={item.id}
+                  href={item.slug}
+                  className={`transition-colors font-medium px-3 py-2 rounded-md ${
+                    isActive
+                      ? "text-primary bg-amber-50 "
+                      : "text-gray-700 hover:text-primary hover:bg-amber-50"
+                  }`}
+                >
+                  {item.title}
+                </Link>
+              );
+            })}
+          </div>
 
           <DesktopSearchBar
             searchQuery={searchQuery}
@@ -304,6 +342,34 @@ function MainNavigation({
           isLoadingSuggestions={isLoadingSuggestions}
           onSuggestionClick={onSuggestionClick}
         />
+
+        {/* Mobile Navbar Items */}
+        {isMenuOpen && (
+          <div className="md:hidden py-3 border-t border-gray-100">
+            <div className="space-y-1">
+              {activeNavbarItems.map((item) => {
+                const isActive =
+                  pathname === item.slug ||
+                  (item.slug !== "/" && pathname.startsWith(item.slug));
+
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.slug}
+                    className={`block px-3 py-2 rounded-md transition-colors font-medium ${
+                      isActive
+                        ? "text-primary bg-amber-50 "
+                        : "text-gray-700 hover:text-primary hover:bg-amber-50"
+                    }`}
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    {item.title}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </nav>
   );

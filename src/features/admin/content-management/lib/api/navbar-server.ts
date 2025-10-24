@@ -6,12 +6,15 @@ export async function getCachedNavbarItems(): Promise<NavbarResponse> {
     const cookieStore = await cookies();
     const cookieHeader = cookieStore.toString();
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/navbar?limit=100`,
+      `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/navbar?limit=100&is_active=true`,
       {
         headers: {
           Cookie: cookieHeader,
         },
         cache: "no-store", // Disable caching to always get fresh data
+        next: {
+          revalidate: 300, // Revalidate every 5 minutes for better performance
+        },
       }
     );
 
