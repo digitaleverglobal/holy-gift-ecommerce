@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { DashboardStats } from "../types/dashboard.types";
 import { DashboardService } from "../services/dashboardService";
 
@@ -60,12 +60,6 @@ export const useDashboardStats = () => {
       }
 
       try {
-        console.log("Fetching dashboard stats with dates:", {
-          dateFrom,
-          dateTo,
-          callId,
-        });
-
         isLoadingRef.current = true;
         currentCallRef.current = callId;
         setIsLoading(true);

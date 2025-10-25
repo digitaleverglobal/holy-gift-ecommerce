@@ -200,7 +200,6 @@ export const StatsCards: React.FC = () => {
 
   const handleQuickFilterChange = useCallback(
     (filterType: string, range?: DateRange) => {
-      console.log("Quick filter changed:", filterType, range);
       setActiveFilter(filterType);
       if (filterType === "all") {
         setDateRange(undefined);
@@ -261,7 +260,7 @@ export const StatsCards: React.FC = () => {
       <div className="space-y-4 mb-6">
         {/* Date Range Filter */}
         <div className="flex justify-between items-center">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-lg font-medium text-[#333333]">
             Dashboard Overview
           </h2>
           <DateRangePicker
