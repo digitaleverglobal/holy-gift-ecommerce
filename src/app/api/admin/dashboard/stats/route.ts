@@ -42,15 +42,16 @@ export async function GET(request: Request) {
       previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1);
       previousPeriodStart = new Date(previousPeriodEnd.getTime() - duration);
     } else {
-      // Default to last 30 days vs previous 30 days
+      // Default to all-time data vs previous equivalent period
       currentPeriodEnd = now;
-      currentPeriodStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); // 30 days ago
+      currentPeriodStart = new Date(0); // Start from epoch (all-time)
 
-      // Previous 30 days period
-      previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1);
+      // For comparison, use last 30 days vs previous 30 days
+      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      previousPeriodEnd = new Date(thirtyDaysAgo.getTime() - 1);
       previousPeriodStart = new Date(
         previousPeriodEnd.getTime() - 30 * 24 * 60 * 60 * 1000
-      ); // 30 days before that
+      );
     }
 
     // Parallel aggregation queries for better performance

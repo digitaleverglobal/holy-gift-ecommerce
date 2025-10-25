@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/tooltip";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { DateRange } from "react-day-picker";
+import { format } from "date-fns";
 
 interface StatCardProps {
   title: string;
@@ -162,28 +163,20 @@ const StatsError: React.FC<{ error: string; onRetry: () => void }> = ({
 );
 
 export const StatsCards: React.FC = () => {
-  // Initialize with last 30 days
-  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const today = new Date();
-    return { from: thirtyDaysAgo, to: today };
-  });
-  const [activeFilter, setActiveFilter] = useState<string>("month");
+  // Initialize with no date range for overall stats
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [activeFilter, setActiveFilter] = useState<string>("all");
   const [hasInitialized, setHasInitialized] = useState(false);
   const { stats, isLoading, error, refetch } = useDashboardStats();
 
-  // Initialize with last 30 days data on component mount - only once
+  // Initialize with overall stats on component mount - only once
   React.useEffect(() => {
-    if (!hasInitialized && dateRange?.from && dateRange?.to) {
-      console.log("Initializing dashboard with:", {
-        from: dateRange.from,
-        to: dateRange.to,
-      });
+    if (!hasInitialized) {
+      console.log("Initializing dashboard with overall stats");
       setHasInitialized(true);
-      refetch(dateRange.from, dateRange.to);
+      refetch(); // No date parameters = overall stats
     }
-  }, [dateRange?.from?.getTime(), dateRange?.to?.getTime(), hasInitialized]); // Use getTime() to avoid reference comparison
+  }, [hasInitialized, refetch]);
 
   const handleDateRangeChange = useCallback(
     (range: DateRange | undefined) => {
@@ -262,6 +255,14 @@ export const StatsCards: React.FC = () => {
         <div className="flex justify-between items-center">
           <h2 className="text-lg font-medium text-[#333333]">
             Dashboard Overview
+            {activeFilter === "all"
+              ? " - All Time"
+              : dateRange?.from && dateRange?.to
+              ? ` - ${format(dateRange.from, "MMM dd")} to ${format(
+                  dateRange.to,
+                  "MMM dd, yyyy"
+                )}`
+              : ""}
           </h2>
           <DateRangePicker
             defaultValue={dateRange}
@@ -269,7 +270,7 @@ export const StatsCards: React.FC = () => {
             onQuickFilterChange={handleQuickFilterChange}
             activeFilter={activeFilter}
             className="w-auto"
-            placeholder="Last 30 days"
+            placeholder="Filter by date range"
           />
         </div>
 
