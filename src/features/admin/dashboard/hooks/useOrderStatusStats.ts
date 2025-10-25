@@ -27,6 +27,7 @@ export const useOrderStatusStats = () => {
 
   const fetchStats = useCallback(async (dateFrom?: Date, dateTo?: Date) => {
     try {
+      console.log("Order status stats API call:", { dateFrom, dateTo });
       setIsLoading(true);
       setError(null);
 
@@ -86,7 +87,7 @@ export const useOrderStatusStats = () => {
 
   useEffect(() => {
     fetchStats();
-  }, []); // Remove fetchStats dependency to prevent loop
+  }, []); // Empty dependency array to prevent infinite loop
 
   return {
     stats,

@@ -42,11 +42,15 @@ export async function GET(request: Request) {
       previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1);
       previousPeriodStart = new Date(previousPeriodEnd.getTime() - duration);
     } else {
-      // Default to current month vs previous month
-      currentPeriodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      // Default to last 30 days vs previous 30 days
       currentPeriodEnd = now;
-      previousPeriodStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      previousPeriodEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+      currentPeriodStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); // 30 days ago
+
+      // Previous 30 days period
+      previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1);
+      previousPeriodStart = new Date(
+        previousPeriodEnd.getTime() - 30 * 24 * 60 * 60 * 1000
+      ); // 30 days before that
     }
 
     // Parallel aggregation queries for better performance
@@ -55,6 +59,8 @@ export async function GET(request: Request) {
       lastMonthStats,
       currentMonthOrderStats,
       lastMonthOrderStats,
+      currentSalesStats,
+      lastSalesStats,
       totalCustomers,
       courierStats,
       returnStats,
@@ -130,6 +136,40 @@ export async function GET(request: Request) {
         },
       ]),
 
+      // Current period total sales (all non-cancelled orders)
+      OrderModel.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
+            order_status: { $nin: ["cancelled"] },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: "$grand_total" },
+            totalOrders: { $sum: 1 },
+          },
+        },
+      ]),
+
+      // Previous period total sales (all non-cancelled orders)
+      OrderModel.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
+            order_status: { $nin: ["cancelled"] },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: "$grand_total" },
+            totalOrders: { $sum: 1 },
+          },
+        },
+      ]),
+
       // Total customers count
       CustomerModel.countDocuments({ status: "active" }),
 
@@ -192,6 +232,15 @@ export async function GET(request: Request) {
 
     const currentOrderStats = currentMonthOrderStats[0] || { totalOrders: 0 };
     const lastOrderStats = lastMonthOrderStats[0] || { totalOrders: 0 };
+
+    const currentSalesData = currentSalesStats[0] || {
+      totalSales: 0,
+      totalOrders: 0,
+    };
+    const lastSalesData = lastSalesStats[0] || {
+      totalSales: 0,
+      totalOrders: 0,
+    };
 
     const courier = courierStats[0] || { courierOrders: 0 };
     const returns = returnStats[0] || { totalReturns: 0 };
@@ -279,16 +328,6 @@ export async function GET(request: Request) {
 
     // Format response data
     const statsData = {
-      // Revenue metrics
-      totalRevenue: {
-        current: currentRevenueStats.totalRevenue,
-        previous: lastRevenueStats.totalRevenue,
-        trend: calculateTrend(
-          currentRevenueStats.totalRevenue,
-          lastRevenueStats.totalRevenue
-        ),
-      },
-
       // Order metrics
       totalOrders: {
         current: currentOrderStats.totalOrders,
@@ -297,6 +336,26 @@ export async function GET(request: Request) {
         trend: calculateTrend(
           currentOrderStats.totalOrders,
           lastOrderStats.totalOrders
+        ),
+      },
+
+      // Total sales metrics
+      totalSales: {
+        current: currentSalesData.totalSales,
+        previous: lastSalesData.totalSales,
+        trend: calculateTrend(
+          currentSalesData.totalSales,
+          lastSalesData.totalSales
+        ),
+      },
+
+      // Revenue metrics (completed orders only)
+      totalRevenue: {
+        current: currentRevenueStats.totalRevenue,
+        previous: lastRevenueStats.totalRevenue,
+        trend: calculateTrend(
+          currentRevenueStats.totalRevenue,
+          lastRevenueStats.totalRevenue
         ),
       },
 
