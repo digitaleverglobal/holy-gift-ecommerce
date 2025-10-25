@@ -254,6 +254,29 @@ export async function GET(request: Request) {
       },
     ]);
 
+    // Top 10 districts by order count
+    const districtStats = await OrderModel.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
+          district: { $exists: true, $nin: [null, ""] }, // Exclude null/empty districts
+        },
+      },
+      {
+        $group: {
+          _id: "$district",
+          count: { $sum: 1 },
+          totalAmount: { $sum: "$grand_total" },
+        },
+      },
+      {
+        $sort: { count: -1 }, // Sort by count descending
+      },
+      {
+        $limit: 10, // Top 10 districts
+      },
+    ]);
+
     // Format response data
     const statsData = {
       // Revenue metrics
@@ -335,6 +358,13 @@ export async function GET(request: Request) {
         acc[stat._id] = stat.count;
         return acc;
       }, {} as Record<string, number>),
+
+      // Top 10 districts distribution
+      districtDistribution: districtStats.map((stat) => ({
+        district: stat._id,
+        count: stat.count,
+        totalAmount: stat.totalAmount,
+      })),
 
       // Period information
       period: {

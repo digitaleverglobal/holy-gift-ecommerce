@@ -101,3 +101,40 @@ export function transformOrderSourceForChart(
     }))
     .sort((a, b) => b.value - a.value); // Sort by count descending
 }
+
+// District colors - using a variety of colors for different districts
+const DISTRICT_COLORS: string[] = [
+  "#f59e0b", // amber-500
+  "#10b981", // emerald-500
+  "#3b82f6", // blue-500
+  "#8b5cf6", // violet-500
+  "#06b6d4", // cyan-500
+  "#22c55e", // green-500
+  "#f97316", // orange-500
+  "#ec4899", // pink-500
+  "#84cc16", // lime-500
+  "#6366f1", // indigo-500
+];
+
+/**
+ * Transform district distribution data for bar chart
+ */
+export function transformDistrictDistributionForChart(
+  districtDistribution: Array<{
+    district: string;
+    count: number;
+    totalAmount: number;
+  }>
+): Array<{
+  name: string;
+  value: number;
+  totalAmount: number;
+  color: string;
+}> {
+  return districtDistribution.map((item, index) => ({
+    name: item.district || "Unknown District",
+    value: item.count,
+    totalAmount: item.totalAmount,
+    color: DISTRICT_COLORS[index % DISTRICT_COLORS.length],
+  }));
+}
