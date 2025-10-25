@@ -64,8 +64,12 @@ export function ActivityLogDataTable({
         return "bg-red-100 text-red-800 hover:bg-red-200";
       case "login":
         return "bg-purple-100 text-purple-800 hover:bg-purple-200";
+      case "logout":
+        return "bg-pink-100 text-pink-800 hover:bg-pink-200";
       case "view":
         return "bg-gray-100 text-gray-800 hover:bg-gray-200";
+      case "other":
+        return "bg-orange-100 text-orange-800 hover:bg-orange-200";
       default:
         return "bg-orange-100 text-orange-800 hover:bg-orange-200";
     }
@@ -110,16 +114,21 @@ export function ActivityLogDataTable({
           <div className="font-medium cursor-pointer hover:text-primary transition-colors">
             <div>
               {date.toLocaleDateString("en-US", {
+                timeZone: "Asia/Dhaka",
                 year: "numeric",
                 month: "short",
                 day: "numeric",
               })}
             </div>
             <div className="text-xs text-muted-foreground">
-              {date.toLocaleTimeString("en-US", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {date
+                .toLocaleTimeString("en-US", {
+                  timeZone: "Asia/Dhaka",
+                  hour: "numeric",
+                  minute: "2-digit",
+                  hour12: true,
+                })
+                .toLowerCase()}
             </div>
           </div>
         );
@@ -203,15 +212,23 @@ export function ActivityLogDataTable({
       },
       cell: ({ row }) => {
         const actionType = row.getValue("action_type") as string;
+        const metadata = row.original.metadata;
+
+        // Display "logout" for activities with actionSubType = "logout"
+        const displayActionType =
+          actionType === "other" && metadata?.actionSubType === "logout"
+            ? "logout"
+            : actionType;
+
         return (
           <div className="flex items-center justify-center">
             <Badge
               variant="outline"
               className={`cursor-pointer transition-colors ${getActionTypeBadgeColor(
-                actionType
+                displayActionType
               )}`}
             >
-              {actionType}
+              {displayActionType}
             </Badge>
           </div>
         );
