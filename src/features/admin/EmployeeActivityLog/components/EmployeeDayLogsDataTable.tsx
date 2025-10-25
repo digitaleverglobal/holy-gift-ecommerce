@@ -326,7 +326,7 @@ export function EmployeeDayLogsDataTable({
       cell: ({ row }) => {
         const sessions = row.original.sessions;
         return (
-          <div className="min-w-[300px]">
+          <div className="min-w-[200px]">
             <div className="space-y-1">
               {sessions.map((session, index) => (
                 <div
