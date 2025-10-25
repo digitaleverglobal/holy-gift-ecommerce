@@ -334,7 +334,7 @@ export function ExpensesPage({
   };
 
   return (
-    <div className="container mx-auto">
+    <div className=" mx-auto">
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

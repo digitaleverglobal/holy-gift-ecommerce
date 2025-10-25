@@ -34,7 +34,7 @@ export default async function Page() {
     );
   } catch (error) {
     return (
-      <div className="container mx-auto p-6">
+      <div className=" mx-auto p-6">
         <Breadcrumbs items={breadcrumbsItems} />
         <div className="text-red-500 text-center">
           Failed to load social links data. Please check your network or API

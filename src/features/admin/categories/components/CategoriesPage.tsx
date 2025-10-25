@@ -389,7 +389,7 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
 
 function CategoriesSkeleton() {
   return (
-    <div className="container mx-auto">
+    <div className=" mx-auto">
       <div className="space-y-6">
         {/* Header Skeleton */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

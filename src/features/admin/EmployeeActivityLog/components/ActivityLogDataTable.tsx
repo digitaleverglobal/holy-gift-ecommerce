@@ -221,7 +221,7 @@ export function ActivityLogDataTable({
             : actionType;
 
         return (
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-start">
             <Badge
               variant="outline"
               className={`cursor-pointer transition-colors ${getActionTypeBadgeColor(
