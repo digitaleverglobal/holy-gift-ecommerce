@@ -8,7 +8,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     // Authentication check
     const session = await getServerAuthSession();
@@ -19,11 +19,35 @@ export async function GET() {
     // Connect to database
     await connectToDatabase();
 
+    // Parse URL parameters for date filtering
+    const { searchParams } = new URL(request.url);
+    const dateFrom = searchParams.get("dateFrom");
+    const dateTo = searchParams.get("dateTo");
+
     // Get date ranges for current and previous periods
     const now = new Date();
-    const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+    let currentPeriodStart: Date;
+    let currentPeriodEnd: Date;
+    let previousPeriodStart: Date;
+    let previousPeriodEnd: Date;
+
+    if (dateFrom && dateTo) {
+      // Use custom date range
+      currentPeriodStart = new Date(dateFrom);
+      currentPeriodEnd = new Date(dateTo);
+
+      // Calculate previous period of same duration
+      const duration =
+        currentPeriodEnd.getTime() - currentPeriodStart.getTime();
+      previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1);
+      previousPeriodStart = new Date(previousPeriodEnd.getTime() - duration);
+    } else {
+      // Default to current month vs previous month
+      currentPeriodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      currentPeriodEnd = now;
+      previousPeriodStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      previousPeriodEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+    }
 
     // Parallel aggregation queries for better performance
     const [
@@ -36,11 +60,11 @@ export async function GET() {
       returnStats,
       recentOrders,
     ] = await Promise.all([
-      // Current month revenue statistics (only completed orders)
+      // Current period revenue statistics (only completed orders)
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: currentMonthStart },
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: "completed",
           },
         },
@@ -55,11 +79,11 @@ export async function GET() {
         },
       ]),
 
-      // Last month revenue statistics (only completed orders)
+      // Previous period revenue statistics (only completed orders)
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: lastMonthStart, $lte: lastMonthEnd },
+            createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
             order_status: "completed",
           },
         },
@@ -74,11 +98,11 @@ export async function GET() {
         },
       ]),
 
-      // Current month total orders (all non-cancelled orders)
+      // Current period total orders (all non-cancelled orders)
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: currentMonthStart },
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: { $nin: ["cancelled"] },
           },
         },
@@ -90,11 +114,11 @@ export async function GET() {
         },
       ]),
 
-      // Last month total orders (all non-cancelled orders)
+      // Previous period total orders (all non-cancelled orders)
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: lastMonthStart, $lte: lastMonthEnd },
+            createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
             order_status: { $nin: ["cancelled"] },
           },
         },
@@ -113,7 +137,7 @@ export async function GET() {
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: currentMonthStart },
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: "in_courier",
           },
         },
@@ -129,7 +153,7 @@ export async function GET() {
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: currentMonthStart },
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: {
               $in: ["returned", "partially_returned", "pending_return"],
             },
@@ -145,7 +169,7 @@ export async function GET() {
 
       // Recent orders for conversion calculation
       OrderModel.find({
-        createdAt: { $gte: currentMonthStart },
+        createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
       })
         .select("customer order_status createdAt")
         .lean(),
@@ -198,11 +222,11 @@ export async function GET() {
           ) / 100
         : 0;
 
-    // Payment status aggregation for current month
+    // Payment status aggregation for current period
     const paymentStats = await OrderModel.aggregate([
       {
         $match: {
-          createdAt: { $gte: currentMonthStart },
+          createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
           order_status: { $nin: ["cancelled"] },
         },
       },
@@ -219,7 +243,7 @@ export async function GET() {
     const statusStats = await OrderModel.aggregate([
       {
         $match: {
-          createdAt: { $gte: currentMonthStart },
+          createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
         },
       },
       {
@@ -315,12 +339,12 @@ export async function GET() {
       // Period information
       period: {
         current: {
-          start: currentMonthStart.toISOString(),
-          end: now.toISOString(),
+          start: currentPeriodStart.toISOString(),
+          end: currentPeriodEnd.toISOString(),
         },
         previous: {
-          start: lastMonthStart.toISOString(),
-          end: lastMonthEnd.toISOString(),
+          start: previousPeriodStart.toISOString(),
+          end: previousPeriodEnd.toISOString(),
         },
       },
     };
