@@ -60,6 +60,12 @@ const orderValidationSchema = z.object({
 
 export type IOrderType = z.infer<typeof orderValidationSchema>;
 
+function hoursAgo(n: number) {
+  const d = new Date();
+  d.setHours(d.getHours() - n);
+  return d;
+}
+
 export async function POST(request: NextRequest) {
   try {
     await connectToDatabase();
@@ -183,6 +189,19 @@ export async function POST(request: NextRequest) {
     const orderSource = await OrderSourceModel.findOne({
       is_default: true,
     });
+
+    let isDuplicate = false;
+
+    // Duplicate rule: same customer, pending order within 12 hours
+    if (customer) {
+      const pendingRecent = await OrderModel.exists({
+        customer: customer._id,
+        createdAt: { $gte: hoursAgo(24) },
+      });
+      if (pendingRecent) {
+        isDuplicate = true;
+      }
+    }
     // Create order from body data
     const order = await OrderModel.create({
       customer: customer._id,
@@ -197,7 +216,7 @@ export async function POST(request: NextRequest) {
       order_tag: payload.order_tag,
       customer_tag: payload.customer_tag,
 
-      is_duplicate: false,
+      is_duplicate: isDuplicate,
       order_status: payload.order_status,
       payment_method: gateway._id,
       payment_status: payload.payment_status || "unpaid",
