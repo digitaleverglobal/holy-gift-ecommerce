@@ -1,13 +1,18 @@
 export interface DashboardStats {
-  totalRevenue: {
-    current: number;
-    previous: number;
-    trend: number;
-  };
   totalOrders: {
     current: number;
     previous: number;
     completed: number;
+    trend: number;
+  };
+  totalSales: {
+    current: number;
+    previous: number;
+    trend: number;
+  };
+  totalRevenue: {
+    current: number;
+    previous: number;
     trend: number;
   };
   totalCustomers: {

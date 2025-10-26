@@ -8,7 +8,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     // Authentication check
     const session = await getServerAuthSession();
@@ -19,11 +19,40 @@ export async function GET() {
     // Connect to database
     await connectToDatabase();
 
+    // Parse URL parameters for date filtering
+    const { searchParams } = new URL(request.url);
+    const dateFrom = searchParams.get("dateFrom");
+    const dateTo = searchParams.get("dateTo");
+
     // Get date ranges for current and previous periods
     const now = new Date();
-    const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+    let currentPeriodStart: Date;
+    let currentPeriodEnd: Date;
+    let previousPeriodStart: Date;
+    let previousPeriodEnd: Date;
+
+    if (dateFrom && dateTo) {
+      // Use custom date range
+      currentPeriodStart = new Date(dateFrom);
+      currentPeriodEnd = new Date(dateTo);
+
+      // Calculate previous period of same duration
+      const duration =
+        currentPeriodEnd.getTime() - currentPeriodStart.getTime();
+      previousPeriodEnd = new Date(currentPeriodStart.getTime() - 1);
+      previousPeriodStart = new Date(previousPeriodEnd.getTime() - duration);
+    } else {
+      // Default to all-time data vs previous equivalent period
+      currentPeriodEnd = now;
+      currentPeriodStart = new Date(0); // Start from epoch (all-time)
+
+      // For comparison, use last 30 days vs previous 30 days
+      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      previousPeriodEnd = new Date(thirtyDaysAgo.getTime() - 1);
+      previousPeriodStart = new Date(
+        previousPeriodEnd.getTime() - 30 * 24 * 60 * 60 * 1000
+      );
+    }
 
     // Parallel aggregation queries for better performance
     const [
@@ -31,16 +60,18 @@ export async function GET() {
       lastMonthStats,
       currentMonthOrderStats,
       lastMonthOrderStats,
+      currentSalesStats,
+      lastSalesStats,
       totalCustomers,
       courierStats,
       returnStats,
       recentOrders,
     ] = await Promise.all([
-      // Current month revenue statistics (only completed orders)
+      // Current period revenue statistics (only completed orders)
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: currentMonthStart },
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: "completed",
           },
         },
@@ -55,11 +86,11 @@ export async function GET() {
         },
       ]),
 
-      // Last month revenue statistics (only completed orders)
+      // Previous period revenue statistics (only completed orders)
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: lastMonthStart, $lte: lastMonthEnd },
+            createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
             order_status: "completed",
           },
         },
@@ -74,11 +105,11 @@ export async function GET() {
         },
       ]),
 
-      // Current month total orders (all non-cancelled orders)
+      // Current period total orders (all non-cancelled orders)
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: currentMonthStart },
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: { $nin: ["cancelled"] },
           },
         },
@@ -90,17 +121,51 @@ export async function GET() {
         },
       ]),
 
-      // Last month total orders (all non-cancelled orders)
+      // Previous period total orders (all non-cancelled orders)
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: lastMonthStart, $lte: lastMonthEnd },
+            createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
             order_status: { $nin: ["cancelled"] },
           },
         },
         {
           $group: {
             _id: null,
+            totalOrders: { $sum: 1 },
+          },
+        },
+      ]),
+
+      // Current period total sales (all non-cancelled orders)
+      OrderModel.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
+            order_status: { $nin: ["cancelled"] },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: "$grand_total" },
+            totalOrders: { $sum: 1 },
+          },
+        },
+      ]),
+
+      // Previous period total sales (all non-cancelled orders)
+      OrderModel.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: previousPeriodStart, $lte: previousPeriodEnd },
+            order_status: { $nin: ["cancelled"] },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: "$grand_total" },
             totalOrders: { $sum: 1 },
           },
         },
@@ -113,7 +178,7 @@ export async function GET() {
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: currentMonthStart },
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: "in_courier",
           },
         },
@@ -129,7 +194,7 @@ export async function GET() {
       OrderModel.aggregate([
         {
           $match: {
-            createdAt: { $gte: currentMonthStart },
+            createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
             order_status: {
               $in: ["returned", "partially_returned", "pending_return"],
             },
@@ -145,7 +210,7 @@ export async function GET() {
 
       // Recent orders for conversion calculation
       OrderModel.find({
-        createdAt: { $gte: currentMonthStart },
+        createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
       })
         .select("customer order_status createdAt")
         .lean(),
@@ -168,6 +233,15 @@ export async function GET() {
 
     const currentOrderStats = currentMonthOrderStats[0] || { totalOrders: 0 };
     const lastOrderStats = lastMonthOrderStats[0] || { totalOrders: 0 };
+
+    const currentSalesData = currentSalesStats[0] || {
+      totalSales: 0,
+      totalOrders: 0,
+    };
+    const lastSalesData = lastSalesStats[0] || {
+      totalSales: 0,
+      totalOrders: 0,
+    };
 
     const courier = courierStats[0] || { courierOrders: 0 };
     const returns = returnStats[0] || { totalReturns: 0 };
@@ -198,11 +272,11 @@ export async function GET() {
           ) / 100
         : 0;
 
-    // Payment status aggregation for current month
+    // Payment status aggregation for current period
     const paymentStats = await OrderModel.aggregate([
       {
         $match: {
-          createdAt: { $gte: currentMonthStart },
+          createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
           order_status: { $nin: ["cancelled"] },
         },
       },
@@ -219,7 +293,7 @@ export async function GET() {
     const statusStats = await OrderModel.aggregate([
       {
         $match: {
-          createdAt: { $gte: currentMonthStart },
+          createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
         },
       },
       {
@@ -230,18 +304,31 @@ export async function GET() {
       },
     ]);
 
+    // Top 10 districts by order count
+    const districtStats = await OrderModel.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: currentPeriodStart, $lte: currentPeriodEnd },
+          district: { $exists: true, $nin: [null, ""] }, // Exclude null/empty districts
+        },
+      },
+      {
+        $group: {
+          _id: "$district",
+          count: { $sum: 1 },
+          totalAmount: { $sum: "$grand_total" },
+        },
+      },
+      {
+        $sort: { count: -1 }, // Sort by count descending
+      },
+      {
+        $limit: 10, // Top 10 districts
+      },
+    ]);
+
     // Format response data
     const statsData = {
-      // Revenue metrics
-      totalRevenue: {
-        current: currentRevenueStats.totalRevenue,
-        previous: lastRevenueStats.totalRevenue,
-        trend: calculateTrend(
-          currentRevenueStats.totalRevenue,
-          lastRevenueStats.totalRevenue
-        ),
-      },
-
       // Order metrics
       totalOrders: {
         current: currentOrderStats.totalOrders,
@@ -250,6 +337,26 @@ export async function GET() {
         trend: calculateTrend(
           currentOrderStats.totalOrders,
           lastOrderStats.totalOrders
+        ),
+      },
+
+      // Total sales metrics
+      totalSales: {
+        current: currentSalesData.totalSales,
+        previous: lastSalesData.totalSales,
+        trend: calculateTrend(
+          currentSalesData.totalSales,
+          lastSalesData.totalSales
+        ),
+      },
+
+      // Revenue metrics (completed orders only)
+      totalRevenue: {
+        current: currentRevenueStats.totalRevenue,
+        previous: lastRevenueStats.totalRevenue,
+        trend: calculateTrend(
+          currentRevenueStats.totalRevenue,
+          lastRevenueStats.totalRevenue
         ),
       },
 
@@ -312,15 +419,22 @@ export async function GET() {
         return acc;
       }, {} as Record<string, number>),
 
+      // Top 10 districts distribution
+      districtDistribution: districtStats.map((stat) => ({
+        district: stat._id,
+        count: stat.count,
+        totalAmount: stat.totalAmount,
+      })),
+
       // Period information
       period: {
         current: {
-          start: currentMonthStart.toISOString(),
-          end: now.toISOString(),
+          start: currentPeriodStart.toISOString(),
+          end: currentPeriodEnd.toISOString(),
         },
         previous: {
-          start: lastMonthStart.toISOString(),
-          end: lastMonthEnd.toISOString(),
+          start: previousPeriodStart.toISOString(),
+          end: previousPeriodEnd.toISOString(),
         },
       },
     };

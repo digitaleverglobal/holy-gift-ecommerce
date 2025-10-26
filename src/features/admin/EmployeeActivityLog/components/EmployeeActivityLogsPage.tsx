@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Search, Activity, Users, Calendar, Filter } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Clock } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -160,11 +159,20 @@ export function EmployeeActivityLogsPage({
           <div>
             <h1 className="text-2xl font-semibold tracking-tight flex items-center space-x-2">
               <span>Employee Activity Logs</span>
-              <Activity className="h-8 w-8" />
             </h1>
             <p className="text-muted-foreground">
               Monitor and track all employee activities across the system.
             </p>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              onClick={() => router.push("/admin/reports/employee-day-logs")}
+              variant="outline"
+              className="flex items-center gap-2"
+            >
+              <Clock className="h-4 w-4" />
+              Employee Day Logs
+            </Button>
           </div>
         </div>
 

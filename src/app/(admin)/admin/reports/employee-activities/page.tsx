@@ -46,7 +46,7 @@ export default async function Page({
       return (
         <>
           <Breadcrumbs items={breadcrumbsItems} />
-          <div className="container mx-auto p-4">
+          <div className=" mx-auto p-4">
             <div className="text-center py-8">
               <h2 className="text-xl font-semibold text-destructive">
                 Error Loading Data
@@ -89,7 +89,7 @@ export default async function Page({
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        <div className="container mx-auto p-4">
+        <div className=" mx-auto p-4">
           <div className="text-center py-8">
             <h2 className="text-xl font-semibold text-destructive">
               System Error

@@ -2,6 +2,11 @@ import { useState, useEffect, useCallback } from "react";
 
 export interface OrderStatusStats {
   statusDistribution: Record<string, number>;
+  districtDistribution?: Array<{
+    district: string;
+    count: number;
+    totalAmount: number;
+  }>;
   totalOrders: number;
   period: {
     start: string;
@@ -22,6 +27,7 @@ export const useOrderStatusStats = () => {
 
   const fetchStats = useCallback(async (dateFrom?: Date, dateTo?: Date) => {
     try {
+      console.log("Order status stats API call:", { dateFrom, dateTo });
       setIsLoading(true);
       setError(null);
 
@@ -57,6 +63,7 @@ export const useOrderStatusStats = () => {
         // Transform the dashboard stats to match our interface
         const transformedData: OrderStatusStats = {
           statusDistribution: apiResponse.data.statusDistribution,
+          districtDistribution: apiResponse.data.districtDistribution,
           totalOrders:
             typeof apiResponse.data.totalOrders === "object"
               ? apiResponse.data.totalOrders.current
@@ -80,7 +87,7 @@ export const useOrderStatusStats = () => {
 
   useEffect(() => {
     fetchStats();
-  }, []); // Remove fetchStats dependency to prevent loop
+  }, []); // Empty dependency array to prevent infinite loop
 
   return {
     stats,

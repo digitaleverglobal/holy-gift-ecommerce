@@ -95,16 +95,20 @@ export function ViewActivityLogDialog({
     const date = new Date(dateString);
     return {
       date: date.toLocaleDateString("en-US", {
+        timeZone: "Asia/Dhaka",
         weekday: "long",
         year: "numeric",
         month: "long",
         day: "numeric",
       }),
-      time: date.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      }),
+      time: date
+        .toLocaleTimeString("en-US", {
+          timeZone: "Asia/Dhaka",
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        })
+        .toLowerCase(),
     };
   };
 
