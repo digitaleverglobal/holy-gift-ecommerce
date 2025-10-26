@@ -276,6 +276,11 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/general",
       },
       {
+        id: "order-limiter",
+        label: "Order Limiter ",
+        href: "/admin/settings/order-limiter",
+      },
+      {
         id: "gateway",
         label: "Gateway",
         href: "/admin/settings/gateway",
