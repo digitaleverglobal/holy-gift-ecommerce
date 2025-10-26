@@ -33,8 +33,22 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
   const handleMobileToggle = () => setIsMobileOpen((prev) => !prev);
   const handleMobileClose = () => setIsMobileOpen(false);
 
-  const handleSignOut = () => {
-    signOut({ callbackUrl: "/admin/login" });
+  const handleSignOut = async () => {
+    try {
+      // Log the logout activity first
+      await fetch("/api/admin/auth/logout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+    } catch (error) {
+      console.error("Failed to log logout activity:", error);
+      // Continue with logout even if logging fails
+    } finally {
+      // Always proceed with NextAuth signOut
+      signOut({ callbackUrl: "/admin/login" });
+    }
   };
 
   return (

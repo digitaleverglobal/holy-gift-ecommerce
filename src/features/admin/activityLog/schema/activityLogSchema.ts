@@ -22,6 +22,7 @@ const activityLogSchema = new Schema<IActivityLog>(
         "update",
         "delete",
         "login",
+        "logout",
         "purchase",
         "view",
         "other",

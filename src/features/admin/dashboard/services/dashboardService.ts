@@ -4,10 +4,28 @@ export class DashboardService {
   /**
    * Fetch dashboard statistics
    */
-  static async fetchDashboardStats(): Promise<DashboardApiResponse> {
+  static async fetchDashboardStats(
+    dateFrom?: Date,
+    dateTo?: Date
+  ): Promise<DashboardApiResponse> {
     try {
+      // Build URL with date parameters if provided
+      let url = "/api/admin/dashboard/stats";
+      const searchParams = new URLSearchParams();
+
+      if (dateFrom) {
+        searchParams.append("dateFrom", dateFrom.toISOString());
+      }
+      if (dateTo) {
+        searchParams.append("dateTo", dateTo.toISOString());
+      }
+
+      if (searchParams.toString()) {
+        url += `?${searchParams.toString()}`;
+      }
+
       // Use fetch directly to avoid any base URL issues
-      const response = await fetch("/api/admin/dashboard/stats", {
+      const response = await fetch(url, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",

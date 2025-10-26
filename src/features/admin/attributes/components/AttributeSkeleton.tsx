@@ -6,7 +6,7 @@ import React from "react";
 
 const AttributeSkeleton = () => {
   return (
-    <div className="container mx-auto">
+    <div className=" mx-auto">
       <div className="space-y-6">
         <PageHeaderSkeleton />
         <StatsCardsSkeleton />

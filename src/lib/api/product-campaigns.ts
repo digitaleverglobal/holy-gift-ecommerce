@@ -31,9 +31,10 @@ export interface ProductCampaignProduct {
 
 export interface ProductCampaign {
   _id: string;
-  title: string;
-  description: string;
-  images: string[];
+  titles: string[];
+  cover_images: string[];
+  gallery_images: string[];
+  gallery_image_titles: string[];
   ending_date: string;
   status: string;
   is_show_home_page: boolean;

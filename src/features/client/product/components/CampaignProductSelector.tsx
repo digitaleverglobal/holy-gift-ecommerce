@@ -66,26 +66,31 @@ export function CampaignProductSelector({
     return product.variant_price.special || product.variant_price.regular;
   };
 
-  // Don't show selector if only one product
-  if (products.length <= 1) {
+  // Show selector for any active campaign (even single product campaigns)
+  if (products.length === 0) {
     return null;
   }
 
+  // If only one product, show a simplified view
+  const isMultiProduct = products.length > 1;
+
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Section Header - Compact */}
+      {/* Section Header - Adaptive for single/multi product */}
       <div className="border-b border-gray-200 pb-3">
         <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
           <Package className="w-5 h-5 text-indigo-600" />
-          Choose Your Product
+          {isMultiProduct ? "Choose Your Product" : "Campaign Product"}
         </h3>
         <p className="text-sm text-gray-600 mt-1">
-          {products.length} products in this campaign
+          {isMultiProduct
+            ? `${products.length} products in this campaign`
+            : "Special campaign pricing available"}
         </p>
       </div>
 
-      {/* Product List - Compact */}
-      <div className="space-y-3 grid md:grid-cols-2 gap-5 ">
+      {/* Product List - Adaptive layout */}
+      <div className={`space-y-3`}>
         {products.map((product, index) => {
           const badge = getProductBadge(product);
           const isSelected = selectedProduct?.variant_id === product.variant_id;
@@ -103,8 +108,8 @@ export function CampaignProductSelector({
               transition={{ duration: 0.3, delay: index * 0.05 }}
               className={`relative border h-full rounded-lg p-3 cursor-pointer transition-all duration-200 ${
                 isSelected
-                  ? "border-indigo-500 bg-indigo-50"
-                  : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                  ? "border-amber-500 bg-[#333333] text-white"
+                  : "border-gray-200 hover:border-gray-300 bg-white"
               } ${isOutOfStock ? "opacity-60 cursor-not-allowed" : ""}`}
               onClick={() => !isOutOfStock && handleProductSelect(product)}
             >
@@ -120,8 +125,8 @@ export function CampaignProductSelector({
 
                   {/* Selection Indicator */}
                   {isSelected && (
-                    <div className="absolute inset-0 bg-indigo-500/20 flex items-center justify-center">
-                      <CheckCircle2 className="w-6 h-6 text-indigo-600" />
+                    <div className="absolute inset-0 bg-amber-500/20 flex items-center justify-center">
+                      <CheckCircle2 className="w-6 h-6 text-amber-500" />
                     </div>
                   )}
                 </div>
@@ -130,10 +135,18 @@ export function CampaignProductSelector({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-gray-900 truncate">
+                      <h4
+                        className={`font-medium   truncate ${
+                          isSelected ? "text-white" : "text-[#333333]"
+                        }`}
+                      >
                         {product.product.title}
                       </h4>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p
+                        className={`text-xs mt-1 ${
+                          isSelected ? "text-gray-200" : "text-gray-500"
+                        }`}
+                      >
                         SKU: {product.sku}
                       </p>
                     </div>
@@ -141,11 +154,19 @@ export function CampaignProductSelector({
                     {/* Price and Badges */}
                     <div className="text-right ml-3">
                       <div className="flex items-center gap-1 mb-1">
-                        <span className="text-sm font-semibold text-gray-900">
+                        <span
+                          className={`text-sm font-semibold ${
+                            isSelected ? "text-white" : "text-gray-900"
+                          }`}
+                        >
                           ৳{effectivePrice(product)}
                         </span>
                         {product.variant_price.special && (
-                          <span className="text-xs text-gray-500 line-through">
+                          <span
+                            className={`text-xs line-through ${
+                              isSelected ? "text-gray-200" : "text-gray-500"
+                            }`}
+                          >
                             ৳{product.variant_price.regular}
                           </span>
                         )}
@@ -163,7 +184,7 @@ export function CampaignProductSelector({
                   </div>
 
                   {/* Stock Status */}
-                  <div className="flex items-center justify-between mt-2">
+                  {/* <div className="flex items-center justify-between mt-2">
                     <span
                       className={`text-xs font-medium ${
                         product.stock > 10
@@ -179,12 +200,14 @@ export function CampaignProductSelector({
                     </span>
 
                     {isSelected && (
-                      <span className="text-xs text-indigo-600 font-medium flex items-center gap-1">
+                      <span
+                        className={`text-xs text-amber-500 font-medium flex items-center gap-1`}
+                      >
                         <CheckCircle2 className="w-3 h-3" />
                         Selected
                       </span>
                     )}
-                  </div>
+                  </div> */}
                 </div>
               </div>
             </motion.div>

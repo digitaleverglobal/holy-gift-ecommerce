@@ -52,6 +52,15 @@ export function DateRangePicker({
     let to: Date = endOfDay(now);
 
     switch (filterType) {
+      case "today":
+        from = startOfDay(now);
+        to = endOfDay(now);
+        break;
+      case "yesterday":
+        const yesterday = subDays(now, 1);
+        from = startOfDay(yesterday);
+        to = endOfDay(yesterday);
+        break;
       case "week":
         from = startOfDay(subDays(now, 7));
         break;
@@ -131,6 +140,22 @@ export function DateRangePicker({
                   className="text-xs px-3 py-2 h-8 justify-start"
                 >
                   All Time
+                </Button>
+                <Button
+                  variant={activeFilter === "today" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => applyQuickFilter("today")}
+                  className="text-xs px-3 py-2 h-8 justify-start"
+                >
+                  Today
+                </Button>
+                <Button
+                  variant={activeFilter === "yesterday" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => applyQuickFilter("yesterday")}
+                  className="text-xs px-3 py-2 h-8 justify-start"
+                >
+                  Yesterday
                 </Button>
                 <Button
                   variant={activeFilter === "week" ? "default" : "outline"}

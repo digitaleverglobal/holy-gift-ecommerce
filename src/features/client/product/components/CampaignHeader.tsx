@@ -15,6 +15,7 @@ import {
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
+import Image from "next/image";
 
 // Custom styles for Bengali fonts
 const customStyles = `
@@ -188,15 +189,15 @@ interface CampaignHeaderProps {
   campaign: ProductCampaign;
   onProductSelect?: (productId: string) => void;
   className?: string;
+  selectedProduct?: any; // Add selectedProduct prop
 }
 
 export function CampaignHeader({
   campaign,
   onProductSelect,
   className = "",
+  selectedProduct,
 }: CampaignHeaderProps) {
-  const [swiperRef, setSwiperRef] = useState<SwiperType | null>(null);
-
   // Track campaign view when component mounts
   useEffect(() => {
     trackCampaignView(campaign._id);
@@ -204,118 +205,140 @@ export function CampaignHeader({
 
   return (
     <div className={`space-y-6 ${className}`}>
-      {/* Campaign Title - At the top */}
-      <div className="text-center">
-        <motion.h1
+      {/* Campaign Titles - Display all titles one by one */}
+      <div className="text-center space-y-3 sm:space-y-4">
+        {campaign.titles && campaign.titles.length > 0 ? (
+          campaign.titles.map((title, index) => (
+            <motion.h1
+              key={index}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: index * 0.2 }}
+              className={`
+                ${getFontClass(title, "title")}
+                ${
+                  index === 0
+                    ? "text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold text-[#333333] bg-yellow-100/50 px-3 sm:px-4 py-2 sm:py-3 rounded-lg mx-2"
+                    : "text-sm sm:text-base md:text-lg lg:text-xl font-semibold text-[#333333] bg-violet-100/50 px-2 sm:px-3 py-1 sm:py-2 rounded-md mx-1"
+                }
+                leading-relaxed break-words hyphens-auto
+              `}
+              style={{
+                lineHeight: isBengaliText(title) ? "1.6" : "1.4",
+                wordBreak: "break-word",
+              }}
+            >
+              {title}
+            </motion.h1>
+          ))
+        ) : (
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900"
+          >
+            Campaign Title
+          </motion.h1>
+        )}
+      </div>
+
+      {/* Cover Images - Display all in one row */}
+      {campaign.cover_images && campaign.cover_images.length > 0 && (
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className={`text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 mb-4 ${getFontClass(
-            campaign.title,
-            "title"
-          )}`}
+          transition={{ duration: 0.6, delay: 0.3 }}
+          className="space-y-4"
         >
-          {campaign.title}
-        </motion.h1>
-      </div>
-
-      {/* Two Column Layout for larger screens */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Column - Image Carousel */}
-        <div className="relative lg:col-span-2">
-          <div className="aspect-video w-full bg-gray-100 rounded-lg overflow-hidden">
-            {campaign.images && campaign.images.length > 0 ? (
-              <Swiper
-                modules={[Navigation, Pagination, Autoplay]}
-                spaceBetween={0}
-                slidesPerView={1}
-                navigation={{
-                  nextEl: ".swiper-button-next-custom",
-                  prevEl: ".swiper-button-prev-custom",
-                }}
-                pagination={{
-                  clickable: true,
-                  dynamicBullets: true,
-                }}
-                autoplay={{
-                  delay: 5000,
-                  disableOnInteraction: false,
-                }}
-                loop={campaign.images.length > 1}
-                onSwiper={setSwiperRef}
-                className="w-full h-full"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            {campaign.cover_images.map((image, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                className="relative aspect-video overflow-hidden rounded-lg shadow-lg"
               >
-                {campaign.images.map((image, index) => (
-                  <SwiperSlide key={index}>
-                    <motion.img
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.5 }}
-                      src={image || "/placeholder.svg"}
-                      alt={`${campaign.title} - Image ${index + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </SwiperSlide>
-                ))}
-              </Swiper>
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gray-200">
-                <span className="text-gray-500">No images available</span>
-              </div>
-            )}
+                <Image
+                  src={image || "/placeholder.svg"}
+                  alt={`Cover Image ${index + 1}`}
+                  className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                  layout="fill"
+                  objectFit="cover"
+                />
+              </motion.div>
+            ))}
           </div>
+        </motion.div>
+      )}
 
-          {/* Custom Navigation Buttons */}
-          {campaign.images && campaign.images.length > 1 && (
-            <>
-              <button
-                className="swiper-button-prev-custom absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white p-2 rounded-full shadow-lg transition-all duration-200"
-                onClick={() => swiperRef?.slidePrev()}
-              >
-                <ChevronLeft className="w-5 h-5 text-gray-700" />
-              </button>
-              <button
-                className="swiper-button-next-custom absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white p-2 rounded-full shadow-lg transition-all duration-200"
-                onClick={() => swiperRef?.slideNext()}
-              >
-                <ChevronRight className="w-5 h-5 text-gray-700" />
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* Right Column - Campaign Description & Timer */}
-        <div className="flex flex-col justify-between space-y-4 lg:col-span-1">
-          {/* Countdown Timer */}
-          <div className="order-1 lg:order-1">
-            <CountdownTimer endDate={campaign.ending_date} />
-          </div>
-
-          {/* Campaign Description */}
-          {campaign.description && (
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="order-2 lg:order-2"
-            >
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-4 sm:p-6 border border-gray-200 shadow-sm">
-                <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                  Campaign Details
-                </h3>
-                <div
-                  className={`text-gray-700 text-sm sm:text-base leading-relaxed prose prose-sm max-w-none ${getFontClass(
-                    campaign.description,
+      {/* Gallery Image Titles */}
+      {campaign.gallery_image_titles &&
+        campaign.gallery_image_titles.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.5 }}
+            className="space-y-3"
+          >
+            <div className="flex flex-wrap justify-center gap-3">
+              {campaign.gallery_image_titles.map((title, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  className={`bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg px-4 py-2 ${getFontClass(
+                    title,
                     "description"
                   )}`}
-                  dangerouslySetInnerHTML={{ __html: campaign.description }}
+                >
+                  <span className="text-blue-800 font-medium">{title}</span>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+      {/* Gallery Images - Display all in gallery view (4 images per row) */}
+      {campaign.gallery_images && campaign.gallery_images.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.7 }}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-3">
+            {campaign.gallery_images.map((image, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: index * 0.05 }}
+                className="relative aspect-square overflow-hidden rounded-lg shadow-md group cursor-pointer"
+              >
+                <img
+                  src={image || "/placeholder.svg"}
+                  alt={`Gallery Image ${index + 1}`}
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                 />
-              </div>
-            </motion.div>
-          )}
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300"></div>
+                <div className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 bg-white/80 text-gray-800 text-xs px-1 sm:px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  {index + 1}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      )}
+
+      {/* Two Column Layout for Countdown Timer */}
+      {/* <div className="flex justify-center">
+        <div className="w-full max-w-md">
+          <CountdownTimer endDate={campaign.ending_date} />
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }
