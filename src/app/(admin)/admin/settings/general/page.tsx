@@ -1,5 +1,4 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
