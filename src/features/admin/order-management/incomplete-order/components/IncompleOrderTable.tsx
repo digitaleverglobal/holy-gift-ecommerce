@@ -16,31 +16,46 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useIncompleteOrderFilterStore } from "../utils/incomplete-filter-store";
 import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
-import { Copy } from "lucide-react";
+import { Copy, MoreHorizontal, Eye, FileText, Phone, MessageSquare, CheckCircle, XCircle } from "lucide-react";
 import { handleCopy } from "../../orders/utils/lib";
 import { IIncompleteOrderDoc } from "../utils/interface";
 import { FaPhone, FaWhatsapp } from "react-icons/fa";
 import { Input } from "@/components/ui/input";
 import TableNoteComponent from "../../orders/components/TableNoteComponent";
 import Pagination from "@/components/Shared/Pagination";
-import MakeConfirm from "./MakeConfirm";
 import { SelectComboWithSearch } from "../../orders/components/SelectWithSearch";
 import { IOrderSelectorProps } from "../../orders/types";
 import AssignEmployee from "./AssignEmployee";
 import DeleteSelectedOrders from "./DeleteIncompleOrder";
+import { toast } from "sonner";
+import ViewOrder from "./actions/ViewOrder";
+import AddNote from "./actions/AddNote";
+import CallCustomer from "./actions/CallCustomer";
+import SendSMS from "./actions/SendSMS";
+
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
 }
+
 export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "sl",
     header: "SL",
-    cell: ({ row }) => row.index + 1, // auto-increment for serial
+    cell: ({ row }) => row.index + 1,
   },
   {
     id: "select",
@@ -51,18 +66,14 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
           aria-label="Select row"
-          className="cursor-pointer  border-primary"
+          className="cursor-pointer border-primary"
         />
       </div>
     ),
     enableSorting: false,
     enableHiding: false,
   },
-  {
-    accessorKey: "action",
-    header: "Action",
-    cell: ({ row }) => <MakeConfirm data={row?.original} />,
-  },
+
   {
     accessorKey: "createdAt",
     header: "Create Date",
@@ -89,7 +100,7 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       return (
         <div className="max-w-60 whitespace-normal break-words">{note}</div>
       );
-    }, // or any last update info
+    },
   },
   {
     accessorKey: "notes",
@@ -110,7 +121,6 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
     cell: ({ row }) => (
       <div className="flex flex-col gap-1 max-w-60">
         <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
-          {" "}
           <Link
             href={`admin/orders/${row.original._id}`}
             className="text-primary hover:underline truncate"
@@ -165,31 +175,163 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
     accessorKey: "items",
     header: "Order Items",
     cell: ({ row }) => (
-      <div className="flex-1">
-        <div className="text-sm">
+      <div className="flex-1 max-w-70">
+        <p className="text-sm text-wrap">
           {row?.original?.quantity} x{" "}
           {row?.original?.product_variant_id?.product_id?.title}{" "}
           {row?.original?.product_variant_id?.product_id?.special_price ??
             row?.original?.product_variant_id?.product_id?.regular_price}
           Tk
-        </div>
+        </p>
       </div>
     ),
   },
   {
     accessorKey: "assign_to",
     header: "Employee",
-    cell: ({ row }) => row.original.assign_to?.name || "No Asigned", // or assign_to name if populated
+    cell: ({ row }) => row.original.assign_to?.name || "No Assigned",
   },
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => row.original.status,
+    cell: ({ row }) => (
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+        row.original.status === 'confirm' 
+          ? 'bg-green-100 text-green-800' 
+          : 'bg-yellow-100 text-yellow-800'
+      }`}>
+        {row.original.status}
+      </span>
+    ),
   },
   {
     accessorKey: "order_source",
     header: "Order Source",
-    cell: ({ row }) => row.original.order_source || "-", // populate as needed
+    cell: ({ row }) => row.original.order_source || "-",
+  },  {
+    id: "actions",
+    header: "Actions",
+    enableHiding: false,
+    cell: ({ row }) => {
+      const order = row.original;
+      const router = useRouter();
+
+      // const handleView = () => {
+      //   router.push(`/admin/orders/${order._id}`);
+      // };
+
+      
+
+      // const handleSMS = () => {
+      //   window.location.href = `sms:${order.phone}`;
+      // };
+
+      const handleConfirm = async () => {
+        try {
+          // Add your confirm order API logic here
+          const response = await fetch(`/order-management/incomplete-order/confirm/${order?._id}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status: 'confirm' }),
+          });
+
+          if (response.ok) {
+            toast.success("Order Confirmed", {
+              description: `Order has been confirmed successfully.`,
+            });
+            router.refresh();
+          } else {
+            throw new Error('Failed to confirm order');
+          }
+        } catch (error) {
+          toast.error("Failed to confirm order", {
+            description: "Please try again.",
+          });
+        }
+      };
+
+      const handleCancel = async () => {
+        try {
+          // Add your cancel order API logic here
+          const response = await fetch(`/order-management/incomplete-order/cancel/${order._id}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status: 'cancelled' }),
+          });
+
+          if (response.ok) {
+            toast.success("Order Cancelled", {
+              description: `Order has been cancelled successfully.`,
+            });
+            router.refresh();
+          } else {
+            throw new Error('Failed to cancel order');
+          }
+        } catch (error) {
+          toast.error("Failed to cancel order", {
+            description: "Please try again.",
+          });
+        }
+      };
+
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-8 w-8 p-0">
+              <span className="sr-only">Open menu</span>
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuLabel>Order Actions</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            
+            <DropdownMenuItem asChild>
+              <ViewOrder order={order} />
+            </DropdownMenuItem>
+
+            <DropdownMenuItem asChild>
+              <AddNote orderId={order?._id as string} currentNote={
+                  order?.notes || ""
+              } />
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+
+            <CallCustomer 
+            phone={order?.phone} 
+            customerName={order.customer?.name} 
+          />
+
+          <SendSMS  selectedOrders={order}/>
+
+            <DropdownMenuSeparator />
+
+            {order.status !== "confirm" && (
+              <DropdownMenuItem 
+                onClick={handleConfirm}
+                className="text-green-600 focus:text-green-600"
+              >
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Confirm Order
+              </DropdownMenuItem>
+            )}
+
+            <DropdownMenuItem 
+              onClick={handleCancel}
+              className="text-red-600 focus:text-red-600"
+            >
+              <XCircle className="h-4 w-4 mr-2" />
+              Cancel Order
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    },
   },
 ];
 
@@ -226,11 +368,13 @@ const IncompleOrderTable = ({
     getPaginationRowModel: getPaginationRowModel(),
     manualPagination: true,
   });
+
   useEffect(() => {
     setSelectedRows(
       table.getSelectedRowModel().rows.map((row) => row.original)
     );
   }, [table.getSelectedRowModel().rows, setSelectedRows]);
+
   useEffect(() => {
     setQuery((searchParams.get("query") as string) ?? "");
   }, [searchParams, setQuery]);
@@ -241,7 +385,6 @@ const IncompleOrderTable = ({
     );
   }, [searchParams, setLimit]);
 
-  // Debounce updating the URL
   useEffect(() => {
     const handler = setTimeout(() => {
       const params = new URLSearchParams(window.location.search);
@@ -268,7 +411,6 @@ const IncompleOrderTable = ({
 
   return (
     <div className="">
-      {" "}
       <div className="overflow-hidden rounded-md border">
         <div className="flex items-center py-4 gap-4">
           <Input
