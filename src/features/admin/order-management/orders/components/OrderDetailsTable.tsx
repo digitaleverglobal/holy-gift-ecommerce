@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import React, { useEffect, useState } from "react";
 import { useTableStore } from "../utils/tableStore";
 import { useOrderQueryStore } from "../utils/order-query-store";
-import { Copy, Minus, Plus, Truck, Check } from "lucide-react";
+import { Copy, Minus, Plus, Truck, Check, Printer } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
 import TableToolTip from "./TableToolTip";
@@ -192,7 +192,7 @@ export function OrderDetailsTable({
   };
 
   // Print Selected Functionality
-  const handlePrintSelected = () => {
+  const handlePrintSelected = async () => {
     if (selectedRows.length === 0) {
       toast.error("No rows selected!");
       return;
@@ -204,6 +204,27 @@ export function OrderDetailsTable({
     }
 
     try {
+      // Update print status in database first
+      const orderIds = selectedRows.map((row) => row._id);
+
+      const updateResponse = await fetch("/api/admin/orders/print-status", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderIds,
+          is_printed: true,
+        }),
+      });
+
+      if (!updateResponse.ok) {
+        const errorData = await updateResponse.json();
+        toast.error(errorData.message || "Failed to update print status");
+        return;
+      }
+
+      // Proceed with printing after successful database update
       if (selectedRows.length === 1) {
         // Single order - use normal invoice printing
         const order = selectedRows[0];
@@ -254,7 +275,7 @@ export function OrderDetailsTable({
         };
 
         printInvoice(invoiceData, invoiceSettings, "invoice");
-        toast.success("Order invoice sent to printer!");
+        toast.success("Order invoice printed and marked as printed!");
       } else {
         // Multiple orders - use multi-page printing with invoice templates
         const multiPageInvoiceData = selectedRows.map((order) => ({
@@ -313,10 +334,16 @@ export function OrderDetailsTable({
           invoiceSettings,
           "invoice"
         );
+        toast.success(
+          `${selectedRows.length} orders printed and marked as printed!`
+        );
       }
+
+      // Refresh the page to show updated print status
+      router.refresh();
     } catch (error) {
       console.error("Error printing invoices:", error);
-      toast.error("Failed to print invoices");
+      toast.error("Failed to print invoices or update print status");
     }
   };
 
@@ -656,13 +683,58 @@ Due: ${row.original.due_amount}
       accessorKey: "note",
       header: "Note",
       cell: ({ row }) => (
-        <TableNoteComponent
-          data={{
-            id: row.original?._id,
-            note: row?.original?.staff_note?.content || "",
-            url: "/order-management/stuff-note",
-          }}
-        />
+        <div className="flex items-center gap-2">
+          <TableNoteComponent
+            data={{
+              id: row.original?._id,
+              note: row?.original?.staff_note?.content || "",
+              url: "/order-management/stuff-note",
+            }}
+          />
+          <div className="flex-shrink-0">
+            {row.original?.is_printed ? (
+              <div className="relative group">
+                <Printer className="h-4 w-4 text-primary fill-accent-foreground" />
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                  <div className="text-center">
+                    <div className="font-semibold text-green-400">Printed</div>
+                    {row.original?.printed_at && (
+                      <div className="text-gray-200 mt-1">
+                        <div>
+                          📅{" "}
+                          {new Date(
+                            row.original.printed_at
+                          ).toLocaleDateString()}
+                        </div>
+                        <div>
+                          🕒{" "}
+                          {new Date(
+                            row.original.printed_at
+                          ).toLocaleTimeString()}
+                        </div>
+                      </div>
+                    )}
+                    {row.original?.printed_by && (
+                      <div className="text-blue-300 mt-1">
+                        👤 By:{" "}
+                        {typeof row.original.printed_by === "object"
+                          ? (row.original.printed_by as any)?.name || "Admin"
+                          : "Admin"}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="relative group">
+                <Printer className="h-4 w-4 text-gray-400" />
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                  Not Printed
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       ),
     },
     {
@@ -809,7 +881,8 @@ Due: ${row.original.due_amount}
         const failedPercent = total ? (failed / total) * 100 : 0;
 
         return (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2 min-w-[200px]">
+            {/* Success/Failure Bar */}
             <div className="w-full h-2 rounded-lg flex overflow-hidden bg-gray-200">
               {total > 0 ? (
                 <>
@@ -831,21 +904,90 @@ Due: ${row.original.due_amount}
                   />
                 </>
               ) : (
-                // Empty bar when all values are 0
                 <div className="w-full h-full bg-gray-200"></div>
               )}
             </div>
-            <div className="flex justify-between gap-2">
-              <span className="  rounded font-semibold">
+
+            {/* Stats */}
+            <div className="flex justify-between gap-2 text-xs">
+              <span className="rounded font-semibold">
                 <strong>To:</strong> {total}
               </span>
-              <span className=" text-emerald-500 rounded font-semibold">
+              <span className="text-emerald-500 rounded font-semibold">
                 <strong>Su:</strong> {success}
               </span>
-              <span className=" text-red-600 rounded font-semibold">
+              <span className="text-red-600 rounded font-semibold">
                 <strong>Fa:</strong> {failed}
               </span>
             </div>
+
+            {/* Steadfast Information */}
+            {row.original.courier === "steadfast" && (
+              <div className="border-t pt-2 space-y-1 text-xs">
+                {/* Steadfast Status */}
+                {(row.original as any)?.steadfast_status && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">Status:</span>
+                    <span
+                      className={`px-2 py-1 rounded text-xs font-medium ${
+                        (row.original as any).steadfast_status === "delivered"
+                          ? "bg-green-100 text-green-800"
+                          : (row.original as any).steadfast_status ===
+                            "in_review"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : (row.original as any).steadfast_status ===
+                            "cancelled"
+                          ? "bg-red-100 text-red-800"
+                          : "bg-blue-100 text-blue-800"
+                      }`}
+                    >
+                      {(row.original as any).steadfast_status}
+                    </span>
+                  </div>
+                )}
+
+                {/* Steadfast Invoice (Tracking Code) */}
+                {(row.original as any)?.steadfast_tracking_code && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">Invoice:</span>
+                    <Link
+                      href={`https://steadfast.com.bd/t/${
+                        (row.original as any).steadfast_tracking_code
+                      }`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-1 py-0.5 rounded"
+                    >
+                      {(row.original as any).steadfast_tracking_code}
+                    </Link>
+                  </div>
+                )}
+
+                {/* Submitted At */}
+                {(row.original as any)?.steadfast_sent_at && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">
+                      Submitted:
+                    </span>
+                    <span className="text-gray-700">
+                      {new Date(
+                        (row.original as any).steadfast_sent_at
+                      ).toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}{" "}
+                      {new Date(
+                        (row.original as any).steadfast_sent_at
+                      ).toLocaleTimeString("en-GB", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         );
       },
@@ -971,37 +1113,65 @@ Due: ${row.original.due_amount}
   return (
     <div className="">
       <div className="flex items-center justify-end py-4 gap-4">
-        <div className="relative">
-          <Input
-            placeholder="Search orders..."
-            value={localSearchValue}
-            onChange={handleSearchChange}
-            className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
-          />
-          {/* Show loading indicator when there's a pending search */}
-          {localSearchValue !== searchValue && localSearchValue.length > 0 && (
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-            </div>
-          )}
-          {/* Show search icon when not searching */}
-          {localSearchValue === searchValue && (
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-            </div>
-          )}
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Input
+              placeholder="Search orders..."
+              value={localSearchValue}
+              onChange={handleSearchChange}
+              className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
+            />
+            {/* Show loading indicator when there's a pending search */}
+            {localSearchValue !== searchValue &&
+              localSearchValue.length > 0 && (
+                <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                </div>
+              )}
+            {/* Show search icon when not searching */}
+            {localSearchValue === searchValue && (
+              <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
+            )}
+          </div>
+
+          {/* Refresh Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.refresh()}
+            className="flex items-center gap-2 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-300 rounded-md transition-colors duration-200 hover:border-primary/50"
+            title="Refresh orders"
+          >
+            <svg
+              className="h-4 w-4 text-gray-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+            <span className="text-sm font-medium text-gray-700">Refresh</span>
+          </Button>
         </div>
         <div className="flex items-center gap-2">
           <label htmlFor="limit" className="text-sm font-medium">
@@ -1157,7 +1327,7 @@ Due: ${row.original.due_amount}
             className="w-auto"
             value={
               employee.find((emp) => emp?.value === selectedEmployeeId)
-                ?.value || ""
+                ?.value || undefined
             }
             onChange={(data) => setSelectedEmployeeId(data)}
           />

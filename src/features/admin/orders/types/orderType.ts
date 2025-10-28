@@ -168,6 +168,11 @@ export interface IOrder {
   hold_set_by?: ObjectId;
   hold_set_at?: Date;
 
+  // Print tracking
+  is_printed?: boolean;
+  printed_at?: Date;
+  printed_by?: ObjectId;
+
   createdAt?: Date;
   updatedAt?: Date;
 }
