@@ -210,7 +210,8 @@ export async function GET(request: NextRequest) {
       if (merged.printStatus === "printed") {
         matchStage.is_printed = true;
       } else if (merged.printStatus === "not_printed") {
-        matchStage.is_printed = { $ne: true }; // handles both false and undefined/null
+        // Match documents where is_printed is not true (includes false, null, undefined, and missing field)
+        matchStage.is_printed = { $ne: true };
       }
       // "all" or empty string means no filter
     }

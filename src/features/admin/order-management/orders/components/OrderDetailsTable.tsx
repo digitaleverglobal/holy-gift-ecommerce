@@ -1299,7 +1299,7 @@ Due: ${row.original.due_amount}
             className="w-auto"
             value={
               employee.find((emp) => emp?.value === selectedEmployeeId)
-                ?.value || ""
+                ?.value || undefined
             }
             onChange={(data) => setSelectedEmployeeId(data)}
           />

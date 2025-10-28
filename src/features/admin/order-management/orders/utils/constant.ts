@@ -199,5 +199,6 @@ export const orderManagementQueryKeysName = [
   "holdFollowUpTo",
   "noteAddedAtFrom",
   "noteAddedAtTo",
+  "printStatus",
   "ref",
 ];

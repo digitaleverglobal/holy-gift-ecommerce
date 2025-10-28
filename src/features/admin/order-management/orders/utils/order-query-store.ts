@@ -21,7 +21,7 @@ export interface OrderQueryState {
   courierCharged?: string;
   website?: string;
   district?: string;
-  printStatus?: string;
+  printStatus?: string | undefined;
   duplicateOrder?: boolean;
   holdFollowUpFrom?: string | Date;
   holdFollowUpTo?: string | Date;
@@ -56,7 +56,7 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     paymentStatus: "",
     courierCharged: "",
     website: "",
-    printStatus: "",
+    printStatus: undefined,
     productIds: [],
     district: "",
     duplicateOrder: false,
@@ -122,7 +122,7 @@ export const getDefaultFilters = (
     paymentStatus: allPaymentStatus.length ? allPaymentStatus[0].value : "",
     courierCharged: allCourierCharged.length ? allCourierCharged[0].value : "",
     website: allWebsites.length ? allWebsites[0].value : "",
-    printStatus: "",
+    printStatus: undefined,
     district: allDistricts.length ? allDistricts[0].value : "",
     holdFollowUpFrom: "",
     holdFollowUpTo: "",

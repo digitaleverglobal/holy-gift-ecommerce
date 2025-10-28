@@ -33,15 +33,19 @@ export function ReusableSelect({
   onChange,
   className,
 }: ReusableSelectProps) {
+  // Filter out options with empty string values and handle empty value prop
+  const validOptions = options.filter((option) => option.value !== "");
+  const selectValue = value === "" ? undefined : value;
+
   return (
-    <Select value={value} onValueChange={onChange}>
+    <Select value={selectValue} onValueChange={onChange}>
       <SelectTrigger className={className || "w-[180px]"}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
           <SelectLabel>{label}</SelectLabel>
-          {options.map((option, i) => (
+          {validOptions.map((option, i) => (
             <SelectItem key={i} value={option.value}>
               {option.label}
             </SelectItem>

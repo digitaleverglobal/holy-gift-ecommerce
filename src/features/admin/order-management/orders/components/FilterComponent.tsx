@@ -264,7 +264,7 @@ const FilterComponent = ({
                 <SelectComboWithSearch
                   options={employee}
                   placeholder="Select an Employee"
-                  value={query.employee}
+                  value={query.employee || undefined}
                   onChange={(data) => updateQuery({ employee: data })}
                 />
               </div>
@@ -402,13 +402,17 @@ const FilterComponent = ({
                 <h5 className="mb-1">Print Status</h5>
                 <ReusableSelect
                   options={[
-                    { label: "All", value: "" },
+                    { label: "All", value: "all" },
                     { label: "Printed", value: "printed" },
                     { label: "Not Printed", value: "not_printed" },
                   ]}
                   placeholder="Select Print Status"
-                  value={query.printStatus}
-                  onChange={(data) => updateQuery({ printStatus: data })}
+                  value={query.printStatus || "all"}
+                  onChange={(data) =>
+                    updateQuery({
+                      printStatus: data === "all" ? undefined : data,
+                    })
+                  }
                   className="w-full"
                 />
               </div>
