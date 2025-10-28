@@ -37,6 +37,7 @@ const orderValidationSchema = z.object({
   order_source: z.string().nullable().optional(),
   order_tag: z.string().nullable().optional(),
   customer_tag: z.string().nullable().optional(),
+  device_id: z.string().nullable().optional(),
   order_status: z
     .string()
     .refine(
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest) {
     await connectToDatabase();
 
     const payload = await validateRequestBody(request, orderValidationSchema);
+
 
     // Get client IP for blacklist checking
     const clientIp =
@@ -116,6 +118,52 @@ export async function POST(request: NextRequest) {
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
+
+
+
+
+    // 🟢 Check if customer is manually or permanently blocked
+if (customer.block_info?.status === "manually_blocked" || customer.block_info?.status === "permanent") {
+  return createSuccessResponse(
+    {
+      blocked: true,
+      type: customer.block_info.status,
+      message: "Your account is blocked. Please contact support for assistance.",
+      supportPhone: "+880 17 195 50005",
+      supportEmail: "support@holygift.com.bd",
+    },
+    StatusCodes.FORBIDDEN,
+    "Order blocked - Permanent or manual block"
+  );
+}
+
+// 🟢 Step 2: Skip block check for whitelisted customers
+if (customer.block_info?.status === "whitelisted") {
+  console.log(`✅ Customer ${customer.phone} is whitelisted, skipping block check.`);
+} else {
+  // 🟠 Step 3: Run dynamic block evaluation (using evaluateBlockStatus)
+  const wasBlocked = await customer.evaluateBlockStatus({
+    device_id: payload.device_id,  // optional, pass from frontend if available
+    ip_address: clientIp,
+    phone_number: normalizedPhone,
+  });
+
+  if (wasBlocked) {
+    return createSuccessResponse(
+      {
+        blocked: true,
+        type: "auto_blocked",
+        message:
+          "Your account has been temporarily restricted due to frequent orders. Please try again later or contact support.",
+        supportPhone: "+880 17 195 50005",
+        supportEmail: "support@holygift.com.bd",
+      },
+      StatusCodes.FORBIDDEN,
+      "Order blocked - Auto rule triggered"
+    );
+  }
+}
+
 
     // Resolve payment gateway by type
     const gateway = await PaymentGatewayModel.findOne({
