@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";import FingerprintJS from '@fingerprintjs/fingerprintjs'
 import {
   ImageIcon,
   Loader2,
@@ -608,11 +608,13 @@ export function ProductDetails({
             : "outside_dhaka",
         campaign_id: activeCampaign?._id || undefined,
       };
-
+const fpPromise = FingerprintJS.load();
+const fp = await fpPromise
+  const result = await fp.get()
       const res = await fetch("/api/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({...payload , device_id: result?.visitorId}),
       });
       const json = await res.json();
       if (!json?.success) {
