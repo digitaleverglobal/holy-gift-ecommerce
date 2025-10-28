@@ -83,6 +83,9 @@ export type OrderDetailsProps = {
   assigned_at?: Date;
   createdAt: Date;
   updatedAt: Date;
+  is_printed?: boolean;
+  printed_at?: Date;
+  printed_by?: string | { _id: string; name: string; email: string };
 };
 
 export type IOrderSelectorProps = {

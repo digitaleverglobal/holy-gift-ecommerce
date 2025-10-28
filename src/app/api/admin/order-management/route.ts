@@ -205,6 +205,16 @@ export async function GET(request: NextRequest) {
     if (merged.courierStatus)
       matchStage.courier_status = { $in: merged.courierStatus.split(",") };
 
+    // Print Status Filter
+    if (merged.printStatus) {
+      if (merged.printStatus === "printed") {
+        matchStage.is_printed = true;
+      } else if (merged.printStatus === "not_printed") {
+        matchStage.is_printed = { $ne: true }; // handles both false and undefined/null
+      }
+      // "all" or empty string means no filter
+    }
+
     if (merged.courierSubmittedAtFrom || merged.courierSubmittedAtTo) {
       matchStage.courier_submitted_at = {};
       if (merged.courierSubmittedAtFrom)

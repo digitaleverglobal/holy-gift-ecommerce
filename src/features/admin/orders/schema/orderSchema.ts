@@ -198,6 +198,11 @@ const OrderSchema = new Schema<IOrderDoc>(
     hold_reason: { type: String },
     hold_set_by: { type: Schema.Types.ObjectId, ref: "Admins" },
     hold_set_at: { type: Date },
+
+    // Print tracking
+    is_printed: { type: Boolean, default: false },
+    printed_at: { type: Date },
+    printed_by: { type: Schema.Types.ObjectId, ref: "Admins" },
   },
   {
     timestamps: true,

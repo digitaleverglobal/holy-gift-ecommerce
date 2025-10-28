@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import React, { useEffect, useState } from "react";
 import { useTableStore } from "../utils/tableStore";
 import { useOrderQueryStore } from "../utils/order-query-store";
-import { Copy, Minus, Plus, Truck, Check } from "lucide-react";
+import { Copy, Minus, Plus, Truck, Check, Printer } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
 import TableToolTip from "./TableToolTip";
@@ -192,7 +192,7 @@ export function OrderDetailsTable({
   };
 
   // Print Selected Functionality
-  const handlePrintSelected = () => {
+  const handlePrintSelected = async () => {
     if (selectedRows.length === 0) {
       toast.error("No rows selected!");
       return;
@@ -204,6 +204,27 @@ export function OrderDetailsTable({
     }
 
     try {
+      // Update print status in database first
+      const orderIds = selectedRows.map((row) => row._id);
+
+      const updateResponse = await fetch("/api/admin/orders/print-status", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderIds,
+          is_printed: true,
+        }),
+      });
+
+      if (!updateResponse.ok) {
+        const errorData = await updateResponse.json();
+        toast.error(errorData.message || "Failed to update print status");
+        return;
+      }
+
+      // Proceed with printing after successful database update
       if (selectedRows.length === 1) {
         // Single order - use normal invoice printing
         const order = selectedRows[0];
@@ -254,7 +275,7 @@ export function OrderDetailsTable({
         };
 
         printInvoice(invoiceData, invoiceSettings, "invoice");
-        toast.success("Order invoice sent to printer!");
+        toast.success("Order invoice printed and marked as printed!");
       } else {
         // Multiple orders - use multi-page printing with invoice templates
         const multiPageInvoiceData = selectedRows.map((order) => ({
@@ -313,10 +334,16 @@ export function OrderDetailsTable({
           invoiceSettings,
           "invoice"
         );
+        toast.success(
+          `${selectedRows.length} orders printed and marked as printed!`
+        );
       }
+
+      // Refresh the page to show updated print status
+      router.refresh();
     } catch (error) {
       console.error("Error printing invoices:", error);
-      toast.error("Failed to print invoices");
+      toast.error("Failed to print invoices or update print status");
     }
   };
 
@@ -656,13 +683,58 @@ Due: ${row.original.due_amount}
       accessorKey: "note",
       header: "Note",
       cell: ({ row }) => (
-        <TableNoteComponent
-          data={{
-            id: row.original?._id,
-            note: row?.original?.staff_note?.content || "",
-            url: "/order-management/stuff-note",
-          }}
-        />
+        <div className="flex items-center gap-2">
+          <TableNoteComponent
+            data={{
+              id: row.original?._id,
+              note: row?.original?.staff_note?.content || "",
+              url: "/order-management/stuff-note",
+            }}
+          />
+          <div className="flex-shrink-0">
+            {row.original?.is_printed ? (
+              <div className="relative group">
+                <Printer className="h-4 w-4 text-primary fill-accent-foreground" />
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+                  <div className="text-center">
+                    <div className="font-semibold text-green-400">Printed</div>
+                    {row.original?.printed_at && (
+                      <div className="text-gray-200 mt-1">
+                        <div>
+                          📅{" "}
+                          {new Date(
+                            row.original.printed_at
+                          ).toLocaleDateString()}
+                        </div>
+                        <div>
+                          🕒{" "}
+                          {new Date(
+                            row.original.printed_at
+                          ).toLocaleTimeString()}
+                        </div>
+                      </div>
+                    )}
+                    {row.original?.printed_by && (
+                      <div className="text-blue-300 mt-1">
+                        👤 By:{" "}
+                        {typeof row.original.printed_by === "object"
+                          ? (row.original.printed_by as any)?.name || "Admin"
+                          : "Admin"}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="relative group">
+                <Printer className="h-4 w-4 text-gray-400" />
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                  Not Printed
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       ),
     },
     {

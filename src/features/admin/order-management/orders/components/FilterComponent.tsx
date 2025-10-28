@@ -397,6 +397,22 @@ const FilterComponent = ({
                 />
               </div>
 
+              {/* Print Status */}
+              <div>
+                <h5 className="mb-1">Print Status</h5>
+                <ReusableSelect
+                  options={[
+                    { label: "All", value: "" },
+                    { label: "Printed", value: "printed" },
+                    { label: "Not Printed", value: "not_printed" },
+                  ]}
+                  placeholder="Select Print Status"
+                  value={query.printStatus}
+                  onChange={(data) => updateQuery({ printStatus: data })}
+                  className="w-full"
+                />
+              </div>
+
               {/* Note added at */}
               <div>
                 <h5 className="mb-1">Note Added at</h5>
