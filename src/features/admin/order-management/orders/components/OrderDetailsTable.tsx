@@ -881,7 +881,8 @@ Due: ${row.original.due_amount}
         const failedPercent = total ? (failed / total) * 100 : 0;
 
         return (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2 min-w-[200px]">
+            {/* Success/Failure Bar */}
             <div className="w-full h-2 rounded-lg flex overflow-hidden bg-gray-200">
               {total > 0 ? (
                 <>
@@ -903,21 +904,90 @@ Due: ${row.original.due_amount}
                   />
                 </>
               ) : (
-                // Empty bar when all values are 0
                 <div className="w-full h-full bg-gray-200"></div>
               )}
             </div>
-            <div className="flex justify-between gap-2">
-              <span className="  rounded font-semibold">
+
+            {/* Stats */}
+            <div className="flex justify-between gap-2 text-xs">
+              <span className="rounded font-semibold">
                 <strong>To:</strong> {total}
               </span>
-              <span className=" text-emerald-500 rounded font-semibold">
+              <span className="text-emerald-500 rounded font-semibold">
                 <strong>Su:</strong> {success}
               </span>
-              <span className=" text-red-600 rounded font-semibold">
+              <span className="text-red-600 rounded font-semibold">
                 <strong>Fa:</strong> {failed}
               </span>
             </div>
+
+            {/* Steadfast Information */}
+            {row.original.courier === "steadfast" && (
+              <div className="border-t pt-2 space-y-1 text-xs">
+                {/* Steadfast Status */}
+                {(row.original as any)?.steadfast_status && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">Status:</span>
+                    <span
+                      className={`px-2 py-1 rounded text-xs font-medium ${
+                        (row.original as any).steadfast_status === "delivered"
+                          ? "bg-green-100 text-green-800"
+                          : (row.original as any).steadfast_status ===
+                            "in_review"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : (row.original as any).steadfast_status ===
+                            "cancelled"
+                          ? "bg-red-100 text-red-800"
+                          : "bg-blue-100 text-blue-800"
+                      }`}
+                    >
+                      {(row.original as any).steadfast_status}
+                    </span>
+                  </div>
+                )}
+
+                {/* Steadfast Invoice (Tracking Code) */}
+                {(row.original as any)?.steadfast_tracking_code && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">Invoice:</span>
+                    <Link
+                      href={`https://steadfast.com.bd/t/${
+                        (row.original as any).steadfast_tracking_code
+                      }`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-1 py-0.5 rounded"
+                    >
+                      {(row.original as any).steadfast_tracking_code}
+                    </Link>
+                  </div>
+                )}
+
+                {/* Submitted At */}
+                {(row.original as any)?.steadfast_sent_at && (
+                  <div className="flex items-center gap-1">
+                    <span className="font-medium text-gray-600">
+                      Submitted:
+                    </span>
+                    <span className="text-gray-700">
+                      {new Date(
+                        (row.original as any).steadfast_sent_at
+                      ).toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}{" "}
+                      {new Date(
+                        (row.original as any).steadfast_sent_at
+                      ).toLocaleTimeString("en-GB", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         );
       },
