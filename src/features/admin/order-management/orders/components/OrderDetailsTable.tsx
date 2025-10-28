@@ -1113,37 +1113,65 @@ Due: ${row.original.due_amount}
   return (
     <div className="">
       <div className="flex items-center justify-end py-4 gap-4">
-        <div className="relative">
-          <Input
-            placeholder="Search orders..."
-            value={localSearchValue}
-            onChange={handleSearchChange}
-            className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
-          />
-          {/* Show loading indicator when there's a pending search */}
-          {localSearchValue !== searchValue && localSearchValue.length > 0 && (
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-            </div>
-          )}
-          {/* Show search icon when not searching */}
-          {localSearchValue === searchValue && (
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-            </div>
-          )}
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Input
+              placeholder="Search orders..."
+              value={localSearchValue}
+              onChange={handleSearchChange}
+              className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
+            />
+            {/* Show loading indicator when there's a pending search */}
+            {localSearchValue !== searchValue &&
+              localSearchValue.length > 0 && (
+                <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                </div>
+              )}
+            {/* Show search icon when not searching */}
+            {localSearchValue === searchValue && (
+              <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
+            )}
+          </div>
+
+          {/* Refresh Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.refresh()}
+            className="flex items-center gap-2 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-300 rounded-md transition-colors duration-200 hover:border-primary/50"
+            title="Refresh orders"
+          >
+            <svg
+              className="h-4 w-4 text-gray-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+            <span className="text-sm font-medium text-gray-700">Refresh</span>
+          </Button>
         </div>
         <div className="flex items-center gap-2">
           <label htmlFor="limit" className="text-sm font-medium">
