@@ -86,6 +86,9 @@ const parseQueryParams = (params: URLSearchParams) => {
     orderAmountMax: params.get("orderAmountMax") || "",
     // Progress filter
     progressStatus: params.get("progressStatus") || "",
+    // Order status added at filter
+    orderStatusAddedAtFrom: params.get("orderStatusAddedAtFrom") || "",
+    orderStatusAddedAtTo: params.get("orderStatusAddedAtTo") || "",
   };
 };
 
@@ -512,6 +515,33 @@ const FilterComponent = ({
                   />
                 </div>
               )}
+
+              {/* Order Status Added At */}
+              <div>
+                <h5 className="mb-1">Order Status Added At</h5>
+                <DatePickerWithRange
+                  date={{
+                    from: query.orderStatusAddedAtFrom
+                      ? new Date(query.orderStatusAddedAtFrom)
+                      : undefined,
+                    to: query.orderStatusAddedAtTo
+                      ? new Date(query.orderStatusAddedAtTo)
+                      : undefined,
+                  }}
+                  setDate={(data) => {
+                    updateQuery({
+                      orderStatusAddedAtFrom: data?.from
+                        ? data.from.toISOString()
+                        : "",
+                      orderStatusAddedAtTo: data?.to
+                        ? data.to.toISOString()
+                        : "",
+                    });
+                  }}
+                  buttonClassName="w-full"
+                  className="w-full"
+                />
+              </div>
 
               {/* Order Amount Min */}
               <div>

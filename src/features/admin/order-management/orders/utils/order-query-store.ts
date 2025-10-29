@@ -33,6 +33,9 @@ export interface OrderQueryState {
   orderAmountMax?: string;
   // Progress filter
   progressStatus?: string;
+  // Order status added at filter
+  orderStatusAddedAtFrom?: string | Date;
+  orderStatusAddedAtTo?: string | Date;
 }
 interface OrderQueryStore {
   query: OrderQueryState;
@@ -75,6 +78,9 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     orderAmountMax: "",
     // Progress filter
     progressStatus: "",
+    // Order status added at filter
+    orderStatusAddedAtFrom: "",
+    orderStatusAddedAtTo: "",
   },
   setQuery: (updates) => {
     set((state) => ({ query: { ...state.query, ...updates } }));
@@ -144,5 +150,8 @@ export const getDefaultFilters = (
     orderAmountMax: "",
     // Progress filter
     progressStatus: "",
+    // Order status added at filter
+    orderStatusAddedAtFrom: "",
+    orderStatusAddedAtTo: "",
   };
 };

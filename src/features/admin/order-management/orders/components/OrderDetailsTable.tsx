@@ -1149,7 +1149,19 @@ Due: ${row.original.due_amount}
 
   return (
     <div className="">
-      <div className="flex items-center justify-end py-4 gap-4">
+      <div className="flex items-center justify-between py-4 gap-4">
+        {/* Results Count */}
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-600 font-medium">
+            Showing {data.length} of {total} results
+          </span>
+          {total > 0 && (
+            <span className="text-xs text-gray-500">
+              (Page {page} of {Math.ceil(total / query.limit)})
+            </span>
+          )}
+        </div>
+
         <div className="flex items-center gap-2">
           <div className="relative">
             <Input

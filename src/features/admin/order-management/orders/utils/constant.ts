@@ -203,5 +203,7 @@ export const orderManagementQueryKeysName = [
   "orderAmountMin",
   "orderAmountMax",
   "progressStatus",
+  "orderStatusAddedAtFrom",
+  "orderStatusAddedAtTo",
   "ref",
 ];

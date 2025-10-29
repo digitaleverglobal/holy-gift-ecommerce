@@ -106,6 +106,7 @@ const OrderSchema = new Schema<IOrderDoc>(
       required: true,
       index: true,
     }, // now free text
+    order_status_added_at: { type: Date, default: Date.now, index: true },
     payment_method: {
       type: Schema.Types.ObjectId,
       ref: "PaymentMethod",

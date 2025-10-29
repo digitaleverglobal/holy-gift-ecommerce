@@ -254,6 +254,23 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Order Status Added At Filter
+    if (merged.orderStatusAddedAtFrom || merged.orderStatusAddedAtTo) {
+      matchStage.order_status_added_at = {};
+      if (merged.orderStatusAddedAtFrom) {
+        matchStage.order_status_added_at.$gte = parseDate(
+          merged.orderStatusAddedAtFrom,
+          new Date(0)
+        );
+      }
+      if (merged.orderStatusAddedAtTo) {
+        matchStage.order_status_added_at.$lte = parseDate(
+          merged.orderStatusAddedAtTo,
+          new Date()
+        );
+      }
+    }
+
     if (merged.courierSubmittedAtFrom || merged.courierSubmittedAtTo) {
       matchStage.courier_submitted_at = {};
       if (merged.courierSubmittedAtFrom)
