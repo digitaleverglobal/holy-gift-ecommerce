@@ -11,9 +11,8 @@ import {
   useReactTable,
   VisibilityState,
 } from "@tanstack/react-table"
-import { ArrowUpDown, ChevronDown, MoreHorizontal, Shield, ShieldCheck, ShieldOff } from "lucide-react"
+import { ChevronDown, MoreHorizontal, Shield, ShieldCheck, ShieldOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -58,10 +57,10 @@ const OrderLimiterComponent = ({
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Add state for search input
   const [searchValue, setSearchValue] = useState("");
   const timeoutRef = useRef<NodeJS.Timeout>(null);
- const updateQuery = useCallback((key: string, value: string | null | undefined) => {
+
+  const updateQuery = useCallback((key: string, value: string | null | undefined) => {
     console.log("Updating query:", key, value);
     
     const params = new URLSearchParams(searchParams.toString());
@@ -72,9 +71,8 @@ const OrderLimiterComponent = ({
       params.set(key, value);
     }
 
-    // Only reset to page 1 when changing filters (not when changing page)
     if (key !== "page") {
-      params.delete("page"); // Reset to page 1 on filter change
+      params.delete("page");
     }
 
     const newUrl = `?${params.toString()}`;
@@ -85,22 +83,18 @@ const OrderLimiterComponent = ({
     });
   }, [searchParams, router]);
 
-  // Debounced search function
   const handleSearchChange = useCallback((value: string) => {
     setSearchValue(value);
     
-    // Clear previous timeout
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
     
-    // Set new timeout for debounced search
     timeoutRef.current = setTimeout(() => {
       updateQuery("searchTerm", value || null);
-    }, 500); // 500ms delay
+    }, 500);
   }, [updateQuery]);
 
-  // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
       if (timeoutRef.current) {
@@ -108,7 +102,7 @@ const OrderLimiterComponent = ({
       }
     };
   }, []);
-  // Handle unblock action
+
   const handleUnblock = async (customer: ICustomerDoc) => {
     try {
       const response = await fetch(`/api/admin/block-status/${customer._id}`, {
@@ -126,7 +120,6 @@ const OrderLimiterComponent = ({
         toast.success("Customer Unblocked", {
           description: `${customer.name} has been unblocked successfully.`,
         });
-        // Refresh the page to reflect changes
         router.refresh();
       } else {
         throw new Error('Failed to unblock customer');
@@ -138,7 +131,6 @@ const OrderLimiterComponent = ({
     }
   };
 
-  // Handle permanent block action
   const handleBlockPermanently = async (customer: ICustomerDoc) => {
     try {
       const response = await fetch(`/api/admin/block-status/${customer._id}`, {
@@ -167,7 +159,6 @@ const OrderLimiterComponent = ({
     }
   };
 
-  // Handle whitelist action
   const handleWhitelist = async (customer: ICustomerDoc) => {
     try {
       const response = await fetch(`/api/admin/block-status/${customer._id}`, {
@@ -196,30 +187,8 @@ const OrderLimiterComponent = ({
     }
   };
 
-  // Define columns with proper accessor keys
+  // Updated columns - only Name, Device ID, IP, Phone, and Actions
   const columns: ColumnDef<ICustomerDoc>[] = [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      ),
-      enableSorting: false,
-      enableHiding: false,
-    },
     {
       accessorKey: "name",
       header: "Name",
@@ -228,26 +197,37 @@ const OrderLimiterComponent = ({
       ),
     },
     {
+      accessorKey: "block_info.device_id",
+      header: "Device ID",
+      cell: ({ row }) => (
+        <div className="font-mono text-sm max-w-[200px] truncate" title={row.original.block_info?.device_id}>
+          {row.original.block_info?.device_id || "N/A"}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "block_info.ip_address",
+      header: "IP Address",
+      cell: ({ row }) => (
+        <div className="font-mono text-sm">
+          {row.original.block_info?.ip_address || "N/A"}
+        </div>
+      ),
+    },
+    {
       accessorKey: "phone",
-      header: "Phone",
+      header: "Phone Number",
       cell: ({ row }) => (
         <div className="font-mono">{row.getValue("phone")}</div>
       ),
     },
-    {
-      accessorKey: "email",
-      header: "Email",
-      cell: ({ row }) => (
-        <div>{row.getValue("email") || "N/A"}</div>
-      ),
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => (
-        <div className="capitalize">{row.getValue("status")}</div>
-      ),
-    },
+    // {
+    //   accessorKey: "status",
+    //   header: "Status",
+    //   cell: ({ row }) => (
+    //     <div className="capitalize">{row.getValue("status")}</div>
+    //   ),
+    // },
     {
       accessorKey: "block_info.status",
       header: "Block Status",
@@ -276,34 +256,8 @@ const OrderLimiterComponent = ({
       },
     },
     {
-      accessorKey: "block_info.reason",
-      header: "Block Reason",
-      cell: ({ row }) => (
-        <div className="max-w-xs truncate">
-          {row.original.block_info?.reason || "No reason provided"}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "block_info.blocked_at",
-      header: "Blocked At",
-      cell: ({ row }) => (
-        <div className="text-sm">
-          {row.original.block_info?.blocked_at 
-            ? new Date(row.original.block_info.blocked_at).toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-              })
-            : "N/A"
-          }
-        </div>
-      ),
-    },
-    {
       id: "actions",
+      header: "Actions",
       enableHiding: false,
       cell: ({ row }) => {
         const customer = row.original;
@@ -321,7 +275,6 @@ const OrderLimiterComponent = ({
               <DropdownMenuLabel>Block Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
               
-              {/* Unblock Option - only show if not already unblocked */}
               {currentBlockStatus !== "none" && (
                 <DropdownMenuItem 
                   onClick={() => handleUnblock(customer)}
@@ -332,7 +285,6 @@ const OrderLimiterComponent = ({
                 </DropdownMenuItem>
               )}
 
-              {/* Block Permanently Option - only show if not already permanent */}
               {currentBlockStatus !== "permanent" && (
                 <DropdownMenuItem 
                   onClick={() => handleBlockPermanently(customer)}
@@ -343,7 +295,6 @@ const OrderLimiterComponent = ({
                 </DropdownMenuItem>
               )}
 
-              {/* Whitelist Option - only show if not already whitelisted */}
               {currentBlockStatus !== "whitelisted" && (
                 <DropdownMenuItem 
                   onClick={() => handleWhitelist(customer)}
@@ -384,6 +335,7 @@ const OrderLimiterComponent = ({
       rowSelection,
     },
   });
+
   return (
     <div className="w-full p-4">
       <div className="flex items-center justify-between mb-6">
@@ -394,14 +346,13 @@ const OrderLimiterComponent = ({
       </div>
 
       <div className="flex items-center py-4">
-         <Input
-          placeholder="Filter by email, name, or phone..."
+        <Input
+          placeholder="Filter by name or phone..."
           value={searchValue}
           onChange={(event) => {
             const value = event.target.value;
             handleSearchChange(value);
-            // Also update table filter for immediate client-side feedback
-            table.getColumn("email")?.setFilterValue(value);
+            table.getColumn("name")?.setFilterValue(value);
           }}
           className="max-w-sm"
         />
@@ -484,7 +435,6 @@ const OrderLimiterComponent = ({
         </Table>
       </div>
 
-      {/* Custom Pagination Component */}
       <Pagination
         pagination={pagination}
         currentPage={currentPage}

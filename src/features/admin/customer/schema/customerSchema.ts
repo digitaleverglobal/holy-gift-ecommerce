@@ -16,7 +16,7 @@ const BlockInfoSchema = new Schema<IBlockInfo>(
     phone_number: { type: String },
     blocked_at: { type: Date, default: null },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const CustomerSchema = new Schema<ICustomerDoc>(
