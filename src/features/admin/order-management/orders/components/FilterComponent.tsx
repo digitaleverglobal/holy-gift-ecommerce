@@ -529,14 +529,32 @@ const FilterComponent = ({
                       : undefined,
                   }}
                   setDate={(data) => {
-                    updateQuery({
-                      orderStatusAddedAtFrom: data?.from
-                        ? data.from.toISOString()
-                        : "",
-                      orderStatusAddedAtTo: data?.to
-                        ? data.to.toISOString()
-                        : "",
-                    });
+                    // If both dates are the same (user selected a single day), expand to full day
+                    if (
+                      data?.from &&
+                      data?.to &&
+                      data.from.toDateString() === data.to.toDateString()
+                    ) {
+                      const from = new Date(data.from);
+                      from.setHours(0, 0, 0, 0); // Start of day
+
+                      const to = new Date(data.to);
+                      to.setHours(23, 59, 59, 999); // End of day
+
+                      updateQuery({
+                        orderStatusAddedAtFrom: from.toISOString(),
+                        orderStatusAddedAtTo: to.toISOString(),
+                      });
+                    } else {
+                      updateQuery({
+                        orderStatusAddedAtFrom: data?.from
+                          ? data.from.toISOString()
+                          : "",
+                        orderStatusAddedAtTo: data?.to
+                          ? data.to.toISOString()
+                          : "",
+                      });
+                    }
                   }}
                   buttonClassName="w-full"
                   className="w-full"
