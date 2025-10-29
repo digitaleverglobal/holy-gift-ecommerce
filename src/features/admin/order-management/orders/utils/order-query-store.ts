@@ -28,6 +28,11 @@ export interface OrderQueryState {
   // Add these new fields
   noteAddedAtFrom?: string | Date;
   noteAddedAtTo?: string | Date;
+  // Order amount filters
+  orderAmountMin?: string;
+  orderAmountMax?: string;
+  // Progress filter
+  progressStatus?: string;
 }
 interface OrderQueryStore {
   query: OrderQueryState;
@@ -65,6 +70,11 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     // Add these with empty defaults (no value inserted)
     noteAddedAtFrom: "",
     noteAddedAtTo: "",
+    // Order amount filters
+    orderAmountMin: "",
+    orderAmountMax: "",
+    // Progress filter
+    progressStatus: "",
   },
   setQuery: (updates) => {
     set((state) => ({ query: { ...state.query, ...updates } }));
@@ -129,5 +139,10 @@ export const getDefaultFilters = (
     // Add these with empty values (no default inserted)
     noteAddedAtFrom: "",
     noteAddedAtTo: "",
+    // Order amount filters
+    orderAmountMin: "",
+    orderAmountMax: "",
+    // Progress filter
+    progressStatus: "",
   };
 };

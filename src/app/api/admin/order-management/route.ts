@@ -216,6 +216,44 @@ export async function GET(request: NextRequest) {
       // "all" or empty string means no filter
     }
 
+    // Order Amount Filters
+    if (merged.orderAmountMin || merged.orderAmountMax) {
+      matchStage.grand_total = {};
+      if (merged.orderAmountMin) {
+        const minAmount = parseFloat(merged.orderAmountMin);
+        if (!isNaN(minAmount)) {
+          matchStage.grand_total.$gte = minAmount;
+        }
+      }
+      if (merged.orderAmountMax) {
+        const maxAmount = parseFloat(merged.orderAmountMax);
+        if (!isNaN(maxAmount)) {
+          matchStage.grand_total.$lte = maxAmount;
+        }
+      }
+    }
+
+    // Progress Status Filter
+    if (merged.progressStatus && merged.progressStatus !== "all") {
+      const now = new Date();
+      const currentTime = now.getTime();
+
+      if (merged.progressStatus === "normal") {
+        // Orders created within last 10 hours
+        const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
+        matchStage.createdAt = { $gte: tenHoursAgo };
+      } else if (merged.progressStatus === "poor") {
+        // Orders created between 10-24 hours ago
+        const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
+        const twentyFourHoursAgo = new Date(currentTime - 24 * 60 * 60 * 1000);
+        matchStage.createdAt = { $gte: twentyFourHoursAgo, $lt: tenHoursAgo };
+      } else if (merged.progressStatus === "slow") {
+        // Orders created more than 24 hours ago
+        const twentyFourHoursAgo = new Date(currentTime - 24 * 60 * 60 * 1000);
+        matchStage.createdAt = { $lt: twentyFourHoursAgo };
+      }
+    }
+
     if (merged.courierSubmittedAtFrom || merged.courierSubmittedAtTo) {
       matchStage.courier_submitted_at = {};
       if (merged.courierSubmittedAtFrom)

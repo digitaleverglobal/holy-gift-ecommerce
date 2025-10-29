@@ -1015,6 +1015,43 @@ Due: ${row.original.due_amount}
       },
     },
     {
+      accessorKey: "progress",
+      header: "Progress",
+      cell: ({ row }) => {
+        const createdAt = new Date(row.original.createdAt);
+        const now = new Date();
+        const timeDiff = now.getTime() - createdAt.getTime();
+        const hoursDiff = timeDiff / (1000 * 60 * 60); // Convert to hours
+
+        let status = "normal";
+        let bgColor = "bg-green-100 text-green-800";
+        let label = "Normal";
+
+        if (hoursDiff > 24) {
+          status = "slow";
+          bgColor = "bg-red-100 text-red-800";
+          label = "Slow";
+        } else if (hoursDiff > 10) {
+          status = "poor";
+          bgColor = "bg-yellow-100 text-yellow-800";
+          label = "Poor";
+        }
+
+        return (
+          <div className="flex flex-col gap-1">
+            <span
+              className={`px-2 py-1 rounded text-xs font-medium ${bgColor}`}
+            >
+              {label}
+            </span>
+            <span className="text-xs text-gray-500">
+              {Math.floor(hoursDiff)}h ago
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: "employee",
       header: "Employee",
       cell: ({ row }) => {
