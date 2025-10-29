@@ -207,7 +207,7 @@ const FilterComponent = ({
     if (isInitializing) return;
 
     const str = buildQueryString(query);
-    router.push(`?${str}`);
+    router.push(`?${str}`, { scroll: false });
     // Force server component refresh to re-fetch data
     router.refresh();
   }, [query, router, isInitializing]);
