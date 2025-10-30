@@ -53,3 +53,36 @@ export interface SingleNavbarItemResponse {
     navbar_item: INavbarItem;
   };
 }
+
+export interface ISiteConfig {
+  id?: string;
+  logo?: string;
+  favicon?: string;
+  customer_support_number?: string;
+  whatsapp_number?: string;
+  footer_sub_header?: string;
+  office_address?: string;
+  updatedBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ISiteConfigDocument extends Document {
+  logo?: string;
+  favicon?: string;
+  customer_support_number?: string;
+  whatsapp_number?: string;
+  footer_sub_header?: string;
+  office_address?: string;
+  updatedBy?: any; // ObjectId
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SiteConfigResponse {
+  success: boolean;
+  message: string;
+  data: {
+    site_config: ISiteConfig;
+  };
+}

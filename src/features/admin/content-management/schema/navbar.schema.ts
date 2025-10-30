@@ -54,8 +54,67 @@ const navbarItemSchema = new Schema<INavbarItemDocument>(
   }
 );
 
+// Site configuration schema
+const siteConfigSchema = new Schema(
+  {
+    logo: {
+      type: String,
+      trim: true,
+    },
+    favicon: {
+      type: String,
+      trim: true,
+    },
+    customer_support_number: {
+      type: String,
+      trim: true,
+      validate: {
+        validator: function (v: string) {
+          return !v || /^[\+]?[0-9\s\-\(\)]{7,20}$/.test(v);
+        },
+        message: "Please enter a valid phone number",
+      },
+    },
+    whatsapp_number: {
+      type: String,
+      trim: true,
+      validate: {
+        validator: function (v: string) {
+          return !v || /^[\+]?[0-9\s\-\(\)]{7,20}$/.test(v);
+        },
+        message: "Please enter a valid WhatsApp number",
+      },
+    },
+    footer_sub_header: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Footer sub header cannot exceed 500 characters"],
+    },
+    office_address: {
+      type: String,
+      trim: true,
+      maxlength: [1000, "Office address cannot exceed 1000 characters"],
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "Admin",
+    },
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      transform: function (doc: any, ret: any) {
+        ret.id = ret._id;
+        delete ret._id;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
+);
+
 // Create indexes for better performance
-navbarItemSchema.index({ slug: 1 });
+// Note: slug index is automatically created by unique: true
 navbarItemSchema.index({ is_active: 1, priority: 1 });
 navbarItemSchema.index({ createdAt: -1 });
 
@@ -63,3 +122,6 @@ navbarItemSchema.index({ createdAt: -1 });
 export const NavbarItemModel =
   mongoose.models.NavbarItem ||
   mongoose.model<INavbarItemDocument>("NavbarItem", navbarItemSchema);
+
+export const SiteConfigModel =
+  mongoose.models.SiteConfig || mongoose.model("SiteConfig", siteConfigSchema);
