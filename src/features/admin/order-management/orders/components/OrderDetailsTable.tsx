@@ -34,7 +34,7 @@ import { FaPhone, FaWhatsapp } from "react-icons/fa";
 import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SelectComboWithSearch } from "./SelectWithSearch";
-import { orderStatus } from "../utils/constant";
+import { orderStatus, STATUS_TRANSITIONS } from "../utils/constant";
 import { formatDate, handleCopy } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
 import TransferButton from "./TransferButton";
@@ -73,6 +73,11 @@ export function OrderDetailsTable({
 
   // SMS dialog state
   const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
+
+  // Bulk status change state
+  const [selectedStatusForChange, setSelectedStatusForChange] =
+    useState<string>("");
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   // Copy state to track which items have been copied
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
@@ -582,6 +587,86 @@ export function OrderDetailsTable({
     }, 10000);
   };
 
+  // Bulk Status Change Functionality
+  const handleBulkStatusChange = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("Please select at least one order to change status");
+      return;
+    }
+
+    if (!selectedStatusForChange) {
+      toast.error("Please select a status to change to");
+      return;
+    }
+
+    try {
+      setIsUpdatingStatus(true);
+
+      // Extract order IDs from selected row objects
+      const orderIds = selectedRows.map((order) => order._id);
+
+      const response = await fetch("/api/admin/orders/bulk-status-update", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderIds: orderIds,
+          newStatus: selectedStatusForChange,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to update order statuses");
+      }
+
+      toast.success(
+        `Successfully updated ${result.data.updatedCount} order(s) to ${
+          orderStatus[selectedStatusForChange as keyof typeof orderStatus]
+        }`
+      );
+
+      // Reset selection and status
+      setSelectedRows([]);
+      setSelectedStatusForChange("");
+
+      // Refresh the page to show updated data
+      router.refresh();
+    } catch (error) {
+      console.error("Error updating order statuses:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update order statuses"
+      );
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  // Get available status options based on current tab and selected orders
+  const getAvailableStatusOptions = () => {
+    if (query.ref === "all") {
+      return []; // Don't show status change when viewing all orders
+    }
+
+    // Get the current status from the current tab/ref
+    const currentStatus = query.ref;
+
+    // Get allowed transitions for this status
+    const allowedStatuses = STATUS_TRANSITIONS[currentStatus] || [];
+
+    // Convert to options format
+    return allowedStatuses.map((status) => ({
+      label: orderStatus[status as keyof typeof orderStatus] || status,
+      value: status,
+    }));
+  };
+
+  const statusOptions = getAvailableStatusOptions();
+
   const columns: ColumnDef<OrderDetailsProps>[] = [
     {
       accessorKey: "status",
@@ -1015,6 +1100,43 @@ Due: ${row.original.due_amount}
       },
     },
     {
+      accessorKey: "progress",
+      header: "Progress",
+      cell: ({ row }) => {
+        const createdAt = new Date(row.original.createdAt);
+        const now = new Date();
+        const timeDiff = now.getTime() - createdAt.getTime();
+        const hoursDiff = timeDiff / (1000 * 60 * 60); // Convert to hours
+
+        let status = "normal";
+        let bgColor = "bg-green-100 text-green-800";
+        let label = "Normal";
+
+        if (hoursDiff > 24) {
+          status = "slow";
+          bgColor = "bg-red-100 text-red-800";
+          label = "Slow";
+        } else if (hoursDiff > 10) {
+          status = "poor";
+          bgColor = "bg-yellow-100 text-yellow-800";
+          label = "Poor";
+        }
+
+        return (
+          <div className="flex flex-col gap-1">
+            <span
+              className={`px-2 py-1 rounded text-xs font-medium ${bgColor}`}
+            >
+              {label}
+            </span>
+            <span className="text-xs text-gray-500">
+              {Math.floor(hoursDiff)}h ago
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: "employee",
       header: "Employee",
       cell: ({ row }) => {
@@ -1112,89 +1234,103 @@ Due: ${row.original.due_amount}
 
   return (
     <div className="">
-      <div className="flex items-center justify-end py-4 gap-4">
+      <div className="flex items-center justify-between py-4 gap-4">
+        {/* Results Count */}
         <div className="flex items-center gap-2">
-          <div className="relative">
-            <Input
-              placeholder="Search orders..."
-              value={localSearchValue}
-              onChange={handleSearchChange}
-              className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
-            />
-            {/* Show loading indicator when there's a pending search */}
-            {localSearchValue !== searchValue &&
-              localSearchValue.length > 0 && (
-                <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-                </div>
-              )}
-            {/* Show search icon when not searching */}
-            {localSearchValue === searchValue && (
-              <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-              </div>
-            )}
-          </div>
-
-          {/* Refresh Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.refresh()}
-            className="flex items-center gap-2 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-300 rounded-md transition-colors duration-200 hover:border-primary/50"
-            title="Refresh orders"
-          >
-            <svg
-              className="h-4 w-4 text-gray-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-              />
-            </svg>
-            <span className="text-sm font-medium text-gray-700">Refresh</span>
-          </Button>
+          <span className="text-sm text-gray-600 font-medium">
+            {/* Showing 1 to 3 of 3 results */}
+            Showing {data.length > 0 ? (page - 1) * query.limit + 1 : 0} to{" "}
+            {Math.min(page * query.limit, total)} of {total} results
+          </span>
+          {/* {total > 0 && (
+            <span className="text-xs text-gray-500">
+              (Page {page} of {Math.ceil(total / query.limit)})
+            </span>
+          )} */}
         </div>
         <div className="flex items-center gap-2">
-          <label htmlFor="limit" className="text-sm font-medium">
-            Show
-          </label>
-          <select
-            id="limit"
-            value={query.limit}
-            onChange={(e) => {
-              const newLimit = Number(e.target.value);
-              setQuery({ limit: newLimit });
-            }}
-            className="border rounded px-2 py-1"
-          >
-            {limitOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="limit" className="text-sm font-medium">
-            entries
-          </label>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Input
+                placeholder="Search orders..."
+                value={localSearchValue}
+                onChange={handleSearchChange}
+                className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
+              />
+              {/* Show loading indicator when there's a pending search */}
+              {localSearchValue !== searchValue &&
+                localSearchValue.length > 0 && (
+                  <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                  </div>
+                )}
+              {/* Show search icon when not searching */}
+              {localSearchValue === searchValue && (
+                <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                </div>
+              )}
+            </div>
+
+            {/* Refresh Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.refresh()}
+              className="flex items-center gap-2 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-300 rounded-md transition-colors duration-200 hover:border-primary/50"
+              title="Refresh orders"
+            >
+              <svg
+                className="h-4 w-4 text-gray-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="limit" className="text-sm font-medium">
+              Show
+            </label>
+            <select
+              id="limit"
+              value={query.limit}
+              onChange={(e) => {
+                const newLimit = Number(e.target.value);
+                setQuery({ limit: newLimit });
+              }}
+              className="border rounded px-2 py-1"
+            >
+              {limitOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="limit" className="text-sm font-medium">
+              entries
+            </label>
+          </div>
         </div>
       </div>
       <div className="overflow-hidden rounded-md border bg-white/70">
@@ -1319,22 +1455,69 @@ Due: ${row.original.due_amount}
             </Button>
           ))}
         </div>
-        <div>
-          <h5 className="text-xl mt-5 font-semibold mb-2">Transfer To*</h5>
-          <SelectComboWithSearch
-            options={employee}
-            placeholder="Select an Employee"
-            className="w-auto"
-            value={
-              employee.find((emp) => emp?.value === selectedEmployeeId)
-                ?.value || undefined
-            }
-            onChange={(data) => setSelectedEmployeeId(data)}
-          />
-          <TransferButton
-            selectedEmployeeId={selectedEmployeeId}
-            table={table}
-          />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
+          <div>
+            <h5 className="text-md text-[#333333] mt-5 font-semibold mb-2">
+              Transfer To*
+            </h5>
+            <SelectComboWithSearch
+              options={employee}
+              placeholder="Select an Employee"
+              className="w-auto"
+              value={
+                employee.find((emp) => emp?.value === selectedEmployeeId)
+                  ?.value || undefined
+              }
+              onChange={(data) => setSelectedEmployeeId(data)}
+            />
+            <TransferButton
+              selectedEmployeeId={selectedEmployeeId}
+              table={table}
+            />
+          </div>
+
+          {/* Bulk Status Change Section */}
+          {statusOptions.length > 0 && (
+            <div>
+              <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
+                Change Status*
+              </h5>
+              <div className="">
+                <div className="">
+                  <SelectComboWithSearch
+                    options={statusOptions}
+                    placeholder="Select Status"
+                    className="w-auto"
+                    value={selectedStatusForChange}
+                    onChange={(data) => setSelectedStatusForChange(data || "")}
+                  />
+                </div>
+                <Button
+                  onClick={handleBulkStatusChange}
+                  disabled={
+                    !selectedStatusForChange ||
+                    selectedRows.length === 0 ||
+                    isUpdatingStatus
+                  }
+                  className="bg-green-600 hover:bg-green-700 mt-4 text-white"
+                >
+                  {isUpdatingStatus ? "Updating..." : "Change Status"}
+                </Button>
+              </div>
+              {selectedRows.length > 0 && selectedStatusForChange && (
+                <p className="text-sm text-gray-600 mt-2">
+                  Will update {selectedRows.length} order(s) to{" "}
+                  <strong>
+                    {
+                      orderStatus[
+                        selectedStatusForChange as keyof typeof orderStatus
+                      ]
+                    }
+                  </strong>
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

@@ -541,6 +541,7 @@ export async function PUT(req: Request) {
 
     // Update order status
     order.order_status = status;
+    order.order_status_added_at = new Date(); // Add timestamp when status is updated
     await order.save();
 
     return createSuccessResponse(

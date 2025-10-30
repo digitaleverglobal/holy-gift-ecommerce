@@ -8,6 +8,7 @@ export interface OrderManagementFilters {
   orderCreatedAt?: DateRange;
   courierSubmittedAt?: DateRange;
   noteAddedAt?: DateRange;
+  orderStatusAddedAt?: DateRange;
 
   // Select filters
   employee?: string;
@@ -39,6 +40,8 @@ export const orderManagementFiltersSchema = z.object({
   courierSubmittedEndDate: z.string().optional(),
   noteAddedStartDate: z.string().optional(),
   noteAddedEndDate: z.string().optional(),
+  orderStatusAddedAtFrom: z.string().optional(),
+  orderStatusAddedAtTo: z.string().optional(),
 
   // Select filters
   employee: z.string().optional(),

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
 import { SelectComboWithSearch } from "./SelectWithSearch";
 import { MultiSelect } from "./MultiSelect";
@@ -11,6 +11,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Input } from "@/components/ui/input";
 import {
   allCourier,
   allCourierCharged,
@@ -80,8 +81,24 @@ const parseQueryParams = (params: URLSearchParams) => {
     // Add these new fields
     noteAddedAtFrom: params.get("noteAddedAtFrom") || "",
     noteAddedAtTo: params.get("noteAddedAtTo") || "",
+    // Order amount filters
+    orderAmountMin: params.get("orderAmountMin") || "",
+    orderAmountMax: params.get("orderAmountMax") || "",
+    // Progress filter
+    progressStatus: params.get("progressStatus") || "",
+    // Order status added at filter
+    orderStatusAddedAtFrom: params.get("orderStatusAddedAtFrom") || "",
+    orderStatusAddedAtTo: params.get("orderStatusAddedAtTo") || "",
   };
 };
+
+// Progress status options
+const allProgressStatus = [
+  { label: "All", value: "all" },
+  { label: "Normal (0-10h)", value: "normal" },
+  { label: "Poor (10-24h)", value: "poor" },
+  { label: "Slow (>24h)", value: "slow" },
+];
 
 const buildQueryString = (query: any) => {
   const params = new URLSearchParams();
@@ -111,6 +128,10 @@ const FilterComponent = ({
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  // Local state for debounced amount inputs
+  const [localAmountMin, setLocalAmountMin] = useState("");
+  const [localAmountMax, setLocalAmountMax] = useState("");
 
   // Track if we're in the initial load to prevent immediate navigation
   const [isInitializing, setIsInitializing] = React.useState(true);
@@ -152,13 +173,41 @@ const FilterComponent = ({
     setIsInitializing(false);
   }, [searchParams, initializeQuery, setQuery]);
 
+  // Initialize local amount values from query
+  useEffect(() => {
+    setLocalAmountMin(query.orderAmountMin || "");
+    setLocalAmountMax(query.orderAmountMax || "");
+  }, [query.orderAmountMin, query.orderAmountMax]);
+
+  // Debounced effect for amount min
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localAmountMin !== (query.orderAmountMin || "")) {
+        updateQuery({ orderAmountMin: localAmountMin });
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [localAmountMin]);
+
+  // Debounced effect for amount max
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localAmountMax !== (query.orderAmountMax || "")) {
+        updateQuery({ orderAmountMax: localAmountMax });
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [localAmountMax]);
+
   // When query changes, update URL and refresh data (but not during initial load)
   useEffect(() => {
     // Skip navigation during initial load
     if (isInitializing) return;
 
     const str = buildQueryString(query);
-    router.push(`?${str}`);
+    router.push(`?${str}`, { scroll: false });
     // Force server component refresh to re-fetch data
     router.refresh();
   }, [query, router, isInitializing]);
@@ -466,6 +515,89 @@ const FilterComponent = ({
                   />
                 </div>
               )}
+
+              {/* Order Status Added At */}
+              <div>
+                <h5 className="mb-1">Order Status Added At</h5>
+                <DatePickerWithRange
+                  date={{
+                    from: query.orderStatusAddedAtFrom
+                      ? new Date(query.orderStatusAddedAtFrom)
+                      : undefined,
+                    to: query.orderStatusAddedAtTo
+                      ? new Date(query.orderStatusAddedAtTo)
+                      : undefined,
+                  }}
+                  setDate={(data) => {
+                    // If both dates are the same (user selected a single day), expand to full day
+                    if (
+                      data?.from &&
+                      data?.to &&
+                      data.from.toDateString() === data.to.toDateString()
+                    ) {
+                      const from = new Date(data.from);
+                      from.setHours(0, 0, 0, 0); // Start of day
+
+                      const to = new Date(data.to);
+                      to.setHours(23, 59, 59, 999); // End of day
+
+                      updateQuery({
+                        orderStatusAddedAtFrom: from.toISOString(),
+                        orderStatusAddedAtTo: to.toISOString(),
+                      });
+                    } else {
+                      updateQuery({
+                        orderStatusAddedAtFrom: data?.from
+                          ? data.from.toISOString()
+                          : "",
+                        orderStatusAddedAtTo: data?.to
+                          ? data.to.toISOString()
+                          : "",
+                      });
+                    }
+                  }}
+                  buttonClassName="w-full"
+                  className="w-full"
+                />
+              </div>
+
+              {/* Order Amount Min */}
+              <div>
+                <h5 className="mb-1">Min Amount</h5>
+                <Input
+                  type="number"
+                  placeholder="Enter minimum amount"
+                  value={localAmountMin}
+                  onChange={(e) => setLocalAmountMin(e.target.value)}
+                  className="w-full"
+                />
+              </div>
+
+              {/* Order Amount Max */}
+              <div>
+                <h5 className="mb-1">Max Amount</h5>
+                <Input
+                  type="number"
+                  placeholder="Enter maximum amount"
+                  value={localAmountMax}
+                  onChange={(e) => setLocalAmountMax(e.target.value)}
+                  className="w-full"
+                />
+              </div>
+
+              {/* Progress Status */}
+              <div>
+                <h5 className="mb-1">Progress Status</h5>
+                <ReusableSelect
+                  options={allProgressStatus}
+                  placeholder="Select Progress Status"
+                  value={query.progressStatus || "all"}
+                  onChange={(data) =>
+                    updateQuery({ progressStatus: data === "all" ? "" : data })
+                  }
+                  className="w-full"
+                />
+              </div>
             </div>
             <UtilButtons data={data} />
           </AccordionContent>
