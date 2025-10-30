@@ -35,7 +35,7 @@ import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SelectComboWithSearch } from "./SelectWithSearch";
 import { orderStatus, STATUS_TRANSITIONS } from "../utils/constant";
-import { formatDate, handleCopy } from "../utils/lib";
+import { formatDate } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
 import TransferButton from "./TransferButton";
 import { cn } from "@/lib/utils";
@@ -158,9 +158,10 @@ export function OrderDetailsTable({
 
   // Custom copy handler with visual feedback
   const handleCopyWithFeedback = async (text: string, itemId: string) => {
-    const success = await handleCopy(text);
+    const success = await copyToClipboard(text);
     if (success) {
       setCopiedItems((prev) => new Set(prev).add(itemId));
+      toast.success("Copied to clipboard!");
       // Reset the tick after 2 seconds
       setTimeout(() => {
         setCopiedItems((prev) => {
@@ -169,6 +170,61 @@ export function OrderDetailsTable({
           return newSet;
         });
       }, 2000);
+    } else {
+      toast.error("Failed to copy to clipboard");
+    }
+  };
+
+  // Robust copy to clipboard function with fallback
+  const copyToClipboard = async (text: string): Promise<boolean> => {
+    try {
+      // Try modern clipboard API first
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+
+      // Fallback to older method
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      textArea.style.top = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      const result = document.execCommand("copy");
+      document.body.removeChild(textArea);
+
+      return result;
+    } catch (error) {
+      console.error("Failed to copy text:", error);
+
+      // Final fallback - try to select text manually
+      try {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "absolute";
+        textArea.style.left = "-9999px";
+        document.body.appendChild(textArea);
+
+        if (textArea.select) {
+          textArea.select();
+          textArea.setSelectionRange(0, 99999); // For mobile devices
+        }
+
+        const success = document.execCommand("copy");
+        document.body.removeChild(textArea);
+
+        if (success) {
+          return true;
+        }
+      } catch (fallbackError) {
+        console.error("Fallback copy also failed:", fallbackError);
+      }
+
+      return false;
     }
   };
 
