@@ -46,6 +46,34 @@ export const navbarItemParamsSchema = z.object({
   id: z.string().min(1, "ID is required"),
 });
 
+export const siteConfigSchema = z.object({
+  logo: z.string().optional(),
+  favicon: z.string().optional(),
+  customer_support_number: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^[\+]?[0-9\s\-\(\)]{7,20}$/.test(val),
+      "Please enter a valid phone number"
+    ),
+  whatsapp_number: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^[\+]?[0-9\s\-\(\)]{7,20}$/.test(val),
+      "Please enter a valid WhatsApp number"
+    ),
+  footer_sub_header: z
+    .string()
+    .max(500, "Footer sub header cannot exceed 500 characters")
+    .optional(),
+  office_address: z
+    .string()
+    .max(1000, "Office address cannot exceed 1000 characters")
+    .optional(),
+});
+
 export type CreateNavbarItemSchema = z.infer<typeof createNavbarItemSchema>;
 export type UpdateNavbarItemSchema = z.infer<typeof updateNavbarItemSchema>;
 export type NavbarItemParamsSchema = z.infer<typeof navbarItemParamsSchema>;
+export type SiteConfigSchema = z.infer<typeof siteConfigSchema>;

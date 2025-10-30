@@ -20,6 +20,8 @@ export type OrderDetailsProps = {
     _id: string;
     name: string;
     phone: string;
+    completed_orders?: number;
+    cancelled_orders?: number;
   };
   activity_log: {
     _id: string;

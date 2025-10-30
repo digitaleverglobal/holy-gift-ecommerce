@@ -181,34 +181,54 @@ export const formatOrderDate = (dateString: string): string => {
 };
 
 // Customer level utility functions
-export const getCustomerLevel = (completedOrders: number): number => {
-  if (completedOrders >= 11) return 3; // Platinum
-  if (completedOrders >= 6) return 2; // Gold
-  if (completedOrders >= 3) return 1; // Silver
-  return 0; // No level
+export const getCustomerLevel = (
+  completedOrders: number,
+  cancelledOrders: number = 0
+): number => {
+  // Fraud detection - if customer has 3+ cancelled orders, mark as fraud
+  if (cancelledOrders >= 3) return -1; // Fraud
+
+  // Regular level progression based on completed orders
+  if (completedOrders >= 11) return 4; // Platinum
+  if (completedOrders >= 6) return 3; // Gold
+  if (completedOrders >= 3) return 2; // Silver
+  if (completedOrders === 2) return 1; // Regular
+  return 0; // New (0-1 orders)
 };
 
 export const getCustomerLevelTitle = (level: number): string => {
   switch (level) {
-    case 3:
+    case -1:
+      return "Fraud";
+    case 4:
       return "Platinum";
-    case 2:
+    case 3:
       return "Gold";
-    case 1:
+    case 2:
       return "Silver";
+    case 1:
+      return "Regular";
+    case 0:
+      return "New";
     default:
-      return "No Level";
+      return "Unknown";
   }
 };
 
 export const getCustomerLevelBadgeClass = (level: number): string => {
   switch (level) {
-    case 3:
+    case -1:
+      return "bg-red-100 text-red-800 border-red-200";
+    case 4:
       return "bg-purple-100 text-purple-800 border-purple-200";
-    case 2:
+    case 3:
       return "bg-yellow-100 text-yellow-800 border-yellow-200";
-    case 1:
+    case 2:
       return "bg-gray-100 text-gray-600 border-gray-200";
+    case 1:
+      return "bg-blue-100 text-blue-800 border-blue-200";
+    case 0:
+      return "bg-green-100 text-green-800 border-green-200";
     default:
       return "bg-gray-50 text-gray-400 border-gray-100";
   }
@@ -216,12 +236,18 @@ export const getCustomerLevelBadgeClass = (level: number): string => {
 
 export const getCustomerLevelIcon = (level: number): string => {
   switch (level) {
-    case 3:
+    case -1:
+      return "⚠️";
+    case 4:
       return "💎";
-    case 2:
+    case 3:
       return "🥇";
-    case 1:
+    case 2:
       return "🥈";
+    case 1:
+      return "👤";
+    case 0:
+      return "⭐";
     default:
       return "";
   }

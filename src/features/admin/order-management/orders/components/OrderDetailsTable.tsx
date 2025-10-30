@@ -35,7 +35,7 @@ import { Input } from "@/components/ui/input";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SelectComboWithSearch } from "./SelectWithSearch";
 import { orderStatus, STATUS_TRANSITIONS } from "../utils/constant";
-import { formatDate, handleCopy } from "../utils/lib";
+import { formatDate } from "../utils/lib";
 import Pagination from "@/components/Shared/Pagination";
 import TransferButton from "./TransferButton";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,13 @@ import { printInvoice } from "@/features/admin/invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "@/features/admin/invoice/lib/invoiceUtils";
 import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
 import { SendSMSDialog } from "./SendSMSDialog";
+import { Badge } from "@/components/ui/badge";
+import {
+  getCustomerLevel,
+  getCustomerLevelIcon,
+  getCustomerLevelTitle,
+  getCustomerLevelBadgeClass,
+} from "@/features/admin/customers/utils/customer";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -151,9 +158,10 @@ export function OrderDetailsTable({
 
   // Custom copy handler with visual feedback
   const handleCopyWithFeedback = async (text: string, itemId: string) => {
-    const success = await handleCopy(text);
+    const success = await copyToClipboard(text);
     if (success) {
       setCopiedItems((prev) => new Set(prev).add(itemId));
+      toast.success("Copied to clipboard!");
       // Reset the tick after 2 seconds
       setTimeout(() => {
         setCopiedItems((prev) => {
@@ -162,6 +170,61 @@ export function OrderDetailsTable({
           return newSet;
         });
       }, 2000);
+    } else {
+      toast.error("Failed to copy to clipboard");
+    }
+  };
+
+  // Robust copy to clipboard function with fallback
+  const copyToClipboard = async (text: string): Promise<boolean> => {
+    try {
+      // Try modern clipboard API first
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+
+      // Fallback to older method
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      textArea.style.top = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      const result = document.execCommand("copy");
+      document.body.removeChild(textArea);
+
+      return result;
+    } catch (error) {
+      console.error("Failed to copy text:", error);
+
+      // Final fallback - try to select text manually
+      try {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "absolute";
+        textArea.style.left = "-9999px";
+        document.body.appendChild(textArea);
+
+        if (textArea.select) {
+          textArea.select();
+          textArea.setSelectionRange(0, 99999); // For mobile devices
+        }
+
+        const success = document.execCommand("copy");
+        document.body.removeChild(textArea);
+
+        if (success) {
+          return true;
+        }
+      } catch (fallbackError) {
+        console.error("Fallback copy also failed:", fallbackError);
+      }
+
+      return false;
     }
   };
 
@@ -855,8 +918,27 @@ Due: ${row.original.due_amount}
       accessorKey: "nameAndNumber",
       header: "Name & Number",
       cell: ({ row }) => {
+        const completedOrders = row.original.customer?.completed_orders || 0;
+        const cancelledOrders = row.original.customer?.cancelled_orders || 0;
+        const customerLevel = getCustomerLevel(
+          completedOrders,
+          cancelledOrders
+        );
+        const levelIcon = getCustomerLevelIcon(customerLevel);
+        const levelTitle = getCustomerLevelTitle(customerLevel);
+        const levelBadgeClass = getCustomerLevelBadgeClass(customerLevel);
+
         return (
           <div className="flex flex-col gap-1 max-w-60">
+            {/* Customer Level Badge */}
+            <div className="mb-1">
+              <Badge
+                variant="outline"
+                className={`text-xs px-2 py-1 border ${levelBadgeClass}`}
+              >
+                {levelIcon} {levelTitle}
+              </Badge>
+            </div>
             <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
               {" "}
               <Link
@@ -871,6 +953,7 @@ Due: ${row.original.due_amount}
                 size={15}
               />
             </div>
+
             <div className="">
               <div className="flex items-center rounded-lg justify-between border w-auto px-2">
                 <span className="font-semibold text-base mr-1 py-1 text-[#333333]">
@@ -908,6 +991,53 @@ Due: ${row.original.due_amount}
                 ""
               )}
             </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "progress",
+      header: "Progress",
+      cell: ({ row }) => {
+        const createdAt = new Date(row.original.createdAt);
+        const updatedAt = new Date(row.original.updatedAt);
+        const now = new Date();
+
+        // Calculate time since last update
+        const timeSinceUpdate = now.getTime() - updatedAt.getTime();
+        const hoursSinceUpdate = timeSinceUpdate / (1000 * 60 * 60);
+
+        // Check if order has been updated (status changed)
+        const hasBeenUpdated = updatedAt.getTime() > createdAt.getTime();
+
+        let status = "need-action";
+        let bgColor = "bg-orange-100 text-orange-800";
+        let label = "Need Action";
+
+        if (hasBeenUpdated) {
+          if (hoursSinceUpdate > 10) {
+            status = "poor";
+            bgColor = "bg-red-100 text-red-800";
+            label = "Poor";
+          } else {
+            status = "normal";
+            bgColor = "bg-green-100 text-green-800";
+            label = "Normal";
+          }
+        }
+
+        return (
+          <div className="flex flex-col gap-1">
+            <span
+              className={`px-2 py-1 rounded text-xs font-medium ${bgColor}`}
+            >
+              {label}
+            </span>
+            <span className="text-xs text-gray-500">
+              {hasBeenUpdated
+                ? `${Math.floor(hoursSinceUpdate)}h since update`
+                : "No updates yet"}
+            </span>
           </div>
         );
       },
@@ -1099,43 +1229,7 @@ Due: ${row.original.due_amount}
         );
       },
     },
-    {
-      accessorKey: "progress",
-      header: "Progress",
-      cell: ({ row }) => {
-        const createdAt = new Date(row.original.createdAt);
-        const now = new Date();
-        const timeDiff = now.getTime() - createdAt.getTime();
-        const hoursDiff = timeDiff / (1000 * 60 * 60); // Convert to hours
 
-        let status = "normal";
-        let bgColor = "bg-green-100 text-green-800";
-        let label = "Normal";
-
-        if (hoursDiff > 24) {
-          status = "slow";
-          bgColor = "bg-red-100 text-red-800";
-          label = "Slow";
-        } else if (hoursDiff > 10) {
-          status = "poor";
-          bgColor = "bg-yellow-100 text-yellow-800";
-          label = "Poor";
-        }
-
-        return (
-          <div className="flex flex-col gap-1">
-            <span
-              className={`px-2 py-1 rounded text-xs font-medium ${bgColor}`}
-            >
-              {label}
-            </span>
-            <span className="text-xs text-gray-500">
-              {Math.floor(hoursDiff)}h ago
-            </span>
-          </div>
-        );
-      },
-    },
     {
       accessorKey: "employee",
       header: "Employee",

@@ -36,6 +36,8 @@ export interface OrderQueryState {
   // Order status added at filter
   orderStatusAddedAtFrom?: string | Date;
   orderStatusAddedAtTo?: string | Date;
+  // Customer level filter
+  customerLevel?: string;
 }
 interface OrderQueryStore {
   query: OrderQueryState;
@@ -81,6 +83,8 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     // Order status added at filter
     orderStatusAddedAtFrom: "",
     orderStatusAddedAtTo: "",
+    // Customer level filter
+    customerLevel: "",
   },
   setQuery: (updates) => {
     set((state) => ({ query: { ...state.query, ...updates } }));
@@ -153,5 +157,7 @@ export const getDefaultFilters = (
     // Order status added at filter
     orderStatusAddedAtFrom: "",
     orderStatusAddedAtTo: "",
+    // Customer level filter
+    customerLevel: "",
   };
 };

@@ -268,6 +268,9 @@ export function CustomerTable({
                 <TableHead className=" text-gray-800  text-center min-w-[120px]">
                   Orders
                 </TableHead>
+                <TableHead className=" text-gray-800  min-w-[100px]">
+                  Level
+                </TableHead>
                 <TableHead className=" text-gray-800  min-w-[180px]">
                   Success Rate
                 </TableHead>
@@ -280,9 +283,7 @@ export function CustomerTable({
                 <TableHead className=" text-gray-800  min-w-[80px]">
                   Status
                 </TableHead>
-                <TableHead className=" text-gray-800  min-w-[100px]">
-                  Level
-                </TableHead>
+
                 <TableHead className=" text-gray-800  min-w-[150px]">
                   Address
                 </TableHead>
@@ -394,6 +395,30 @@ export function CustomerTable({
                       </div>
                     </div>
                   </TableCell>
+                  {/* Level */}
+                  <TableCell className="py-4 px-4">
+                    {(() => {
+                      const level = getCustomerLevel(
+                        customer.orders.completed,
+                        customer.orders.cancelled
+                      );
+                      const levelTitle = getCustomerLevelTitle(level);
+                      const levelIcon = getCustomerLevelIcon(level);
+                      return (
+                        <Badge
+                          variant="outline"
+                          className={`text-xs ${getCustomerLevelBadgeClass(
+                            level
+                          )}`}
+                        >
+                          {levelIcon && (
+                            <span className="mr-1">{levelIcon}</span>
+                          )}
+                          {levelTitle}
+                        </Badge>
+                      );
+                    })()}
+                  </TableCell>
 
                   {/* Success Rate */}
                   <TableCell className="py-4 px-4">
@@ -487,7 +512,7 @@ export function CustomerTable({
                                 </span>
                                 {" - "}
                                 <span className="text-gray-800">
-                                  {truncateText(product.product_name, 25)}
+                                  {truncateText(product.product_name, 10)}
                                 </span>
                               </div>
                             ))}
@@ -512,28 +537,6 @@ export function CustomerTable({
                       {customer.status.charAt(0).toUpperCase() +
                         customer.status.slice(1)}
                     </Badge>
-                  </TableCell>
-
-                  {/* Level */}
-                  <TableCell className="py-4 px-4">
-                    {(() => {
-                      const level = getCustomerLevel(customer.orders.completed);
-                      const levelTitle = getCustomerLevelTitle(level);
-                      const levelIcon = getCustomerLevelIcon(level);
-                      return (
-                        <Badge
-                          variant="outline"
-                          className={`text-xs ${getCustomerLevelBadgeClass(
-                            level
-                          )}`}
-                        >
-                          {levelIcon && (
-                            <span className="mr-1">{levelIcon}</span>
-                          )}
-                          {levelTitle}
-                        </Badge>
-                      );
-                    })()}
                   </TableCell>
 
                   {/* Address */}

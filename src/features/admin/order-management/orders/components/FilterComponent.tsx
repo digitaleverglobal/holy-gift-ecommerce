@@ -89,15 +89,28 @@ const parseQueryParams = (params: URLSearchParams) => {
     // Order status added at filter
     orderStatusAddedAtFrom: params.get("orderStatusAddedAtFrom") || "",
     orderStatusAddedAtTo: params.get("orderStatusAddedAtTo") || "",
+    // Customer level filter
+    customerLevel: params.get("customerLevel") || "",
   };
 };
 
 // Progress status options
 const allProgressStatus = [
   { label: "All", value: "all" },
-  { label: "Normal (0-10h)", value: "normal" },
-  { label: "Poor (10-24h)", value: "poor" },
-  { label: "Slow (>24h)", value: "slow" },
+  { label: "Need Action", value: "need-action" },
+  { label: "Normal", value: "normal" },
+  { label: "Poor (10+ hours)", value: "poor" },
+];
+
+// Customer level options
+const allCustomerLevels = [
+  { label: "All Levels", value: "all" },
+  { label: "⭐ New (0-1 completed, <3 cancelled)", value: "0" },
+  { label: "👤 Regular (2 completed, <3 cancelled)", value: "1" },
+  { label: "🥈 Silver (3-5 completed, <3 cancelled)", value: "2" },
+  { label: "🥇 Gold (6-10 completed, <3 cancelled)", value: "3" },
+  { label: "💎 Platinum (11+ completed, <3 cancelled)", value: "4" },
+  { label: "⚠️ Fraud (3+ cancelled orders)", value: "-1" },
 ];
 
 const buildQueryString = (query: any) => {
@@ -315,6 +328,20 @@ const FilterComponent = ({
                   placeholder="Select an Employee"
                   value={query.employee || undefined}
                   onChange={(data) => updateQuery({ employee: data })}
+                />
+              </div>
+
+              {/* Customer Level */}
+              <div>
+                <h5 className="mb-1">Customer Level</h5>
+                <ReusableSelect
+                  options={allCustomerLevels}
+                  placeholder="Select Customer Level"
+                  value={query.customerLevel || "all"}
+                  onChange={(data) =>
+                    updateQuery({ customerLevel: data === "all" ? "" : data })
+                  }
+                  className="w-full"
                 />
               </div>
 
