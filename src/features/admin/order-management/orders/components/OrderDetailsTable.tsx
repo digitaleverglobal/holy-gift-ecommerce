@@ -944,22 +944,30 @@ Due: ${row.original.due_amount}
       header: "Progress",
       cell: ({ row }) => {
         const createdAt = new Date(row.original.createdAt);
+        const updatedAt = new Date(row.original.updatedAt);
         const now = new Date();
-        const timeDiff = now.getTime() - createdAt.getTime();
-        const hoursDiff = timeDiff / (1000 * 60 * 60); // Convert to hours
 
-        let status = "normal";
-        let bgColor = "bg-green-100 text-green-800";
-        let label = "Normal";
+        // Calculate time since last update
+        const timeSinceUpdate = now.getTime() - updatedAt.getTime();
+        const hoursSinceUpdate = timeSinceUpdate / (1000 * 60 * 60);
 
-        if (hoursDiff > 24) {
-          status = "slow";
-          bgColor = "bg-red-100 text-red-800";
-          label = "Slow";
-        } else if (hoursDiff > 10) {
-          status = "poor";
-          bgColor = "bg-yellow-100 text-yellow-800";
-          label = "Poor";
+        // Check if order has been updated (status changed)
+        const hasBeenUpdated = updatedAt.getTime() > createdAt.getTime();
+
+        let status = "need-action";
+        let bgColor = "bg-orange-100 text-orange-800";
+        let label = "Need Action";
+
+        if (hasBeenUpdated) {
+          if (hoursSinceUpdate > 10) {
+            status = "poor";
+            bgColor = "bg-red-100 text-red-800";
+            label = "Poor";
+          } else {
+            status = "normal";
+            bgColor = "bg-green-100 text-green-800";
+            label = "Normal";
+          }
         }
 
         return (
@@ -970,7 +978,9 @@ Due: ${row.original.due_amount}
               {label}
             </span>
             <span className="text-xs text-gray-500">
-              {Math.floor(hoursDiff)}h ago
+              {hasBeenUpdated
+                ? `${Math.floor(hoursSinceUpdate)}h since update`
+                : "No updates yet"}
             </span>
           </div>
         );

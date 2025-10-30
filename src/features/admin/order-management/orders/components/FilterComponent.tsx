@@ -97,9 +97,9 @@ const parseQueryParams = (params: URLSearchParams) => {
 // Progress status options
 const allProgressStatus = [
   { label: "All", value: "all" },
-  { label: "Normal (0-10h)", value: "normal" },
-  { label: "Poor (10-24h)", value: "poor" },
-  { label: "Slow (>24h)", value: "slow" },
+  { label: "Need Action", value: "need-action" },
+  { label: "Normal", value: "normal" },
+  { label: "Poor (10+ hours)", value: "poor" },
 ];
 
 // Customer level options

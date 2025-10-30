@@ -238,20 +238,72 @@ export async function GET(request: NextRequest) {
     if (merged.progressStatus && merged.progressStatus !== "all") {
       const now = new Date();
       const currentTime = now.getTime();
+      const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
 
-      if (merged.progressStatus === "normal") {
-        // Orders created within last 10 hours
-        const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
-        matchStage.createdAt = { $gte: tenHoursAgo };
+      if (merged.progressStatus === "need-action") {
+        // Orders where updatedAt equals createdAt (no status changes yet)
+        matchStage.$expr = {
+          $eq: [
+            {
+              $dateToString: {
+                format: "%Y-%m-%d %H:%M:%S",
+                date: "$createdAt",
+              },
+            },
+            {
+              $dateToString: {
+                format: "%Y-%m-%d %H:%M:%S",
+                date: "$updatedAt",
+              },
+            },
+          ],
+        };
+      } else if (merged.progressStatus === "normal") {
+        // Orders that have been updated and last update was within 10 hours
+        matchStage.$expr = {
+          $and: [
+            {
+              $ne: [
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$createdAt",
+                  },
+                },
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$updatedAt",
+                  },
+                },
+              ],
+            },
+            { $gte: ["$updatedAt", tenHoursAgo] },
+          ],
+        };
       } else if (merged.progressStatus === "poor") {
-        // Orders created between 10-24 hours ago
-        const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
-        const twentyFourHoursAgo = new Date(currentTime - 24 * 60 * 60 * 1000);
-        matchStage.createdAt = { $gte: twentyFourHoursAgo, $lt: tenHoursAgo };
-      } else if (merged.progressStatus === "slow") {
-        // Orders created more than 24 hours ago
-        const twentyFourHoursAgo = new Date(currentTime - 24 * 60 * 60 * 1000);
-        matchStage.createdAt = { $lt: twentyFourHoursAgo };
+        // Orders that have been updated but last update was more than 10 hours ago
+        matchStage.$expr = {
+          $and: [
+            {
+              $ne: [
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$createdAt",
+                  },
+                },
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$updatedAt",
+                  },
+                },
+              ],
+            },
+            { $lt: ["$updatedAt", tenHoursAgo] },
+          ],
+        };
       }
     }
 
