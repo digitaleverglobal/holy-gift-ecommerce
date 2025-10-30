@@ -874,6 +874,15 @@ Due: ${row.original.due_amount}
 
         return (
           <div className="flex flex-col gap-1 max-w-60">
+            {/* Customer Level Badge */}
+            <div className="mb-1">
+              <Badge
+                variant="outline"
+                className={`text-xs px-2 py-1 border ${levelBadgeClass}`}
+              >
+                {levelIcon} {levelTitle}
+              </Badge>
+            </div>
             <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
               {" "}
               <Link
@@ -887,16 +896,6 @@ Due: ${row.original.due_amount}
                 itemId={`name-${row.original._id}`}
                 size={15}
               />
-            </div>
-
-            {/* Customer Level Badge */}
-            <div className="mb-1">
-              <Badge
-                variant="outline"
-                className={`text-xs px-2 py-1 border ${levelBadgeClass}`}
-              >
-                {levelIcon} {levelTitle}
-              </Badge>
             </div>
 
             <div className="">
