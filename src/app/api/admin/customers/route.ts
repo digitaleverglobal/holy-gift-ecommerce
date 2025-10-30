@@ -64,7 +64,7 @@ const customerQuerySchema = z.object({
   tag: z.string().optional(), // "all", "no_tag", or tag ID
 
   // Level filter
-  level: z.enum(["all", "0", "1", "2", "3"]).default("all"),
+  level: z.enum(["all", "-1", "0", "1", "2", "3", "4"]).default("all"),
 
   // District filter
   district: z.string().optional(),
@@ -451,6 +451,16 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
           },
         },
       },
+      cancelled_orders: {
+        $size: {
+          $filter: {
+            input: "$orders",
+            cond: {
+              $eq: ["$$this.order_status", "cancelled"],
+            },
+          },
+        },
+      },
       success_rate: {
         $cond: [
           { $gt: [{ $size: "$orders" }, 0] },
@@ -584,21 +594,32 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
     };
   }
 
-  // Level filter based on completed orders
+  // Level filter based on completed and cancelled orders
   if (queryParams.level && queryParams.level !== "all") {
     const level = parseInt(queryParams.level);
     switch (level) {
-      case 0: // No level (0-2 completed orders)
-        calculatedMatch.completed_orders = { $lte: 2 };
+      case -1: // Fraud (3+ cancelled orders)
+        calculatedMatch.cancelled_orders = { $gte: 3 };
         break;
-      case 1: // Silver (3-5 completed orders)
+      case 0: // New (0-1 completed orders)
+        calculatedMatch.completed_orders = { $lte: 1 };
+        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
+        break;
+      case 1: // Regular (2 completed orders)
+        calculatedMatch.completed_orders = { $eq: 2 };
+        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
+        break;
+      case 2: // Silver (3-5 completed orders)
         calculatedMatch.completed_orders = { $gte: 3, $lte: 5 };
+        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
         break;
-      case 2: // Gold (6-10 completed orders)
+      case 3: // Gold (6-10 completed orders)
         calculatedMatch.completed_orders = { $gte: 6, $lte: 10 };
+        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
         break;
-      case 3: // Platinum (11+ completed orders)
+      case 4: // Platinum (11+ completed orders)
         calculatedMatch.completed_orders = { $gte: 11 };
+        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
         break;
     }
   }
@@ -719,6 +740,7 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
 
 function formatCustomerData(customer: any) {
   const completedOrders = customer.completed_orders || 0;
+  const cancelledOrders = customer.cancelled_orders || 0;
   const totalOrders = customer.total_orders || 0;
   const successRate =
     totalOrders > 0
@@ -758,6 +780,7 @@ function formatCustomerData(customer: any) {
     orders: {
       total: totalOrders,
       completed: completedOrders,
+      cancelled: cancelledOrders,
       success_rate: `${successRate}%`,
       success_rate_text: `${completedOrders}/${totalOrders} orders completed`,
     },

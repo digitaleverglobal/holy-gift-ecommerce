@@ -398,7 +398,10 @@ export function CustomerTable({
                   {/* Level */}
                   <TableCell className="py-4 px-4">
                     {(() => {
-                      const level = getCustomerLevel(customer.orders.completed);
+                      const level = getCustomerLevel(
+                        customer.orders.completed,
+                        customer.orders.cancelled
+                      );
                       const levelTitle = getCustomerLevelTitle(level);
                       const levelIcon = getCustomerLevelIcon(level);
                       return (
