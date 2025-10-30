@@ -314,5 +314,6 @@ export const orderManagementQueryKeysName = [
   "progressStatus",
   "orderStatusAddedAtFrom",
   "orderStatusAddedAtTo",
+  "customerLevel",
   "ref",
 ];

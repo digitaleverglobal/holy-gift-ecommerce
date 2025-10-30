@@ -44,6 +44,13 @@ import { printInvoice } from "@/features/admin/invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "@/features/admin/invoice/lib/invoiceUtils";
 import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
 import { SendSMSDialog } from "./SendSMSDialog";
+import { Badge } from "@/components/ui/badge";
+import {
+  getCustomerLevel,
+  getCustomerLevelIcon,
+  getCustomerLevelTitle,
+  getCustomerLevelBadgeClass,
+} from "@/features/admin/customers/utils/customer";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -855,6 +862,16 @@ Due: ${row.original.due_amount}
       accessorKey: "nameAndNumber",
       header: "Name & Number",
       cell: ({ row }) => {
+        const completedOrders = row.original.customer?.completed_orders || 0;
+        const cancelledOrders = row.original.customer?.cancelled_orders || 0;
+        const customerLevel = getCustomerLevel(
+          completedOrders,
+          cancelledOrders
+        );
+        const levelIcon = getCustomerLevelIcon(customerLevel);
+        const levelTitle = getCustomerLevelTitle(customerLevel);
+        const levelBadgeClass = getCustomerLevelBadgeClass(customerLevel);
+
         return (
           <div className="flex flex-col gap-1 max-w-60">
             <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
@@ -871,6 +888,17 @@ Due: ${row.original.due_amount}
                 size={15}
               />
             </div>
+
+            {/* Customer Level Badge */}
+            <div className="mb-1">
+              <Badge
+                variant="outline"
+                className={`text-xs px-2 py-1 border ${levelBadgeClass}`}
+              >
+                {levelIcon} {levelTitle}
+              </Badge>
+            </div>
+
             <div className="">
               <div className="flex items-center rounded-lg justify-between border w-auto px-2">
                 <span className="font-semibold text-base mr-1 py-1 text-[#333333]">
