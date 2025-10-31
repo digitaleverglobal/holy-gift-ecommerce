@@ -1,13 +1,6 @@
-// import mongoose, { Schema, Document, Model } from "mongoose";
-// import { ICustomerDoc } from "../../customer/types/customerType";
-// import { IAdmin } from "../../admins/types/admin.types";
-// import { incompleteOrderStatusEnums } from "../../order-management/incomplete-order/utils/constants";
-
-import mongoose, { Model, Schema } from "mongoose";
-import { ICustomerDoc } from "../../customer/types/customerType";
-import { IAdmin } from "../../admins/types/admin.types";
+// models/IncompleteOrder.ts
+import mongoose, { Model, Schema, Document, Types } from "mongoose";
 import { incompleteOrderStatusEnums } from "../../order-management/incomplete-order/utils/constants";
-import { IProduct } from "../../products/schema/product.schema";
 import { IIncompleteOrderDoc } from "./incompleteOrderInterfaces";
 
 const IncompleteOrderSchema = new Schema<IIncompleteOrderDoc>(
@@ -17,7 +10,10 @@ const IncompleteOrderSchema = new Schema<IIncompleteOrderDoc>(
       required: true,
       default: 1,
     },
-    customer: { type: Schema.Types.ObjectId, ref: "Customer" },
+    customer: { 
+      type: Schema.Types.ObjectId, 
+      ref: "Customer" 
+    },
     product_variant_id: {
       type: Schema.Types.ObjectId,
       ref: "ProductVariant",
@@ -38,16 +34,30 @@ const IncompleteOrderSchema = new Schema<IIncompleteOrderDoc>(
       required: true,
       default: false,
     },
-    phone: { type: String, required: true, trim: true },
-    address: { type: String, trim: true },
-    user_ip: { type: String, trim: true },
-    user_agent: { type: String, trim: true },
-    notes: { type: String, trim: true },
-    order_source: { type: Schema.Types.ObjectId, ref: "OrderSource" },
+    phone: { 
+      type: String, 
+      required: true, 
+      trim: true 
+    },
+    address: { 
+      type: String, 
+      trim: true 
+    },
+    user_ip: { 
+      type: String, 
+      trim: true 
+    },
+    user_agent: { 
+      type: String, 
+      trim: true 
+    },
+    order_source: { 
+      type: Schema.Types.ObjectId, 
+      ref: "OrderSource" 
+    },
     assign_to: {
       type: Schema.Types.ObjectId,
-      ref: "Admins",
-      required: true,
+      ref: "Admins", // Changed to "Admin" for consistency
       default: null,
     },
     status: {
@@ -56,13 +66,30 @@ const IncompleteOrderSchema = new Schema<IIncompleteOrderDoc>(
       default: "new",
     },
   },
-  { timestamps: true }
+  { 
+    timestamps: true,
+  }
 );
-// Auto-delete after 30 days
+
+// Virtual for notes
+IncompleteOrderSchema.virtual("notes", {
+  ref: "IncompleteOrderNote",
+  localField: "_id",
+  foreignField: "incomplete_order",
+});
+
+// Enable virtuals
+IncompleteOrderSchema.set("toJSON", { virtuals: true });
+IncompleteOrderSchema.set("toObject", { virtuals: true });
+
+// TTL index
 IncompleteOrderSchema.index(
-  { createdAt: 1 },
-  { expireAfterSeconds: 60 * 60 * 24 * 90 } // this will remove data after 90 days
+  { createdAt: 1 }, 
+  { 
+    expireAfterSeconds: 60 * 60 * 24 * 90
+  }
 );
+
 export const IncompleteOrderModel: Model<IIncompleteOrderDoc> =
   mongoose.models.IncompleteOrder ||
   mongoose.model<IIncompleteOrderDoc>("IncompleteOrder", IncompleteOrderSchema);

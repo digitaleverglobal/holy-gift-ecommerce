@@ -10,6 +10,7 @@ import { ICustomerDoc } from "../../customer/types/customerType";
 
 export interface IOrderDoc extends Omit<IOrder, "items">, Document {
   _id: mongoose.Types.ObjectId;
+  device_id?: string;
   customer: mongoose.Types.ObjectId | ICustomerDoc; // relation to Customer
 }
 export interface IOrderItemDoc extends Omit<IOrderItem, "_id">, Document {
@@ -137,6 +138,7 @@ const OrderSchema = new Schema<IOrderDoc>(
       ref: "DeliveryOption",
       default: null,
     },
+    device_id: { type: String },
     courier: { type: String, enum: [...COURIERS, "others"], default: "others" },
     courier_inv_id: { type: String },
     courier_status: { type: String },

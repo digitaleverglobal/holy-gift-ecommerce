@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Phone } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { IIncompleteOrderDoc } from "../../utils/interface";
@@ -26,6 +26,9 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
   // Get customer phone number from the single order
   const customerPhone = selectedOrders.customer?.phone;
   const customerName = selectedOrders.customer?.name || "Unknown";
+
+  // Format phone number for WhatsApp (remove non-digit characters)
+  const formattedPhone = customerPhone?.replace(/\D/g, "") || "";
 
   // Reset message when dialog opens/closes
   useEffect(() => {
@@ -59,7 +62,7 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
       return;
     }
 
-    // Check message length (typical SMS limit is 160 characters)
+    // Check SMS message length
     if (message.length > 160) {
       toast.warning("Message exceeds 160 characters. It may be split into multiple messages.");
     }
@@ -67,14 +70,13 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
     setIsSending(true);
 
     try {
-      // Call the SMS API route
       const response = await fetch("/api/sms/send", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          phoneNumbers: [customerPhone], // Send as array with one number
+          phoneNumbers: [customerPhone],
           message: message.trim(),
         }),
       });
@@ -88,7 +90,6 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
       } else {
         toast.error(result.message || "Failed to send SMS");
 
-        // Log detailed errors if available
         if (result.data?.errors) {
           console.error("SMS sending errors:", result.data.errors);
         }
@@ -101,6 +102,37 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
     }
   };
 
+  const handleSendViaWhatsApp = () => {
+    if (!message.trim()) {
+      toast.error("Please enter a message");
+      return;
+    }
+
+    if (!formattedPhone) {
+      toast.error("No valid customer phone number found");
+      return;
+    }
+
+    // Encode the message for URL
+    const encodedMessage = encodeURIComponent(message.trim());
+    
+    // Create WhatsApp URL
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
+    
+    // Open WhatsApp in a new tab
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    
+    toast.success("Opening WhatsApp...");
+    // Don't close the dialog, let user see the message and send again if needed
+  };
+
+  const isMessageTooLong = (channel: "sms" | "whatsapp") => {
+    if (channel === "sms") {
+      return message.length > 160;
+    }
+    return message.length > 1000; // WhatsApp practical limit
+  };
+
   return (
     <>
       {/* Send SMS Button */}
@@ -111,14 +143,14 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
         disabled={!customerPhone}
       >
         <MessageSquare className="h-4 w-4 mr-2" />
-        Send SMS
+        Send SMS/WhatsApp
       </Button>
 
-      {/* SMS Dialog */}
+      {/* SMS/WhatsApp Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Send SMS to Customer</DialogTitle>
+            <DialogTitle>Send Message to Customer</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
@@ -137,26 +169,39 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
 
             {/* Message Input */}
             <div>
-              <Label htmlFor="sms-message" className="text-sm font-medium">
+              <Label htmlFor="message" className="text-sm font-medium">
                 Message
               </Label>
               <Textarea
-                id="sms-message"
-                placeholder="Enter your SMS message here..."
+                id="message"
+                placeholder="Enter your message here..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 className="mt-1 min-h-[100px] resize-none"
                 disabled={isSending}
-                maxLength={320}
+                maxLength={1000}
               />
               <div className="mt-1 flex justify-between text-xs text-gray-500">
                 <span>{message.length} characters</span>
-                {message.length > 160 && (
-                  <span className="text-amber-600">
-                    Long message - may be split
-                  </span>
-                )}
+                <div className="space-x-4">
+                  {message.length > 160 && (
+                    <span className="text-amber-600">
+                      SMS: {message.length > 160 ? "Long - may split" : "OK"}
+                    </span>
+                  )}
+                  {message.length > 1000 && (
+                    <span className="text-amber-600">
+                      WhatsApp: Too long
+                    </span>
+                  )}
+                </div>
               </div>
+            </div>
+
+            {/* Channel information */}
+            <div className="text-xs text-gray-500 p-2 bg-blue-50 rounded-md">
+              <p><strong>SMS:</strong> Limited to 160 characters per message. Longer messages will be split.</p>
+              <p><strong>WhatsApp:</strong> Opens WhatsApp with your pre-filled message.</p>
             </div>
 
             {/* Action Buttons */}
@@ -168,10 +213,24 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
               >
                 Cancel
               </Button>
+              
+              {/* WhatsApp Button */}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleSendViaWhatsApp}
+                disabled={!message.trim() || !customerPhone || isMessageTooLong("whatsapp")}
+                className="min-w-[120px] border-green-500 text-green-600 hover:bg-green-50 hover:text-green-700"
+              >
+                <Phone className="h-4 w-4 mr-2" />
+                Open WhatsApp
+              </Button>
+              
+              {/* SMS Button */}
               <Button
                 onClick={handleSendSMS}
-                disabled={isSending || !message.trim() || !customerPhone}
-                className="min-w-[80px]"
+                disabled={isSending || !message.trim() || !customerPhone || isMessageTooLong("sms")}
+                className="min-w-[100px]"
               >
                 {isSending ? (
                   <>
@@ -179,7 +238,10 @@ export function SendSMS({ selectedOrders }: SendSMSProps) {
                     Sending...
                   </>
                 ) : (
-                  "Send SMS"
+                  <>
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Send SMS
+                  </>
                 )}
               </Button>
             </div>

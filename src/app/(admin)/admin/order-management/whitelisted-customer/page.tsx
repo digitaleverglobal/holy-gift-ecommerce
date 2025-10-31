@@ -1,31 +1,32 @@
 import { connectToDatabase } from '@/database/db';
 import { CustomerModel } from '@/features/admin/customer/schema/customerSchema';
-import {  ICustomerDoc } from '@/features/admin/customer/types/customerType';
-import OrderLimiterComponent from '@/features/admin/order-management/order-limiter/components/OrderLimiterComponent'
+import { ICustomerDoc } from '@/features/admin/customer/types/customerType';
+import WhiteListedComponents from '@/features/admin/order-management/whitelisted-customer/components/WhiteListedComponents';
 import { Metadata } from 'next';
 import React from 'react'
 
 export const metadata: Metadata = {
-  title: "Order Limiter | Holy Gift",
+  title: "Whitelisted Customers | Holy Gift",
   description: "Holy Gift - Your One-Stop Shop for All Your Needs",
 };
 
-interface OrderLimiterPageProps {
+interface WhitelistedCustomerPageProps {
   searchParams: Promise<{
     page?: string;
     limit?: string;
-    searchTerm?: string; // Add searchTerm
+    searchTerm?: string;
   }>
 }
 
-const OrderLimiterPage = async ({ searchParams }: OrderLimiterPageProps) => {
+const WhitelistedCustomerPage = async ({ searchParams }: WhitelistedCustomerPageProps) => {
   const resolvedSearchParams = await searchParams;
-      // Connect to database
-      await connectToDatabase();
+  
+  // Connect to database
+  await connectToDatabase();
   
   const page = parseInt(resolvedSearchParams.page || '1');
   const limit = parseInt(resolvedSearchParams.limit || '10');
-  const searchTerm = resolvedSearchParams.searchTerm || ''; // Get search term
+  const searchTerm = resolvedSearchParams.searchTerm || '';
   const skip = (page - 1) * limit;
 
   // Build search filter
@@ -37,16 +38,11 @@ const OrderLimiterPage = async ({ searchParams }: OrderLimiterPageProps) => {
     ]
   } : {};
 
-  // Fetch blocked customers with search filter
+  // Fetch whitelisted customers with search filter
   const [customers, totalCount] = await Promise.all([
     CustomerModel.find({
       $and: [
-        {
-          $or: [
-            { status: 'blocked' },
-            { 'block_info.status': { $in: ['auto_blocked', 'manually_blocked', 'permanent'] } }
-          ]
-        },
+        { 'block_info.status': 'whitelisted' },
         searchFilter
       ]
     })
@@ -57,16 +53,12 @@ const OrderLimiterPage = async ({ searchParams }: OrderLimiterPageProps) => {
     
     CustomerModel.countDocuments({
       $and: [
-        {
-          $or: [
-            { status: 'blocked' },
-            { 'block_info.status': { $in: ['auto_blocked', 'manually_blocked', 'permanent'] } }
-          ]
-        },
+        { 'block_info.status': 'whitelisted' },
         searchFilter
       ]
     })
   ]);
+  
   const totalPages = Math.ceil(totalCount / limit);
 
   const pagination = {
@@ -77,16 +69,15 @@ const OrderLimiterPage = async ({ searchParams }: OrderLimiterPageProps) => {
   };
 
   // Convert to the expected type
-const blockedCustomers = JSON.parse(JSON.stringify(customers)) as ICustomerDoc[];
-
+  const whitelistedCustomers = JSON.parse(JSON.stringify(customers)) as ICustomerDoc[];
 
   return (
-    <OrderLimiterComponent 
-      blockedCustomers={blockedCustomers} 
+    <WhiteListedComponents
+      whitelistedCustomers={whitelistedCustomers} 
       pagination={pagination}
       currentPage={page}
     />
   );
 }
 
-export default OrderLimiterPage;
+export default WhitelistedCustomerPage;

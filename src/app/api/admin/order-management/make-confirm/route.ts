@@ -41,7 +41,6 @@ const orderFormSchema = z.object({
         productId: z.string().min(1),
         variantId: z.string().min(1),
         title: z.string(),
-        SKU: z.string(),
         quantity: z.number().min(1),
         unitPrice: z.number().min(0),
         discount: z.number().min(0).optional(),

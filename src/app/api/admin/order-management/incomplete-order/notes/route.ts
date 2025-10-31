@@ -1,4 +1,7 @@
+// app/api/order-management/incomplete-order/notes/route.ts
 import { OrderModel } from "@/database/models";
+import { IAdmin } from "@/features/admin/admins/types/admin.types";
+import { IncompleteOrderNoteModel } from "@/features/admin/orders/schema/IncompleteORderNoteSchema";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
@@ -17,6 +20,7 @@ export async function PUT(request: NextRequest) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+
     // Validate request body
     const reqBody = await validateRequestBody(
       request,
@@ -25,21 +29,73 @@ export async function PUT(request: NextRequest) {
         note: z.string().min(1, "Note is required"),
       })
     );
+    
 
-    const exist = await IncompleteOrderModel.countDocuments({
-      _id: reqBody.id,
-    });
-    if (exist !== 1) {
+    // Check if order exists
+    const orderExists = await IncompleteOrderModel.findById(reqBody.id);
+    if (!orderExists) {
       throw new Error("Order does not exist");
     }
 
-    await IncompleteOrderModel.updateOne(
-      { _id: reqBody.id },
-      { $set: { notes: reqBody.note } }
-    );
-    await IncompleteOrderModel.findById(reqBody?.id);
+    // Create new note
+    const newNote = await IncompleteOrderNoteModel.create({
+      content: reqBody.note,
+      created_by: session.user.id, // Use the authenticated user's ID
+      incomplete_order: reqBody.id,
+    });
+
+    // Populate the created_by field to return user info
+    await newNote.populate("created_by", "name email");
+
     return createSuccessResponse({
-      message: "Order note updated successfully",
+      message: "Note added successfully",
+      data: {
+        note: {
+          _id: newNote._id,
+          content: newNote.content,
+          created_by: {
+            _id: newNote.created_by._id,
+            name: (newNote?.created_by as IAdmin)?.name,
+            email: (newNote?.created_by as IAdmin)?.email,
+          },
+          createdAt: newNote.createdAt,
+          updatedAt: newNote.updatedAt,
+        },
+      },
+    });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+// Add GET endpoint to fetch notes for an order
+export async function GET(request: NextRequest) {
+  try {
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    const url = new URL(request.url);
+    const orderId = url.searchParams.get("orderId");
+
+    if (!orderId) {
+      return createSuccessResponse(
+        null,
+        400,
+        "Order ID is required"
+      );
+    }
+
+    const notes = await IncompleteOrderNoteModel.find({
+      incomplete_order: orderId,
+    })
+      .populate("created_by", "name email")
+      .sort({ createdAt: -1 }) // Newest first
+      .lean();
+
+    return createSuccessResponse({
+      data: notes,
     });
   } catch (error) {
     return handleApiError(error);
