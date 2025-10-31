@@ -12,13 +12,21 @@ import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/s
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
 import OrderNoteModel from "@/features/admin/orders/schema/noteSchema";
-import { getServerAuthSession } from "@/lib/authOptions";
-import { AuthenticationError, NotFoundError } from "@/lib/errors/custom-errors";
+import { getToken } from "next-auth/jwt";
+import { checkUserPermission } from "@/lib/permissions/checkPermission";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { env } from "@/config";
+import {
+  AuthenticationError,
+  NotFoundError,
+  AuthorizationError,
+} from "@/lib/errors/custom-errors";
 import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 
 // Types for fraud check result
 interface FraudCheckResult {
@@ -161,12 +169,25 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerAuthSession();
-    if (!session || !session.user) {
+    await connectToDatabase();
+
+    // Get current user session using getToken for API routes
+    const token = await getToken({
+      req: request as any,
+      secret: env.NEXTAUTH_SECRET,
+    });
+
+    if (!token || !token.user) {
       throw new AuthenticationError("Unauthorized");
     }
 
-    await connectToDatabase();
+    const currentUser = token.user as any;
+
+    // Check user permission - First layer of permission check
+    const permissionCheck = await checkUserPermission(
+      currentUser._id,
+      PERMISSIONS.ORDER.ALL
+    );
     const { id } = await params;
 
     // Fetch order with all populated relations
@@ -225,6 +246,33 @@ export async function GET(
 
     if (!order) {
       throw new NotFoundError("Order not found");
+    }
+
+    // 🔹 PERMISSION-BASED ACCESS CHECK (First Layer)
+    // If user is not superadmin and doesn't have ORDER_ALL permission,
+    // verify the order is assigned to them
+    if (!permissionCheck.isSuperAdmin && !permissionCheck.hasPermission) {
+      // Handle both populated (object with _id) and non-populated (ObjectId) assigned_to
+      const assignedTo = order.assigned_to as any;
+      const assignedToId = assignedTo?._id
+        ? assignedTo._id.toString()
+        : assignedTo?.toString();
+      const currentUserId = currentUser._id.toString();
+
+      if (!assignedToId) {
+        throw new AuthorizationError(
+          "This order is not assigned to anyone. You need ORDER_ALL permission to view unassigned orders."
+        );
+      }
+
+      if (assignedToId !== currentUserId) {
+        throw new AuthorizationError(
+          "You do not have permission to view this order. You can only view orders assigned to you."
+        );
+      }
+      console.log("🔒 Permission Check: User can only view assigned order");
+    } else {
+      console.log("✅ Permission Check: User can view any order");
     }
 
     // Fetch order items with product variant details
@@ -374,6 +422,9 @@ export async function GET(
         address:
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
+        city: order.city || "",
+        thana: order.thana || "",
+        area_village: order.area_village || "",
         totalOrders: (order.customer as any)?.total_order || 0,
         completedDelivered: (order.customer as any)?.total_completed_order || 0,
         orderSource: (order.order_source as any)?.name || "",

@@ -28,23 +28,36 @@ const formatPrice = (price: number | undefined | null) => {
 };
 
 // Helper function to format date
-const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const formatDate = (dateString: string | undefined) => {
+  if (!dateString) return "N/A";
+
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "N/A";
+
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch (error) {
+    return "N/A";
+  }
 };
 
 interface OrderDetails {
   _id: string;
   reference_no?: string;
+  invoice_id?: string;
   name?: string;
   phone?: string;
   address?: string;
   district?: string;
+  city?: string;
+  thana?: string;
+  area_village?: string;
   delivery_location?: "inside_dhaka" | "outside_dhaka";
   payment_method?: string;
   payment_status?: string;
@@ -67,8 +80,10 @@ interface OrderDetails {
     quantity: number;
     unit_price: number;
   }>;
-  created_at: string;
-  updated_at: string;
+  createdAt?: string;
+  created_at?: string;
+  updatedAt?: string;
+  updated_at?: string;
 }
 
 export function OrderSuccess() {
@@ -176,21 +191,18 @@ export function OrderSuccess() {
                   <div className="flex justify-between">
                     <span className="text-gray-600">Order Number:</span>
                     <span className="font-medium text-gray-900">
-                      #{orderDetails.reference_no || orderDetails._id}
+                      #
+                      {orderDetails.invoice_id ||
+                        orderDetails.reference_no ||
+                        orderDetails._id}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Order Date:</span>
                     <span className="font-medium text-gray-900">
-                      {formatDate(orderDetails.created_at)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Payment Method:</span>
-                    <span className="font-medium text-gray-900 capitalize">
-                      {orderDetails.payment_method === "cod"
-                        ? "Cash on Delivery"
-                        : orderDetails.payment_method || "Not specified"}
+                      {formatDate(
+                        orderDetails.createdAt || orderDetails.created_at
+                      )}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -230,18 +242,50 @@ export function OrderSuccess() {
                   </div>
                   <div className="flex items-start gap-2">
                     <MapPin className="w-4 h-4 text-gray-400 mt-0.5" />
-                    <div>
+                    <div className="w-full">
                       <span className="text-gray-600">Address:</span>
                       <span className="font-medium text-gray-900 ml-1">
                         {orderDetails.address || "Not provided"}
                       </span>
-                      {orderDetails.district && (
-                        <>
-                          <br />
-                          <span className="text-gray-600">
-                            {orderDetails.district}
-                          </span>
-                        </>
+                      {(orderDetails.city ||
+                        orderDetails.thana ||
+                        orderDetails.district) && (
+                        <div className="mt-1 space-y-0.5">
+                          {orderDetails.city && (
+                            <div>
+                              <span className="text-gray-600">City: </span>
+                              <span className="font-medium text-gray-900">
+                                {orderDetails.city}
+                              </span>
+                            </div>
+                          )}
+                          {orderDetails.thana && (
+                            <div>
+                              <span className="text-gray-600">Thana: </span>
+                              <span className="font-medium text-gray-900">
+                                {orderDetails.thana}
+                              </span>
+                            </div>
+                          )}
+                          {orderDetails.area_village && (
+                            <div>
+                              <span className="text-gray-600">
+                                Area/Village:{" "}
+                              </span>
+                              <span className="font-medium text-gray-900">
+                                {orderDetails.area_village}
+                              </span>
+                            </div>
+                          )}
+                          {orderDetails.district && !orderDetails.city && (
+                            <div>
+                              <span className="text-gray-600">District: </span>
+                              <span className="font-medium text-gray-900">
+                                {orderDetails.district}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

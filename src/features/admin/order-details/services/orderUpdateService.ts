@@ -514,6 +514,23 @@ export class OrderUpdateService {
     const transitions: Record<string, string[]> = {
       pending: [
         "pending",
+        "not_responding",
+        "processing",
+        "confirmed",
+        "hold",
+        "cancelled",
+        "in_courier",
+        "delivered",
+        "completed",
+        "returned",
+        "pending_return",
+        "damaged",
+        "hand_delivery",
+        "hand_delivery_completed",
+        "other",
+      ],
+      not_responding: [
+        "pending",
         "processing",
         "confirmed",
         "hold",
@@ -546,6 +563,7 @@ export class OrderUpdateService {
       hold: [
         "hold",
         "pending",
+        "not_responding",
         "processing",
         "confirmed",
         "cancelled",
@@ -576,6 +594,7 @@ export class OrderUpdateService {
       ],
       in_courier: [
         "in_courier",
+        "cod_changed",
         "delivered",
         "completed",
         "pending_return",
@@ -590,9 +609,9 @@ export class OrderUpdateService {
         "returned",
         "damaged",
       ],
-      delivered: ["delivered", "completed"],
+      delivered: ["delivered", "cod_changed", "completed"],
       completed: [], // No updates allowed
-      cancelled: ["pending", "processing", "cancelled"],
+      cancelled: ["pending", "not_responding", "processing", "cancelled"],
       pending_return: [
         "pending_return",
         "delivered",
@@ -603,6 +622,7 @@ export class OrderUpdateService {
       returned: ["completed", "returned", "damaged"],
       other: [
         "pending",
+        "not_responding",
         "processing",
         "confirmed",
         "hold",

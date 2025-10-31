@@ -562,9 +562,15 @@ export function OrderSummarySidebar({
             {orderData.steadfast_tracking_code && (
               <div className="flex justify-between text-sm">
                 <span>Tracking Code:</span>
-                <span className="font-medium font-mono text-xs">
+                <a
+                  href={`https://steadfast.com.bd/t/${orderData.steadfast_tracking_code}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                  title="Click to track on Steadfast website"
+                >
                   {orderData.steadfast_tracking_code}
-                </span>
+                </a>
               </div>
             )}
 

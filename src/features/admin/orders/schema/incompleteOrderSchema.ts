@@ -10,9 +10,9 @@ const IncompleteOrderSchema = new Schema<IIncompleteOrderDoc>(
       required: true,
       default: 1,
     },
-    customer: { 
-      type: Schema.Types.ObjectId, 
-      ref: "Customer" 
+    customer: {
+      type: Schema.Types.ObjectId,
+      ref: "Customer",
     },
     product_variant_id: {
       type: Schema.Types.ObjectId,
@@ -34,26 +34,38 @@ const IncompleteOrderSchema = new Schema<IIncompleteOrderDoc>(
       required: true,
       default: false,
     },
-    phone: { 
-      type: String, 
-      required: true, 
-      trim: true 
+    phone: {
+      type: String,
+      required: true,
+      trim: true,
     },
-    address: { 
-      type: String, 
-      trim: true 
+    address: {
+      type: String,
+      trim: true,
     },
-    user_ip: { 
-      type: String, 
-      trim: true 
+    city: {
+      type: String,
+      trim: true,
     },
-    user_agent: { 
-      type: String, 
-      trim: true 
+    thana: {
+      type: String,
+      trim: true,
     },
-    order_source: { 
-      type: Schema.Types.ObjectId, 
-      ref: "OrderSource" 
+    area_village: {
+      type: String,
+      trim: true,
+    },
+    user_ip: {
+      type: String,
+      trim: true,
+    },
+    user_agent: {
+      type: String,
+      trim: true,
+    },
+    order_source: {
+      type: Schema.Types.ObjectId,
+      ref: "OrderSource",
     },
     assign_to: {
       type: Schema.Types.ObjectId,
@@ -66,7 +78,7 @@ const IncompleteOrderSchema = new Schema<IIncompleteOrderDoc>(
       default: "new",
     },
   },
-  { 
+  {
     timestamps: true,
   }
 );
@@ -84,9 +96,9 @@ IncompleteOrderSchema.set("toObject", { virtuals: true });
 
 // TTL index
 IncompleteOrderSchema.index(
-  { createdAt: 1 }, 
-  { 
-    expireAfterSeconds: 60 * 60 * 24 * 90
+  { createdAt: 1 },
+  {
+    expireAfterSeconds: 60 * 60 * 24 * 90,
   }
 );
 

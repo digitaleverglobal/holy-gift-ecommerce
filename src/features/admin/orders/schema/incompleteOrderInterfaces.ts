@@ -20,6 +20,9 @@ export interface IIncompleteOrderDoc extends Document {
   duplicate_ip: boolean;
   duplicate_phone: boolean;
   address?: string;
+  city?: string;
+  thana?: string;
+  area_village?: string;
   user_ip?: string;
   user_agent?: string;
   order_source?: string;

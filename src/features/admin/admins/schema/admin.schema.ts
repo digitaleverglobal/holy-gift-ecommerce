@@ -1,4 +1,4 @@
-import mongoose, { type Document, Schema } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcryptjs";
 import { IAdmin } from "../types/admin.types";
 

@@ -69,10 +69,12 @@ export const BANGLADESH_DISTRICTS = [
 // Order Status Options - matching your schema
 export const ORDER_STATUSES = [
   { value: "pending", label: "Pending" },
+  { value: "not_responding", label: "Not Responding" },
   { value: "processing", label: "Processing" },
   { value: "confirmed", label: "Confirmed" },
   { value: "failed", label: "Failed" },
   { value: "in_courier", label: "In Courier" },
+  { value: "cod_changed", label: "COD Changed" },
   { value: "delivered", label: "Delivered" },
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },

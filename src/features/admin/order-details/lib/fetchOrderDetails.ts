@@ -39,6 +39,14 @@ export async function fetchOrderDetails(orderId: string): Promise<any | null> {
       if (response.status === 401) {
         throw new Error("Unauthorized - Please log in");
       }
+      if (response.status === 403) {
+        // Handle authorization errors (permission denied)
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error?.message ||
+            "You do not have permission to view this order"
+        );
+      }
       throw new Error(`Failed to fetch order details: ${response.status}`);
     }
 

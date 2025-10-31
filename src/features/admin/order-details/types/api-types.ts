@@ -136,6 +136,9 @@ export interface IOrderDetailsResponse {
     email: string;
     address: string;
     district: string;
+    city?: string;
+    thana?: string;
+    area_village?: string;
     totalOrders: number;
     completedDelivered: number;
     orderSource?: string;
