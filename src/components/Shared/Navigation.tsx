@@ -7,6 +7,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useDebounce } from "@/hook/useDebounce";
 import { ISocialLink } from "@/features/admin/content-management/types/social-links.types";
 import { INavbarItem } from "@/features/admin/content-management/types/navbar.types";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 import SocialIcon from "@/components/Shared/SocialIcon";
 
 import { Button } from "@/components/ui/button";
@@ -58,11 +59,13 @@ interface SearchSuggestion {
 interface NavigationProps {
   socialLinks?: ISocialLink[];
   navbarItems?: INavbarItem[];
+  siteConfig?: ISiteConfig | null;
 }
 
 export function Navigation({
   socialLinks = [],
   navbarItems = [],
+  siteConfig = null,
 }: NavigationProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -188,10 +191,11 @@ export function Navigation({
 
   return (
     <>
-      <TopHeaderBar socialLinks={socialLinks} />
+      <TopHeaderBar socialLinks={socialLinks} siteConfig={siteConfig} />
 
       <MainNavigation
         navbarItems={navbarItems}
+        siteConfig={siteConfig}
         searchQuery={searchQuery}
         handleSearchInput={handleSearchInput}
         handleSearch={handleSearch}
@@ -211,7 +215,13 @@ export function Navigation({
   );
 }
 
-function TopHeaderBar({ socialLinks }: { socialLinks: ISocialLink[] }) {
+function TopHeaderBar({
+  socialLinks,
+  siteConfig,
+}: {
+  socialLinks: ISocialLink[];
+  siteConfig?: ISiteConfig | null;
+}) {
   return (
     <div className="bg-[#212222]/90 text-white py-2">
       <div className=" w-full md:max-w-5/6 mx-auto md:px-0 px-4">
@@ -257,6 +267,7 @@ function TopHeaderBar({ socialLinks }: { socialLinks: ISocialLink[] }) {
 
 interface MainNavigationProps {
   navbarItems: INavbarItem[];
+  siteConfig?: ISiteConfig | null;
   searchQuery: string;
   handleSearchInput: (query: string) => void;
   handleSearch: (e: React.FormEvent) => void;
@@ -270,6 +281,7 @@ interface MainNavigationProps {
 
 function MainNavigation({
   navbarItems,
+  siteConfig,
   searchQuery,
   handleSearchInput,
   handleSearch,
@@ -291,7 +303,7 @@ function MainNavigation({
     <nav className="bg-white w-full  md:max-w-5/6 mx-auto shadow-none border-b border-gray-100">
       <div className="  px-4 md:px-0">
         <div className="flex items-center justify-between h-16 sm:h-20">
-          <Logo />
+          <Logo siteConfig={siteConfig} />
 
           {/* Desktop Navbar Items */}
           <div className="hidden md:flex items-center space-x-3 flex-1 justify-center">
@@ -375,12 +387,18 @@ function MainNavigation({
   );
 }
 
-function Logo() {
+function Logo({ siteConfig }: { siteConfig?: ISiteConfig | null }) {
   return (
     <Link href="/" className="flex items-center space-x-3">
       <div className="flex items-center">
-        <div className="w-10 h-10  rounded flex items-center justify-center mr-2">
-          <Image src="/logo.png" alt="Logo" width={36} height={36} />
+        <div className="w-10 h-10 rounded flex items-center justify-center mr-2">
+          <Image
+            src={siteConfig?.logo || "/logo.png"}
+            alt="Logo"
+            width={36}
+            height={36}
+            className="w-full h-full object-contain"
+          />
         </div>
         <span className="font-bold text-2xl text-gray-900">HOLY GIFT</span>
       </div>
@@ -733,11 +751,13 @@ function MobileSearch({
 interface SecondaryNavigationProps {
   isMenuOpen: boolean;
   onMobileNavClick: () => void;
+  siteConfig?: ISiteConfig | null;
 }
 
 function SecondaryNavigation({
   isMenuOpen,
   onMobileNavClick,
+  siteConfig,
 }: SecondaryNavigationProps) {
   return (
     <nav className="bg-white border-b border-gray-200 relative">
@@ -745,11 +765,12 @@ function SecondaryNavigation({
         <div className="flex items-center justify-between h-14">
           <DesktopNavigationLinks />
 
-          <ContactInfo />
+          <ContactInfo siteConfig={siteConfig} />
 
           <MobileNavigationMenu
             isMenuOpen={isMenuOpen}
             onNavClick={onMobileNavClick}
+            siteConfig={siteConfig}
           />
         </div>
       </div>
@@ -778,11 +799,13 @@ function DesktopNavigationLinks() {
   );
 }
 
-function ContactInfo() {
+function ContactInfo({ siteConfig }: { siteConfig?: ISiteConfig | null }) {
+  const phoneNumber = siteConfig?.customer_support_number || PHONE_NUMBER;
+
   return (
     <div className="flex items-center space-x-2 text-gray-900 font-semibold">
       <Phone className="w-4 h-4" />
-      <span>{PHONE_NUMBER}</span>
+      <span>{phoneNumber}</span>
     </div>
   );
 }
@@ -790,11 +813,13 @@ function ContactInfo() {
 interface MobileNavigationMenuProps {
   isMenuOpen: boolean;
   onNavClick: () => void;
+  siteConfig?: ISiteConfig | null;
 }
 
 function MobileNavigationMenu({
   isMenuOpen,
   onNavClick,
+  siteConfig,
 }: MobileNavigationMenuProps) {
   if (!isMenuOpen) return null;
 
@@ -815,7 +840,7 @@ function MobileNavigationMenu({
 
         <div className="flex items-center space-x-2 py-2 text-gray-900 font-semibold border-t pt-3">
           <Phone className="w-4 h-4" />
-          <span>{PHONE_NUMBER}</span>
+          <span>{siteConfig?.customer_support_number || PHONE_NUMBER}</span>
         </div>
       </div>
     </div>

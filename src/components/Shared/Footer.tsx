@@ -4,9 +4,16 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { StaticPagesFooter } from "./StaticPagesFooter";
 import { ISocialLink } from "@/features/admin/content-management/types/social-links.types";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 import SocialIcon from "./SocialIcon";
 
-export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
+export function Footer({
+  socialLinks,
+  siteConfig,
+}: {
+  socialLinks?: ISocialLink[];
+  siteConfig?: ISiteConfig | null;
+}) {
   const quickLinks = [
     { name: "Customer Support", href: "/support" },
     { name: "All Products", href: "/products" },
@@ -24,7 +31,7 @@ export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded flex items-center justify-center">
                 <Image
-                  src="/logo.png"
+                  src={siteConfig?.logo || "/logo.png"}
                   alt="Logo"
                   width={36}
                   height={36}
@@ -38,18 +45,29 @@ export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
             <div className="space-y-2">
               <p className="text-gray-400 text-sm">Customer Supports:</p>
               <p className="text-white font-semibold text-base sm:text-lg">
-                +880 17 195 50005
+                {siteConfig?.customer_support_number || "+880 17 195 50005"}
               </p>
             </div>
 
             {/* Company Info */}
             <div className="space-y-2 text-gray-400 text-xs sm:text-sm leading-relaxed">
-              <p>Corporate and promotional gift item supplier in Bangladesh</p>
-              <p className="">
-                ট্রেড লাই: 500/C (ঢাকা দক্ষিণ সিটি কর্পোরেশন এলাকা), মিরপুর ঢাকা
-                ১২১৬
+              <p>
+                {siteConfig?.footer_sub_header ||
+                  "Corporate and promotional gift item supplier in Bangladesh"}
               </p>
-              <p className="">ট্রেড লাইসেন্স নং: TRAD/ DSCC/009284/2024</p>
+              {siteConfig?.office_address ? (
+                <div className="whitespace-pre-line">
+                  {siteConfig.office_address}
+                </div>
+              ) : (
+                <>
+                  <p className="">
+                    ট্রেড লাই: 500/C (ঢাকা দক্ষিণ সিটি কর্পোরেশন এলাকা), মিরপুর
+                    ঢাকা ১২১৬
+                  </p>
+                  <p className="">ট্রেড লাইসেন্স নং: TRAD/ DSCC/009284/2024</p>
+                </>
+              )}
             </div>
           </div>
 

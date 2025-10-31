@@ -1,7 +1,10 @@
 import { Navigation } from "@/components/Shared/Navigation";
 import { Footer } from "@/components/Shared/Footer";
 import { getCachedSocialLinks } from "@/features/admin/content-management/components/SocialLinksData";
-import { getCachedNavbarItems } from "@/features/admin/content-management/lib/api/navbar-server";
+import {
+  getCachedNavbarItems,
+  getCachedSiteConfig,
+} from "@/features/admin/content-management/lib/api/navbar-server";
 import { Suspense } from "react";
 import NavigationSkeleton from "@/components/Shared/Skeletons/NavigationSkeleton";
 
@@ -11,47 +14,66 @@ interface HomeLayoutProps {
 
 async function NavigationWrapper() {
   try {
-    const [socialLinksResponse, navbarResponse] = await Promise.all([
-      getCachedSocialLinks(),
-      getCachedNavbarItems(),
-    ]);
+    const [socialLinksResponse, navbarResponse, siteConfigResponse] =
+      await Promise.all([
+        getCachedSocialLinks(),
+        getCachedNavbarItems(),
+        getCachedSiteConfig(),
+      ]);
 
     const socialLinks = socialLinksResponse?.data?.social_links || [];
     const navbarItems = navbarResponse?.data?.navbar_items || [];
+    const siteConfig =
+      siteConfigResponse?.status && siteConfigResponse?.data?.site_config
+        ? siteConfigResponse.data.site_config
+        : null;
 
-    return <Navigation socialLinks={socialLinks} navbarItems={navbarItems} />;
+    return (
+      <Navigation
+        socialLinks={socialLinks}
+        navbarItems={navbarItems}
+        siteConfig={siteConfig}
+      />
+    );
   } catch (error) {
     console.error("Error fetching navigation data:", error);
 
-    return <Navigation socialLinks={[]} navbarItems={[]} />;
+    return <Navigation socialLinks={[]} navbarItems={[]} siteConfig={null} />;
+  }
+}
+
+async function FooterWrapper() {
+  try {
+    const [socialLinksResponse, siteConfigResponse] = await Promise.all([
+      getCachedSocialLinks(),
+      getCachedSiteConfig(),
+    ]);
+
+    const socialLinks = socialLinksResponse?.data?.social_links || [];
+    const siteConfig =
+      siteConfigResponse?.status && siteConfigResponse?.data?.site_config
+        ? siteConfigResponse.data.site_config
+        : null;
+
+    return <Footer socialLinks={socialLinks} siteConfig={siteConfig} />;
+  } catch (error) {
+    console.error("Error fetching footer data:", error);
+    return <Footer socialLinks={[]} siteConfig={null} />;
   }
 }
 
 export default async function HomeLayout({
   children,
 }: Readonly<HomeLayoutProps>) {
-  try {
-    // Use the same data fetching for footer
-    const socialLinksResponse = await getCachedSocialLinks();
-    const socialLinks = socialLinksResponse?.data?.social_links || [];
-
-    return (
-      <>
-        <Suspense fallback={<NavigationSkeleton />}>
-          <NavigationWrapper />
-        </Suspense>
-        <div className="bg-[#F6F4ED]">{children}</div>
-        <Footer socialLinks={socialLinks} />
-      </>
-    );
-  } catch (error) {
-    console.error("Error in layout:", error);
-    return (
-      <>
-        <Navigation socialLinks={[]} navbarItems={[]} />
-        <div className="bg-[#F6F4ED]">{children}</div>
-        <Footer socialLinks={[]} />
-      </>
-    );
-  }
+  return (
+    <>
+      <Suspense fallback={<NavigationSkeleton />}>
+        <NavigationWrapper />
+      </Suspense>
+      <div className="bg-[#F6F4ED]">{children}</div>
+      <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
+        <FooterWrapper />
+      </Suspense>
+    </>
+  );
 }
