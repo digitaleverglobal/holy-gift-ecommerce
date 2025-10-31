@@ -3,6 +3,7 @@
 import React, { useState, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { MoreHorizontal, ArrowUpDown, Loader2 } from "lucide-react";
 import {
   NavbarResponse,
@@ -40,6 +41,7 @@ import { toast } from "sonner";
 import NavbarModal from "./NavbarModal";
 import SiteConfigModal from "./SiteConfigModal";
 import { useRouter } from "next/navigation";
+import { IoIosAddCircleOutline } from "react-icons/io";
 
 interface NavbarPageProps {
   navbarResponse: NavbarResponse;
@@ -354,14 +356,14 @@ const NavbarPage: React.FC<NavbarPageProps> = ({
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleOpenSiteConfig}>
-            <div className="w-4 h-4 mr-2 flex items-center justify-center text-sm">
+            <div className="w-4 h-4  flex items-center justify-center text-sm">
               ⚙️
             </div>
             Site Configuration
           </Button>
           <Button onClick={handleAddNew}>
-            <div className="w-4 h-4 mr-2 flex items-center justify-center text-sm">
-              ➕
+            <div className="w-4 h-4  flex items-center justify-center text-sm">
+              <IoIosAddCircleOutline />
             </div>
             Add Navbar Item
           </Button>
@@ -479,9 +481,253 @@ const NavbarPage: React.FC<NavbarPageProps> = ({
             </div>
           </div>
 
+          {/* Color Configuration Preview */}
+          {siteConfig && (
+            <div className="mt-6 space-y-4">
+              <h4 className="text-lg font-medium text-gray-900">
+                Color Configuration Preview
+              </h4>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {/* Navbar Colors Preview */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Navbar Colors</Label>
+                  <div
+                    className="p-4 rounded-lg border-2"
+                    style={{
+                      backgroundColor: siteConfig.navbar_bg_color || "#ffffff",
+                    }}
+                  >
+                    <div
+                      className="text-sm font-medium mb-1"
+                      style={{
+                        color:
+                          siteConfig.navbar_text_primary_color || "#000000",
+                      }}
+                    >
+                      Primary Text
+                    </div>
+                    <div
+                      className="text-xs"
+                      style={{
+                        color:
+                          siteConfig.navbar_text_secondary_color || "#6b7280",
+                      }}
+                    >
+                      Secondary Text
+                    </div>
+                    <div className="mt-2 text-xs text-gray-500">
+                      BG: {siteConfig.navbar_bg_color || "#ffffff"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top Navbar Colors Preview */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">
+                    Top Navbar Colors
+                  </Label>
+                  <div
+                    className="p-4 rounded-lg border-2"
+                    style={{
+                      backgroundColor:
+                        siteConfig.top_navbar_bg_color || "#212222",
+                    }}
+                  >
+                    <div
+                      className="text-sm font-medium mb-1"
+                      style={{
+                        color: siteConfig.top_navbar_text_color || "#ffffff",
+                      }}
+                    >
+                      Top Navbar Text
+                    </div>
+                    <div
+                      className="text-xs"
+                      style={{
+                        color: siteConfig.top_navbar_text_color || "#ffffff",
+                        opacity: 0.7,
+                      }}
+                    >
+                      Contact Info
+                    </div>
+                    <div
+                      className="mt-2 text-xs"
+                      style={{
+                        color: siteConfig.top_navbar_text_color || "#ffffff",
+                        opacity: 0.5,
+                      }}
+                    >
+                      BG: {siteConfig.top_navbar_bg_color || "#212222"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Colors Preview */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Footer Colors</Label>
+                  <div
+                    className="p-4 rounded-lg border-2"
+                    style={{
+                      backgroundColor: siteConfig.footer_bg_color || "#212222",
+                    }}
+                  >
+                    <div
+                      className="text-sm font-medium mb-1"
+                      style={{
+                        color:
+                          siteConfig.footer_text_primary_color || "#ffffff",
+                      }}
+                    >
+                      Primary Text
+                    </div>
+                    <div
+                      className="text-xs"
+                      style={{
+                        color:
+                          siteConfig.footer_text_secondary_color || "#9ca3af",
+                      }}
+                    >
+                      Secondary Text
+                    </div>
+                    <div
+                      className="mt-2 text-xs"
+                      style={{
+                        color:
+                          siteConfig.footer_text_secondary_color || "#9ca3af",
+                        opacity: 0.7,
+                      }}
+                    >
+                      BG: {siteConfig.footer_bg_color || "#212222"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Color Palette Overview */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Color Palette</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2">
+                  {/* Navbar Colors */}
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.navbar_bg_color || "#ffffff",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.navbar_bg_color || "#ffffff"}
+                    </p>
+                    <p className="text-xs text-gray-500">Navbar BG</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.navbar_text_primary_color || "#000000",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.navbar_text_primary_color || "#000000"}
+                    </p>
+                    <p className="text-xs text-gray-500">Navbar Primary</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.navbar_text_secondary_color || "#6b7280",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.navbar_text_secondary_color || "#6b7280"}
+                    </p>
+                    <p className="text-xs text-gray-500">Navbar Secondary</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.top_navbar_bg_color || "#212222",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.top_navbar_bg_color || "#212222"}
+                    </p>
+                    <p className="text-xs text-gray-500">Top Nav BG</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.top_navbar_text_color || "#ffffff",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.top_navbar_text_color || "#ffffff"}
+                    </p>
+                    <p className="text-xs text-gray-500">Top Nav Text</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.footer_bg_color || "#212222",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.footer_bg_color || "#212222"}
+                    </p>
+                    <p className="text-xs text-gray-500">Footer BG</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.footer_text_primary_color || "#ffffff",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.footer_text_primary_color || "#ffffff"}
+                    </p>
+                    <p className="text-xs text-gray-500">Footer Primary</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.footer_text_secondary_color || "#9ca3af",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.footer_text_secondary_color || "#9ca3af"}
+                    </p>
+                    <p className="text-xs text-gray-500">Footer Secondary</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="mt-4">
             <Button onClick={handleOpenSiteConfig} variant="outline" size="sm">
-              <div className="w-4 h-4 mr-2 flex items-center justify-center text-sm">
+              <div className="w-4 h-4  flex items-center justify-center text-sm">
                 ⚙️
               </div>
               Edit Configuration
