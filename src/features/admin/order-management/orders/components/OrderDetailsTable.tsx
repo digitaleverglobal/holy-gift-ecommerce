@@ -161,7 +161,7 @@ export function OrderDetailsTable({
     const success = await copyToClipboard(text);
     if (success) {
       setCopiedItems((prev) => new Set(prev).add(itemId));
-      toast.success("Copied to clipboard!");
+      // toast.success("Copied to clipboard!");
       // Reset the tick after 2 seconds
       setTimeout(() => {
         setCopiedItems((prev) => {

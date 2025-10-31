@@ -20,33 +20,27 @@ export const menuData: MenuItem[] = [
     icon: "ShoppingCart",
     children: [
       {
-        id: "orders",
-        label: "Orders",
-        children: [
-          {
-            id: "order-create",
-            label: "Create Order",
-            href: "/admin/order-management/create",
-          },
-          {
-            id: "order-management",
-            label: "All Orders",
-            // badge: 50,
-            href: `/admin/order-management?from=${
-              new Date(new Date().setDate(new Date().getDate() - 30))
-                .toISOString()
-                .split("T")[0]
-            }+00%3A00%3A00&to=${
-              new Date().toISOString().split("T")[0]
-            }+23%3A59%3A59&page=1`,
-          },
-          {
-            id: "incomplete-orders",
-            label: "Incomplete Orders",
-            href: "/admin/order-management/orders/incomplete-orders",
-          },
-        ],
+        id: "order-create",
+        label: "Create Order",
+        href: "/admin/order-management/create",
       },
+      {
+        id: "order-management",
+        label: "All Orders",
+        href: `/admin/order-management?from=${
+          new Date(new Date().setDate(new Date().getDate() - 30))
+            .toISOString()
+            .split("T")[0]
+        }+00%3A00%3A00&to=${
+          new Date().toISOString().split("T")[0]
+        }+23%3A59%3A59&page=1`,
+      },
+      {
+        id: "incomplete-orders",
+        label: "Incomplete Orders",
+        href: "/admin/order-management/orders/incomplete-orders",
+      },
+
       {
         id: "return-collection",
         label: "Return Collection",
