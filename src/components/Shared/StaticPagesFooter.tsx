@@ -4,12 +4,23 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { FileText, ExternalLink, Clock } from "lucide-react";
 import { IStaticPage } from "@/features/admin/static-page/types/static-page.types";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 import { getActiveStaticPagesForFooter } from "@/lib/footer-static-pages";
 
-export function StaticPagesFooter() {
+export function StaticPagesFooter({
+  siteConfig,
+}: {
+  siteConfig?: ISiteConfig | null;
+}) {
   const [staticPages, setStaticPages] = useState<IStaticPage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
+
+  // Get dynamic colors from site config
+  const footerTextPrimaryColor =
+    siteConfig?.footer_text_primary_color || "#ffffff";
+  const footerTextSecondaryColor =
+    siteConfig?.footer_text_secondary_color || "#9ca3af";
 
   useEffect(() => {
     const fetchStaticPages = async () => {
@@ -31,7 +42,10 @@ export function StaticPagesFooter() {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <h3 className="font-semibold text-lg flex items-center gap-2">
+        <h3
+          className="font-semibold text-lg flex items-center gap-2"
+          style={{ color: footerTextPrimaryColor }}
+        >
           <FileText className="w-5 h-5" />
           Important Links
         </h3>
@@ -39,10 +53,17 @@ export function StaticPagesFooter() {
           {[...Array(5)].map((_, index) => (
             <div
               key={index}
-              className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30"
+              className="flex items-center justify-between p-2 rounded-lg"
+              style={{ backgroundColor: `${footerTextSecondaryColor}20` }}
             >
-              <div className="h-4 bg-gray-600 rounded animate-pulse flex-1 mr-3" />
-              <div className="w-3 h-3 bg-gray-600 rounded animate-pulse" />
+              <div
+                className="h-4 rounded animate-pulse flex-1 mr-3"
+                style={{ backgroundColor: `${footerTextSecondaryColor}40` }}
+              />
+              <div
+                className="w-3 h-3 rounded animate-pulse"
+                style={{ backgroundColor: `${footerTextSecondaryColor}40` }}
+              />
             </div>
           ))}
         </div>
@@ -53,17 +74,25 @@ export function StaticPagesFooter() {
   if (error || staticPages.length === 0) {
     return (
       <div className="space-y-4">
-        <h3 className="font-semibold text-lg flex items-center gap-2">
+        <h3
+          className="font-semibold text-lg flex items-center gap-2"
+          style={{ color: footerTextPrimaryColor }}
+        >
           <FileText className="w-5 h-5" />
           Important Links
         </h3>
         {error ? (
-          <div className="flex items-center gap-2 text-gray-400 text-sm">
+          <div
+            className="flex items-center gap-2 text-sm"
+            style={{ color: footerTextSecondaryColor }}
+          >
             <Clock className="w-4 h-4" />
             <span>Unable to load pages</span>
           </div>
         ) : (
-          <p className="text-gray-400 text-sm">No pages available</p>
+          <p className="text-sm" style={{ color: footerTextSecondaryColor }}>
+            No pages available
+          </p>
         )}
       </div>
     );
@@ -71,7 +100,10 @@ export function StaticPagesFooter() {
 
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold text-lg flex items-center gap-2">
+      <h3
+        className="font-semibold text-lg flex items-center gap-2"
+        style={{ color: footerTextPrimaryColor }}
+      >
         Important Links
       </h3>
       <div className="space-y-2">
@@ -81,23 +113,49 @@ export function StaticPagesFooter() {
             href={`/pages/${page.slug}`}
             className="block group transition-all duration-200"
           >
-            <div className="flex items-center justify-between p-3 rounded-lg bg-gray-700/30 hover:bg-gray-600/50 border border-transparent hover:border-gray-600/50 transition-all duration-200">
+            <div
+              className="flex items-center justify-between p-3 rounded-lg border border-transparent hover:border-opacity-50 transition-all duration-200"
+              style={{
+                backgroundColor: `${footerTextSecondaryColor}20`,
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = `${footerTextSecondaryColor}35`;
+                e.currentTarget.style.borderColor = `${footerTextSecondaryColor}50`;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = `${footerTextSecondaryColor}20`;
+                e.currentTarget.style.borderColor = "transparent";
+              }}
+            >
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div className="w-2 h-2 bg-yellow-400 rounded-full opacity-60 group-hover:opacity-100 transition-opacity" />
-                <span className="text-gray-300 group-hover:text-white text-sm font-medium truncate">
+                <div
+                  className="w-2 h-2 rounded-full opacity-60 group-hover:opacity-100 transition-opacity"
+                  style={{ backgroundColor: footerTextPrimaryColor }}
+                />
+                <span
+                  className="text-sm font-medium truncate group-hover:opacity-90 transition-opacity"
+                  style={{ color: footerTextSecondaryColor }}
+                >
                   {page.page_title}
                 </span>
               </div>
-              <ExternalLink className="w-3.5 h-3.5 text-gray-500 group-hover:text-yellow-400 flex-shrink-0 ml-2 group-hover:rotate-12 group-hover:scale-110 transition-all duration-200" />
+              <ExternalLink
+                className="w-3.5 h-3.5 flex-shrink-0 ml-2 group-hover:rotate-12 group-hover:scale-110 transition-all duration-200"
+                style={{ color: `${footerTextSecondaryColor}80` }}
+              />
             </div>
           </Link>
         ))}
 
         {staticPages.length > 6 && (
-          <div className="pt-2 mt-3 border-t border-gray-700">
+          <div
+            className="pt-2 mt-3 border-t"
+            style={{ borderColor: `${footerTextSecondaryColor}30` }}
+          >
             <Link
               href="/pages"
-              className="block text-center py-2 text-yellow-400 hover:text-yellow-300 text-sm font-medium transition-colors group"
+              className="block text-center py-2 text-sm font-medium transition-colors group hover:opacity-80"
+              style={{ color: footerTextPrimaryColor }}
             >
               <span className="flex items-center justify-center gap-2">
                 View All Pages

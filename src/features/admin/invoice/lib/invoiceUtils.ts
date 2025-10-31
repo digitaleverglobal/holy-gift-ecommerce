@@ -32,6 +32,11 @@ export interface IPrintInvoiceData {
   orderNote?: string;
   staffNote?: string;
   courierName?: string;
+  // Courier tracking information
+  courier?: string;
+  courierInvId?: string;
+  steadfastConsignmentId?: number;
+  steadfastTrackingCode?: string;
   // Multi-page support
   isMultiPage?: boolean;
   multiPageOrders?: IPrintInvoiceData[];

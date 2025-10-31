@@ -7,6 +7,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useDebounce } from "@/hook/useDebounce";
 import { ISocialLink } from "@/features/admin/content-management/types/social-links.types";
 import { INavbarItem } from "@/features/admin/content-management/types/navbar.types";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 import SocialIcon from "@/components/Shared/SocialIcon";
 
 import { Button } from "@/components/ui/button";
@@ -58,11 +59,13 @@ interface SearchSuggestion {
 interface NavigationProps {
   socialLinks?: ISocialLink[];
   navbarItems?: INavbarItem[];
+  siteConfig?: ISiteConfig | null;
 }
 
 export function Navigation({
   socialLinks = [],
   navbarItems = [],
+  siteConfig = null,
 }: NavigationProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -188,10 +191,11 @@ export function Navigation({
 
   return (
     <>
-      <TopHeaderBar socialLinks={socialLinks} />
+      <TopHeaderBar socialLinks={socialLinks} siteConfig={siteConfig} />
 
       <MainNavigation
         navbarItems={navbarItems}
+        siteConfig={siteConfig}
         searchQuery={searchQuery}
         handleSearchInput={handleSearchInput}
         handleSearch={handleSearch}
@@ -211,9 +215,24 @@ export function Navigation({
   );
 }
 
-function TopHeaderBar({ socialLinks }: { socialLinks: ISocialLink[] }) {
+function TopHeaderBar({
+  socialLinks,
+  siteConfig,
+}: {
+  socialLinks: ISocialLink[];
+  siteConfig?: ISiteConfig | null;
+}) {
+  const topNavbarBgColor = siteConfig?.top_navbar_bg_color || "#212222";
+  const topNavbarTextColor = siteConfig?.top_navbar_text_color || "#ffffff";
+
   return (
-    <div className="bg-[#212222]/90 text-white py-2">
+    <div
+      className="py-2"
+      style={{
+        backgroundColor: topNavbarBgColor,
+        color: topNavbarTextColor,
+      }}
+    >
       <div className=" w-full md:max-w-5/6 mx-auto md:px-0 px-4">
         <div className="flex items-center justify-between text-sm">
           {/* Welcome Message */}
@@ -257,6 +276,7 @@ function TopHeaderBar({ socialLinks }: { socialLinks: ISocialLink[] }) {
 
 interface MainNavigationProps {
   navbarItems: INavbarItem[];
+  siteConfig?: ISiteConfig | null;
   searchQuery: string;
   handleSearchInput: (query: string) => void;
   handleSearch: (e: React.FormEvent) => void;
@@ -270,6 +290,7 @@ interface MainNavigationProps {
 
 function MainNavigation({
   navbarItems,
+  siteConfig,
   searchQuery,
   handleSearchInput,
   handleSearch,
@@ -287,66 +308,25 @@ function MainNavigation({
 
   const pathname = usePathname();
 
+  // Get dynamic colors from site config
+  const navbarBgColor = siteConfig?.navbar_bg_color || "#ffffff";
+  const navbarTextPrimaryColor =
+    siteConfig?.navbar_text_primary_color || "#000000";
+  const navbarTextSecondaryColor =
+    siteConfig?.navbar_text_secondary_color || "#6b7280";
+
   return (
-    <nav className="bg-white w-full  md:max-w-5/6 mx-auto shadow-none border-b border-gray-100">
-      <div className="  px-4 md:px-0">
-        <div className="flex items-center justify-between h-16 sm:h-20">
-          <Logo />
+    <nav
+      className="w-full border-b border-gray-100"
+      style={{ backgroundColor: navbarBgColor }}
+    >
+      <div className="w-full md:max-w-5/6 mx-auto shadow-none ">
+        <div className="  px-4 md:px-0">
+          <div className="flex items-center justify-between h-16 sm:h-20">
+            <Logo siteConfig={siteConfig} />
 
-          {/* Desktop Navbar Items */}
-          <div className="hidden md:flex items-center space-x-3 flex-1 justify-center">
-            {activeNavbarItems.map((item) => {
-              const isActive =
-                pathname === item.slug ||
-                (item.slug !== "/" && pathname.startsWith(item.slug));
-
-              return (
-                <Link
-                  key={item.id}
-                  href={item.slug}
-                  className={`transition-colors font-medium px-3 py-2 rounded-md ${
-                    isActive
-                      ? "text-primary bg-amber-50 "
-                      : "text-gray-700 hover:text-primary hover:bg-amber-50"
-                  }`}
-                >
-                  {item.title}
-                </Link>
-              );
-            })}
-          </div>
-
-          <DesktopSearchBar
-            searchQuery={searchQuery}
-            handleSearchInput={handleSearchInput}
-            handleSearch={handleSearch}
-            suggestions={suggestions}
-            showSuggestions={showSuggestions}
-            isLoadingSuggestions={isLoadingSuggestions}
-            onSuggestionClick={onSuggestionClick}
-          />
-
-          <MobileMenuButton
-            isMenuOpen={isMenuOpen}
-            setIsMenuOpen={setIsMenuOpen}
-          />
-        </div>
-
-        <MobileSearch
-          isMenuOpen={isMenuOpen}
-          searchQuery={searchQuery}
-          handleSearchInput={handleSearchInput}
-          handleSearch={handleSearch}
-          suggestions={suggestions}
-          showSuggestions={showSuggestions}
-          isLoadingSuggestions={isLoadingSuggestions}
-          onSuggestionClick={onSuggestionClick}
-        />
-
-        {/* Mobile Navbar Items */}
-        {isMenuOpen && (
-          <div className="md:hidden py-3 border-t border-gray-100">
-            <div className="space-y-1">
+            {/* Desktop Navbar Items */}
+            <div className="hidden md:flex items-center space-x-3 flex-1 justify-center">
               {activeNavbarItems.map((item) => {
                 const isActive =
                   pathname === item.slug ||
@@ -356,33 +336,115 @@ function MainNavigation({
                   <Link
                     key={item.id}
                     href={item.slug}
-                    className={`block px-3 py-2 rounded-md transition-colors font-medium ${
-                      isActive
-                        ? "text-primary bg-amber-50 "
-                        : "text-gray-700 hover:text-primary hover:bg-amber-50"
-                    }`}
-                    onClick={() => setIsMenuOpen(false)}
+                    className={`transition-colors font-medium px-3 py-2 rounded-md hover:opacity-80`}
+                    style={{
+                      color: isActive
+                        ? navbarTextPrimaryColor
+                        : navbarTextSecondaryColor,
+                      backgroundColor: isActive
+                        ? "rgba(255,255,255,0.1)"
+                        : "transparent",
+                    }}
                   >
                     {item.title}
                   </Link>
                 );
               })}
             </div>
+
+            <DesktopSearchBar
+              searchQuery={searchQuery}
+              handleSearchInput={handleSearchInput}
+              handleSearch={handleSearch}
+              suggestions={suggestions}
+              showSuggestions={showSuggestions}
+              isLoadingSuggestions={isLoadingSuggestions}
+              onSuggestionClick={onSuggestionClick}
+            />
+
+            <MobileMenuButton
+              isMenuOpen={isMenuOpen}
+              setIsMenuOpen={setIsMenuOpen}
+              siteConfig={siteConfig}
+            />
           </div>
-        )}
+
+          <MobileSearch
+            isMenuOpen={isMenuOpen}
+            searchQuery={searchQuery}
+            handleSearchInput={handleSearchInput}
+            handleSearch={handleSearch}
+            suggestions={suggestions}
+            showSuggestions={showSuggestions}
+            isLoadingSuggestions={isLoadingSuggestions}
+            onSuggestionClick={onSuggestionClick}
+          />
+
+          {/* Mobile Navbar Items */}
+          {isMenuOpen && (
+            <div
+              className="md:hidden py-3 border-t"
+              style={{
+                borderColor: `${navbarTextSecondaryColor}30`,
+                backgroundColor: navbarBgColor,
+              }}
+            >
+              <div className="space-y-1">
+                {activeNavbarItems.map((item) => {
+                  const isActive =
+                    pathname === item.slug ||
+                    (item.slug !== "/" && pathname.startsWith(item.slug));
+
+                  return (
+                    <Link
+                      key={item.id}
+                      href={item.slug}
+                      className={`block px-3 py-2 rounded-md transition-colors font-medium hover:opacity-80`}
+                      style={{
+                        color: isActive
+                          ? navbarTextPrimaryColor
+                          : navbarTextSecondaryColor,
+                        backgroundColor: isActive
+                          ? "rgba(255,255,255,0.1)"
+                          : "transparent",
+                      }}
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      {item.title}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </nav>
   );
 }
 
-function Logo() {
+function Logo({ siteConfig }: { siteConfig?: ISiteConfig | null }) {
+  const navbarTextPrimaryColor =
+    siteConfig?.navbar_text_primary_color || "#000000";
+
   return (
     <Link href="/" className="flex items-center space-x-3">
       <div className="flex items-center">
-        <div className="w-10 h-10  rounded flex items-center justify-center mr-2">
-          <Image src="/logo.png" alt="Logo" width={36} height={36} />
+        <div className="w-10 h-10 rounded flex items-center justify-center mr-2">
+          <Image
+            src={siteConfig?.logo || "/logo.png"}
+            alt="Logo"
+            width={36}
+            height={36}
+            className="w-full h-full object-contain"
+          />
         </div>
-        <span className="font-bold text-2xl text-gray-900">HOLY GIFT</span>
+        <span
+          className="font-bold text-2xl"
+          style={{ color: navbarTextPrimaryColor }}
+        >
+          HOLY GIFT
+        </span>
       </div>
     </Link>
   );
@@ -567,12 +629,17 @@ function DesktopSearchBar({
 interface MobileMenuButtonProps {
   isMenuOpen: boolean;
   setIsMenuOpen: (isOpen: boolean) => void;
+  siteConfig?: ISiteConfig | null;
 }
 
 function MobileMenuButton({
   isMenuOpen,
   setIsMenuOpen,
+  siteConfig,
 }: MobileMenuButtonProps) {
+  const navbarTextPrimaryColor =
+    siteConfig?.navbar_text_primary_color || "#000000";
+
   return (
     <Button
       variant="ghost"
@@ -580,6 +647,7 @@ function MobileMenuButton({
       className="md:hidden"
       onClick={() => setIsMenuOpen(!isMenuOpen)}
       aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+      style={{ color: navbarTextPrimaryColor }}
     >
       {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
     </Button>
@@ -733,11 +801,13 @@ function MobileSearch({
 interface SecondaryNavigationProps {
   isMenuOpen: boolean;
   onMobileNavClick: () => void;
+  siteConfig?: ISiteConfig | null;
 }
 
 function SecondaryNavigation({
   isMenuOpen,
   onMobileNavClick,
+  siteConfig,
 }: SecondaryNavigationProps) {
   return (
     <nav className="bg-white border-b border-gray-200 relative">
@@ -745,11 +815,12 @@ function SecondaryNavigation({
         <div className="flex items-center justify-between h-14">
           <DesktopNavigationLinks />
 
-          <ContactInfo />
+          <ContactInfo siteConfig={siteConfig} />
 
           <MobileNavigationMenu
             isMenuOpen={isMenuOpen}
             onNavClick={onMobileNavClick}
+            siteConfig={siteConfig}
           />
         </div>
       </div>
@@ -778,11 +849,13 @@ function DesktopNavigationLinks() {
   );
 }
 
-function ContactInfo() {
+function ContactInfo({ siteConfig }: { siteConfig?: ISiteConfig | null }) {
+  const phoneNumber = siteConfig?.customer_support_number || PHONE_NUMBER;
+
   return (
     <div className="flex items-center space-x-2 text-gray-900 font-semibold">
       <Phone className="w-4 h-4" />
-      <span>{PHONE_NUMBER}</span>
+      <span>{phoneNumber}</span>
     </div>
   );
 }
@@ -790,11 +863,13 @@ function ContactInfo() {
 interface MobileNavigationMenuProps {
   isMenuOpen: boolean;
   onNavClick: () => void;
+  siteConfig?: ISiteConfig | null;
 }
 
 function MobileNavigationMenu({
   isMenuOpen,
   onNavClick,
+  siteConfig,
 }: MobileNavigationMenuProps) {
   if (!isMenuOpen) return null;
 
@@ -815,7 +890,7 @@ function MobileNavigationMenu({
 
         <div className="flex items-center space-x-2 py-2 text-gray-900 font-semibold border-t pt-3">
           <Phone className="w-4 h-4" />
-          <span>{PHONE_NUMBER}</span>
+          <span>{siteConfig?.customer_support_number || PHONE_NUMBER}</span>
         </div>
       </div>
     </div>

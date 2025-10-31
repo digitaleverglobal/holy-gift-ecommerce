@@ -95,6 +95,95 @@ const siteConfigSchema = new Schema(
       trim: true,
       maxlength: [1000, "Office address cannot exceed 1000 characters"],
     },
+    // Color Configuration Fields
+    navbar_bg_color: {
+      type: String,
+      trim: true,
+      default: "#ffffff",
+      validate: {
+        validator: function (v: string) {
+          return !v || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(v);
+        },
+        message: "Please enter a valid hex color code",
+      },
+    },
+    navbar_text_primary_color: {
+      type: String,
+      trim: true,
+      default: "#000000",
+      validate: {
+        validator: function (v: string) {
+          return !v || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(v);
+        },
+        message: "Please enter a valid hex color code",
+      },
+    },
+    navbar_text_secondary_color: {
+      type: String,
+      trim: true,
+      default: "#6b7280",
+      validate: {
+        validator: function (v: string) {
+          return !v || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(v);
+        },
+        message: "Please enter a valid hex color code",
+      },
+    },
+    top_navbar_bg_color: {
+      type: String,
+      trim: true,
+      default: "#212222",
+      validate: {
+        validator: function (v: string) {
+          return !v || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(v);
+        },
+        message: "Please enter a valid hex color code",
+      },
+    },
+    top_navbar_text_color: {
+      type: String,
+      trim: true,
+      default: "#ffffff",
+      validate: {
+        validator: function (v: string) {
+          return !v || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(v);
+        },
+        message: "Please enter a valid hex color code",
+      },
+    },
+    footer_bg_color: {
+      type: String,
+      trim: true,
+      default: "#212222",
+      validate: {
+        validator: function (v: string) {
+          return !v || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(v);
+        },
+        message: "Please enter a valid hex color code",
+      },
+    },
+    footer_text_primary_color: {
+      type: String,
+      trim: true,
+      default: "#ffffff",
+      validate: {
+        validator: function (v: string) {
+          return !v || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(v);
+        },
+        message: "Please enter a valid hex color code",
+      },
+    },
+    footer_text_secondary_color: {
+      type: String,
+      trim: true,
+      default: "#9ca3af",
+      validate: {
+        validator: function (v: string) {
+          return !v || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(v);
+        },
+        message: "Please enter a valid hex color code",
+      },
+    },
     updatedBy: {
       type: Schema.Types.ObjectId,
       ref: "Admin",

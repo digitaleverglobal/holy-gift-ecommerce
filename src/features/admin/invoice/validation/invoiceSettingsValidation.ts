@@ -11,7 +11,7 @@ export const createInvoiceSettingsSchema = z.object({
     .string()
     .regex(/^#[0-9A-Fa-f]{6}$/, "Invalid hex color")
     .default("#000000"),
-  order_prefix: z.string().min(1).default("INV-"),
+  order_prefix: z.string().default(""),
   enable_logo: z.boolean().default(true),
   enable_courier_name: z.boolean().default(true),
   enable_barcode: z.boolean().default(true),

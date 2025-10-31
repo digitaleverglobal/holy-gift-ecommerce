@@ -41,7 +41,8 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { createExpense, ExpensePurpose } from "../../lib/api/expenseService";
+import { createExpense } from "../../lib/api/expenseService";
+import { ExpensePurpose } from "../types/expense.types";
 
 // Validation schema for expense
 const expenseValidationSchema = z.object({

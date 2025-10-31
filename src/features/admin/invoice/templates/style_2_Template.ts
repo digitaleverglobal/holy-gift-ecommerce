@@ -169,6 +169,22 @@ body{
   <div><strong>Invoice #:</strong> ${settings.order_prefix}${
     data.invoiceNumber
   }</div>
+  ${data.courier ? `<div><strong>Courier:</strong> ${data.courier}</div>` : ""}
+  ${
+    data.courierInvId
+      ? `<div><strong>Courier Invoice:</strong> ${data.courierInvId}</div>`
+      : ""
+  }
+  ${
+    data.steadfastConsignmentId
+      ? `<div><strong>Consignment ID:</strong> ${data.steadfastConsignmentId}</div>`
+      : ""
+  }
+  ${
+    data.steadfastTrackingCode
+      ? `<div><strong>Tracking Code:</strong> ${data.steadfastTrackingCode}</div>`
+      : ""
+  }
 </div>
 
 ${

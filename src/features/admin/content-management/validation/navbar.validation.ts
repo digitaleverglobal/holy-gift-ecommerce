@@ -71,6 +71,63 @@ export const siteConfigSchema = z.object({
     .string()
     .max(1000, "Office address cannot exceed 1000 characters")
     .optional(),
+  // Color Configuration Fields
+  navbar_bg_color: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(val),
+      "Please enter a valid hex color code"
+    ),
+  navbar_text_primary_color: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(val),
+      "Please enter a valid hex color code"
+    ),
+  navbar_text_secondary_color: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(val),
+      "Please enter a valid hex color code"
+    ),
+  top_navbar_bg_color: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(val),
+      "Please enter a valid hex color code"
+    ),
+  top_navbar_text_color: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(val),
+      "Please enter a valid hex color code"
+    ),
+  footer_bg_color: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(val),
+      "Please enter a valid hex color code"
+    ),
+  footer_text_primary_color: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(val),
+      "Please enter a valid hex color code"
+    ),
+  footer_text_secondary_color: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(val),
+      "Please enter a valid hex color code"
+    ),
 });
 
 export type CreateNavbarItemSchema = z.infer<typeof createNavbarItemSchema>;

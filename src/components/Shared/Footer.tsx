@@ -4,9 +4,16 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { StaticPagesFooter } from "./StaticPagesFooter";
 import { ISocialLink } from "@/features/admin/content-management/types/social-links.types";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 import SocialIcon from "./SocialIcon";
 
-export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
+export function Footer({
+  socialLinks,
+  siteConfig,
+}: {
+  socialLinks?: ISocialLink[];
+  siteConfig?: ISiteConfig | null;
+}) {
   const quickLinks = [
     { name: "Customer Support", href: "/support" },
     { name: "All Products", href: "/products" },
@@ -14,8 +21,15 @@ export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
     { name: "Track My Order", href: "/track-my-order" },
   ];
 
+  // Get dynamic colors from site config
+  const footerBgColor = siteConfig?.footer_bg_color || "#212222";
+  const footerTextPrimaryColor =
+    siteConfig?.footer_text_primary_color || "#ffffff";
+  const footerTextSecondaryColor =
+    siteConfig?.footer_text_secondary_color || "#9ca3af";
+
   return (
-    <footer className="bg-[#212222]/90 text-white">
+    <footer style={{ backgroundColor: footerBgColor }}>
       <div className="w-full md:max-w-5/6  mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 lg:gap-8">
           {/* Brand Section */}
@@ -24,44 +38,77 @@ export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded flex items-center justify-center">
                 <Image
-                  src="/logo.png"
+                  src={siteConfig?.logo || "/logo.png"}
                   alt="Logo"
                   width={36}
                   height={36}
                   className="w-full h-full object-contain"
                 />
               </div>
-              <span className="font-bold text-lg sm:text-xl">HOLY GIFT</span>
+              <span
+                className="font-bold text-lg sm:text-xl"
+                style={{ color: footerTextPrimaryColor }}
+              >
+                HOLY GIFT
+              </span>
             </div>
 
             {/* Customer Support */}
             <div className="space-y-2">
-              <p className="text-gray-400 text-sm">Customer Supports:</p>
-              <p className="text-white font-semibold text-base sm:text-lg">
-                +880 17 195 50005
+              <p
+                className="text-sm"
+                style={{ color: footerTextSecondaryColor }}
+              >
+                Customer Supports:
+              </p>
+              <p
+                className="font-semibold text-base sm:text-lg"
+                style={{ color: footerTextPrimaryColor }}
+              >
+                {siteConfig?.customer_support_number || "+880 17 195 50005"}
               </p>
             </div>
 
             {/* Company Info */}
-            <div className="space-y-2 text-gray-400 text-xs sm:text-sm leading-relaxed">
-              <p>Corporate and promotional gift item supplier in Bangladesh</p>
-              <p className="">
-                ট্রেড লাই: 500/C (ঢাকা দক্ষিণ সিটি কর্পোরেশন এলাকা), মিরপুর ঢাকা
-                ১২১৬
+            <div
+              className="space-y-2 text-xs sm:text-sm leading-relaxed"
+              style={{ color: footerTextSecondaryColor }}
+            >
+              <p>
+                {siteConfig?.footer_sub_header ||
+                  "Corporate and promotional gift item supplier in Bangladesh"}
               </p>
-              <p className="">ট্রেড লাইসেন্স নং: TRAD/ DSCC/009284/2024</p>
+              {siteConfig?.office_address ? (
+                <div className="whitespace-pre-line">
+                  {siteConfig.office_address}
+                </div>
+              ) : (
+                <>
+                  <p className="">
+                    ট্রেড লাই: 500/C (ঢাকা দক্ষিণ সিটি কর্পোরেশন এলাকা), মিরপুর
+                    ঢাকা ১২১৬
+                  </p>
+                  <p className="">ট্রেড লাইসেন্স নং: TRAD/ DSCC/009284/2024</p>
+                </>
+              )}
             </div>
           </div>
 
           {/* Quick Links */}
           <div className="space-y-3 sm:space-y-4">
-            <h3 className="font-semibold text-base sm:text-lg">Quick Links</h3>
+            <h3
+              className="font-semibold text-base sm:text-lg"
+              style={{ color: footerTextPrimaryColor }}
+            >
+              Quick Links
+            </h3>
             <ul className="space-y-2 sm:space-y-3">
               {quickLinks.map((link) => (
                 <li key={link.name}>
                   <Link
                     href={link.href}
-                    className="text-gray-400 hover:text-white text-xs sm:text-sm transition-colors block"
+                    className="text-xs sm:text-sm transition-colors block hover:opacity-80"
+                    style={{ color: footerTextSecondaryColor }}
                   >
                     {link.name}
                   </Link>
@@ -72,7 +119,12 @@ export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
 
           {/* Download App */}
           <div className="space-y-3 sm:space-y-4">
-            <h3 className="font-semibold text-base sm:text-lg">Follow Us</h3>
+            <h3
+              className="font-semibold text-base sm:text-lg"
+              style={{ color: footerTextPrimaryColor }}
+            >
+              Follow Us
+            </h3>
             <div className="flex flex-col items-start justify-start gap-2">
               {socialLinks &&
                 socialLinks
@@ -83,7 +135,8 @@ export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
                       <Link
                         key={social.platform}
                         href={social.url}
-                        className="hover:text-gray-300 transition-colors flex items-center justify-start gap-2"
+                        className="transition-colors flex items-center justify-start gap-2 hover:opacity-80"
+                        style={{ color: footerTextSecondaryColor }}
                         aria-label={`Follow us on ${social.platform}`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -97,7 +150,7 @@ export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
           </div>
 
           {/* Static Pages */}
-          <StaticPagesFooter />
+          <StaticPagesFooter siteConfig={siteConfig} />
         </div>
 
         <div className="w-full  ">
@@ -111,9 +164,15 @@ export function Footer({ socialLinks }: { socialLinks?: ISocialLink[] }) {
         </div>
 
         {/* Bottom Copyright */}
-        <div className="border-t border-gray-700 mt-6 sm:mt-8 pt-4 sm:pt-6 text-center">
-          <p className="text-gray-400 text-xs sm:text-sm">
-            HOLY GIFT © {new Date().getFullYear()}. Design by SOFT-HEXIS
+        <div
+          className="border-t mt-6 sm:mt-8 pt-4 sm:pt-6 text-center"
+          style={{ borderColor: `${footerTextSecondaryColor}30` }}
+        >
+          <p
+            className="text-xs sm:text-sm"
+            style={{ color: footerTextSecondaryColor }}
+          >
+            HOLY GIFT © {new Date().getFullYear()}. Develop by SOFT-HEXIS
           </p>
         </div>
       </div>

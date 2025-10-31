@@ -11,6 +11,7 @@ import AuthProvider from "@/context/AuthProvider";
 import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts";
 import SiteFooterScripts from "@/features/admin/SiteSettings/components/SiteFooterScripts";
 import { PermissionInitializer } from "@/components/PermissionInitializer";
+import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -35,10 +36,31 @@ const hindSiliguri = Hind_Siliguri({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Holy Gift",
-  description: "Holy Gift - Your One-Stop Shop for All Your Needs",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  try {
+    const siteConfigResponse = await getCachedSiteConfig();
+    const siteConfig =
+      siteConfigResponse?.status && siteConfigResponse?.data?.site_config
+        ? siteConfigResponse.data.site_config
+        : null;
+
+    return {
+      title: "Holy Gift",
+      description: "Holy Gift - Your One-Stop Shop for All Your Needs",
+      icons: {
+        icon: siteConfig?.favicon || "/favicon.ico",
+        shortcut: siteConfig?.favicon || "/favicon.ico",
+        apple: siteConfig?.favicon || "/apple-touch-icon.png",
+      },
+    };
+  } catch (error) {
+    console.error("Error generating metadata:", error);
+    return {
+      title: "Holy Gift",
+      description: "Holy Gift - Your One-Stop Shop for All Your Needs",
+    };
+  }
+}
 
 export default async function RootLayout({
   children,

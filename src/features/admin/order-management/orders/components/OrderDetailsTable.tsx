@@ -1,5 +1,4 @@
 "use client";
-
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -74,19 +73,11 @@ export function OrderDetailsTable({
 
   // Local search state for immediate UI updates
   const [localSearchValue, setLocalSearchValue] = useState("");
-
-  // Export dialog state
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
-
-  // SMS dialog state
   const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
-
-  // Bulk status change state
   const [selectedStatusForChange, setSelectedStatusForChange] =
     useState<string>("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-
-  // Copy state to track which items have been copied
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
 
   const {
@@ -161,7 +152,7 @@ export function OrderDetailsTable({
     const success = await copyToClipboard(text);
     if (success) {
       setCopiedItems((prev) => new Set(prev).add(itemId));
-      toast.success("Copied to clipboard!");
+
       // Reset the tick after 2 seconds
       setTimeout(() => {
         setCopiedItems((prev) => {
@@ -340,6 +331,13 @@ export function OrderDetailsTable({
           orderNote: (order as any).customer_note || undefined,
           staffNote: order.staff_note?.content || undefined,
           courierName: (order as any).courier_name || "Standard Delivery",
+          // Courier tracking information
+          courier: order.courier || undefined,
+          courierInvId: (order as any).courier_inv_id || undefined,
+          steadfastConsignmentId:
+            (order as any).steadfast_consignment_id || undefined,
+          steadfastTrackingCode:
+            (order as any).steadfast_tracking_code || undefined,
         };
 
         printInvoice(invoiceData, invoiceSettings, "invoice");
@@ -390,6 +388,13 @@ export function OrderDetailsTable({
           orderNote: (order as any).customer_note || undefined,
           staffNote: order.staff_note?.content || undefined,
           courierName: (order as any).courier_name || "Standard Delivery",
+          // Courier tracking information
+          courier: order.courier || undefined,
+          courierInvId: (order as any).courier_inv_id || undefined,
+          steadfastConsignmentId:
+            (order as any).steadfast_consignment_id || undefined,
+          steadfastTrackingCode:
+            (order as any).steadfast_tracking_code || undefined,
         }));
 
         // Use the first order data as base and pass all orders for multi-page
@@ -1282,18 +1287,7 @@ Due: ${row.original.due_amount}
       key: "printBarcode",
       handler: handlePrintBarcode,
     },
-    // {
-    //   label: "Print Info",
-    //   color: "border-yellow-500 text-yellow-700 hover:bg-yellow-50",
-    //   key: "printInfo",
-    //   toastMsg: "Print Info triggered!",
-    // },
-    // {
-    //   label: "Print Info 2",
-    //   color: "border-yellow-700 text-yellow-900 hover:bg-yellow-100",
-    //   key: "printInfo2",
-    //   toastMsg: "Print Info 2 triggered!",
-    // },
+
     {
       label: "Export",
       color: "border-rose-600 text-white bg-rose-500",
@@ -1321,9 +1315,6 @@ Due: ${row.original.due_amount}
     if (handler) {
       handler();
     }
-    // else if (toastMsg) {
-    //   toast.success(toastMsg);
-    // }
   };
 
   return (

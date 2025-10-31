@@ -9,8 +9,22 @@ import { CampaignSection } from "./components/CampaignSection";
 import TrustBadge from "./components/TrustBadge";
 import OrderTrack from "@/components/Shared/OrderTrack";
 import WhatsAppFloat from "@/components/Shared/WhatsAppFloat";
+import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 
-const Template1: React.FC = () => {
+const Template1: React.FC = async () => {
+  // Fetch site configuration for WhatsApp number
+  let whatsappNumber = "+8801712345678"; // fallback
+  try {
+    const siteConfigResponse = await getCachedSiteConfig();
+    if (
+      siteConfigResponse?.status &&
+      siteConfigResponse?.data?.site_config?.whatsapp_number
+    ) {
+      whatsappNumber = siteConfigResponse.data.site_config.whatsapp_number;
+    }
+  } catch (error) {
+    console.error("Error fetching site config for WhatsApp:", error);
+  }
   return (
     <>
       <main className=" w-full ">
@@ -39,7 +53,7 @@ const Template1: React.FC = () => {
 
       {/* WhatsApp Floating Button */}
       <WhatsAppFloat
-        phoneNumber="+8801712345678"
+        phoneNumber={whatsappNumber}
         message="Hello! I'm interested in your products from Holy Gift E-commerce. Can you help me?"
       />
     </>

@@ -9,7 +9,7 @@ const invoiceSettingsSchema = new Schema<IInvoiceSettings>(
     print_double: { type: Boolean, default: false },
     alert_second_print: { type: Boolean, default: false },
     invoice_color: { type: String, default: "#000000" },
-    order_prefix: { type: String, default: "INV-" },
+    order_prefix: { type: String, default: "" },
     enable_logo: { type: Boolean, default: true },
     enable_courier_name: { type: Boolean, default: true },
     enable_barcode: { type: Boolean, default: true },

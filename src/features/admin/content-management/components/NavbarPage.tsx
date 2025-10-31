@@ -1,30 +1,15 @@
 "use client";
 
-import React, { useState, useCallback, useMemo, useEffect } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  ExternalLink,
-  Link2,
-  MoreHorizontal,
-  ArrowUpDown,
-  CheckCircle,
-  X,
-  Loader2,
-  Settings,
-  Image as ImageIcon,
-  Phone,
-  MessageCircle,
-  MapPin,
-  Type,
-} from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { MoreHorizontal, ArrowUpDown, Loader2 } from "lucide-react";
 import {
   NavbarResponse,
   INavbarItem,
   ISiteConfig,
+  SiteConfigResponse,
 } from "../types/navbar.types";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
@@ -56,16 +41,25 @@ import { toast } from "sonner";
 import NavbarModal from "./NavbarModal";
 import SiteConfigModal from "./SiteConfigModal";
 import { useRouter } from "next/navigation";
+import { IoIosAddCircleOutline } from "react-icons/io";
 
 interface NavbarPageProps {
   navbarResponse: NavbarResponse;
+  siteConfigResponse: SiteConfigResponse;
 }
 
-const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
+const NavbarPage: React.FC<NavbarPageProps> = ({
+  navbarResponse,
+  siteConfigResponse,
+}) => {
   const [navbarItems, setNavbarItems] = useState<INavbarItem[]>(
     navbarResponse.data.navbar_items || []
   );
-  const [siteConfig, setSiteConfig] = useState<ISiteConfig | null>(null);
+  const [siteConfig, setSiteConfig] = useState<ISiteConfig | null>(
+    siteConfigResponse.status && siteConfigResponse.data.site_config
+      ? siteConfigResponse.data.site_config
+      : null
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSiteConfigModalOpen, setIsSiteConfigModalOpen] = useState(false);
   const [editingNavbarItem, setEditingNavbarItem] =
@@ -75,32 +69,8 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [isTogglingStatus, setIsTogglingStatus] = useState<string | null>(null);
-  const [loadingSiteConfig, setLoadingSiteConfig] = useState(false);
   const router = useRouter();
 
-  // Fetch site configuration on component mount
-  useEffect(() => {
-    const fetchSiteConfig = async () => {
-      setLoadingSiteConfig(true);
-      try {
-        const response = await fetch(
-          "/api/admin/content-management/site-config"
-        );
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success && result.data.site_config) {
-            setSiteConfig(result.data.site_config);
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching site config:", error);
-      } finally {
-        setLoadingSiteConfig(false);
-      }
-    };
-
-    fetchSiteConfig();
-  }, []);
   const handleAddNew = useCallback(() => {
     setEditingNavbarItem(null);
     setIsModalOpen(true);
@@ -205,6 +175,7 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
     setSiteConfig(savedSiteConfig);
     setIsSiteConfigModalOpen(false);
     toast.success("Site configuration updated successfully");
+    // Simulate a brief loading state for visual feedback
   }, []);
 
   const handleOpenSiteConfig = useCallback(() => {
@@ -261,7 +232,9 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
         const item = row.original;
         return (
           <div className="flex items-center gap-2">
-            <Link2 className="h-4 w-4 text-muted-foreground" />
+            <div className="w-4 h-4 flex items-center justify-center text-sm">
+              🔗
+            </div>
             <span className="font-medium">{item.title}</span>
           </div>
         );
@@ -278,7 +251,9 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
               {item.slug}
             </code>
             {item.slug.startsWith("http") && (
-              <ExternalLink className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+              <div className="w-3 h-3 flex items-center justify-center text-xs">
+                🌐
+              </div>
             )}
           </div>
         );
@@ -314,7 +289,9 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuItem onClick={() => handleEdit(item)}>
-                <Pencil className="mr-2 h-4 w-4" />
+                <div className="w-4 h-4 mr-2 flex items-center justify-center text-sm">
+                  ✏️
+                </div>
                 Edit Item
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -330,12 +307,16 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
                   <>
                     {item.is_active ? (
                       <>
-                        <X className="mr-2 h-4 w-4" />
+                        <div className="w-4 h-4 mr-2 flex items-center justify-center text-sm">
+                          ❌
+                        </div>
                         Mark as Inactive
                       </>
                     ) : (
                       <>
-                        <CheckCircle className="mr-2 h-4 w-4" />
+                        <div className="w-4 h-4 mr-2 flex items-center justify-center text-sm">
+                          ✅
+                        </div>
                         Mark as Active
                       </>
                     )}
@@ -350,7 +331,9 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
                 }}
                 className="text-red-600"
               >
-                <Trash2 className="mr-2 h-4 w-4" />
+                <div className="w-4 h-4 mr-2 flex items-center justify-center text-sm">
+                  🗑️
+                </div>
                 Delete Item
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -373,11 +356,15 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleOpenSiteConfig}>
-            <Settings className="w-4 h-4 mr-2" />
+            <div className="w-4 h-4  flex items-center justify-center text-sm">
+              ⚙️
+            </div>
             Site Configuration
           </Button>
           <Button onClick={handleAddNew}>
-            <Plus className="w-4 h-4 mr-2" />
+            <div className="w-4 h-4  flex items-center justify-center text-sm">
+              <IoIosAddCircleOutline />
+            </div>
             Add Navbar Item
           </Button>
         </div>
@@ -387,81 +374,352 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Settings className="w-5 h-5" />
+            <div className="w-5 h-5 flex items-center justify-center text-lg">
+              ⚙️
+            </div>
             Site Configuration
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {loadingSiteConfig ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin" />
-              <span className="ml-2">Loading site configuration...</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Logo */}
+            <div className="flex items-center gap-3 p-3 border rounded-lg">
+              {siteConfig?.logo ? (
+                <div className="w-8 h-8 rounded border overflow-hidden">
+                  <img
+                    src={siteConfig.logo}
+                    alt="Logo"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="w-8 h-8 flex items-center justify-center text-lg">
+                  🏷️
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="font-medium">Logo</p>
+                <p className="text-sm text-muted-foreground truncate">
+                  {siteConfig?.logo ? "Configured" : "Not set"}
+                </p>
+              </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* Logo */}
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <ImageIcon className="w-8 h-8 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">Logo</p>
-                  <p className="text-sm text-muted-foreground">
-                    {siteConfig?.logo ? "Configured" : "Not set"}
-                  </p>
+
+            {/* Favicon */}
+            <div className="flex items-center gap-3 p-3 border rounded-lg">
+              {siteConfig?.favicon ? (
+                <div className="w-8 h-8 rounded border overflow-hidden">
+                  <img
+                    src={siteConfig.favicon}
+                    alt="Favicon"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="w-8 h-8 flex items-center justify-center text-lg">
+                  ⭐
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="font-medium">Favicon</p>
+                <p className="text-sm text-muted-foreground truncate">
+                  {siteConfig?.favicon ? "Configured" : "Not set"}
+                </p>
+              </div>
+            </div>
+
+            {/* Customer Support */}
+            <div className="flex items-center gap-3 p-3 border rounded-lg">
+              <div className="w-8 h-8 flex items-center justify-center text-lg">
+                📞
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium">Support Number</p>
+                <p className="text-sm text-muted-foreground truncate">
+                  {siteConfig?.customer_support_number || "Not set"}
+                </p>
+              </div>
+            </div>
+
+            {/* WhatsApp */}
+            <div className="flex items-center gap-3 p-3 border rounded-lg">
+              <div className="w-8 h-8 flex items-center justify-center text-lg">
+                💬
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium">WhatsApp Number</p>
+                <p className="text-sm text-muted-foreground truncate">
+                  {siteConfig?.whatsapp_number || "Not set"}
+                </p>
+              </div>
+            </div>
+
+            {/* Footer Sub Header */}
+            <div className="flex items-center gap-3 p-3 border rounded-lg">
+              <div className="w-8 h-8 flex items-center justify-center text-lg">
+                📝
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium">Footer Sub Header</p>
+                <p className="text-sm text-muted-foreground line-clamp-2">
+                  {siteConfig?.footer_sub_header || "Not set"}
+                </p>
+              </div>
+            </div>
+
+            {/* Office Address */}
+            <div className="flex items-center gap-3 p-3 border rounded-lg">
+              <div className="w-8 h-8 flex items-center justify-center text-lg">
+                📍
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium">Office Address</p>
+                <p className="text-sm text-muted-foreground line-clamp-2">
+                  {siteConfig?.office_address || "Not set"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Color Configuration Preview */}
+          {siteConfig && (
+            <div className="mt-6 space-y-4">
+              <h4 className="text-lg font-medium text-gray-900">
+                Color Configuration Preview
+              </h4>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {/* Navbar Colors Preview */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Navbar Colors</Label>
+                  <div
+                    className="p-4 rounded-lg border-2"
+                    style={{
+                      backgroundColor: siteConfig.navbar_bg_color || "#ffffff",
+                    }}
+                  >
+                    <div
+                      className="text-sm font-medium mb-1"
+                      style={{
+                        color:
+                          siteConfig.navbar_text_primary_color || "#000000",
+                      }}
+                    >
+                      Primary Text
+                    </div>
+                    <div
+                      className="text-xs"
+                      style={{
+                        color:
+                          siteConfig.navbar_text_secondary_color || "#6b7280",
+                      }}
+                    >
+                      Secondary Text
+                    </div>
+                    <div className="mt-2 text-xs text-gray-500">
+                      BG: {siteConfig.navbar_bg_color || "#ffffff"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top Navbar Colors Preview */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">
+                    Top Navbar Colors
+                  </Label>
+                  <div
+                    className="p-4 rounded-lg border-2"
+                    style={{
+                      backgroundColor:
+                        siteConfig.top_navbar_bg_color || "#212222",
+                    }}
+                  >
+                    <div
+                      className="text-sm font-medium mb-1"
+                      style={{
+                        color: siteConfig.top_navbar_text_color || "#ffffff",
+                      }}
+                    >
+                      Top Navbar Text
+                    </div>
+                    <div
+                      className="text-xs"
+                      style={{
+                        color: siteConfig.top_navbar_text_color || "#ffffff",
+                        opacity: 0.7,
+                      }}
+                    >
+                      Contact Info
+                    </div>
+                    <div
+                      className="mt-2 text-xs"
+                      style={{
+                        color: siteConfig.top_navbar_text_color || "#ffffff",
+                        opacity: 0.5,
+                      }}
+                    >
+                      BG: {siteConfig.top_navbar_bg_color || "#212222"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Colors Preview */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Footer Colors</Label>
+                  <div
+                    className="p-4 rounded-lg border-2"
+                    style={{
+                      backgroundColor: siteConfig.footer_bg_color || "#212222",
+                    }}
+                  >
+                    <div
+                      className="text-sm font-medium mb-1"
+                      style={{
+                        color:
+                          siteConfig.footer_text_primary_color || "#ffffff",
+                      }}
+                    >
+                      Primary Text
+                    </div>
+                    <div
+                      className="text-xs"
+                      style={{
+                        color:
+                          siteConfig.footer_text_secondary_color || "#9ca3af",
+                      }}
+                    >
+                      Secondary Text
+                    </div>
+                    <div
+                      className="mt-2 text-xs"
+                      style={{
+                        color:
+                          siteConfig.footer_text_secondary_color || "#9ca3af",
+                        opacity: 0.7,
+                      }}
+                    >
+                      BG: {siteConfig.footer_bg_color || "#212222"}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Favicon */}
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <ImageIcon className="w-8 h-8 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">Favicon</p>
-                  <p className="text-sm text-muted-foreground">
-                    {siteConfig?.favicon ? "Configured" : "Not set"}
-                  </p>
-                </div>
-              </div>
+              {/* Color Palette Overview */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Color Palette</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2">
+                  {/* Navbar Colors */}
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.navbar_bg_color || "#ffffff",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.navbar_bg_color || "#ffffff"}
+                    </p>
+                    <p className="text-xs text-gray-500">Navbar BG</p>
+                  </div>
 
-              {/* Customer Support */}
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <Phone className="w-8 h-8 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">Support Number</p>
-                  <p className="text-sm text-muted-foreground">
-                    {siteConfig?.customer_support_number || "Not set"}
-                  </p>
-                </div>
-              </div>
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.navbar_text_primary_color || "#000000",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.navbar_text_primary_color || "#000000"}
+                    </p>
+                    <p className="text-xs text-gray-500">Navbar Primary</p>
+                  </div>
 
-              {/* WhatsApp */}
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <MessageCircle className="w-8 h-8 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">WhatsApp Number</p>
-                  <p className="text-sm text-muted-foreground">
-                    {siteConfig?.whatsapp_number || "Not set"}
-                  </p>
-                </div>
-              </div>
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.navbar_text_secondary_color || "#6b7280",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.navbar_text_secondary_color || "#6b7280"}
+                    </p>
+                    <p className="text-xs text-gray-500">Navbar Secondary</p>
+                  </div>
 
-              {/* Footer Sub Header */}
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <Type className="w-8 h-8 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">Footer Sub Header</p>
-                  <p className="text-sm text-muted-foreground">
-                    {siteConfig?.footer_sub_header ? "Configured" : "Not set"}
-                  </p>
-                </div>
-              </div>
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.top_navbar_bg_color || "#212222",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.top_navbar_bg_color || "#212222"}
+                    </p>
+                    <p className="text-xs text-gray-500">Top Nav BG</p>
+                  </div>
 
-              {/* Office Address */}
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <MapPin className="w-8 h-8 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">Office Address</p>
-                  <p className="text-sm text-muted-foreground">
-                    {siteConfig?.office_address ? "Configured" : "Not set"}
-                  </p>
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.top_navbar_text_color || "#ffffff",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.top_navbar_text_color || "#ffffff"}
+                    </p>
+                    <p className="text-xs text-gray-500">Top Nav Text</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.footer_bg_color || "#212222",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.footer_bg_color || "#212222"}
+                    </p>
+                    <p className="text-xs text-gray-500">Footer BG</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.footer_text_primary_color || "#ffffff",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.footer_text_primary_color || "#ffffff"}
+                    </p>
+                    <p className="text-xs text-gray-500">Footer Primary</p>
+                  </div>
+
+                  <div className="text-center">
+                    <div
+                      className="w-12 h-12 rounded-lg border-2 border-gray-200 mx-auto mb-2"
+                      style={{
+                        backgroundColor:
+                          siteConfig.footer_text_secondary_color || "#9ca3af",
+                      }}
+                    />
+                    <p className="text-xs text-gray-600 font-mono">
+                      {siteConfig.footer_text_secondary_color || "#9ca3af"}
+                    </p>
+                    <p className="text-xs text-gray-500">Footer Secondary</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -469,7 +727,9 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
 
           <div className="mt-4">
             <Button onClick={handleOpenSiteConfig} variant="outline" size="sm">
-              <Settings className="w-4 h-4 mr-2" />
+              <div className="w-4 h-4  flex items-center justify-center text-sm">
+                ⚙️
+              </div>
               Edit Configuration
             </Button>
           </div>
@@ -536,7 +796,9 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
                 </>
               ) : (
                 <>
-                  <Trash2 className="w-4 h-4 mr-2" />
+                  <div className="w-4 h-4 mr-2 flex items-center justify-center text-sm">
+                    🗑️
+                  </div>
                   Delete
                 </>
               )}
