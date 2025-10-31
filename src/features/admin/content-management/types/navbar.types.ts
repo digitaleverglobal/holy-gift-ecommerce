@@ -62,6 +62,15 @@ export interface ISiteConfig {
   whatsapp_number?: string;
   footer_sub_header?: string;
   office_address?: string;
+  // Color Configuration Fields
+  navbar_bg_color?: string;
+  navbar_text_primary_color?: string;
+  navbar_text_secondary_color?: string;
+  top_navbar_bg_color?: string;
+  top_navbar_text_color?: string;
+  footer_bg_color?: string;
+  footer_text_primary_color?: string;
+  footer_text_secondary_color?: string;
   updatedBy?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -74,6 +83,15 @@ export interface ISiteConfigDocument extends Document {
   whatsapp_number?: string;
   footer_sub_header?: string;
   office_address?: string;
+  // Color Configuration Fields
+  navbar_bg_color?: string;
+  navbar_text_primary_color?: string;
+  navbar_text_secondary_color?: string;
+  top_navbar_bg_color?: string;
+  top_navbar_text_color?: string;
+  footer_bg_color?: string;
+  footer_text_primary_color?: string;
+  footer_text_secondary_color?: string;
   updatedBy?: any; // ObjectId
   createdAt: Date;
   updatedAt: Date;

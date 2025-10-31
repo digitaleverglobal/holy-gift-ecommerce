@@ -72,6 +72,14 @@ export async function POST(request: NextRequest) {
       whatsapp_number,
       footer_sub_header,
       office_address,
+      navbar_bg_color,
+      navbar_text_primary_color,
+      navbar_text_secondary_color,
+      top_navbar_bg_color,
+      top_navbar_text_color,
+      footer_bg_color,
+      footer_text_primary_color,
+      footer_text_secondary_color,
     } = validationResult.data;
 
     // Check if site config already exists
@@ -85,6 +93,14 @@ export async function POST(request: NextRequest) {
       siteConfig.whatsapp_number = whatsapp_number;
       siteConfig.footer_sub_header = footer_sub_header;
       siteConfig.office_address = office_address;
+      siteConfig.navbar_bg_color = navbar_bg_color;
+      siteConfig.navbar_text_primary_color = navbar_text_primary_color;
+      siteConfig.navbar_text_secondary_color = navbar_text_secondary_color;
+      siteConfig.top_navbar_bg_color = top_navbar_bg_color;
+      siteConfig.top_navbar_text_color = top_navbar_text_color;
+      siteConfig.footer_bg_color = footer_bg_color;
+      siteConfig.footer_text_primary_color = footer_text_primary_color;
+      siteConfig.footer_text_secondary_color = footer_text_secondary_color;
       siteConfig.updatedBy = session.user.id;
 
       await siteConfig.save();
@@ -97,6 +113,14 @@ export async function POST(request: NextRequest) {
         whatsapp_number,
         footer_sub_header,
         office_address,
+        navbar_bg_color,
+        navbar_text_primary_color,
+        navbar_text_secondary_color,
+        top_navbar_bg_color,
+        top_navbar_text_color,
+        footer_bg_color,
+        footer_text_primary_color,
+        footer_text_secondary_color,
         updatedBy: session.user.id,
       });
 
@@ -156,6 +180,14 @@ export async function PUT(request: NextRequest) {
       whatsapp_number,
       footer_sub_header,
       office_address,
+      navbar_bg_color,
+      navbar_text_primary_color,
+      navbar_text_secondary_color,
+      top_navbar_bg_color,
+      top_navbar_text_color,
+      footer_bg_color,
+      footer_text_primary_color,
+      footer_text_secondary_color,
     } = validationResult.data;
 
     // Find and update the site configuration
@@ -168,6 +200,14 @@ export async function PUT(request: NextRequest) {
         whatsapp_number,
         footer_sub_header,
         office_address,
+        navbar_bg_color,
+        navbar_text_primary_color,
+        navbar_text_secondary_color,
+        top_navbar_bg_color,
+        top_navbar_text_color,
+        footer_bg_color,
+        footer_text_primary_color,
+        footer_text_secondary_color,
         updatedBy: session.user.id,
       },
       {

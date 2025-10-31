@@ -38,6 +38,15 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
     whatsapp_number: "",
     footer_sub_header: "",
     office_address: "",
+    // Color Configuration Fields
+    navbar_bg_color: "#ffffff",
+    navbar_text_primary_color: "#000000",
+    navbar_text_secondary_color: "#6b7280",
+    top_navbar_bg_color: "#212222",
+    top_navbar_text_color: "#ffffff",
+    footer_bg_color: "#212222",
+    footer_text_primary_color: "#ffffff",
+    footer_text_secondary_color: "#9ca3af",
   });
   const [isLoading, setIsLoading] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -52,6 +61,19 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
         whatsapp_number: siteConfig.whatsapp_number || "",
         footer_sub_header: siteConfig.footer_sub_header || "",
         office_address: siteConfig.office_address || "",
+        // Color Configuration Fields
+        navbar_bg_color: siteConfig.navbar_bg_color || "#ffffff",
+        navbar_text_primary_color:
+          siteConfig.navbar_text_primary_color || "#000000",
+        navbar_text_secondary_color:
+          siteConfig.navbar_text_secondary_color || "#6b7280",
+        top_navbar_bg_color: siteConfig.top_navbar_bg_color || "#212222",
+        top_navbar_text_color: siteConfig.top_navbar_text_color || "#ffffff",
+        footer_bg_color: siteConfig.footer_bg_color || "#212222",
+        footer_text_primary_color:
+          siteConfig.footer_text_primary_color || "#ffffff",
+        footer_text_secondary_color:
+          siteConfig.footer_text_secondary_color || "#9ca3af",
       });
     } else {
       setFormData({
@@ -61,6 +83,15 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
         whatsapp_number: "",
         footer_sub_header: "",
         office_address: "",
+        // Color Configuration Fields
+        navbar_bg_color: "#ffffff",
+        navbar_text_primary_color: "#000000",
+        navbar_text_secondary_color: "#6b7280",
+        top_navbar_bg_color: "#212222",
+        top_navbar_text_color: "#ffffff",
+        footer_bg_color: "#212222",
+        footer_text_primary_color: "#ffffff",
+        footer_text_secondary_color: "#9ca3af",
       });
     }
   }, [siteConfig]);
@@ -331,6 +362,334 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
             <p className="text-xs text-gray-500">
               {formData.office_address?.length || 0}/1000 characters
             </p>
+          </div>
+
+          {/* Color Configuration Section */}
+          <div className="space-y-6 border-t pt-6">
+            <div className="space-y-2">
+              <h3 className="text-lg font-medium text-gray-900">
+                Color Configuration
+              </h3>
+              <p className="text-sm text-gray-600">
+                Customize your site's colors to match your brand.
+              </p>
+            </div>
+
+            {/* Navbar Colors */}
+            <div className="space-y-4">
+              <h4 className="text-md font-medium text-gray-800 border-b pb-2">
+                Navbar Colors
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Navbar Background Color */}
+                <div className="space-y-2">
+                  <Label htmlFor="navbar_bg_color">
+                    Navbar Background Color
+                  </Label>
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="color"
+                      id="navbar_bg_color"
+                      name="navbar_bg_color"
+                      value={formData.navbar_bg_color || "#ffffff"}
+                      onChange={handleInputChange}
+                      className="w-12 h-10 rounded-md border border-gray-300 cursor-pointer"
+                    />
+                    <Input
+                      type="text"
+                      placeholder="#ffffff"
+                      value={formData.navbar_bg_color || "#ffffff"}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          navbar_bg_color: e.target.value,
+                        }))
+                      }
+                      className="flex-1 font-mono text-sm"
+                      pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                    />
+                  </div>
+                </div>
+
+                {/* Navbar Primary Text Color */}
+                <div className="space-y-2">
+                  <Label htmlFor="navbar_text_primary_color">
+                    Navbar Primary Text Color
+                  </Label>
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="color"
+                      id="navbar_text_primary_color"
+                      name="navbar_text_primary_color"
+                      value={formData.navbar_text_primary_color || "#000000"}
+                      onChange={handleInputChange}
+                      className="w-12 h-10 rounded-md border border-gray-300 cursor-pointer"
+                    />
+                    <Input
+                      type="text"
+                      placeholder="#000000"
+                      value={formData.navbar_text_primary_color || "#000000"}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          navbar_text_primary_color: e.target.value,
+                        }))
+                      }
+                      className="flex-1 font-mono text-sm"
+                      pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                    />
+                  </div>
+                </div>
+
+                {/* Navbar Secondary Text Color */}
+                <div className="space-y-2">
+                  <Label htmlFor="navbar_text_secondary_color">
+                    Navbar Secondary Text Color
+                  </Label>
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="color"
+                      id="navbar_text_secondary_color"
+                      name="navbar_text_secondary_color"
+                      value={formData.navbar_text_secondary_color || "#6b7280"}
+                      onChange={handleInputChange}
+                      className="w-12 h-10 rounded-md border border-gray-300 cursor-pointer"
+                    />
+                    <Input
+                      type="text"
+                      placeholder="#6b7280"
+                      value={formData.navbar_text_secondary_color || "#6b7280"}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          navbar_text_secondary_color: e.target.value,
+                        }))
+                      }
+                      className="flex-1 font-mono text-sm"
+                      pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Top Navbar Colors */}
+            <div className="space-y-4">
+              <h4 className="text-md font-medium text-gray-800 border-b pb-2">
+                Top Navbar Colors
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Top Navbar Background Color */}
+                <div className="space-y-2">
+                  <Label htmlFor="top_navbar_bg_color">
+                    Top Navbar Background Color
+                  </Label>
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="color"
+                      id="top_navbar_bg_color"
+                      name="top_navbar_bg_color"
+                      value={formData.top_navbar_bg_color || "#212222"}
+                      onChange={handleInputChange}
+                      className="w-12 h-10 rounded-md border border-gray-300 cursor-pointer"
+                    />
+                    <Input
+                      type="text"
+                      placeholder="#212222"
+                      value={formData.top_navbar_bg_color || "#212222"}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          top_navbar_bg_color: e.target.value,
+                        }))
+                      }
+                      className="flex-1 font-mono text-sm"
+                      pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                    />
+                  </div>
+                </div>
+
+                {/* Top Navbar Text Color */}
+                <div className="space-y-2">
+                  <Label htmlFor="top_navbar_text_color">
+                    Top Navbar Text Color
+                  </Label>
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="color"
+                      id="top_navbar_text_color"
+                      name="top_navbar_text_color"
+                      value={formData.top_navbar_text_color || "#ffffff"}
+                      onChange={handleInputChange}
+                      className="w-12 h-10 rounded-md border border-gray-300 cursor-pointer"
+                    />
+                    <Input
+                      type="text"
+                      placeholder="#ffffff"
+                      value={formData.top_navbar_text_color || "#ffffff"}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          top_navbar_text_color: e.target.value,
+                        }))
+                      }
+                      className="flex-1 font-mono text-sm"
+                      pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Colors */}
+            <div className="space-y-4">
+              <h4 className="text-md font-medium text-gray-800 border-b pb-2">
+                Footer Colors
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Footer Background Color */}
+                <div className="space-y-2">
+                  <Label htmlFor="footer_bg_color">
+                    Footer Background Color
+                  </Label>
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="color"
+                      id="footer_bg_color"
+                      name="footer_bg_color"
+                      value={formData.footer_bg_color || "#212222"}
+                      onChange={handleInputChange}
+                      className="w-12 h-10 rounded-md border border-gray-300 cursor-pointer"
+                    />
+                    <Input
+                      type="text"
+                      placeholder="#212222"
+                      value={formData.footer_bg_color || "#212222"}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          footer_bg_color: e.target.value,
+                        }))
+                      }
+                      className="flex-1 font-mono text-sm"
+                      pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                    />
+                  </div>
+                </div>
+
+                {/* Footer Primary Text Color */}
+                <div className="space-y-2">
+                  <Label htmlFor="footer_text_primary_color">
+                    Footer Primary Text Color
+                  </Label>
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="color"
+                      id="footer_text_primary_color"
+                      name="footer_text_primary_color"
+                      value={formData.footer_text_primary_color || "#ffffff"}
+                      onChange={handleInputChange}
+                      className="w-12 h-10 rounded-md border border-gray-300 cursor-pointer"
+                    />
+                    <Input
+                      type="text"
+                      placeholder="#ffffff"
+                      value={formData.footer_text_primary_color || "#ffffff"}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          footer_text_primary_color: e.target.value,
+                        }))
+                      }
+                      className="flex-1 font-mono text-sm"
+                      pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                    />
+                  </div>
+                </div>
+
+                {/* Footer Secondary Text Color */}
+                <div className="space-y-2">
+                  <Label htmlFor="footer_text_secondary_color">
+                    Footer Secondary Text Color
+                  </Label>
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="color"
+                      id="footer_text_secondary_color"
+                      name="footer_text_secondary_color"
+                      value={formData.footer_text_secondary_color || "#9ca3af"}
+                      onChange={handleInputChange}
+                      className="w-12 h-10 rounded-md border border-gray-300 cursor-pointer"
+                    />
+                    <Input
+                      type="text"
+                      placeholder="#9ca3af"
+                      value={formData.footer_text_secondary_color || "#9ca3af"}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          footer_text_secondary_color: e.target.value,
+                        }))
+                      }
+                      className="flex-1 font-mono text-sm"
+                      pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Color Preview Section */}
+            <div className="space-y-4">
+              <h4 className="text-md font-medium text-gray-800 border-b pb-2">
+                Color Preview
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Navbar Preview */}
+                <div className="space-y-2">
+                  <Label>Navbar Preview</Label>
+                  <div
+                    className="p-4 rounded-lg border"
+                    style={{ backgroundColor: formData.navbar_bg_color }}
+                  >
+                    <div
+                      className="text-lg font-medium"
+                      style={{ color: formData.navbar_text_primary_color }}
+                    >
+                      Primary Text
+                    </div>
+                    <div
+                      className="text-sm"
+                      style={{ color: formData.navbar_text_secondary_color }}
+                    >
+                      Secondary Text
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Preview */}
+                <div className="space-y-2">
+                  <Label>Footer Preview</Label>
+                  <div
+                    className="p-4 rounded-lg border"
+                    style={{ backgroundColor: formData.footer_bg_color }}
+                  >
+                    <div
+                      className="text-lg font-medium"
+                      style={{ color: formData.footer_text_primary_color }}
+                    >
+                      Primary Text
+                    </div>
+                    <div
+                      className="text-sm"
+                      style={{ color: formData.footer_text_secondary_color }}
+                    >
+                      Secondary Text
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <DialogFooter className="flex gap-2">
