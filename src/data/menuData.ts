@@ -230,6 +230,11 @@ export const menuData: MenuItem[] = [
     icon: "Wallet",
     children: [
       {
+        id: "cash-in-hand",
+        label: "Cash In Hand",
+        href: "/admin/cashbook/cash-in-hand",
+      },
+      {
         id: "incomes",
         label: "Incomes",
         href: "/admin/cashbook/incomes",
