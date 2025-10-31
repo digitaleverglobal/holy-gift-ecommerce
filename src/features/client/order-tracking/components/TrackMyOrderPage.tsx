@@ -44,6 +44,17 @@ interface Order {
     phone: string;
     email: string;
   };
+  items?: Array<{
+    quantity: number;
+    product_variant_id?: {
+      SKU?: string;
+      regular_price?: number;
+      special_price?: number;
+      product_id?: {
+        title?: string;
+      };
+    };
+  }>;
   items_count: number;
 }
 
@@ -152,7 +163,7 @@ export default function TrackMyOrderPage() {
             transition={{ delay: 0.1 }}
             className="mb-12"
           >
-            <Card className="shadow-2xl border-0 bg-white/70 backdrop-blur-sm">
+            <Card className=" border-0 bg-white/70 backdrop-blur-sm">
               <CardContent className="p-4">
                 <div className="space-y-6">
                   <div className="text-center mb-6">
@@ -182,7 +193,7 @@ export default function TrackMyOrderPage() {
                         value={searchValue}
                         onChange={(e) => setSearchValue(e.target.value)}
                         onKeyPress={handleKeyPress}
-                        className="pl-14 h-14 text-lg rounded-md border-2 border-gray-200 focus:border-blue-500 transition-all duration-300 bg-white/80"
+                        className="pl-14 h-14 text-lg  focus-visible:!ring-0 focus-visible:!ring-transparent focus-visible:!border-gray-200 focus:!outline-none rounded-md border-2 border-gray-200 focus:border-blue-500 transition-all duration-300 bg-white/80"
                         disabled={loading}
                       />
                     </div>
@@ -403,7 +414,7 @@ export default function TrackMyOrderPage() {
               >
                 {orders.length > 1 && (
                   <motion.div
-                    className="mb-6"
+                    className="mb-4"
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.2 }}
