@@ -58,7 +58,17 @@ export async function POST(request: NextRequest) {
         order_status: { $nin: ["cancelled"] }, // Exclude cancelled orders
       })
         .populate("customer", "name phone email")
-        .populate("items")
+        .populate({
+          path: "items",
+          populate: {
+            path: "product_variant_id",
+            populate: {
+              path: "product_id",
+              select: "title",
+            },
+            select: "SKU regular_price special_price product_id",
+          },
+        })
         .sort({ createdAt: -1 })
         .limit(10); // Limit to last 10 orders
     } else if (searchType === "order_number") {
@@ -71,7 +81,17 @@ export async function POST(request: NextRequest) {
         ].filter(Boolean),
       })
         .populate("customer", "name phone email")
-        .populate("items")
+        .populate({
+          path: "items",
+          populate: {
+            path: "product_variant_id",
+            populate: {
+              path: "product_id",
+              select: "title",
+            },
+            select: "SKU regular_price special_price product_id",
+          },
+        })
         .sort({ createdAt: -1 })
         .limit(5);
     }
@@ -116,6 +136,7 @@ export async function POST(request: NextRequest) {
         phone: order.customer?.phone || "N/A",
         email: order.customer?.email || "N/A",
       },
+      items: order.items || [],
       items_count: order.items?.length || 0,
     }));
 

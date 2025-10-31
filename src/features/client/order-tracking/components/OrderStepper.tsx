@@ -1,8 +1,17 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Check, Clock, Calendar, MapPin, Truck, Package2 } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Calendar,
+  MapPin,
+  Truck,
+  Package2,
+  Package,
+} from "lucide-react";
 import { OrderStep } from "../utils/orderStatusMapping";
 import { formatCurrency } from "@/utils/formatCurrency";
 
@@ -23,6 +32,17 @@ interface OrderStepperProps {
       name: string;
       phone: string;
     };
+    items?: Array<{
+      quantity: number;
+      product_variant_id?: {
+        SKU?: string;
+        regular_price?: number;
+        special_price?: number;
+        product_id?: {
+          title?: string;
+        };
+      };
+    }>;
   };
 }
 
@@ -38,9 +58,9 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden">
+    <div className="bg-white rounded-lg  border border-gray-100 overflow-hidden">
       {/* Enhanced Order Header */}
-      <div className="bg-gradient-to-r from-emerald-600  to-emerald-500 text-white p-8">
+      <div className="bg-gradient-to-b from-emerald-600  to-emerald-500 text-white p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -48,7 +68,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
                 <Package2 className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-2xl lg:text-2xl font-semibold">
+                <h2 className="text-xl lg:text-xl font-semibold">
                   Order #
                   {order.reference_no ||
                     order.invoice_id ||
@@ -103,7 +123,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
             <p className="text-blue-100 text-sm uppercase tracking-wide mb-1">
               Order Date
             </p>
-            <p className="font-medium text-lg">
+            <p className="font-medium text-md">
               {formatDate(order.created_at)}
             </p>
           </div>
@@ -351,7 +371,69 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
 
       {/* Enhanced Order Details Footer */}
       <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-6 border-t border-gray-200">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div
+          className={`grid grid-cols-1 gap-8 ${
+            order.items && order.items.length > 0
+              ? "lg:grid-cols-3"
+              : order.courier_inv_id ||
+                order.steadfast_tracking_code ||
+                order.courier
+              ? "lg:grid-cols-2"
+              : "lg:grid-cols-1"
+          }`}
+        >
+          {/* Order Items */}
+          {order.items && order.items.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="space-y-3"
+            >
+              <div className="flex items-center gap-2 mb-3">
+                <Package className="w-5 h-5 text-blue-600" />
+                <h4 className="font-medium text-gray-800 text-lg">
+                  Order Items ({order.items.length})
+                </h4>
+              </div>
+              <div className="bg-white rounded-xl p-4 border border-gray-200  space-y-3 max-h-60 overflow-y-auto">
+                {order.items.map((item, index) => {
+                  const variant = item.product_variant_id;
+                  const product = variant?.product_id;
+                  const price =
+                    variant?.special_price || variant?.regular_price || 0;
+
+                  return (
+                    <div
+                      key={index}
+                      className="flex justify-between items-start border-b border-gray-100 pb-2 last:border-b-0 last:pb-0"
+                    >
+                      <div className="flex-1">
+                        <p className="font-medium text-gray-800 text-sm">
+                          {product?.title || "Product"}
+                        </p>
+                        {variant?.SKU && (
+                          <p className="text-xs text-gray-500">
+                            SKU: {variant.SKU}
+                          </p>
+                        )}
+                        <p className="text-xs text-gray-600">
+                          Qty: {item.quantity} × ৳{price.toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-gray-800">
+                          ৳{(item.quantity * price).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+
+          {/* Delivery Address */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -364,7 +446,7 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
                 Delivery Address
               </h4>
             </div>
-            <div className="  ">
+            <div className="bg-white rounded-xl p-4  border border-gray-200">
               <p className="text-gray-700 leading-relaxed">
                 {order.shipping_address}
                 {order.district && `, ${order.district}`}
@@ -372,24 +454,27 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
             </div>
           </motion.div>
 
-          {(order.courier_inv_id || order.steadfast_tracking_code) && (
+          {/* Tracking Information */}
+          {(order.courier_inv_id ||
+            order.steadfast_tracking_code ||
+            order.courier) && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="space-y-3"
+              className="space-y-3 h-f"
             >
               <div className="flex items-center gap-2 mb-3">
                 <Truck className="w-5 h-5 text-blue-600" />
-                <h4 className="font-bold text-gray-800 text-lg">
+                <h4 className="font-medium text-gray-800 text-lg">
                   Tracking Information
                 </h4>
               </div>
-              <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm space-y-3">
+              <div className="bg-white rounded-xl p-4 border border-gray-200  space-y-3">
                 {order.courier && (
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Courier Partner:</span>
-                    <span className="font-semibold text-gray-800">
+                    <span className="font-semibold text-gray-800 capitalize">
                       {order.courier}
                     </span>
                   </div>
@@ -403,11 +488,31 @@ export function OrderStepper({ steps, order }: OrderStepperProps) {
                   </div>
                 )}
                 {order.steadfast_tracking_code && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Steadfast Code:</span>
-                    <span className="font-mono font-semibold text-purple-600 bg-purple-50 px-2 py-1 rounded">
-                      {order.steadfast_tracking_code}
-                    </span>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-gray-600">Steadfast Code:</span>
+                      <span className="font-mono font-semibold text-purple-600 bg-purple-50 px-2 py-1 rounded">
+                        {order.steadfast_tracking_code}
+                      </span>
+                    </div>
+                    <div className="pt-2 border-t border-gray-100">
+                      <div className="flex items-center gap-1">
+                        <span className="font-medium text-gray-600">
+                          Track Online:
+                        </span>
+                        <Link
+                          href={`https://steadfast.com.bd/t/${order.steadfast_tracking_code}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:text-blue-800 hover:underline font-mono text-xs bg-blue-50 px-2 py-1 rounded transition-colors duration-200"
+                        >
+                          {order.steadfast_tracking_code}
+                        </Link>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Click to track your order on Steadfast website
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
