@@ -88,6 +88,22 @@ body{font-family:Arial,sans-serif;font-size:12px;max-width:210mm;margin:0 auto;p
     <h3>Order Information</h3>
     <p><strong>Payment:</strong> ${data.paymentMethod}</p>
     <p><strong>Status:</strong> ${data.paymentStatus}</p>
+    ${data.courier ? `<p><strong>Courier:</strong> ${data.courier}</p>` : ""}
+    ${
+      data.courierInvId
+        ? `<p><strong>Courier Invoice:</strong> ${data.courierInvId}</p>`
+        : ""
+    }
+    ${
+      data.steadfastConsignmentId
+        ? `<p><strong>Consignment ID:</strong> ${data.steadfastConsignmentId}</p>`
+        : ""
+    }
+    ${
+      data.steadfastTrackingCode
+        ? `<p><strong>Tracking Code:</strong> ${data.steadfastTrackingCode}</p>`
+        : ""
+    }
   </div>
 </div>
 ${

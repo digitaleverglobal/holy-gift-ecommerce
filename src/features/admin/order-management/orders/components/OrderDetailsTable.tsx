@@ -331,6 +331,13 @@ export function OrderDetailsTable({
           orderNote: (order as any).customer_note || undefined,
           staffNote: order.staff_note?.content || undefined,
           courierName: (order as any).courier_name || "Standard Delivery",
+          // Courier tracking information
+          courier: order.courier || undefined,
+          courierInvId: (order as any).courier_inv_id || undefined,
+          steadfastConsignmentId:
+            (order as any).steadfast_consignment_id || undefined,
+          steadfastTrackingCode:
+            (order as any).steadfast_tracking_code || undefined,
         };
 
         printInvoice(invoiceData, invoiceSettings, "invoice");
@@ -381,6 +388,13 @@ export function OrderDetailsTable({
           orderNote: (order as any).customer_note || undefined,
           staffNote: order.staff_note?.content || undefined,
           courierName: (order as any).courier_name || "Standard Delivery",
+          // Courier tracking information
+          courier: order.courier || undefined,
+          courierInvId: (order as any).courier_inv_id || undefined,
+          steadfastConsignmentId:
+            (order as any).steadfast_consignment_id || undefined,
+          steadfastTrackingCode:
+            (order as any).steadfast_tracking_code || undefined,
         }));
 
         // Use the first order data as base and pass all orders for multi-page
