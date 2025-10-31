@@ -80,7 +80,7 @@ export interface ISiteConfigDocument extends Document {
 }
 
 export interface SiteConfigResponse {
-  success: boolean;
+  status: boolean;
   message: string;
   data: {
     site_config: ISiteConfig;

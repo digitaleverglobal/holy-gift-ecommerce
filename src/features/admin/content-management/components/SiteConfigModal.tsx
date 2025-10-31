@@ -149,10 +149,10 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
       }
 
       const result = await response.json();
-
-      if (result.success) {
+      console.log(result);
+      if (result.status) {
         onSave(result.data.site_config);
-        toast.success("Site configuration saved successfully");
+        // toast.success("Site configuration saved successfully");
         onClose();
       } else {
         throw new Error(result.message || "Failed to save site configuration");
@@ -236,14 +236,13 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {siteConfig ? "Edit Site Configuration" : "Site Configuration"}
           </DialogTitle>
           <DialogDescription>
-            Configure your site's logo, favicon, contact information, and other
-            settings.
+            Configure your site's logo, favicon and other settings.
           </DialogDescription>
         </DialogHeader>
 

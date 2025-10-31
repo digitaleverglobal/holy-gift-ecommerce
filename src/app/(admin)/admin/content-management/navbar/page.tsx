@@ -2,7 +2,10 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
-import { getCachedNavbarItems } from "@/features/admin/content-management/lib/api/navbar-server";
+import {
+  getCachedNavbarItems,
+  getCachedSiteConfig,
+} from "@/features/admin/content-management/lib/api/navbar-server";
 import NavbarPageSkeleton from "@/features/admin/content-management/components/NavbarPageSkeleton";
 import NavbarPage from "@/features/admin/content-management/components/NavbarPage";
 
@@ -22,6 +25,9 @@ export default async function Page() {
     // Fetch navbar data
     const navbarResponse = await getCachedNavbarItems();
 
+    // Fetch site configuration data
+    const siteConfigResponse = await getCachedSiteConfig();
+
     return (
       <>
         <AccessWrapperNew
@@ -29,7 +35,10 @@ export default async function Page() {
           loader={<NavbarPageSkeleton />}
         >
           <Breadcrumbs items={breadcrumbsItems} />
-          <NavbarPage navbarResponse={navbarResponse} />
+          <NavbarPage
+            navbarResponse={navbarResponse}
+            siteConfigResponse={siteConfigResponse}
+          />
         </AccessWrapperNew>
       </>
     );
