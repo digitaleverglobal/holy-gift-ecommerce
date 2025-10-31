@@ -8,6 +8,7 @@ import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/inv
 import api from "@/lib/api";
 import { Metadata } from "next";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { cookies } from "next/headers";
 
 export const metadata: Metadata = {
   title: "Order Management - Orders",
@@ -60,9 +61,24 @@ async function fetchOrdersData(
       // API call for orders data
       (async () => {
         try {
+          const cookieStore = await cookies();
+          const cookieHeader = cookieStore.toString();
+
           const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
-          const response = await api.get(apiUrl);
-          return response.data;
+          const response = await fetch(apiUrl, {
+            headers: {
+              "Content-Type": "application/json",
+              Cookie: cookieHeader,
+            },
+            cache: "no-store",
+          });
+
+          if (!response.ok) {
+            console.error("API response not OK:", response.status);
+            return null;
+          }
+
+          return await response.json();
         } catch (error) {
           console.error("Failed to fetch orders data:", error);
           return null;

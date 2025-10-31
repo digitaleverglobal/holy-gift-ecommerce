@@ -1,13 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import {
   User,
   HandCoins,
@@ -17,75 +11,29 @@ import {
   CreditCard,
   Loader2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  ProductCampaign,
-  ProductCampaignProduct,
-} from "@/lib/api/product-campaigns";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CampaignProductSelector } from "./CampaignProductSelector";
-
-// Helper function for price formatting
-const formatPrice = (price: number) => {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "BDT",
-  }).format(price);
-};
-
-// Phone number validation function
-const validatePhoneNumber = (phone: string) => {
-  // Remove all non-digit characters
-  const cleanPhone = phone.replace(/\D/g, "");
-
-  // Check if it's a valid Bangladesh mobile number
-  // Bangladesh mobile numbers start with 01 followed by 3,4,5,6,7,8,9
-  const bangladeshMobilePattern = /^01[3-9]\d{8}$/;
-
-  return {
-    isValid: bangladeshMobilePattern.test(cleanPhone),
-    cleanPhone: cleanPhone,
-    formatted:
-      cleanPhone.length >= 11
-        ? `${cleanPhone.slice(0, 4)}-${cleanPhone.slice(
-            4,
-            7
-          )}-${cleanPhone.slice(7, 10)}`
-        : cleanPhone,
-  };
-};
-
-interface DeliveryCharge {
-  _id: string;
-  location: "inside_dhaka" | "outside_dhaka";
-  amount: number;
-  refundable: boolean;
-  status: "active" | "inactive";
-}
-
-interface OrderFormProps {
-  enhancedName: string;
-  currentPrice: number;
-  quantity: number;
-  totalPrice: number;
-  courierFee: number;
-  orderForm: {
-    userName: string;
-    phoneNumber: string;
-    address: string;
-    courierOption: string;
-    paymentMethod: string;
-    agreeToTerms: boolean;
-  };
-  onOrderFormChange: (field: string, value: string | boolean) => void;
-  onPlaceOrder: () => void;
-  onQuantityChange?: (newQuantity: number) => void;
-  campaign?: ProductCampaign | null;
-  selectedCampaignProduct?: ProductCampaignProduct | null;
-  // Campaign product selector props
-  currentProductSlug?: string;
-  onCampaignProductSelect?: (product: ProductCampaignProduct) => void;
-}
+import { bangladeshCities, thanasByCity } from "../lib/bangladesh-locations";
+import {
+  IDeliveryCharge,
+  IPaymentGateway,
+  IOrderFormProps,
+} from "../types/product";
+import { formatPrice, validatePhoneNumber } from "../util";
 
 export function OrderForm({
   enhancedName,
@@ -100,29 +48,33 @@ export function OrderForm({
   selectedCampaignProduct,
   currentProductSlug,
   onCampaignProductSelect,
-}: OrderFormProps) {
-  const [deliveryOptions, setDeliveryOptions] = useState<DeliveryCharge[]>([]);
+}: IOrderFormProps) {
+  const [deliveryOptions, setDeliveryOptions] = useState<IDeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gateways, setGateways] = useState<
-    {
-      title: string;
-      description?: string;
-      type: "cod" | "bkash" | "sslcommerz";
-      charge_option?:
-        | "full_payment"
-        | "delivery_charge_only"
-        | "percentage"
-        | "fixed_amount";
-      percentage_value?: number;
-      fixed_amount?: number;
-    }[]
-  >([]);
+  const [gateways, setGateways] = useState<IPaymentGateway[]>([]);
   const [loadingGateways, setLoadingGateways] = useState(false);
   const [gatewayError, setGatewayError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [availableThanas, setAvailableThanas] = useState<string[]>([]);
+
+  // Update available thanas when city changes
+  useEffect(() => {
+    if (orderForm.city) {
+      setAvailableThanas(thanasByCity[orderForm.city] || []);
+      // Reset thana selection when city changes
+      if (
+        orderForm.thana &&
+        !thanasByCity[orderForm.city]?.includes(orderForm.thana)
+      ) {
+        onOrderFormChange("thana", "");
+      }
+    } else {
+      setAvailableThanas([]);
+    }
+  }, [orderForm.city]);
 
   useEffect(() => {
     const fetchDeliveryCharges = async () => {
@@ -325,6 +277,88 @@ export function OrderForm({
                     016, 017, 018, or 019
                   </p>
                 </div>
+              </div>
+
+              {/* City, Thana, and Area/Village fields */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label
+                    htmlFor="city"
+                    className="text-sm font-medium text-gray-700"
+                  >
+                    City *
+                  </Label>
+                  <Select
+                    value={orderForm.city}
+                    onValueChange={(value) => onOrderFormChange("city", value)}
+                  >
+                    <SelectTrigger className="h-10 w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+                      <SelectValue placeholder="Select city" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {bangladeshCities.map((city) => (
+                        <SelectItem key={city} value={city}>
+                          {city}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 mt-1">Select your city</p>
+                </div>
+                <div className="space-y-1">
+                  <Label
+                    htmlFor="thana"
+                    className="text-sm font-medium text-gray-700"
+                  >
+                    Thana *
+                  </Label>
+                  <Select
+                    value={orderForm.thana}
+                    onValueChange={(value) => onOrderFormChange("thana", value)}
+                    disabled={!orderForm.city || availableThanas.length === 0}
+                  >
+                    <SelectTrigger className="h-10 w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+                      <SelectValue
+                        placeholder={
+                          orderForm.city ? "Select thana" : "Select city first"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableThanas.map((thana) => (
+                        <SelectItem key={thana} value={thana}>
+                          {thana}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {orderForm.city
+                      ? "Select your thana"
+                      : "Please select a city first"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label
+                  htmlFor="areaVillage"
+                  className="text-sm font-medium text-gray-700"
+                >
+                  Area/Village *
+                </Label>
+                <Textarea
+                  id="areaVillage"
+                  placeholder="Enter your area or village name"
+                  value={orderForm.areaVillage}
+                  onChange={(e) =>
+                    onOrderFormChange("areaVillage", e.target.value)
+                  }
+                  className="min-h-[60px] resize-none border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Provide your area or village name for precise delivery
+                </p>
               </div>
               <div className="space-y-1">
                 <Label
@@ -727,6 +761,9 @@ export function OrderForm({
                     !validatePhoneNumber(orderForm.phoneNumber).isValid ||
                     !orderForm.address ||
                     orderForm.address.length < 5 ||
+                    !orderForm.city ||
+                    !orderForm.thana ||
+                    !orderForm.areaVillage ||
                     !orderForm.courierOption ||
                     !orderForm.paymentMethod ||
                     !orderForm.agreeToTerms ||

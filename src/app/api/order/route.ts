@@ -27,6 +27,9 @@ const orderValidationSchema = z.object({
   address: z.string().min(5, "Address must be at least 5 characters"),
   name: z.string().min(2, "Name must be at least 2 characters"),
   district: z.string().optional(),
+  city: z.string().optional(),
+  thana: z.string().optional(),
+  area_village: z.string().optional(),
   items: z
     .array(
       z.object({
@@ -76,8 +79,11 @@ async function evaluateBlockStatus(
     phone_number?: string;
   }
 ): Promise<boolean> {
-  console.log("🔍 evaluateBlockStatus FUNCTION CALLED for customer:", customer.phone);
-  
+  console.log(
+    "🔍 evaluateBlockStatus FUNCTION CALLED for customer:",
+    customer.phone
+  );
+
   const { device_id, ip_address, phone_number } = options;
   const settings = await OrderLimiterSettingsModel.findOne();
 
@@ -87,19 +93,28 @@ async function evaluateBlockStatus(
   }
 
   // 🟢 Skip if customer is whitelisted or permanently blocked
-  if (customer.block_info?.status === 'whitelisted') {
-    console.log(`✅ Customer ${customer.phone} is whitelisted, skipping block check.`);
+  if (customer.block_info?.status === "whitelisted") {
+    console.log(
+      `✅ Customer ${customer.phone} is whitelisted, skipping block check.`
+    );
     return false;
   }
 
-  if (customer.block_info?.status === 'permanent') {
+  if (customer.block_info?.status === "permanent") {
     console.log(`🚫 Customer ${customer.phone} is permanently blocked`);
     return true;
   }
 
   // Check if customer is still in unblock period
-  if (customer.block_info?.unblock_at && new Date() < customer.block_info.unblock_at) {
-    console.log(`🚫 Customer ${customer.phone} is still in unblock period until: ${customer.block_info.unblock_at.toISOString()}`);
+  if (
+    customer.block_info?.unblock_at &&
+    new Date() < customer.block_info.unblock_at
+  ) {
+    console.log(
+      `🚫 Customer ${
+        customer.phone
+      } is still in unblock period until: ${customer.block_info.unblock_at.toISOString()}`
+    );
     return true;
   }
 
@@ -115,7 +130,7 @@ async function evaluateBlockStatus(
   // }
 
   const timeLimit = settings.time_limit_minutes * 60 * 1000;
-  
+
   // 🆕 Determine the "since" date - use unblock_at if it's more recent than (now - timeLimit)
   let since: Date;
   const timeBasedSince = new Date(Date.now() - timeLimit);
@@ -124,15 +139,21 @@ async function evaluateBlockStatus(
     // Use unblock_at if it's more recent than the time-based window
     if (customer.block_info.unblock_at > timeBasedSince) {
       since = customer.block_info.unblock_at;
-      console.log(`🔍 Using unblock_at as since date (more recent): ${since.toISOString()}`);
+      console.log(
+        `🔍 Using unblock_at as since date (more recent): ${since.toISOString()}`
+      );
     } else {
       since = timeBasedSince;
-      console.log(`🔍 Using time-based since (unblock_at is older): ${since.toISOString()}`);
+      console.log(
+        `🔍 Using time-based since (unblock_at is older): ${since.toISOString()}`
+      );
     }
   } else {
     // No unblock_at set, use normal time-based checking
     since = timeBasedSince;
-    console.log(`🔍 No unblock_at, using time-based since: ${since.toISOString()}`);
+    console.log(
+      `🔍 No unblock_at, using time-based since: ${since.toISOString()}`
+    );
   }
 
   console.log(`🔍 Current time: ${currentTime.toISOString()}`);
@@ -146,9 +167,11 @@ async function evaluateBlockStatus(
   if (settings.check_by_ip_address && ip_address) {
     const ipOrders = await OrderModel.countDocuments({
       user_ip: ip_address,
-      createdAt: { $gte: since }
+      createdAt: { $gte: since },
     });
-    console.log(`🔍 Orders from IP ${ip_address} since ${since.toISOString()}: ${ipOrders}`);
+    console.log(
+      `🔍 Orders from IP ${ip_address} since ${since.toISOString()}: ${ipOrders}`
+    );
     totalRecentOrders = Math.max(totalRecentOrders, ipOrders);
   }
 
@@ -156,38 +179,53 @@ async function evaluateBlockStatus(
   if (settings.check_by_device_id && device_id) {
     const deviceOrders = await OrderModel.countDocuments({
       device_id: device_id,
-      createdAt: { $gte: since }
+      createdAt: { $gte: since },
     });
     const orderCreateAt = await OrderModel.find({
       device_id: device_id,
-      createdAt: { $gte: since }
-    }).select("createdAt")
-    
+      createdAt: { $gte: since },
+    }).select("createdAt");
+
     // Format the order dates for better readability
-    const formattedOrderDates = orderCreateAt.map(order => order?.createdAt?.toISOString());
-    console.log(`🔍 Orders from device ${device_id} since ${since.toISOString()}: ${deviceOrders}`, formattedOrderDates);
+    const formattedOrderDates = orderCreateAt.map((order) =>
+      order?.createdAt?.toISOString()
+    );
+    console.log(
+      `🔍 Orders from device ${device_id} since ${since.toISOString()}: ${deviceOrders}`,
+      formattedOrderDates
+    );
     totalRecentOrders = Math.max(totalRecentOrders, deviceOrders);
   }
 
   // Check by phone number (via customer reference)
   if (settings.check_by_phone_number && phone_number) {
-    const customerByPhone = await CustomerModel.findOne({ phone: phone_number });
+    const customerByPhone = await CustomerModel.findOne({
+      phone: phone_number,
+    });
     if (customerByPhone) {
       const phoneOrders = await OrderModel.countDocuments({
         customer: customerByPhone._id,
-        createdAt: { $gte: since }
+        createdAt: { $gte: since },
       });
-      console.log(`🔍 Orders from phone ${phone_number} since ${since.toISOString()}: ${phoneOrders}`);
+      console.log(
+        `🔍 Orders from phone ${phone_number} since ${since.toISOString()}: ${phoneOrders}`
+      );
       totalRecentOrders = Math.max(totalRecentOrders, phoneOrders);
     }
   }
 
-  console.log(`🔍 Total recent orders since ${since.toISOString()}: ${totalRecentOrders}, Maximum allowed: ${settings.maximum_orders}`);
+  console.log(
+    `🔍 Total recent orders since ${since.toISOString()}: ${totalRecentOrders}, Maximum allowed: ${
+      settings.maximum_orders
+    }`
+  );
 
   if (totalRecentOrders >= settings.maximum_orders) {
     const unblockAt = new Date(Date.now() + 10 * 60 * 60 * 1000);
-    console.log(`🚫 Customer exceeded order limit. Blocking until: ${unblockAt.toISOString()}`);
-    
+    console.log(
+      `🚫 Customer exceeded order limit. Blocking until: ${unblockAt.toISOString()}`
+    );
+
     customer.block_info = {
       status: "auto_blocked",
       reason: `Exceeded ${settings.maximum_orders} order(s) within ${settings.time_limit_minutes} minute(s)`,
@@ -389,17 +427,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
-
     // Create order from body data
     const order = await OrderModel.create({
       customer: customer._id,
       shipping_address: payload.address,
       district: payload.district || "",
+      city: payload.city || "",
+      thana: payload.thana || "",
+      area_village: payload.area_village || "",
       delivery_location: payload.delivery_location,
       user_ip: clientIp,
       invoice_id: `HG-${Date.now().toString().slice(-6)}`,
       order_type: "online",
-device_id: payload.device_id,
+      device_id: payload.device_id,
       order_source: orderSource?._id,
       order_tag: payload.order_tag,
       customer_tag: payload.customer_tag,

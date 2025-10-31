@@ -82,7 +82,6 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
             data: [],
             message: (employeeActivity as any)?.error || "Unknown error",
           };
-
     return (
       <div>
         <Breadcrumbs items={breadcrumbsItems} />
@@ -109,6 +108,22 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
             </h2>
             <p className="mt-2 text-gray-600">
               Please log in to view order details.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // Handle authorization/permission errors
+    if (error instanceof Error && error.message.includes("permission")) {
+      return (
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-red-600">Access Denied</h2>
+            <p className="mt-2 text-gray-600">{error.message}</p>
+            <p className="mt-4 text-sm text-gray-500">
+              Please contact your administrator if you believe you should have
+              access to this order.
             </p>
           </div>
         </div>

@@ -25,7 +25,6 @@ export async function middleware(request: NextRequest) {
     dashboardUrl.pathname = "/admin/dashboard";
     return NextResponse.redirect(dashboardUrl);
   }
-
   // If accessing any protected /admin/* page without token → redirect to login
   if (isAdminRoute && !token) {
     const loginUrl = request.nextUrl.clone();

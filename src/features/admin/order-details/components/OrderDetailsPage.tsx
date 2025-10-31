@@ -4,7 +4,7 @@ import { useState, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Printer, Save } from "lucide-react";
+import { Printer, Save, SkipForward } from "lucide-react";
 import { OrderUpdateService } from "../services/orderUpdateService";
 import { toast } from "sonner";
 import { ShippingInformationCard } from "./ShippingInformationCard";
@@ -35,6 +35,7 @@ import { ShippingInformationCardRef } from "../types/shippingInformationType";
 import { printInvoice } from "../../invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
 import { getProductImage } from "../types/product-variant";
+import { fetchNextOrderId } from "../server/nextOrder";
 
 export function OrderDetailsPage({
   orderId,
@@ -277,6 +278,28 @@ export function OrderDetailsPage({
         (orderData.shippingAddress?.district || "")
       ) {
         orderUpdates.district = shippingChanges.shippingAddress.district;
+      }
+
+      if (
+        shippingChanges.shippingAddress.city !==
+        (orderData.shippingAddress?.city || "")
+      ) {
+        orderUpdates.city = shippingChanges.shippingAddress.city;
+      }
+
+      if (
+        shippingChanges.shippingAddress.thana !==
+        (orderData.shippingAddress?.thana || "")
+      ) {
+        orderUpdates.thana = shippingChanges.shippingAddress.thana;
+      }
+
+      if (
+        shippingChanges.shippingAddress.area_village !==
+        (orderData.shippingAddress?.area_village || "")
+      ) {
+        orderUpdates.area_village =
+          shippingChanges.shippingAddress.area_village;
       }
 
       if (
@@ -539,6 +562,27 @@ export function OrderDetailsPage({
       printInvoice(invoiceData, invoiceSettings, "invoice");
     }, 100);
   };
+
+  const handleNextOrder = async (currentOrderId: string) => {
+    try {
+      const result = await fetchNextOrderId(currentOrderId);
+
+      if (result.success && result.nextOrderId) {
+        router.push(`/admin/order-management/${result.nextOrderId}`);
+      } else if (result.message) {
+        // Show the message to user as toast
+        toast.info(result.message);
+      } else {
+        toast.error("Unable to navigate to next order");
+      }
+    } catch (error) {
+      console.error("Error navigating to next order:", error);
+      toast.error("Failed to navigate to next order");
+    } finally {
+      // Any cleanup if necessary
+      router.refresh();
+    }
+  };
   if (!orderData) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -617,6 +661,13 @@ export function OrderDetailsPage({
                   ? "Update Order (Changes Pending)"
                   : "Update Order"}
               </Button>
+              <Button
+                variant="default"
+                onClick={() => handleNextOrder(orderData.id)}
+              >
+                Next Order
+                <SkipForward />
+              </Button>
             </div>
           </div>
 
@@ -658,6 +709,9 @@ export function OrderDetailsPage({
               shippingAddress={{
                 address: orderData.shippingAddress?.address || "",
                 district: orderData.shippingAddress?.district || "",
+                city: orderData.shippingAddress?.city || "",
+                thana: orderData.shippingAddress?.thana || "",
+                area_village: orderData.shippingAddress?.area_village || "",
               }}
               tags={{
                 orderTag:

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useImperativeHandle, forwardRef } from "react";
+import { useState, useImperativeHandle, forwardRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { Phone, Mail, MapPin, User, Copy } from "lucide-react";
 import { BANGLADESH_DISTRICTS } from "../../orders/constants/order-constants";
 import { copyToClipboard } from "../utils/copyToClipboard";
@@ -20,6 +21,10 @@ import {
   ShippingInformationProps,
 } from "../types/shippingInformationType";
 import { ICustomerTag, IOrderSource, IOrderTag } from "../lib";
+import {
+  bangladeshCities,
+  thanasByCity,
+} from "@/features/client/product/lib/bangladesh-locations";
 
 // API response interfaces
 
@@ -51,6 +56,9 @@ export const ShippingInformationCard = forwardRef<
       shippingAddress: {
         address: formData.shippingAddress.address,
         district: formData.shippingAddress.district,
+        city: formData.shippingAddress.city,
+        thana: formData.shippingAddress.thana,
+        area_village: formData.shippingAddress.area_village,
       },
       tags: {
         orderTag:
@@ -82,6 +90,11 @@ export const ShippingInformationCard = forwardRef<
     return "none";
   };
 
+  // Initialize available thanas based on initial city value
+  const [availableThanas, setAvailableThanas] = useState<string[]>(
+    shippingAddress.city ? thanasByCity[shippingAddress.city] || [] : []
+  );
+
   // Local state for form data
   const [formData, setFormData] = useState({
     customer: {
@@ -93,6 +106,9 @@ export const ShippingInformationCard = forwardRef<
     shippingAddress: {
       address: shippingAddress.address,
       district: shippingAddress.district,
+      city: shippingAddress.city || "",
+      thana: shippingAddress.thana || "",
+      area_village: shippingAddress.area_village || "",
     },
     tags: {
       orderTag: extractId(tags.orderTag),
@@ -104,6 +120,24 @@ export const ShippingInformationCard = forwardRef<
       orderSource: extractId(orderSource),
     },
   });
+
+  // Update available thanas when city changes
+  useEffect(() => {
+    if (formData.shippingAddress.city) {
+      setAvailableThanas(thanasByCity[formData.shippingAddress.city] || []);
+      // Reset thana selection if it's not valid for the new city
+      if (
+        formData.shippingAddress.thana &&
+        !thanasByCity[formData.shippingAddress.city]?.includes(
+          formData.shippingAddress.thana
+        )
+      ) {
+        handleInputChange("shippingAddress", "thana", "");
+      }
+    } else {
+      setAvailableThanas([]);
+    }
+  }, [formData.shippingAddress.city]);
 
   const handleInputChange = (
     section: keyof typeof formData,
@@ -226,6 +260,59 @@ export const ShippingInformationCard = forwardRef<
 
         {/* Second Row */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+          {/* City */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-gray-700">City</Label>
+            <Select
+              value={formData.shippingAddress.city}
+              onValueChange={(value) =>
+                handleInputChange("shippingAddress", "city", value)
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select city" />
+              </SelectTrigger>
+              <SelectContent>
+                {bangladeshCities.map((city) => (
+                  <SelectItem key={city} value={city}>
+                    {city}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Thana */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-gray-700">Thana</Label>
+            <Select
+              value={formData.shippingAddress.thana}
+              onValueChange={(value) =>
+                handleInputChange("shippingAddress", "thana", value)
+              }
+              disabled={
+                !formData.shippingAddress.city || availableThanas.length === 0
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue
+                  placeholder={
+                    formData.shippingAddress.city
+                      ? "Select thana"
+                      : "Select city first"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {availableThanas.map((thana) => (
+                  <SelectItem key={thana} value={thana}>
+                    {thana}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* District */}
           <div className="space-y-2">
             <Label className="text-sm font-medium text-gray-700">
@@ -249,6 +336,25 @@ export const ShippingInformationCard = forwardRef<
               </SelectContent>
             </Select>
           </div>
+
+          {/* Area/Village */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium text-gray-700">
+              Area/Village
+            </Label>
+            <Input
+              value={formData.shippingAddress.area_village}
+              onChange={(e) =>
+                handleInputChange(
+                  "shippingAddress",
+                  "area_village",
+                  e.target.value
+                )
+              }
+              placeholder="Enter area or village"
+            />
+          </div>
+
           {/* Total Orders */}
           <div className="space-y-2">
             <Label className="text-sm font-medium text-gray-700">

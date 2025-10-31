@@ -206,6 +206,11 @@ export async function GET(
       name: customerData?.name || "N/A",
       phone: customerData?.phone?.replace("+88", "") || "N/A",
       address: orderData.shipping_address,
+      city: orderData.city || "",
+      thana: orderData.thana || "",
+      area_village: orderData.area_village || "",
+      invoice_id:
+        orderData.invoice_id || orderData.reference_no || orderData._id,
       delivery_charge: deliveryCharge,
       total: orderData.subtotal + deliveryCharge,
       // Clean up populated fields we don't need in response

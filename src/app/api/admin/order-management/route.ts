@@ -9,6 +9,11 @@ import { FraudCheckResult } from "@/features/admin/fraud-checker/components/Frau
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import { getCustomerLevel } from "@/features/admin/customers/utils/customer";
 import mongoose from "mongoose";
+import { getToken } from "next-auth/jwt";
+import { checkUserPermission } from "@/lib/permissions/checkPermission";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
+import { env } from "@/config";
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;
@@ -121,6 +126,27 @@ const fetchCourierHistory = async (
 export async function GET(request: NextRequest) {
   try {
     await connectToDatabase();
+
+    // Get current user session using getToken for API routes
+    const token = await getToken({
+      req: request as any,
+      secret: env.NEXTAUTH_SECRET,
+    });
+
+    console.log("Session Token:", token);
+
+    if (!token || !token.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    const currentUser = token.user as any;
+
+    // Check user permission - First layer of permission check
+    const permissionCheck = await checkUserPermission(
+      currentUser._id,
+      PERMISSIONS.ORDER.ALL
+    );
+    console.log("Permission Check::", permissionCheck);
     const url = new URL(request.url);
     const params = url.searchParams;
 
@@ -133,6 +159,17 @@ export async function GET(request: NextRequest) {
 
     // Build base filter object
     const matchStage: any = {};
+
+    // 🔹 PERMISSION-BASED FILTERING (First Layer)
+    // If user is not superadmin and doesn't have ORDER_ALL permission,
+    // restrict to only orders assigned to them
+    if (!permissionCheck.isSuperAdmin && !permissionCheck.hasPermission) {
+      matchStage.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
+      console.log("🔒 Permission Check: User can only see assigned orders");
+    } else {
+      console.log("✅ Permission Check: User can see all orders");
+    }
+
     if (merged.ref && merged.ref !== "all") {
       if (merged.ref === "hold_follow_up") {
         matchStage.order_status = "hold";
@@ -961,7 +998,7 @@ export async function GET(request: NextRequest) {
           : order;
       });
     })();
-
+    console.log("Orders::", orderWith);
     return createSuccessResponse({ data: orderWith, total, page, limit });
   } catch (error) {
     return handleApiError(error);

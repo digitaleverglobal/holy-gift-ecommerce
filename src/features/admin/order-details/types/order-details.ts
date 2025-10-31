@@ -28,6 +28,9 @@ export interface IOrderDetailsData {
   shippingAddress: {
     address: string;
     district: string;
+    city?: string;
+    thana?: string;
+    area_village?: string;
   };
 
   // Products in the order

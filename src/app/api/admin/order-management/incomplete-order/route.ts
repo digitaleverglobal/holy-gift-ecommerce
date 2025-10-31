@@ -24,6 +24,9 @@ const orderValidationSchema = z.object({
   address: z.string().optional(),
   name: z.string().optional(),
   district: z.string().optional(),
+  city: z.string().optional(),
+  thana: z.string().optional(),
+  area_village: z.string().optional(),
   product_variant_id: z.string(),
   quantity: z.number().min(1),
   unit_price: z.number().min(0),
@@ -161,7 +164,7 @@ export async function GET(req: NextRequest) {
     await connectToDatabase();
     const url = new URL(req.url);
     const params = url.searchParams;
-await IncompleteOrderNoteModel.find()
+    await IncompleteOrderNoteModel.find();
     // ------------------ Filters ------------------
     const filter: any = {};
 
@@ -203,7 +206,10 @@ await IncompleteOrderNoteModel.find()
 
     // ------------------ Pagination ------------------
     const page = Math.max(1, parseInt(params.get("page") || "1", 10));
-    const limit = Math.min(100, Math.max(1, parseInt(params.get("limit") || "10", 10)));
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(params.get("limit") || "10", 10))
+    );
     const skip = (page - 1) * limit;
 
     // ------------------ Query Search ------------------
@@ -329,11 +335,11 @@ await IncompleteOrderNoteModel.find()
                         $filter: {
                           input: "$notes_created_by",
                           as: "admin",
-                          cond: { $eq: ["$$admin._id", "$$note.created_by"] }
-                        }
+                          cond: { $eq: ["$$admin._id", "$$note.created_by"] },
+                        },
                       },
-                      0
-                    ]
+                      0,
+                    ],
                   },
                   createdAt: "$$note.createdAt",
                   updatedAt: "$$note.updatedAt",

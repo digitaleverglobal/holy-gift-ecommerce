@@ -1,4 +1,4 @@
-import mongoose, { type Document, Schema } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 import { IRole } from "../types/role.types";
 
 const roleSchema = new Schema<IRole>(

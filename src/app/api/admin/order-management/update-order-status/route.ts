@@ -19,6 +19,23 @@ import {
 const STATUS_TRANSITIONS: Record<string, string[]> = {
   pending: [
     "pending",
+    "not_responding",
+    "processing",
+    "confirmed",
+    "hold",
+    "cancelled",
+    "in_courier",
+    "delivered",
+    "completed",
+    "returned",
+    "pending_return",
+    "damaged",
+    "hand_delivery",
+    "hand_delivery_completed",
+    "other",
+  ],
+  not_responding: [
+    "pending",
     "processing",
     "confirmed",
     "hold",
@@ -51,6 +68,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
   hold: [
     "hold",
     "pending",
+    "not_responding",
     "processing",
     "confirmed",
     "cancelled",
@@ -97,7 +115,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
   ],
   delivered: ["delivered", "completed"],
   completed: [], // No updates allowed
-  cancelled: ["pending", "processing", "cancelled"],
+  cancelled: ["pending", "not_responding", "processing", "cancelled"],
   pending_return: [
     "pending_return",
     "delivered",
@@ -108,6 +126,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
   returned: ["completed", "returned", "damaged"],
   other: [
     "pending",
+    "not_responding",
     "processing",
     "confirmed",
     "hold",

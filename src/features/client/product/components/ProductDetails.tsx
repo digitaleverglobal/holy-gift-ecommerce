@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";import FingerprintJS from '@fingerprintjs/fingerprintjs'
+import { Skeleton } from "@/components/ui/skeleton";
+import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import {
   ImageIcon,
   Loader2,
@@ -34,24 +35,8 @@ import {
 } from "@/lib/api/product-campaigns";
 import { CampaignHeader } from "./CampaignHeader";
 import { CampaignProductSelector } from "./CampaignProductSelector";
-
-// Helper functions
-const formatPrice = (price: number) => {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "BDT",
-  }).format(price);
-};
-
-const calculatePriceRange = (variants: AdminProductVariant[]) => {
-  if (variants.length === 0) return null;
-
-  const prices = variants.map((v) => v.special_price || v.regular_price);
-  const minPrice = Math.min(...prices);
-  const maxPrice = Math.max(...prices);
-
-  return { minPrice, maxPrice };
-};
+import { IOrderFormData } from "../types/product";
+import { formatPrice, calculatePriceRange } from "../util";
 
 // Product Details Skeleton Loader Component
 function ProductDetailsSkeleton() {
@@ -268,11 +253,13 @@ export function ProductDetails({
   const [loadingCampaigns, setLoadingCampaigns] = useState(false);
 
   // Order form state
-  const [orderForm, setOrderForm] = useState({
+  const [orderForm, setOrderForm] = useState<IOrderFormData>({
     userName: "",
     phoneNumber: "",
     address: "",
-    district: "",
+    city: "",
+    thana: "",
+    areaVillage: "",
     courierOption: "",
     paymentMethod: "",
     agreeToTerms: false,
@@ -360,8 +347,10 @@ export function ProductDetails({
         phone: orderForm.phoneNumber,
         email: "",
         address: orderForm.address,
+        city: orderForm.city,
+        thana: orderForm.thana,
+        area_village: orderForm.areaVillage,
         name: orderForm.userName,
-        district: orderForm.district,
         product_variant_id: selectedVariant?._id,
         quantity: quantity,
         unit_price: currentPrice,
@@ -551,6 +540,9 @@ export function ProductDetails({
       !orderForm.userName ||
       !orderForm.phoneNumber ||
       !orderForm.address ||
+      !orderForm.city ||
+      !orderForm.thana ||
+      !orderForm.areaVillage ||
       !orderForm.courierOption ||
       !orderForm.paymentMethod ||
       !orderForm.agreeToTerms
@@ -586,8 +578,10 @@ export function ProductDetails({
         phone: orderForm.phoneNumber,
         email: "",
         address: orderForm.address,
+        city: orderForm.city,
+        thana: orderForm.thana,
+        area_village: orderForm.areaVillage,
         name: orderForm.userName,
-        district: orderForm.district,
         items: [
           {
             product_variant_id: variantToOrder,
@@ -608,13 +602,13 @@ export function ProductDetails({
             : "outside_dhaka",
         campaign_id: activeCampaign?._id || undefined,
       };
-const fpPromise = FingerprintJS.load();
-const fp = await fpPromise
-  const result = await fp.get()
+      const fpPromise = FingerprintJS.load();
+      const fp = await fpPromise;
+      const result = await fp.get();
       const res = await fetch("/api/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({...payload , device_id: result?.visitorId}),
+        body: JSON.stringify({ ...payload, device_id: result?.visitorId }),
       });
       const json = await res.json();
       if (!json?.success) {
