@@ -18,6 +18,8 @@ import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/de
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 import { checkBlacklist } from "@/features/admin/ip-mobile-blocked/actions/checkBlackListed";
+import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
+import { OrderLimiterSettingsModel } from "@/features/admin/order-limit/schema/orderLimitSchema";
 
 const orderValidationSchema = z.object({
   phone: z.string().min(11, "Phone number must be at least 11 digits"),
@@ -66,7 +68,143 @@ function hoursAgo(n: number) {
   d.setHours(d.getHours() - n);
   return d;
 }
+async function evaluateBlockStatus(
+  customer: ICustomerDoc,
+  options: {
+    device_id?: string;
+    ip_address?: string;
+    phone_number?: string;
+  }
+): Promise<boolean> {
+  console.log("🔍 evaluateBlockStatus FUNCTION CALLED for customer:", customer.phone);
+  
+  const { device_id, ip_address, phone_number } = options;
+  const settings = await OrderLimiterSettingsModel.findOne();
 
+  if (!settings || !settings.enable_order_limiter) {
+    console.log("🔍 Order limiter disabled or no settings found");
+    return false;
+  }
+
+  // 🟢 Skip if customer is whitelisted or permanently blocked
+  if (customer.block_info?.status === 'whitelisted') {
+    console.log(`✅ Customer ${customer.phone} is whitelisted, skipping block check.`);
+    return false;
+  }
+
+  if (customer.block_info?.status === 'permanent') {
+    console.log(`🚫 Customer ${customer.phone} is permanently blocked`);
+    return true;
+  }
+
+  // Check if customer is still in unblock period
+  if (customer.block_info?.unblock_at && new Date() < customer.block_info.unblock_at) {
+    console.log(`🚫 Customer ${customer.phone} is still in unblock period until: ${customer.block_info.unblock_at.toISOString()}`);
+    return true;
+  }
+
+  // Clear expired unblock period
+  // if (customer.block_info?.unblock_at && new Date() >= customer.block_info.unblock_at) {
+  //   console.log(`✅ Customer ${customer.phone} unblock period expired, resetting`);
+  //   customer.block_info.unblock_at = null;
+  //   if (customer.block_info.status === 'auto_blocked') {
+  //     customer.block_info.status = 'none';
+  //     customer.status = 'active';
+  //   }
+  //   await customer.save();
+  // }
+
+  const timeLimit = settings.time_limit_minutes * 60 * 1000;
+  
+  // 🆕 Determine the "since" date - use unblock_at if it's more recent than (now - timeLimit)
+  let since: Date;
+  const timeBasedSince = new Date(Date.now() - timeLimit);
+  const currentTime = new Date();
+  if (customer.block_info?.unblock_at) {
+    // Use unblock_at if it's more recent than the time-based window
+    if (customer.block_info.unblock_at > timeBasedSince) {
+      since = customer.block_info.unblock_at;
+      console.log(`🔍 Using unblock_at as since date (more recent): ${since.toISOString()}`);
+    } else {
+      since = timeBasedSince;
+      console.log(`🔍 Using time-based since (unblock_at is older): ${since.toISOString()}`);
+    }
+  } else {
+    // No unblock_at set, use normal time-based checking
+    since = timeBasedSince;
+    console.log(`🔍 No unblock_at, using time-based since: ${since.toISOString()}`);
+  }
+
+  console.log(`🔍 Current time: ${currentTime.toISOString()}`);
+  console.log(`🔍 Time window: ${settings.time_limit_minutes} minutes`);
+  console.log(`🔍 Time-based since would be: ${timeBasedSince.toISOString()}`);
+  console.log(`🔍 Final since date: ${since.toISOString()}`);
+
+  let totalRecentOrders = 0;
+
+  // Check by IP address
+  if (settings.check_by_ip_address && ip_address) {
+    const ipOrders = await OrderModel.countDocuments({
+      user_ip: ip_address,
+      createdAt: { $gte: since }
+    });
+    console.log(`🔍 Orders from IP ${ip_address} since ${since.toISOString()}: ${ipOrders}`);
+    totalRecentOrders = Math.max(totalRecentOrders, ipOrders);
+  }
+
+  // Check by device_id
+  if (settings.check_by_device_id && device_id) {
+    const deviceOrders = await OrderModel.countDocuments({
+      device_id: device_id,
+      createdAt: { $gte: since }
+    });
+    const orderCreateAt = await OrderModel.find({
+      device_id: device_id,
+      createdAt: { $gte: since }
+    }).select("createdAt")
+    
+    // Format the order dates for better readability
+    const formattedOrderDates = orderCreateAt.map(order => order?.createdAt?.toISOString());
+    console.log(`🔍 Orders from device ${device_id} since ${since.toISOString()}: ${deviceOrders}`, formattedOrderDates);
+    totalRecentOrders = Math.max(totalRecentOrders, deviceOrders);
+  }
+
+  // Check by phone number (via customer reference)
+  if (settings.check_by_phone_number && phone_number) {
+    const customerByPhone = await CustomerModel.findOne({ phone: phone_number });
+    if (customerByPhone) {
+      const phoneOrders = await OrderModel.countDocuments({
+        customer: customerByPhone._id,
+        createdAt: { $gte: since }
+      });
+      console.log(`🔍 Orders from phone ${phone_number} since ${since.toISOString()}: ${phoneOrders}`);
+      totalRecentOrders = Math.max(totalRecentOrders, phoneOrders);
+    }
+  }
+
+  console.log(`🔍 Total recent orders since ${since.toISOString()}: ${totalRecentOrders}, Maximum allowed: ${settings.maximum_orders}`);
+
+  if (totalRecentOrders >= settings.maximum_orders) {
+    const unblockAt = new Date(Date.now() + 10 * 60 * 60 * 1000);
+    console.log(`🚫 Customer exceeded order limit. Blocking until: ${unblockAt.toISOString()}`);
+    
+    customer.block_info = {
+      status: "auto_blocked",
+      reason: `Exceeded ${settings.maximum_orders} order(s) within ${settings.time_limit_minutes} minute(s)`,
+      ip_address,
+      device_id,
+      phone_number,
+      blocked_at: new Date(),
+      unblock_at: unblockAt,
+    };
+    customer.status = "blocked";
+    await customer.save();
+    return true;
+  }
+
+  console.log("✅ Customer within order limits");
+  return false;
+}
 export async function POST(request: NextRequest) {
   try {
     await connectToDatabase();
@@ -108,7 +246,6 @@ export async function POST(request: NextRequest) {
         "Order blocked - Contact customer support"
       );
     }
-
     // Upsert customer by phone
     const customer = await CustomerModel.findOneAndUpdate(
       { phone: normalizedPhone },
@@ -118,7 +255,6 @@ export async function POST(request: NextRequest) {
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
-
 
 
 
@@ -141,20 +277,28 @@ if (customer.block_info?.status === "manually_blocked" || customer.block_info?.s
 if (customer.block_info?.status === "whitelisted") {
   console.log(`✅ Customer ${customer.phone} is whitelisted, skipping block check.`);
 } else {
-  // 🟠 Step 3: Run dynamic block evaluation (using evaluateBlockStatus)
-  const wasBlocked = await customer.evaluateBlockStatus({
-    device_id: payload.device_id,  // optional, pass from frontend if available
+  // 🆕 Check if customer has unblock_at set and period has expired
+  // if (customer.block_info?.unblock_at && new Date() >= customer.block_info.unblock_at) {
+  //   // Auto-unblock the customer
+  //   customer.block_info.status = 'none';
+  //   customer.block_info.unblock_at = null;
+  //   customer.block_info.reason = '';
+  //   customer.status = 'active';
+  //   await customer.save();
+  // }
+  const wasBlocked = await evaluateBlockStatus(customer, {
+    device_id: payload.device_id as string,
     ip_address: clientIp,
     phone_number: normalizedPhone,
-  });
-
+  })
+  console.log(wasBlocked);
   if (wasBlocked) {
     return createSuccessResponse(
       {
         blocked: true,
         type: "auto_blocked",
-        message:
-          "Your account has been temporarily restricted due to frequent orders. Please try again later or contact support.",
+        unblock_at: customer.block_info?.unblock_at, // 🆕 Include unblock time in response
+        message: `Your account has been temporarily restricted due to frequent orders. You can place orders again after ${new Date(customer.block_info?.unblock_at).toLocaleString()}.`,
         supportPhone: "+880 17 195 50005",
         supportEmail: "support@holygift.com.bd",
       },
@@ -250,6 +394,8 @@ if (customer.block_info?.status === "whitelisted") {
         isDuplicate = true;
       }
     }
+
+
     // Create order from body data
     const order = await OrderModel.create({
       customer: customer._id,
@@ -259,7 +405,7 @@ if (customer.block_info?.status === "whitelisted") {
       user_ip: clientIp,
       invoice_id: `HG-${Date.now()}`,
       order_type: "online",
-
+device_id: payload.device_id,
       order_source: orderSource?._id,
       order_tag: payload.order_tag,
       customer_tag: payload.customer_tag,

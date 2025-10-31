@@ -8,7 +8,7 @@ export async function validateRequestBody<T>(
 ): Promise<T> {
   try {
     const body = await request.json();
-    console.log("Request body:", body);
+    // console.log("Request body:", body);
     return schema.parse(body);
   } catch (error) {
     if (error instanceof z.ZodError) {

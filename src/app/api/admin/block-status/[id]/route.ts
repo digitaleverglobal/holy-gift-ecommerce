@@ -15,48 +15,63 @@ const updateBlockStatusSchema = z.object({
 });
 
 
-
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // Authenticate user and require admin or superadmin role
     const session = await getServerAuthSession();
-    if (!session || !session.user ) {
+    if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
-
-
-    // Validate request body
     const { status, reason } = await validateRequestBody(request, updateBlockStatusSchema);
-
-    // Connect to database
     await connectToDatabase();
-
-    // Check if customer exists
-    const existingCustomer = await CustomerModel.findById(params.id);
+const {id} = await params;
+    const existingCustomer = await CustomerModel.findById(id);
     if (!existingCustomer) {
       throw new BadRequestError("Customer not found");
     }
+    // Enhanced status transition logic with unblock_at
+    let updateData: any = {
+      'block_info.status': status,
+      'block_info.reason': reason,
+      'block_info.blocked_at': status === 'none' ? null : new Date(),
+    };
 
-    // Update customer block status
+    // Handle unblock_at based on status
+    switch (status) {
+      case 'none':
+        updateData.status = 'active';
+        updateData['block_info.unblock_at'] = new Date(); // Clear unblock_at
+        break;
+      case 'whitelisted':
+        updateData.status = 'active';
+        updateData['block_info.unblock_at'] = null; // Whitelisted never gets auto-blocked
+        break;
+      case 'auto_blocked':
+        updateData.status = 'blocked';
+        // Set unblock_at to 10 hours from now for auto-blocked
+        updateData['block_info.unblock_at'] = new Date(Date.now() + 1 * 60 * 60 * 1000);
+        break;
+      case 'manually_blocked':
+        updateData.status = 'blocked';
+        updateData['block_info.unblock_at'] = null; // Manual blocks don't auto-unblock
+        break;
+      case 'permanent':
+        updateData.status = 'blocked';
+        updateData['block_info.unblock_at'] = null; // Permanent blocks never auto-unblock
+        break;
+    }
+console.log(updateData);
     const customer = await CustomerModel.findByIdAndUpdate(
-      params.id,
-      {
-        $set: {
-          'block_info.status': status,
-          'block_info.reason': reason,
-          'block_info.blocked_at': status === 'none' ? null : new Date(),
-          status: status === 'none' ? 'active' : 'blocked'
-        }
-      },
+      id,
+      { $set: updateData },
       { new: true, runValidators: true }
     );
 
     return createSuccessResponse(customer?.toJSON(), StatusCodes.OK);
   } catch (error) {
-    console.log("Error: ",error);
+    console.log("Error: ", error);
     return handleApiError(error);
   }
 }

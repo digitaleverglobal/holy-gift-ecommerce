@@ -3,6 +3,7 @@ import { ICustomerDoc } from "../../customer/types/customerType";
 import { IProduct } from "../../products/schema/product.schema";
 import { IAdmin } from "../../admins/types/admin.types";
 import { IProductVariant } from "../../products/schema/productVariant.schema";
+import { IIncompleteOrderNote } from "./IncompleteORderNoteSchema";
 
 export interface IIncompleteOrderDoc extends Document {
   _id: mongoose.Types.ObjectId | string;
@@ -21,9 +22,17 @@ export interface IIncompleteOrderDoc extends Document {
   address?: string;
   user_ip?: string;
   user_agent?: string;
-  notes?: string;
   order_source?: string;
-  status: "pending" | "deleted" | "confirm" | "reject" | "contacted" | "new";
+  status: 
+    | "new" 
+    | "contacted" 
+    | "interested" 
+    | "not_interested" 
+    | "pending" 
+    | "lost" 
+    | "confirm" 
+    | "deleted"| "reject"
   createdAt: Date;
-  updatedAt: Date;
+  updatedAt: Date;  
+  notes?: IIncompleteOrderNote[];
 }

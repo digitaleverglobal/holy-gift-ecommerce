@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { SelectComboWithSearch } from "../../orders/components/SelectWithSearch";
 import { districts } from "@/features/admin/customers/utils/customer";
+import { CheckCircle } from "lucide-react";
 
 const districtOptions = districts.map((district) => ({
   value: district.toLowerCase(),
@@ -43,7 +44,6 @@ const orderFormSchema = z.object({
         productId: z.string().min(1),
         variantId: z.string().min(1),
         title: z.string(),
-        SKU: z.string(),
         quantity: z.number().min(1),
         unitPrice: z.number().min(0),
         discount: z.number().min(0).optional(),
@@ -96,7 +96,6 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
           variantId: data?.product_variant_id?._id.toString(),
           productId: data?.product_variant_id?.product_id?._id.toString(),
           title: data?.product_variant_id?.product_id?.title,
-          SKU: data?.product_variant_id?.product_id?.SKU,
           quantity: data?.quantity,
           unitPrice: data?.unit_price,
         },
@@ -116,7 +115,6 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
   // Watch district and products for calculations
   const selectedDistrict = watch("district");
   // const watchedProducts = watch("products");
-
   // Calculate shipping based on district
   useEffect(() => {
     if (selectedDistrict) {
@@ -177,11 +175,11 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
       setLoading(false);
     }
   };
-
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost">Make Confirm</Button>
+        <Button variant="ghost" className="p-0"> <CheckCircle className="h-4 w-4 mr-2" />
+                Confirm Order</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] md:max-w-2xl overflow-y-auto">
         <DialogHeader>
@@ -265,7 +263,7 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
                     <p className="font-medium text-sm">{item.title}</p>
-                    <p className="text-xs text-gray-500">SKU: {item.SKU}</p>
+                    <p className="text-xs text-gray-500">SKU: {data?.product_variant_id?.SKU}</p>
                     <p className="text-sm text-gray-700 mt-1">
                       Price: ৳{item.unitPrice}
                     </p>

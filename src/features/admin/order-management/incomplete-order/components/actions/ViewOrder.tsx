@@ -9,10 +9,19 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { Eye, Package, User, MapPin, Phone, Calendar, DollarSign } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Eye, Package, User, MapPin, Phone, Calendar, DollarSign, Clock, FileText } from 'lucide-react'
 import React from 'react'
 import { IIncompleteOrderDoc } from '../../utils/interface'
-
+import { IAdmin } from '@/features/admin/admins/types/admin.types';
+import { formatDistanceToNow } from 'date-fns';
+  const formatDate = (date: string | Date) => {
+    try {
+      return formatDistanceToNow(new Date(date), { addSuffix: true });
+    } catch {
+      return new Date(date).toLocaleDateString();
+    }
+  };
 interface ViewOrderProps {
   order: IIncompleteOrderDoc
 }
@@ -179,14 +188,65 @@ const ViewOrder = ({ order }: ViewOrderProps) => {
           )}
 
           {/* Notes */}
-          {order.notes && (
+          <div className="flex-1 overflow-y-auto space-y-4 max-h-96">
+                    {order?.notes &&  order?.notes.length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                        <p>No notes yet</p>
+                        <p className="text-sm">Add the first note below</p>
+                      </div>
+                    ) : (
+                      <TooltipProvider>
+                        {order?.notes && order?.notes.map((note) => {
+                          const admin = note?.created_by as IAdmin;
+                          const userName = admin?.name || "Unknown User";
+                          const userEmail = admin?.email;
+                          
+                          return (
+                            <div
+                              key={note._id.toString()}
+                              className="p-4 border rounded-lg bg-muted/50"
+                            >
+                              <div className="flex items-start justify-between mb-2">
+                                <div className="flex items-center space-x-2">
+                                  <User className="h-4 w-4 text-muted-foreground" />
+                                  {userEmail ? (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <span className="font-medium text-sm cursor-help underline decoration-dotted underline-offset-2">
+                                          {userName}
+                                        </span>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p>{userEmail}</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  ) : (
+                                    <span className="font-medium text-sm">
+                                      {userName}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center text-xs text-muted-foreground">
+                                  <Clock className="h-3 w-3 mr-1" />
+                                  {formatDate(note.createdAt)}
+                                </div>
+                              </div>
+                              <p className="text-sm whitespace-pre-wrap">{note.content}</p>
+                            </div>
+                          );
+                        })}
+                      </TooltipProvider>
+                    )}
+                  </div>
+          {/* {order.notes && (
             <div className="space-y-3">
               <h3 className="font-semibold text-lg">Notes</h3>
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm">{order.notes}</p>
               </div>
             </div>
-          )}
+          )} */}
         </div>
       </DialogContent>
     </Dialog>

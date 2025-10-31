@@ -45,12 +45,24 @@ import ViewOrder from "./actions/ViewOrder";
 import AddNote from "./actions/AddNote";
 import CallCustomer from "./actions/CallCustomer";
 import SendSMS from "./actions/SendSMS";
+import MakeConfirm from "./MakeConfirm";
+import MakeDelete from "./MakeDelete";
 
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[];
-  data: TData[];
-}
-
+// interface DataTableProps<TData, TValue> {
+//   columns: ColumnDef<TData, TValue>[];
+//   data: TData[];
+// }
+const statusColors: Record<string, string> = {
+  new: "bg-blue-100 text-blue-800", // informational
+  contacted: "bg-indigo-100 text-indigo-800", // action taken
+  interested: "bg-green-100 text-green-800", // positive
+  pending: "bg-amber-100 text-amber-800", // waiting
+  confirm: "bg-emerald-100 text-emerald-800", // success
+  not_interested: "bg-gray-200 text-gray-700", // neutral/low attention
+  lost: "bg-red-100 text-red-800", // negative
+  reject: "bg-rose-100 text-rose-800", // negative
+  delete: "bg-red-200 text-slate-700", // neutral-negative
+};
 export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "sl",
@@ -102,19 +114,19 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       );
     },
   },
-  {
-    accessorKey: "notes",
-    header: "Note",
-    cell: ({ row }) => (
-      <TableNoteComponent
-        data={{
-          id: row.original?._id as string,
-          note: row?.original?.notes || "",
-          url: "/order-management/incomplete-order/notes",
-        }}
-      />
-    ),
-  },
+  // {
+  //   accessorKey: "notes",
+  //   header: "Note",
+  //   cell: ({ row }) => (
+  //     <TableNoteComponent
+  //       data={{
+  //         id: row.original?._id as string,
+  //         note: row?.original?.notes || "",
+  //         url: "/order-management/incomplete-order/notes",
+  //       }}
+  //     />
+  //   ),
+  // },
   {
     accessorKey: "address",
     header: "Full Address",
@@ -194,15 +206,16 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-        row.original.status === 'confirm' 
-          ? 'bg-green-100 text-green-800' 
-          : 'bg-yellow-100 text-yellow-800'
-      }`}>
-        {row.original.status}
-      </span>
-    ),
+    cell: ({ row }) => 
+      { const colorClass =
+    statusColors[row?.original?.status.toLowerCase()] || "bg-gray-100 text-gray-800";
+
+        return  <span
+      className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${colorClass}`}
+    >
+      {row?.original?.status.replace("_", " ")}
+    </span>
+      },
   },
   {
     accessorKey: "order_source",
@@ -226,57 +239,57 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       //   window.location.href = `sms:${order.phone}`;
       // };
 
-      const handleConfirm = async () => {
-        try {
-          // Add your confirm order API logic here
-          const response = await fetch(`/order-management/incomplete-order/confirm/${order?._id}`, {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ status: 'confirm' }),
-          });
+      // const handleConfirm = async () => {
+      //   try {
+      //     // Add your confirm order API logic here
+      //     const response = await fetch(`/order-management/incomplete-order/confirm/${order?._id}`, {
+      //       method: 'PATCH',
+      //       headers: {
+      //         'Content-Type': 'application/json',
+      //       },
+      //       body: JSON.stringify({ status: 'confirm' }),
+      //     });
 
-          if (response.ok) {
-            toast.success("Order Confirmed", {
-              description: `Order has been confirmed successfully.`,
-            });
-            router.refresh();
-          } else {
-            throw new Error('Failed to confirm order');
-          }
-        } catch (error) {
-          toast.error("Failed to confirm order", {
-            description: "Please try again.",
-          });
-        }
-      };
+      //     if (response.ok) {
+      //       toast.success("Order Confirmed", {
+      //         description: `Order has been confirmed successfully.`,
+      //       });
+      //       router.refresh();
+      //     } else {
+      //       throw new Error('Failed to confirm order');
+      //     }
+      //   } catch (error) {
+      //     toast.error("Failed to confirm order", {
+      //       description: "Please try again.",
+      //     });
+      //   }
+      // };
 
-      const handleCancel = async () => {
-        try {
-          // Add your cancel order API logic here
-          const response = await fetch(`/order-management/incomplete-order/cancel/${order._id}`, {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ status: 'cancelled' }),
-          });
+      // const handleCancel = async () => {
+      //   try {
+      //     // Add your cancel order API logic here
+      //     const response = await fetch(`/order-management/incomplete-order/cancel/${order._id}`, {
+      //       method: 'PATCH',
+      //       headers: {
+      //         'Content-Type': 'application/json',
+      //       },
+      //       body: JSON.stringify({ status: 'cancelled' }),
+      //     });
 
-          if (response.ok) {
-            toast.success("Order Cancelled", {
-              description: `Order has been cancelled successfully.`,
-            });
-            router.refresh();
-          } else {
-            throw new Error('Failed to cancel order');
-          }
-        } catch (error) {
-          toast.error("Failed to cancel order", {
-            description: "Please try again.",
-          });
-        }
-      };
+      //     if (response.ok) {
+      //       toast.success("Order Cancelled", {
+      //         description: `Order has been cancelled successfully.`,
+      //       });
+      //       router.refresh();
+      //     } else {
+      //       throw new Error('Failed to cancel order');
+      //     }
+      //   } catch (error) {
+      //     toast.error("Failed to cancel order", {
+      //       description: "Please try again.",
+      //     });
+      //   }
+      // };
 
       return (
         <DropdownMenu>
@@ -286,7 +299,7 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="max-w-56">
             <DropdownMenuLabel>Order Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
             
@@ -295,9 +308,7 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild>
-              <AddNote orderId={order?._id as string} currentNote={
-                  order?.notes || ""
-              } />
+              <AddNote orderId={order?._id as string} notes={order.notes} />
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
@@ -313,20 +324,18 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
 
             {order.status !== "confirm" && (
               <DropdownMenuItem 
-                onClick={handleConfirm}
                 className="text-green-600 focus:text-green-600"
+                asChild
               >
-                <CheckCircle className="h-4 w-4 mr-2" />
-                Confirm Order
+                <MakeConfirm data={order} />
               </DropdownMenuItem>
             )}
 
             <DropdownMenuItem 
-              onClick={handleCancel}
-              className="text-red-600 focus:text-red-600"
+              // onClick={handleCancel}
+              className="text-red-600 focus:text-red-600"asChild
             >
-              <XCircle className="h-4 w-4 mr-2" />
-              Cancel Order
+             <MakeDelete data={order}  />
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
