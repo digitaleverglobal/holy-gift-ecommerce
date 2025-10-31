@@ -85,6 +85,7 @@ export interface IOrder {
   // status & payment
   is_duplicate?: boolean;
   order_status: string; // free text now
+  order_status_added_at?: Date; // timestamp when status was last updated
   payment_method: ObjectId; // ref paymentMethod._id
   payment_status?: PaymentStatus;
 

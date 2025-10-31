@@ -7,6 +7,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { FraudCheckResult } from "@/features/admin/fraud-checker/components/FraudCheckerPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
+import { getCustomerLevel } from "@/features/admin/customers/utils/customer";
 import mongoose from "mongoose";
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
@@ -216,6 +217,113 @@ export async function GET(request: NextRequest) {
       // "all" or empty string means no filter
     }
 
+    // Order Amount Filters
+    if (merged.orderAmountMin || merged.orderAmountMax) {
+      matchStage.grand_total = {};
+      if (merged.orderAmountMin) {
+        const minAmount = parseFloat(merged.orderAmountMin);
+        if (!isNaN(minAmount)) {
+          matchStage.grand_total.$gte = minAmount;
+        }
+      }
+      if (merged.orderAmountMax) {
+        const maxAmount = parseFloat(merged.orderAmountMax);
+        if (!isNaN(maxAmount)) {
+          matchStage.grand_total.$lte = maxAmount;
+        }
+      }
+    }
+
+    // Progress Status Filter
+    if (merged.progressStatus && merged.progressStatus !== "all") {
+      const now = new Date();
+      const currentTime = now.getTime();
+      const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
+
+      if (merged.progressStatus === "need-action") {
+        // Orders where updatedAt equals createdAt (no status changes yet)
+        matchStage.$expr = {
+          $eq: [
+            {
+              $dateToString: {
+                format: "%Y-%m-%d %H:%M:%S",
+                date: "$createdAt",
+              },
+            },
+            {
+              $dateToString: {
+                format: "%Y-%m-%d %H:%M:%S",
+                date: "$updatedAt",
+              },
+            },
+          ],
+        };
+      } else if (merged.progressStatus === "normal") {
+        // Orders that have been updated and last update was within 10 hours
+        matchStage.$expr = {
+          $and: [
+            {
+              $ne: [
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$createdAt",
+                  },
+                },
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$updatedAt",
+                  },
+                },
+              ],
+            },
+            { $gte: ["$updatedAt", tenHoursAgo] },
+          ],
+        };
+      } else if (merged.progressStatus === "poor") {
+        // Orders that have been updated but last update was more than 10 hours ago
+        matchStage.$expr = {
+          $and: [
+            {
+              $ne: [
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$createdAt",
+                  },
+                },
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$updatedAt",
+                  },
+                },
+              ],
+            },
+            { $lt: ["$updatedAt", tenHoursAgo] },
+          ],
+        };
+      }
+    }
+
+    // Order Status Added At Filter
+    if (merged.orderStatusAddedAtFrom || merged.orderStatusAddedAtTo) {
+      matchStage.order_status_added_at = {};
+      if (merged.orderStatusAddedAtFrom) {
+        matchStage.order_status_added_at.$gte = parseDate(
+          merged.orderStatusAddedAtFrom,
+          new Date(0)
+        );
+      }
+      if (merged.orderStatusAddedAtTo) {
+        matchStage.order_status_added_at.$lte = parseDate(
+          merged.orderStatusAddedAtTo,
+          new Date()
+        );
+      }
+    }
+
     if (merged.courierSubmittedAtFrom || merged.courierSubmittedAtTo) {
       matchStage.courier_submitted_at = {};
       if (merged.courierSubmittedAtFrom)
@@ -265,6 +373,49 @@ export async function GET(request: NextRequest) {
           as: "customer",
           pipeline: [
             {
+              $lookup: {
+                from: "orders",
+                let: { customerId: "$_id" },
+                pipeline: [
+                  {
+                    $match: {
+                      $expr: { $eq: ["$customer", "$$customerId"] },
+                    },
+                  },
+                  {
+                    $group: {
+                      _id: null,
+                      completed_orders: {
+                        $sum: {
+                          $cond: [
+                            { $eq: ["$order_status", "completed"] },
+                            1,
+                            0,
+                          ],
+                        },
+                      },
+                      cancelled_orders: {
+                        $sum: {
+                          $cond: [
+                            { $eq: ["$order_status", "cancelled"] },
+                            1,
+                            0,
+                          ],
+                        },
+                      },
+                    },
+                  },
+                ],
+                as: "order_stats",
+              },
+            },
+            {
+              $unwind: {
+                path: "$order_stats",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
               $project: {
                 name: 1,
                 phone: 1,
@@ -275,6 +426,12 @@ export async function GET(request: NextRequest) {
                 customer_tag: 1,
                 total_order: 1,
                 total_completed_order: 1,
+                completed_orders: {
+                  $ifNull: ["$order_stats.completed_orders", 0],
+                },
+                cancelled_orders: {
+                  $ifNull: ["$order_stats.cancelled_orders", 0],
+                },
               },
             },
           ],
@@ -648,6 +805,53 @@ export async function GET(request: NextRequest) {
         },
       }
     );
+
+    // Add customer level filter if specified
+    if (merged.customerLevel && merged.customerLevel !== "all") {
+      const levelFilter = parseInt(merged.customerLevel);
+      pipeline.push({
+        $addFields: {
+          customer_level: {
+            $cond: [
+              { $gte: ["$customer.cancelled_orders", 3] },
+              -1, // Fraud
+              {
+                $cond: [
+                  { $gte: ["$customer.completed_orders", 11] },
+                  4, // Platinum
+                  {
+                    $cond: [
+                      { $gte: ["$customer.completed_orders", 6] },
+                      3, // Gold
+                      {
+                        $cond: [
+                          { $gte: ["$customer.completed_orders", 3] },
+                          2, // Silver
+                          {
+                            $cond: [
+                              { $eq: ["$customer.completed_orders", 2] },
+                              1, // Regular
+                              0, // New
+                            ],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      });
+
+      // Filter by customer level
+      pipeline.push({
+        $match: {
+          customer_level: levelFilter,
+        },
+      });
+    }
 
     // Apply main filters (order_status, payment_status, etc.) - must come after customer lookup
     const earlyMatchStage: any = { ...matchStage };

@@ -211,7 +211,6 @@ export async function POST(request: NextRequest) {
 
     const payload = await validateRequestBody(request, orderValidationSchema);
 
-
     // Get client IP for blacklist checking
     const clientIp =
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -256,58 +255,53 @@ export async function POST(request: NextRequest) {
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
 
-
-
     // 🟢 Check if customer is manually or permanently blocked
-if (customer.block_info?.status === "manually_blocked" || customer.block_info?.status === "permanent") {
-  return createSuccessResponse(
-    {
-      blocked: true,
-      type: customer.block_info.status,
-      message: "Your account is blocked. Please contact support for assistance.",
-      supportPhone: "+880 17 195 50005",
-      supportEmail: "support@holygift.com.bd",
-    },
-    StatusCodes.FORBIDDEN,
-    "Order blocked - Permanent or manual block"
-  );
-}
+    if (
+      customer.block_info?.status === "manually_blocked" ||
+      customer.block_info?.status === "permanent"
+    ) {
+      return createSuccessResponse(
+        {
+          blocked: true,
+          type: customer.block_info.status,
+          message:
+            "Your account is blocked. Please contact support for assistance.",
+          supportPhone: "+880 17 195 50005",
+          supportEmail: "support@holygift.com.bd",
+        },
+        StatusCodes.FORBIDDEN,
+        "Order blocked - Permanent or manual block"
+      );
+    }
 
-// 🟢 Step 2: Skip block check for whitelisted customers
-if (customer.block_info?.status === "whitelisted") {
-  console.log(`✅ Customer ${customer.phone} is whitelisted, skipping block check.`);
-} else {
-  // 🆕 Check if customer has unblock_at set and period has expired
-  // if (customer.block_info?.unblock_at && new Date() >= customer.block_info.unblock_at) {
-  //   // Auto-unblock the customer
-  //   customer.block_info.status = 'none';
-  //   customer.block_info.unblock_at = null;
-  //   customer.block_info.reason = '';
-  //   customer.status = 'active';
-  //   await customer.save();
-  // }
-  const wasBlocked = await evaluateBlockStatus(customer, {
-    device_id: payload.device_id as string,
-    ip_address: clientIp,
-    phone_number: normalizedPhone,
-  })
-  console.log(wasBlocked);
-  if (wasBlocked) {
-    return createSuccessResponse(
-      {
-        blocked: true,
-        type: "auto_blocked",
-        unblock_at: customer.block_info?.unblock_at, // 🆕 Include unblock time in response
-        message: `Your account has been temporarily restricted due to frequent orders. You can place orders again after ${new Date(customer.block_info?.unblock_at).toLocaleString()}.`,
-        supportPhone: "+880 17 195 50005",
-        supportEmail: "support@holygift.com.bd",
-      },
-      StatusCodes.FORBIDDEN,
-      "Order blocked - Auto rule triggered"
-    );
-  }
-}
+    // 🟢 Step 2: Skip block check for whitelisted customers
+    if (customer.block_info?.status === "whitelisted") {
+      console.log(
+        `✅ Customer ${customer.phone} is whitelisted, skipping block check.`
+      );
+    } else {
+      // 🟠 Step 3: Run dynamic block evaluation (using evaluateBlockStatus)
+      const wasBlocked = await customer.evaluateBlockStatus({
+        device_id: payload.device_id, // optional, pass from frontend if available
+        ip_address: clientIp,
+        phone_number: normalizedPhone,
+      });
 
+      if (wasBlocked) {
+        return createSuccessResponse(
+          {
+            blocked: true,
+            type: "auto_blocked",
+            message:
+              "Your account has been temporarily restricted due to frequent orders. Please try again later or contact support.",
+            supportPhone: "+880 17 195 50005",
+            supportEmail: "support@holygift.com.bd",
+          },
+          StatusCodes.FORBIDDEN,
+          "Order blocked - Auto rule triggered"
+        );
+      }
+    }
 
     // Resolve payment gateway by type
     const gateway = await PaymentGatewayModel.findOne({
@@ -403,7 +397,7 @@ if (customer.block_info?.status === "whitelisted") {
       district: payload.district || "",
       delivery_location: payload.delivery_location,
       user_ip: clientIp,
-      invoice_id: `HG-${Date.now()}`,
+      invoice_id: `HG-${Date.now().toString().slice(-6)}`,
       order_type: "online",
 device_id: payload.device_id,
       order_source: orderSource?._id,

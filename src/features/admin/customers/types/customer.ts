@@ -61,6 +61,7 @@ export interface Customer {
   orders: {
     total: number;
     completed: number;
+    cancelled: number;
     success_rate: string;
     success_rate_text: string;
   };

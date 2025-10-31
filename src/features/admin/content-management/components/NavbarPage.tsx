@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,8 +14,18 @@ import {
   CheckCircle,
   X,
   Loader2,
+  Settings,
+  Image as ImageIcon,
+  Phone,
+  MessageCircle,
+  MapPin,
+  Type,
 } from "lucide-react";
-import { NavbarResponse, INavbarItem } from "../types/navbar.types";
+import {
+  NavbarResponse,
+  INavbarItem,
+  ISiteConfig,
+} from "../types/navbar.types";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import {
@@ -44,6 +54,7 @@ import {
 import { ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 import NavbarModal from "./NavbarModal";
+import SiteConfigModal from "./SiteConfigModal";
 import { useRouter } from "next/navigation";
 
 interface NavbarPageProps {
@@ -54,7 +65,9 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
   const [navbarItems, setNavbarItems] = useState<INavbarItem[]>(
     navbarResponse.data.navbar_items || []
   );
+  const [siteConfig, setSiteConfig] = useState<ISiteConfig | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSiteConfigModalOpen, setIsSiteConfigModalOpen] = useState(false);
   const [editingNavbarItem, setEditingNavbarItem] =
     useState<INavbarItem | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -62,7 +75,32 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [isTogglingStatus, setIsTogglingStatus] = useState<string | null>(null);
+  const [loadingSiteConfig, setLoadingSiteConfig] = useState(false);
   const router = useRouter();
+
+  // Fetch site configuration on component mount
+  useEffect(() => {
+    const fetchSiteConfig = async () => {
+      setLoadingSiteConfig(true);
+      try {
+        const response = await fetch(
+          "/api/admin/content-management/site-config"
+        );
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && result.data.site_config) {
+            setSiteConfig(result.data.site_config);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching site config:", error);
+      } finally {
+        setLoadingSiteConfig(false);
+      }
+    };
+
+    fetchSiteConfig();
+  }, []);
   const handleAddNew = useCallback(() => {
     setEditingNavbarItem(null);
     setIsModalOpen(true);
@@ -162,6 +200,16 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
     },
     [editingNavbarItem, router]
   );
+
+  const handleSiteConfigSave = useCallback((savedSiteConfig: ISiteConfig) => {
+    setSiteConfig(savedSiteConfig);
+    setIsSiteConfigModalOpen(false);
+    toast.success("Site configuration updated successfully");
+  }, []);
+
+  const handleOpenSiteConfig = useCallback(() => {
+    setIsSiteConfigModalOpen(true);
+  }, []);
 
   // Filter navbar items based on status
   const filteredNavbarItems = useMemo(() => {
@@ -320,14 +368,113 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
             Navbar Management
           </h1>
           <p className="text-muted-foreground">
-            Manage navigation menu items and their visibility
+            Manage navigation menu items and site configuration
           </p>
         </div>
-        <Button onClick={handleAddNew}>
-          <Plus className="w-4 h-4 " />
-          Add Navbar Item
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleOpenSiteConfig}>
+            <Settings className="w-4 h-4 mr-2" />
+            Site Configuration
+          </Button>
+          <Button onClick={handleAddNew}>
+            <Plus className="w-4 h-4 mr-2" />
+            Add Navbar Item
+          </Button>
+        </div>
       </div>
+
+      {/* Site Configuration Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Site Configuration
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loadingSiteConfig ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin" />
+              <span className="ml-2">Loading site configuration...</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Logo */}
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                <div>
+                  <p className="font-medium">Logo</p>
+                  <p className="text-sm text-muted-foreground">
+                    {siteConfig?.logo ? "Configured" : "Not set"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Favicon */}
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                <div>
+                  <p className="font-medium">Favicon</p>
+                  <p className="text-sm text-muted-foreground">
+                    {siteConfig?.favicon ? "Configured" : "Not set"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Customer Support */}
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <Phone className="w-8 h-8 text-muted-foreground" />
+                <div>
+                  <p className="font-medium">Support Number</p>
+                  <p className="text-sm text-muted-foreground">
+                    {siteConfig?.customer_support_number || "Not set"}
+                  </p>
+                </div>
+              </div>
+
+              {/* WhatsApp */}
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <MessageCircle className="w-8 h-8 text-muted-foreground" />
+                <div>
+                  <p className="font-medium">WhatsApp Number</p>
+                  <p className="text-sm text-muted-foreground">
+                    {siteConfig?.whatsapp_number || "Not set"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Footer Sub Header */}
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <Type className="w-8 h-8 text-muted-foreground" />
+                <div>
+                  <p className="font-medium">Footer Sub Header</p>
+                  <p className="text-sm text-muted-foreground">
+                    {siteConfig?.footer_sub_header ? "Configured" : "Not set"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Office Address */}
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <MapPin className="w-8 h-8 text-muted-foreground" />
+                <div>
+                  <p className="font-medium">Office Address</p>
+                  <p className="text-sm text-muted-foreground">
+                    {siteConfig?.office_address ? "Configured" : "Not set"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4">
+            <Button onClick={handleOpenSiteConfig} variant="outline" size="sm">
+              <Settings className="w-4 h-4 mr-2" />
+              Edit Configuration
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* DataTable */}
       <Card>
@@ -407,6 +554,14 @@ const NavbarPage: React.FC<NavbarPageProps> = ({ navbarResponse }) => {
         }}
         navbarItem={editingNavbarItem}
         onSave={handleSave}
+      />
+
+      {/* Site Configuration Modal */}
+      <SiteConfigModal
+        isOpen={isSiteConfigModalOpen}
+        onClose={() => setIsSiteConfigModalOpen(false)}
+        siteConfig={siteConfig}
+        onSave={handleSiteConfigSave}
       />
     </div>
   );

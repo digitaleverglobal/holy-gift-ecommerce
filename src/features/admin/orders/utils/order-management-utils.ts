@@ -14,6 +14,8 @@ interface OrderManagementFiltersParams {
   courierSubmittedEndDate?: string;
   noteAddedStartDate?: string;
   noteAddedEndDate?: string;
+  orderStatusAddedAtFrom?: string;
+  orderStatusAddedAtTo?: string;
   employee?: string;
   orderStatus?: string;
   orderSource?: string;
@@ -71,6 +73,14 @@ export function buildMatchConditions(
         order_note: { $exists: true, $ne: "" },
       },
     ];
+  }
+
+  // Order status added date filter
+  if (filters.orderStatusAddedAtFrom && filters.orderStatusAddedAtTo) {
+    matchConditions.order_status_added_at = {
+      $gte: new Date(filters.orderStatusAddedAtFrom),
+      $lte: new Date(filters.orderStatusAddedAtTo),
+    };
   }
 
   // Status filters

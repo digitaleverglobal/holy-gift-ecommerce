@@ -221,10 +221,24 @@ export function CustomerFilters({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Levels</SelectItem>
-                <SelectItem value="0">💫 No Level</SelectItem>
-                <SelectItem value="1">🥈 Silver</SelectItem>
-                <SelectItem value="2">🥇 Gold</SelectItem>
-                <SelectItem value="3">💎 Platinum</SelectItem>
+                <SelectItem value="0">
+                  ⭐ New (0-1 completed, &lt;3 cancelled)
+                </SelectItem>
+                <SelectItem value="1">
+                  👤 Regular (2 completed, &lt;3 cancelled)
+                </SelectItem>
+                <SelectItem value="2">
+                  🥈 Silver (3-5 completed, &lt;3 cancelled)
+                </SelectItem>
+                <SelectItem value="3">
+                  🥇 Gold (6-10 completed, 3-5 cancelled)
+                </SelectItem>
+                <SelectItem value="4">
+                  💎 Platinum (11+ completed, 5+ cancelled)
+                </SelectItem>
+                <SelectItem value="-1">
+                  ⚠️ Fraud (3+ cancelled orders)
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -258,14 +258,14 @@ export function CampaignHeader({
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="relative aspect-video overflow-hidden rounded-lg shadow-lg"
+                className="relative aspect-video overflow-hidden rounded-lg "
               >
                 <Image
                   src={image || "/placeholder.svg"}
                   alt={`Cover Image ${index + 1}`}
-                  className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                  className="w-full h-full object-contain transition-transform duration-300 "
                   layout="fill"
-                  objectFit="cover"
+                  objectFit="contain"
                 />
               </motion.div>
             ))}
@@ -324,9 +324,6 @@ export function CampaignHeader({
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300"></div>
-                <div className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 bg-white/80 text-gray-800 text-xs px-1 sm:px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  {index + 1}
-                </div>
               </motion.div>
             ))}
           </div>
