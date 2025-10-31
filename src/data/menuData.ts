@@ -46,6 +46,16 @@ export const menuData: MenuItem[] = [
         label: "Return Collection",
         href: "/admin/order-management/return-collection",
       },
+      {
+        id: "blocked-customers",
+        label: "Blocked Customers",
+        href: "/admin/order-management/blocked-customers",
+      },
+      {
+        id: "whitelisted-customer",
+        label: "Whitelisted Customers",
+        href: "/admin/order-management/whitelisted-customer",
+      },
       // {
       //   id: "refund-requests",
       //   label: "Refund Requests",

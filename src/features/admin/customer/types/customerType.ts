@@ -10,7 +10,7 @@ export interface IBlockInfo {
   device_id?: string;
   phone_number?: string;
   blocked_at?: Date | null;
-  unblocked_at?: Date | null;
+  unblock_at?: Date | null;
   blocked_by?: Types.ObjectId | null; // Admin ref
   notes?: string;
 }

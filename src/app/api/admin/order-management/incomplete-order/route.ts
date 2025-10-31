@@ -4,6 +4,7 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
+import { IncompleteOrderNoteModel } from "@/features/admin/orders/schema/IncompleteORderNoteSchema";
 import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteOrderSchema";
 
 import {
@@ -155,13 +156,12 @@ export async function POST(request: NextRequest) {
     return handleApiError(error);
   }
 }
-
 export async function GET(req: NextRequest) {
   try {
     await connectToDatabase();
     const url = new URL(req.url);
     const params = url.searchParams;
-
+await IncompleteOrderNoteModel.find()
     // ------------------ Filters ------------------
     const filter: any = {};
 
@@ -195,7 +195,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Status filter (case-insensitive)
+    // Status filter
     const status = params.get("status");
     if (status && status.toLowerCase() !== "all") {
       filter.status = { $regex: new RegExp(`^${status}$`, "i") };
@@ -203,24 +203,21 @@ export async function GET(req: NextRequest) {
 
     // ------------------ Pagination ------------------
     const page = Math.max(1, parseInt(params.get("page") || "1", 10));
-    const limit = Math.min(
-      100,
-      Math.max(1, parseInt(params.get("limit") || "10", 10))
-    );
+    const limit = Math.min(100, Math.max(1, parseInt(params.get("limit") || "10", 10)));
     const skip = (page - 1) * limit;
 
     // ------------------ Query Search ------------------
     const query = params.get("query");
 
     if (query) {
-      // Use aggregation pipeline for searching in populated fields
       const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regex = new RegExp(escapedQuery, "i");
 
       const pipeline: any[] = [
+        // Lookup product variant
         {
           $lookup: {
-            from: "ProductVariant",
+            from: "productvariants", // MongoDB collection name
             localField: "product_variant_id",
             foreignField: "_id",
             as: "product_variant",
@@ -232,9 +229,10 @@ export async function GET(req: NextRequest) {
             preserveNullAndEmptyArrays: true,
           },
         },
+        // Lookup product
         {
           $lookup: {
-            from: "Product",
+            from: "products", // MongoDB collection name
             localField: "product_variant.product_id",
             foreignField: "_id",
             as: "product_variant.product",
@@ -246,9 +244,10 @@ export async function GET(req: NextRequest) {
             preserveNullAndEmptyArrays: true,
           },
         },
+        // Lookup customer
         {
           $lookup: {
-            from: "customers",
+            from: "customers", // MongoDB collection name
             localField: "customer",
             foreignField: "_id",
             as: "customer",
@@ -257,9 +256,10 @@ export async function GET(req: NextRequest) {
         {
           $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
         },
+        // Lookup assign_to (admin)
         {
           $lookup: {
-            from: "admins",
+            from: "admins", // MongoDB collection name
             localField: "assign_to",
             foreignField: "_id",
             as: "assign_to",
@@ -268,9 +268,10 @@ export async function GET(req: NextRequest) {
         {
           $unwind: { path: "$assign_to", preserveNullAndEmptyArrays: true },
         },
+        // Lookup order source
         {
           $lookup: {
-            from: "OrderSource",
+            from: "ordersources", // MongoDB collection name
             localField: "order_source",
             foreignField: "_id",
             as: "order_source",
@@ -279,6 +280,25 @@ export async function GET(req: NextRequest) {
         {
           $unwind: { path: "$order_source", preserveNullAndEmptyArrays: true },
         },
+        // Lookup notes
+        {
+          $lookup: {
+            from: "incompleteordernotes", // MongoDB collection name
+            localField: "_id",
+            foreignField: "incomplete_order",
+            as: "notes",
+          },
+        },
+        // Lookup created_by for notes
+        {
+          $lookup: {
+            from: "admins", // MongoDB collection name
+            localField: "notes.created_by",
+            foreignField: "_id",
+            as: "notes_created_by",
+          },
+        },
+        // Add fields for formatting
         {
           $addFields: {
             assign_to: {
@@ -294,9 +314,35 @@ export async function GET(req: NextRequest) {
               },
             },
             order_source: { $ifNull: ["$order_source.name", null] },
-            product: "$product_variant.product", // Alias for easier access in match
+            product: "$product_variant.product",
+            // Format notes with created_by info
+            notes: {
+              $map: {
+                input: "$notes",
+                as: "note",
+                in: {
+                  _id: "$$note._id",
+                  content: "$$note.content",
+                  created_by: {
+                    $arrayElemAt: [
+                      {
+                        $filter: {
+                          input: "$notes_created_by",
+                          as: "admin",
+                          cond: { $eq: ["$$admin._id", "$$note.created_by"] }
+                        }
+                      },
+                      0
+                    ]
+                  },
+                  createdAt: "$$note.createdAt",
+                  updatedAt: "$$note.updatedAt",
+                },
+              },
+            },
           },
         },
+        // Match conditions including search
         {
           $match: {
             ...filter,
@@ -307,47 +353,20 @@ export async function GET(req: NextRequest) {
               { "product.title": regex },
               { "customer.name": regex },
               { "customer.email": regex },
+              { "notes.content": regex },
             ],
           },
         },
         { $sort: { createdAt: -1 } },
         { $skip: skip },
         { $limit: limit },
-        {
-          $lookup: {
-            // Re-populate product_variant and its product for the final output
-            from: "ProductVariant",
-            localField: "product_variant_id",
-            foreignField: "_id",
-            as: "product_variant",
-          },
-        },
-        {
-          $unwind: {
-            path: "$product_variant",
-            preserveNullAndEmptyArrays: true,
-          },
-        },
-        {
-          $lookup: {
-            from: "Product",
-            localField: "product_variant.product_id",
-            foreignField: "_id",
-            as: "product_variant.product",
-          },
-        },
-        {
-          $unwind: {
-            path: "$product_variant.product",
-            preserveNullAndEmptyArrays: true,
-          },
-        },
       ];
 
       const countPipeline: any[] = [
+        // Same lookups as main pipeline...
         {
           $lookup: {
-            from: "ProductVariant",
+            from: "productvariants",
             localField: "product_variant_id",
             foreignField: "_id",
             as: "product_variant",
@@ -361,7 +380,7 @@ export async function GET(req: NextRequest) {
         },
         {
           $lookup: {
-            from: "Product",
+            from: "products",
             localField: "product_variant.product_id",
             foreignField: "_id",
             as: "product_variant.product",
@@ -385,8 +404,16 @@ export async function GET(req: NextRequest) {
           $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
         },
         {
+          $lookup: {
+            from: "incompleteordernotes",
+            localField: "_id",
+            foreignField: "incomplete_order",
+            as: "notes",
+          },
+        },
+        {
           $addFields: {
-            product: "$product_variant.product", // Alias for easier access in match
+            product: "$product_variant.product",
           },
         },
         {
@@ -399,6 +426,7 @@ export async function GET(req: NextRequest) {
               { "product.title": regex },
               { "customer.name": regex },
               { "customer.email": regex },
+              { "notes.content": regex },
             ],
           },
         },
@@ -436,19 +464,26 @@ export async function GET(req: NextRequest) {
         })
         .populate("assign_to", "name email phone _id")
         .populate("order_source", "name")
+        .populate({
+          path: "notes",
+          populate: {
+            path: "created_by",
+            select: "name email _id",
+          },
+          options: { sort: { createdAt: -1 } },
+        })
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       IncompleteOrderModel.countDocuments(filter),
     ]);
-    console.log(allOrdersRaw[0]);
+
     const allOrders = allOrdersRaw.map((order: any) => ({
       ...order,
       order_source: order.order_source?.name || null,
     }));
 
-    // ------------------ Response ------------------
     return createSuccessResponse({
       data: allOrders,
       pagination: {

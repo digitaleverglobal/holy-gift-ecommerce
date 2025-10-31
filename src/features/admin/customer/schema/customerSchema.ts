@@ -3,6 +3,7 @@ import { IBlockInfo, ICustomerDoc } from "../types/customerType";
 import { OrderModel } from "@/database/models";
 import { OrderLimiterSettingsModel } from "../../order-limit/schema/orderLimitSchema";
 
+
 const BlockInfoSchema = new Schema<IBlockInfo>(
   {
     status: {
@@ -15,10 +16,10 @@ const BlockInfoSchema = new Schema<IBlockInfo>(
     device_id: { type: String },
     phone_number: { type: String },
     blocked_at: { type: Date, default: null },
+    unblock_at: { type: Date, default: null }, // 🆕 NEW FIELD: When auto-block expires
   },
   { _id: false },
 );
-
 const CustomerSchema = new Schema<ICustomerDoc>(
   {
     name: { type: String, required: true },
@@ -58,15 +59,45 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
   ip_address?: string;
   phone_number?: string;
 }) {
+  console.log("🔍 evaluateBlockStatus METHOD CALLED for customer:", this.phone);
+  console.log("🔍 Options received:", options);
   const { device_id, ip_address, phone_number } = options;
-  const settings = await OrderLimiterSettingsModel.findOne() 
+  const settings = await OrderLimiterSettingsModel.findOne();
 
   if (!settings || !settings.enable_order_limiter) return false;
+  // 🟢 Skip if customer is whitelisted
+  if (this.block_info?.status === 'whitelisted') {
+    return false;
+  }
+
+  // 🟢 Skip if customer is permanently blocked (admin decision prevails)
+  if (this.block_info?.status === 'permanent') {
+    return true; // Already blocked
+  }
 
   const timeLimit = settings.time_limit_minutes * 60 * 1000;
-  const since = new Date(Date.now() - timeLimit);
+  
+  // 🆕 Determine the "since" date - use unblock_at if available, otherwise use time-based window
+  let since: Date;
+  if (this.block_info?.unblock_at && new Date() < this.block_info.unblock_at) {
+    // Customer is still in unblock period, check orders only after unblock_at
+    since = this.block_info.unblock_at;
+  } else if (this.block_info?.unblock_at && new Date() >= this.block_info.unblock_at) {
+    // Unblock period has passed, reset to normal time-based checking
+    since = new Date(Date.now() - timeLimit);
+    // Clear the unblock_at since period has expired
+    this.block_info.unblock_at = null;
+    if (this.block_info.status === 'auto_blocked') {
+      this.block_info.status = 'none';
+      this.status = 'active';
+    }
+    await this.save();
+  } else {
+    // No unblock period set, use normal time-based checking
+    since = new Date(Date.now() - timeLimit);
+  }
 
-  // Build the dynamic "OR" query for combinations
+  // Build query conditions
   const conditions: Record<string, any>[] = [];
 
   if (settings.check_by_ip_address && ip_address) {
@@ -81,18 +112,18 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
     conditions.push({ phone: phone_number });
   }
 
-  // If no check type is enabled or data missing, skip
   if (conditions.length === 0) return false;
 
-  // Combine checks: any of the conditions can trigger blocking
   const query: Record<string, any> = {
-    createdAt: { $gte: since },
+    createdAt: { $gte: since }, // 🆕 Now uses dynamic "since" date
     $or: conditions,
   };
 
   const recentOrders = await OrderModel.countDocuments(query);
-
   if (recentOrders >= settings.maximum_orders) {
+    // Calculate unblock time (10 hours from now)
+    const unblockAt = new Date(Date.now() + 10 * 60 * 60 * 1000);
+    
     this.block_info = {
       status: "auto_blocked",
       reason: `Exceeded ${settings.maximum_orders} order(s) within ${settings.time_limit_minutes} minute(s)`,
@@ -100,6 +131,7 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
       device_id,
       phone_number,
       blocked_at: new Date(),
+      unblock_at: unblockAt, // 🆕 Set when customer will be auto-unblocked
     };
     this.status = "blocked";
     await this.save();

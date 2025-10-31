@@ -49,7 +49,7 @@ interface OrderLimiterComponentProps {
   currentPage: number;
 }
 
-const OrderLimiterComponent = ({ 
+const BlockedCustomersComponent = ({ 
   blockedCustomers, 
   pagination, 
   currentPage, 
@@ -444,4 +444,4 @@ const OrderLimiterComponent = ({
   );
 };
 
-export default OrderLimiterComponent;
+export default BlockedCustomersComponent;
