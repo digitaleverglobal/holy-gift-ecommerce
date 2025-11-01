@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import BlockedEntryTable from "./BlockedEntryTable";
 import AddBlockedEntryDialog from "./AddBlockedEntryDialog";
 import OfficeIpTable from "./OfficeIpTable";
+import OfficeIpCreateDialog from "./OfficeIpCreateDialog";
 import { blockedEntryApi } from "../lib/blockedEntryApi";
 import {
   BlockedEntryTableData,
@@ -42,6 +43,10 @@ export default function IPMobileBlockedManager({
   const [activeTab, setActiveTab] = useState(
     (searchParams.get("tab") as "blocked" | "office-ip") || "blocked"
   );
+
+  // Dialog states
+  const [officeIpCreateDialogOpen, setOfficeIpCreateDialogOpen] =
+    useState(false);
 
   // Initialize data and pagination from server response
   const [data, setData] = useState<BlockedEntryTableData[]>(
@@ -146,6 +151,12 @@ export default function IPMobileBlockedManager({
     router.refresh();
   };
 
+  // Handle office IP create success
+  const handleOfficeIpCreateSuccess = () => {
+    setOfficeIpCreateDialogOpen(false);
+    router.refresh();
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -179,6 +190,15 @@ export default function IPMobileBlockedManager({
                 </Button>
               }
             />
+          )}
+          {activeTab === "office-ip" && (
+            <Button
+              onClick={() => setOfficeIpCreateDialogOpen(true)}
+              className="flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Add IP
+            </Button>
           )}
         </div>
       </div>
@@ -222,6 +242,13 @@ export default function IPMobileBlockedManager({
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Office IP Create Dialog */}
+      <OfficeIpCreateDialog
+        open={officeIpCreateDialogOpen}
+        onOpenChange={setOfficeIpCreateDialogOpen}
+        onSuccess={handleOfficeIpCreateSuccess}
+      />
     </div>
   );
 }

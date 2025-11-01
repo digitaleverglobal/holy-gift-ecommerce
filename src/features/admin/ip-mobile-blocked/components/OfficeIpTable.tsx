@@ -50,7 +50,6 @@ import type {
   OfficeIpTableData,
   OfficeIpApiResponse,
 } from "@/features/admin/ip-mobile-blocked/types/officeIpTypes";
-import OfficeIpCreateDialog from "./OfficeIpCreateDialog";
 import OfficeIpEditDialog from "./OfficeIpEditDialog";
 
 interface OfficeIpTableProps {
@@ -66,7 +65,6 @@ const OfficeIpTable: React.FC<OfficeIpTableProps> = ({
   const search = searchParams.get("search") || "";
 
   // Dialog states
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<OfficeIpTableData | null>(
@@ -127,10 +125,6 @@ const OfficeIpTable: React.FC<OfficeIpTableProps> = ({
 
   const currentPage = Number(searchParams.get("page") || 1);
 
-  const handleCreate = () => {
-    setCreateDialogOpen(true);
-  };
-
   const handleEdit = (item: OfficeIpTableData) => {
     setSelectedItem(item);
     setEditDialogOpen(true);
@@ -142,11 +136,6 @@ const OfficeIpTable: React.FC<OfficeIpTableProps> = ({
   };
 
   const handleRefresh = () => {
-    router.refresh();
-  };
-
-  const handleCreateSuccess = () => {
-    setCreateDialogOpen(false);
     router.refresh();
   };
 
@@ -260,32 +249,6 @@ const OfficeIpTable: React.FC<OfficeIpTableProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Header with Add Button */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold">Office IP Whitelist</h2>
-          <p className="text-sm text-muted-foreground">
-            Manage office IP addresses for admin access control
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={isPending}
-          >
-            <RotateCcw
-              className={`h-4 w-4 ${isPending ? "animate-spin" : ""}`}
-            />
-          </Button>
-          <Button onClick={handleCreate} className="w-fit">
-            <Plus className="mr-2 h-4 w-4" />
-            Add IP
-          </Button>
-        </div>
-      </div>
-
       {/* Search and Filter */}
       <Card>
         <CardHeader>
@@ -328,12 +291,6 @@ const OfficeIpTable: React.FC<OfficeIpTableProps> = ({
       </Card>
 
       {/* Dialogs */}
-      <OfficeIpCreateDialog
-        open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
-        onSuccess={handleCreateSuccess}
-      />
-
       {selectedItem && (
         <OfficeIpEditDialog
           open={editDialogOpen}
