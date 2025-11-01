@@ -2,47 +2,57 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { formatCurrency } from "@/utils/formatCurrency";
-import { Clock, Flame, Star, Timer, TrendingUp, Zap } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  Clock,
+  Flame,
+  Star,
+  ArrowRight,
+  ShoppingBag,
+  Sparkles,
+  Zap,
+  Tag,
+  Gift,
+  TrendingUp,
+  Percent,
+  Timer,
+  Eye,
+  ShoppingCart,
+  Heart,
+  Award,
+} from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Pagination, EffectFade } from "swiper/modules";
+import { Autoplay, Pagination, Navigation, EffectFade } from "swiper/modules";
 import {
   getHomeCampaigns,
   type HomeCampaign,
   type HomeCampaignProduct,
 } from "@/lib/api/home-campaigns";
 import { Button } from "@/components/ui/button";
-import { FaCartPlus } from "react-icons/fa";
+import { T2ProductCard } from "./T2ProductCard";
 
 // Import Swiper styles
 import "swiper/css";
 import "swiper/css/pagination";
+import "swiper/css/navigation";
 import "swiper/css/effect-fade";
 
 // ============================================
 // TYPES & CONSTANTS
 // ============================================
 
-type CampaignVariant = "full" | "compact" | "grid" | "minimal" | "modern";
-type CountdownVariant =
-  | "full"
-  | "compact"
-  | "minimal"
-  | "inline"
-  | "gradient"
-  | "neon"
-  | "glass"
-  | "flip"
-  | "circular"
-  | "modern";
-
-type ProductCardVariant = "default" | "compact" | "detailed";
+type CampaignVariant =
+  | "centered"
+  | "featured"
+  | "magazine"
+  | "gallery"
+  | "zigzag"
+  | "overlay-cards"
+  | "sidebar-sticky"
+  | "banner-grid";
 
 interface CampaignSectionProps {
   variant?: CampaignVariant;
-  countdownVariant?: CountdownVariant;
-  productCardVariant?: ProductCardVariant;
   maxCampaigns?: number;
   showSeparators?: boolean;
 }
@@ -52,7 +62,7 @@ interface CampaignSectionProps {
 // ============================================
 
 const customStyles = `
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
   
   .campaign-title-bengali {
     font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'SolaimanLipi', system-ui, sans-serif;
@@ -68,19 +78,87 @@ const customStyles = `
     letter-spacing: 0.01em;
   }
   
-  .campaign-swiper .swiper-pagination {
-    bottom: 16px !important;
+  /* Product Slider Styles */
+  .product-swiper .swiper-button-next,
+  .product-swiper .swiper-button-prev {
+    color: rgb(251, 57, 4) !important;
+    background: white !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    border: 1px solid rgb(227, 230, 232) !important;
+    transition: all 0.3s ease !important;
   }
-  .campaign-swiper .swiper-pagination-bullet {
+
+  .product-swiper .swiper-button-next:hover,
+  .product-swiper .swiper-button-prev:hover {
+    background: rgb(251, 57, 4) !important;
+    color: white !important;
+    transform: scale(1.1) !important;
+    box-shadow: 0 6px 20px rgba(251, 57, 4, 0.4) !important;
+  }
+
+  .product-swiper .swiper-button-next::after,
+  .product-swiper .swiper-button-prev::after {
+    font-size: 16px !important;
+    font-weight: bold !important;
+  }
+
+  .product-swiper .swiper-pagination-bullet {
     width: 8px !important;
     height: 8px !important;
-    margin: 0 4px !important;
+    background: rgb(227, 230, 232) !important;
+    opacity: 1 !important;
     transition: all 0.3s ease !important;
-    background: rgba(255, 255, 255, 0.6) !important;
   }
-  .campaign-swiper .swiper-pagination-bullet-active {
-    transform: scale(1.2) !important;
-    background: #3b82f6 !important;
+
+  .product-swiper .swiper-pagination-bullet-active {
+    background: rgb(251, 57, 4) !important;
+    width: 24px !important;
+    border-radius: 4px !important;
+  }
+
+  /* Banner Slider Styles */
+  .banner-swiper .swiper-pagination {
+    bottom: 20px !important;
+  }
+
+  .banner-swiper .swiper-pagination-bullet {
+    width: 10px !important;
+    height: 10px !important;
+    background: white !important;
+    opacity: 0.6 !important;
+    transition: all 0.3s ease !important;
+  }
+
+  .banner-swiper .swiper-pagination-bullet-active {
+    opacity: 1 !important;
+    width: 28px !important;
+    border-radius: 5px !important;
+  }
+
+  .banner-swiper .swiper-button-next,
+  .banner-swiper .swiper-button-prev {
+    color: white !important;
+    background: rgba(0, 0, 0, 0.5) !important;
+    backdrop-filter: blur(4px) !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    transition: all 0.3s ease !important;
+  }
+
+  .banner-swiper .swiper-button-next:hover,
+  .banner-swiper .swiper-button-prev:hover {
+    background: rgb(251, 57, 4) !important;
+    transform: scale(1.1) !important;
+  }
+
+  .banner-swiper .swiper-button-next::after,
+  .banner-swiper .swiper-button-prev::after {
+    font-size: 18px !important;
+    font-weight: bold !important;
   }
 `;
 
@@ -105,21 +183,12 @@ const getFontClass = (text: string, type: "title" | "description"): string => {
 };
 
 // ============================================
-// COUNTDOWN TIMER VARIANTS
+// COUNTDOWN TIMER COMPONENT
 // ============================================
 
 interface CountdownProps {
   endDate: string;
-  variant?: CountdownVariant;
-}
-// ============================================
-// TYPES
-// ============================================
-
-
-interface CountdownProps {
-  endDate: string;
-  variant?: CountdownVariant;
+  variant?: "default" | "modern" | "minimal" | "card" | "compact";
 }
 
 interface TimeLeft {
@@ -129,11 +198,7 @@ interface TimeLeft {
   seconds: number;
 }
 
-// ============================================
-// COUNTDOWN TIMER COMPONENT
-// ============================================
-
-export function CountdownTimer({ endDate, variant = "gradient" }: CountdownProps) {
+function CountdownTimer({ endDate, variant = "default" }: CountdownProps) {
   const [timeLeft, setTimeLeft] = useState<TimeLeft>({
     days: 0,
     hours: 0,
@@ -171,706 +236,177 @@ export function CountdownTimer({ endDate, variant = "gradient" }: CountdownProps
     return () => clearInterval(timer);
   }, [endDate]);
 
-  if (!mounted) {
-    return <div className="h-32 bg-muted/20 rounded-xl animate-pulse" />;
-  }
+  if (!mounted) return null;
 
   if (isExpired) {
     return (
-      <div className="flex items-center justify-center space-x-3 bg-gradient-to-r from-red-500 to-pink-500 text-white px-6 py-4 rounded-xl shadow-lg">
-        <Clock className="w-5 h-5" />
-        <span className="font-bold text-lg">Campaign Ended</span>
+      <div className="inline-flex items-center gap-2 bg-red-50 text-red-600 px-4 py-2 rounded-lg border border-red-200">
+        <Clock className="w-4 h-4" />
+        <span className="text-sm font-semibold">Campaign Ended</span>
       </div>
     );
   }
 
-  const timeUnits = [
-    { label: "Days", value: timeLeft.days, color: "blue" },
-    { label: "Hours", value: timeLeft.hours, color: "green" },
-    { label: "Minutes", value: timeLeft.minutes, color: "yellow" },
-    { label: "Seconds", value: timeLeft.seconds, color: "red" },
-  ];
-
-  switch (variant) {
-    // 1. GRADIENT VARIANT (Beautiful gradients with glow)
-    case "gradient":
-      return (
-        <div className="relative">
-          {/* Glow effect */}
-          <div className="absolute inset-0 bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-orange-500/20 blur-2xl rounded-2xl" />
-          
-          <div className="relative bg-gradient-to-br from-white via-gray-50 to-white dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xl">
-            {/* Header */}
-            <div className="flex items-center justify-center space-x-2 mb-5">
-              <div className="p-2 bg-gradient-to-br from-orange-500 to-pink-500 rounded-lg shadow-lg">
-                <Flame className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-lg font-bold bg-gradient-to-r from-orange-600 to-pink-600 bg-clip-text text-transparent">
-                Offer Ends In
-              </span>
-            </div>
-
-            {/* Timer */}
-            <div className="grid grid-cols-4 gap-3">
-              {timeUnits.map((unit, index) => (
-                <motion.div
-                  key={unit.label}
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="relative group"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl opacity-0 group-hover:opacity-100 blur transition-opacity duration-300" />
-                  
-                  <div className="relative bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900 rounded-xl p-4 border border-gray-200 dark:border-gray-700 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={unit.value}
-                        initial={{ y: -20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={{ y: 20, opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="text-center"
-                      >
-                        <div className="text-3xl font-black bg-gradient-to-br from-purple-600 to-pink-600 bg-clip-text text-transparent mb-1">
-                          {unit.value.toString().padStart(2, "0")}
-                        </div>
-                        <div className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                          {unit.label}
-                        </div>
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Urgency indicator */}
-            {timeLeft.days === 0 && timeLeft.hours < 6 && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-4 flex items-center justify-center space-x-2 text-red-600 dark:text-red-400"
-              >
-                <Zap className="w-4 h-4 animate-pulse" />
-                <span className="text-sm font-bold">Hurry! Limited time left!</span>
-              </motion.div>
-            )}
-          </div>
-        </div>
-      );
-
-    // 2. NEON VARIANT (Cyberpunk/neon glow effect)
-    case "neon":
-      return (
-        <div className="relative bg-black p-6 rounded-2xl overflow-hidden">
-          {/* Animated background */}
-          <div className="absolute inset-0 opacity-30">
-            <div className="absolute inset-0 bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500 animate-pulse" />
-          </div>
-
-          {/* Neon border effect */}
-          <div className="absolute inset-0 rounded-2xl border-2 border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.5)]" />
-
-          <div className="relative z-10">
-            {/* Header */}
-            <div className="flex items-center justify-center space-x-2 mb-6">
-              <Timer className="w-5 h-5 text-cyan-400 animate-pulse" />
-              <span className="text-lg font-black text-cyan-400 uppercase tracking-widest" style={{ textShadow: "0 0 10px rgba(6,182,212,0.8)" }}>
-                Time Remaining
-              </span>
-            </div>
-
-            {/* Timer */}
-            <div className="grid grid-cols-4 gap-4">
-              {timeUnits.map((unit, index) => (
-                <div key={unit.label} className="relative">
-                  {/* Neon glow box */}
-                  <div className="absolute inset-0 bg-cyan-500/20 rounded-lg blur-sm" />
-                  
-                  <div className="relative bg-gray-900 rounded-lg p-4 border-2 border-cyan-500/50 shadow-[0_0_15px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] transition-all duration-300">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={unit.value}
-                        initial={{ rotateX: 90, opacity: 0 }}
-                        animate={{ rotateX: 0, opacity: 1 }}
-                        exit={{ rotateX: -90, opacity: 0 }}
-                        transition={{ duration: 0.4 }}
-                        className="text-center"
-                      >
-                        <div className="text-4xl font-black text-cyan-400 mb-1" style={{ textShadow: "0 0 10px rgba(6,182,212,0.8)" }}>
-                          {unit.value.toString().padStart(2, "0")}
-                        </div>
-                        <div className="text-xs font-bold text-pink-400 uppercase tracking-widest">
-                          {unit.label}
-                        </div>
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Bottom text */}
-            <div className="mt-4 text-center">
-              <span className="text-sm text-pink-400 font-semibold animate-pulse">
-                ⚡ Don't miss out! ⚡
-              </span>
-            </div>
-          </div>
-        </div>
-      );
-
-    // 3. GLASS VARIANT (Glassmorphism design)
-    case "glass":
-      return (
-        <div className="relative">
-          {/* Colorful background blobs */}
-          <div className="absolute inset-0 overflow-hidden rounded-2xl">
-            <div className="absolute -top-10 -left-10 w-40 h-40 bg-purple-500 rounded-full mix-blend-multiply filter blur-2xl opacity-30 animate-pulse" />
-            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-pink-500 rounded-full mix-blend-multiply filter blur-2xl opacity-30 animate-pulse" style={{ animationDelay: "1s" }} />
-            <div className="absolute top-1/2 left-1/2 w-40 h-40 bg-blue-500 rounded-full mix-blend-multiply filter blur-2xl opacity-30 animate-pulse" style={{ animationDelay: "2s" }} />
-          </div>
-
-          {/* Glass container */}
-          <div className="relative backdrop-blur-xl bg-white/40 dark:bg-gray-900/40 p-6 rounded-2xl border border-white/20 shadow-2xl">
-            {/* Header */}
-            <div className="flex items-center justify-center space-x-2 mb-5">
-              <div className="p-2 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-full">
-                <Clock className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-              </div>
-              <span className="text-base font-bold text-gray-800 dark:text-white">
-                Limited Time Offer
-              </span>
-            </div>
-
-            {/* Timer */}
-            <div className="grid grid-cols-4 gap-3">
-              {timeUnits.map((unit, index) => (
-                <motion.div
-                  key={unit.label}
-                  whileHover={{ scale: 1.05, y: -5 }}
-                  className="backdrop-blur-md bg-white/60 dark:bg-gray-800/60 rounded-xl p-3 border border-white/30 shadow-lg hover:shadow-xl transition-all duration-300"
-                >
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={unit.value}
-                      initial={{ scale: 0.8, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 1.2, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="text-center"
-                    >
-                      <div className="text-3xl font-black text-purple-600 dark:text-purple-400 mb-1">
-                        {unit.value.toString().padStart(2, "0")}
-                      </div>
-                      <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase">
-                        {unit.label}
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </div>
-      );
-
-    // 4. FLIP VARIANT (Flip card animation)
-    case "flip":
-      return (
-        <div className="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-6 rounded-2xl shadow-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-center space-x-2 mb-5 text-white">
-            <TrendingUp className="w-5 h-5 animate-bounce" />
-            <span className="text-lg font-bold">Flash Sale Ends In</span>
-          </div>
-
-          {/* Timer with flip effect */}
-          <div className="grid grid-cols-4 gap-3">
-            {timeUnits.map((unit, index) => (
-              <div key={unit.label} className="perspective-1000">
-                <div className="relative h-24">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={unit.value}
-                      initial={{ rotateX: -90 }}
-                      animate={{ rotateX: 0 }}
-                      exit={{ rotateX: 90 }}
-                      transition={{ duration: 0.6, ease: "easeOut" }}
-                      className="absolute inset-0"
-                      style={{ transformStyle: "preserve-3d" }}
-                    >
-                      <div className="bg-white rounded-lg shadow-xl p-3 h-full flex flex-col items-center justify-center">
-                        <div className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-br from-indigo-600 to-pink-600 mb-1">
-                          {unit.value.toString().padStart(2, "0")}
-                        </div>
-                        <div className="text-xs font-bold text-gray-600 uppercase tracking-wider">
-                          {unit.label}
-                        </div>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Progress bar */}
-          <div className="mt-5">
-            <div className="h-2 bg-white/30 rounded-full overflow-hidden">
-              <motion.div
-                className="h-full bg-white rounded-full"
-                initial={{ width: "100%" }}
-                animate={{ width: "0%" }}
-                transition={{
-                  duration: new Date(endDate).getTime() - new Date().getTime(),
-                  ease: "linear",
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      );
-
-    // 5. CIRCULAR VARIANT (Circular progress rings)
-    case "circular":
-      return (
-        <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl">
-          {/* Header */}
-          <div className="text-center mb-6">
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-1">
-              Deal Expires In
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Grab it before it's gone!
-            </p>
-          </div>
-
-          {/* Circular timers */}
-          <div className="grid grid-cols-4 gap-4">
-            {timeUnits.map((unit, index) => {
-              const maxValue = unit.label === "Days" ? 365 : unit.label === "Hours" ? 24 : 60;
-              const percentage = (unit.value / maxValue) * 100;
-              const circumference = 2 * Math.PI * 35;
-              const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
-              return (
-                <div key={unit.label} className="flex flex-col items-center">
-                  <div className="relative w-20 h-20">
-                    {/* Background circle */}
-                    <svg className="transform -rotate-90 w-20 h-20">
-                      <circle
-                        cx="40"
-                        cy="40"
-                        r="35"
-                        stroke="currentColor"
-                        strokeWidth="6"
-                        fill="none"
-                        className="text-slate-200 dark:text-slate-700"
-                      />
-                      {/* Progress circle */}
-                      <motion.circle
-                        cx="40"
-                        cy="40"
-                        r="35"
-                        stroke="currentColor"
-                        strokeWidth="6"
-                        fill="none"
-                        strokeDasharray={circumference}
-                        strokeDashoffset={strokeDashoffset}
-                        strokeLinecap="round"
-                        className={`
-                          ${index === 0 ? "text-blue-500" : ""}
-                          ${index === 1 ? "text-green-500" : ""}
-                          ${index === 2 ? "text-yellow-500" : ""}
-                          ${index === 3 ? "text-red-500" : ""}
-                        `}
-                        initial={{ strokeDashoffset: circumference }}
-                        animate={{ strokeDashoffset }}
-                        transition={{ duration: 1, ease: "easeOut" }}
-                      />
-                    </svg>
-
-                    {/* Value in center */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <AnimatePresence mode="wait">
-                        <motion.span
-                          key={unit.value}
-                          initial={{ scale: 0, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0, opacity: 0 }}
-                          className="text-2xl font-black text-slate-800 dark:text-slate-100"
-                        >
-                          {unit.value.toString().padStart(2, "0")}
-                        </motion.span>
-                      </AnimatePresence>
-                    </div>
-                  </div>
-
-                  {/* Label */}
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-2 uppercase tracking-wider">
-                    {unit.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      );
-
-    // 6. MODERN VARIANT (Clean, modern design)
-    case "modern":
-      return (
-        <div className="relative overflow-hidden bg-gradient-to-r from-blue-600 to-purple-600 p-6 rounded-2xl shadow-2xl">
-          {/* Animated background pattern */}
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute inset-0" style={{
-              backgroundImage: `repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,0.1) 10px, rgba(255,255,255,0.1) 20px)`
-            }} />
-          </div>
-
-          <div className="relative z-10">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center space-x-2">
-                <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
-                  <Flame className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-white font-bold text-lg">Hot Deal!</h3>
-                  <p className="text-white/80 text-xs">Limited Time Only</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Timer */}
-            <div className="grid grid-cols-4 gap-3">
-              {timeUnits.map((unit, index) => (
-                <motion.div
-                  key={unit.label}
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/20 hover:bg-white/20 transition-all duration-300"
-                >
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={unit.value}
-                      initial={{ y: -10, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: 10, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="text-center"
-                    >
-                      <div className="text-3xl font-black text-white mb-1">
-                        {unit.value.toString().padStart(2, "0")}
-                      </div>
-                      <div className="text-xs font-semibold text-white/70 uppercase tracking-wider">
-                        {unit.label}
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  {/* Separator dots */}
-                  {index < 3 && (
-                    <div className="absolute right-0 top-1/2 transform translate-x-1/2 -translate-y-1/2 hidden sm:block">
-                      <div className="flex flex-col space-y-1">
-                        <div className="w-1 h-1 bg-white/50 rounded-full" />
-                        <div className="w-1 h-1 bg-white/50 rounded-full" />
-                      </div>
-                    </div>
-                  )}
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Call to action */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="mt-5 text-center"
-            >
-              <p className="text-white/90 text-sm font-medium">
-                ⏰ Hurry up! Offer expires soon
-              </p>
-            </motion.div>
-          </div>
-        </div>
-      );
-
-    // 7. COMPACT VARIANT (Original compact)
-    case "compact":
-      return (
-        <div className="flex items-center space-x-2 bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20 px-4 py-2 rounded-lg border border-orange-200 dark:border-orange-800">
-          <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-          <div className="flex items-center space-x-1.5 text-sm font-semibold">
-            {timeLeft.days > 0 && (
-              <span className="text-blue-600 dark:text-blue-400">
-                {timeLeft.days}d
-              </span>
-            )}
-            <span className="text-green-600 dark:text-green-400">
-              {timeLeft.hours.toString().padStart(2, "0")}h
-            </span>
-            <span className="text-yellow-600 dark:text-yellow-400">
-              {timeLeft.minutes.toString().padStart(2, "0")}m
-            </span>
-            <span className="text-red-600 dark:text-red-400">
-              {timeLeft.seconds.toString().padStart(2, "0")}s
-            </span>
-          </div>
-        </div>
-      );
-
-    // 8. MINIMAL VARIANT
-    case "minimal":
-      return (
-        <div className="flex items-center space-x-3 text-sm">
-          <Clock className="w-4 h-4 text-primary" />
-          <span className="font-medium text-foreground">
-            {timeLeft.days > 0 && `${timeLeft.days}d `}
-            {timeLeft.hours}h {timeLeft.minutes}m
-          </span>
-        </div>
-      );
-
-    // 9. INLINE VARIANT
-    case "inline":
-      return (
-        <div className="inline-flex items-center space-x-2 bg-orange-100 dark:bg-orange-900/20 px-3 py-1.5 rounded-full text-xs font-medium text-orange-700 dark:text-orange-300">
-          <Clock className="w-3 h-3" />
-          <span>
-            {timeLeft.days > 0 && `${timeLeft.days}d `}
-            {timeLeft.hours.toString().padStart(2, "0")}:
-            {timeLeft.minutes.toString().padStart(2, "0")}:
+  // Compact Variant
+  if (variant === "compact") {
+    return (
+      <div className="inline-flex items-center gap-2 text-sm">
+        <Timer className="w-4 h-4 text-[rgb(251,57,4)]" />
+        <div className="flex items-center gap-1 font-semibold text-gray-700">
+          {timeLeft.days > 0 && (
+            <>
+              <span className="text-[rgb(251,57,4)]">{timeLeft.days}</span>
+              <span className="text-gray-400 text-xs">d</span>
+            </>
+          )}
+          <span>{timeLeft.hours.toString().padStart(2, "0")}</span>
+          <span className="text-gray-400">:</span>
+          <span>{timeLeft.minutes.toString().padStart(2, "0")}</span>
+          <span className="text-gray-400">:</span>
+          <span className="text-[rgb(251,57,4)]">
             {timeLeft.seconds.toString().padStart(2, "0")}
           </span>
         </div>
-      );
+      </div>
+    );
+  }
 
-    // 10. FULL VARIANT (Original full)
-    case "full":
-    default:
-      return (
-        <div className="bg-gradient-to-r from-orange-100 via-red-50 to-red-100 dark:from-orange-900/20 dark:via-red-900/10 dark:to-red-900/20 p-4 rounded-xl border border-orange-200 dark:border-orange-800 shadow-sm">
-          <div className="flex items-center justify-center space-x-2 mb-3">
-            <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-            <span className="text-sm font-medium text-orange-700 dark:text-orange-300">
-              Campaign Ends In
-            </span>
-          </div>
-          <div className="grid grid-cols-4 gap-3 text-center">
-            {[
-              {
-                label: "Days",
-                value: timeLeft.days,
-                color: "from-blue-500 to-blue-600",
-              },
-              {
-                label: "Hours",
-                value: timeLeft.hours,
-                color: "from-green-500 to-green-600",
-              },
-              {
-                label: "Mins",
-                value: timeLeft.minutes,
-                color: "from-yellow-500 to-yellow-600",
-              },
-              {
-                label: "Secs",
-                value: timeLeft.seconds,
-                color: "from-red-500 to-red-600",
-              },
-            ].map((item) => (
-              <div key={item.label} className="relative">
-                <div
-                  className={`bg-gradient-to-br ${item.color} rounded-lg p-3 shadow-lg text-white`}
-                >
-                  <div className="text-xl font-bold">
-                    {item.value.toString().padStart(2, "0")}
-                  </div>
-                  <div className="text-xs opacity-90 font-medium">
-                    {item.label}
-                  </div>
+  // Modern Variant
+  if (variant === "modern") {
+    return (
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+          <Clock className="w-5 h-5 text-[rgb(251,57,4)]" />
+          <span>Ends in</span>
+        </div>
+        <div className="flex items-center gap-2">
+          {timeLeft.days > 0 && (
+            <>
+              <div className="bg-gradient-to-br from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white rounded-xl px-3 py-2.5 min-w-[3.5rem] text-center shadow-lg">
+                <div className="text-2xl font-black leading-none">
+                  {timeLeft.days}
+                </div>
+                <div className="text-[10px] font-semibold opacity-90 mt-1">
+                  DAYS
                 </div>
               </div>
-            ))}
+              <span className="text-xl font-bold text-gray-300">:</span>
+            </>
+          )}
+          <div className="bg-gradient-to-br from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white rounded-xl px-3 py-2.5 min-w-[3.5rem] text-center shadow-lg">
+            <div className="text-2xl font-black leading-none">
+              {timeLeft.hours.toString().padStart(2, "0")}
+            </div>
+            <div className="text-[10px] font-semibold opacity-90 mt-1">HRS</div>
+          </div>
+          <span className="text-xl font-bold text-gray-300">:</span>
+          <div className="bg-gradient-to-br from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white rounded-xl px-3 py-2.5 min-w-[3.5rem] text-center shadow-lg">
+            <div className="text-2xl font-black leading-none">
+              {timeLeft.minutes.toString().padStart(2, "0")}
+            </div>
+            <div className="text-[10px] font-semibold opacity-90 mt-1">MIN</div>
+          </div>
+          <span className="text-xl font-bold text-gray-300">:</span>
+          <div className="bg-gradient-to-br from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white rounded-xl px-3 py-2.5 min-w-[3.5rem] text-center shadow-lg">
+            <div className="text-2xl font-black leading-none">
+              {timeLeft.seconds.toString().padStart(2, "0")}
+            </div>
+            <div className="text-[10px] font-semibold opacity-90 mt-1">SEC</div>
           </div>
         </div>
-      );
+      </div>
+    );
   }
-}
 
-// ============================================
-// PRODUCT CARD VARIANTS
-// ============================================
+  // Card Variant
+  if (variant === "card") {
+    return (
+      <div className="inline-flex items-center gap-3 bg-white rounded-xl px-5 py-3 shadow-lg border border-gray-100">
+        <div className="flex items-center gap-2">
+          <div className="w-10 h-10 bg-gradient-to-br from-[rgb(251,57,4)] to-[rgb(245,138,61)] rounded-lg flex items-center justify-center">
+            <Clock className="w-5 h-5 text-white" />
+          </div>
+          <span className="text-sm font-semibold text-gray-700">Ends in</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-lg font-bold">
+          {timeLeft.days > 0 && (
+            <>
+              <span className="text-[rgb(251,57,4)]">{timeLeft.days}</span>
+              <span className="text-gray-400 text-sm">d</span>
+            </>
+          )}
+          <span className="text-gray-900">
+            {timeLeft.hours.toString().padStart(2, "0")}
+          </span>
+          <span className="text-gray-400">:</span>
+          <span className="text-gray-900">
+            {timeLeft.minutes.toString().padStart(2, "0")}
+          </span>
+          <span className="text-gray-400">:</span>
+          <span className="text-[rgb(251,57,4)]">
+            {timeLeft.seconds.toString().padStart(2, "0")}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
-interface ProductCardProps {
-  product: HomeCampaignProduct;
-  variant?: ProductCardVariant;
-}
+  // Minimal Variant
+  if (variant === "minimal") {
+    return (
+      <div className="inline-flex items-center gap-2 text-gray-700">
+        <Clock className="w-4 h-4 text-[rgb(251,57,4)]" />
+        <div className="flex items-center gap-1 text-sm font-semibold">
+          {timeLeft.days > 0 && (
+            <>
+              <span className="text-[rgb(251,57,4)]">{timeLeft.days}</span>
+              <span className="text-gray-500">d</span>
+            </>
+          )}
+          <span>{timeLeft.hours.toString().padStart(2, "0")}</span>
+          <span className="text-gray-400">:</span>
+          <span>{timeLeft.minutes.toString().padStart(2, "0")}</span>
+          <span className="text-gray-400">:</span>
+          <span className="text-[rgb(251,57,4)]">
+            {timeLeft.seconds.toString().padStart(2, "0")}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
-function ProductCard({ product, variant = "default" }: ProductCardProps) {
-  const getDiscountPercentage = (regular: number, special?: number) => {
-    if (!special || special >= regular) return 0;
-    return Math.round(((regular - special) / regular) * 100);
-  };
-
-  const discount = getDiscountPercentage(
-    product.variant_price.regular,
-    product.variant_price.special
+  // Default Variant
+  return (
+    <div className="inline-flex items-center gap-3 bg-gradient-to-r from-orange-50 to-red-50 border border-[rgb(251,57,4)]/20 rounded-xl px-5 py-3 shadow-sm">
+      <div className="flex items-center gap-2">
+        <Flame className="w-5 h-5 text-[rgb(251,57,4)]" />
+        <span className="text-sm font-semibold text-gray-700">
+          Offer Ends In
+        </span>
+      </div>
+      <div className="flex items-center gap-1.5 font-bold">
+        {timeLeft.days > 0 && (
+          <>
+            <span className="text-[rgb(251,57,4)] text-lg">
+              {timeLeft.days}
+            </span>
+            <span className="text-gray-500 text-xs">d</span>
+          </>
+        )}
+        <span className="text-gray-900 text-base">
+          {timeLeft.hours.toString().padStart(2, "0")}
+        </span>
+        <span className="text-gray-400">:</span>
+        <span className="text-gray-900 text-base">
+          {timeLeft.minutes.toString().padStart(2, "0")}
+        </span>
+        <span className="text-gray-400">:</span>
+        <span className="text-[rgb(251,57,4)] text-lg">
+          {timeLeft.seconds.toString().padStart(2, "0")}
+        </span>
+      </div>
+    </div>
   );
-
-  switch (variant) {
-    case "compact":
-      return (
-        <Link href={`/products/${product.product.slug}`}>
-          <div className="group flex items-center gap-3 bg-white dark:bg-card rounded-lg p-3 border border-border/50 hover:border-primary/50 hover:shadow-md transition-all duration-300">
-            <div className="relative w-16 h-16 flex-shrink-0">
-              <img
-                src={product.product.images?.[0] || "/placeholder.svg"}
-                alt={product.product.title}
-                className="w-full h-full object-cover rounded-md"
-                loading="lazy"
-              />
-              {discount > 0 && (
-                <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">
-                  -{discount}%
-                </div>
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="text-sm font-medium line-clamp-1 group-hover:text-primary transition-colors">
-                {product.product.title}
-              </h4>
-              <div className="flex items-center gap-2 mt-1">
-                {product.variant_price.special ? (
-                  <>
-                    <span className="text-sm font-bold text-primary">
-                      {formatCurrency(product.variant_price.special)}
-                    </span>
-                    <span className="text-xs text-muted-foreground line-through">
-                      {formatCurrency(product.variant_price.regular)}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-sm font-bold text-primary">
-                    {formatCurrency(product.variant_price.regular)}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </Link>
-      );
-
-    case "detailed":
-      return (
-        <Link href={`/products/${product.product.slug}`}>
-          <div className="group bg-white dark:bg-card rounded-xl overflow-hidden border border-border/50 shadow-sm hover:shadow-xl transition-all duration-300">
-            <div className="relative aspect-square overflow-hidden bg-muted">
-              <img
-                src={product.product.images?.[0] || "/placeholder.svg"}
-                alt={product.product.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                loading="lazy"
-              />
-              {discount > 0 && (
-                <div className="absolute top-3 right-3 bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
-                  -{discount}% OFF
-                </div>
-              )}
-              {product.stock <= 5 && product.stock > 0 && (
-                <div className="absolute top-3 left-3 bg-orange-500 text-white text-xs px-2 py-1 rounded-full">
-                  Only {product.stock} left!
-                </div>
-              )}
-            </div>
-            <div className="p-5 space-y-3">
-              <h4 className="font-semibold text-base line-clamp-2 group-hover:text-primary transition-colors min-h-[3rem]">
-                {product.product.title}
-              </h4>
-              <div className="flex items-center gap-2 flex-wrap">
-                {product.variant_price.special ? (
-                  <>
-                    <span className="text-xl font-bold text-primary">
-                      {formatCurrency(product.variant_price.special)}
-                    </span>
-                    <span className="text-sm text-muted-foreground line-through">
-                      {formatCurrency(product.variant_price.regular)}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-xl font-bold text-primary">
-                    {formatCurrency(product.variant_price.regular)}
-                  </span>
-                )}
-              </div>
-              <Button className="w-full" size="sm">
-                <FaCartPlus className="w-4 h-4 mr-2" />
-                Add to Cart
-              </Button>
-            </div>
-          </div>
-        </Link>
-      );
-
-    case "default":
-    default:
-      return (
-        <Link href={`/products/${product.product.slug}`}>
-          <div className="group bg-white dark:bg-card rounded-xl p-4 border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300">
-            <div className="relative mb-4">
-              <div className="aspect-square overflow-hidden rounded-lg bg-muted">
-                <img
-                  src={product.product.images?.[0] || "/placeholder.svg"}
-                  alt={product.product.title}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  loading="lazy"
-                />
-              </div>
-              {discount > 0 && (
-                <div className="absolute -top-2 -right-2 bg-destructive text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg z-10">
-                  -{discount}%
-                </div>
-              )}
-              {product.stock <= 5 && product.stock > 0 && (
-                <div className="absolute top-2 left-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full">
-                  Only {product.stock} left
-                </div>
-              )}
-            </div>
-            <div className="space-y-2">
-              <h4 className="font-semibold text-sm line-clamp-2 group-hover:text-primary transition-colors">
-                {product.product.title}
-              </h4>
-              <div className="flex items-center space-x-2">
-                {product.variant_price.special ? (
-                  <>
-                    <span className="text-sm font-bold text-primary">
-                      {formatCurrency(product.variant_price.special)}
-                    </span>
-                    <span className="text-xs text-muted-foreground line-through">
-                      {formatCurrency(product.variant_price.regular)}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-sm font-bold text-primary">
-                    {formatCurrency(product.variant_price.regular)}
-                  </span>
-                )}
-              </div>
-              <Button variant="outline" size="sm" className="w-full">
-                <FaCartPlus className="w-4 h-4 mr-1" />
-                Buy Now
-              </Button>
-            </div>
-          </div>
-        </Link>
-      );
-  }
 }
 
 // ============================================
@@ -881,16 +417,12 @@ interface CampaignCardProps {
   campaign: HomeCampaign;
   index: number;
   variant?: CampaignVariant;
-  countdownVariant?: CountdownVariant;
-  productCardVariant?: ProductCardVariant;
 }
 
 function CampaignCard({
   campaign,
   index,
-  variant = "full",
-  countdownVariant = "full",
-  productCardVariant = "default",
+  variant = "centered",
 }: CampaignCardProps) {
   const campaignTitles = campaign.titles || [
     campaign.title || "Special Campaign",
@@ -898,211 +430,74 @@ function CampaignCard({
   const campaignImages = campaign.cover_images || campaign.images || [];
   const allImages = [...campaignImages, ...(campaign.gallery_images || [])];
 
+  const convertToProductCardFormat = (product: HomeCampaignProduct) => ({
+    _id: product.variant_id,
+    title: product.product.title,
+    slug: product.product.slug,
+    regular_price: product.variant_price.regular,
+    special_price: product.variant_price.special,
+    images: product.product.images || [],
+    category_id: "",
+    status: "active" as const,
+    created_at: new Date().toISOString(),
+  });
+
   switch (variant) {
-    case "compact":
+    // ============================================
+    // 1. CENTERED - IMPROVED
+    // ============================================
+    case "centered":
       return (
-        <div className="bg-card rounded-xl p-6 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Campaign Image */}
-            <div className="relative">
-              <div className="aspect-video rounded-lg overflow-hidden bg-muted">
-                {allImages && allImages.length > 1 ? (
-                  <Swiper
-                    modules={[Autoplay, EffectFade]}
-                    effect="fade"
-                    autoplay={{
-                      delay: 3000 + index * 1000,
-                      disableOnInteraction: false,
-                    }}
-                    loop={true}
-                    className="w-full h-full rounded-lg"
-                  >
-                    {allImages.map((image, imgIndex) => (
-                      <SwiperSlide key={imgIndex}>
-                        <img
-                          src={image || "/placeholder.svg"}
-                          alt={`Campaign ${imgIndex + 1}`}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      </SwiperSlide>
-                    ))}
-                  </Swiper>
-                ) : (
-                  <img
-                    src={allImages?.[0] || "/placeholder.svg"}
-                    alt="Campaign"
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Campaign Info */}
-            <div className="md:col-span-2 space-y-4">
-              <div>
-                {campaignTitles.slice(0, 2).map((title, titleIndex) => (
-                  <h3
-                    key={titleIndex}
-                    className={`font-bold text-foreground line-clamp-1 ${getFontClass(
-                      title,
-                      "title"
-                    )} ${
-                      titleIndex === 0
-                        ? "text-lg"
-                        : "text-sm text-muted-foreground"
-                    }`}
-                  >
-                    {title}
-                  </h3>
-                ))}
-              </div>
-
-              <CountdownTimer
-                endDate={campaign.ending_date}
-                variant="compact"
-              />
-
-              {campaign.products && campaign.products.length > 0 && (
-                <div className="flex items-center space-x-2">
-                  <span className="text-xs text-muted-foreground">
-                    Featured:
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: index * 0.1 }}
+          className="space-y-8"
+        >
+          {/* Centered Header Card */}
+          <div className="bg-white rounded-3xl p-10 lg:p-12 shadow-lg border border-gray-100 text-center max-w-5xl mx-auto">
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.2 }}
+              className="space-y-6"
+            >
+              {/* Badge */}
+              <div className="flex justify-center">
+                <div className="inline-flex items-center gap-2 bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white px-6 py-3 rounded-full text-sm font-bold shadow-xl">
+                  <Star className="w-5 h-5 fill-white" />
+                  <span className="uppercase tracking-wider">
+                    Special Campaign
                   </span>
-                  <div className="flex -space-x-2">
-                    {campaign.products.slice(0, 4).map((product) => (
-                      <div
-                        key={product.variant_id}
-                        className="w-8 h-8 rounded-full border-2 border-background overflow-hidden bg-muted"
-                      >
-                        <img
-                          src={product.product.images?.[0] || "/placeholder.svg"}
-                          alt={product.product.title}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ))}
-                    {campaign.products.length > 4 && (
-                      <div className="w-8 h-8 rounded-full border-2 border-background bg-muted flex items-center justify-center">
-                        <span className="text-xs font-medium">
-                          +{campaign.products.length - 4}
-                        </span>
-                      </div>
-                    )}
-                  </div>
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-      );
+              </div>
 
-    case "grid":
-      return (
-        <div className="bg-card rounded-xl p-6 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300">
-          <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1">
-                <h3
-                  className={`text-xl font-bold text-foreground mb-2 ${getFontClass(
+              {/* Titles */}
+              <div>
+                <h2
+                  className={`text-5xl lg:text-6xl font-black text-gray-900 mb-4 ${getFontClass(
                     campaignTitles[0],
                     "title"
                   )}`}
                 >
                   {campaignTitles[0]}
-                </h3>
-                {campaign.description && (
-                  <div
-                    className={`text-sm text-muted-foreground line-clamp-2 ${getFontClass(
-                      campaign.description,
-                      "description"
+                </h2>
+                {campaignTitles[1] && (
+                  <p
+                    className={`text-2xl text-gray-600 ${getFontClass(
+                      campaignTitles[1],
+                      "title"
                     )}`}
-                    dangerouslySetInnerHTML={{ __html: campaign.description }}
-                  />
+                  >
+                    {campaignTitles[1]}
+                  </p>
                 )}
               </div>
-              <CountdownTimer
-                endDate={campaign.ending_date}
-                variant="inline"
-              />
-            </div>
 
-            {/* Products Grid */}
-            {campaign.products && campaign.products.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {campaign.products.slice(0, 8).map((product) => (
-                  <ProductCard
-                    key={product.variant_id}
-                    product={product}
-                    variant="compact"
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      );
-
-    case "minimal":
-      return (
-        <div className="bg-card rounded-lg p-5 border border-border/20 hover:border-primary/30 transition-all duration-300">
-          <div className="flex items-center justify-between gap-4 mb-4">
-            <h3
-              className={`text-lg font-semibold text-foreground ${getFontClass(
-                campaignTitles[0],
-                "title"
-              )}`}
-            >
-              {campaignTitles[0]}
-            </h3>
-            <CountdownTimer endDate={campaign.ending_date} variant="minimal" />
-          </div>
-
-          {campaign.products && campaign.products.length > 0 && (
-            <div className="space-y-3">
-              {campaign.products.slice(0, 3).map((product) => (
-                <ProductCard
-                  key={product.variant_id}
-                  product={product}
-                  variant="compact"
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      );
-
-    case "modern":
-      return (
-        <div className="bg-gradient-to-br from-white to-gray-50 dark:from-card dark:to-card/50 rounded-2xl p-8 border border-border/30 shadow-lg hover:shadow-xl transition-all duration-300">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Left: Info */}
-            <div className="space-y-6">
-              <div className="inline-flex items-center space-x-2 bg-primary/10 text-primary px-3 py-1.5 rounded-full text-sm font-medium">
-                <Star className="w-4 h-4 fill-current" />
-                <span>Featured Campaign</span>
-              </div>
-
-              {campaignTitles.map((title, titleIndex) => (
-                <h3
-                  key={titleIndex}
-                  className={`font-bold text-foreground ${getFontClass(
-                    title,
-                    "title"
-                  )} ${
-                    titleIndex === 0
-                      ? "text-3xl"
-                      : "text-xl text-muted-foreground"
-                  }`}
-                >
-                  {title}
-                </h3>
-              ))}
-
+              {/* Description */}
               {campaign.description && (
                 <div
-                  className={`text-muted-foreground prose prose-sm ${getFontClass(
+                  className={`text-gray-600 text-lg leading-relaxed max-w-3xl mx-auto ${getFontClass(
                     campaign.description,
                     "description"
                   )}`}
@@ -1110,208 +505,1039 @@ function CampaignCard({
                 />
               )}
 
-              <CountdownTimer
-                endDate={campaign.ending_date}
-                variant={countdownVariant}
-              />
-            </div>
+              {/* Countdown */}
+              <div className="flex justify-center pt-2">
+                <CountdownTimer
+                  endDate={campaign.ending_date}
+                  variant="modern"
+                />
+              </div>
 
-            {/* Right: Image */}
-            <div className="relative">
-              <div className="aspect-video rounded-xl overflow-hidden shadow-xl bg-muted">
-                {allImages && allImages.length > 1 ? (
-                  <Swiper
-                    modules={[Autoplay, Pagination, EffectFade]}
-                    effect="fade"
-                    autoplay={{ delay: 4000, disableOnInteraction: false }}
-                    pagination={{ clickable: true }}
-                    loop={true}
-                    className="campaign-swiper w-full h-full"
-                  >
-                    {allImages.map((image, imgIndex) => (
-                      <SwiperSlide key={imgIndex}>
+              {/* Stats Row */}
+              <div className="flex items-center justify-center gap-4 pt-4">
+                <div className="flex items-center gap-2 bg-gray-50 px-5 py-3 rounded-xl border border-gray-200">
+                  <ShoppingBag className="w-5 h-5 text-[rgb(251,57,4)]" />
+                  <div className="text-left">
+                    <div className="text-2xl font-black text-gray-900">
+                      {campaign.products?.length || 0}
+                    </div>
+                    <div className="text-xs text-gray-600">Products</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 bg-gray-50 px-5 py-3 rounded-xl border border-gray-200">
+                  <Percent className="w-5 h-5 text-[rgb(251,57,4)]" />
+                  <div className="text-left">
+                    <div className="text-2xl font-black text-gray-900">50%</div>
+                    <div className="text-xs text-gray-600">Max Discount</div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Centered Image Slider - 50% Width */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.3 }}
+            className="flex justify-center"
+          >
+            <div className="w-full max-w-4xl rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
+              {allImages && allImages.length > 0 ? (
+                <Swiper
+                  modules={[Autoplay, Pagination, Navigation, EffectFade]}
+                  effect="fade"
+                  autoplay={{ delay: 4000, disableOnInteraction: false }}
+                  pagination={{ clickable: true }}
+                  navigation
+                  loop={allImages.length > 1}
+                  className="banner-swiper aspect-[16/9]"
+                >
+                  {allImages.map((image, imgIndex) => (
+                    <SwiperSlide key={imgIndex}>
+                      <div className="relative w-full h-full bg-gray-100">
                         <img
                           src={image || "/placeholder.svg"}
                           alt={`Campaign ${imgIndex + 1}`}
                           className="w-full h-full object-cover"
                           loading={imgIndex === 0 ? "eager" : "lazy"}
                         />
+                      </div>
+                    </SwiperSlide>
+                  ))}
+                </Swiper>
+              ) : (
+                <div className="aspect-[16/9] bg-gradient-to-br from-gray-100 to-gray-200" />
+              )}
+            </div>
+          </motion.div>
+
+          {/* Products Grid */}
+          {campaign.products && campaign.products.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="bg-white rounded-3xl p-8 lg:p-10 shadow-lg border border-gray-100"
+            >
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h3 className="text-3xl font-black text-gray-900 mb-2">
+                    Featured Products
+                  </h3>
+                  <p className="text-gray-600">Handpicked deals just for you</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                {campaign.products.slice(0, 10).map((product, idx) => (
+                  <motion.div
+                    key={product.variant_id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.5 + idx * 0.05 }}
+                  >
+                    <T2ProductCard
+                      product={convertToProductCardFormat(product)}
+                      variant="overlay"
+                      index={idx}
+                    />
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </motion.div>
+      );
+
+    // ============================================
+    // 2. FEATURED - FIXED OVERFLOW
+    // ============================================
+    case "featured":
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: index * 0.1 }}
+          className="space-y-6"
+        >
+          {/* Main Featured Area */}
+          <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100">
+            <div className="grid lg:grid-cols-2 gap-0">
+              {/* Image - 50% - FIXED OVERFLOW */}
+              <div className="relative overflow-hidden">
+                {allImages && allImages.length > 0 ? (
+                  <Swiper
+                    modules={[Autoplay, Pagination, Navigation, EffectFade]}
+                    effect="fade"
+                    autoplay={{ delay: 4000, disableOnInteraction: false }}
+                    pagination={{ clickable: true }}
+                    navigation
+                    loop={allImages.length > 1}
+                    className="banner-swiper h-full min-h-[500px] lg:min-h-[600px]"
+                  >
+                    {allImages.map((image, imgIndex) => (
+                      <SwiperSlide key={imgIndex}>
+                        <div className="w-full h-full">
+                          <img
+                            src={image || "/placeholder.svg"}
+                            alt={`Campaign ${imgIndex + 1}`}
+                            className="w-full h-full object-cover"
+                            loading={imgIndex === 0 ? "eager" : "lazy"}
+                          />
+                        </div>
                       </SwiperSlide>
                     ))}
                   </Swiper>
                 ) : (
-                  <img
-                    src={allImages?.[0] || "/placeholder.svg"}
-                    alt="Campaign"
-                    className="w-full h-full object-cover"
-                  />
+                  <div className="h-full min-h-[500px] lg:min-h-[600px] bg-gray-100" />
                 )}
+              </div>
+
+              {/* Info - 50% */}
+              <div className="p-8 lg:p-12 bg-gradient-to-br from-gray-50 to-white flex flex-col justify-center">
+                <div className="space-y-6">
+                  <div>
+                    <div className="inline-flex items-center gap-2 bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white px-5 py-2.5 rounded-xl font-bold text-sm mb-4">
+                      <Flame className="w-4 h-4" />
+                      <span className="uppercase tracking-wider">
+                        Hot Campaign
+                      </span>
+                    </div>
+                    <h2
+                      className={`text-4xl lg:text-5xl font-black text-gray-900 mb-3 ${getFontClass(
+                        campaignTitles[0],
+                        "title"
+                      )}`}
+                    >
+                      {campaignTitles[0]}
+                    </h2>
+                    {campaignTitles[1] && (
+                      <p
+                        className={`text-xl text-gray-600 ${getFontClass(
+                          campaignTitles[1],
+                          "title"
+                        )}`}
+                      >
+                        {campaignTitles[1]}
+                      </p>
+                    )}
+                  </div>
+
+                  {campaign.description && (
+                    <div
+                      className={`text-gray-600 leading-relaxed ${getFontClass(
+                        campaign.description,
+                        "description"
+                      )}`}
+                      dangerouslySetInnerHTML={{ __html: campaign.description }}
+                    />
+                  )}
+
+                  <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+                    <CountdownTimer
+                      endDate={campaign.ending_date}
+                      variant="modern"
+                    />
+                  </div>
+
+                  <div className="flex gap-3">
+                    <Button
+                      size="lg"
+                      className="flex-1 bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] hover:from-[rgb(245,138,61)] hover:to-[rgb(251,57,4)]"
+                    >
+                      Shop All
+                      <ArrowRight className="w-5 h-5 ml-2" />
+                    </Button>
+                    <div className="bg-white rounded-xl px-6 py-3 border border-gray-200 text-center min-w-[80px]">
+                      <div className="text-2xl font-black text-[rgb(251,57,4)]">
+                        {campaign.products?.length || 0}
+                      </div>
+                      <div className="text-xs text-gray-600">Items</div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Products */}
+          {/* Products Grid Below */}
           {campaign.products && campaign.products.length > 0 && (
-            <div className="mt-8 space-y-6">
-              <h4 className="text-xl font-semibold">Featured Products</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {campaign.products.slice(0, 4).map((product) => (
-                  <ProductCard
+            <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
+              <h3 className="text-2xl font-bold text-gray-900 mb-6">
+                Explore Products
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-5">
+                {campaign.products.slice(0, 12).map((product, idx) => (
+                  <motion.div
                     key={product.variant_id}
-                    product={product}
-                    variant={productCardVariant}
-                  />
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: idx * 0.05 }}
+                  >
+                    <T2ProductCard
+                      product={convertToProductCardFormat(product)}
+                      variant="overlay"
+                      index={idx}
+                    />
+                  </motion.div>
                 ))}
               </div>
             </div>
           )}
-        </div>
+        </motion.div>
       );
 
-    case "full":
-    default:
+    // ============================================
+    // 3. MAGAZINE - Keep as is
+    // ============================================
+    case "magazine":
       return (
-        <div className="bg-[url('/bg1.jpg')] bg-cover bg-center rounded-xl p-8 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden relative">
-          <div className="absolute inset-0 opacity-85 bg-white dark:bg-card" />
-
-          <div className="relative z-10">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-              {/* Campaign Info */}
-              <div className="space-y-6">
-                <motion.div
-                  initial={{ opacity: 0, x: -30 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.2 + 0.3 }}
-                  className="flex items-center space-x-2 text-sm text-primary font-medium"
-                >
-                  <Star className="w-4 h-4 fill-current" />
-                  <span>Featured Campaign</span>
-                </motion.div>
-
-                <div className="space-y-3">
-                  {campaignTitles.map((title, titleIndex) => (
-                    <motion.h3
-                      key={titleIndex}
-                      initial={{ opacity: 0, x: -30 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{
-                        delay: index * 0.2 + 0.4 + titleIndex * 0.1,
-                      }}
-                      className={`font-semibold text-foreground ${getFontClass(
-                        title,
-                        "title"
-                      )} ${
-                        titleIndex === 0
-                          ? "text-2xl lg:text-2xl"
-                          : "text-base lg:text-lg"
-                      }`}
-                    >
-                      {title}
-                    </motion.h3>
-                  ))}
-                </div>
-
-                {campaign.description && (
-                  <motion.div
-                    initial={{ opacity: 0, x: -30 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.2 + 0.5 }}
-                    className={`text-muted-foreground prose prose-sm ${getFontClass(
-                      campaign.description,
-                      "description"
-                    )}`}
-                    dangerouslySetInnerHTML={{ __html: campaign.description }}
-                  />
-                )}
-
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.2 + 0.6 }}
-                >
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: index * 0.1 }}
+          className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100"
+        >
+          <div className="grid lg:grid-cols-[1fr_500px] gap-0">
+            {/* Left: Products */}
+            {campaign.products && campaign.products.length > 0 && (
+              <div className="p-8 lg:p-12 order-2 lg:order-1">
+                <div className="mb-8">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-12 h-12 bg-gradient-to-br from-[rgb(251,57,4)] to-[rgb(245,138,61)] rounded-xl flex items-center justify-center">
+                      <Eye className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-2xl font-black text-gray-900">
+                        Featured Collection
+                      </h3>
+                      <p className="text-sm text-gray-600">
+                        {campaign.products.length} handpicked products
+                      </p>
+                    </div>
+                  </div>
                   <CountdownTimer
                     endDate={campaign.ending_date}
-                    variant={countdownVariant}
+                    variant="compact"
                   />
-                </motion.div>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
+                  {campaign.products.slice(0, 9).map((product, idx) => (
+                    <motion.div
+                      key={product.variant_id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: idx * 0.05 }}
+                    >
+                      <T2ProductCard
+                        product={convertToProductCardFormat(product)}
+                        variant="overlay"
+                        index={idx}
+                      />
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Right: Image & Info - 50% */}
+            <div className="relative bg-gray-50 order-1 lg:order-2">
+              {/* Image Slider */}
+              <div className="h-full">
+                {allImages && allImages.length > 0 ? (
+                  <Swiper
+                    modules={[Autoplay, Pagination, Navigation, EffectFade]}
+                    effect="fade"
+                    autoplay={{ delay: 4000, disableOnInteraction: false }}
+                    pagination={{ clickable: true }}
+                    navigation
+                    loop={allImages.length > 1}
+                    className="banner-swiper h-full min-h-[600px]"
+                  >
+                    {allImages.map((image, imgIndex) => (
+                      <SwiperSlide key={imgIndex}>
+                        <div className="relative w-full h-full">
+                          <img
+                            src={image || "/placeholder.svg"}
+                            alt={`Campaign ${imgIndex + 1}`}
+                            className="w-full h-full object-cover"
+                            loading={imgIndex === 0 ? "eager" : "lazy"}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/80" />
+                        </div>
+                      </SwiperSlide>
+                    ))}
+                  </Swiper>
+                ) : (
+                  <div className="h-full min-h-[600px] bg-gray-100" />
+                )}
               </div>
 
-              {/* Campaign Images */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.2 + 0.4, duration: 0.8 }}
-                className="relative"
-              >
-                <div className="aspect-video rounded-xl overflow-hidden shadow-lg bg-muted">
-                  {allImages && allImages.length > 1 ? (
+              {/* Overlay Content */}
+              <div className="absolute bottom-0 left-0 right-0 p-8 z-10">
+                <div className="bg-white/95 backdrop-blur-md rounded-2xl p-6 shadow-2xl">
+                  <div className="inline-flex items-center gap-2 bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white px-4 py-2 rounded-lg text-sm font-bold mb-3">
+                    <Percent className="w-4 h-4" />
+                    <span>MEGA SALE</span>
+                  </div>
+                  <h2
+                    className={`text-3xl font-black text-gray-900 mb-2 ${getFontClass(
+                      campaignTitles[0],
+                      "title"
+                    )}`}
+                  >
+                    {campaignTitles[0]}
+                  </h2>
+                  {campaignTitles[1] && (
+                    <p
+                      className={`text-gray-600 mb-4 ${getFontClass(
+                        campaignTitles[1],
+                        "title"
+                      )}`}
+                    >
+                      {campaignTitles[1]}
+                    </p>
+                  )}
+                  <Button
+                    size="lg"
+                    className="w-full bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] hover:from-[rgb(245,138,61)] hover:to-[rgb(251,57,4)]"
+                  >
+                    <ShoppingBag className="w-5 h-5 mr-2" />
+                    Shop Now
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      );
+
+    // ============================================
+    // 4. GALLERY - Keep as is
+    // ============================================
+    case "gallery":
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: index * 0.1 }}
+          className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100"
+        >
+          {/* Header */}
+          <div className="bg-gradient-to-r from-[rgb(251,57,4)]/5 to-transparent p-8 border-b border-gray-100">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-12 h-12 bg-gradient-to-br from-[rgb(251,57,4)] to-[rgb(245,138,61)] rounded-xl flex items-center justify-center">
+                    <Sparkles className="w-6 h-6 text-white" />
+                  </div>
+                  <h2
+                    className={`text-3xl font-black text-gray-900 ${getFontClass(
+                      campaignTitles[0],
+                      "title"
+                    )}`}
+                  >
+                    {campaignTitles[0]}
+                  </h2>
+                </div>
+                {campaignTitles[1] && (
+                  <p
+                    className={`text-gray-600 ml-15 ${getFontClass(
+                      campaignTitles[1],
+                      "title"
+                    )}`}
+                  >
+                    {campaignTitles[1]}
+                  </p>
+                )}
+              </div>
+              <CountdownTimer endDate={campaign.ending_date} variant="card" />
+            </div>
+          </div>
+
+          <div className="p-8">
+            <div className="grid lg:grid-cols-2 gap-8">
+              {/* Left: Image Gallery - 50% */}
+              <div className="space-y-4">
+                {/* Main Image Slider */}
+                <div className="rounded-2xl overflow-hidden shadow-lg">
+                  {allImages && allImages.length > 0 ? (
                     <Swiper
-                      modules={[Autoplay, Pagination, EffectFade]}
+                      modules={[Autoplay, Pagination, Navigation, EffectFade]}
                       effect="fade"
-                      autoplay={{ delay: 4000, disableOnInteraction: false }}
+                      autoplay={{ delay: 3500, disableOnInteraction: false }}
                       pagination={{ clickable: true }}
-                      loop={true}
-                      className="campaign-swiper w-full h-full"
+                      navigation
+                      loop={allImages.length > 1}
+                      className="banner-swiper aspect-square"
                     >
                       {allImages.map((image, imgIndex) => (
                         <SwiperSlide key={imgIndex}>
                           <img
                             src={image || "/placeholder.svg"}
                             alt={`Campaign ${imgIndex + 1}`}
-                            className="w-full h-full object-contain hover:scale-105 transition-transform duration-700"
+                            className="w-full h-full object-cover"
                             loading={imgIndex === 0 ? "eager" : "lazy"}
                           />
                         </SwiperSlide>
                       ))}
                     </Swiper>
                   ) : (
-                    <img
-                      src={allImages?.[0] || "/placeholder.svg"}
-                      alt="Campaign"
-                      className="w-full h-full object-cover"
-                    />
+                    <div className="aspect-square bg-gray-100" />
                   )}
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-gradient-to-br from-[rgb(251,57,4)]/10 to-[rgb(245,138,61)]/10 rounded-xl p-4 border border-[rgb(251,57,4)]/20 text-center">
+                    <div className="text-3xl font-black text-[rgb(251,57,4)]">
+                      {campaign.products?.length || 0}
+                    </div>
+                    <div className="text-sm text-gray-700 font-medium">
+                      Products
+                    </div>
+                  </div>
+                  <div className="bg-gradient-to-br from-[rgb(251,57,4)]/10 to-[rgb(245,138,61)]/10 rounded-xl p-4 border border-[rgb(251,57,4)]/20 text-center">
+                    <div className="text-3xl font-black text-[rgb(251,57,4)]">
+                      50%
+                    </div>
+                    <div className="text-sm text-gray-700 font-medium">
+                      Max OFF
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Products Grid - 50% */}
+              {campaign.products && campaign.products.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl font-bold text-gray-900">
+                      Top Picks
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 max-h-[600px] overflow-y-auto pr-2">
+                    {campaign.products.slice(0, 8).map((product, idx) => (
+                      <motion.div
+                        key={product.variant_id}
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: idx * 0.05 }}
+                      >
+                        <T2ProductCard
+                          product={convertToProductCardFormat(product)}
+                          variant="overlay"
+                          index={idx}
+                        />
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      );
+
+    // ============================================
+    // 5. ZIGZAG - Keep as is
+    // ============================================
+    case "zigzag":
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: index * 0.1 }}
+          className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100"
+        >
+          {/* Top Section */}
+          <div className="grid md:grid-cols-2 gap-0">
+            {/* Left: Info */}
+            <div className="p-8 lg:p-12 bg-gradient-to-br from-gray-50 to-white flex flex-col justify-center">
+              <div className="inline-flex items-center gap-2 bg-[rgb(251,57,4)] text-white px-4 py-2 rounded-lg text-sm font-bold mb-4 w-fit">
+                <TrendingUp className="w-4 h-4" />
+                <span>Trending Now</span>
+              </div>
+              <h2
+                className={`text-4xl font-black text-gray-900 mb-3 ${getFontClass(
+                  campaignTitles[0],
+                  "title"
+                )}`}
+              >
+                {campaignTitles[0]}
+              </h2>
+              {campaignTitles[1] && (
+                <p
+                  className={`text-lg text-gray-600 mb-6 ${getFontClass(
+                    campaignTitles[1],
+                    "title"
+                  )}`}
+                >
+                  {campaignTitles[1]}
+                </p>
+              )}
+              <CountdownTimer endDate={campaign.ending_date} variant="card" />
+
+              <div className="mt-6 grid grid-cols-2 gap-4">
+                <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+                  <div className="text-3xl font-black text-[rgb(251,57,4)]">
+                    {campaign.products?.length || 0}
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">Products</div>
+                </div>
+                <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+                  <div className="text-3xl font-black text-[rgb(251,57,4)]">
+                    50%
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">Max OFF</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Image Slider - 50% */}
+            <div className="relative bg-gray-50">
+              {allImages && allImages.length > 0 ? (
+                <Swiper
+                  modules={[Autoplay, Pagination, EffectFade]}
+                  effect="fade"
+                  autoplay={{ delay: 3500, disableOnInteraction: false }}
+                  pagination={{ clickable: true }}
+                  loop={allImages.length > 1}
+                  className="banner-swiper h-full min-h-[400px]"
+                >
+                  {allImages.map((image, imgIndex) => (
+                    <SwiperSlide key={imgIndex}>
+                      <img
+                        src={image || "/placeholder.svg"}
+                        alt={`Campaign ${imgIndex + 1}`}
+                        className="w-full h-full object-cover"
+                        loading={imgIndex === 0 ? "eager" : "lazy"}
+                      />
+                    </SwiperSlide>
+                  ))}
+                </Swiper>
+              ) : (
+                <div className="h-full min-h-[400px] bg-gray-100" />
+              )}
+            </div>
+          </div>
+
+          {/* Bottom: Products */}
+          {campaign.products && campaign.products.length > 0 && (
+            <div className="p-8 border-t border-gray-100">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-bold text-gray-900">
+                  Featured Products
+                </h3>
+              </div>
+
+              <Swiper
+                modules={[Navigation]}
+                navigation
+                spaceBetween={16}
+                slidesPerView={2}
+                breakpoints={{
+                  640: { slidesPerView: 3 },
+                  768: { slidesPerView: 4 },
+                  1024: { slidesPerView: 5 },
+                  1280: { slidesPerView: 6 },
+                }}
+                className="product-swiper"
+              >
+                {campaign.products.map((product, idx) => (
+                  <SwiperSlide key={product.variant_id}>
+                    <T2ProductCard
+                      product={convertToProductCardFormat(product)}
+                      variant="overlay"
+                      index={idx}
+                    />
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+            </div>
+          )}
+        </motion.div>
+      );
+
+    // ============================================
+    // 6. NEW: OVERLAY CARDS - Floating Card Design
+    // ============================================
+    case "overlay-cards":
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: index * 0.1 }}
+          className="relative"
+        >
+          {/* Background Image Slider - Full Width */}
+          <div className="relative h-[500px] rounded-3xl overflow-hidden">
+            {allImages && allImages.length > 0 ? (
+              <Swiper
+                modules={[Autoplay, Pagination, EffectFade]}
+                effect="fade"
+                autoplay={{ delay: 4000, disableOnInteraction: false }}
+                pagination={{ clickable: true }}
+                loop={allImages.length > 1}
+                className="banner-swiper h-full"
+              >
+                {allImages.map((image, imgIndex) => (
+                  <SwiperSlide key={imgIndex}>
+                    <div className="relative w-full h-full">
+                      <img
+                        src={image || "/placeholder.svg"}
+                        alt={`Campaign ${imgIndex + 1}`}
+                        className="w-full h-full object-cover"
+                        loading={imgIndex === 0 ? "eager" : "lazy"}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
+                    </div>
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+            ) : (
+              <div className="h-full bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)]" />
+            )}
+
+            {/* Floating Info Card - Left 50% */}
+            <div className="absolute left-8 lg:left-16 top-1/2 -translate-y-1/2 w-[90%] lg:w-[45%] z-10">
+              <motion.div
+                initial={{ x: -50, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="bg-white/95 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/20"
+              >
+                <div className="space-y-5">
+                  <div className="inline-flex items-center gap-2 bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white px-4 py-2 rounded-lg text-sm font-bold">
+                    <Award className="w-4 h-4" />
+                    <span>EXCLUSIVE DEAL</span>
+                  </div>
+
+                  <h2
+                    className={`text-4xl font-black text-gray-900 ${getFontClass(
+                      campaignTitles[0],
+                      "title"
+                    )}`}
+                  >
+                    {campaignTitles[0]}
+                  </h2>
+
+                  {campaignTitles[1] && (
+                    <p
+                      className={`text-lg text-gray-600 ${getFontClass(
+                        campaignTitles[1],
+                        "title"
+                      )}`}
+                    >
+                      {campaignTitles[1]}
+                    </p>
+                  )}
+
+                  <div className="bg-gray-50 rounded-2xl p-5">
+                    <CountdownTimer
+                      endDate={campaign.ending_date}
+                      variant="modern"
+                    />
+                  </div>
+
+                  <div className="flex gap-3">
+                    <Button
+                      size="lg"
+                      className="flex-1 bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] hover:from-[rgb(245,138,61)] hover:to-[rgb(251,57,4)]"
+                    >
+                      <ShoppingCart className="w-5 h-5 mr-2" />
+                      Shop Now
+                    </Button>
+                    <div className="bg-gray-50 rounded-xl px-5 py-3 text-center min-w-[70px]">
+                      <div className="text-2xl font-black text-[rgb(251,57,4)]">
+                        {campaign.products?.length || 0}
+                      </div>
+                      <div className="text-xs text-gray-600">Items</div>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
             </div>
+          </div>
 
-            {/* Featured Products */}
-            {campaign.products && campaign.products.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.2 + 0.8 }}
-                className="space-y-6"
-              >
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xl font-semibold">Featured Products</h4>
-                  <span className="text-sm text-muted-foreground">
-                    {campaign.products.length} items
-                  </span>
+          {/* Products Section Below */}
+          {campaign.products && campaign.products.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="mt-8 bg-white rounded-3xl p-8 shadow-sm border border-gray-100"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-2xl font-bold text-gray-900">
+                  Featured Products
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-5">
+                {campaign.products.slice(0, 12).map((product, idx) => (
+                  <motion.div
+                    key={product.variant_id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.6 + idx * 0.05 }}
+                  >
+                    <T2ProductCard
+                      product={convertToProductCardFormat(product)}
+                      variant="overlay"
+                      index={idx}
+                    />
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </motion.div>
+      );
+
+    // ============================================
+    // 7. NEW: SIDEBAR STICKY - Sticky Sidebar Layout
+    // ============================================
+    case "sidebar-sticky":
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: index * 0.1 }}
+          className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100"
+        >
+          <div className="grid lg:grid-cols-[400px_1fr] gap-0">
+            {/* Left: Sticky Sidebar - 50% */}
+            <div className="lg:sticky lg:top-20 lg:h-screen bg-gradient-to-br from-gray-50 to-white p-8 border-r border-gray-100">
+              <div className="space-y-6">
+                {/* Image Slider */}
+                <div className="rounded-2xl overflow-hidden shadow-lg">
+                  {allImages && allImages.length > 0 ? (
+                    <Swiper
+                      modules={[Autoplay, Pagination, EffectFade]}
+                      effect="fade"
+                      autoplay={{ delay: 3500, disableOnInteraction: false }}
+                      pagination={{ clickable: true }}
+                      loop={allImages.length > 1}
+                      className="banner-swiper aspect-square"
+                    >
+                      {allImages.map((image, imgIndex) => (
+                        <SwiperSlide key={imgIndex}>
+                          <img
+                            src={image || "/placeholder.svg"}
+                            alt={`Campaign ${imgIndex + 1}`}
+                            className="w-full h-full object-cover"
+                            loading={imgIndex === 0 ? "eager" : "lazy"}
+                          />
+                        </SwiperSlide>
+                      ))}
+                    </Swiper>
+                  ) : (
+                    <div className="aspect-square bg-gray-100" />
+                  )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {campaign.products.slice(0, 6).map((product, productIndex) => (
+                {/* Info */}
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-2 bg-[rgb(251,57,4)] text-white px-4 py-2 rounded-lg text-sm font-bold">
+                    <Zap className="w-4 h-4" />
+                    <span>Flash Sale</span>
+                  </div>
+
+                  <h2
+                    className={`text-3xl font-black text-gray-900 ${getFontClass(
+                      campaignTitles[0],
+                      "title"
+                    )}`}
+                  >
+                    {campaignTitles[0]}
+                  </h2>
+
+                  {campaignTitles[1] && (
+                    <p
+                      className={`text-gray-600 ${getFontClass(
+                        campaignTitles[1],
+                        "title"
+                      )}`}
+                    >
+                      {campaignTitles[1]}
+                    </p>
+                  )}
+
+                  <div className="bg-white rounded-xl p-5 shadow-md border border-gray-200">
+                    <CountdownTimer
+                      endDate={campaign.ending_date}
+                      variant="modern"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-gradient-to-br from-[rgb(251,57,4)]/10 to-[rgb(245,138,61)]/10 rounded-xl p-4 text-center border border-[rgb(251,57,4)]/20">
+                      <div className="text-3xl font-black text-[rgb(251,57,4)]">
+                        {campaign.products?.length || 0}
+                      </div>
+                      <div className="text-xs text-gray-600 mt-1">Products</div>
+                    </div>
+                    <div className="bg-gradient-to-br from-[rgb(251,57,4)]/10 to-[rgb(245,138,61)]/10 rounded-xl p-4 text-center border border-[rgb(251,57,4)]/20">
+                      <div className="text-3xl font-black text-[rgb(251,57,4)]">
+                        50%
+                      </div>
+                      <div className="text-xs text-gray-600 mt-1">Max OFF</div>
+                    </div>
+                  </div>
+
+                  <Button
+                    size="lg"
+                    className="w-full bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] hover:from-[rgb(245,138,61)] hover:to-[rgb(251,57,4)]"
+                  >
+                    <ShoppingBag className="w-5 h-5 mr-2" />
+                    Shop All
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Products Grid - 50% */}
+            {campaign.products && campaign.products.length > 0 && (
+              <div className="p-8">
+                <div className="mb-6">
+                  <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                    All Products
+                  </h3>
+                  <p className="text-gray-600">
+                    Browse {campaign.products.length} amazing deals
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
+                  {campaign.products.map((product, idx) => (
                     <motion.div
                       key={product.variant_id}
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        delay: index * 0.2 + 0.9 + productIndex * 0.1,
-                      }}
+                      transition={{ delay: idx * 0.05 }}
                     >
-                      <ProductCard
-                        product={product}
-                        variant={productCardVariant}
+                      <T2ProductCard
+                        product={convertToProductCardFormat(product)}
+                        variant="overlay"
+                        index={idx}
                       />
                     </motion.div>
                   ))}
                 </div>
-              </motion.div>
+              </div>
             )}
           </div>
-        </div>
+        </motion.div>
       );
+
+    // ============================================
+    // 8. NEW: BANNER GRID - Full Banner + Product Grid
+    // ============================================
+    case "banner-grid":
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: index * 0.1 }}
+          className="space-y-6"
+        >
+          {/* Top: Banner with Image Slider - 50% width centered */}
+          <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100">
+            <div className="flex justify-center p-8">
+              <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-8 items-center">
+                {/* Left: Info */}
+                <div className="space-y-6 order-2 lg:order-1">
+                  <div className="inline-flex items-center gap-2 bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg">
+                    <Gift className="w-4 h-4" />
+                    <span className="uppercase tracking-wider">
+                      Special Offer
+                    </span>
+                  </div>
+
+                  <h2
+                    className={`text-4xl lg:text-5xl font-black text-gray-900 ${getFontClass(
+                      campaignTitles[0],
+                      "title"
+                    )}`}
+                  >
+                    {campaignTitles[0]}
+                  </h2>
+
+                  {campaignTitles[1] && (
+                    <p
+                      className={`text-xl text-gray-600 ${getFontClass(
+                        campaignTitles[1],
+                        "title"
+                      )}`}
+                    >
+                      {campaignTitles[1]}
+                    </p>
+                  )}
+
+                  {campaign.description && (
+                    <div
+                      className={`text-gray-600 ${getFontClass(
+                        campaign.description,
+                        "description"
+                      )}`}
+                      dangerouslySetInnerHTML={{ __html: campaign.description }}
+                    />
+                  )}
+
+                  <CountdownTimer
+                    endDate={campaign.ending_date}
+                    variant="modern"
+                  />
+
+                  <div className="flex gap-4">
+                    <Button
+                      size="lg"
+                      className="bg-gradient-to-r from-[rgb(251,57,4)] to-[rgb(245,138,61)] hover:from-[rgb(245,138,61)] hover:to-[rgb(251,57,4)]"
+                    >
+                      Explore Products
+                      <ArrowRight className="w-5 h-5 ml-2" />
+                    </Button>
+                    <div className="bg-gray-50 rounded-xl px-6 py-3 text-center border border-gray-200">
+                      <div className="text-2xl font-black text-[rgb(251,57,4)]">
+                        {campaign.products?.length || 0}
+                      </div>
+                      <div className="text-xs text-gray-600">Products</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: Image Slider - 50% */}
+                <div className="rounded-2xl overflow-hidden shadow-2xl order-1 lg:order-2">
+                  {allImages && allImages.length > 0 ? (
+                    <Swiper
+                      modules={[Autoplay, Pagination, Navigation, EffectFade]}
+                      effect="fade"
+                      autoplay={{ delay: 4000, disableOnInteraction: false }}
+                      pagination={{ clickable: true }}
+                      navigation
+                      loop={allImages.length > 1}
+                      className="banner-swiper aspect-square"
+                    >
+                      {allImages.map((image, imgIndex) => (
+                        <SwiperSlide key={imgIndex}>
+                          <img
+                            src={image || "/placeholder.svg"}
+                            alt={`Campaign ${imgIndex + 1}`}
+                            className="w-full h-full object-cover"
+                            loading={imgIndex === 0 ? "eager" : "lazy"}
+                          />
+                        </SwiperSlide>
+                      ))}
+                    </Swiper>
+                  ) : (
+                    <div className="aspect-square bg-gray-100" />
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom: Products Grid */}
+          {campaign.products && campaign.products.length > 0 && (
+            <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900 mb-1">
+                    Featured Products
+                  </h3>
+                  <p className="text-gray-600">
+                    {campaign.products.length} products available
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-5">
+                {campaign.products.slice(0, 12).map((product, idx) => (
+                  <motion.div
+                    key={product.variant_id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: idx * 0.05 }}
+                  >
+                    <T2ProductCard
+                      product={convertToProductCardFormat(product)}
+                      variant="overlay"
+                      index={idx}
+                    />
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          )}
+        </motion.div>
+      );
+
+    default:
+      return null;
   }
 }
 
@@ -1321,19 +1547,15 @@ function CampaignCard({
 
 function CampaignSkeleton() {
   return (
-    <div className="space-y-8">
-      <div className="text-center space-y-2">
-        <div className="h-8 bg-muted rounded w-64 mx-auto animate-pulse" />
-        <div className="h-4 bg-muted rounded w-96 mx-auto animate-pulse" />
-      </div>
-      <div className="bg-card rounded-2xl p-6 border">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div className="space-y-8 animate-pulse">
+      <div className="bg-white rounded-3xl p-8 border border-gray-100">
+        <div className="grid lg:grid-cols-2 gap-8">
+          <div className="aspect-square bg-gray-200 rounded-2xl" />
           <div className="space-y-4">
-            <div className="h-6 bg-muted rounded w-3/4 animate-pulse" />
-            <div className="h-4 bg-muted rounded animate-pulse" />
-            <div className="h-10 bg-muted rounded w-24 animate-pulse" />
+            <div className="h-10 bg-gray-200 rounded-xl w-3/4" />
+            <div className="h-6 bg-gray-200 rounded-xl w-1/2" />
+            <div className="h-20 bg-gray-200 rounded-xl" />
           </div>
-          <div className="h-64 bg-muted rounded-xl animate-pulse" />
         </div>
       </div>
     </div>
@@ -1345,9 +1567,7 @@ function CampaignSkeleton() {
 // ============================================
 
 function CampaignContent({
-  variant = "full",
-  countdownVariant = "full",
-  productCardVariant = "default",
+  variant = "centered",
   maxCampaigns = 10,
   showSeparators = true,
 }: CampaignSectionProps) {
@@ -1377,43 +1597,22 @@ function CampaignContent({
   if (error || campaigns.length === 0) return null;
 
   return (
-    <div className="space-y-10">
-      {/* Section Header */}
-      <div className="text-center space-y-4">
-        <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
-          Special Campaigns
-        </h2>
-        <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-          Discover our exclusive campaigns featuring amazing deals
-        </p>
-      </div>
+    <div className="space-y-12">
+      {campaigns.map((campaign, index) => (
+        <div key={campaign._id}>
+          <CampaignCard campaign={campaign} index={index} variant={variant} />
 
-      {/* Campaigns */}
-      <div className="space-y-12">
-        {campaigns.map((campaign, index) => (
-          <div key={campaign._id}>
-            <motion.div
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.3, duration: 0.8 }}
-            >
-              <CampaignCard
-                campaign={campaign}
-                index={index}
-                variant={variant}
-                countdownVariant={countdownVariant}
-                productCardVariant={productCardVariant}
-              />
-            </motion.div>
-
-            {showSeparators && index < campaigns.length - 1 && (
-              <div className="mt-16 flex justify-center">
-                <div className="w-32 h-px bg-gradient-to-r from-transparent via-muted-foreground/30 to-transparent" />
+          {showSeparators && index < campaigns.length - 1 && (
+            <div className="mt-12 flex justify-center">
+              <div className="flex items-center gap-3">
+                <div className="w-24 h-px bg-gradient-to-r from-transparent to-[rgb(251,57,4)]/30" />
+                <div className="w-2 h-2 rounded-full bg-[rgb(251,57,4)]" />
+                <div className="w-24 h-px bg-gradient-to-l from-transparent to-[rgb(251,57,4)]/30" />
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
@@ -1423,19 +1622,15 @@ function CampaignContent({
 // ============================================
 
 export function CampaignSection({
-  variant = "full",
-  countdownVariant = "full",
-  productCardVariant = "default",
+  variant = "centered",
   maxCampaigns = 10,
   showSeparators = true,
 }: CampaignSectionProps) {
   return (
-    <section className="py-6">
+    <section className="py-12 lg:py-16 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <CampaignContent
           variant={variant}
-          countdownVariant={countdownVariant}
-          productCardVariant={productCardVariant}
           maxCampaigns={maxCampaigns}
           showSeparators={showSeparators}
         />
