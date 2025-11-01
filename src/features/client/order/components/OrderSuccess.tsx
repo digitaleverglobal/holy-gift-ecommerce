@@ -468,7 +468,7 @@ export function OrderSuccess() {
             </Button>
           </Link>
 
-          <Button
+          {/* <Button
             size="lg"
             className="w-full sm:w-auto"
             onClick={() => window.print()}
@@ -476,7 +476,7 @@ export function OrderSuccess() {
           >
             <FaPrint className="w-4 h-4 " />
             Print Order
-          </Button>
+          </Button> */}
         </div>
 
         {/* Contact Information */}
