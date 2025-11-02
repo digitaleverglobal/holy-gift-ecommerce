@@ -194,7 +194,7 @@ const OrderTrack = ({
                 >
                   <div className="relative">
                     <Image
-                      src="/delivery.png"
+                      src="/template-2delivery.png"
                       alt="Order Tracking"
                       width={600}
                       height={600}
@@ -348,7 +348,7 @@ const OrderTrack = ({
                   {/* Main Card */}
                   <div className="relative bg-gradient-to-br from-card to-muted/30 border border-border rounded-3xl p-8 shadow-2xl">
                     <Image
-                      src="/delivery.png"
+                      src="/template-2delivery.png"
                       alt="Track Order"
                       width={500}
                       height={500}
@@ -401,7 +401,7 @@ const OrderTrack = ({
                 >
                   <div className="relative">
                     <Image
-                      src="/delivery.png"
+                      src="/template-2delivery.png"
                       alt="Order Tracking"
                       width={700}
                       height={700}
@@ -605,7 +605,7 @@ const OrderTrack = ({
                       className="relative"
                     >
                       <Image
-                        src="/delivery.png"
+                        src="/template-2delivery.png"
                         alt="Track Order"
                         width={350}
                         height={350}
@@ -785,7 +785,7 @@ const OrderTrack = ({
                     <div className="relative bg-gradient-to-br from-primary/10 to-primary/5 p-12 flex items-center justify-center">
                       <div className="relative">
                         <Image
-                          src="/delivery.png"
+                          src="/template-2delivery.png"
                           alt="Order Tracking"
                           width={500}
                           height={500}
@@ -915,7 +915,7 @@ const OrderTrack = ({
           {/* Background Image with Overlay */}
           <div className="absolute inset-0">
             <Image
-              src="/delivery.png"
+              src="/template-2delivery.png"
               alt="Background"
               fill
               className="object-cover opacity-5"
@@ -1022,7 +1022,7 @@ const OrderTrack = ({
                   {/* Main Card */}
                   <div className="relative bg-card border border-border rounded-3xl p-8 shadow-2xl backdrop-blur-sm">
                     <Image
-                      src="/delivery.png"
+                      src="/template-2delivery.png"
                       alt="Order Tracking"
                       width={600}
                       height={600}

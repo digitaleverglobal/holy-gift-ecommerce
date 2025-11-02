@@ -1,9 +1,9 @@
-import { connectToDatabase } from '@/database/db';
-import { CustomerModel } from '@/features/admin/customer/schema/customerSchema';
-import {  ICustomerDoc } from '@/features/admin/customer/types/customerType';
-import BlockedCustomersComponent from '@/features/admin/order-management/order-limiter/components/OrderLimiterComponent';
-import { Metadata } from 'next';
-import React from 'react'
+import { connectToDatabase } from "@/database/db";
+import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
+import BlockedCustomersComponent from "@/features/admin/order-management/order-limiter/components/OrderLimiterComponent";
+import { Metadata } from "next";
+import React from "react";
 
 export const metadata: Metadata = {
   title: "Order Limiter | Holy Gift",
@@ -15,57 +15,68 @@ interface OrderLimiterPageProps {
     page?: string;
     limit?: string;
     searchTerm?: string; // Add searchTerm
-  }>
+    blockStatus?: string; // Add searchTerm
+  }>;
 }
 
 const BlockedCustomerPage = async ({ searchParams }: OrderLimiterPageProps) => {
   const resolvedSearchParams = await searchParams;
-      // Connect to database
-      await connectToDatabase();
-  
-  const page = parseInt(resolvedSearchParams.page || '1');
-  const limit = parseInt(resolvedSearchParams.limit || '10');
-  const searchTerm = resolvedSearchParams.searchTerm || ''; // Get search term
-  const skip = (page - 1) * limit;
+  // Connect to database
+  await connectToDatabase();
 
+  const page = parseInt(resolvedSearchParams.page || "1");
+  const limit = parseInt(resolvedSearchParams.limit || "10");
+  const searchTerm = resolvedSearchParams.searchTerm || ""; // Get search term
+  const skip = (page - 1) * limit;
+  const blockStatus = resolvedSearchParams.blockStatus || "";
+  const blockStatusFilter = blockStatus
+    ? { "block_info.status": blockStatus }
+    : {
+        $or: [
+          { status: "blocked" },
+          {
+            "block_info.status": {
+              $in: ["auto_blocked", "manually_blocked", "permanent"],
+            },
+          },
+        ],
+      };
   // Build search filter
-  const searchFilter = searchTerm ? {
-    $or: [
-      { email: { $regex: searchTerm, $options: 'i' } },
-      { name: { $regex: searchTerm, $options: 'i' } },
-      { phone: { $regex: searchTerm, $options: 'i' } }
-    ]
-  } : {};
+  const searchFilter = searchTerm
+    ? {
+        $or: [
+          { email: { $regex: searchTerm, $options: "i" } },
+          { name: { $regex: searchTerm, $options: "i" } },
+          { phone: { $regex: searchTerm, $options: "i" } },
+        ],
+      }
+    : {};
 
   // Fetch blocked customers with search filter
   const [customers, totalCount] = await Promise.all([
     CustomerModel.find({
-      $and: [
-        {
-          $or: [
-            { status: 'blocked' },
-            { 'block_info.status': { $in: ['auto_blocked', 'manually_blocked', 'permanent'] } }
-          ]
-        },
-        searchFilter
-      ]
+      $and: [blockStatusFilter, searchFilter],
     })
-    .sort({ 'block_info.blocked_at': -1, createdAt: -1 })
-    .skip(skip)
-    .limit(limit)
-    .lean(),
-    
+      .sort({ "block_info.blocked_at": -1, createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
     CustomerModel.countDocuments({
       $and: [
         {
           $or: [
-            { status: 'blocked' },
-            { 'block_info.status': { $in: ['auto_blocked', 'manually_blocked', 'permanent'] } }
-          ]
+            { status: "blocked" },
+            {
+              "block_info.status": {
+                $in: ["auto_blocked", "manually_blocked", "permanent"],
+              },
+            },
+          ],
         },
-        searchFilter
-      ]
-    })
+        searchFilter,
+      ],
+    }),
   ]);
   const totalPages = Math.ceil(totalCount / limit);
 
@@ -73,20 +84,21 @@ const BlockedCustomerPage = async ({ searchParams }: OrderLimiterPageProps) => {
     page,
     limit,
     total: totalCount,
-    totalPages
+    totalPages,
   };
 
   // Convert to the expected type
-const blockedCustomers = JSON.parse(JSON.stringify(customers)) as ICustomerDoc[];
-
+  const blockedCustomers = JSON.parse(
+    JSON.stringify(customers)
+  ) as ICustomerDoc[];
 
   return (
     <BlockedCustomersComponent
-      blockedCustomers={blockedCustomers} 
+      blockedCustomers={blockedCustomers}
       pagination={pagination}
       currentPage={page}
     />
   );
-}
+};
 
 export default BlockedCustomerPage;
