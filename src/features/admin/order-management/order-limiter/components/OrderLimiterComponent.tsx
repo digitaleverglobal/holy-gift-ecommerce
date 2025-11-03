@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -10,9 +10,23 @@ import {
   SortingState,
   useReactTable,
   VisibilityState,
-} from "@tanstack/react-table"
-import { ChevronDown, MoreHorizontal, Shield, ShieldCheck, ShieldOff } from "lucide-react"
-import { Button } from "@/components/ui/button"
+} from "@tanstack/react-table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import {
+  ChevronDown,
+  MoreHorizontal,
+  Shield,
+  ShieldCheck,
+  ShieldOff,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -21,8 +35,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -30,14 +44,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { ICustomerDoc } from "@/features/admin/customer/types/customerType"
-import { useCallback, useEffect, useRef, useState, useTransition } from "react"
-import { toast } from "sonner"
-import Pagination from "@/components/Shared/Pagination"
-import { useRouter, useSearchParams } from "next/navigation"
+} from "@/components/ui/table";
+import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
+import Pagination from "@/components/Shared/Pagination";
+import { useRouter, useSearchParams } from "next/navigation";
 
-  
 interface OrderLimiterComponentProps {
   blockedCustomers: ICustomerDoc[];
   pagination: {
@@ -49,10 +62,10 @@ interface OrderLimiterComponentProps {
   currentPage: number;
 }
 
-const BlockedCustomersComponent = ({ 
-  blockedCustomers, 
-  pagination, 
-  currentPage, 
+const BlockedCustomersComponent = ({
+  blockedCustomers,
+  pagination,
+  currentPage,
 }: OrderLimiterComponentProps) => {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -60,40 +73,46 @@ const BlockedCustomersComponent = ({
   const [searchValue, setSearchValue] = useState("");
   const timeoutRef = useRef<NodeJS.Timeout>(null);
 
-  const updateQuery = useCallback((key: string, value: string | null | undefined) => {
-    console.log("Updating query:", key, value);
-    
-    const params = new URLSearchParams(searchParams.toString());
-    
-    if (!value || value === "all") {
-      params.delete(key);
-    } else {
-      params.set(key, value);
-    }
+  const updateQuery = useCallback(
+    (key: string, value: string | null | undefined) => {
+      console.log("Updating query:", key, value);
 
-    if (key !== "page") {
-      params.delete("page");
-    }
+      const params = new URLSearchParams(searchParams.toString());
 
-    const newUrl = `?${params.toString()}`;
-    console.log("New URL:", newUrl);
-    
-    startTransition(() => {
-      router.push(newUrl, { scroll: false });
-    });
-  }, [searchParams, router]);
+      if (!value || value === "all") {
+        params.delete(key);
+      } else {
+        params.set(key, value);
+      }
 
-  const handleSearchChange = useCallback((value: string) => {
-    setSearchValue(value);
-    
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    
-    timeoutRef.current = setTimeout(() => {
-      updateQuery("searchTerm", value || null);
-    }, 500);
-  }, [updateQuery]);
+      if (key !== "page") {
+        params.delete("page");
+      }
+
+      const newUrl = `?${params.toString()}`;
+      console.log("New URL:", newUrl);
+
+      startTransition(() => {
+        router.push(newUrl, { scroll: false });
+      });
+    },
+    [searchParams, router]
+  );
+
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearchValue(value);
+
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        updateQuery("searchTerm", value || null);
+      }, 500);
+    },
+    [updateQuery]
+  );
 
   useEffect(() => {
     return () => {
@@ -106,13 +125,13 @@ const BlockedCustomersComponent = ({
   const handleUnblock = async (customer: ICustomerDoc) => {
     try {
       const response = await fetch(`/api/admin/block-status/${customer._id}`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          status: 'none',
-          reason: 'Manually unblocked by admin'
+          status: "none",
+          reason: "Manually unblocked by admin",
         }),
       });
 
@@ -122,7 +141,7 @@ const BlockedCustomersComponent = ({
         });
         router.refresh();
       } else {
-        throw new Error('Failed to unblock customer');
+        throw new Error("Failed to unblock customer");
       }
     } catch (error) {
       toast.error("Failed to unblock customer", {
@@ -134,13 +153,13 @@ const BlockedCustomersComponent = ({
   const handleBlockPermanently = async (customer: ICustomerDoc) => {
     try {
       const response = await fetch(`/api/admin/block-status/${customer._id}`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          status: 'permanent',
-          reason: 'Permanently blocked by admin'
+          status: "permanent",
+          reason: "Permanently blocked by admin",
         }),
       });
 
@@ -150,7 +169,7 @@ const BlockedCustomersComponent = ({
         });
         router.refresh();
       } else {
-        throw new Error('Failed to block customer permanently');
+        throw new Error("Failed to block customer permanently");
       }
     } catch (error) {
       toast.error("Failed to block customer permanently", {
@@ -162,13 +181,13 @@ const BlockedCustomersComponent = ({
   const handleWhitelist = async (customer: ICustomerDoc) => {
     try {
       const response = await fetch(`/api/admin/block-status/${customer._id}`, {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          status: 'whitelisted',
-          reason: 'Added to whitelist by admin'
+          status: "whitelisted",
+          reason: "Added to whitelist by admin",
         }),
       });
 
@@ -178,7 +197,7 @@ const BlockedCustomersComponent = ({
         });
         router.refresh();
       } else {
-        throw new Error('Failed to whitelist customer');
+        throw new Error("Failed to whitelist customer");
       }
     } catch (error) {
       toast.error("Failed to whitelist customer", {
@@ -187,7 +206,7 @@ const BlockedCustomersComponent = ({
     }
   };
 
-  // Updated columns - only Name, Device ID, IP, Phone, and Actions
+  // Updated columns - Added Blocked At and Unblock At columns
   const columns: ColumnDef<ICustomerDoc>[] = [
     {
       accessorKey: "name",
@@ -200,7 +219,10 @@ const BlockedCustomersComponent = ({
       accessorKey: "block_info.device_id",
       header: "Device ID",
       cell: ({ row }) => (
-        <div className="font-mono text-sm max-w-[200px] truncate" title={row.original.block_info?.device_id}>
+        <div
+          className="font-mono text-sm max-w-[200px] truncate"
+          title={row.original.block_info?.device_id}
+        >
           {row.original.block_info?.device_id || "N/A"}
         </div>
       ),
@@ -221,13 +243,6 @@ const BlockedCustomersComponent = ({
         <div className="font-mono">{row.getValue("phone")}</div>
       ),
     },
-    // {
-    //   accessorKey: "status",
-    //   header: "Status",
-    //   cell: ({ row }) => (
-    //     <div className="capitalize">{row.getValue("status")}</div>
-    //   ),
-    // },
     {
       accessorKey: "block_info.status",
       header: "Block Status",
@@ -235,23 +250,72 @@ const BlockedCustomersComponent = ({
         const blockStatus = row.original.block_info?.status || "none";
         const getStatusStyle = (status: string) => {
           switch (status) {
-            case 'auto_blocked':
-              return 'bg-orange-100 text-orange-800 border-orange-200';
-            case 'manually_blocked':
-              return 'bg-red-100 text-red-800 border-red-200';
-            case 'permanent':
-              return 'bg-purple-100 text-purple-800 border-purple-200';
-            case 'whitelisted':
-              return 'bg-green-100 text-green-800 border-green-200';
+            case "auto_blocked":
+              return "bg-orange-100 text-orange-800 border-orange-200";
+            case "manually_blocked":
+              return "bg-red-100 text-red-800 border-red-200";
+            case "permanent":
+              return "bg-purple-100 text-purple-800 border-purple-200";
+            case "whitelisted":
+              return "bg-green-100 text-green-800 border-green-200";
             default:
-              return 'bg-gray-100 text-gray-800 border-gray-200';
+              return "bg-gray-100 text-gray-800 border-gray-200";
           }
         };
 
         return (
-          <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusStyle(blockStatus)}`}>
-            {blockStatus.replace(/_/g, ' ')}
+          <span
+            className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusStyle(blockStatus)}`}
+          >
+            {blockStatus.replace(/_/g, " ")}
           </span>
+        );
+      },
+    },
+    {
+      accessorKey: "block_info.blocked_at",
+      header: "Blocked At",
+      cell: ({ row }) => {
+        const blockedAt = row.original.block_info?.blocked_at;
+        if (!blockedAt) return <div className="text-gray-400 text-sm">N/A</div>;
+
+        return (
+          <div className="text-sm">
+            {new Date(blockedAt).toLocaleString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "block_info.unblock_at",
+      header: "Unblock At",
+      cell: ({ row }) => {
+        const unblockAt = row.original.block_info?.unblock_at;
+        if (!unblockAt) return <div className="text-gray-400 text-sm">N/A</div>;
+
+        const unblockDate = new Date(unblockAt);
+        const now = new Date();
+        const isExpired = now >= unblockDate;
+
+        return (
+          <div
+            className={`text-sm ${isExpired ? "text-green-600 font-medium" : "text-orange-600"}`}
+          >
+            {unblockDate.toLocaleString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+            {isExpired && <span className="ml-1">(Expired)</span>}
+          </div>
         );
       },
     },
@@ -274,9 +338,9 @@ const BlockedCustomersComponent = ({
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuLabel>Block Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              
+
               {currentBlockStatus !== "none" && (
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   onClick={() => handleUnblock(customer)}
                   className="text-green-600 focus:text-green-600"
                 >
@@ -286,7 +350,7 @@ const BlockedCustomersComponent = ({
               )}
 
               {currentBlockStatus !== "permanent" && (
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   onClick={() => handleBlockPermanently(customer)}
                   className="text-red-600 focus:text-red-600"
                 >
@@ -296,7 +360,7 @@ const BlockedCustomersComponent = ({
               )}
 
               {currentBlockStatus !== "whitelisted" && (
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   onClick={() => handleWhitelist(customer)}
                   className="text-blue-600 focus:text-blue-600"
                 >
@@ -340,12 +404,17 @@ const BlockedCustomersComponent = ({
     <div className="w-full p-4">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Blocked Customers</h1>
-          <p className="text-gray-600">Manage customer block status and whitelist</p>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Blocked Customers
+          </h1>
+          <p className="text-gray-600">
+            Manage customer block status and whitelist
+          </p>
         </div>
       </div>
 
-      <div className="flex items-center py-4">
+      <div className="flex items-center gap-3 py-4">
+        {/* 🔍 Search Filter */}
         <Input
           placeholder="Filter by name or phone..."
           value={searchValue}
@@ -356,6 +425,26 @@ const BlockedCustomersComponent = ({
           }}
           className="max-w-sm"
         />
+
+        {/* 🧩 Block Status Filter (using shadcn Select) */}
+        <Select
+          onValueChange={(value) =>
+            updateQuery("blockStatus", value === "all" ? null : value)
+          }
+          defaultValue={searchParams.get("blockStatus") || "all"}
+        >
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="auto_blocked">Auto Blocked</SelectItem>
+            <SelectItem value="manually_blocked">Manually Blocked</SelectItem>
+            <SelectItem value="permanent">Permanent</SelectItem>
+          </SelectContent>
+        </Select>
+
+        {/* 🧭 Columns Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="ml-auto">
@@ -366,24 +455,20 @@ const BlockedCustomersComponent = ({
             {table
               .getAllColumns()
               .filter((column) => column.getCanHide())
-              .map((column) => {
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={column.id}
-                    className="capitalize"
-                    checked={column.getIsVisible()}
-                    onCheckedChange={(value) =>
-                      column.toggleVisibility(!!value)
-                    }
-                  >
-                    {column.id}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
+              .map((column) => (
+                <DropdownMenuCheckboxItem
+                  key={column.id}
+                  className="capitalize"
+                  checked={column.getIsVisible()}
+                  onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                >
+                  {column.id}
+                </DropdownMenuCheckboxItem>
+              ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      
+
       <div className="overflow-hidden rounded-md border">
         <Table>
           <TableHeader>

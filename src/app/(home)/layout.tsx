@@ -7,6 +7,7 @@ import {
 } from "@/features/admin/content-management/lib/api/navbar-server";
 import { Suspense } from "react";
 import NavigationSkeleton from "@/components/Shared/Skeletons/NavigationSkeleton";
+import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 
 interface HomeLayoutProps {
   children: React.ReactNode;
@@ -65,8 +66,25 @@ async function FooterWrapper() {
 export default async function HomeLayout({
   children,
 }: Readonly<HomeLayoutProps>) {
+  const currentTemplate = await TemplateSelectionModel.findOne()
+  console.log(currentTemplate.template_number);
+
+  let themeName;
+  switch (currentTemplate.template_number) {
+    case 1:
+      themeName = 'template-1'
+      break;
+    case 2:
+      themeName = 'template-2'
+      break;
+    default:
+      themeName = 'template-1' // Default to Theme One if no match found
+      break;
+  }
   return (
     <>
+    <div data-theme={themeName}>
+
       <Suspense fallback={<NavigationSkeleton />}>
         <NavigationWrapper />
       </Suspense>
@@ -74,6 +92,7 @@ export default async function HomeLayout({
       <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
         <FooterWrapper />
       </Suspense>
+    </div>
     </>
   );
 }

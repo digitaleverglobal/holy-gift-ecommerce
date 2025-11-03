@@ -28,7 +28,8 @@ export async function POST(request: NextRequest) {
       request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
       request.headers.get("x-real-ip") ||
       "unknown";
-
+    console.log(ip);
+    // return
     // Get all active office IPs
     const activeOfficeIps = await OfficeIpModel.find({
       is_active: true,
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
       );
 
       if (!isIpWhitelisted) {
+        console.log(`working`);
         throw new AuthorizationError(
           "Access denied from this IP address. Please contact the administrator."
         );
