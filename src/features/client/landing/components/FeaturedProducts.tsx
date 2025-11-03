@@ -46,7 +46,8 @@ export function FeaturedProducts() {
   >([{ id: "all", name: "All Products", slug: "all" }]);
   const [activeCategory, setActiveCategory] = useState("all");
   const [loading, setLoading] = useState(true);
-
+  console.log(products);
+  console.log(categories);
   useEffect(() => {
     fetchFeaturedProducts();
     fetchCategories();

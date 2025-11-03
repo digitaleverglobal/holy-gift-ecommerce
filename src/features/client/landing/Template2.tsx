@@ -1,6 +1,5 @@
 import React from "react";
 import { FeaturedCategories } from "@/features/client/category/components/FeaturedCategories";
-import { FeaturedProducts } from "@/features/client/landing/components/FeaturedProducts";
 import { NewsletterSection } from "@/components/Shared/NewsletterSection";
 import { BestDeals } from "./components/BestDeals";
 import { HighlightProducts } from "./components/HighlightProducts";
@@ -10,6 +9,7 @@ import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api
 import { Template2HeroSection } from "./components/Template2/Template2HeroSection";
 import TrustBadge2 from "./components/Template2/TrustBadge2";
 import { CampaignSection2 } from "./components/Template2/CampaignSection2";
+import { FeaturedProducts2 } from "./components/Template2/FeaturedProducts2";
 
 const Template2: React.FC = async () => {
   // Fetch site configuration for WhatsApp number
@@ -44,7 +44,7 @@ const Template2: React.FC = async () => {
 
           <FeaturedCategories />
 
-          <FeaturedProducts />
+          <FeaturedProducts2 />
 
           <HighlightProducts />
         </div>
