@@ -31,6 +31,7 @@ export const authOptions: NextAuthOptions = {
               body: JSON.stringify({ email, password, ip, userAgent }),
               headers: {
                 "Content-Type": "application/json",
+                // "x-forwarded-for": "172.31.48.1",
               },
             }
           );

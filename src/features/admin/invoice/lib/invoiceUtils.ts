@@ -71,7 +71,9 @@ export const generateTemplateHTML = (
 
         return `
           ${index > 0 ? '<div style="page-break-before: always;"></div>' : ""}
-          ${bodyContent}
+          <div class="invoice-page">
+            ${bodyContent}
+          </div>
         `;
       })
       .join("");
@@ -100,27 +102,42 @@ export const generateTemplateHTML = (
     const headMatch = firstOrderHTML.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
     const headContent = headMatch ? headMatch[1] : "";
 
-    // Combine head and multi-page body
+    // Combine head and multi-page body with proper centering
     return `
       <!DOCTYPE html>
       <html>
         <head>
           ${headContent}
           <style>
+            /* Center alignment for multi-page printing */
+            body { 
+              margin: 0 auto !important;
+              display: block !important;
+              max-width: 80mm !important;
+            }
             @media print {
-              body { margin: 0; }
-              .page-break { page-break-before: always; }
+              body { 
+                margin: 0 auto !important;
+                padding: 0 !important;
+              }
+              .invoice-page {
+                margin: 0 auto;
+                max-width: 80mm;
+              }
+              .page-break { 
+                page-break-before: always; 
+              }
             }
           </style>
         </head>
-        <body>
+        <body style="margin: 0 auto; max-width: 80mm;">
           ${multiPageHTML}
         </body>
       </html>
     `;
   }
 
-  // Single page invoice generation
+  // Single page invoice generation (keep existing code)
   switch (templateName.toLowerCase()) {
     case "style_1":
       return generateStyle1InvoiceHTML(invoiceData, settings);
