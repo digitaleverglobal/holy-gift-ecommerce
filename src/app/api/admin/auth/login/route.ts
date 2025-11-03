@@ -26,9 +26,15 @@ export async function POST(request: NextRequest) {
     // Extract IP and User Agent
     const ip =
       request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-      request.headers.get("x-real-ip") ||
+      request.headers.get("x-real-ip")?.trim() ||
+      request.headers.get("cf-connecting-ip")?.trim() || // Cloudflare
+      request.headers.get("true-client-ip")?.trim() || // Cloudflare Enterprise
+      request.headers.get("x-client-ip")?.trim() ||
       "unknown";
 
+    console.log("All headers:", Object.fromEntries(request.headers.entries()));
+    console.log("IP from login:", ip);
+    // return
     // Get all active office IPs
     const activeOfficeIps = await OfficeIpModel.find({
       is_active: true,

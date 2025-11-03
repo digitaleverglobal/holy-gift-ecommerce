@@ -20,9 +20,14 @@ export const authOptions: NextAuthOptions = {
         // Extract IP and user agent from request headers
         const forwarded = req?.headers?.["x-forwarded-for"];
         const ip = forwarded
-          ? forwarded.toString().split(",")[0]
-          : req?.headers?.["x-real-ip"]?.toString() || "unknown";
+          ? (Array.isArray(forwarded) ? forwarded[0] : forwarded.toString()).split(",")[0].trim()
+          : req?.headers?.["x-real-ip"]?.toString()?.trim() ||
+          req?.headers?.["x-client-ip"]?.toString()?.trim() ||
+          "unknown";
+
         const userAgent = req?.headers?.["user-agent"]?.toString() || "unknown";
+
+
         try {
           const res = await fetch(
             `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/auth/login`,
@@ -31,6 +36,7 @@ export const authOptions: NextAuthOptions = {
               body: JSON.stringify({ email, password, ip, userAgent }),
               headers: {
                 "Content-Type": "application/json",
+                "x-forwarded-for": ip,
               },
             }
           );

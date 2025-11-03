@@ -100,55 +100,6 @@ export function NewsletterSection() {
               </Button>
             </form>
           </motion.div>
-
-          {/* Brand Logos */}
-          {/* <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            viewport={{ once: true }}
-            className="flex items-center justify-center gap-8 lg:gap-12 flex-wrap"
-          >
-            {brands.map((brand, index) => (
-              <motion.div
-                key={brand.name}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 * index }}
-                viewport={{ once: true }}
-                className="flex items-center justify-center grayscale hover:grayscale-0 transition-all duration-300 opacity-60 hover:opacity-100"
-              >
-               
-                <div className="text-white/70 hover:text-white font-medium text-lg tracking-wide transition-colors">
-                  {brand.name === "Google" && (
-                    <span style={{ fontFamily: "Product Sans, sans-serif" }}>
-                      Google
-                    </span>
-                  )}
-                  {brand.name === "Amazon" && (
-                    <span style={{ fontFamily: "Arial, sans-serif" }}>
-                      amazon
-                    </span>
-                  )}
-                  {brand.name === "Philips" && (
-                    <span style={{ fontFamily: "Arial, sans-serif" }}>
-                      PHILIPS
-                    </span>
-                  )}
-                  {brand.name === "Toshiba" && (
-                    <span style={{ fontFamily: "Arial, sans-serif" }}>
-                      TOSHIBA
-                    </span>
-                  )}
-                  {brand.name === "Samsung" && (
-                    <span style={{ fontFamily: "Arial, sans-serif" }}>
-                      SAMSUNG
-                    </span>
-                  )}
-                </div>
-              </motion.div>
-            ))}
-          </motion.div> */}
         </motion.div>
       </div>
     </section>
