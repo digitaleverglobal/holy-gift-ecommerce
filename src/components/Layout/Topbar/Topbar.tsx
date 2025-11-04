@@ -47,7 +47,8 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
       // Continue with logout even if logging fails
     } finally {
       // Always proceed with NextAuth signOut
-      signOut({ callbackUrl: "/admin/login" });
+      // Use window.location.origin to ensure it redirects to the current domain
+      signOut({ callbackUrl: `${window.location.origin}/admin/login` });
     }
   };
 
