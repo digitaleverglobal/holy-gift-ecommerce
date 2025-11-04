@@ -66,33 +66,40 @@ async function FooterWrapper() {
 export default async function HomeLayout({
   children,
 }: Readonly<HomeLayoutProps>) {
-  const currentTemplate = await TemplateSelectionModel.findOne()
-  console.log(currentTemplate.template_number);
+  const currentTemplate = await TemplateSelectionModel.findOne();
 
   let themeName;
   switch (currentTemplate.template_number) {
     case 1:
-      themeName = 'template-1'
+      themeName = "template-1";
       break;
     case 2:
-      themeName = 'template-2'
+      themeName = "template-2";
       break;
     default:
-      themeName = 'template-1' // Default to Theme One if no match found
+      themeName = "template-1"; // Default to Theme One if no match found
       break;
   }
   return (
     <>
-    <div data-theme={themeName}>
-
-      <Suspense fallback={<NavigationSkeleton />}>
-        <NavigationWrapper />
-      </Suspense>
-      <div className="bg-[#F6F4ED]">{children}</div>
-      <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
-        <FooterWrapper />
-      </Suspense>
-    </div>
+      <div data-theme={themeName}>
+        <Suspense fallback={<NavigationSkeleton />}>
+          <NavigationWrapper />
+        </Suspense>
+        {/* bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 */}
+        <div
+          className={` ${
+            currentTemplate.template_number === 1
+              ? "bg-[#F6F4ED]"
+              : "bg-gradient-to-br from-gray-900 via-slate-800 to-gray-900"
+          }`}
+        >
+          {children}
+        </div>
+        <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
+          <FooterWrapper />
+        </Suspense>
+      </div>
     </>
   );
 }
