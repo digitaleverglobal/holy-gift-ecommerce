@@ -1,5 +1,9 @@
 import { CategoriesGrid } from "@/features/client/category/components/CategoriesGrid";
 
+// Force dynamic rendering for this page
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default function CategoriesPage() {
   return (
     <div className="min-h-screen">

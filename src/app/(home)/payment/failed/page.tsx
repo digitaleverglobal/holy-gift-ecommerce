@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 import { PaymentFailed } from "@/features/client/payment/components/PaymentFailed";
 
+// Force dynamic rendering for this page
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 function PaymentFailedContent() {
   return <PaymentFailed />;
 }

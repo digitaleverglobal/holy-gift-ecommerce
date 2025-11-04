@@ -16,7 +16,6 @@ const OfficeIpSchema = new Schema<IOfficeIp>(
     ip_address: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
       validate: {
         validator: function (ip: string) {
@@ -36,13 +35,11 @@ const OfficeIpSchema = new Schema<IOfficeIp>(
     is_active: {
       type: Boolean,
       default: true,
-      index: true,
     },
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: "Admin",
       required: true,
-      index: true,
     },
     updatedBy: {
       type: Schema.Types.ObjectId,
@@ -56,9 +53,10 @@ const OfficeIpSchema = new Schema<IOfficeIp>(
   }
 );
 
-// Indexes for better performance
-OfficeIpSchema.index({ ip_address: 1 });
+// Indexes for better performance - define indexes explicitly here only
+OfficeIpSchema.index({ ip_address: 1 }, { unique: true });
 OfficeIpSchema.index({ is_active: 1 });
+OfficeIpSchema.index({ createdBy: 1 });
 OfficeIpSchema.index({ createdAt: -1 });
 
 // Virtual for creator information

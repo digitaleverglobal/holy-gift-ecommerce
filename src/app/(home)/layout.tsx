@@ -9,6 +9,10 @@ import { Suspense } from "react";
 import NavigationSkeleton from "@/components/Shared/Skeletons/NavigationSkeleton";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 
+// Force dynamic rendering for all home pages
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 interface HomeLayoutProps {
   children: React.ReactNode;
 }
@@ -66,33 +70,42 @@ async function FooterWrapper() {
 export default async function HomeLayout({
   children,
 }: Readonly<HomeLayoutProps>) {
-  const currentTemplate = await TemplateSelectionModel.findOne()
-  console.log(currentTemplate.template_number);
+  let themeName = "template-1"; // Default theme
 
-  let themeName;
-  switch (currentTemplate.template_number) {
-    case 1:
-      themeName = 'template-1'
-      break;
-    case 2:
-      themeName = 'template-2'
-      break;
-    default:
-      themeName = 'template-1' // Default to Theme One if no match found
-      break;
+  try {
+    const currentTemplate = await TemplateSelectionModel.findOne();
+
+    if (currentTemplate?.template_number) {
+      console.log(currentTemplate.template_number);
+
+      switch (currentTemplate.template_number) {
+        case 1:
+          themeName = "template-1";
+          break;
+        case 2:
+          themeName = "template-2";
+          break;
+        default:
+          themeName = "template-1";
+          break;
+      }
+    }
+  } catch (error) {
+    console.error("Error fetching template selection:", error);
+    // Use default theme
   }
+
   return (
     <>
-    <div data-theme={themeName}>
-
-      <Suspense fallback={<NavigationSkeleton />}>
-        <NavigationWrapper />
-      </Suspense>
-      <div className="bg-[#F6F4ED]">{children}</div>
-      <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
-        <FooterWrapper />
-      </Suspense>
-    </div>
+      <div data-theme={themeName}>
+        <Suspense fallback={<NavigationSkeleton />}>
+          <NavigationWrapper />
+        </Suspense>
+        <div className="bg-[#F6F4ED]">{children}</div>
+        <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
+          <FooterWrapper />
+        </Suspense>
+      </div>
     </>
   );
 }
