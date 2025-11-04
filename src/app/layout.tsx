@@ -13,6 +13,10 @@ import SiteFooterScripts from "@/features/admin/SiteSettings/components/SiteFoot
 import { PermissionInitializer } from "@/components/PermissionInitializer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 
+// Force dynamic rendering for root layout since it uses cookies
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",

@@ -4,17 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { formatCurrency } from "@/utils/formatCurrency";
-import {
-  Clock,
-  Eye,
-  ShoppingCart,
-  Star,
-  Grid3X3,
-  RotateCcw,
-  Layers,
-  Play,
-  Pause,
-} from "lucide-react";
+import { Clock, Star } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination, EffectFade } from "swiper/modules";
 import {
@@ -703,7 +693,7 @@ function CampaignContent() {
   const [campaigns, setCampaigns] = useState<HomeCampaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+  console.log(campaigns);
   useEffect(() => {
     const fetchCampaigns = async () => {
       try {

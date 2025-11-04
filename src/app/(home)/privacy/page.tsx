@@ -1,6 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
 
+// Force dynamic rendering for this page
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen">

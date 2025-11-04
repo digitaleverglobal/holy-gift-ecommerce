@@ -1,17 +1,18 @@
-import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import React from "react";
+import { FeaturedCategories } from "@/features/client/category/components/FeaturedCategories";
+import { NewsletterSection } from "@/components/Shared/NewsletterSection";
 import { BestDeals } from "./components/BestDeals";
-import HighlightProducts from "./components/HighlightProducts";
-import { HeroSection } from "./components/template-2/HeroSection";
-import TrustBadge from "./components/template-2/TrustBadge";
-import { FeaturedCategories } from "./components/template-2/FeaturedCategories";
-import { FeaturedProducts } from "./components/template-2/FeaturedProducts";
-import OrderTrack from "./components/template-2/OrderTrack";
-import { CampaignSection } from "./components/template-2/CampaignSection";
-import { NewsletterSection } from "./components/template-2/NewsletterSection";
-import WhatsAppFloat from "./components/template-2/WhatsappFloat";
+import { HighlightProducts } from "./components/HighlightProducts";
+import OrderTrack from "@/components/Shared/OrderTrack";
+import WhatsAppFloat from "@/components/Shared/WhatsAppFloat";
+import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
+import { Template2HeroSection } from "./components/Template2/Template2HeroSection";
+import TrustBadge2 from "./components/Template2/TrustBadge2";
+import { CampaignSection2 } from "./components/Template2/CampaignSection2";
+import { FeaturedProducts2 } from "./components/Template2/FeaturedProducts2";
 
-const Template2 = async () => {
+const Template2: React.FC = async () => {
+  // Fetch site configuration for WhatsApp number
   let whatsappNumber = "+8801712345678"; // fallback
   try {
     const siteConfigResponse = await getCachedSiteConfig();
@@ -24,40 +25,36 @@ const Template2 = async () => {
   } catch (error) {
     console.error("Error fetching site config for WhatsApp:", error);
   }
+
   return (
     <>
-      <main className=" w-full ">
-        <div className="bg-[url('/bg1.jpg')] bg-no-repeat bg-cover">
-          <div className="bg-white/70 ">
-            <HeroSection />
+      <main className="w-full">
+        <div className="bg-[url('/bg2.jpg')] bg-no-repeat bg-cover">
+          <div className="bg-white/90">
             <div className="w-full md:max-w-5/6 mx-auto">
-              <TrustBadge variant="premium" />
+              <Template2HeroSection />
+              <TrustBadge2 />
             </div>
           </div>
         </div>
         <div className="w-full md:max-w-5/6 mx-auto">
-          <CampaignSection variant="gallery" />
+          <CampaignSection2 />
 
           <BestDeals />
 
-          <FeaturedCategories cardVariant="overlay" />
+          <FeaturedCategories />
 
-          <FeaturedProducts
-            gridColumns="4"
-            productCardVariant="overlay"
-            variant="sidebar"
-          />
+          <FeaturedProducts2 />
 
           <HighlightProducts />
         </div>
       </main>
-      <OrderTrack variant="overlay" trackUrl="/track-my-order" />
-      <NewsletterSection variant="diagonal-split" />
+      <OrderTrack />
+      <NewsletterSection />
 
       {/* WhatsApp Floating Button */}
       <WhatsAppFloat
         phoneNumber={whatsappNumber}
-        variant="expandable"
         message="Hello! I'm interested in your products from Holy Gift E-commerce. Can you help me?"
       />
     </>
