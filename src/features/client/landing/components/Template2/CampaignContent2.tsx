@@ -14,7 +14,7 @@ export default function CampaignContent2({ campaigns }: Props) {
   if (!campaigns || campaigns.length === 0) return null;
 
   return (
-    <section className="py-6 bg-white/30 border-b border-gray-100">
+    <section className="py-6 bg-gray-800/30 border-b border-gray-600">
       <div className="container mx-auto px-4">
         <div className="space-y-8">
           {campaigns.map((campaign, index) => (
@@ -87,7 +87,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
       whileInView={{ opacity: 1 }}
       viewport={{ once: true }}
       transition={{ duration: 0.6 }}
-      className="grid grid-cols-1 md:grid-cols-5 gap-6 items-center bg-white rounded-lg p-6 shadow-sm border border-gray-100"
+      className="grid grid-cols-1 md:grid-cols-5 gap-6 items-center bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-600"
     >
       {/* Left: Campaign Image */}
       <motion.div
@@ -97,7 +97,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         transition={{ duration: 0.6 }}
         className="md:col-span-2 relative"
       >
-        <div className="relative rounded-lg overflow-hidden shadow-md bg-gray-100">
+        <div className="relative rounded-lg overflow-hidden shadow-md bg-gray-700">
           <Image
             src={campaign.cover_images?.[0] || "/placeholder.svg"}
             alt={campaign.titles?.[0] || "Campaign"}
@@ -128,10 +128,10 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         className="md:col-span-3 flex flex-col gap-3"
       >
         <div>
-          <h3 className="text-base md:text-lg font-bold text-gray-900 leading-snug line-clamp-2">
+          <h3 className="text-base md:text-lg font-bold text-white leading-snug line-clamp-2">
             {campaign.titles?.[0] || "Special Campaign"}
           </h3>
-          <p className="text-xs md:text-sm text-gray-600 mt-2 line-clamp-2 leading-relaxed">
+          <p className="text-xs md:text-sm text-gray-300 mt-2 line-clamp-2 leading-relaxed">
             {campaign.titles?.[1] || "Limited time offer"}
           </p>
         </div>
@@ -139,7 +139,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         {/* Products Display */}
         {campaign.products && campaign.products.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs text-gray-500 font-medium">
+            <p className="text-xs text-gray-400 font-medium">
               {campaign.products.length > 1
                 ? `${campaign.products.length} Products Available`
                 : "Featured Product"}
@@ -148,7 +148,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
               {campaign.products.map((product, index) => (
                 <div
                   key={product.variant_id || index}
-                  className="flex items-center gap-3 bg-gray-50 p-2.5 rounded-lg"
+                  className="flex items-center gap-3 bg-gray-700 p-2.5 rounded-lg"
                 >
                   <img
                     src={product.product.images?.[0] || "/placeholder.svg"}
@@ -156,11 +156,11 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
                     className="w-10 h-10 object-cover rounded"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">
+                    <p className="text-sm font-semibold text-white truncate">
                       {product.product.title}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-sm font-bold text-amber-600">
+                      <span className="text-sm font-bold text-blue-400">
                         ৳
                         {product.variant_price?.special ||
                           product.product.price?.special ||
@@ -184,9 +184,9 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         )}
 
         <div className="flex items-center gap-2 text-xs md:text-sm pt-1">
-          <Clock className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-          <span className="text-gray-700 font-medium">Ends in:</span>
-          <span className="font-bold text-gray-900 font-mono text-xs md:text-sm">
+          <Clock className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+          <span className="text-gray-300 font-medium">Ends in:</span>
+          <span className="font-bold text-white font-mono text-xs md:text-sm">
             {timeLeft}
           </span>
         </div>
@@ -201,7 +201,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="w-fit bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
+            className="w-fit bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <ShoppingCart className="w-4 h-4" />
             Shop Now
@@ -209,7 +209,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="w-fit border cursor-pointer border-gray-300 text-gray-700 hover:border-amber-400 hover:bg-amber-50 font-semibold py-2.5 px-4 rounded-lg transition-all text-sm"
+            className="w-fit border cursor-pointer border-gray-600 text-gray-300 hover:border-blue-400 hover:bg-blue-600/20 font-semibold py-2.5 px-4 rounded-lg transition-all text-sm"
           >
             Details
           </motion.button>

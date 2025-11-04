@@ -70,7 +70,7 @@ export function ProductCard2({
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.3, delay: index * 0.05 }}
       >
-        <Card className="group py-0 hover:shadow-md transition-all duration-300 overflow-hidden border-0 bg-white/80 backdrop-blur-sm">
+        <Card className="group py-0 hover:shadow-md transition-all duration-300 overflow-hidden border border-gray-600 bg-gray-800/80 backdrop-blur-sm">
           <CardContent className="p-0">
             <div className="flex gap-4">
               {/* Image Container */}
@@ -93,11 +93,11 @@ export function ProductCard2({
 
                 <button
                   onClick={() => setIsFavorite(!isFavorite)}
-                  className="absolute top-2 right-2 w-7 h-7 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white transition-colors"
+                  className="absolute top-2 right-2 w-7 h-7 bg-gray-800/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-gray-700 transition-colors"
                 >
                   <Heart
                     className={`w-4 h-4 transition-colors ${
-                      isFavorite ? "fill-red-500 text-red-500" : "text-gray-600"
+                      isFavorite ? "fill-red-500 text-red-500" : "text-gray-300"
                     }`}
                   />
                 </button>
@@ -108,13 +108,13 @@ export function ProductCard2({
                 <div>
                   {typeof product.category_id === "object" &&
                     product.category_id && (
-                      <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">
+                      <p className="text-xs text-gray-400 mb-1 uppercase tracking-wide">
                         {product.category_id.title}
                       </p>
                     )}
 
                   <Link href={`/products/${product.slug}`}>
-                    <h3 className="font-medium text-base text-gray-900 hover:text-primary transition-colors line-clamp-2 mb-2">
+                    <h3 className="font-medium text-base text-white hover:text-blue-400 transition-colors line-clamp-2 mb-2">
                       {product.title}
                     </h3>
                   </Link>
@@ -122,7 +122,7 @@ export function ProductCard2({
 
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-bold text-lg text-gray-900">
+                    <span className="font-bold text-lg text-white">
                       {formatPrice(
                         product.special_price || product.regular_price
                       )}
@@ -138,7 +138,7 @@ export function ProductCard2({
                   <Link href={`/products/${product.slug}`}>
                     <Button
                       size="sm"
-                      className="bg-gray-900 hover:bg-gray-800 text-white px-4 h-9"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 h-9"
                       onClick={() => setIsLoading(true)}
                       disabled={isLoading}
                     >
@@ -167,10 +167,10 @@ export function ProductCard2({
       transition={{ duration: 0.3, delay: index * 0.05 }}
       className="h-full"
     >
-      <Card className="group py-0 hover:shadow-lg transition-all duration-300 overflow-hidden border-0 bg-white h-full flex flex-col">
+      <Card className="group py-0 hover:shadow-lg transition-all duration-300 overflow-hidden border border-gray-600 bg-gray-800 h-full flex flex-col">
         <CardContent className="p-0 flex flex-col h-full">
           {/* Image Container - Fixed aspect ratio */}
-          <div className="relative aspect-square overflow-hidden bg-gray-50">
+          <div className="relative aspect-square overflow-hidden bg-gray-700">
             <Link href={`/products/${product.slug}`}>
               <Image
                 src={product.images?.[0] || "/placeholder.svg"}
@@ -193,7 +193,7 @@ export function ProductCard2({
           <div className="p-4 flex flex-col flex-1">
             {/* Category */}
             {/* {typeof product.category_id === "object" && product.category_id && (
-              <p className="text-xs text-gray-500 mb-1.5 uppercase tracking-wide">
+              <p className="text-xs text-gray-400 mb-1.5 uppercase tracking-wide">
                 {product.category_id.title}
               </p>
             )} */}
@@ -201,7 +201,7 @@ export function ProductCard2({
             {/* Title - Always 2 lines with truncation */}
             <Link href={`/products/${product.slug}`}>
               <h3
-                className="font-medium text-sm text-gray-900 hover:text-primary transition-colors mb-3 line-clamp-2"
+                className="font-medium text-sm text-white hover:text-blue-400 transition-colors mb-3 line-clamp-2"
                 style={{ minHeight: "2.5rem" }}
               >
                 {product.title}
@@ -213,7 +213,7 @@ export function ProductCard2({
 
             {/* Price */}
             <div className="flex items-baseline gap-2 mb-3">
-              <span className="font-bold text-lg text-gray-900">
+              <span className="font-bold text-lg text-white">
                 {formatPrice(product.special_price || product.regular_price)}
               </span>
               {product.special_price &&
@@ -227,7 +227,7 @@ export function ProductCard2({
             {/* Buy Now Button - Full width */}
             <Link href={`/products/${product.slug}`} className="block">
               <Button
-                className="w-full bg-gray-900 hover:bg-gray-800 text-white h-10 font-medium transition-colors"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white h-10 font-medium transition-colors"
                 onClick={() => setIsLoading(true)}
                 disabled={isLoading}
               >

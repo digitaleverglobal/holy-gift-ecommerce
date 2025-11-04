@@ -490,15 +490,15 @@ export function FeaturedProducts2() {
           {[...Array(3)].map((_, index) => (
             <div key={index} className="space-y-6">
               <div className="flex justify-between items-center">
-                <div className="h-8 bg-gray-200 rounded w-48 animate-pulse"></div>
-                <div className="h-10 bg-gray-200 rounded w-32 animate-pulse"></div>
+                <div className="h-8 bg-gray-600 rounded w-48 animate-pulse"></div>
+                <div className="h-10 bg-gray-600 rounded w-32 animate-pulse"></div>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {[...Array(5)].map((_, prodIndex) => (
                   <div key={prodIndex} className="space-y-3">
-                    <div className="bg-gray-200 aspect-square rounded-lg animate-pulse"></div>
-                    <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
-                    <div className="h-4 bg-gray-200 rounded w-2/3 animate-pulse"></div>
+                    <div className="bg-gray-600 aspect-square rounded-lg animate-pulse"></div>
+                    <div className="h-4 bg-gray-600 rounded animate-pulse"></div>
+                    <div className="h-4 bg-gray-600 rounded w-2/3 animate-pulse"></div>
                   </div>
                 ))}
               </div>
@@ -513,7 +513,7 @@ export function FeaturedProducts2() {
     return (
       <section className="container mx-auto py-6 md:py-12 px-4">
         <div className="text-center py-16">
-          <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+          <div className="w-24 h-24 mx-auto mb-6 bg-gray-700 rounded-full flex items-center justify-center">
             <svg
               className="w-12 h-12 text-gray-400"
               fill="none"
@@ -528,10 +528,10 @@ export function FeaturedProducts2() {
               />
             </svg>
           </div>
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">
+          <h3 className="text-xl font-semibold text-white mb-2">
             No Products Available
           </h3>
-          <p className="text-gray-600">
+          <p className="text-gray-300">
             No categories with products are currently available.
           </p>
         </div>
@@ -548,10 +548,10 @@ export function FeaturedProducts2() {
       >
         {/* Main Header */}
         <div className="text-center mb-8 md:mb-12">
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
             Shop by Category
           </h2>
-          <p className="text-gray-600 text-sm md:text-base">
+          <p className="text-gray-300 text-sm md:text-base">
             Discover our curated collections and featured products
           </p>
         </div>
@@ -570,10 +570,10 @@ export function FeaturedProducts2() {
                 {/* Category Header with See More Button */}
                 <div className="flex justify-between items-center">
                   <div>
-                    <h3 className="text-xl md:text-2xl font-bold text-gray-900">
+                    <h3 className="text-xl md:text-2xl font-bold text-white">
                       {category.title}
                     </h3>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-gray-400 mt-1">
                       {products.length} product
                       {products.length !== 1 ? "s" : ""}
                     </p>
@@ -581,7 +581,7 @@ export function FeaturedProducts2() {
                   <Link href={`/categories/${category.slug}`}>
                     <Button
                       variant="outline"
-                      className="group border-gray-300 hover:bg-gray-50"
+                      className="group border-gray-600 hover:bg-gray-700 text-gray-300 hover:text-white"
                     >
                       See More
                       <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
@@ -644,7 +644,7 @@ export function FeaturedProducts2() {
             variant="outline"
             size="lg"
             asChild
-            className="group border-gray-300 hover:bg-gray-50"
+            className="group border-gray-600 hover:bg-gray-700 text-gray-300 hover:text-white"
           >
             <Link href="/search" className="flex items-center gap-2">
               Browse All Products
@@ -661,36 +661,37 @@ export function FeaturedProducts2() {
 
         .products-swiper .swiper-button-next,
         .products-swiper .swiper-button-prev {
-          background: white;
+          background: #374151;
           width: 40px;
           height: 40px;
           border-radius: 50%;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
           transition: all 0.3s ease;
         }
 
         .products-swiper .swiper-button-next:hover,
         .products-swiper .swiper-button-prev:hover {
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          background: #4b5563;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
           transform: scale(1.05);
         }
 
         .products-swiper .swiper-button-next::after,
         .products-swiper .swiper-button-prev::after {
           font-size: 16px;
-          color: #111827;
+          color: #ffffff;
           font-weight: bold;
         }
 
         .products-swiper .swiper-pagination-bullet {
-          background: #d1d5db;
+          background: #6b7280;
           opacity: 1;
           width: 8px;
           height: 8px;
         }
 
         .products-swiper .swiper-pagination-bullet-active {
-          background: #111827;
+          background: #3b82f6;
           width: 24px;
           border-radius: 4px;
         }

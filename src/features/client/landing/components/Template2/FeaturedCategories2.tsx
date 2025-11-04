@@ -21,11 +21,11 @@ export interface Category {
 const CategoryCard = ({ category }: { category: Category }) => {
   return (
     <Link href={`/categories/${category.slug}`} className="block group">
-      <Card className="bg-white py-0 border shadow-sm hover:shadow-lg transition-all duration-300 h-full overflow-hidden">
+      <Card className="bg-gray-800 py-0 border border-gray-600 shadow-sm hover:shadow-lg transition-all duration-300 h-full overflow-hidden">
         <CardContent className="p-5">
           <div className="flex items-center gap-4">
             {/* Category Image */}
-            <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-gray-50 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
+            <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-gray-700 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
               <Image
                 src={category.banners[0] || "/placeholder.svg"}
                 alt={category.title}
@@ -37,11 +37,11 @@ const CategoryCard = ({ category }: { category: Category }) => {
 
             {/* Category Info */}
             <div className="flex-1 min-w-0">
-              <h3 className="text-base font-semibold text-gray-900 mb-1 truncate group-hover:text-gray-700 transition-colors">
+              <h3 className="text-base font-semibold text-white mb-1 truncate group-hover:text-blue-400 transition-colors">
                 {category.title}
               </h3>
               <p
-                className="text-sm text-gray-500 truncate"
+                className="text-sm text-gray-300 truncate"
                 dangerouslySetInnerHTML={{
                   __html: category.description || "Explore products",
                 }}
@@ -50,8 +50,8 @@ const CategoryCard = ({ category }: { category: Category }) => {
 
             {/* Arrow Icon */}
             <div className="flex-shrink-0">
-              <div className="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-gray-900 flex items-center justify-center transition-all duration-300">
-                <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-white transition-colors" />
+              <div className="w-8 h-8 rounded-full bg-gray-700 group-hover:bg-blue-600 flex items-center justify-center transition-all duration-300">
+                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-white transition-colors" />
               </div>
             </div>
           </div>
@@ -179,13 +179,13 @@ export function FeaturedCategories2() {
 
   if (loading) {
     return (
-      <section className="py-12 bg-gradient-to-b from-white to-gray-50/50 overflow-hidden">
+      <section className="py-12 bg-gradient-to-b from-gray-800 to-gray-900/50 overflow-hidden">
         <div className="container mx-auto px-4 mb-8">
           <div className="text-center">
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+            <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
               Shop by Category
             </h2>
-            <p className="text-gray-600 text-sm md:text-base">
+            <p className="text-gray-300 text-sm md:text-base">
               Loading categories...
             </p>
           </div>
@@ -194,7 +194,7 @@ export function FeaturedCategories2() {
           {[...Array(4)].map((_, i) => (
             <div
               key={i}
-              className="flex-shrink-0 w-[320px] h-28 bg-gray-200 rounded-lg animate-pulse"
+              className="flex-shrink-0 w-[320px] h-28 bg-gray-600 rounded-lg animate-pulse"
             ></div>
           ))}
         </div>
@@ -207,13 +207,13 @@ export function FeaturedCategories2() {
       <section className="py-12">
         <div className="container mx-auto px-4">
           <div className="text-center">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            <h2 className="text-2xl font-bold text-white mb-2">
               Shop by Category
             </h2>
-            <p className="text-red-500 mb-4">{error}</p>
+            <p className="text-red-400 mb-4">{error}</p>
             <button
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               Try Again
             </button>
@@ -228,13 +228,13 @@ export function FeaturedCategories2() {
 
   return (
     <section className="bg-[url('/bg2.jpg')] bg-no-repeat bg-cover overflow-hidden rounded-lg">
-      <div className="py-12 md:py-16 bg-white/90 ">
+      <div className="py-12 md:py-16 bg-gray-800/90 ">
         <div className="container mx-auto px-4 mb-8">
           <div className="text-center">
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+            <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
               Shop by Category
             </h2>
-            <p className="text-gray-600 text-sm md:text-base">
+            <p className="text-gray-300 text-sm md:text-base">
               Discover our wide range of product categories
             </p>
           </div>
@@ -242,8 +242,8 @@ export function FeaturedCategories2() {
 
         <div className="relative">
           {/* Gradient overlays */}
-          <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-gray-50/50 to-transparent z-10 pointer-events-none"></div>
-          <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-gray-50/50 to-transparent z-10 pointer-events-none"></div>
+          <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-gray-800/90 to-transparent z-10 pointer-events-none"></div>
+          <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-gray-800/90 to-transparent z-10 pointer-events-none"></div>
 
           {/* Auto-scrolling categories */}
           <motion.div
