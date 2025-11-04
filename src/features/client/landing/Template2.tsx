@@ -1,41 +1,63 @@
 import React from "react";
-import { Clock } from "lucide-react";
+import { FeaturedCategories } from "@/features/client/category/components/FeaturedCategories";
+import { NewsletterSection } from "@/components/Shared/NewsletterSection";
+import { BestDeals } from "./components/BestDeals";
+import { HighlightProducts } from "./components/HighlightProducts";
+import OrderTrack from "@/components/Shared/OrderTrack";
+import WhatsAppFloat from "@/components/Shared/WhatsAppFloat";
+import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
+import { Template2HeroSection } from "./components/Template2/Template2HeroSection";
+import TrustBadge2 from "./components/Template2/TrustBadge2";
+import { CampaignSection2 } from "./components/Template2/CampaignSection2";
+import { FeaturedProducts2 } from "./components/Template2/FeaturedProducts2";
 
-const Template2 = () => {
+const Template2: React.FC = async () => {
+  // Fetch site configuration for WhatsApp number
+  let whatsappNumber = "+8801712345678"; // fallback
+  try {
+    const siteConfigResponse = await getCachedSiteConfig();
+    if (
+      siteConfigResponse?.status &&
+      siteConfigResponse?.data?.site_config?.whatsapp_number
+    ) {
+      whatsappNumber = siteConfigResponse.data.site_config.whatsapp_number;
+    }
+  } catch (error) {
+    console.error("Error fetching site config for WhatsApp:", error);
+  }
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 p-6">
-      <div className="text-center max-w-md">
-        {/* Icon */}
-        <div className="flex items-center justify-center w-24 h-24 mx-auto rounded-full bg-blue-100 shadow-inner animate-pulse">
-          <Clock className="w-12 h-12 text-blue-600" />
+    <>
+      <main className="w-full">
+        <div className="bg-[url('/bg2.jpg')] bg-no-repeat bg-cover">
+          <div className="bg-white/90">
+            <div className="w-full md:max-w-5/6 mx-auto">
+              <Template2HeroSection />
+              <TrustBadge2 />
+            </div>
+          </div>
         </div>
+        <div className="w-full md:max-w-5/6 mx-auto">
+          <CampaignSection2 />
 
-        {/* Title */}
-        <h1 className="mt-6 text-4xl font-extrabold text-gray-900 tracking-tight">
-          🚧 Template 2
-        </h1>
+          <BestDeals />
 
-        {/* Subtext */}
-        <p className="mt-3 text-lg text-gray-600">
-          This theme is{" "}
-          <span className="font-semibold text-blue-600">not available</span>{" "}
-          yet.
-        </p>
-        <p className="text-gray-500 mt-1">
-          We’re working hard to bring it to you.
-        </p>
+          <FeaturedCategories />
 
-        {/* Coming Soon Badge */}
-        <div className="mt-6 inline-block px-6 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold rounded-full shadow-md animate-bounce">
-          🚀 Coming Soon
+          <FeaturedProducts2 />
+
+          <HighlightProducts />
         </div>
+      </main>
+      <OrderTrack />
+      <NewsletterSection />
 
-        {/* Stay tuned text */}
-        <p className="mt-6 text-gray-500 italic">
-          Stay tuned for the update ✨
-        </p>
-      </div>
-    </div>
+      {/* WhatsApp Floating Button */}
+      <WhatsAppFloat
+        phoneNumber={whatsappNumber}
+        message="Hello! I'm interested in your products from Holy Gift E-commerce. Can you help me?"
+      />
+    </>
   );
 };
 

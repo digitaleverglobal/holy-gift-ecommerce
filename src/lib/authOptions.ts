@@ -7,20 +7,37 @@ export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
       name: "credentials",
-      credentials: {},
-      async authorize(credentials) {
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials, req) {
         const { email, password } = credentials as {
           email: string;
           password: string;
         };
+
+        // Extract IP and user agent from request headers
+        const forwarded = req?.headers?.["x-forwarded-for"];
+        const ip = forwarded
+          ? (Array.isArray(forwarded) ? forwarded[0] : forwarded.toString()).split(",")[0].trim()
+          : req?.headers?.["x-real-ip"]?.toString()?.trim() ||
+          req?.headers?.["x-client-ip"]?.toString()?.trim() ||
+          "unknown";
+
+        const userAgent = req?.headers?.["user-agent"]?.toString() || "unknown";
+
+
         try {
           const res = await fetch(
             `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/auth/login`,
             {
-              // Adjust URL as needed
               method: "POST",
-              body: JSON.stringify({ email, password }),
-              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, password, ip, userAgent }),
+              headers: {
+                "Content-Type": "application/json",
+                "x-forwarded-for": ip,
+              },
             }
           );
           const data = await res.json();

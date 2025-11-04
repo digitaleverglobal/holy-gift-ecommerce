@@ -11,6 +11,7 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { AdminLoginLogModel } from "@/features/admin/admins/schema/loginInfo.schema";
 import { connectToDatabase } from "@/database/db";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { OfficeIpModel } from "@/features/admin/ip-mobile-blocked/schema/officeIpModel";
 
 const loginSchema = z.object({
   email: z.email("Invalid email"),
@@ -21,6 +22,36 @@ export async function POST(request: NextRequest) {
   try {
     const { email, password } = await validateRequestBody(request, loginSchema);
     await connectToDatabase();
+
+    // Extract IP and User Agent
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      request.headers.get("x-real-ip")?.trim() ||
+      request.headers.get("cf-connecting-ip")?.trim() || // Cloudflare
+      request.headers.get("true-client-ip")?.trim() || // Cloudflare Enterprise
+      request.headers.get("x-client-ip")?.trim() ||
+      "unknown";
+
+    console.log("All headers:", Object.fromEntries(request.headers.entries()));
+    console.log("IP from login:", ip);
+    // return
+    // Get all active office IPs
+    const activeOfficeIps = await OfficeIpModel.find({
+      is_active: true,
+    }).lean();
+    if (activeOfficeIps.length > 0) {
+      // Check if current IP is in the whitelist
+      const isIpWhitelisted = activeOfficeIps.some(
+        (entry) => entry.ip_address === ip
+      );
+
+      if (!isIpWhitelisted) {
+        throw new AuthorizationError(
+          "Access denied from this IP address. Please contact the administrator."
+        );
+      }
+    }
+
     const admin = await AdminModel.findOne({ email }).select("+password");
     if (!admin || !(await admin.comparePassword(password))) {
       // return NextResponse.json(
@@ -36,11 +67,6 @@ export async function POST(request: NextRequest) {
     //   { expiresIn: "7d" }
     // );
 
-    // Extract IP and User Agent
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-      request.headers.get("x-real-ip") ||
-      "unknown";
     const userAgent = request.headers.get("user-agent") || "unknown";
 
     // Update last login timestamp using updateOne to avoid re-hashing password

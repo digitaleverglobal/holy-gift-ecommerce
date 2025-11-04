@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 
 // Define the category interface based on our API response
-interface Category {
+export interface Category {
   id: string;
   slug: string;
   title: string;
@@ -66,11 +66,13 @@ export function FeaturedCategories() {
         setError(null);
 
         const response = await fetch("/api/admin/category");
+
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
 
         const result = await response.json();
+
         if (result.success && result.data?.categories) {
           // Transform categories to match frontend expectations
           const transformedCategories = result.data.categories.map(

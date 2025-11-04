@@ -111,8 +111,7 @@ async function evaluateBlockStatus(
     new Date() < customer.block_info.unblock_at
   ) {
     console.log(
-      `🚫 Customer ${
-        customer.phone
+      `🚫 Customer ${customer.phone
       } is still in unblock period until: ${customer.block_info.unblock_at.toISOString()}`
     );
     return true;
@@ -215,13 +214,12 @@ async function evaluateBlockStatus(
   }
 
   console.log(
-    `🔍 Total recent orders since ${since.toISOString()}: ${totalRecentOrders}, Maximum allowed: ${
-      settings.maximum_orders
+    `🔍 Total recent orders since ${since.toISOString()}: ${totalRecentOrders}, Maximum allowed: ${settings.maximum_orders
     }`
   );
 
   if (totalRecentOrders >= settings.maximum_orders) {
-    const unblockAt = new Date(Date.now() + 10 * 60 * 60 * 1000);
+    const unblockAt = new Date(Date.now() + settings.time_limit_minutes * 60 * 1000);
     console.log(
       `🚫 Customer exceeded order limit. Blocking until: ${unblockAt.toISOString()}`
     );
@@ -319,8 +317,8 @@ export async function POST(request: NextRequest) {
       );
     } else {
       // 🟠 Step 3: Run dynamic block evaluation (using evaluateBlockStatus)
-      const wasBlocked = await customer.evaluateBlockStatus({
-        device_id: payload.device_id, // optional, pass from frontend if available
+      const wasBlocked = await evaluateBlockStatus(customer, {
+        device_id: payload.device_id as string, // optional, pass from frontend if available
         ip_address: clientIp,
         phone_number: normalizedPhone,
       });

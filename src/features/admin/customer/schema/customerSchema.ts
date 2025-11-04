@@ -39,14 +39,14 @@ const CustomerSchema = new Schema<ICustomerDoc>(
     address: { type: String },
     district: { type: String },
 
-   
+
     block_info: { type: BlockInfoSchema, default: () => ({}) },
   },
   { timestamps: true }
 );
 
 
-  CustomerSchema.methods.getLastOrder = async function () {
+CustomerSchema.methods.getLastOrder = async function () {
   return await OrderModel.findOne({ customer: this._id })
     .sort({ createdAt: -1 })
     .lean(); // return a plain JS object for performance
@@ -76,7 +76,7 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
   }
 
   const timeLimit = settings.time_limit_minutes * 60 * 1000;
-  
+
   // 🆕 Determine the "since" date - use unblock_at if available, otherwise use time-based window
   let since: Date;
   if (this.block_info?.unblock_at && new Date() < this.block_info.unblock_at) {
@@ -123,7 +123,7 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
   if (recentOrders >= settings.maximum_orders) {
     // Calculate unblock time (10 hours from now)
     const unblockAt = new Date(Date.now() + 10 * 60 * 60 * 1000);
-    
+
     this.block_info = {
       status: "auto_blocked",
       reason: `Exceeded ${settings.maximum_orders} order(s) within ${settings.time_limit_minutes} minute(s)`,
@@ -140,11 +140,6 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
 
   return false;
 };
-
-
-
-
-
 
 
 
