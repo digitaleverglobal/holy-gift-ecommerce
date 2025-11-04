@@ -4,6 +4,10 @@ import { BrandsFilter } from "@/components/Shared/BrandsFilter";
 import { BrandsSkeleton } from "@/components/Shared/BrandsSkeleton";
 import { Suspense } from "react";
 
+// Force dynamic rendering for this page
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 // Async component for fetching brands data
 async function BrandsContent() {
   try {
