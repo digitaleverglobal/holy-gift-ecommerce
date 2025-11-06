@@ -92,8 +92,14 @@ export const menuData: MenuItem[] = [
   {
     id: "pre-order",
     label: "Pre-Order",
-    icon: "Calendar",
+    icon: "ScrollText",
     href: "/admin/pre-orders",
+  },
+  {
+    id: "follow-ups",
+    label: "Follow Ups",
+    icon: "Calendar",
+    href: "/admin/followups",
   },
   {
     id: "product-management",

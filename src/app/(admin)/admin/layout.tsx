@@ -5,6 +5,10 @@ import { Topbar } from "@/components/Layout/Topbar/Topbar";
 import "../../globals.css";
 import { getServerAuthSession } from "@/lib/authOptions";
 
+// Force dynamic rendering for all admin pages
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function AdminLayout({
   children,
 }: {

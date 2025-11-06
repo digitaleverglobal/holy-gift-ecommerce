@@ -9,6 +9,10 @@ import { Suspense } from "react";
 import NavigationSkeleton from "@/components/Shared/Skeletons/NavigationSkeleton";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 
+// Force dynamic rendering for all home pages
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 interface HomeLayoutProps {
   children: React.ReactNode;
 }
@@ -80,6 +84,7 @@ export default async function HomeLayout({
       themeName = "template-1"; // Default to Theme One if no match found
       break;
   }
+
   return (
     <>
       <div data-theme={themeName}>

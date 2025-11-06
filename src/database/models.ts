@@ -34,6 +34,7 @@ import { FAQModel } from "@/features/admin/faq/schema/faq.schema";
 import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schema";
 import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.schema";
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
+import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 
 // Export all models for use in other files
 export {
@@ -65,6 +66,7 @@ export {
   IncomeModel,
   ExpenseModel,
   SMTPConfigModel,
+  TemplateSelectionModel,
 };
 
 // This function ensures all models are registered
@@ -100,5 +102,6 @@ export function ensureModelsRegistered() {
     IncomeModel,
     ExpenseModel,
     SMTPConfigModel,
+    TemplateSelectionModel,
   };
 }
