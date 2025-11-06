@@ -184,10 +184,6 @@ export function Navigation({
     return () => document.removeEventListener("click", handleClickOutside);
   }, []);
 
-  const handleMobileNavClick = () => {
-    setIsMenuOpen(false);
-  };
-
   return (
     <>
       <TopHeaderBar socialLinks={socialLinks} siteConfig={siteConfig} />
@@ -316,7 +312,7 @@ function MainNavigation({
 
   return (
     <nav
-      className="w-full border-b border-gray-100"
+      className="w-full shadow-2xl"
       style={{ backgroundColor: navbarBgColor }}
     >
       <div className="w-full md:max-w-5/6 mx-auto shadow-none ">
