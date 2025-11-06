@@ -40,13 +40,13 @@ const Template2: React.FC = async () => {
         <div className="w-full md:max-w-5/6 mx-auto">
           <CampaignSection2 />
 
-          {/* <BestDeals /> */}
+          <BestDeals />
 
           <FeaturedCategories2 />
 
           <FeaturedProducts2 />
 
-          {/* <HighlightProducts /> */}
+          <HighlightProducts />
         </div>
       </main>
       <OrderTrack2 />

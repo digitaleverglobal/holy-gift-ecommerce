@@ -28,7 +28,7 @@ const OrderTrack2 = () => {
                 transition={{ duration: 0.5, delay: 0.2 }}
               >
                 {/* Badge */}
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-full text-xs font-medium mb-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-amber-600 text-white rounded-full text-xs font-medium mb-4">
                   <Package className="w-3.5 h-3.5" />
                   Order Tracking
                 </div>
@@ -46,7 +46,7 @@ const OrderTrack2 = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 mb-6">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <MapPin className="w-4 h-4 text-blue-400" />
+                      <MapPin className="w-4 h-4 text-amber-400" />
                     </div>
                     <span className="text-sm text-gray-300 font-medium">
                       Live Location
@@ -55,7 +55,7 @@ const OrderTrack2 = () => {
 
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <Clock className="w-4 h-4 text-blue-400" />
+                      <Clock className="w-4 h-4 text-amber-400" />
                     </div>
                     <span className="text-sm text-gray-300 font-medium">
                       Delivery Time
@@ -64,7 +64,7 @@ const OrderTrack2 = () => {
 
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <Truck className="w-4 h-4 text-blue-400" />
+                      <Truck className="w-4 h-4 text-amber-400" />
                     </div>
                     <span className="text-sm text-gray-300 font-medium">
                       Delivery Partner
@@ -75,7 +75,7 @@ const OrderTrack2 = () => {
                 {/* CTA Button */}
                 <Link href="/track-my-order">
                   <motion.button
-                    className="group bg-blue-600 cursor-pointer hover:bg-blue-700 text-white font-medium px-6 py-3 rounded-lg transition-all duration-300 w-full sm:w-auto inline-flex items-center justify-center gap-2 text-sm"
+                    className="group bg-amber-600 cursor-pointer hover:bg-amber-700 text-white font-medium px-6 py-3 rounded-lg transition-all duration-300 w-full sm:w-auto inline-flex items-center justify-center gap-2 text-sm"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -87,7 +87,7 @@ const OrderTrack2 = () => {
             </div>
 
             {/* Right Image Section - Compact */}
-            <div className="relative bg-gradient-to-b from-amber-500 rounded-s-lg to-amber-600 p-6 md:p-8 flex items-center justify-center min-h-[300px] lg:min-h-[350px]">
+            <div className="relative bg-gradient-to-b from-yellow-200 rounded-s-lg to-amber-600 p-6 md:p-8 flex items-center justify-center min-h-[300px] lg:min-h-[350px]">
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
@@ -101,7 +101,7 @@ const OrderTrack2 = () => {
                   animate={{ y: [0, -8, 0] }}
                   transition={{ duration: 3, repeat: Infinity }}
                 >
-                  <Package className="w-5 h-5 text-blue-400" />
+                  <Package className="w-5 h-5 text-amber-400" />
                 </motion.div>
 
                 <motion.div
@@ -109,7 +109,7 @@ const OrderTrack2 = () => {
                   animate={{ y: [0, -10, 0] }}
                   transition={{ duration: 3.5, repeat: Infinity, delay: 0.5 }}
                 >
-                  <Truck className="w-4.5 h-4.5 text-blue-400" />
+                  <Truck className="w-4.5 h-4.5 text-amber-400" />
                 </motion.div>
 
                 <motion.div
@@ -117,7 +117,7 @@ const OrderTrack2 = () => {
                   animate={{ y: [0, -6, 0] }}
                   transition={{ duration: 4, repeat: Infinity, delay: 1 }}
                 >
-                  <MapPin className="w-4 h-4 text-blue-400" />
+                  <MapPin className="w-4 h-4 text-amber-400" />
                 </motion.div>
 
                 {/* Main Image */}

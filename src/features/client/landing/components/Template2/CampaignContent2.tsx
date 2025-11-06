@@ -5,6 +5,7 @@ import { Clock, ShoppingCart } from "lucide-react";
 import { useState, useEffect } from "react";
 import { type HomeCampaign } from "@/lib/api/home-campaigns";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 interface Props {
   campaigns: HomeCampaign[];
@@ -28,7 +29,7 @@ export default function CampaignContent2({ campaigns }: Props) {
 
 function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
   const [timeLeft, setTimeLeft] = useState<string>("--:--:--");
-
+  const router = useRouter();
   useEffect(() => {
     const updateTimer = () => {
       if (!campaign?.ending_date) return;
@@ -144,7 +145,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
                 ? `${campaign.products.length} Products Available`
                 : "Featured Product"}
             </p>
-            <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto">
+            <div className="grid  md:grid-cols-2 gap-2 max-h-32 overflow-y-auto">
               {campaign.products.map((product, index) => (
                 <div
                   key={product.variant_id || index}
@@ -160,7 +161,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
                       {product.product.title}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-sm font-bold text-blue-400">
+                      <span className="text-sm font-bold text-amber-400">
                         ৳
                         {product.variant_price?.special ||
                           product.product.price?.special ||
@@ -184,7 +185,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         )}
 
         <div className="flex items-center gap-2 text-xs md:text-sm pt-1">
-          <Clock className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+          <Clock className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
           <span className="text-gray-300 font-medium">Ends in:</span>
           <span className="font-bold text-white font-mono text-xs md:text-sm">
             {timeLeft}
@@ -201,17 +202,13 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="w-fit bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
+            onClick={() => {
+              router.push(`/products/${campaign.products?.[0]?.product.slug}`);
+            }}
+            className="w-fit bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <ShoppingCart className="w-4 h-4" />
-            Shop Now
-          </motion.button>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="w-fit border cursor-pointer border-gray-600 text-gray-300 hover:border-blue-400 hover:bg-blue-600/20 font-semibold py-2.5 px-4 rounded-lg transition-all text-sm"
-          >
-            Details
+            Buy Now
           </motion.button>
         </motion.div>
       </motion.div>

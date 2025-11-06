@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ShoppingCart, Loader2, Heart } from "lucide-react";
@@ -114,7 +113,7 @@ export function ProductCard2({
                     )}
 
                   <Link href={`/products/${product.slug}`}>
-                    <h3 className="font-medium text-base text-white hover:text-blue-400 transition-colors line-clamp-2 mb-2">
+                    <h3 className="font-medium text-base text-white hover:text-amber-400 transition-colors line-clamp-2 mb-2">
                       {product.title}
                     </h3>
                   </Link>
@@ -138,7 +137,7 @@ export function ProductCard2({
                   <Link href={`/products/${product.slug}`}>
                     <Button
                       size="sm"
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 h-9"
+                      className="bg-amber-600 hover:bg-amber-700 text-white px-4 h-9"
                       onClick={() => setIsLoading(true)}
                       disabled={isLoading}
                     >
@@ -201,7 +200,7 @@ export function ProductCard2({
             {/* Title - Always 2 lines with truncation */}
             <Link href={`/products/${product.slug}`}>
               <h3
-                className="font-medium text-sm text-white hover:text-blue-400 transition-colors mb-3 line-clamp-2"
+                className="font-medium text-sm text-white hover:text-amber-400 transition-colors mb-3 line-clamp-2"
                 style={{ minHeight: "2.5rem" }}
               >
                 {product.title}
@@ -227,7 +226,7 @@ export function ProductCard2({
             {/* Buy Now Button - Full width */}
             <Link href={`/products/${product.slug}`} className="block">
               <Button
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white h-10 font-medium transition-colors"
+                className="w-full bg-amber-600 hover:bg-amber-700 text-white h-10 font-medium transition-colors"
                 onClick={() => setIsLoading(true)}
                 disabled={isLoading}
               >
