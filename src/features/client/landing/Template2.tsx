@@ -1,15 +1,15 @@
 import React from "react";
-import { FeaturedCategories } from "@/features/client/category/components/FeaturedCategories";
-import { NewsletterSection } from "@/components/Shared/NewsletterSection";
 import { BestDeals } from "./components/BestDeals";
 import { HighlightProducts } from "./components/HighlightProducts";
-import OrderTrack from "@/components/Shared/OrderTrack";
 import WhatsAppFloat from "@/components/Shared/WhatsAppFloat";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import { Template2HeroSection } from "./components/Template2/Template2HeroSection";
 import TrustBadge2 from "./components/Template2/TrustBadge2";
 import { CampaignSection2 } from "./components/Template2/CampaignSection2";
 import { FeaturedProducts2 } from "./components/Template2/FeaturedProducts2";
+import { FeaturedCategories2 } from "./components/Template2/FeaturedCategories2";
+import OrderTrack2 from "./components/Template2/OrderTrack2";
+import { NewsletterSection2 } from "./components/Template2/NewsletterSection2";
 
 const Template2: React.FC = async () => {
   // Fetch site configuration for WhatsApp number
@@ -29,8 +29,8 @@ const Template2: React.FC = async () => {
   return (
     <>
       <main className="w-full">
-        <div className="bg-[url('/bg2.jpg')] bg-no-repeat bg-cover">
-          <div className="bg-white/90">
+        <div className="">
+          <div className="">
             <div className="w-full md:max-w-5/6 mx-auto">
               <Template2HeroSection />
               <TrustBadge2 />
@@ -42,15 +42,15 @@ const Template2: React.FC = async () => {
 
           <BestDeals />
 
-          <FeaturedCategories />
+          <FeaturedCategories2 />
 
           <FeaturedProducts2 />
 
           <HighlightProducts />
         </div>
       </main>
-      <OrderTrack />
-      <NewsletterSection />
+      <OrderTrack2 />
+      <NewsletterSection2 />
 
       {/* WhatsApp Floating Button */}
       <WhatsAppFloat
