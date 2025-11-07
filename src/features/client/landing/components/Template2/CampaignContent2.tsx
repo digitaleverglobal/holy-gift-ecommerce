@@ -7,6 +7,65 @@ import { type HomeCampaign } from "@/lib/api/home-campaigns";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
+// Utility function to extract YouTube video ID from URL
+function getYouTubeVideoId(url: string): string | null {
+  try {
+    // Handle different YouTube URL formats
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=)([^&\n?#]+)/,
+      /(?:youtube\.com\/embed\/)([^&\n?#]+)/,
+      /(?:youtube\.com\/v\/)([^&\n?#]+)/,
+      /(?:youtu\.be\/)([^&\n?#]+)/,
+      /(?:youtube\.com\/.*[?&]v=)([^&\n?#]+)/,
+    ];
+
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match && match[1]) {
+        return match[1];
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error("Error parsing YouTube URL:", error);
+    return null;
+  }
+}
+
+// Component to render YouTube video
+function YouTubeEmbed({
+  videoId,
+  title,
+  className,
+}: {
+  videoId: string;
+  title: string;
+  className?: string;
+}) {
+  if (!videoId) {
+    return (
+      <div
+        className={`bg-gray-200 flex items-center justify-center ${className}`}
+      >
+        Invalid Video
+      </div>
+    );
+  }
+
+  return (
+    <iframe
+      src={`https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`}
+      title={title}
+      className={className}
+      frameBorder="0"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowFullScreen
+      loading="lazy"
+    />
+  );
+}
+
 interface Props {
   campaigns: HomeCampaign[];
 }
@@ -99,13 +158,37 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         className="md:col-span-2 relative"
       >
         <div className="relative rounded-lg overflow-hidden shadow-md bg-gray-700">
-          <Image
-            src={campaign.cover_images?.[0] || "/placeholder.svg"}
-            alt={campaign.titles?.[0] || "Campaign"}
-            className="w-full h-60 md:h-72 object-cover"
-            width={500}
-            height={300}
-          />
+          {campaign.cover_content_type === "youtube" &&
+          campaign.cover_youtube_urls?.[0] ? (
+            // Render YouTube video
+            <div className="relative w-full h-60 md:h-72">
+              {(() => {
+                const videoId = getYouTubeVideoId(
+                  campaign.cover_youtube_urls[0]
+                );
+                return videoId ? (
+                  <YouTubeEmbed
+                    videoId={videoId}
+                    title={campaign.titles?.[0] || "Campaign Video"}
+                    className="w-full h-full"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                    <span className="text-gray-500">Invalid Video URL</span>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+            // Render image (default)
+            <Image
+              src={campaign.cover_images?.[0] || "/placeholder.svg"}
+              alt={campaign.titles?.[0] || "Campaign"}
+              className="w-full h-60 md:h-72 object-cover"
+              width={500}
+              height={300}
+            />
+          )}
 
           {bestDiscount > 0 && (
             <div className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg">
