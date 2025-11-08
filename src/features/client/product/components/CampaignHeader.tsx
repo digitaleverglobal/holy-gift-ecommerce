@@ -17,6 +17,14 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 import Image from "next/image";
 
+// Utility function to extract YouTube video ID from URL
+function getYouTubeVideoId(url: string): string | null {
+  const regex =
+    /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+  const match = url.match(regex);
+  return match ? match[1] : null;
+}
+
 // Custom styles for Bengali fonts
 const customStyles = `
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
@@ -243,38 +251,149 @@ export function CampaignHeader({
         )}
       </div>
 
-      {/* Cover Images - Display all in one row */}
-      {campaign.cover_images && campaign.cover_images.length > 0 && (
+      {/* Cover Content - Images or YouTube Videos */}
+      {((campaign.cover_content_type === "images" &&
+        campaign.cover_images &&
+        campaign.cover_images.length > 0) ||
+        (campaign.cover_content_type === "youtube" &&
+          campaign.cover_youtube_urls &&
+          campaign.cover_youtube_urls.length > 0) ||
+        (!campaign.cover_content_type &&
+          campaign.cover_images &&
+          campaign.cover_images.length > 0)) && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.3 }}
           className="space-y-4"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            {campaign.cover_images.map((image, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="relative aspect-video overflow-hidden rounded-lg "
-              >
-                <Image
-                  src={image || "/placeholder.svg"}
-                  alt={`Cover Image ${index + 1}`}
-                  className="w-full h-full object-contain transition-transform duration-300 "
-                  layout="fill"
-                  objectFit="contain"
-                />
-              </motion.div>
-            ))}
+          <div
+            className={`grid gap-3 sm:gap-4 ${
+              campaign.cover_content_type === "youtube" &&
+              campaign.cover_youtube_urls
+                ? campaign.cover_youtube_urls.length > 1
+                  ? "grid-cols-1 sm:grid-cols-2"
+                  : "grid-cols-1  "
+                : campaign.cover_images.length > 1
+                ? "grid-cols-1 sm:grid-cols-2"
+                : "grid-cols-1"
+            }`}
+          >
+            {campaign.cover_content_type === "youtube" &&
+            campaign.cover_youtube_urls
+              ? // Render YouTube videos
+                campaign.cover_youtube_urls.map((videoUrl, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.5, delay: index * 0.1 }}
+                    className="relative aspect-video overflow-hidden rounded-lg"
+                  >
+                    <iframe
+                      src={`https://www.youtube.com/embed/${getYouTubeVideoId(
+                        videoUrl
+                      )}`}
+                      title={`Campaign Video ${index + 1}`}
+                      className="w-full h-full"
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </motion.div>
+                ))
+              : // Render images (default)
+                campaign.cover_images.map((image, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.5, delay: index * 0.1 }}
+                    className="relative aspect-video overflow-hidden rounded-lg"
+                  >
+                    <Image
+                      src={image || "/placeholder.svg"}
+                      alt={`Cover Image ${index + 1}`}
+                      className="w-full h-full object-contain transition-transform duration-300"
+                      layout="fill"
+                      objectFit="contain"
+                    />
+                  </motion.div>
+                ))}
           </div>
         </motion.div>
       )}
 
-      {/* Gallery Image Titles */}
-      {campaign.gallery_image_titles &&
+      {/* Gallery Sections - New Structure */}
+      {campaign.gallery_sections && campaign.gallery_sections.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.5 }}
+          className="space-y-8"
+        >
+          {campaign.gallery_sections.map((section, sectionIndex) => (
+            <motion.div
+              key={section._id || sectionIndex}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: sectionIndex * 0.2 }}
+              className="space-y-4"
+            >
+              {/* Section Additional Titles */}
+              {section.titles && section.titles.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {section.titles.map((title, titleIndex) => (
+                    <motion.div
+                      key={titleIndex}
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.5, delay: titleIndex * 0.05 }}
+                      className={`bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg px-3 py-2 ${getFontClass(
+                        title,
+                        "description"
+                      )}`}
+                    >
+                      <span className="text-blue-800 font-medium text-sm">
+                        {title}
+                      </span>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+
+              {/* Section Images */}
+              {section.images && section.images.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-3">
+                  {section.images.map((image, imageIndex) => (
+                    <motion.div
+                      key={imageIndex}
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{
+                        duration: 0.5,
+                        delay: sectionIndex * 0.1 + imageIndex * 0.05,
+                      }}
+                      className="relative aspect-square overflow-hidden rounded-lg shadow-md group cursor-pointer"
+                    >
+                      <img
+                        src={image || "/placeholder.svg"}
+                        alt={`${section.title} - Image ${imageIndex + 1}`}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300"></div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          ))}
+        </motion.div>
+      )}
+
+      {/* Fallback: Legacy Gallery Image Titles */}
+      {!campaign.gallery_sections &&
+        campaign.gallery_image_titles &&
         campaign.gallery_image_titles.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -301,34 +420,36 @@ export function CampaignHeader({
           </motion.div>
         )}
 
-      {/* Gallery Images - Display all in gallery view (4 images per row) */}
-      {campaign.gallery_images && campaign.gallery_images.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.7 }}
-          className="space-y-4"
-        >
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-3">
-            {campaign.gallery_images.map((image, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, delay: index * 0.05 }}
-                className="relative aspect-square overflow-hidden rounded-lg shadow-md group cursor-pointer"
-              >
-                <img
-                  src={image || "/placeholder.svg"}
-                  alt={`Gallery Image ${index + 1}`}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300"></div>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      )}
+      {/* Fallback: Legacy Gallery Images - Display all in gallery view (4 images per row) */}
+      {!campaign.gallery_sections &&
+        campaign.gallery_images &&
+        campaign.gallery_images.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.7 }}
+            className="space-y-4"
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-3">
+              {campaign.gallery_images.map((image, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.5, delay: index * 0.05 }}
+                  className="relative aspect-square overflow-hidden rounded-lg shadow-md group cursor-pointer"
+                >
+                  <img
+                    src={image || "/placeholder.svg"}
+                    alt={`Gallery Image ${index + 1}`}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300"></div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
       {/* Two Column Layout for Countdown Timer */}
       {/* <div className="flex justify-center">

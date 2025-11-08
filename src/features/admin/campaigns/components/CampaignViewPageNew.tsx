@@ -23,6 +23,7 @@ import {
   ExternalLink,
   ChevronLeft,
   ChevronRight,
+  DollarSign,
 } from "lucide-react";
 
 import { Campaign } from "../types/campaign.types";
@@ -261,6 +262,52 @@ export default function CampaignViewPageNew({
             </CardContent>
           </Card>
 
+          {/* Campaign Pricing */}
+          <Card className="border-2 border-emerald-100 dark:border-emerald-900">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-emerald-600" />
+                Campaign Pricing
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm font-medium text-muted-foreground">
+                    Regular Price
+                  </Label>
+                  <p className="text-xl font-bold text-emerald-600">
+                    ${campaign.regular_price?.toFixed(2) || "0.00"}
+                  </p>
+                </div>
+                {campaign.offer_price && (
+                  <div>
+                    <Label className="text-sm font-medium text-muted-foreground">
+                      Offer Price
+                    </Label>
+                    <p className="text-xl font-bold text-red-600">
+                      ${campaign.offer_price.toFixed(2)}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Save $
+                      {(
+                        (campaign.regular_price || 0) - campaign.offer_price
+                      ).toFixed(2)}
+                      (
+                      {Math.round(
+                        (((campaign.regular_price || 0) -
+                          campaign.offer_price) /
+                          (campaign.regular_price || 1)) *
+                          100
+                      )}
+                      % off)
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Campaign Products */}
           <Card className="border-2 border-blue-100 dark:border-blue-900">
             <CardHeader>
@@ -364,77 +411,115 @@ export default function CampaignViewPageNew({
 
         {/* Sidebar */}
         <div className="space-y-6">
-          {/* Cover Images */}
+          {/* Cover Content */}
           <Card className="border-2 border-orange-100 dark:border-orange-900">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ImageIcon className="h-5 w-5 text-orange-600" />
-                Cover Images ({campaign.cover_images?.length || 0})
+                Cover Content (
+                {campaign.cover_content_type === "images"
+                  ? "Images"
+                  : "YouTube Videos"}
+                )
+                {campaign.cover_content_type === "images"
+                  ? ` (${campaign.cover_images?.length || 0})`
+                  : ` (${campaign.cover_youtube_urls?.length || 0})`}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {!campaign.cover_images || campaign.cover_images.length === 0 ? (
+              {campaign.cover_content_type === "images" ? (
+                // Cover Images Display
+                !campaign.cover_images || campaign.cover_images.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <ImageIcon className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                    <p>No cover images uploaded</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {/* Main Cover Image Display */}
+                    <div className="relative">
+                      <img
+                        src={campaign.cover_images[currentImageIndex]}
+                        alt={`Cover image ${currentImageIndex + 1}`}
+                        className="w-full h-48 object-cover rounded-lg"
+                      />
+                      {campaign.cover_images.length > 1 && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={prevCoverImage}
+                            className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={nextCoverImage}
+                            className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-2 py-1 rounded text-xs">
+                            {currentImageIndex + 1} /{" "}
+                            {campaign.cover_images.length}
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Cover Thumbnail Navigation */}
+                    {campaign.cover_images.length > 1 && (
+                      <div className="flex space-x-2 overflow-x-auto">
+                        {campaign.cover_images.map((image, index) => (
+                          <button
+                            key={index}
+                            onClick={() => setCurrentImageIndex(index)}
+                            className={`flex-shrink-0 w-16 h-16 rounded-md border-2 overflow-hidden transition-all ${
+                              index === currentImageIndex
+                                ? "border-orange-500 ring-2 ring-orange-200"
+                                : "border-gray-200 hover:border-orange-300"
+                            }`}
+                          >
+                            <img
+                              src={image}
+                              alt={`Cover ${index + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              ) : // YouTube Videos Display
+              !campaign.cover_youtube_urls ||
+                campaign.cover_youtube_urls.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  <ImageIcon className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <p>No cover images uploaded</p>
+                  <Globe className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p>No YouTube URLs provided</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {/* Main Cover Image Display */}
-                  <div className="relative">
-                    <img
-                      src={campaign.cover_images[currentImageIndex]}
-                      alt={`Cover image ${currentImageIndex + 1}`}
-                      className="w-full h-48 object-cover rounded-lg"
-                    />
-                    {campaign.cover_images.length > 1 && (
-                      <>
+                  {campaign.cover_youtube_urls.map((url, index) => (
+                    <div key={index} className="space-y-2">
+                      <Label className="text-sm font-medium">
+                        YouTube Video {index + 1}
+                      </Label>
+                      <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
+                        <Globe className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm flex-1 truncate">{url}</span>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={prevCoverImage}
-                          className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+                          onClick={() => window.open(url, "_blank")}
                         >
-                          <ChevronLeft className="h-4 w-4" />
+                          <ExternalLink className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={nextCoverImage}
-                          className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </Button>
-                        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-black/50 text-white px-2 py-1 rounded text-xs">
-                          {currentImageIndex + 1} /{" "}
-                          {campaign.cover_images.length}
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {/* Cover Thumbnail Navigation */}
-                  {campaign.cover_images.length > 1 && (
-                    <div className="flex space-x-2 overflow-x-auto">
-                      {campaign.cover_images.map((image, index) => (
-                        <button
-                          key={index}
-                          onClick={() => setCurrentImageIndex(index)}
-                          className={`flex-shrink-0 w-16 h-16 rounded-md border-2 overflow-hidden transition-all ${
-                            index === currentImageIndex
-                              ? "border-orange-500 ring-2 ring-orange-200"
-                              : "border-gray-200 hover:border-orange-300"
-                          }`}
-                        >
-                          <img
-                            src={image}
-                            alt={`Cover ${index + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                        </button>
-                      ))}
+                      </div>
                     </div>
-                  )}
+                  ))}
                 </div>
               )}
             </CardContent>
@@ -534,6 +619,76 @@ export default function CampaignViewPageNew({
               )}
             </CardContent>
           </Card>
+
+          {/* Gallery Sections */}
+          {campaign.gallery_sections &&
+            campaign.gallery_sections.length > 0 && (
+              <Card className="border-2 border-indigo-100 dark:border-indigo-900">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="h-5 w-5 text-indigo-600" />
+                    Gallery Sections ({campaign.gallery_sections.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {campaign.gallery_sections.map((section, sectionIndex) => (
+                    <div
+                      key={sectionIndex}
+                      className="border rounded-lg p-4 space-y-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">
+                            Section {sectionIndex + 1}
+                          </Badge>
+                        </div>
+                        {/* Display multiple titles */}
+                        {section.titles && section.titles.length > 0 ? (
+                          <div className="space-y-1">
+                            {section.titles.map((title, titleIndex) => (
+                              <h4
+                                key={titleIndex}
+                                className="font-semibold text-lg"
+                              >
+                                {title}
+                              </h4>
+                            ))}
+                          </div>
+                        ) : (
+                          <h4 className="font-semibold text-lg">
+                            {section.title}
+                          </h4>
+                        )}
+                      </div>
+
+                      {section.images && section.images.length > 0 ? (
+                        <div className="grid grid-cols-2 gap-3">
+                          {section.images.map((image, imageIndex) => (
+                            <div key={imageIndex} className="space-y-2">
+                              <img
+                                src={image}
+                                alt={`${section.title} image ${imageIndex + 1}`}
+                                className="w-full h-24 object-cover rounded-lg border"
+                              />
+                              {section.image_titles &&
+                                section.image_titles[imageIndex] && (
+                                  <p className="text-xs text-muted-foreground text-center">
+                                    {section.image_titles[imageIndex]}
+                                  </p>
+                                )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground italic">
+                          No images in this section
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
 
           {/* Campaign Analytics */}
           <Card className="border-2 border-green-100 dark:border-green-900">

@@ -28,6 +28,70 @@ import {
   type HomeCampaign,
   type HomeCampaignProduct,
 } from "@/lib/api/home-campaigns";
+
+// Utility function to extract YouTube video ID from URL
+function getYouTubeVideoId(url: string): string | null {
+  try {
+    // Handle different YouTube URL formats
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=)([^&\n?#]+)/,
+      /(?:youtube\.com\/embed\/)([^&\n?#]+)/,
+      /(?:youtube\.com\/v\/)([^&\n?#]+)/,
+      /(?:youtu\.be\/)([^&\n?#]+)/,
+      /(?:youtube\.com\/.*[?&]v=)([^&\n?#]+)/,
+    ];
+
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match && match[1]) {
+        return match[1];
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error("Error parsing YouTube URL:", error);
+    return null;
+  }
+}
+
+// Component to render YouTube video
+function YouTubeEmbed({
+  videoId,
+  title,
+  className,
+}: {
+  videoId: string;
+  title: string;
+  className?: string;
+}) {
+  if (!videoId) {
+    return (
+      <div
+        className={`bg-gray-200 flex items-center justify-center ${className}`}
+      >
+        <span className="text-gray-500 text-sm">No Video Available</span>
+      </div>
+    );
+  }
+
+  const embedUrl = `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`;
+
+  return (
+    <div className={className}>
+      <iframe
+        src={embedUrl}
+        title={title}
+        className="w-full h-full border-0"
+        frameBorder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+        loading="lazy"
+        style={{ minHeight: "200px" }}
+      />
+    </div>
+  );
+}
 import { Button } from "@/components/ui/button";
 import { T2ProductCard } from "./T2ProductCard";
 
@@ -428,7 +492,12 @@ function CampaignCard({
     campaign.title || "Special Campaign",
   ];
   const campaignImages = campaign.cover_images || campaign.images || [];
+  const campaignYouTubeUrls = campaign.cover_youtube_urls || [];
   const allImages = [...campaignImages, ...(campaign.gallery_images || [])];
+
+  // Check if campaign uses YouTube content
+  const hasYouTubeContent =
+    campaign.cover_content_type === "youtube" && campaignYouTubeUrls.length > 0;
 
   const convertToProductCardFormat = (product: HomeCampaignProduct) => ({
     _id: product.variant_id,
@@ -543,7 +612,63 @@ function CampaignCard({
             className="flex justify-center"
           >
             <div className="w-full max-w-4xl rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
-              {allImages && allImages.length > 0 ? (
+              {hasYouTubeContent ? (
+                // Render YouTube videos
+                campaignYouTubeUrls.length > 1 ? (
+                  <Swiper
+                    modules={[Autoplay, Pagination, Navigation, EffectFade]}
+                    effect="fade"
+                    autoplay={{ delay: 4000, disableOnInteraction: false }}
+                    pagination={{ clickable: true }}
+                    navigation
+                    loop={true}
+                    className="banner-swiper aspect-[16/9]"
+                  >
+                    {campaignYouTubeUrls.map((videoUrl, vidIndex) => {
+                      const videoId = getYouTubeVideoId(videoUrl);
+                      return (
+                        <SwiperSlide key={vidIndex}>
+                          <div className="relative w-full h-full bg-gray-100">
+                            {videoId ? (
+                              <YouTubeEmbed
+                                videoId={videoId}
+                                title={`Campaign Video ${vidIndex + 1}`}
+                                className="w-full h-full"
+                              />
+                            ) : (
+                              <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                <span className="text-gray-500">
+                                  Invalid Video URL
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </SwiperSlide>
+                      );
+                    })}
+                  </Swiper>
+                ) : (
+                  <div className="aspect-[16/9] bg-gray-100">
+                    {(() => {
+                      const videoId = getYouTubeVideoId(campaignYouTubeUrls[0]);
+                      return videoId ? (
+                        <YouTubeEmbed
+                          videoId={videoId}
+                          title="Campaign Video"
+                          className="w-full h-full"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                          <span className="text-gray-500">
+                            Invalid Video URL
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )
+              ) : allImages && allImages.length > 0 ? (
+                // Render images
                 <Swiper
                   modules={[Autoplay, Pagination, Navigation, EffectFade]}
                   effect="fade"
@@ -921,9 +1046,65 @@ function CampaignCard({
             <div className="grid lg:grid-cols-2 gap-8">
               {/* Left: Image Gallery - 50% */}
               <div className="space-y-4">
-                {/* Main Image Slider */}
+                {/* Main Content Slider - Images or YouTube */}
                 <div className="rounded-2xl overflow-hidden shadow-lg">
-                  {allImages && allImages.length > 0 ? (
+                  {hasYouTubeContent ? (
+                    // Render YouTube videos
+                    campaignYouTubeUrls.length > 1 ? (
+                      <Swiper
+                        modules={[Autoplay, Pagination, Navigation, EffectFade]}
+                        effect="fade"
+                        autoplay={{ delay: 3500, disableOnInteraction: false }}
+                        pagination={{ clickable: true }}
+                        navigation
+                        loop={true}
+                        className="banner-swiper aspect-square"
+                      >
+                        {campaignYouTubeUrls.map((videoUrl, vidIndex) => {
+                          const videoId = getYouTubeVideoId(videoUrl);
+                          return (
+                            <SwiperSlide key={vidIndex}>
+                              {videoId ? (
+                                <YouTubeEmbed
+                                  videoId={videoId}
+                                  title={`Campaign Video ${vidIndex + 1}`}
+                                  className="w-full h-full"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                  <span className="text-gray-500">
+                                    Invalid Video URL
+                                  </span>
+                                </div>
+                              )}
+                            </SwiperSlide>
+                          );
+                        })}
+                      </Swiper>
+                    ) : (
+                      <div className="aspect-square">
+                        {(() => {
+                          const videoId = getYouTubeVideoId(
+                            campaignYouTubeUrls[0]
+                          );
+                          return videoId ? (
+                            <YouTubeEmbed
+                              videoId={videoId}
+                              title="Campaign Video"
+                              className="w-full h-full"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                              <span className="text-gray-500">
+                                Invalid Video URL
+                              </span>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )
+                  ) : allImages && allImages.length > 0 ? (
+                    // Render images
                     <Swiper
                       modules={[Autoplay, Pagination, Navigation, EffectFade]}
                       effect="fade"
@@ -1057,9 +1238,62 @@ function CampaignCard({
               </div>
             </div>
 
-            {/* Right: Image Slider - 50% */}
+            {/* Right: Content Slider - Images or YouTube - 50% */}
             <div className="relative bg-gray-50">
-              {allImages && allImages.length > 0 ? (
+              {hasYouTubeContent ? (
+                // Render YouTube videos
+                campaignYouTubeUrls.length > 1 ? (
+                  <Swiper
+                    modules={[Autoplay, Pagination, EffectFade]}
+                    effect="fade"
+                    autoplay={{ delay: 3500, disableOnInteraction: false }}
+                    pagination={{ clickable: true }}
+                    loop={true}
+                    className="banner-swiper h-full min-h-[400px]"
+                  >
+                    {campaignYouTubeUrls.map((videoUrl, vidIndex) => {
+                      const videoId = getYouTubeVideoId(videoUrl);
+                      return (
+                        <SwiperSlide key={vidIndex}>
+                          {videoId ? (
+                            <YouTubeEmbed
+                              videoId={videoId}
+                              title={`Campaign Video ${vidIndex + 1}`}
+                              className="w-full h-full"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                              <span className="text-gray-500">
+                                Invalid Video URL
+                              </span>
+                            </div>
+                          )}
+                        </SwiperSlide>
+                      );
+                    })}
+                  </Swiper>
+                ) : (
+                  <div className="h-full min-h-[400px] bg-gray-100">
+                    {(() => {
+                      const videoId = getYouTubeVideoId(campaignYouTubeUrls[0]);
+                      return videoId ? (
+                        <YouTubeEmbed
+                          videoId={videoId}
+                          title="Campaign Video"
+                          className="w-full h-full"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                          <span className="text-gray-500">
+                            Invalid Video URL
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )
+              ) : allImages && allImages.length > 0 ? (
+                // Render images
                 <Swiper
                   modules={[Autoplay, Pagination, EffectFade]}
                   effect="fade"
