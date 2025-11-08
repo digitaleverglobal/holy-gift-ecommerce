@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 // Make this page dynamic since it uses cookies
 export const dynamic = "force-dynamic";
@@ -27,12 +28,14 @@ async function CreatePreOrderContent() {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}>
+        {/* <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}> */}
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}>
           <PreOrderForm
             orderSources={orderSourcesData.data || []}
             orderTags={orderTagsData.data || []}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
+        {/* </AccessWrapperNew> */}
       </>
     );
   } catch (error) {

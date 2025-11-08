@@ -146,16 +146,18 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       <div className="flex flex-col gap-1 max-w-60">
         <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
           <Link
-            href={`admin/orders/${row.original._id}`}
+            // href={
+            //   PERMISSIONS.INCOMPLETE_ORDER.SINGLE_VIEW
+            //     ? `/admin/orders/${row.original._id}`
+            //     : "#"
+            // }
+
+            // href={`admin/orders/${row.original._id}`}
+            href="#"
             className="text-primary hover:underline truncate"
           >
             {row.original.customer?.name!}
           </Link>
-          {/* <Copy
-            className="cursor-pointer"
-            size={18}
-            onClick={() => handleCopy(row.original.customer?.name || "")}
-          /> */}
           <CopyComponent copyText={row.original.customer?.name || ""} />
         </div>
         <div className="">
@@ -164,24 +166,33 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
               {row.original.phone}
             </span>
             <div className="flex gap-2 items-center">
-              <Link
-                href={`https://wa.me/${row.original.phone}`}
-                className="bg-[#075E54] p-1 rounded cursor-pointer"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.INCOMPLETE_ORDER.SEND_SMS_WHATSAPP}
               >
-                <FaWhatsapp size={18} color="#fff" />
-              </Link>
-              <Link
-                href={`tel:${row.original?.phone}`}
-                className="bg-[#2590d3] p-1 rounded cursor-pointer"
+                <Link
+                  href={`https://wa.me/${row.original.phone}`}
+                  className="bg-[#075E54] p-1 rounded cursor-pointer"
+                  target="_blank"
+                >
+                  <FaWhatsapp size={18} color="#fff" />
+                </Link>
+              </StrictUserPermissionsWrapper>
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.INCOMPLETE_ORDER.CALL_CUSTOMER}
               >
-                <FaPhone size={18} color="#fff" />
-              </Link>
-              <div className="bg-[#007bff] p-1 rounded cursor-pointer">
-                <CopyComponent
-                  copyText={row.original.customer?.phone || ""}
-                  color="#fff"
-                />
-              </div>
+                <Link
+                  href={`tel:${row.original?.phone}`}
+                  className="bg-[#2590d3] p-1 rounded cursor-pointer"
+                >
+                  <FaPhone size={18} color="#fff" />
+                </Link>
+                <div className="bg-[#007bff] p-1 rounded cursor-pointer">
+                  <CopyComponent
+                    copyText={row.original.customer?.phone || ""}
+                    color="#fff"
+                  />
+                </div>
+              </StrictUserPermissionsWrapper>
             </div>
           </div>
           {row?.original.order_source ? (

@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import ProductsPageSkeleton from "@/features/admin/products/components/ProductsPageSkeleton";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 const page = async () => {
   const [attributesResponse, attributeItemsResponse] = await Promise.all([
@@ -29,13 +30,10 @@ const page = async () => {
   ];
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.PRODUCT.VIEW}
-        loader={<ProductsPageSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
         <Breadcrumbs items={breadcrumbsItems} />
         <ProductsPage attributes={attributes} attributeItems={attributeItems} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

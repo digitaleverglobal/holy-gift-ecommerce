@@ -9,6 +9,8 @@ import {
   AttributeItem,
 } from "../../attributes/types/attribute.types";
 import { AllProducts } from "./AllProducts";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 interface ProductsPageProps {
   attributes: Attribute[];
@@ -167,12 +169,14 @@ export default function ProductsPage({
             Manage your product catalog and inventory
           </p>
         </div>
-        <Button asChild className="gap-2">
-          <Link href="/admin/product-management/products/add">
-            <Plus className="h-4 w-4" />
-            Add Product
-          </Link>
-        </Button>
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
+          <Button asChild className="gap-2">
+            <Link href="/admin/product-management/products/add">
+              <Plus className="h-4 w-4" />
+              Add Product
+            </Link>
+          </Button>
+        </StrictUserPermissionsWrapper>
       </div>
 
       {/* Stats Cards with Suspense for streaming */}
