@@ -14,6 +14,7 @@ interface Product {
   slug: string;
   regular_price: number;
   special_price?: number;
+  is_campaigned_product: boolean;
   images: string[];
   category_id:
     | {
@@ -39,7 +40,7 @@ export function ProductCard2({
 }: ProductCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
-
+  console.log(product);
   useEffect(() => {
     if (isLoading) {
       const timer = setTimeout(() => setIsLoading(false), 2000);
@@ -74,7 +75,13 @@ export function ProductCard2({
             <div className="flex gap-4">
               {/* Image Container */}
               <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden">
-                <Link href={`/products/${product.slug}`}>
+                <Link
+                  href={`${
+                    product.is_campaigned_product
+                      ? `/product/${product.slug}`
+                      : `/products/${product.slug}`
+                  }`}
+                >
                   <Image
                     src={product.images?.[0] || "/placeholder.svg"}
                     alt={product.title}

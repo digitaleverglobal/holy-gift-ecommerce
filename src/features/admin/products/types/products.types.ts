@@ -105,6 +105,7 @@ export interface ProductVariant {
   unit_price: number;
   product_unit: string;
   shipping_weight?: number;
+  is_campaigned_product: boolean;
   created_at: string;
   updated_at: string;
   __v: number;

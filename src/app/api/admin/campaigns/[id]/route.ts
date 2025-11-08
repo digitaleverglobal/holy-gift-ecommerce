@@ -13,6 +13,10 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateCampaignSchema } from "@/features/admin/campaigns/validation/campaign.validation";
 import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
+import {
+  updateCampaignedProductStatus,
+  removeCampaignedProductStatus,
+} from "@/features/admin/campaigns/lib/utils/campaignProductUtils";
 import mongoose from "mongoose";
 
 interface RouteParams {
@@ -94,6 +98,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       }
     }
 
+    // Get the existing campaign to compare product variants
+    const existingCampaign = await CampaignModel.findById(id);
+    if (!existingCampaign) {
+      throw new NotFoundError("Campaign not found");
+    }
+
     // Update campaign
     const campaign = await CampaignModel.findByIdAndUpdate(id, updateData, {
       new: true,
@@ -102,6 +112,37 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     if (!campaign) {
       throw new NotFoundError("Campaign not found");
+    }
+
+    // Handle product variant updates if product_variants field is being updated
+    if (updateData.product_variants) {
+      const oldVariantIds = existingCampaign.product_variants || [];
+      const newVariantIds = updateData.product_variants;
+
+      // Convert to strings for easier comparison
+      const oldVariantIdsStr = oldVariantIds.map(
+        (id: mongoose.Types.ObjectId | string) => id.toString()
+      );
+      const newVariantIdsStr = newVariantIds; // Already strings from validation
+
+      // Find added and removed variants
+      const addedVariants = newVariantIds.filter(
+        (id: string) => !oldVariantIdsStr.includes(id)
+      );
+      const removedVariants = oldVariantIds.filter(
+        (id: mongoose.Types.ObjectId | string) =>
+          !newVariantIdsStr.includes(id.toString())
+      );
+
+      // Update campaigned status for added variants
+      if (addedVariants.length > 0) {
+        await updateCampaignedProductStatus(addedVariants);
+      }
+
+      // Remove campaigned status for removed variants (if they're not in other campaigns)
+      if (removedVariants.length > 0) {
+        await removeCampaignedProductStatus(removedVariants);
+      }
     }
 
     return createSuccessResponse(campaign.toJSON());
@@ -129,11 +170,22 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     // Connect to database
     await connectToDatabase();
 
-    // Delete campaign
-    const campaign = await CampaignModel.findByIdAndDelete(id);
+    // Get campaign before deletion to access product variants
+    const campaign = await CampaignModel.findById(id);
 
     if (!campaign) {
       throw new NotFoundError("Campaign not found");
+    }
+
+    // Store product variants before deletion
+    const variantIds = campaign.product_variants || [];
+
+    // Delete campaign
+    await CampaignModel.findByIdAndDelete(id);
+
+    // Remove campaigned status from products if they're not in other campaigns
+    if (variantIds.length > 0) {
+      await removeCampaignedProductStatus(variantIds);
     }
 
     return createSuccessResponse({ message: "Campaign deleted successfully" });
