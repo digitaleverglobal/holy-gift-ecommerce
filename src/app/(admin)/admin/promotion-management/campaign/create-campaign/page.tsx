@@ -1,8 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import CreateCampaignPage from "@/features/admin/campaigns/components/CampaignCreateFormNew";
-import CampaignSkeleton from "@/features/admin/campaigns/components/CampaignSkeleton";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -25,13 +23,10 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.CAMPAIGN.MANAGE}
-        loader={<CampaignSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.CAMPAIGN.MANAGE}>
         <Breadcrumbs items={breadcrumbsItems} />
         <CreateCampaignPage />;
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };
