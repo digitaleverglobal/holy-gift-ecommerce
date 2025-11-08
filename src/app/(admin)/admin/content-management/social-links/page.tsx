@@ -5,6 +5,7 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { getCachedSocialLinks } from "@/features/admin/content-management/components/SocialLinksData";
 import SocialLinksPageSkeleton from "@/features/admin/content-management/components/SocialLinksPageSkeleton";
 import SocialLinksPage from "@/features/admin/content-management/components/SocialLinksPage";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 export default async function Page() {
   const breadcrumbsItems = [
@@ -23,13 +24,12 @@ export default async function Page() {
 
     return (
       <>
-        <AccessWrapperNew
-          permissionCode={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
-          loader={<SocialLinksPageSkeleton />}
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
         >
           <Breadcrumbs items={breadcrumbsItems} />
           <SocialLinksPage socialLinksResponse={socialLinksResponse} />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

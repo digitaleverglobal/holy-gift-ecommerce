@@ -28,6 +28,8 @@ import {
 import { toast } from "sonner";
 import { useSiteConfig } from "../hooks/use-site-settings-config";
 import { SiteConfigFormData } from "../types/SiteSettings";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 export default function SiteConfigForm() {
   const { config, loading, saving, error, saveConfig, resetConfig } =
@@ -150,18 +152,23 @@ export default function SiteConfigForm() {
             <RotateCcw className="h-4 w-4 mr-2" />
             Reset All
           </Button>
-          <Button
-            onClick={form.handleSubmit(onSubmit)}
-            disabled={saving}
-            className="min-w-32"
+
+          <StrictUserPermissionsWrapper
+            permission={PERMISSIONS.SETTINGS.INVOICE}
           >
-            {saving ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
-            {saving ? "Saving..." : "Save Changes"}
-          </Button>
+            <Button
+              onClick={form.handleSubmit(onSubmit)}
+              disabled={saving}
+              className="min-w-32"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              {saving ? "Saving..." : "Save Changes"}
+            </Button>
+          </StrictUserPermissionsWrapper>
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import CreateStaticPageForm from "@/features/admin/static-page/components/CreateStaticPageForm";
@@ -26,13 +27,12 @@ const page = async () => {
 
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
-        loader={<div className="p-4">Loading...</div>}
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <CreateStaticPageForm />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

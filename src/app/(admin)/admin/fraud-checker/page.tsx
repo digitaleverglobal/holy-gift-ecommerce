@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import FraudCheckerPage from "@/features/admin/fraud-checker/components/FraudCheckerPage";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -11,13 +12,12 @@ const page = () => {
   ];
   return (
     <div>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.OTHERS.FRAUD_CHECKER}
-        loader={<div>Loading...</div>}
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.OTHERS.FRAUD_CHECKER}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <FraudCheckerPage />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </div>
   );
 };

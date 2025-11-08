@@ -17,6 +17,8 @@ import {
   BlockedEntryResponse,
 } from "../types/blockedEntryTypes";
 import type { OfficeIpApiResponse } from "../types/officeIpTypes";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 const DEFAULT_FILTERS: BlockedEntryFilters = {
   page: 1,
@@ -180,26 +182,34 @@ export default function IPMobileBlockedManager({
               className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
             />
           </Button>
-          {activeTab === "blocked" && (
-            <AddBlockedEntryDialog
-              onSuccess={handleAddSuccess}
-              trigger={
-                <Button className="flex items-center gap-2">
-                  <Plus className="h-4 w-4" />
-                  Block IP/Mobile
-                </Button>
-              }
-            />
-          )}
-          {activeTab === "office-ip" && (
-            <Button
-              onClick={() => setOfficeIpCreateDialogOpen(true)}
-              className="flex items-center gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              Add IP
-            </Button>
-          )}
+          <StrictUserPermissionsWrapper
+            permission={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
+          >
+            {activeTab === "blocked" && (
+              <AddBlockedEntryDialog
+                onSuccess={handleAddSuccess}
+                trigger={
+                  <Button className="flex items-center gap-2">
+                    <Plus className="h-4 w-4" />
+                    Block IP/Mobile
+                  </Button>
+                }
+              />
+            )}
+          </StrictUserPermissionsWrapper>
+          <StrictUserPermissionsWrapper
+            permission={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
+          >
+            {activeTab === "office-ip" && (
+              <Button
+                onClick={() => setOfficeIpCreateDialogOpen(true)}
+                className="flex items-center gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                Add IP
+              </Button>
+            )}
+          </StrictUserPermissionsWrapper>
         </div>
       </div>
 

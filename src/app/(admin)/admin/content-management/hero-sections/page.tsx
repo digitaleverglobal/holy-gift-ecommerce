@@ -6,6 +6,7 @@ import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React, { Suspense } from "react";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 export default async function Page({
   searchParams,
@@ -26,14 +27,13 @@ export default async function Page({
   }
 
   return (
-    <AccessWrapperNew
-      permissionCode={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE} // Using existing permission for now
-      loader={<HeroSectionSkeleton />}
+    <StrictUserPermissionsWrapper
+      permission={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
     >
       <Breadcrumbs items={breadcrumbsItems} />
       <Suspense fallback={<HeroSectionSkeleton />}>
         <HeroSectionPage />
       </Suspense>
-    </AccessWrapperNew>
+    </StrictUserPermissionsWrapper>
   );
 }
