@@ -3,7 +3,9 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { sendResponse } from "@/utils/sendResponse";
 import {
   isProductVariantCampaigned,
+  isProductCampaigned,
   getCampaignedProductVariants,
+  getCampaignedProducts,
   getCampaignsForProductVariant,
 } from "@/features/admin/campaigns/lib/utils/productVariantQueries";
 import { connectToDatabase } from "@/database/db";
@@ -21,6 +23,7 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const variantId = searchParams.get("variantId");
+    const productId = searchParams.get("productId");
     const action = searchParams.get("action") || "list";
 
     if (action === "check" && variantId) {
@@ -36,14 +39,30 @@ export async function GET(request: NextRequest) {
         }),
         { status: 200 }
       );
-    } else {
-      // List all campaigned variants
-      const campaignedVariants = await getCampaignedProductVariants();
+    } else if (action === "check-product" && productId) {
+      // Check if a specific product is campaigned
+      const isCampaigned = await isProductCampaigned(productId);
 
       return NextResponse.json(
-        sendResponse(true, "Campaigned product variants retrieved", {
+        sendResponse(true, "Product status retrieved", {
+          product_id: productId,
+          is_campaigned: isCampaigned,
+        }),
+        { status: 200 }
+      );
+    } else {
+      // List all campaigned variants and products
+      const [campaignedVariants, campaignedProducts] = await Promise.all([
+        getCampaignedProductVariants(),
+        getCampaignedProducts(),
+      ]);
+
+      return NextResponse.json(
+        sendResponse(true, "Campaigned products and variants retrieved", {
           campaigned_variants: campaignedVariants,
-          total: campaignedVariants.length,
+          campaigned_products: campaignedProducts,
+          total_variants: campaignedVariants.length,
+          total_products: campaignedProducts.length,
         }),
         { status: 200 }
       );

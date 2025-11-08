@@ -1,4 +1,5 @@
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
 import mongoose from "mongoose";
 
@@ -23,6 +24,45 @@ export async function isProductVariantCampaigned(
   } catch (error) {
     console.error("Error checking if product variant is campaigned:", error);
     return false;
+  }
+}
+
+/**
+ * Check if a product is currently campaigned
+ * @param productId - Product ID to check
+ * @returns boolean indicating if the product is campaigned
+ */
+export async function isProductCampaigned(
+  productId: string | mongoose.Types.ObjectId
+): Promise<boolean> {
+  try {
+    const objectId =
+      typeof productId === "string"
+        ? new mongoose.Types.ObjectId(productId)
+        : productId;
+
+    const product = await ProductModel.findById(objectId).select(
+      "is_campaigned_product"
+    );
+    return product?.is_campaigned_product || false;
+  } catch (error) {
+    console.error("Error checking if product is campaigned:", error);
+    return false;
+  }
+}
+
+/**
+ * Get all campaigned products
+ * @returns Array of campaigned products
+ */
+export async function getCampaignedProducts() {
+  try {
+    return await ProductModel.find({
+      is_campaigned_product: true,
+    }).select("title images category_id brand status");
+  } catch (error) {
+    console.error("Error getting campaigned products:", error);
+    return [];
   }
 }
 

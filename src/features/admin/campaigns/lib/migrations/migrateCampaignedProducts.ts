@@ -5,24 +5,35 @@
 
 import { connectToDatabase } from "@/database/db";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { syncAllCampaignedProductStatus } from "@/features/admin/campaigns/lib/utils/campaignProductUtils";
 
 export async function migrateCampaignedProductStatus(): Promise<void> {
   try {
     console.log(
-      "Starting migration: Adding is_campaigned_product field to product variants..."
+      "Starting migration: Adding is_campaigned_product field to products and product variants..."
     );
 
     await connectToDatabase();
 
-    // Add the field to existing documents that don't have it
-    const result = await ProductVariantModel.updateMany(
+    // Add the field to existing product variants that don't have it
+    const variantResult = await ProductVariantModel.updateMany(
       { is_campaigned_product: { $exists: false } },
       { $set: { is_campaigned_product: false } }
     );
 
     console.log(
-      `Updated ${result.modifiedCount} product variants with is_campaigned_product field`
+      `Updated ${variantResult.modifiedCount} product variants with is_campaigned_product field`
+    );
+
+    // Add the field to existing products that don't have it
+    const productResult = await ProductModel.updateMany(
+      { is_campaigned_product: { $exists: false } },
+      { $set: { is_campaigned_product: false } }
+    );
+
+    console.log(
+      `Updated ${productResult.modifiedCount} products with is_campaigned_product field`
     );
 
     // Sync all campaigned product statuses based on active campaigns

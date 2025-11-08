@@ -141,7 +141,13 @@ export function ProductCard2({
                       )}
                   </div>
 
-                  <Link href={`/products/${product.slug}`}>
+                  <Link
+                    href={`${
+                      product.is_campaigned_product
+                        ? `/product/${product.slug}`
+                        : `/products/${product.slug}`
+                    }`}
+                  >
                     <Button
                       size="sm"
                       className="bg-amber-600 hover:bg-amber-700 text-white px-4 h-9"
@@ -205,7 +211,13 @@ export function ProductCard2({
             )} */}
 
             {/* Title - Always 2 lines with truncation */}
-            <Link href={`/products/${product.slug}`}>
+            <Link
+              href={`${
+                product.is_campaigned_product
+                  ? `/product/${product.slug}`
+                  : `/products/${product.slug}`
+              }`}
+            >
               <h3
                 className="font-medium text-sm text-white hover:text-amber-400 transition-colors mb-3 line-clamp-2"
                 style={{ minHeight: "2.5rem" }}
@@ -231,7 +243,14 @@ export function ProductCard2({
             </div>
 
             {/* Buy Now Button - Full width */}
-            <Link href={`/products/${product.slug}`} className="block">
+            <Link
+              href={`${
+                product.is_campaigned_product
+                  ? `/product/${product.slug}`
+                  : `/products/${product.slug}`
+              }`}
+              className="block"
+            >
               <Button
                 className="w-full bg-amber-600 hover:bg-amber-700 text-white h-10 font-medium transition-colors"
                 onClick={() => setIsLoading(true)}

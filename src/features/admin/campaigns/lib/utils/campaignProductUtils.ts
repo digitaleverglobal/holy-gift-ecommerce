@@ -1,9 +1,10 @@
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
 import mongoose from "mongoose";
 
 /**
- * Update is_campaigned_product field for product variants
+ * Update is_campaigned_product field for product variants and their parent products
  * @param variantIds - Array of product variant IDs to mark as campaigned
  */
 export async function updateCampaignedProductStatus(
@@ -21,6 +22,21 @@ export async function updateCampaignedProductStatus(
         { _id: { $in: objectIds } },
         { $set: { is_campaigned_product: true } }
       );
+
+      // Get the product IDs from the variants and mark the products as campaigned too
+      const variants = await ProductVariantModel.find(
+        { _id: { $in: objectIds } },
+        { product_id: 1 }
+      );
+
+      const productIds = variants.map((variant) => variant.product_id);
+
+      if (productIds.length > 0) {
+        await ProductModel.updateMany(
+          { _id: { $in: productIds } },
+          { $set: { is_campaigned_product: true } }
+        );
+      }
     }
   } catch (error) {
     console.error("Error updating campaigned product status:", error);
@@ -70,6 +86,31 @@ export async function removeCampaignedProductStatus(
         { _id: { $in: variantsToUnmark } },
         { $set: { is_campaigned_product: false } }
       );
+
+      // Also check and update the parent products
+      const variants = await ProductVariantModel.find(
+        { _id: { $in: variantsToUnmark } },
+        { product_id: 1 }
+      );
+
+      const productIds = variants.map((variant) => variant.product_id);
+
+      // For each product, check if it has any other variants that are still campaigned
+      for (const productId of productIds) {
+        const hasOtherCampaignedVariants =
+          await ProductVariantModel.countDocuments({
+            product_id: productId,
+            is_campaigned_product: true,
+          });
+
+        // If no variants of this product are campaigned anymore, unmark the product
+        if (hasOtherCampaignedVariants === 0) {
+          await ProductModel.updateOne(
+            { _id: productId },
+            { $set: { is_campaigned_product: false } }
+          );
+        }
+      }
     }
   } catch (error) {
     console.error("Error removing campaigned product status:", error);
@@ -98,8 +139,12 @@ export async function syncAllCampaignedProductStatus(): Promise<void> {
       );
     });
 
-    // Reset all variants to false first
+    // Reset all variants and products to false first
     await ProductVariantModel.updateMany(
+      {},
+      { $set: { is_campaigned_product: false } }
+    );
+    await ProductModel.updateMany(
       {},
       { $set: { is_campaigned_product: false } }
     );
@@ -114,6 +159,28 @@ export async function syncAllCampaignedProductStatus(): Promise<void> {
         { _id: { $in: variantObjectIds } },
         { $set: { is_campaigned_product: true } }
       );
+
+      // Get the product IDs from campaigned variants and mark products as campaigned
+      const campaignedVariants = await ProductVariantModel.find(
+        { _id: { $in: variantObjectIds } },
+        { product_id: 1 }
+      );
+
+      const productIds = [
+        ...new Set(
+          campaignedVariants.map((variant) => variant.product_id.toString())
+        ),
+      ];
+
+      if (productIds.length > 0) {
+        const productObjectIds = productIds.map(
+          (id) => new mongoose.Types.ObjectId(id)
+        );
+        await ProductModel.updateMany(
+          { _id: { $in: productObjectIds } },
+          { $set: { is_campaigned_product: true } }
+        );
+      }
     }
   } catch (error) {
     console.error("Error syncing campaigned product status:", error);

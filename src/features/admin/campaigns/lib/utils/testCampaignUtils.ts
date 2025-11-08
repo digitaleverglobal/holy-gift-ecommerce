@@ -11,10 +11,13 @@ import {
 } from "./campaignProductUtils";
 import {
   isProductVariantCampaigned,
+  isProductCampaigned,
   getCampaignedProductVariants,
+  getCampaignedProducts,
   getCampaignsForProductVariant,
 } from "./productVariantQueries";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
 
 async function testCampaignUtils() {
@@ -42,9 +45,17 @@ async function testCampaignUtils() {
     const isMarked = await isProductVariantCampaigned(sampleVariant._id);
     console.log(`   Is marked as campaigned: ${isMarked}`);
 
-    // Test getting campaigned products
-    console.log("2. Testing getCampaignedProductVariants...");
-    const campaignedProducts = await getCampaignedProductVariants();
+    // Test getting campaigned products and variants
+    console.log(
+      "2. Testing getCampaignedProductVariants and getCampaignedProducts..."
+    );
+    const [campaignedVariants, campaignedProducts] = await Promise.all([
+      getCampaignedProductVariants(),
+      getCampaignedProducts(),
+    ]);
+    console.log(
+      `   Found ${campaignedVariants.length} campaigned product variants`
+    );
     console.log(`   Found ${campaignedProducts.length} campaigned products`);
 
     // Test removing campaigned status
@@ -68,10 +79,16 @@ async function testCampaignUtils() {
     const campaignedVariantsCount = await ProductVariantModel.countDocuments({
       is_campaigned_product: true,
     });
+    const totalProducts = await ProductModel.countDocuments();
+    const campaignedProductsCount = await ProductModel.countDocuments({
+      is_campaigned_product: true,
+    });
 
     console.log("\n--- Statistics ---");
     console.log(`Total campaigns: ${totalCampaigns}`);
     console.log(`Active campaigns: ${activeCampaigns}`);
+    console.log(`Total products: ${totalProducts}`);
+    console.log(`Campaigned products: ${campaignedProductsCount}`);
     console.log(`Total product variants: ${totalVariants}`);
     console.log(`Campaigned product variants: ${campaignedVariantsCount}`);
 
