@@ -83,7 +83,20 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   },
   {
     id: "select",
-    header: () => `Select`,
+    header: ({ table }) => (
+      <div className="">
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          className="cursor-pointer border-primary"
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />{" "}
+        Select
+      </div>
+    ),
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <Checkbox

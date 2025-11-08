@@ -834,64 +834,64 @@ Due: ${row.original.due_amount}
       enableSorting: false,
       enableHiding: false,
     },
-    {
-      accessorKey: "note",
-      header: "Note",
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <TableNoteComponent
-            data={{
-              id: row.original?._id,
-              note: row?.original?.staff_note?.content || "",
-              url: "/order-management/stuff-note",
-            }}
-          />
-          <div className="flex-shrink-0">
-            {row.original?.is_printed ? (
-              <div className="relative group">
-                <Printer className="h-4 w-4 text-primary fill-accent-foreground" />
-                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
-                  <div className="text-center">
-                    <div className="font-semibold text-green-400">Printed</div>
-                    {row.original?.printed_at && (
-                      <div className="text-gray-200 mt-1">
-                        <div>
-                          📅{" "}
-                          {new Date(
-                            row.original.printed_at
-                          ).toLocaleDateString()}
-                        </div>
-                        <div>
-                          🕒{" "}
-                          {new Date(
-                            row.original.printed_at
-                          ).toLocaleTimeString()}
-                        </div>
-                      </div>
-                    )}
-                    {row.original?.printed_by && (
-                      <div className="text-blue-300 mt-1">
-                        👤 By:{" "}
-                        {typeof row.original.printed_by === "object"
-                          ? (row.original.printed_by as any)?.name || "Admin"
-                          : "Admin"}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="relative group">
-                <Printer className="h-4 w-4 text-gray-400" />
-                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                  Not Printed
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      ),
-    },
+    // {
+    //   accessorKey: "note",
+    //   header: "Note",
+    //   cell: ({ row }) => (
+    //     <div className="flex items-center gap-2">
+    //       <TableNoteComponent
+    //         data={{
+    //           id: row.original?._id,
+    //           note: row?.original?.staff_note?.content || "",
+    //           url: "/order-management/stuff-note",
+    //         }}
+    //       />
+    //       <div className="flex-shrink-0">
+    //         {row.original?.is_printed ? (
+    //           <div className="relative group">
+    //             <Printer className="h-4 w-4 text-primary fill-accent-foreground" />
+    //             <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+    //               <div className="text-center">
+    //                 <div className="font-semibold text-green-400">Printed</div>
+    //                 {row.original?.printed_at && (
+    //                   <div className="text-gray-200 mt-1">
+    //                     <div>
+    //                       📅{" "}
+    //                       {new Date(
+    //                         row.original.printed_at
+    //                       ).toLocaleDateString()}
+    //                     </div>
+    //                     <div>
+    //                       🕒{" "}
+    //                       {new Date(
+    //                         row.original.printed_at
+    //                       ).toLocaleTimeString()}
+    //                     </div>
+    //                   </div>
+    //                 )}
+    //                 {row.original?.printed_by && (
+    //                   <div className="text-blue-300 mt-1">
+    //                     👤 By:{" "}
+    //                     {typeof row.original.printed_by === "object"
+    //                       ? (row.original.printed_by as any)?.name || "Admin"
+    //                       : "Admin"}
+    //                   </div>
+    //                 )}
+    //               </div>
+    //             </div>
+    //           </div>
+    //         ) : (
+    //           <div className="relative group">
+    //             <Printer className="h-4 w-4 text-gray-400" />
+    //             <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+    //               Not Printed
+    //             </div>
+    //           </div>
+    //         )}
+    //       </div>
+    //     </div>
+    //   ),
+    // },
     {
       accessorKey: "invoiceId",
       header: "Invoice ID",
