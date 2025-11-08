@@ -11,13 +11,9 @@ export async function getCachedNavbarItems(): Promise<NavbarResponse> {
         headers: {
           Cookie: cookieHeader,
         },
-        cache: "no-store", // Disable caching to always get fresh data
-        next: {
-          revalidate: 300, // Revalidate every 5 minutes for better performance
-        },
       }
     );
-
+    console.log(response);
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }

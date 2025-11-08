@@ -11,12 +11,12 @@ import { revalidatePath } from "next/cache";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerAuthSession();
-    if (!session?.user) {
-      return NextResponse.json(sendResponse(false, "Unauthorized", null), {
-        status: 401,
-      });
-    }
+    // const session = await getServerAuthSession();
+    // if (!session?.user) {
+    //   return NextResponse.json(sendResponse(false, "Unauthorized", null), {
+    //     status: 401,
+    //   });
+    // }
 
     await connectToDatabase();
 
