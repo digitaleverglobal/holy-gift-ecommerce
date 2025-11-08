@@ -40,7 +40,7 @@ export const usePermissionStore = create<UserPermissions>()(
 
       fetchUserPermissions: async (token: string) => {
         set({ isLoading: true, error: null });
-
+        console.log(`fetchUserPermissions`);
         try {
           const response = await fetch(
             "/api/admin/permissions/user-permissions",
@@ -61,6 +61,7 @@ export const usePermissionStore = create<UserPermissions>()(
 
           const result = await response.json();
 
+          console.log("working with permissions", result.data);
           if (result.success && Array.isArray(result.data)) {
             set({
               permissions: result.data,
@@ -105,6 +106,7 @@ export const usePermissionStore = create<UserPermissions>()(
 
       hasPermission: (permissionCode: PermissionCode) => {
         const { permissions } = get();
+        console.log(JSON.stringify(permissions, null, 2));
         return permissions.includes(permissionCode);
       },
 

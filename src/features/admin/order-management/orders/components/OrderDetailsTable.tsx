@@ -50,6 +50,8 @@ import {
   getCustomerLevelTitle,
   getCustomerLevelBadgeClass,
 } from "@/features/admin/customers/utils/customer";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -1153,12 +1155,12 @@ Due: ${row.original.due_amount}
                         (row.original as any).steadfast_status === "delivered"
                           ? "bg-green-100 text-green-800"
                           : (row.original as any).steadfast_status ===
-                            "in_review"
-                          ? "bg-yellow-100 text-yellow-800"
-                          : (row.original as any).steadfast_status ===
-                            "cancelled"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-blue-100 text-blue-800"
+                              "in_review"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : (row.original as any).steadfast_status ===
+                                "cancelled"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-blue-100 text-blue-800"
                       }`}
                     >
                       {(row.original as any).steadfast_status}
@@ -1526,40 +1528,123 @@ Due: ${row.original.due_amount}
         <h5 className="text-xl font-semibold mb-2">Actions</h5>
         <hr className="mb-4" />
         <div className="flex flex-wrap gap-3">
-          {actionButtons.map((btn) => (
-            <Button
-              key={btn.key}
-              variant={btn.key === "printSelected" ? "default" : "outline"}
-              className={btn.color}
-              onClick={() =>
-                // handleActionClick(btn.key, btn.toastMsg, btn.handler)
-                handleActionClick(btn.key, btn.handler)
-              }
+          {/* {actionButtons.map((btn) => (
+            <>
+              {btn.key === "printSelected" ? (
+                <StrictUserPermissionsWrapper
+                  permission={PERMISSIONS.ORDER.PRINT_SELECTED}
+                >
+                  <Button
+                    key={btn.key}
+                    variant={btn.key === "printSelected" ? "ghost" : "outline"}
+                    className={btn.color}
+                    onClick={() =>
+                      // handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                      handleActionClick(btn.key, btn.handler)
+                    }
+                  >
+                    {btn.label}
+                  </Button>
+                </StrictUserPermissionsWrapper>
+              ) : (
+                <>
+                  <Button
+                    key={btn.key}
+                    variant={"outline"}
+                    className={btn.color}
+                    onClick={() =>
+                      // handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                      handleActionClick(btn.key, btn.handler)
+                    }
+                  >
+                    {btn.label}
+                  </Button>
+                </>
+              )}
+            </>
+          ))} */}
+          <div className="flex flex-wrap gap-3">
+            {/* Print Selected Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.PRINT_SELECTED}
             >
-              {btn.label}
-            </Button>
-          ))}
+              <Button
+                variant="ghost"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={() =>
+                  handleActionClick("printSelected", handlePrintSelected)
+                }
+              >
+                Print Selected
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Print Barcode Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.PRINT_BARCODE}
+            >
+              <Button
+                variant="outline"
+                className="border-green-600 text-white bg-emerald-500"
+                onClick={() =>
+                  handleActionClick("printBarcode", handlePrintBarcode)
+                }
+              >
+                Print Barcode
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Export Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.EXPORT_ORDER_DATA}
+            >
+              <Button
+                variant="outline"
+                className="border-rose-600 text-white bg-rose-500"
+                onClick={() =>
+                  handleActionClick("export", handleExportSelected)
+                }
+              >
+                Export
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Send SMS Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.ORDER_SEND_SMS}
+            >
+              <Button
+                variant="outline"
+                className="border-pink-600 text-white bg-pink-500"
+                onClick={() => handleActionClick("sendSMS", handleSendSMS)}
+              >
+                Send SMS
+              </Button>
+            </StrictUserPermissionsWrapper>
+          </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
-          <div>
-            <h5 className="text-md text-[#333333] mt-5 font-semibold mb-2">
-              Transfer To*
-            </h5>
-            <SelectComboWithSearch
-              options={employee}
-              placeholder="Select an Employee"
-              className="w-auto"
-              value={
-                employee.find((emp) => emp?.value === selectedEmployeeId)
-                  ?.value || undefined
-              }
-              onChange={(data) => setSelectedEmployeeId(data)}
-            />
-            <TransferButton
-              selectedEmployeeId={selectedEmployeeId}
-              table={table}
-            />
-          </div>
+          <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.TRANSFER}>
+            <div>
+              <h5 className="text-md text-[#333333] mt-5 font-semibold mb-2">
+                Transfer To*
+              </h5>
+              <SelectComboWithSearch
+                options={employee}
+                placeholder="Select an Employee"
+                className="w-auto"
+                value={
+                  employee.find((emp) => emp?.value === selectedEmployeeId)
+                    ?.value || undefined
+                }
+                onChange={(data) => setSelectedEmployeeId(data)}
+              />
+              <TransferButton
+                selectedEmployeeId={selectedEmployeeId}
+                table={table}
+              />
+            </div>
+          </StrictUserPermissionsWrapper>
 
           {/* Bulk Status Change Section */}
           {statusOptions.length > 0 && (

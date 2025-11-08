@@ -1,5 +1,7 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import CreateOrderForm from "@/features/admin/orders/components/CreateOrderForm";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 export default function CreateOrderPage() {
   const breadcrumbsItems = [
@@ -8,9 +10,9 @@ export default function CreateOrderPage() {
     { label: "Create Order", href: "" },
   ];
   return (
-    <div>
+    <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.CREATE}>
       <Breadcrumbs items={breadcrumbsItems} />
       <CreateOrderForm />
-    </div>
+    </StrictUserPermissionsWrapper>
   );
 }

@@ -29,7 +29,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useIncompleteOrderFilterStore } from "../utils/incomplete-filter-store";
 import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
-import { Copy, MoreHorizontal, Eye, FileText, Phone, MessageSquare, CheckCircle, XCircle } from "lucide-react";
+import {
+  Copy,
+  MoreHorizontal,
+  Eye,
+  FileText,
+  Phone,
+  MessageSquare,
+  CheckCircle,
+  XCircle,
+} from "lucide-react";
 import { handleCopy } from "../../orders/utils/lib";
 import { IIncompleteOrderDoc } from "../utils/interface";
 import { FaPhone, FaWhatsapp } from "react-icons/fa";
@@ -47,6 +56,9 @@ import CallCustomer from "./actions/CallCustomer";
 import SendSMS from "./actions/SendSMS";
 import MakeConfirm from "./MakeConfirm";
 import MakeDelete from "./MakeDelete";
+import CopyComponent from "./CopyComponent";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 // interface DataTableProps<TData, TValue> {
 //   columns: ColumnDef<TData, TValue>[];
@@ -139,11 +151,12 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
           >
             {row.original.customer?.name!}
           </Link>
-          <Copy
+          {/* <Copy
             className="cursor-pointer"
             size={18}
             onClick={() => handleCopy(row.original.customer?.name || "")}
-          />
+          /> */}
+          <CopyComponent copyText={row.original.customer?.name || ""} />
         </div>
         <div className="">
           <div className="flex items-center rounded-lg justify-between border w-auto px-2">
@@ -164,10 +177,9 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
                 <FaPhone size={18} color="#fff" />
               </Link>
               <div className="bg-[#007bff] p-1 rounded cursor-pointer">
-                <Copy
-                  size={18}
+                <CopyComponent
+                  copyText={row.original.customer?.phone || ""}
                   color="#fff"
-                  onClick={() => handleCopy(row.original.phone || "")}
                 />
               </div>
             </div>
@@ -206,22 +218,26 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => 
-      { const colorClass =
-    statusColors[row?.original?.status.toLowerCase()] || "bg-gray-100 text-gray-800";
+    cell: ({ row }) => {
+      const colorClass =
+        statusColors[row?.original?.status.toLowerCase()] ||
+        "bg-gray-100 text-gray-800";
 
-        return  <span
-      className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${colorClass}`}
-    >
-      {row?.original?.status.replace("_", " ")}
-    </span>
-      },
+      return (
+        <span
+          className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${colorClass}`}
+        >
+          {row?.original?.status.replace("_", " ")}
+        </span>
+      );
+    },
   },
   {
     accessorKey: "order_source",
     header: "Order Source",
     cell: ({ row }) => row.original.order_source || "-",
-  },  {
+  },
+  {
     id: "actions",
     header: "Actions",
     enableHiding: false,
@@ -232,8 +248,6 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       // const handleView = () => {
       //   router.push(`/admin/orders/${order._id}`);
       // };
-
-      
 
       // const handleSMS = () => {
       //   window.location.href = `sms:${order.phone}`;
@@ -302,41 +316,62 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
           <DropdownMenuContent align="end" className="max-w-56">
             <DropdownMenuLabel>Order Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            
-            <DropdownMenuItem asChild>
-              <ViewOrder order={order} />
-            </DropdownMenuItem>
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.SINGLE_VIEW}
+            >
+              <DropdownMenuItem asChild>
+                <ViewOrder order={order} />
+              </DropdownMenuItem>
+            </StrictUserPermissionsWrapper>
 
             <DropdownMenuItem asChild>
-              <AddNote orderId={order?._id as string} notes={order.notes} />
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.INCOMPLETE_ORDER.INCOMPLETE_NOTE_VIEW}
+              >
+                <AddNote orderId={order?._id as string} notes={order.notes} />
+              </StrictUserPermissionsWrapper>
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.CALL_CUSTOMER}
+            >
+              <CallCustomer
+                phone={order?.phone}
+                customerName={order.customer?.name}
+              />
+            </StrictUserPermissionsWrapper>
 
-            <CallCustomer 
-            phone={order?.phone} 
-            customerName={order.customer?.name} 
-          />
-
-          <SendSMS  selectedOrders={order}/>
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.SEND_SMS_WHATSAPP}
+            >
+              <SendSMS selectedOrders={order} />
+            </StrictUserPermissionsWrapper>
 
             <DropdownMenuSeparator />
-
-            {order.status !== "confirm" && (
-              <DropdownMenuItem 
-                className="text-green-600 focus:text-green-600"
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.CONFIRM_ORDER}
+            >
+              {order.status !== "confirm" && (
+                <DropdownMenuItem
+                  className="text-green-600 focus:text-green-600"
+                  asChild
+                >
+                  <MakeConfirm data={order} />
+                </DropdownMenuItem>
+              )}
+            </StrictUserPermissionsWrapper>
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_ORDER}
+            >
+              <DropdownMenuItem
+                // onClick={handleCancel}
+                className="text-red-600 focus:text-red-600"
                 asChild
               >
-                <MakeConfirm data={order} />
+                <MakeDelete data={order} />
               </DropdownMenuItem>
-            )}
-
-            <DropdownMenuItem 
-              // onClick={handleCancel}
-              className="text-red-600 focus:text-red-600"asChild
-            >
-             <MakeDelete data={order}  />
-            </DropdownMenuItem>
+            </StrictUserPermissionsWrapper>
           </DropdownMenuContent>
         </DropdownMenu>
       );
@@ -517,7 +552,15 @@ const IncompleOrderTable = ({
           router.replace(`?${params.toString()}`);
         }}
       />
-      <DeleteSelectedOrders table={table} />
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_SELECTED}
+      >
+        <DeleteSelectedOrders table={table} />
+      </StrictUserPermissionsWrapper>
+
+      {/* <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.INCOMPLETE_ORDER.TRANSFER_TO}
+      > */}
       <div>
         <h5 className="text-xl mt-5 font-bold mb-2">Transfer To*</h5>
         <SelectComboWithSearch
@@ -532,6 +575,7 @@ const IncompleOrderTable = ({
         />
         <AssignEmployee selectedEmployeeId={selectedEmployeeId} table={table} />
       </div>
+      {/* </StrictUserPermissionsWrapper> */}
     </div>
   );
 };
