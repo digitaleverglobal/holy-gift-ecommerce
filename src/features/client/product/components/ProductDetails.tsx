@@ -123,10 +123,6 @@ export function ProductDetails({
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
 
-  // Campaign state - initialized with server data
-  const [campaigns, setCampaigns] = useState<ProductCampaign[]>(
-    campaignData?.campaigns || []
-  );
   const [activeCampaign, setActiveCampaign] = useState<ProductCampaign | null>(
     campaignData?.immediate_campaign || null
   );
@@ -644,17 +640,6 @@ export function ProductDetails({
                     <span className="text-sm font-medium">
                       Variant: {selectedVariant?.SKU || "N/A"}
                     </span>
-                    {/* <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedVariant(null);
-                        setSelectedImage(0);
-                      }}
-                      disabled={!selectedVariant}
-                    >
-                      Clear Selection
-                    </Button> */}
                   </div>
 
                   {/* Color Options */}
@@ -958,7 +943,7 @@ export function ProductDetails({
               <div className="flex gap-3">
                 <Button
                   size="lg"
-                  className=" w-fit"
+                  className=" w-fit bg-gradient-to-br from-green-300 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white cursor-pointer"
                   onClick={() => {
                     // Scroll to order form
                     const orderSection =
@@ -966,7 +951,7 @@ export function ProductDetails({
                     orderSection?.scrollIntoView({ behavior: "smooth" });
                   }}
                 >
-                  Order Now
+                  🛒 Order Now
                 </Button>
               </div>
 

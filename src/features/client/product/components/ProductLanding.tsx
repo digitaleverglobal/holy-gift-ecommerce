@@ -126,10 +126,6 @@ export function ProductLanding({
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [loadingComboItems, setLoadingComboItems] = useState(false);
 
-  // Campaign state - initialized with server data
-  const [campaigns, setCampaigns] = useState<ProductCampaign[]>(
-    campaignData?.campaigns || []
-  );
   const [activeCampaign, setActiveCampaign] = useState<ProductCampaign | null>(
     campaignData?.immediate_campaign || null
   );
@@ -543,7 +539,7 @@ export function ProductLanding({
     <div className="w-full">
       {/* Campaign Header - Show if product is in an active campaign */}
       {activeCampaign && !loadingCampaigns && (
-        <div className="max-w-7xl mx-auto px-4 mb-6">
+        <div className="max-w-7xl mx-auto px-4 mb-6 pt-4">
           <CampaignHeader
             campaign={activeCampaign}
             selectedProduct={selectedCampaignProduct}
@@ -657,17 +653,6 @@ export function ProductLanding({
                     <span className="text-sm font-medium">
                       Variant: {selectedVariant?.SKU || "N/A"}
                     </span>
-                    {/* <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedVariant(null);
-                        setSelectedImage(0);
-                      }}
-                      disabled={!selectedVariant}
-                    >
-                      Clear Selection
-                    </Button> */}
                   </div>
 
                   {/* Color Options */}
