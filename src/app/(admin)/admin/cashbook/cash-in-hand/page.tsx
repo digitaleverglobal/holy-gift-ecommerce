@@ -1,11 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { CashInHandPage } from "@/features/admin/cashbook/cash-in-hand/components/CashInHandPage";
 import {
   getCashInHand,
   getCashInHandSummary,
 } from "@/features/admin/cashbook/cash-in-hand/lib/api/getCashInHandServer";
-import IncomeExpenseSkeleton from "@/features/admin/incomes/income/components/IncomeSkeleton";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -45,16 +44,13 @@ export default async function Page({
 
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.OTHER_INCOMES.VIEW} // Using income permission for now
-        loader={<IncomeExpenseSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.OTHER_INCOMES.VIEW}>
         <Breadcrumbs items={breadcrumbsItems} />
         <CashInHandPage
           cashInHandData={cashInHandResponse.data}
           cashInHandSummaryResponse={cashInHandSummaryResponse}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

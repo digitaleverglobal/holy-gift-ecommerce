@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import IncomeExpenseSkeleton from "@/features/admin/incomes/income/components/IncomeSkeleton";
 import { IncomesPage } from "@/features/admin/incomes/income/components/IncomesPage";
 import {
@@ -51,17 +52,14 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.OTHER_INCOMES.VIEW}
-        loader={<IncomeExpenseSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.OTHER_INCOMES.VIEW}>
         <Breadcrumbs items={breadcrumbsItems} />
         <IncomesPage
           incomesData={incomesResponse.data}
           incomePurposesData={incomePurposesResponse.data}
           incomesSummaryResponse={incomesSummaryResponse}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }
