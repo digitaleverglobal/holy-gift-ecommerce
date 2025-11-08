@@ -35,6 +35,8 @@ import {
   Search,
   GripVertical,
   Trash2,
+  DollarSign,
+  Globe,
 } from "lucide-react";
 
 import {
@@ -66,7 +68,14 @@ interface ProductVariant {
 export default function CreateCampaignPage() {
   const router = useRouter();
   const [coverImages, setCoverImages] = useState<FileWithPreview[]>([]);
+  const [coverYouTubeUrls, setCoverYouTubeUrls] = useState<string[]>([]);
   const [galleryImages, setGalleryImages] = useState<FileWithPreview[]>([]);
+  const [gallerySections, setGallerySections] = useState<
+    {
+      titles: string[];
+      images: FileWithPreview[];
+    }[]
+  >([]);
   const [selectedProducts, setSelectedProducts] = useState<ProductVariant[]>(
     []
   );
@@ -77,7 +86,10 @@ export default function CreateCampaignPage() {
     resolver: zodResolver(createCampaignFormSchema),
     defaultValues: {
       titles: [""],
-      gallery_image_titles: [],
+      cover_content_type: "images" as const,
+      gallery_sections: [],
+      regular_price: 0,
+      offer_price: undefined,
       is_show_home_page: false,
       ending_date: "",
       status: "active" as const,
@@ -119,46 +131,9 @@ export default function CreateCampaignPage() {
     maxSize: 5 * 1024 * 1024, // 5MB per file
   });
 
-  // Gallery images dropzone
-  const onGalleryImagesDrop = useCallback((acceptedFiles: File[]) => {
-    const newImages = acceptedFiles.map((file) => {
-      const id = Math.random().toString(36).substr(2, 9);
-      return Object.assign(file, {
-        preview: URL.createObjectURL(file),
-        id,
-      });
-    });
-
-    setGalleryImages((prev) => [...prev, ...newImages]);
-  }, []);
-
-  const {
-    getRootProps: getGalleryImagesRootProps,
-    getInputProps: getGalleryImagesInputProps,
-    isDragActive: isGalleryImagesDragActive,
-  } = useDropzone({
-    onDrop: onGalleryImagesDrop,
-    accept: {
-      "image/*": [".jpeg", ".jpg", ".png", ".gif", ".webp"],
-    },
-    maxFiles: 20,
-    maxSize: 5 * 1024 * 1024, // 5MB per file
-  });
-
   // Remove cover image
   const removeCoverImage = (id: string) => {
     setCoverImages((prev) => {
-      const image = prev.find((img) => img.id === id);
-      if (image) {
-        URL.revokeObjectURL(image.preview);
-      }
-      return prev.filter((img) => img.id !== id);
-    });
-  };
-
-  // Remove gallery image
-  const removeGalleryImage = (id: string) => {
-    setGalleryImages((prev) => {
       const image = prev.find((img) => img.id === id);
       if (image) {
         URL.revokeObjectURL(image.preview);
@@ -216,10 +191,21 @@ export default function CreateCampaignPage() {
     console.log("Gallery images:", galleryImages.length);
     console.log("Selected products:", selectedProducts.length);
 
-    // Validation checks
-    if (coverImages.length === 0) {
-      toast.error("Please upload at least one cover image");
-      return;
+    // Validation checks - Cover images are now optional
+    console.log("Cover content type:", data.cover_content_type);
+    console.log("Cover images count:", coverImages.length);
+    console.log("Cover YouTube URLs:", coverYouTubeUrls);
+
+    // Optional validation - warn if content type is selected but no content provided
+    if (data.cover_content_type === "images" && coverImages.length === 0) {
+      console.warn("No cover images provided for Images content type");
+    } else if (data.cover_content_type === "youtube") {
+      const validYouTubeUrls = coverYouTubeUrls.filter(
+        (url) => url.trim() !== ""
+      );
+      if (validYouTubeUrls.length === 0) {
+        console.warn("No YouTube URLs provided for YouTube content type");
+      }
     }
 
     if (selectedProducts.length === 0) {
@@ -237,39 +223,62 @@ export default function CreateCampaignPage() {
     try {
       toast.loading("Uploading cover images...");
 
-      // Upload cover images to Cloudinary
+      // Upload cover images to Cloudinary (only if cover_content_type is "images")
       const coverImageUrls: string[] = [];
-      for (const image of coverImages) {
-        console.log("Uploading cover image:", image.name);
-        const imageUrl = await uploadToCloudinary(image);
-        coverImageUrls.push(imageUrl);
-        console.log("Cover image uploaded:", imageUrl);
-      }
-
-      // Upload gallery images to Cloudinary
-      const galleryImageUrls: string[] = [];
-      if (galleryImages.length > 0) {
-        toast.dismiss();
-        toast.loading("Uploading gallery images...");
-        for (const image of galleryImages) {
-          console.log("Uploading gallery image:", image.name);
+      if (data.cover_content_type === "images") {
+        for (const image of coverImages) {
+          console.log("Uploading cover image:", image.name);
           const imageUrl = await uploadToCloudinary(image);
-          galleryImageUrls.push(imageUrl);
-          console.log("Gallery image uploaded:", imageUrl);
+          coverImageUrls.push(imageUrl);
+          console.log("Cover image uploaded:", imageUrl);
         }
       }
+
+      // No longer uploading old gallery images (using gallery sections instead)
+      const galleryImageUrls: string[] = [];
 
       toast.dismiss();
       toast.loading("Creating campaign...");
 
+      // Upload gallery section images
+      const processedGallerySections = [];
+      if (gallerySections.length > 0) {
+        for (const section of gallerySections) {
+          const validTitles = section.titles.filter((title) => title.trim());
+          if (validTitles.length > 0 && section.images.length > 0) {
+            const sectionImageUrls: string[] = [];
+
+            toast.dismiss();
+            toast.loading(`Uploading images for ${validTitles[0]}...`);
+            for (const image of section.images) {
+              const imageUrl = await uploadToCloudinary(image);
+              sectionImageUrls.push(imageUrl);
+            }
+
+            processedGallerySections.push({
+              title: validTitles[0], // Use first title for backward compatibility
+              titles: validTitles, // Store all titles
+              images: sectionImageUrls,
+              image_titles: [],
+            });
+          }
+        }
+      }
+
       // Prepare campaign data
       const campaignData = {
         titles: data.titles.filter((title) => title.trim().length > 0),
-        cover_images: coverImageUrls,
+        cover_content_type: data.cover_content_type,
+        cover_images:
+          data.cover_content_type === "images" ? coverImageUrls : [],
+        cover_youtube_urls:
+          data.cover_content_type === "youtube" ? coverYouTubeUrls : [],
+        gallery_sections: processedGallerySections,
+        // Backward compatibility
         gallery_images: galleryImageUrls,
-        gallery_image_titles: data.gallery_image_titles.filter(
-          (title) => title.trim().length > 0
-        ),
+        gallery_image_titles: [],
+        regular_price: data.regular_price,
+        offer_price: data.offer_price,
         is_show_home_page: data.is_show_home_page,
         ending_date: data.ending_date,
         product_variants: selectedProducts.map((p) => p._id),
@@ -386,176 +395,354 @@ export default function CreateCampaignPage() {
                 </CardContent>
               </Card>
 
-              {/* Cover Images */}
-              <Card className="border-2 border-green-100 dark:border-green-900">
+              {/* Cover Content Type Selection */}
+              <Card className="border-2 border-purple-100 dark:border-purple-900">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <ImageIcon className="h-5 w-5 text-green-600" />
-                    Cover Images
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div
-                    {...getCoverImagesRootProps()}
-                    className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                      isCoverImagesDragActive
-                        ? "border-green-500 bg-green-50 dark:bg-green-950"
-                        : "border-gray-300 hover:border-green-400"
-                    }`}
-                  >
-                    <input {...getCoverImagesInputProps()} />
-                    <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                    <p className="text-lg font-medium text-gray-900 dark:text-gray-100">
-                      Drop cover images here or click to upload
-                    </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      PNG, JPG, GIF up to 5MB each (Max 10 images)
-                    </p>
-                  </div>
-
-                  {coverImages.length > 0 && (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {coverImages.map((image, index) => (
-                        <div key={image.id} className="relative group">
-                          <img
-                            src={image.preview}
-                            alt={`Cover ${index + 1}`}
-                            className="w-full h-24 object-cover rounded-lg border"
-                          />
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => removeCoverImage(image.id)}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Gallery Images */}
-              <Card className="border-2 border-blue-100 dark:border-blue-900">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <ImageIcon className="h-5 w-5 text-blue-600" />
-                    Gallery Images
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div
-                    {...getGalleryImagesRootProps()}
-                    className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                      isGalleryImagesDragActive
-                        ? "border-blue-500 bg-blue-50 dark:bg-blue-950"
-                        : "border-gray-300 hover:border-blue-400"
-                    }`}
-                  >
-                    <input {...getGalleryImagesInputProps()} />
-                    <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                    <p className="text-lg font-medium text-gray-900 dark:text-gray-100">
-                      Drop gallery images here or click to upload
-                    </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      PNG, JPG, GIF up to 5MB each (Max 20 images)
-                    </p>
-                  </div>
-
-                  {galleryImages.length > 0 && (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {galleryImages.map((image, index) => (
-                        <div key={image.id} className="relative group">
-                          <img
-                            src={image.preview}
-                            alt={`Gallery ${index + 1}`}
-                            className="w-full h-24 object-cover rounded-lg border"
-                          />
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => removeGalleryImage(image.id)}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Gallery Image Titles */}
-              <Card className="border-2 border-orange-100 dark:border-orange-900">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Calendar className="h-5 w-5 text-orange-600" />
-                    Gallery Image Titles
+                    <ImageIcon className="h-5 w-5 text-purple-600" />
+                    Cover Content Type
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="gallery_image_titles"
+                    name="cover_content_type"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Gallery Image Titles (Optional)</FormLabel>
-                        <div className="space-y-2">
-                          {field.value.map((title, index) => (
-                            <div key={index} className="flex gap-2">
-                              <FormControl>
-                                <Input
-                                  placeholder={`Enter gallery image title ${
-                                    index + 1
-                                  }`}
-                                  value={title}
-                                  onChange={(e) => {
-                                    const newTitles = [...field.value];
-                                    newTitles[index] = e.target.value;
-                                    field.onChange(newTitles);
-                                  }}
-                                  className="focus:ring-orange-500 focus:border-orange-500"
-                                />
-                              </FormControl>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  const newTitles = field.value.filter(
-                                    (_, i) => i !== index
-                                  );
-                                  field.onChange(newTitles);
+                        <FormLabel>Choose Cover Content Type *</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="focus:ring-purple-500 focus:border-purple-500">
+                              <SelectValue placeholder="Select cover content type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="images">Cover Images</SelectItem>
+                            <SelectItem value="youtube">
+                              YouTube Videos
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Cover Images - Show when images is selected */}
+              {form.watch("cover_content_type") === "images" && (
+                <Card className="border-2 border-green-100 dark:border-green-900">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <ImageIcon className="h-5 w-5 text-green-600" />
+                      Cover Images
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div
+                      {...getCoverImagesRootProps()}
+                      className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+                        isCoverImagesDragActive
+                          ? "border-green-500 bg-green-50 dark:bg-green-950"
+                          : "border-gray-300 hover:border-green-400"
+                      }`}
+                    >
+                      <input {...getCoverImagesInputProps()} />
+                      <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                      <p className="text-lg font-medium text-gray-900 dark:text-gray-100">
+                        Drop cover images here or click to upload
+                      </p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        PNG, JPG, GIF up to 5MB each (Max 10 images)
+                      </p>
+                    </div>
+
+                    {coverImages.length > 0 && (
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {coverImages.map((image, index) => (
+                          <div key={image.id} className="relative group">
+                            <img
+                              src={image.preview}
+                              alt={`Cover ${index + 1}`}
+                              className="w-full h-24 object-cover rounded-lg border"
+                            />
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={() => removeCoverImage(image.id)}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Cover YouTube URLs - Show when youtube is selected */}
+              {form.watch("cover_content_type") === "youtube" && (
+                <Card className="border-2 border-red-100 dark:border-red-900">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Globe className="h-5 w-5 text-red-600" />
+                      Add YouTube URLs
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-4">
+                      <FormLabel>YouTube URLs *</FormLabel>
+                      {coverYouTubeUrls.map((url, index) => (
+                        <div key={index} className="flex gap-2">
+                          <Input
+                            placeholder={`Enter YouTube URL ${index + 1}`}
+                            value={url}
+                            onChange={(e) => {
+                              const newUrls = [...coverYouTubeUrls];
+                              newUrls[index] = e.target.value;
+                              setCoverYouTubeUrls(newUrls);
+                            }}
+                            className="focus:ring-red-500 focus:border-red-500"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const newUrls = coverYouTubeUrls.filter(
+                                (_, i) => i !== index
+                              );
+                              setCoverYouTubeUrls(newUrls);
+                            }}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      {coverYouTubeUrls.length === 0 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setCoverYouTubeUrls([""])}
+                          className="w-full"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add First YouTube URL
+                        </Button>
+                      )}
+                      {coverYouTubeUrls.length > 0 &&
+                        coverYouTubeUrls.length < 10 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                              setCoverYouTubeUrls([...coverYouTubeUrls, ""])
+                            }
+                            className="w-full"
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add YouTube URL
+                          </Button>
+                        )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Gallery Sections */}
+              <Card className="border-2 border-emerald-100 dark:border-emerald-900">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="h-5 w-5 text-emerald-600" />
+                    Gallery Sections
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {gallerySections.map((section, sectionIndex) => (
+                    <div
+                      key={sectionIndex}
+                      className="border rounded-lg p-4 space-y-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium">
+                          Gallery Section {sectionIndex + 1}
+                        </h4>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const newSections = gallerySections.filter(
+                              (_, i) => i !== sectionIndex
+                            );
+                            setGallerySections(newSections);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+
+                      {/* Section Titles */}
+                      <div>
+                        <label className="text-sm font-medium">
+                          Section Titles *
+                        </label>
+                        <div className="space-y-2 mt-1">
+                          {section.titles.map((title, titleIndex) => (
+                            <div key={titleIndex} className="flex gap-2">
+                              <Input
+                                placeholder={`Enter section title ${
+                                  titleIndex + 1
+                                }`}
+                                value={title}
+                                onChange={(e) => {
+                                  const newSections = [...gallerySections];
+                                  newSections[sectionIndex].titles[titleIndex] =
+                                    e.target.value;
+                                  setGallerySections(newSections);
                                 }}
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
+                              />
+                              {section.titles.length > 1 && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const newSections = [...gallerySections];
+                                    newSections[sectionIndex].titles =
+                                      newSections[sectionIndex].titles.filter(
+                                        (_, i) => i !== titleIndex
+                                      );
+                                    setGallerySections(newSections);
+                                  }}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              )}
                             </div>
                           ))}
-                          {field.value.length < 20 && (
+                          {section.titles.length < 5 && (
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                field.onChange([...field.value, ""]);
+                                const newSections = [...gallerySections];
+                                newSections[sectionIndex].titles.push("");
+                                setGallerySections(newSections);
                               }}
-                              className="mt-2"
+                              className="w-full"
                             >
                               <Plus className="h-4 w-4 mr-2" />
-                              Add Gallery Title
+                              Add Section Title
                             </Button>
                           )}
                         </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      </div>
+
+                      {/* Section Images */}
+                      <div>
+                        <label className="text-sm font-medium">
+                          Section Images *
+                        </label>
+                        <div className="mt-2 border-2 border-dashed border-gray-300 rounded-lg p-4">
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files || []);
+                              const newImages = files.map((file) => {
+                                const id = Math.random()
+                                  .toString(36)
+                                  .substr(2, 9);
+                                return Object.assign(file, {
+                                  preview: URL.createObjectURL(file),
+                                  id,
+                                });
+                              });
+                              const newSections = [...gallerySections];
+                              newSections[sectionIndex].images = [
+                                ...newSections[sectionIndex].images,
+                                ...newImages,
+                              ];
+                              setGallerySections(newSections);
+                            }}
+                            className="hidden"
+                            id={`gallery-section-${sectionIndex}`}
+                          />
+                          <label
+                            htmlFor={`gallery-section-${sectionIndex}`}
+                            className="cursor-pointer flex flex-col items-center justify-center"
+                          >
+                            <Upload className="h-8 w-8 text-gray-400 mb-2" />
+                            <span className="text-sm text-gray-600">
+                              Click to upload images for this section
+                            </span>
+                            <span className="text-xs text-gray-500 mt-1">
+                              PNG, JPG, GIF up to 5MB each (Max 20 images per
+                              section)
+                            </span>
+                          </label>
+                        </div>
+
+                        {/* Display section images */}
+                        {section.images.length > 0 && (
+                          <div className="mt-4 grid grid-cols-3 gap-4">
+                            {section.images.map((image) => (
+                              <div key={image.id} className="relative group">
+                                <img
+                                  src={image.preview}
+                                  alt="Section preview"
+                                  className="w-full h-24 object-cover rounded-lg border"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={() => {
+                                    const newSections = [...gallerySections];
+                                    newSections[sectionIndex].images =
+                                      newSections[sectionIndex].images.filter(
+                                        (img) => img.id !== image.id
+                                      );
+                                    setGallerySections(newSections);
+                                  }}
+                                >
+                                  <X className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+
+                  {gallerySections.length < 10 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setGallerySections([
+                          ...gallerySections,
+                          { titles: [""], images: [] },
+                        ]);
+                      }}
+                      className="w-full"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Gallery Section
+                    </Button>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -634,6 +821,76 @@ export default function CreateCampaignPage() {
                             onCheckedChange={field.onChange}
                           />
                         </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Pricing */}
+              <Card className="border-2 border-green-100 dark:border-green-900">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <DollarSign className="h-5 w-5 text-green-600" />
+                    Campaign Pricing
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="regular_price"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Regular Price *</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="0.00"
+                            {...field}
+                            onChange={(e) =>
+                              field.onChange(parseFloat(e.target.value) || 0)
+                            }
+                            className="focus:ring-green-500 focus:border-green-500"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="offer_price"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Offer Price (Optional)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="0.00"
+                            {...field}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value
+                                  ? parseFloat(e.target.value)
+                                  : undefined
+                              )
+                            }
+                            className="focus:ring-green-500 focus:border-green-500"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        {field.value &&
+                          form.watch("regular_price") &&
+                          field.value >= form.watch("regular_price") && (
+                            <p className="text-sm text-red-600">
+                              Offer price must be less than regular price
+                            </p>
+                          )}
                       </FormItem>
                     )}
                   />

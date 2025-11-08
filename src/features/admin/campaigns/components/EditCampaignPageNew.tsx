@@ -2,13 +2,13 @@
 
 import { useCallback, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, FormProvider, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
@@ -35,6 +35,8 @@ import {
   Search,
   GripVertical,
   Trash2,
+  DollarSign,
+  Globe,
 } from "lucide-react";
 
 import {
@@ -74,7 +76,21 @@ interface EditCampaignPageProps {
 export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   const router = useRouter();
   const [coverImages, setCoverImages] = useState<FileWithPreview[]>([]);
+  const [coverYouTubeUrls, setCoverYouTubeUrls] = useState<string[]>(
+    campaign.cover_youtube_urls || []
+  );
   const [galleryImages, setGalleryImages] = useState<FileWithPreview[]>([]);
+  const [gallerySections, setGallerySections] = useState<
+    {
+      titles: string[];
+      images: FileWithPreview[];
+    }[]
+  >(
+    campaign.gallery_sections?.map((section) => ({
+      titles: section.titles || [section.title].filter(Boolean),
+      images: [],
+    })) || []
+  );
   const [existingCoverImages, setExistingCoverImages] = useState<string[]>(
     campaign.cover_images || []
   );
@@ -86,18 +102,43 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   );
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const form = useForm<EditCampaignFormInput>({
+
+  const methods = useForm<EditCampaignFormInput>({
     resolver: zodResolver(editCampaignFormSchema),
     defaultValues: {
       titles: campaign.titles || [""],
-      gallery_image_titles: campaign.gallery_image_titles || [],
-      is_show_home_page: campaign.is_show_home_page,
-      ending_date: campaign.ending_date
+      cover_content_type: campaign.cover_content_type,
+      gallery_sections: campaign.gallery_sections || [],
+      gallery_image_titles: (campaign as any).gallery_image_titles || [],
+      regular_price: (campaign as any).regular_price || 0,
+      offer_price: (campaign as any).offer_price || 0,
+      is_show_home_page: (campaign as any).is_show_home_page ?? false,
+      ending_date: (campaign as any).ending_date
         ? new Date(campaign.ending_date).toISOString().slice(0, 16)
         : "",
-      status: campaign.status,
+      status: (campaign as any).status || "active",
     },
   });
+
+  // We'll handle titles manually since it's a simple string array
+  // We'll handle cover_youtube_urls manually since it's not in the schema
+
+  const {
+    fields: gallerySectionFields,
+    append: appendGallerySection,
+    remove: removeGallerySection,
+  } = useFieldArray({
+    control: methods.control,
+    name: "gallery_sections",
+  });
+
+  // Watch for cover content type changes to ensure proper initialization
+  const coverContentType = methods.watch("cover_content_type");
+  useEffect(() => {
+    if (coverContentType === "youtube" && coverYouTubeUrls.length === 0) {
+      setCoverYouTubeUrls([""]);
+    }
+  }, [coverContentType, coverYouTubeUrls.length]);
 
   // Load existing products on component mount
   useEffect(() => {
@@ -252,86 +293,127 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
 
   // Handle form submission
   const onSubmit = async (data: EditCampaignFormInput) => {
-    const totalCoverImages = existingCoverImages.length + coverImages.length;
-
-    if (totalCoverImages === 0) {
-      toast.error("Please keep at least one cover image");
+    // Validate that at least one title is provided
+    const validTitles = data.titles.filter((title) => title.trim() !== "");
+    if (validTitles.length === 0) {
+      toast.error("Please provide at least one campaign title");
       return;
     }
 
-    if (selectedProducts.length === 0) {
-      toast.error("Please select at least one product for the campaign");
-      return;
-    }
+    // Cover content is now optional - no validation required
+    console.log("Cover content type:", data.cover_content_type);
+    console.log("Existing cover images:", existingCoverImages.length);
+    console.log("New cover images:", coverImages.length);
+    console.log("YouTube URLs:", coverYouTubeUrls);
 
-    // Validate that all titles are filled
-    const filledTitles = data.titles.filter((title) => title.trim() !== "");
-    if (filledTitles.length === 0) {
-      toast.error("Please provide at least one title");
-      return;
+    // Optional validation - warn if content type is selected but no content provided
+    if (data.cover_content_type === "images") {
+      const totalCoverImages = existingCoverImages.length + coverImages.length;
+      if (totalCoverImages === 0) {
+        console.warn("No cover images provided for Images content type");
+      }
+    } else if (data.cover_content_type === "youtube") {
+      const validYouTubeUrls = coverYouTubeUrls.filter(
+        (url) => url.trim() !== ""
+      );
+      if (validYouTubeUrls.length === 0) {
+        console.warn("No YouTube URLs provided for YouTube content type");
+      }
+    } else if (!data.cover_content_type) {
+      console.log(
+        "No cover content type selected - using campaign without cover content"
+      );
     }
 
     setIsSubmitting(true);
 
     try {
-      // Upload new cover images to Cloudinary
-      const newCoverImageUrls: string[] = [];
-      for (const image of coverImages) {
-        const imageUrl = await uploadToCloudinary(image);
-        newCoverImageUrls.push(imageUrl);
-      }
+      let finalCoverImages: string[] = [];
+      let finalGalleryImages: string[] = [];
 
-      // Upload new gallery images to Cloudinary
-      const newGalleryImageUrls: string[] = [];
-      for (const image of galleryImages) {
-        const imageUrl = await uploadToCloudinary(image);
-        newGalleryImageUrls.push(imageUrl);
-      }
+      // Handle cover images upload if cover content type is images
+      if (
+        data.cover_content_type === "images" &&
+        (existingCoverImages.length > 0 || coverImages.length > 0)
+      ) {
+        // Upload new cover images
+        const newCoverImageUrls: string[] = [];
+        for (const image of coverImages) {
+          const imageUrl = await uploadToCloudinary(image);
+          newCoverImageUrls.push(imageUrl);
+        }
+        finalCoverImages = [...existingCoverImages, ...newCoverImageUrls];
 
-      // Combine existing and new images
-      const finalCoverImages = [...existingCoverImages, ...newCoverImageUrls];
-      const finalGalleryImages = [
-        ...existingGalleryImages,
-        ...newGalleryImageUrls,
-      ];
-
-      // Delete removed cover images from Cloudinary
-      const originalCoverImages = campaign.cover_images || [];
-      const removedCoverImages = originalCoverImages.filter(
-        (url: string) => !existingCoverImages.includes(url)
-      );
-
-      // Delete removed gallery images from Cloudinary
-      const originalGalleryImages = campaign.gallery_images || [];
-      const removedGalleryImages = originalGalleryImages.filter(
-        (url: string) => !existingGalleryImages.includes(url)
-      );
-
-      // Delete removed images from Cloudinary
-      for (const imageUrl of [...removedCoverImages, ...removedGalleryImages]) {
-        try {
-          await deleteFromCloudinary(imageUrl);
-        } catch (error) {
-          console.warn("Failed to delete image from Cloudinary:", imageUrl);
+        // Delete removed cover images from Cloudinary
+        const originalCoverImages = campaign.cover_images || [];
+        const removedCoverImages = originalCoverImages.filter(
+          (url: string) => !existingCoverImages.includes(url)
+        );
+        for (const imageUrl of removedCoverImages) {
+          try {
+            await deleteFromCloudinary(imageUrl);
+          } catch (error) {
+            console.warn(
+              "Failed to delete cover image from Cloudinary:",
+              imageUrl
+            );
+          }
         }
       }
 
-      // Filter out empty titles and gallery image titles
-      const validTitles = data.titles.filter((title) => title.trim() !== "");
-      const validGalleryTitles = data.gallery_image_titles.filter(
-        (title) => title.trim() !== ""
-      );
+      // Process gallery sections
+      const processedGallerySections = [];
+      if (data.gallery_sections) {
+        for (let i = 0; i < data.gallery_sections.length; i++) {
+          const section = data.gallery_sections[i];
+          const localSection = gallerySections[i];
+
+          // Upload new images for this section
+          let sectionImages: string[] = [];
+          if (localSection?.images && localSection.images.length > 0) {
+            for (const image of localSection.images) {
+              const imageUrl = await uploadToCloudinary(image);
+              sectionImages.push(imageUrl);
+            }
+          }
+
+          // Combine with existing images for this section
+          const existingImages = campaign.gallery_sections?.[i]?.images || [];
+          const finalSectionImages = [...existingImages, ...sectionImages];
+
+          // Filter valid titles for this section
+          const validSectionTitles = section.titles.filter(
+            (title: string) => title.trim() !== ""
+          );
+
+          if (validSectionTitles.length > 0 && finalSectionImages.length > 0) {
+            processedGallerySections.push({
+              title: validSectionTitles[0], // Use first title for backward compatibility
+              titles: validSectionTitles,
+              images: finalSectionImages,
+              image_titles: [], // Add empty array for image_titles
+            });
+          }
+        }
+      }
 
       // Prepare campaign data
       const campaignData = {
         titles: validTitles,
-        cover_images: finalCoverImages,
-        gallery_images: finalGalleryImages,
-        gallery_image_titles: validGalleryTitles,
+        cover_content_type: data.cover_content_type,
+        cover_images:
+          data.cover_content_type === "images" ? finalCoverImages : [],
+        cover_youtube_urls:
+          data.cover_content_type === "youtube"
+            ? coverYouTubeUrls.filter((url) => url.trim() !== "")
+            : [],
+        gallery_sections: processedGallerySections,
+        regular_price: data.regular_price,
+        offer_price: data.offer_price,
         is_show_home_page: data.is_show_home_page,
         ending_date: data.ending_date,
-        product_variants: selectedProducts.map((p) => p._id),
         status: data.status,
+        product_variants: selectedProducts.map((p) => p._id),
       };
 
       // Update campaign
@@ -359,8 +441,8 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
         </div>
       </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <FormProvider {...methods}>
+        <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Campaign Information */}
             <div className="lg:col-span-2 space-y-6">
@@ -374,28 +456,25 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
-                    control={form.control}
+                    control={methods.control}
                     name="titles"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Campaign Titles *</FormLabel>
                         <div className="space-y-2">
                           {field.value.map((title, index) => (
                             <div key={index} className="flex gap-2">
-                              <FormControl>
-                                <Input
-                                  placeholder={`Enter campaign title ${
-                                    index + 1
-                                  }`}
-                                  value={title}
-                                  onChange={(e) => {
-                                    const newTitles = [...field.value];
-                                    newTitles[index] = e.target.value;
-                                    field.onChange(newTitles);
-                                  }}
-                                  className="focus:ring-purple-500 focus:border-purple-500"
-                                />
-                              </FormControl>
+                              <Input
+                                value={title}
+                                onChange={(e) => {
+                                  const newTitles = [...field.value];
+                                  newTitles[index] = e.target.value;
+                                  field.onChange(newTitles);
+                                }}
+                                placeholder={`Enter campaign title ${
+                                  index + 1
+                                }`}
+                                className="focus:ring-purple-500 focus:border-purple-500"
+                              />
                               {field.value.length > 1 && (
                                 <Button
                                   type="button"
@@ -435,248 +514,554 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                 </CardContent>
               </Card>
 
-              {/* Cover Images */}
+              {/* Cover Content Type */}
               <Card className="border-2 border-green-100 dark:border-green-900">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <ImageIcon className="h-5 w-5 text-green-600" />
-                    Cover Images
+                    Cover Content (Optional)
                   </CardTitle>
+                  <p className="text-sm text-gray-600">
+                    Add cover images or YouTube videos to showcase your
+                    campaign. This section is optional.
+                  </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Existing Cover Images */}
-                  {existingCoverImages.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-sm">
-                        Current Cover Images
-                      </h4>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {existingCoverImages.map((imageUrl, index) => (
-                          <div key={imageUrl} className="relative group">
-                            <img
-                              src={imageUrl}
-                              alt={`Current cover ${index + 1}`}
-                              className="w-full h-24 object-cover rounded-lg border"
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() => removeExistingCoverImage(imageUrl)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Cover Image Upload Area */}
-                  <div
-                    {...getCoverImagesRootProps()}
-                    className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                      isCoverImagesDragActive
-                        ? "border-green-500 bg-green-50 dark:bg-green-950"
-                        : "border-gray-300 hover:border-green-400"
-                    }`}
-                  >
-                    <input {...getCoverImagesInputProps()} />
-                    <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                    <p className="text-lg font-medium text-gray-900 dark:text-gray-100">
-                      Drop cover images here or click to upload
-                    </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      PNG, JPG, GIF up to 5MB each (Max 10 images)
-                    </p>
+                  {/* Debug Info - Remove in production */}
+                  <div className="text-xs text-gray-500 p-2 bg-gray-50 rounded">
+                    Debug (Cover Optional): Type ={" "}
+                    {methods.watch("cover_content_type")} | Images ={" "}
+                    {existingCoverImages.length + coverImages.length} | YouTube
+                    URLs = {coverYouTubeUrls.filter((url) => url.trim()).length}
                   </div>
 
-                  {/* New Cover Images */}
-                  {coverImages.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-sm">New Cover Images</h4>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {coverImages.map((image, index) => (
-                          <div key={image.id} className="relative group">
-                            <img
-                              src={image.preview}
-                              alt={`New cover ${index + 1}`}
-                              className="w-full h-24 object-cover rounded-lg border"
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() => removeCoverImage(image.id)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Gallery Images */}
-              <Card className="border-2 border-blue-100 dark:border-blue-900">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <ImageIcon className="h-5 w-5 text-blue-600" />
-                    Gallery Images
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Existing Gallery Images */}
-                  {existingGalleryImages.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-sm">
-                        Current Gallery Images
-                      </h4>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {existingGalleryImages.map((imageUrl, index) => (
-                          <div key={imageUrl} className="relative group">
-                            <img
-                              src={imageUrl}
-                              alt={`Current gallery ${index + 1}`}
-                              className="w-full h-24 object-cover rounded-lg border"
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() =>
-                                removeExistingGalleryImage(imageUrl)
-                              }
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Gallery Image Upload Area */}
-                  <div
-                    {...getGalleryImagesRootProps()}
-                    className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                      isGalleryImagesDragActive
-                        ? "border-blue-500 bg-blue-50 dark:bg-blue-950"
-                        : "border-gray-300 hover:border-blue-400"
-                    }`}
-                  >
-                    <input {...getGalleryImagesInputProps()} />
-                    <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                    <p className="text-lg font-medium text-gray-900 dark:text-gray-100">
-                      Drop gallery images here or click to upload
-                    </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      PNG, JPG, GIF up to 5MB each (Max 20 images)
-                    </p>
-                  </div>
-
-                  {/* New Gallery Images */}
-                  {galleryImages.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-sm">
-                        New Gallery Images
-                      </h4>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {galleryImages.map((image, index) => (
-                          <div key={image.id} className="relative group">
-                            <img
-                              src={image.preview}
-                              alt={`New gallery ${index + 1}`}
-                              className="w-full h-24 object-cover rounded-lg border"
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() => removeGalleryImage(image.id)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Gallery Image Titles */}
-              <Card className="border-2 border-orange-100 dark:border-orange-900">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Calendar className="h-5 w-5 text-orange-600" />
-                    Gallery Image Titles
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
                   <FormField
-                    control={form.control}
-                    name="gallery_image_titles"
+                    control={methods.control}
+                    name="cover_content_type"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Gallery Image Titles (Optional)</FormLabel>
-                        <div className="space-y-2">
-                          {field.value.map((title, index) => (
-                            <div key={index} className="flex gap-2">
-                              <FormControl>
-                                <Input
-                                  placeholder={`Enter gallery image title ${
-                                    index + 1
-                                  }`}
-                                  value={title}
-                                  onChange={(e) => {
-                                    const newTitles = [...field.value];
-                                    newTitles[index] = e.target.value;
-                                    field.onChange(newTitles);
-                                  }}
-                                  className="focus:ring-orange-500 focus:border-orange-500"
+                        <FormLabel>
+                          Cover Content Type (Optional) - Current: {field.value}
+                        </FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select cover content type (optional)" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="images">Images</SelectItem>
+                            <SelectItem value="youtube">
+                              YouTube Videos
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Cover Images - Show when cover_content_type is "images" */}
+                  {methods.watch("cover_content_type") === "images" && (
+                    <div className="space-y-4">
+                      {/* Existing Cover Images */}
+                      {existingCoverImages.length > 0 && (
+                        <div className="space-y-3">
+                          <h4 className="font-medium text-sm">
+                            Current Cover Images
+                          </h4>
+                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                            {existingCoverImages.map((imageUrl, index) => (
+                              <div key={imageUrl} className="relative group">
+                                <img
+                                  src={imageUrl}
+                                  alt={`Current cover ${index + 1}`}
+                                  className="w-full h-24 object-cover rounded-lg border"
                                 />
-                              </FormControl>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  const newTitles = field.value.filter(
-                                    (_, i) => i !== index
-                                  );
-                                  field.onChange(newTitles);
-                                }}
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          ))}
-                          {field.value.length < 20 && (
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={() =>
+                                    removeExistingCoverImage(imageUrl)
+                                  }
+                                >
+                                  <X className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Cover Image Upload Area */}
+                      <div
+                        {...getCoverImagesRootProps()}
+                        className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+                          isCoverImagesDragActive
+                            ? "border-green-500 bg-green-50 dark:bg-green-950"
+                            : "border-gray-300 hover:border-green-400"
+                        }`}
+                      >
+                        <input {...getCoverImagesInputProps()} />
+                        <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                        <p className="text-lg font-medium text-gray-900 dark:text-gray-100">
+                          Drop cover images here or click to upload
+                        </p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          PNG, JPG, GIF up to 5MB each (Max 10 images)
+                        </p>
+                      </div>
+
+                      {/* New Cover Images */}
+                      {coverImages.length > 0 && (
+                        <div className="space-y-3">
+                          <h4 className="font-medium text-sm">
+                            New Cover Images
+                          </h4>
+                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                            {coverImages.map((image, index) => (
+                              <div key={image.id} className="relative group">
+                                <img
+                                  src={image.preview}
+                                  alt={`New cover ${index + 1}`}
+                                  className="w-full h-24 object-cover rounded-lg border"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={() => removeCoverImage(image.id)}
+                                >
+                                  <X className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Cover YouTube URLs - Show when cover_content_type is "youtube" */}
+                  {methods.watch("cover_content_type") === "youtube" && (
+                    <div className="space-y-4">
+                      <h4 className="font-medium text-sm">YouTube URLs</h4>
+                      <div className="space-y-2">
+                        {(coverYouTubeUrls.length > 0
+                          ? coverYouTubeUrls
+                          : [""]
+                        ).map((url, index) => (
+                          <div key={index} className="flex gap-2">
+                            <Input
+                              value={url}
+                              onChange={(e) => {
+                                let newUrls = [...coverYouTubeUrls];
+                                if (newUrls.length === 0) {
+                                  newUrls = [""];
+                                }
+                                newUrls[index] = e.target.value;
+                                setCoverYouTubeUrls(newUrls);
+                              }}
+                              placeholder="https://www.youtube.com/watch?v=..."
+                              className="focus:ring-green-500 focus:border-green-500"
+                            />
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
                               onClick={() => {
-                                field.onChange([...field.value, ""]);
+                                if (coverYouTubeUrls.length > 0) {
+                                  const newUrls = coverYouTubeUrls.filter(
+                                    (_, i) => i !== index
+                                  );
+                                  setCoverYouTubeUrls(newUrls);
+                                }
                               }}
-                              className="mt-2"
                             >
-                              <Plus className="h-4 w-4 mr-2" />
-                              Add Gallery Title
+                              <X className="h-4 w-4" />
                             </Button>
+                          </div>
+                        ))}
+                        {coverYouTubeUrls.length < 10 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              if (coverYouTubeUrls.length === 0) {
+                                setCoverYouTubeUrls([""]);
+                              } else {
+                                setCoverYouTubeUrls([...coverYouTubeUrls, ""]);
+                              }
+                            }}
+                            className="mt-2"
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add YouTube URL
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Gallery Sections */}
+              <Card className="border-2 border-blue-100 dark:border-blue-900">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <ImageIcon className="h-5 w-5 text-blue-600" />
+                      Gallery Sections
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        appendGallerySection({
+                          title: "",
+                          titles: [""],
+                          images: [],
+                          image_titles: [],
+                        })
+                      }
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Section
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {gallerySectionFields.map((section, sectionIndex) => (
+                    <div
+                      key={section.id}
+                      className="border rounded-lg p-4 space-y-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium">
+                          Gallery Section {sectionIndex + 1}
+                        </h4>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => removeGallerySection(sectionIndex)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+
+                      {/* Section Titles */}
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">
+                          Section Titles *
+                        </Label>
+                        {methods
+                          .watch(`gallery_sections.${sectionIndex}.titles`)
+                          ?.map((_, titleIndex) => (
+                            <div key={titleIndex} className="flex gap-2">
+                              <FormField
+                                control={methods.control}
+                                name={`gallery_sections.${sectionIndex}.titles.${titleIndex}`}
+                                render={({ field }) => (
+                                  <FormItem className="flex-1">
+                                    <FormControl>
+                                      <Input
+                                        {...field}
+                                        placeholder={`Section title ${
+                                          titleIndex + 1
+                                        }`}
+                                        className="focus:ring-blue-500 focus:border-blue-500"
+                                      />
+                                    </FormControl>
+                                  </FormItem>
+                                )}
+                              />
+                              {(
+                                methods.watch(
+                                  `gallery_sections.${sectionIndex}.titles`
+                                ) || []
+                              ).length > 1 && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const currentTitles =
+                                      methods.watch(
+                                        `gallery_sections.${sectionIndex}.titles`
+                                      ) || [];
+                                    const newTitles = currentTitles.filter(
+                                      (_, i) => i !== titleIndex
+                                    );
+                                    methods.setValue(
+                                      `gallery_sections.${sectionIndex}.titles`,
+                                      newTitles
+                                    );
+                                  }}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                          ))}
+                        {(
+                          methods.watch(
+                            `gallery_sections.${sectionIndex}.titles`
+                          ) || []
+                        ).length < 5 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const currentTitles =
+                                methods.watch(
+                                  `gallery_sections.${sectionIndex}.titles`
+                                ) || [];
+                              methods.setValue(
+                                `gallery_sections.${sectionIndex}.titles`,
+                                [...currentTitles, ""]
+                              );
+                            }}
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add Title
+                          </Button>
+                        )}
+                      </div>
+
+                      {/* Section Images */}
+                      <div className="space-y-3">
+                        <Label className="text-sm font-medium">
+                          Section Images *
+                        </Label>
+
+                        {/* Existing images for this section */}
+                        {campaign.gallery_sections?.[sectionIndex]?.images &&
+                          campaign.gallery_sections[sectionIndex].images
+                            .length > 0 && (
+                            <div className="space-y-2">
+                              <Label className="text-xs text-gray-500">
+                                Current Images
+                              </Label>
+                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {campaign.gallery_sections[
+                                  sectionIndex
+                                ].images.map((imageUrl, imageIndex) => (
+                                  <div
+                                    key={imageUrl}
+                                    className="relative group"
+                                  >
+                                    <img
+                                      src={imageUrl}
+                                      alt={`Gallery ${sectionIndex + 1} - ${
+                                        imageIndex + 1
+                                      }`}
+                                      className="w-full h-20 object-cover rounded border"
+                                    />
+                                    <Button
+                                      type="button"
+                                      variant="destructive"
+                                      size="sm"
+                                      className="absolute top-1 right-1 h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                      onClick={() => {
+                                        // Remove existing image logic would go here
+                                      }}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
                           )}
+
+                        {/* New images for this section */}
+                        {gallerySections[sectionIndex]?.images &&
+                          gallerySections[sectionIndex].images.length > 0 && (
+                            <div className="space-y-2">
+                              <Label className="text-xs text-gray-500">
+                                New Images
+                              </Label>
+                              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {gallerySections[sectionIndex].images.map(
+                                  (image, imageIndex) => (
+                                    <div
+                                      key={image.id}
+                                      className="relative group"
+                                    >
+                                      <img
+                                        src={image.preview}
+                                        alt={`New gallery ${
+                                          sectionIndex + 1
+                                        } - ${imageIndex + 1}`}
+                                        className="w-full h-20 object-cover rounded border"
+                                      />
+                                      <Button
+                                        type="button"
+                                        variant="destructive"
+                                        size="sm"
+                                        className="absolute top-1 right-1 h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        onClick={() => {
+                                          const newSections = [
+                                            ...gallerySections,
+                                          ];
+                                          newSections[sectionIndex].images =
+                                            newSections[
+                                              sectionIndex
+                                            ].images.filter(
+                                              (_, i) => i !== imageIndex
+                                            );
+                                          setGallerySections(newSections);
+                                        }}
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </Button>
+                                    </div>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                        {/* Image upload area for this section */}
+                        <div
+                          className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer hover:border-blue-400 transition-colors"
+                          onClick={() => {
+                            // Handle section-specific image upload
+                            const input = document.createElement("input");
+                            input.type = "file";
+                            input.multiple = true;
+                            input.accept = "image/*";
+                            input.onchange = (e) => {
+                              const files = Array.from(
+                                (e.target as HTMLInputElement).files || []
+                              );
+                              const newImages = files.map((file) => ({
+                                ...file,
+                                preview: URL.createObjectURL(file),
+                                id: Math.random().toString(36).substring(7),
+                              })) as FileWithPreview[];
+
+                              const newSections = [...gallerySections];
+                              if (!newSections[sectionIndex]) {
+                                newSections[sectionIndex] = {
+                                  titles: [],
+                                  images: [],
+                                };
+                              }
+                              newSections[sectionIndex].images = [
+                                ...(newSections[sectionIndex].images || []),
+                                ...newImages,
+                              ];
+                              setGallerySections(newSections);
+                            };
+                            input.click();
+                          }}
+                        >
+                          <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
+                          <p className="text-sm text-gray-600">
+                            Click to upload images for this section
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            PNG, JPG, GIF up to 5MB each
+                          </p>
                         </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      </div>
+                    </div>
+                  ))}
+
+                  {gallerySectionFields.length === 0 && (
+                    <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg">
+                      <ImageIcon className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                      <p className="text-gray-500 mb-4">
+                        No gallery sections yet
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          appendGallerySection({
+                            title: "",
+                            titles: [""],
+                            images: [],
+                            image_titles: [],
+                          })
+                        }
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add First Section
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+              {/* Pricing Information */}
+              <Card className="border-2 border-emerald-100 dark:border-emerald-900">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <DollarSign className="h-5 w-5 text-emerald-600" />
+                    Pricing Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={methods.control}
+                      name="regular_price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Regular Price *</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              placeholder="0.00"
+                              {...field}
+                              onChange={(e) =>
+                                field.onChange(parseFloat(e.target.value) || 0)
+                              }
+                              className="focus:ring-emerald-500 focus:border-emerald-500"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={methods.control}
+                      name="offer_price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Offer Price</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              placeholder="0.00"
+                              {...field}
+                              onChange={(e) =>
+                                field.onChange(parseFloat(e.target.value) || 0)
+                              }
+                              className="focus:ring-emerald-500 focus:border-emerald-500"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -693,7 +1078,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
-                    control={form.control}
+                    control={methods.control}
                     name="ending_date"
                     render={({ field }) => (
                       <FormItem>
@@ -712,7 +1097,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   />
 
                   <FormField
-                    control={form.control}
+                    control={methods.control}
                     name="status"
                     render={({ field }) => (
                       <FormItem>
@@ -722,7 +1107,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                           defaultValue={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger className="focus:ring-indigo-500 focus:border-indigo-500 w-full">
+                            <SelectTrigger className="focus:ring-indigo-500 focus:border-indigo-500">
                               <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                           </FormControl>
@@ -738,7 +1123,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   />
 
                   <FormField
-                    control={form.control}
+                    control={methods.control}
                     name="is_show_home_page"
                     render={({ field }) => (
                       <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
@@ -847,19 +1232,14 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
             </Button>
             <Button
               type="submit"
-              disabled={
-                isSubmitting ||
-                !form.formState.isValid ||
-                existingCoverImages.length + coverImages.length === 0 ||
-                selectedProducts.length === 0
-              }
+              disabled={isSubmitting || !methods.formState.isValid}
               className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
             >
               {isSubmitting ? "Updating..." : "Update Campaign"}
             </Button>
           </div>
         </form>
-      </Form>
+      </FormProvider>
 
       {/* Product Search Modal */}
       {showProductSearch && (

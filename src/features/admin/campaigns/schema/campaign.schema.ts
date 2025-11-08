@@ -17,16 +17,96 @@ const campaignSchema = new Schema<ICampaign>(
           "At least one title is required and each title must be at least 2 characters long",
       },
     },
+    // Cover content type and data
+    cover_content_type: {
+      type: String,
+      enum: {
+        values: ["images", "youtube"],
+        message: "Cover content type must be either 'images' or 'youtube'",
+      },
+      required: false, // Made optional
+    },
     cover_images: {
       type: [String],
       default: [],
       validate: {
-        validator: function (images: string[]) {
-          return images.length >= 1;
+        validator: function (this: ICampaign, images: string[]) {
+          // Only validate if cover_content_type is explicitly set to "images"
+          if (this.cover_content_type === "images") {
+            return images.length >= 1;
+          }
+          return true;
         },
-        message: "At least one cover image is required",
+        message:
+          "At least one cover image is required when cover content type is 'images'",
       },
     },
+    cover_youtube_urls: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: function (this: ICampaign, urls: string[]) {
+          // Only validate if cover_content_type is explicitly set to "youtube"
+          if (this.cover_content_type === "youtube") {
+            return urls.length >= 1;
+          }
+          return true;
+        },
+        message:
+          "At least one YouTube URL is required when cover content type is 'youtube'",
+      },
+    },
+    // Multiple gallery sections
+    gallery_sections: {
+      type: [
+        {
+          title: {
+            type: String,
+            required: [true, "Gallery section title is required"],
+            trim: true,
+            minlength: [
+              2,
+              "Gallery section title must be at least 2 characters long",
+            ],
+            maxlength: [
+              100,
+              "Gallery section title cannot exceed 100 characters",
+            ],
+          },
+          titles: {
+            type: [String],
+            default: [],
+            validate: {
+              validator: function (titles: string[]) {
+                return (
+                  titles.length >= 1 &&
+                  titles.every((title) => title.trim().length >= 2)
+                );
+              },
+              message:
+                "At least one section title is required and each title must be at least 2 characters long",
+            },
+          },
+          images: {
+            type: [String],
+            default: [],
+            validate: {
+              validator: function (images: string[]) {
+                return images.length >= 1;
+              },
+              message:
+                "At least one image is required for each gallery section",
+            },
+          },
+          image_titles: {
+            type: [String],
+            default: [],
+          },
+        },
+      ],
+      default: [],
+    },
+    // Backward compatibility - deprecated fields
     gallery_images: {
       type: [String],
       default: [],
@@ -34,6 +114,25 @@ const campaignSchema = new Schema<ICampaign>(
     gallery_image_titles: {
       type: [String],
       default: [],
+    },
+    // Pricing
+    regular_price: {
+      type: Number,
+      required: [true, "Regular price is required"],
+      min: [0, "Regular price cannot be negative"],
+    },
+    offer_price: {
+      type: Number,
+      min: [0, "Offer price cannot be negative"],
+      validate: {
+        validator: function (this: ICampaign, price: number) {
+          if (price !== undefined && price !== null) {
+            return price < this.regular_price;
+          }
+          return true;
+        },
+        message: "Offer price must be less than regular price",
+      },
     },
     is_show_home_page: {
       type: Boolean,

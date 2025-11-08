@@ -150,16 +150,27 @@ export function CampaignsListPage({
       cell: ({ row }) => {
         const campaign = row.original;
 
-        // Get the primary cover image
+        // Get the primary cover content
         const primaryImage =
-          campaign.cover_images && campaign.cover_images.length > 0
+          campaign.cover_content_type === "images" &&
+          campaign.cover_images &&
+          campaign.cover_images.length > 0
             ? campaign.cover_images[0]
             : null;
 
-        // Calculate total images count
-        const totalImages =
-          (campaign.cover_images?.length || 0) +
-          (campaign.gallery_images?.length || 0);
+        // Calculate total content count
+        const totalCoverContent =
+          campaign.cover_content_type === "images"
+            ? campaign.cover_images?.length || 0
+            : campaign.cover_youtube_urls?.length || 0;
+
+        const totalGalleryContent =
+          (campaign.gallery_sections?.reduce(
+            (acc, section) => acc + section.images.length,
+            0
+          ) || 0) + (campaign.gallery_images?.length || 0);
+
+        const totalImages = totalCoverContent + totalGalleryContent;
 
         // Get the first title or fallback
         const primaryTitle =
@@ -206,13 +217,26 @@ export function CampaignsListPage({
                 </p>
               )}
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                {campaign.cover_images && campaign.cover_images.length > 0 && (
-                  <span>Cover: {campaign.cover_images.length}</span>
+                {totalCoverContent > 0 && (
+                  <span>
+                    Cover {campaign.cover_content_type}: {totalCoverContent}
+                  </span>
                 )}
-                {campaign.gallery_images &&
-                  campaign.gallery_images.length > 0 && (
-                    <span>Gallery: {campaign.gallery_images.length}</span>
-                  )}
+                {totalGalleryContent > 0 && (
+                  <span>Gallery: {totalGalleryContent}</span>
+                )}
+                {campaign.regular_price && (
+                  <div className="text-xs text-gray-600">
+                    <span className="font-medium">
+                      ${campaign.regular_price}
+                    </span>
+                    {campaign.offer_price && (
+                      <span className="ml-1 text-green-600">
+                        (${campaign.offer_price})
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </div>

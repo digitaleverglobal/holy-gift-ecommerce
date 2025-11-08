@@ -1,11 +1,24 @@
 import mongoose, { Document } from "mongoose";
 
+export interface GallerySection {
+  title: string;
+  titles: string[];
+  images: string[];
+  image_titles: string[];
+}
+
 export interface ICampaign extends Document {
   _id: mongoose.Types.ObjectId;
   titles: string[];
+  cover_content_type?: "images" | "youtube";
   cover_images: string[];
+  cover_youtube_urls: string[];
+  gallery_sections: GallerySection[];
+  // Backward compatibility - deprecated
   gallery_images: string[];
   gallery_image_titles: string[];
+  regular_price: number;
+  offer_price?: number;
   is_show_home_page: boolean;
   ending_date: Date;
   product_variants: mongoose.Types.ObjectId[];
@@ -35,9 +48,15 @@ export interface ICampaign extends Document {
 export interface Campaign {
   _id: string;
   titles: string[];
+  cover_content_type: "images" | "youtube";
   cover_images: string[];
+  cover_youtube_urls: string[];
+  gallery_sections: GallerySection[];
+  // Backward compatibility - deprecated
   gallery_images: string[];
   gallery_image_titles: string[];
+  regular_price: number;
+  offer_price?: number;
   is_show_home_page: boolean;
   ending_date: string;
   product_variants: string[];

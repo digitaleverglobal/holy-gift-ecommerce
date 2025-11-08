@@ -1,4 +1,12 @@
 // API function to fetch home page campaigns
+export interface GallerySection {
+  _id?: string;
+  title: string;
+  titles: string[];
+  images: string[];
+  image_titles: string[];
+}
+
 export interface HomeCampaignProduct {
   variant_id: string;
   sku: string;
@@ -24,9 +32,12 @@ export interface HomeCampaignProduct {
 export interface HomeCampaign {
   _id: string;
   titles: string[]; // Changed from single title to array of titles
+  cover_content_type?: "images" | "youtube"; // Added cover content type
   cover_images: string[]; // Added cover images
-  gallery_images: string[]; // Added gallery images
-  gallery_image_titles: string[]; // Added gallery image titles
+  cover_youtube_urls?: string[]; // Added cover YouTube URLs
+  gallery_sections?: GallerySection[]; // New gallery sections structure
+  gallery_images: string[]; // Legacy - Added gallery images
+  gallery_image_titles: string[]; // Legacy - Added gallery image titles
   ending_date: string;
   status: string;
   views: number;

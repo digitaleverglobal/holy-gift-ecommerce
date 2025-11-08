@@ -5,6 +5,66 @@ import { Clock, ShoppingCart } from "lucide-react";
 import { useState, useEffect } from "react";
 import { type HomeCampaign } from "@/lib/api/home-campaigns";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+
+// Utility function to extract YouTube video ID from URL
+function getYouTubeVideoId(url: string): string | null {
+  try {
+    // Handle different YouTube URL formats
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=)([^&\n?#]+)/,
+      /(?:youtube\.com\/embed\/)([^&\n?#]+)/,
+      /(?:youtube\.com\/v\/)([^&\n?#]+)/,
+      /(?:youtu\.be\/)([^&\n?#]+)/,
+      /(?:youtube\.com\/.*[?&]v=)([^&\n?#]+)/,
+    ];
+
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match && match[1]) {
+        return match[1];
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error("Error parsing YouTube URL:", error);
+    return null;
+  }
+}
+
+// Component to render YouTube video
+function YouTubeEmbed({
+  videoId,
+  title,
+  className,
+}: {
+  videoId: string;
+  title: string;
+  className?: string;
+}) {
+  if (!videoId) {
+    return (
+      <div
+        className={`bg-gray-200 flex items-center justify-center ${className}`}
+      >
+        Invalid Video
+      </div>
+    );
+  }
+
+  return (
+    <iframe
+      src={`https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`}
+      title={title}
+      className={className}
+      frameBorder="0"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowFullScreen
+      loading="lazy"
+    />
+  );
+}
 
 interface Props {
   campaigns: HomeCampaign[];
@@ -14,7 +74,7 @@ export default function CampaignContent2({ campaigns }: Props) {
   if (!campaigns || campaigns.length === 0) return null;
 
   return (
-    <section className="py-6 bg-white/30 border-b border-gray-100">
+    <section className="py-6 bg-gray-800/30 border-b border-gray-600">
       <div className="container mx-auto px-4">
         <div className="space-y-8">
           {campaigns.map((campaign, index) => (
@@ -28,7 +88,7 @@ export default function CampaignContent2({ campaigns }: Props) {
 
 function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
   const [timeLeft, setTimeLeft] = useState<string>("--:--:--");
-
+  const router = useRouter();
   useEffect(() => {
     const updateTimer = () => {
       if (!campaign?.ending_date) return;
@@ -87,7 +147,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
       whileInView={{ opacity: 1 }}
       viewport={{ once: true }}
       transition={{ duration: 0.6 }}
-      className="grid grid-cols-1 md:grid-cols-5 gap-6 items-center bg-white rounded-lg p-6 shadow-sm border border-gray-100"
+      className="grid grid-cols-1 md:grid-cols-5 gap-6 items-center bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-600"
     >
       {/* Left: Campaign Image */}
       <motion.div
@@ -97,14 +157,38 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         transition={{ duration: 0.6 }}
         className="md:col-span-2 relative"
       >
-        <div className="relative rounded-lg overflow-hidden shadow-md bg-gray-100">
-          <Image
-            src={campaign.cover_images?.[0] || "/placeholder.svg"}
-            alt={campaign.titles?.[0] || "Campaign"}
-            className="w-full h-60 md:h-72 object-cover"
-            width={500}
-            height={300}
-          />
+        <div className="relative rounded-lg overflow-hidden shadow-md bg-gray-700">
+          {campaign.cover_content_type === "youtube" &&
+          campaign.cover_youtube_urls?.[0] ? (
+            // Render YouTube video
+            <div className="relative w-full h-60 md:h-72">
+              {(() => {
+                const videoId = getYouTubeVideoId(
+                  campaign.cover_youtube_urls[0]
+                );
+                return videoId ? (
+                  <YouTubeEmbed
+                    videoId={videoId}
+                    title={campaign.titles?.[0] || "Campaign Video"}
+                    className="w-full h-full"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                    <span className="text-gray-500">Invalid Video URL</span>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+            // Render image (default)
+            <Image
+              src={campaign.cover_images?.[0] || "/placeholder.svg"}
+              alt={campaign.titles?.[0] || "Campaign"}
+              className="w-full h-60 md:h-72 object-cover"
+              width={500}
+              height={300}
+            />
+          )}
 
           {bestDiscount > 0 && (
             <div className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg">
@@ -128,10 +212,10 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         className="md:col-span-3 flex flex-col gap-3"
       >
         <div>
-          <h3 className="text-base md:text-lg font-bold text-gray-900 leading-snug line-clamp-2">
+          <h3 className="text-base md:text-lg font-bold text-white leading-snug line-clamp-2">
             {campaign.titles?.[0] || "Special Campaign"}
           </h3>
-          <p className="text-xs md:text-sm text-gray-600 mt-2 line-clamp-2 leading-relaxed">
+          <p className="text-xs md:text-sm text-gray-300 mt-2 line-clamp-2 leading-relaxed">
             {campaign.titles?.[1] || "Limited time offer"}
           </p>
         </div>
@@ -139,16 +223,16 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         {/* Products Display */}
         {campaign.products && campaign.products.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs text-gray-500 font-medium">
+            <p className="text-xs text-gray-400 font-medium">
               {campaign.products.length > 1
                 ? `${campaign.products.length} Products Available`
                 : "Featured Product"}
             </p>
-            <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto">
+            <div className="grid  md:grid-cols-2 gap-2 max-h-32 overflow-y-auto">
               {campaign.products.map((product, index) => (
                 <div
                   key={product.variant_id || index}
-                  className="flex items-center gap-3 bg-gray-50 p-2.5 rounded-lg"
+                  className="flex items-center gap-3 bg-gray-700 p-2.5 rounded-lg"
                 >
                   <img
                     src={product.product.images?.[0] || "/placeholder.svg"}
@@ -156,11 +240,11 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
                     className="w-10 h-10 object-cover rounded"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">
+                    <p className="text-sm font-semibold text-white truncate">
                       {product.product.title}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-sm font-bold text-amber-600">
+                      <span className="text-sm font-bold text-amber-400">
                         ৳
                         {product.variant_price?.special ||
                           product.product.price?.special ||
@@ -184,9 +268,9 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         )}
 
         <div className="flex items-center gap-2 text-xs md:text-sm pt-1">
-          <Clock className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-          <span className="text-gray-700 font-medium">Ends in:</span>
-          <span className="font-bold text-gray-900 font-mono text-xs md:text-sm">
+          <Clock className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+          <span className="text-gray-300 font-medium">Ends in:</span>
+          <span className="font-bold text-white font-mono text-xs md:text-sm">
             {timeLeft}
           </span>
         </div>
@@ -201,17 +285,13 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="w-fit bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
+            onClick={() => {
+              router.push(`/products/${campaign.products?.[0]?.product.slug}`);
+            }}
+            className="w-fit bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <ShoppingCart className="w-4 h-4" />
-            Shop Now
-          </motion.button>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="w-fit border cursor-pointer border-gray-300 text-gray-700 hover:border-amber-400 hover:bg-amber-50 font-semibold py-2.5 px-4 rounded-lg transition-all text-sm"
-          >
-            Details
+            Buy Now
           </motion.button>
         </motion.div>
       </motion.div>

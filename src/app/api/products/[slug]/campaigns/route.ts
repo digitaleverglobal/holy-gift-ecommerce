@@ -91,7 +91,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const transformedCampaigns = campaigns.map((campaign: any) => ({
       _id: campaign._id,
       titles: campaign.titles || [],
+      cover_content_type: campaign.cover_content_type,
       cover_images: campaign.cover_images || [],
+      cover_youtube_urls: campaign.cover_youtube_urls || [],
+      gallery_sections: campaign.gallery_sections || [],
       gallery_images: campaign.gallery_images || [],
       gallery_image_titles: campaign.gallery_image_titles || [],
       ending_date: campaign.ending_date,

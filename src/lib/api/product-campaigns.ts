@@ -1,5 +1,13 @@
 // Client-side API functions for product campaigns
 
+export interface GallerySection {
+  _id?: string;
+  title: string;
+  titles: string[];
+  images: string[];
+  image_titles: string[];
+}
+
 export interface ProductCampaignProduct {
   variant_id: string;
   sku: string;
@@ -32,9 +40,12 @@ export interface ProductCampaignProduct {
 export interface ProductCampaign {
   _id: string;
   titles: string[];
+  cover_content_type?: "images" | "youtube"; // Added cover content type
   cover_images: string[];
-  gallery_images: string[];
-  gallery_image_titles: string[];
+  cover_youtube_urls?: string[]; // Added cover YouTube URLs
+  gallery_sections?: GallerySection[]; // New gallery sections structure
+  gallery_images: string[]; // Legacy - backward compatibility
+  gallery_image_titles: string[]; // Legacy - backward compatibility
   ending_date: string;
   status: string;
   is_show_home_page: boolean;
