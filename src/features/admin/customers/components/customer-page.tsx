@@ -10,6 +10,8 @@ import { CustomerTable } from "./customer-table";
 import { formatCurrency } from "../utils/customer";
 import { CustomerFilters } from "./customer-filter";
 import type { DateRange } from "react-day-picker";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 interface CustomerPageProps {
   customersData: CustomerResponse["data"];
@@ -160,13 +162,17 @@ export default function CustomerPage({
               Manage and analyze your customer base
             </p>
           </div>
-          <Button
-            onClick={() => router.push("/admin/user-management/customers/add")}
-            className=""
-          >
-            <Plus className="h-4 w-4 " />
-            Add Customer
-          </Button>
+          <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.VIEW}>
+            <Button
+              onClick={() =>
+                router.push("/admin/user-management/customers/add")
+              }
+              className=""
+            >
+              <Plus className="h-4 w-4 " />
+              Add Customer
+            </Button>
+          </StrictUserPermissionsWrapper>
         </div>
 
         {/* Filters */}

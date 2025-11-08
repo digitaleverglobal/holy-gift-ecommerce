@@ -1,10 +1,9 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import AddCustomerForm from "@/features/admin/customers/components/add-customer-form";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { getCustomerTagsServer } from "@/features/admin/customers/lib/api/getCustomersServer";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 export default async function AddCustomerPage() {
   const session = await getServerAuthSession();
@@ -25,10 +24,7 @@ export default async function AddCustomerPage() {
 
     return (
       <>
-        <AccessWrapperNew
-          permissionCode={PERMISSIONS.CUSTOMER.VIEW}
-          loader={<div>Loading...</div>}
-        >
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.VIEW}>
           <Breadcrumbs items={breadcrumbsItems} />
           <div className="space-y-6">
             <div>
@@ -44,7 +40,7 @@ export default async function AddCustomerPage() {
               customerTags={tagsResponse.success ? tagsResponse.data : []}
             />
           </div>
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

@@ -1,8 +1,7 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { StockAdjustmentDataTable } from "@/features/admin/stock-adjustment/components/StockAdjustmentDataTable";
-import StockAdjustmentDataTableSkeleton from "@/features/admin/stock-adjustment/components/StockAdjustmentDataTableSkeleton";
 import getStock from "@/features/admin/stock-adjustment/lib/getStockAdjustment";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -44,9 +43,8 @@ const page = async ({
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.STOCK_ADJUSTMENT.VIEW}
-        loader={<StockAdjustmentDataTableSkeleton />}
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.STOCK_ADJUSTMENT.VIEW}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <StockAdjustmentDataTable
@@ -56,7 +54,7 @@ const page = async ({
           limit={stockAdjustments.data.pagination?.limit || 0}
           totalPages={stockAdjustments.data.pagination?.totalPages || 0}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };
