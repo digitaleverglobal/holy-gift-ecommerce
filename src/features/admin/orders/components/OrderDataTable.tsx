@@ -323,7 +323,7 @@ export function OrderDataTable({
       header: "Address",
       cell: ({ row }) => {
         const order = row.original;
-        const fullAddress = `${order.address}, ${order.district}`;
+        const fullAddress = order.address;
 
         return (
           <div className="space-y-1 min-w-[200px]">
@@ -332,9 +332,6 @@ export function OrderDataTable({
               <div className="text-sm">
                 <div className="line-clamp-2" title={fullAddress}>
                   {order.address}
-                </div>
-                <div className="text-xs text-muted-foreground font-medium">
-                  {order.district}
                 </div>
               </div>
               <Button

@@ -257,7 +257,7 @@ export function ProductDetails({
     userName: "",
     phoneNumber: "",
     address: "",
-    city: "",
+    district: "",
     thana: "",
     areaVillage: "",
     courierOption: "",
@@ -347,7 +347,7 @@ export function ProductDetails({
         phone: orderForm.phoneNumber,
         email: "",
         address: orderForm.address,
-        city: orderForm.city,
+        district: orderForm.district,
         thana: orderForm.thana,
         area_village: orderForm.areaVillage,
         name: orderForm.userName,
@@ -540,7 +540,7 @@ export function ProductDetails({
       !orderForm.userName ||
       !orderForm.phoneNumber ||
       !orderForm.address ||
-      !orderForm.city ||
+      !orderForm.district ||
       !orderForm.thana ||
       !orderForm.areaVillage ||
       !orderForm.courierOption ||
@@ -578,7 +578,7 @@ export function ProductDetails({
         phone: orderForm.phoneNumber,
         email: "",
         address: orderForm.address,
-        city: orderForm.city,
+        district: orderForm.district,
         thana: orderForm.thana,
         area_village: orderForm.areaVillage,
         name: orderForm.userName,

@@ -29,7 +29,10 @@ import { Search, Copy, Phone, Loader2, UserCheck } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { toast } from "sonner";
 import { OrderFormData } from "../types/order-form";
-import { BANGLADESH_DISTRICTS } from "../constants/order-constants";
+import {
+  bangladeshCities,
+  thanasByCity,
+} from "@/features/client/product/lib/bangladesh-locations";
 
 // API response types
 interface OrderSource {
@@ -56,7 +59,9 @@ interface CustomerData {
   alternativeNumber: string;
   email: string;
   address: string;
-  district: string;
+  district?: string;
+  thana?: string;
+  area_village?: string;
   customerTag: string;
   totalOrders: number;
   completedOrders: number;
@@ -81,8 +86,24 @@ export default function CustomerInformationCard({
   const [orderTags, setOrderTags] = useState<OrderTag[]>([]);
   const [customerTags, setCustomerTags] = useState<CustomerTag[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
+  const [availableThanas, setAvailableThanas] = useState<string[]>([]);
 
   const mobile = watch("mobile");
+  const district = watch("district");
+
+  // Update available thanas when district changes
+  useEffect(() => {
+    if (district) {
+      setAvailableThanas(thanasByCity[district] || []);
+      // Reset thana selection if it's not valid for the new district
+      const currentThana = watch("thana");
+      if (currentThana && !thanasByCity[district]?.includes(currentThana)) {
+        setValue("thana", "");
+      }
+    } else {
+      setAvailableThanas([]);
+    }
+  }, [district, setValue, watch]);
 
   // Fetch dropdown data
   useEffect(() => {
@@ -165,7 +186,9 @@ export default function CustomerInformationCard({
           setValue("alternativeNumber", customerData.alternativeNumber);
           setValue("email", customerData.email);
           setValue("address", customerData.address);
-          setValue("district", customerData.district);
+          setValue("district", customerData.district || "");
+          setValue("thana", customerData.thana || "");
+          setValue("area_village", customerData.area_village || "");
           setValue("customerTag", customerData.customerTag);
           setValue("totalOrders", customerData.totalOrders);
           setValue("completedOrders", customerData.completedOrders);
@@ -181,6 +204,8 @@ export default function CustomerInformationCard({
           setValue("email", "");
           setValue("address", "");
           setValue("district", "");
+          setValue("thana", "");
+          setValue("area_village", "");
           setValue("customerTag", "");
           setValue("totalOrders", 0);
           setValue("completedOrders", 0);
@@ -195,6 +220,8 @@ export default function CustomerInformationCard({
           setValue("email", "");
           setValue("address", "");
           setValue("district", "");
+          setValue("thana", "");
+          setValue("area_village", "");
           setValue("customerTag", "");
           setValue("totalOrders", 0);
           setValue("completedOrders", 0);
@@ -457,8 +484,9 @@ export default function CustomerInformationCard({
                 </SelectContent>
               </Select>
             </div>
+
             <div className="space-y-2">
-              <Label htmlFor="district">District *</Label>
+              <Label htmlFor="district">District</Label>
               <Select
                 onValueChange={(value) => setValue("district", value)}
                 value={watch("district")}
@@ -467,19 +495,46 @@ export default function CustomerInformationCard({
                   <SelectValue placeholder="Select district" />
                 </SelectTrigger>
                 <SelectContent>
-                  {BANGLADESH_DISTRICTS.map((district) => (
-                    <SelectItem key={district} value={district}>
-                      {district}
+                  {bangladeshCities.map((city) => (
+                    <SelectItem key={city} value={city}>
+                      {city}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {errors.district && (
-                <p className="text-sm text-red-500">
-                  {errors.district.message}
-                </p>
-              )}
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="thana">Thana</Label>
+              <Select
+                onValueChange={(value) => setValue("thana", value)}
+                value={watch("thana")}
+                disabled={!district || availableThanas.length === 0}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue
+                    placeholder={district ? "Select thana" : "Select district first"}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableThanas.map((thana) => (
+                    <SelectItem key={thana} value={thana}>
+                      {thana}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="area_village">Area/Village</Label>
+              <Input
+                id="area_village"
+                placeholder="Enter area or village"
+                {...register("area_village")}
+              />
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="address">Address *</Label>
               <Textarea

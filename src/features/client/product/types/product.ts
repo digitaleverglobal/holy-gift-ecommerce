@@ -60,7 +60,7 @@ export interface IOrderFormData {
   userName: string;
   phoneNumber: string;
   address: string;
-  city: string;
+  district: string;
   thana: string;
   areaVillage: string;
   courierOption: string;

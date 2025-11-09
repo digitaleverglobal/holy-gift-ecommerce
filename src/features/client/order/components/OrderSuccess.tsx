@@ -247,15 +247,15 @@ export function OrderSuccess() {
                       <span className="font-medium text-gray-900 ml-1">
                         {orderDetails.address || "Not provided"}
                       </span>
-                      {(orderDetails.city ||
+                      {(orderDetails.district ||
                         orderDetails.thana ||
-                        orderDetails.district) && (
+                        orderDetails.area_village) && (
                         <div className="mt-1 space-y-0.5">
-                          {orderDetails.city && (
+                          {orderDetails.district && (
                             <div>
-                              <span className="text-gray-600">City: </span>
+                              <span className="text-gray-600">District: </span>
                               <span className="font-medium text-gray-900">
-                                {orderDetails.city}
+                                {orderDetails.district}
                               </span>
                             </div>
                           )}
@@ -274,14 +274,6 @@ export function OrderSuccess() {
                               </span>
                               <span className="font-medium text-gray-900">
                                 {orderDetails.area_village}
-                              </span>
-                            </div>
-                          )}
-                          {orderDetails.district && !orderDetails.city && (
-                            <div>
-                              <span className="text-gray-600">District: </span>
-                              <span className="font-medium text-gray-900">
-                                {orderDetails.district}
                               </span>
                             </div>
                           )}

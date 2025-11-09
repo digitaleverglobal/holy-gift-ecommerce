@@ -28,7 +28,6 @@ export interface Order {
   paymentStatus: "full_due" | "full_paid" | "semi_paid";
   notes: string;
   tags: string[];
-  district: string;
   website: string;
   isPrinted: boolean;
   courierCharged: boolean;
@@ -74,7 +73,6 @@ export interface OrderFilters {
   courierSuccessRate: string;
   courierCharged: string;
   productList: string;
-  district: string;
   paymentStatus: string;
   website: string;
   printStatus: string;

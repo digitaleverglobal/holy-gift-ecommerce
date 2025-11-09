@@ -60,21 +60,21 @@ export function OrderForm({
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
 
-  // Update available thanas when city changes
+  // Update available thanas when district changes
   useEffect(() => {
-    if (orderForm.city) {
-      setAvailableThanas(thanasByCity[orderForm.city] || []);
-      // Reset thana selection when city changes
+    if (orderForm.district) {
+      setAvailableThanas(thanasByCity[orderForm.district] || []);
+      // Reset thana selection when district changes
       if (
         orderForm.thana &&
-        !thanasByCity[orderForm.city]?.includes(orderForm.thana)
+        !thanasByCity[orderForm.district]?.includes(orderForm.thana)
       ) {
         onOrderFormChange("thana", "");
       }
     } else {
       setAvailableThanas([]);
     }
-  }, [orderForm.city]);
+  }, [orderForm.district]);
 
   useEffect(() => {
     const fetchDeliveryCharges = async () => {
@@ -279,21 +279,23 @@ export function OrderForm({
                 </div>
               </div>
 
-              {/* City, Thana, and Area/Village fields */}
+              {/* District, Thana, and Area/Village fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <Label
-                    htmlFor="city"
+                    htmlFor="district"
                     className="text-sm font-medium text-gray-700"
                   >
-                    City *
+                    District *
                   </Label>
                   <Select
-                    value={orderForm.city}
-                    onValueChange={(value) => onOrderFormChange("city", value)}
+                    value={orderForm.district}
+                    onValueChange={(value) =>
+                      onOrderFormChange("district", value)
+                    }
                   >
                     <SelectTrigger className="h-10 w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500">
-                      <SelectValue placeholder="Select city" />
+                      <SelectValue placeholder="Select district" />
                     </SelectTrigger>
                     <SelectContent>
                       {bangladeshCities.map((city) => (
@@ -303,7 +305,9 @@ export function OrderForm({
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-gray-500 mt-1">Select your city</p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Select your district
+                  </p>
                 </div>
                 <div className="space-y-1">
                   <Label
@@ -315,12 +319,16 @@ export function OrderForm({
                   <Select
                     value={orderForm.thana}
                     onValueChange={(value) => onOrderFormChange("thana", value)}
-                    disabled={!orderForm.city || availableThanas.length === 0}
+                    disabled={
+                      !orderForm.district || availableThanas.length === 0
+                    }
                   >
                     <SelectTrigger className="h-10 w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500">
                       <SelectValue
                         placeholder={
-                          orderForm.city ? "Select thana" : "Select city first"
+                          orderForm.district
+                            ? "Select thana"
+                            : "Select district first"
                         }
                       />
                     </SelectTrigger>
@@ -333,9 +341,9 @@ export function OrderForm({
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-gray-500 mt-1">
-                    {orderForm.city
+                    {orderForm.district
                       ? "Select your thana"
-                      : "Please select a city first"}
+                      : "Please select a district first"}
                   </p>
                 </div>
               </div>
@@ -761,7 +769,7 @@ export function OrderForm({
                     !validatePhoneNumber(orderForm.phoneNumber).isValid ||
                     !orderForm.address ||
                     orderForm.address.length < 5 ||
-                    !orderForm.city ||
+                    !orderForm.district ||
                     !orderForm.thana ||
                     !orderForm.areaVillage ||
                     !orderForm.courierOption ||

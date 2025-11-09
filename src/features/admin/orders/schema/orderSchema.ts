@@ -63,7 +63,6 @@ const OrderSchema = new Schema<IOrderDoc>(
     },
     shipping_address: { type: String, required: true },
     district: { type: String },
-    city: { type: String },
     thana: { type: String },
     area_village: { type: String },
     delivery_location: {

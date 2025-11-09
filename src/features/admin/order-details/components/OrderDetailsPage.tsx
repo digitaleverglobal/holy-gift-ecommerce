@@ -281,10 +281,10 @@ export function OrderDetailsPage({
       }
 
       if (
-        shippingChanges.shippingAddress.city !==
-        (orderData.shippingAddress?.city || "")
+        shippingChanges.shippingAddress.district !==
+        (orderData.shippingAddress?.district || "")
       ) {
-        orderUpdates.city = shippingChanges.shippingAddress.city;
+        orderUpdates.district = shippingChanges.shippingAddress.district;
       }
 
       if (
@@ -709,7 +709,6 @@ export function OrderDetailsPage({
               shippingAddress={{
                 address: orderData.shippingAddress?.address || "",
                 district: orderData.shippingAddress?.district || "",
-                city: orderData.shippingAddress?.city || "",
                 thana: orderData.shippingAddress?.thana || "",
                 area_village: orderData.shippingAddress?.area_village || "",
               }}

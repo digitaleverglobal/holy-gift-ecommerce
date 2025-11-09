@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronUp, Filter, X } from "lucide-react";
 import type { OrderManagementFilters } from "../types/order-management";
-import { BANGLADESH_DISTRICTS } from "../constants/order-constants";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
 
 interface FilterSectionProps {
@@ -29,7 +28,6 @@ interface FilterSectionProps {
     employees: Array<{ _id: string; name: string; email: string }>;
     orderSources: Array<{ _id: string; name: string }>;
     orderTags: Array<{ _id: string; name: string }>;
-    districts: string[];
     products: Array<{ _id: string; name: string }>;
   };
   initialFilters?: Partial<OrderManagementFilters>;
@@ -50,7 +48,6 @@ export function OrderManagementFilters({
     initialFilters.orderSource || "all"
   );
   const [orderTag, setOrderTag] = useState(initialFilters.orderTag || "all");
-  const [district, setDistrict] = useState(initialFilters.district || "all");
   const [courier, setCourier] = useState(initialFilters.courier || "all");
   const [courierStatus, setCourierStatus] = useState(
     initialFilters.courierStatus || "all"
@@ -81,7 +78,6 @@ export function OrderManagementFilters({
     orderStatus !== "all" ||
     orderSource !== "all" ||
     orderTag !== "all" ||
-    district !== "all" ||
     courier !== "all" ||
     courierStatus !== "all" ||
     courierSuccessRate !== "all" ||
@@ -101,7 +97,6 @@ export function OrderManagementFilters({
       orderStatus: orderStatus !== "all" ? orderStatus : undefined,
       orderSource: orderSource !== "all" ? orderSource : undefined,
       orderTag: orderTag !== "all" ? orderTag : undefined,
-      district: district !== "all" ? district : undefined,
       courier: courier !== "all" ? courier : undefined,
       courierStatus: courierStatus !== "all" ? courierStatus : undefined,
       courierSuccessRate:
@@ -124,7 +119,6 @@ export function OrderManagementFilters({
     setOrderStatus("all");
     setOrderSource("all");
     setOrderTag("all");
-    setDistrict("all");
     setCourier("all");
     setCourierStatus("all");
     setCourierSuccessRate("all");
@@ -244,24 +238,6 @@ export function OrderManagementFilters({
                     {filterOptions.orderTags.map((tag) => (
                       <SelectItem key={tag._id} value={tag._id}>
                         {tag.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* District */}
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">District</Label>
-                <Select onValueChange={setDistrict} value={district}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select district" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Districts</SelectItem>
-                    {BANGLADESH_DISTRICTS.map((dist) => (
-                      <SelectItem key={dist} value={dist}>
-                        {dist}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/database/models";
 import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHistorySchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { reduceStockForOrder } from "@/lib/services/stockService";
 
 // Steadfast webhook payload types
 interface SteadfastDeliveryStatusPayload {
@@ -146,6 +147,22 @@ export async function POST(request: NextRequest) {
           await CustomerModel.findByIdAndUpdate(order.customer, {
             $inc: { total_completed_order: 1 },
           });
+        }
+
+        // Update stock for all order items
+        const stockResult = await reduceStockForOrder(order._id);
+
+        if (stockResult.success) {
+          console.log(
+            `Stock updated for ${stockResult.itemsUpdated} items in order ${order._id}`
+          );
+        } else {
+          console.error(
+            `Error updating stock for order ${order._id}:`,
+            stockResult.errors
+          );
+          // Don't fail the entire webhook if stock update fails
+          // The order status will still be updated
         }
 
         console.log(

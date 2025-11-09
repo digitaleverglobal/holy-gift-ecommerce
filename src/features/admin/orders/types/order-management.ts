@@ -19,7 +19,6 @@ export interface OrderManagementFilters {
   courierStatus?: string;
   courierSuccessRate?: string;
   product?: string;
-  district?: string;
   paymentStatus?: string;
 
   // Boolean filters
@@ -52,7 +51,6 @@ export const orderManagementFiltersSchema = z.object({
   courierStatus: z.string().optional(),
   courierSuccessRate: z.string().optional(),
   product: z.string().optional(),
-  district: z.string().optional(),
   paymentStatus: z.string().optional(),
 
   // Boolean filters
@@ -128,7 +126,6 @@ export interface OrderTableData {
 
   // Address
   address: string;
-  district: string;
 
   // Courier info
   courier?: string;
@@ -261,7 +258,6 @@ export interface OrderManagementApiResponse {
       employees: Array<{ _id: string; name: string; email: string }>;
       orderSources: Array<{ _id: string; name: string }>;
       orderTags: Array<{ _id: string; name: string }>;
-      districts: string[];
       products: Array<{ _id: string; name: string }>;
     };
   };
@@ -285,7 +281,6 @@ export interface OrderManagementFormData {
   courierStatus: string;
   courierSuccessRate: string;
   product: string;
-  district: string;
   paymentStatus: string;
 
   // Toggles
@@ -306,7 +301,6 @@ export const orderManagementFormSchema = z.object({
   courierStatus: z.string().default("all"),
   courierSuccessRate: z.string().default("all"),
   product: z.string().default("all"),
-  district: z.string().default("all"),
   paymentStatus: z.string().default("all"),
   courierCharged: z.string().default("all"),
   duplicateOrder: z.boolean().default(false),
