@@ -15,6 +15,7 @@ import {
   paginationSchema,
 } from "@/features/admin/campaigns/validation/campaign.validation";
 import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
+import { updateCampaignedProductStatus } from "@/features/admin/campaigns/lib/utils/campaignProductUtils";
 import { StatusCodes } from "http-status-codes";
 
 export async function GET(request: NextRequest) {
@@ -156,6 +157,14 @@ export async function POST(request: NextRequest) {
     // Create campaign using Mongoose model
     const campaign = new CampaignModel(campaignData);
     await campaign.save();
+
+    // Update is_campaigned_product status for selected product variants
+    if (
+      campaignData.product_variants &&
+      campaignData.product_variants.length > 0
+    ) {
+      await updateCampaignedProductStatus(campaignData.product_variants);
+    }
 
     return createSuccessResponse(campaign.toJSON(), StatusCodes.CREATED);
   } catch (error) {

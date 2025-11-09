@@ -192,6 +192,50 @@ const campaignSchema = new Schema<ICampaign>(
   }
 );
 
+// Pre-save middleware to handle product variant status updates on campaign status changes
+campaignSchema.pre("findOneAndUpdate", async function () {
+  try {
+    const update = this.getUpdate() as any;
+
+    // Only handle status updates
+    if (update.$set && update.$set.status) {
+      const docToUpdate = await this.model.findOne(this.getQuery());
+
+      if (
+        docToUpdate &&
+        docToUpdate.product_variants &&
+        docToUpdate.product_variants.length > 0
+      ) {
+        // Import the utility function dynamically to avoid circular imports
+        const { removeCampaignedProductStatus } = await import(
+          "@/features/admin/campaigns/lib/utils/campaignProductUtils"
+        );
+
+        // If campaign is being deactivated, update product variant status
+        if (
+          update.$set.status === "inactive" ||
+          update.$set.status === "expired"
+        ) {
+          await removeCampaignedProductStatus(docToUpdate.product_variants);
+        }
+        // If campaign is being activated, mark products as campaigned
+        else if (
+          update.$set.status === "active" &&
+          docToUpdate.status !== "active"
+        ) {
+          const { updateCampaignedProductStatus } = await import(
+            "@/features/admin/campaigns/lib/utils/campaignProductUtils"
+          );
+          await updateCampaignedProductStatus(docToUpdate.product_variants);
+        }
+      }
+    }
+  } catch (error) {
+    console.error("Error in campaign pre-save middleware:", error);
+    // Don't throw error to prevent campaign update from failing
+  }
+});
+
 // Prevent duplicate model compilation
 export const CampaignModel =
   mongoose.models.Campaign ||

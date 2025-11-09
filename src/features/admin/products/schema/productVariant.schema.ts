@@ -13,6 +13,7 @@ export interface IProductVariant extends Document {
   product_unit: string;
   shipping_weight?: number;
   variant_type: "base" | "variant";
+  is_campaigned_product: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -83,6 +84,10 @@ const productVariantSchema = new Schema<IProductVariant>(
       type: Number,
       min: [0, "Shipping weight must be at least 0"],
     },
+    is_campaigned_product: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
@@ -101,6 +106,7 @@ productVariantSchema.index({ stock: 1 });
 productVariantSchema.index({ variant_type: 1 });
 productVariantSchema.index({ unit_price: 1 });
 productVariantSchema.index({ product_unit: 1 });
+productVariantSchema.index({ is_campaigned_product: 1 });
 
 // Prevent duplicate model compilation
 export const ProductVariantModel =

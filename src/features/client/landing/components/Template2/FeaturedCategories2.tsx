@@ -63,7 +63,7 @@ const CategoryCard = ({ category }: { category: Category }) => {
 
 export function FeaturedCategories2() {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  let [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -107,6 +107,7 @@ export function FeaturedCategories2() {
         console.error("Failed to fetch categories:", error);
         setError("Failed to load categories");
 
+        // fallback
         setCategories([
           {
             id: "fallback-1",
@@ -148,26 +149,6 @@ export function FeaturedCategories2() {
             subcategories: [],
             productCount: 0,
           },
-          {
-            id: "fallback-5",
-            slug: "camera-photo",
-            title: "Camera & Photo",
-            description: "Professional photography equipment",
-            fullDescription: "Capture life's moments",
-            banners: ["/placeholder.svg"],
-            subcategories: [],
-            productCount: 0,
-          },
-          {
-            id: "fallback-6",
-            slug: "tv-homes",
-            title: "TV & Homes",
-            description: "Smart TVs and home entertainment",
-            fullDescription: "Transform your home entertainment",
-            banners: ["/placeholder.svg"],
-            subcategories: [],
-            productCount: 0,
-          },
         ]);
       } finally {
         setLoading(false);
@@ -180,15 +161,13 @@ export function FeaturedCategories2() {
   if (loading) {
     return (
       <section className="py-12 bg-gradient-to-b from-gray-800 to-gray-900/50 overflow-hidden">
-        <div className="container mx-auto px-4 mb-8">
-          <div className="text-center">
-            <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
-              Shop by Category
-            </h2>
-            <p className="text-gray-300 text-sm md:text-base">
-              Loading categories...
-            </p>
-          </div>
+        <div className="container mx-auto px-4 mb-8 text-center">
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
+            Shop by Category
+          </h2>
+          <p className="text-gray-300 text-sm md:text-base">
+            Loading categories...
+          </p>
         </div>
         <div className="flex gap-4 px-4">
           {[...Array(4)].map((_, i) => (
@@ -202,57 +181,40 @@ export function FeaturedCategories2() {
     );
   }
 
-  if (error && categories.length === 0) {
-    return (
-      <section className="py-12">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-white mb-2">
-              Shop by Category
-            </h2>
-            <p className="text-red-400 mb-4">{error}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Try Again
-            </button>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  // Duplicate categories for seamless loop
   const duplicatedCategories = [...categories, ...categories];
 
   return (
-    <section className="bg-[url('/bg2.jpg')] bg-no-repeat bg-cover overflow-hidden rounded-lg">
-      <div className="py-12 md:py-16 bg-gray-800/90 ">
-        <div className="container mx-auto px-4 mb-8">
-          <div className="text-center">
-            <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
-              Shop by Category
-            </h2>
-            <p className="text-gray-300 text-sm md:text-base">
-              Discover our wide range of product categories
-            </p>
-          </div>
+    <section className="relative bg-[url('/bg2.jpg')] bg-no-repeat bg-cover overflow-hidden rounded-lg">
+      {/* Main Overlay to darken full background */}
+      <div className="absolute inset-0 bg-gray-800/90"></div>
+
+      {/* Smooth Side Gradients */}
+      <div
+        className="absolute left-0 top-0 bottom-0 w-40 
+        bg-gradient-to-r from-gray-800/95 via-gray-800/50 to-transparent z-20"
+      ></div>
+
+      <div
+        className="absolute right-0 top-0 bottom-0 w-40 
+        bg-gradient-to-l from-gray-800/95 via-gray-800/50 to-transparent z-20"
+      ></div>
+
+      <div className="relative py-12 md:py-16">
+        <div className="container mx-auto px-4 mb-8 text-center">
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
+            Shop by Category
+          </h2>
+          <p className="text-gray-300 text-sm md:text-base">
+            Discover our wide range of product categories
+          </p>
         </div>
 
+        {/* Scrolling categories */}
         <div className="relative">
-          {/* Gradient overlays */}
-          <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-gray-800/90 to-transparent z-10 pointer-events-none"></div>
-          <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-gray-800/90 to-transparent z-10 pointer-events-none"></div>
-
-          {/* Auto-scrolling categories */}
           <motion.div
             className="flex gap-5"
             animate={{
-              x:
-                categories.length > 0
-                  ? [0, -(320 * categories.length + 20 * categories.length)]
-                  : 0,
+              x: [0, -(320 * categories.length + 20 * categories.length)],
             }}
             transition={{
               x: {
@@ -274,7 +236,7 @@ export function FeaturedCategories2() {
           </motion.div>
         </div>
 
-        {/* View all link */}
+        {/* View All */}
         {categories.length > 6 && (
           <div className="text-center mt-8">
             <Link
@@ -287,7 +249,6 @@ export function FeaturedCategories2() {
           </div>
         )}
 
-        {/* Error message for fallback categories */}
         {error && categories.length > 0 && (
           <div className="text-center mt-6">
             <p className="text-sm text-amber-600">

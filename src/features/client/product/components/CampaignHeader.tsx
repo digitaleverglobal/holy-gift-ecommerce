@@ -217,27 +217,28 @@ export function CampaignHeader({
       <div className="text-center space-y-3 sm:space-y-4">
         {campaign.titles && campaign.titles.length > 0 ? (
           campaign.titles.map((title, index) => (
-            <motion.h1
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.2 }}
-              className={`
-                ${getFontClass(title, "title")}
-                ${
-                  index === 0
-                    ? "text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold text-[#333333] bg-yellow-100/50 px-3 sm:px-4 py-2 sm:py-3 rounded-lg mx-2"
-                    : "text-sm sm:text-base md:text-lg lg:text-xl font-semibold text-[#333333] bg-violet-100/50 px-2 sm:px-3 py-1 sm:py-2 rounded-md mx-1"
-                }
-                leading-relaxed break-words hyphens-auto
-              `}
-              style={{
-                lineHeight: isBengaliText(title) ? "1.6" : "1.4",
-                wordBreak: "break-word",
-              }}
-            >
-              {title}
-            </motion.h1>
+            <div key={index} className="space-y-3">
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: index * 0.2 }}
+                className={`
+                  ${getFontClass(title, "title")}
+                  ${
+                    index === 0
+                      ? "text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold text-[#333333] bg-yellow-100/50 px-3 sm:px-4 py-2 sm:py-3 rounded-lg mx-2"
+                      : "text-sm sm:text-base md:text-lg lg:text-xl font-semibold text-[#333333] bg-violet-100/50 px-2 sm:px-3 py-1 sm:py-2 rounded-md mx-1"
+                  }
+                  leading-relaxed break-words hyphens-auto
+                `}
+                style={{
+                  lineHeight: isBengaliText(title) ? "1.6" : "1.4",
+                  wordBreak: "break-word",
+                }}
+              >
+                {title}
+              </motion.h1>
+            </div>
           ))
         ) : (
           <motion.h1
@@ -249,6 +250,26 @@ export function CampaignHeader({
             Campaign Title
           </motion.h1>
         )}
+
+        {/* Order Now Button for each title */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 1 * 0.2 + 0.3 }}
+          className="flex justify-center"
+        >
+          <button
+            className="bg-gradient-to-tl from-green-300 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white cursor-pointer font-semibold px-6 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+            onClick={() => {
+              // Scroll to order form
+              const orderSection =
+                document.getElementById("order-form-section");
+              orderSection?.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            🛒 অর্ডার করুন
+          </button>
+        </motion.div>
       </div>
 
       {/* Cover Content - Images or YouTube Videos */}
@@ -451,12 +472,42 @@ export function CampaignHeader({
           </motion.div>
         )}
 
-      {/* Two Column Layout for Countdown Timer */}
-      {/* <div className="flex justify-center">
-        <div className="w-full max-w-md">
-          <CountdownTimer endDate={campaign.ending_date} />
-        </div>
-      </div> */}
+      {/* Campaign Product Pricing - Show if selectedProduct is available */}
+      {selectedProduct && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.8 }}
+          className="text-center py-6"
+        >
+          <div className="bg-gradient-to-r from-rose-50 to-emerald-50 border border-green-200 rounded-xl p-6 max-w-md mx-auto ">
+            <div className="space-y-3">
+              {/* Previous Price with line through */}
+              {selectedProduct.variant_price?.special &&
+                selectedProduct.variant_price?.special <
+                  selectedProduct.variant_price?.regular && (
+                  <div className="text-lg text-gray-600">
+                    পূর্বের মূল্য{" "}
+                    <span className="line-through font-semibold">
+                      ৳{selectedProduct.variant_price?.regular} টাকা
+                    </span>
+                  </div>
+                )}
+
+              {/* Offer Price */}
+              <div className="text-xl font-bold text-green-600">
+                অফার মূল্য-{" "}
+                <span className="text-2xl">
+                  ৳
+                  {selectedProduct.variant_price?.special ||
+                    selectedProduct.variant_price?.regular}{" "}
+                  টাকা
+                </span>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 }

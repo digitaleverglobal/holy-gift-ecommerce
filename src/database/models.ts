@@ -24,6 +24,7 @@ import { TrackingHistoryModel } from "@/features/admin/orders/schema/trackingHis
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { RoleModel } from "@/features/admin/role/schema/role.schema";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
+import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { OrderPaymentModel } from "@/features/admin/orders/schema/orderPaymentSchema";
 import { SocialLinkModel } from "@/features/admin/content-management/schema/social-links.schema";
 import {
@@ -58,6 +59,7 @@ export {
   AdminModel,
   RoleModel,
   PermissionModel,
+  CustomerModel,
   OrderPaymentModel,
   SocialLinkModel,
   NavbarItemModel,
@@ -94,6 +96,7 @@ export function ensureModelsRegistered() {
     AdminModel,
     RoleModel,
     PermissionModel,
+    CustomerModel,
     OrderPaymentModel,
     SocialLinkModel,
     NavbarItemModel,

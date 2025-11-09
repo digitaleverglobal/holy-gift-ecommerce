@@ -56,37 +56,6 @@ export const menuData: MenuItem[] = [
         label: "Whitelisted Customers",
         href: "/admin/order-management/whitelisted-customer",
       },
-      // {
-      //   id: "refund-requests",
-      //   label: "Refund Requests",
-      //   children: [
-      //     {
-      //       id: "pending",
-      //       label: "Pending",
-      //       badge: 2,
-      //     },
-      //     {
-      //       id: "approved",
-      //       label: "Approved",
-      //       badge: 1,
-      //     },
-      //     {
-      //       id: "under-review",
-      //       label: "Under Review",
-      //       badge: 3,
-      //     },
-      //     {
-      //       id: "rejected",
-      //       label: "Rejected",
-      //       badge: 1,
-      //     },
-      //     {
-      //       id: "refunded",
-      //       label: "Refunded",
-      //       badge: 1,
-      //     },
-      //   ],
-      // },
     ],
   },
   {
@@ -204,6 +173,11 @@ export const menuData: MenuItem[] = [
         id: "employee-activities",
         label: "Employee Activities",
         href: "/admin/reports/employee-activities",
+      },
+      {
+        id: "employee-performance",
+        label: "Employee Performance",
+        href: "/admin/reports/employee-performance",
       },
       {
         id: "summary",

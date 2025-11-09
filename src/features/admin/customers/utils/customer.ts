@@ -1,117 +1,3 @@
-// import { format } from "date-fns";
-// import { FilterOptions } from "../types/customer";
-
-// export function buildFilterQuery(filters: FilterOptions): string {
-//   const params = new URLSearchParams();
-
-//   Object.entries(filters).forEach(([key, value]) => {
-//     if (value && value !== "all" && value !== "" && value !== "max") {
-//       params.set(key, value);
-//     }
-//   });
-
-//   // Handle date ranges
-//   if (filters.customerCreateDateRange?.from) {
-//     params.set(
-//       "customerCreateFrom",
-//       format(filters.customerCreateDateRange.from, "yyyy-MM-dd")
-//     );
-//     if (filters.customerCreateDateRange.to) {
-//       params.set(
-//         "customerCreateTo",
-//         format(filters.customerCreateDateRange.to, "yyyy-MM-dd")
-//       );
-//     }
-//   }
-
-//   if (filters.lastOrderDateRange?.from) {
-//     params.set(
-//       "lastOrderFrom",
-//       format(filters.lastOrderDateRange.from, "yyyy-MM-dd")
-//     );
-//     if (filters.lastOrderDateRange.to) {
-//       params.set(
-//         "lastOrderTo",
-//         format(filters.lastOrderDateRange.to, "yyyy-MM-dd")
-//       );
-//     }
-//   }
-
-//   if (filters.orderCountDateRange?.from) {
-//     params.set(
-//       "orderCountFrom",
-//       format(filters.orderCountDateRange.from, "yyyy-MM-dd")
-//     );
-//     if (filters.orderCountDateRange.to) {
-//       params.set(
-//         "orderCountTo",
-//         format(filters.orderCountDateRange.to, "yyyy-MM-dd")
-//       );
-//     }
-//   }
-
-//   return params.toString();
-// }
-
-// export function parseFilterQuery(searchParams: URLSearchParams): FilterOptions {
-//   const filters: FilterOptions = {
-//     customerCreateTime: searchParams.get("customerCreateTime") || "max",
-//     lastOrderRange: searchParams.get("lastOrderRange") || "max",
-//     orderCountRange: searchParams.get("orderCountRange") || "max",
-//     minimumOrders: searchParams.get("minimumOrders") || "",
-//     orderStatus: searchParams.get("orderStatus") || "all",
-//     productList: searchParams.get("productList") || "all",
-//     courierSuccessRate: searchParams.get("courierSuccessRate") || "all",
-//     customerType: searchParams.get("customerType") || "all",
-//     tag: searchParams.get("tag") || "all",
-//     district: searchParams.get("district") || "all",
-//     orderAmountMin: searchParams.get("orderAmountMin") || "",
-//     orderRelation: searchParams.get("orderRelation") || "",
-//   };
-
-//   // Parse date ranges
-//   const customerCreateFrom = searchParams.get("customerCreateFrom");
-//   const customerCreateTo = searchParams.get("customerCreateTo");
-//   if (customerCreateFrom) {
-//     filters.customerCreateDateRange = {
-//       from: new Date(customerCreateFrom),
-//       to: customerCreateTo ? new Date(customerCreateTo) : undefined,
-//     };
-//   }
-
-//   const lastOrderFrom = searchParams.get("lastOrderFrom");
-//   const lastOrderTo = searchParams.get("lastOrderTo");
-//   if (lastOrderFrom) {
-//     filters.lastOrderDateRange = {
-//       from: new Date(lastOrderFrom),
-//       to: lastOrderTo ? new Date(lastOrderTo) : undefined,
-//     };
-//   }
-
-//   const orderCountFrom = searchParams.get("orderCountFrom");
-//   const orderCountTo = searchParams.get("orderCountTo");
-//   if (orderCountFrom) {
-//     filters.orderCountDateRange = {
-//       from: new Date(orderCountFrom),
-//       to: orderCountTo ? new Date(orderCountTo) : undefined,
-//     };
-//   }
-
-//   return filters;
-// }
-
-// export function formatSuccessRate(rate: number): string {
-//   return `${rate.toFixed(1)}%`;
-// }
-
-// export function formatDate(dateString: string): string {
-//   return new Date(dateString).toLocaleDateString("en-BD", {
-//     year: "numeric",
-//     month: "short",
-//     day: "numeric",
-//   });
-// }
-// utils/customer.ts
 import { format, parseISO } from "date-fns";
 
 export const formatDate = (dateString: string): string => {
@@ -185,15 +71,15 @@ export const getCustomerLevel = (
   completedOrders: number,
   cancelledOrders: number = 0
 ): number => {
-  // Fraud detection - if customer has 3+ cancelled orders, mark as fraud
-  if (cancelledOrders >= 3) return -1; // Fraud
+  // Fraud detection - if customer has 0 completed and 3+ cancelled orders
+  if (completedOrders === 0 && cancelledOrders >= 3) return -1; // Fraud
 
   // Regular level progression based on completed orders
   if (completedOrders >= 11) return 4; // Platinum
   if (completedOrders >= 6) return 3; // Gold
-  if (completedOrders >= 3) return 2; // Silver
-  if (completedOrders === 2) return 1; // Regular
-  return 0; // New (0-1 orders)
+  if (completedOrders >= 2 && completedOrders <= 5) return 2; // Silver (2-5 completed)
+  if (completedOrders === 1) return 1; // Regular (1 completed)
+  return 0; // New (0 completed)
 };
 
 export const getCustomerLevelTitle = (level: number): string => {
