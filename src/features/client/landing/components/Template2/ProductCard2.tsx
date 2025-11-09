@@ -252,7 +252,7 @@ export function ProductCard2({
               className="block"
             >
               <Button
-                className="w-full bg-amber-600 hover:bg-amber-700 text-white h-10 font-medium transition-colors"
+                className="w-full bg-gradient-to-tr from-amber-600 to-amber-400 hover:from-amber-700 hover:to-amber-600 text-white h-10 font-medium transition-colors"
                 onClick={() => setIsLoading(true)}
                 disabled={isLoading}
               >
