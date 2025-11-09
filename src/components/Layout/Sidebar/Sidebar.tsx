@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { MenuItem as MenuItemType } from "@/types/sidebar";
 import { MenuItem } from "./MenuItem";
@@ -13,6 +13,8 @@ import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { IUserSession } from "@/hook/useHasPermission";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useUserPermissionsStore } from "@/store/user-permission-store";
+import { useSession } from "next-auth/react";
 
 interface SidebarProps {
   user: IUserSession;
@@ -31,6 +33,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const pathname = usePathname();
   const router = useRouter();
+  const { data: session } = useSession();
+  const { permissionsMap } = useUserPermissionsStore();
+
+  // Filter menu items based on permissions
+  const filterMenuByPermissions = useCallback(
+    (items: MenuItemType[]): MenuItemType[] => {
+      // Superadmin sees everything
+      if (session?.user?.role === "superadmin") {
+        return items;
+      }
+
+      return items
+        .map((item) => {
+          // Check if item has children
+          if (item.children && item.children.length > 0) {
+            // Recursively filter children
+            const filteredChildren = filterMenuByPermissions(item.children);
+
+            // If no children have permission, hide parent
+            if (filteredChildren.length === 0) {
+              return null;
+            }
+
+            // Return parent with filtered children
+            return {
+              ...item,
+              children: filteredChildren,
+            };
+          }
+
+          // For items without children, check permission
+          if (item.permission) {
+            // If user doesn't have permission, hide item
+            if (!permissionsMap[item.permission]) {
+              return null;
+            }
+          }
+
+          return item;
+        })
+        .filter((item): item is MenuItemType => item !== null);
+    },
+    [permissionsMap, session?.user?.role]
+  );
+
+  // Apply permission filtering first, then search filtering
+  const permissionFilteredMenu = useMemo(
+    () => filterMenuByPermissions(menuItems),
+    [filterMenuByPermissions]
+  );
 
   const handleToggleCollapse = () => {
     setIsCollapsed((prev) => !prev);
@@ -94,7 +146,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     []
   );
 
-  const filteredMenuItems = filterMenuItems(menuItems, searchQuery);
+  const filteredMenuItems = filterMenuItems(
+    permissionFilteredMenu,
+    searchQuery
+  );
+
   const mobileOverlay = isMobileOpen && (
     <div
       className="fixed inset-0 bg-black/50 z-40 lg:hidden transition-opacity duration-300"
@@ -182,18 +238,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex-1 overflow-y-auto scrollbar-hide bg-[#212222] text-white sidebar-container">
           <ScrollArea className="px-2 py-2">
             <div className="space-y-1 ">
-              {filteredMenuItems.map((item) => (
-                <MenuItem
-                  key={item.id}
-                  item={item}
-                  level={0}
-                  isCollapsed={isCollapsed}
-                  expandedItems={expandedItems}
-                  onToggleExpand={handleToggleExpand}
-                  onItemClick={handleItemClick}
-                  currentPath={pathname}
-                />
-              ))}
+              {filteredMenuItems.length > 0
+                ? filteredMenuItems.map((item) => (
+                    <MenuItem
+                      key={item.id}
+                      item={item}
+                      level={0}
+                      isCollapsed={isCollapsed}
+                      expandedItems={expandedItems}
+                      onToggleExpand={handleToggleExpand}
+                      onItemClick={handleItemClick}
+                      currentPath={pathname}
+                    />
+                  ))
+                : !isCollapsed && (
+                    <div className="text-center text-muted-foreground text-sm py-8">
+                      {searchQuery
+                        ? "No menu items found"
+                        : "No accessible menu items"}
+                    </div>
+                  )}
             </div>
           </ScrollArea>
         </div>

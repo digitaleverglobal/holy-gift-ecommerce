@@ -1,3 +1,4 @@
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { MenuItem } from "@/types/sidebar";
 
 export const menuData: MenuItem[] = [
@@ -6,6 +7,7 @@ export const menuData: MenuItem[] = [
     label: "Dashboard",
     icon: "LayoutDashboard",
     href: "/admin/dashboard",
+    permission: PERMISSIONS.DASHBOARD.VIEW,
     isActive: true,
   },
   {
@@ -13,6 +15,7 @@ export const menuData: MenuItem[] = [
     label: "POS",
     icon: "Printer",
     href: "/admin/pos",
+    permission: PERMISSIONS.ORDER.POS,
   },
   {
     id: "order-management",
@@ -21,27 +24,29 @@ export const menuData: MenuItem[] = [
     children: [
       {
         id: "order-create",
+        permission: PERMISSIONS.ORDER.CREATE,
         label: "Create Order",
         href: "/admin/order-management/create",
       },
       {
+        permission: PERMISSIONS.ORDER.ALL,
         id: "order-management",
         label: "All Orders",
-        href: `/admin/order-management?from=${
-          new Date(new Date().setDate(new Date().getDate() - 30))
-            .toISOString()
-            .split("T")[0]
-        }+00%3A00%3A00&to=${
-          new Date().toISOString().split("T")[0]
-        }+23%3A59%3A59&page=1`,
+        href: `/admin/order-management?from=${new Date(new Date().setDate(new Date().getDate() - 30))
+          .toISOString()
+          .split("T")[0]
+          }+00%3A00%3A00&to=${new Date().toISOString().split("T")[0]
+          }+23%3A59%3A59&page=1`,
       },
       {
+        permission: PERMISSIONS.INCOMPLETE_ORDER.VIEW,
         id: "incomplete-orders",
         label: "Incomplete Orders",
         href: "/admin/order-management/orders/incomplete-orders",
       },
 
       {
+        permission: PERMISSIONS.ORDER.RETURN_COLLECTION,
         id: "return-collection",
         label: "Return Collection",
         href: "/admin/order-management/return-collection",
@@ -50,11 +55,13 @@ export const menuData: MenuItem[] = [
         id: "blocked-customers",
         label: "Blocked Customers",
         href: "/admin/order-management/blocked-customers",
+        permission: PERMISSIONS.ORDER.BLOCK_CUSTOMER_VIEW,
       },
       {
         id: "whitelisted-customer",
         label: "Whitelisted Customers",
         href: "/admin/order-management/whitelisted-customer",
+        permission: PERMISSIONS.ORDER.WHITE_LIST_CUSTOMER_VIEW,
       },
     ],
   },
@@ -63,12 +70,14 @@ export const menuData: MenuItem[] = [
     label: "Pre-Order",
     icon: "ScrollText",
     href: "/admin/pre-orders",
+    permission: PERMISSIONS.ORDER.PRE_ORDER,
   },
   {
     id: "follow-ups",
     label: "Follow Ups",
     icon: "Calendar",
     href: "/admin/followups",
+    permission: PERMISSIONS.CUSTOMER.FOLLOWUPS,
   },
   {
     id: "product-management",
@@ -79,21 +88,25 @@ export const menuData: MenuItem[] = [
         id: "categories",
         label: "Categories",
         href: "/admin/product-management/categories",
+        permission: PERMISSIONS.CATEGORY.VIEW,
       },
       {
         id: "brands",
         label: "Brands",
         href: "/admin/product-management/brands",
+        permission: PERMISSIONS.BRANDS.VIEW,
       },
       {
         id: "product-attributes",
         label: "Attributes",
         href: "/admin/product-management/attributes",
+        permission: PERMISSIONS.ATTRIBUTE.VIEW,
       },
       {
         id: "suppliers",
         label: "Suppliers",
         href: "/admin/product-management/suppliers",
+        permission: PERMISSIONS.SUPPLIER.ADD,
       },
       {
         id: "products",
@@ -103,16 +116,19 @@ export const menuData: MenuItem[] = [
             id: "all-products",
             label: "All Products",
             href: "/admin/product-management/products/all",
+            permission: PERMISSIONS.PRODUCT.VIEW,
           },
           {
             id: "add-product",
             label: "Add Product",
             href: "/admin/product-management/products/add",
+            permission: PERMISSIONS.PRODUCT.VIEW,
           },
           {
             id: "bulk-upload",
             label: "Bulk Upload",
             href: "/admin/product-management/products/bulk-upload",
+            // permission: PERMISSIONS.PRODUCT.VIEW,
           },
         ],
       },
@@ -120,6 +136,7 @@ export const menuData: MenuItem[] = [
         id: "highlight-products",
         label: "Highlight Products",
         href: "/admin/product-management/highlight-products",
+        permission: PERMISSIONS.HIGHLIGHT.VIEW,
       },
     ],
   },
@@ -132,12 +149,14 @@ export const menuData: MenuItem[] = [
         id: "purchase",
         label: "Purchase",
         href: "/admin/inventory/purchase",
+        permission: PERMISSIONS.PURCHASE.CREATE_VIEW,
       },
 
       {
         id: "stock-adjustment",
         label: "Stock Adjustment",
         href: "/admin/inventory/stock-adjustment",
+        permission: PERMISSIONS.STOCK_ADJUSTMENT.VIEW,
       },
     ],
   },
@@ -150,17 +169,20 @@ export const menuData: MenuItem[] = [
         id: "customers",
         label: "Customers",
         href: "/admin/user-management/customers",
+        permission: PERMISSIONS.CUSTOMER.VIEW,
       },
       {
         id: "admins",
         label: "Admins",
         href: "/admin/user-management/admins",
+        permission: PERMISSIONS.ADMIN.MANAGE,
       },
 
       {
         id: "roles-permissions",
         label: "Roles & Permissions",
         href: "/admin/user-management/roles-permissions",
+        permission: PERMISSIONS.ROLE_PERMISSION.VIEW,
       },
     ],
   },
@@ -173,16 +195,19 @@ export const menuData: MenuItem[] = [
         id: "employee-activities",
         label: "Employee Activities",
         href: "/admin/reports/employee-activities",
+        permission: PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY,
       },
       {
         id: "employee-performance",
         label: "Employee Performance",
         href: "/admin/reports/employee-performance",
+        permission: PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY,
       },
       {
         id: "summary",
         label: "Summary",
         href: "/admin/reports/summary",
+        permission: PERMISSIONS.OTHER_INCOMES.VIEW,
       },
     ],
   },
@@ -195,16 +220,19 @@ export const menuData: MenuItem[] = [
         id: "coupons",
         label: "Coupons",
         href: "/admin/promotion-management/coupons",
+        permission: PERMISSIONS.COUPONS.VIEW,
       },
       {
         id: "campaign",
         label: "Campaign",
         href: "/admin/promotion-management/campaign/campaign-list",
+        permission: PERMISSIONS.CAMPAIGN.MANAGE,
       },
       {
         id: "collection",
         label: "Collection",
         href: "/admin/promotion-management/collection/collection-list",
+        permission: PERMISSIONS.COLLECTION.MANAGE,
       },
     ],
   },
@@ -217,16 +245,19 @@ export const menuData: MenuItem[] = [
         id: "cash-in-hand",
         label: "Cash In Hand",
         href: "/admin/cashbook/cash-in-hand",
+        permission: PERMISSIONS.OTHER_INCOMES.VIEW,
       },
       {
         id: "incomes",
         label: "Incomes",
         href: "/admin/cashbook/incomes",
+        permission: PERMISSIONS.OTHER_INCOMES.VIEW,
       },
       {
         id: "expenses",
         label: "Expenses",
         href: "/admin/cashbook/expenses",
+        permission: PERMISSIONS.OTHER_EXPENSE.VIEW,
       },
     ],
   },
@@ -235,24 +266,28 @@ export const menuData: MenuItem[] = [
     label: "Support",
     icon: "Headphones",
     href: "/admin/support",
+    permission: PERMISSIONS.SUPPORT.MANAGE,
   },
   {
     id: "fraud-checker",
     label: "Fraud Checker",
     icon: "CircleCheckBig",
     href: "/admin/fraud-checker",
+    permission: PERMISSIONS.OTHERS.FRAUD_CHECKER,
   },
   {
     id: "profit-loss",
     label: "Daily Profit & Loss",
     icon: "TrendingUp",
     href: "/admin/daily-profit-loss",
+    permission: PERMISSIONS.DAILY_LOSS_PROFIT.VIEW,
   },
   {
     id: "ip-mobile-blocked",
     label: "IP & Mobile Blocked",
     icon: "Lock",
     href: "/admin/ip-mobile-blocked",
+    permission: PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED,
   },
   {
     id: "settings",
@@ -263,41 +298,49 @@ export const menuData: MenuItem[] = [
         id: "general-settings",
         label: "General ",
         href: "/admin/settings/general",
+        permission: PERMISSIONS.SETTINGS.GENERAL,
       },
       {
         id: "order-limiter",
         label: "Order Limiter ",
         href: "/admin/settings/order-limiter",
+        permission: PERMISSIONS.SETTINGS.ORDER_LIMITER,
       },
       {
         id: "gateway",
         label: "Gateway",
         href: "/admin/settings/gateway",
+        permission: PERMISSIONS.SETTINGS.GATEWAY,
       },
       {
         id: "delivery-settings",
         label: "Delivery ",
         href: "/admin/settings/shipping",
+        permission: PERMISSIONS.SETTINGS.COURIER,
       },
       {
         id: "sms-settings",
         label: "SMS ",
         href: "/admin/settings/sms",
+        permission: PERMISSIONS.SETTINGS.SMS,
       },
       {
         id: "email-settings",
         label: "Email ",
         href: "/admin/settings/email",
+        permission: PERMISSIONS.SETTINGS.EMAIL,
       },
       {
         id: "invoice-settings",
         label: "Invoice ",
         href: "/admin/settings/invoice",
+        permission: PERMISSIONS.SETTINGS.INVOICE,
       },
       {
         id: "site-settings",
         label: "Site Settings",
         href: "/admin/settings/site",
+        permission: PERMISSIONS.SETTINGS.SITE,
       },
     ],
   },
@@ -310,26 +353,31 @@ export const menuData: MenuItem[] = [
         id: "navbar",
         label: "Navbar",
         href: "/admin/content-management/navbar",
+        permission: PERMISSIONS.CONTENT_MANAGEMENT.MANAGE,
       },
       {
         id: "hero-sections",
         label: "Hero Sections",
         href: "/admin/content-management/hero-sections",
+        permission: PERMISSIONS.CONTENT_MANAGEMENT.MANAGE,
       },
       {
         id: "social-links",
         label: "Social Links",
         href: "/admin/content-management/social-links",
+        permission: PERMISSIONS.CONTENT_MANAGEMENT.MANAGE,
       },
       {
         id: "static-pages",
         label: "Static Pages",
         href: "/admin/content-management/static-pages",
+        permission: PERMISSIONS.CONTENT_MANAGEMENT.MANAGE,
       },
       {
         id: "faq",
         label: "FAQ",
         href: "/admin/content-management/faq",
+        // permission: PERMISSIONS.CONTENT_MANAGEMENT.MANAGE,
       },
     ],
   },

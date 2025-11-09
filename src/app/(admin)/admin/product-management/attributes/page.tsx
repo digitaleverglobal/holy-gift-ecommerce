@@ -1,12 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
-import AttributeSkeleton from "@/features/admin/attributes/components/AttributeSkeleton";
 import AttributesPage from "@/features/admin/attributes/components/AttributesPage";
 import {
   getAttributeItems,
   getAttributes,
 } from "@/features/admin/attributes/lib/api/getAttributeServer";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
