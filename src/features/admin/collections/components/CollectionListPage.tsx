@@ -51,6 +51,8 @@ import Pagination from "@/components/Shared/Pagination";
 import { collectionsApi } from "../lib/apis/collectionsApi";
 import { ColumnDef } from "@tanstack/react-table";
 import { DeleteCollectionConfirmDialog } from "./DeleteCollectionConfirmDialog";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 export function CollectionsListPage({
   collectionsResponse,
@@ -271,51 +273,63 @@ export function CollectionsListPage({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() =>
-                  router.push(
-                    `/admin/promotion-management/collection/view/${collection._id}`
-                  )
-                }
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.CAMPAIGN.MANAGE}
               >
-                <Eye className="mr-2 h-4 w-4" />
-                View Collection
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() =>
-                  router.push(
-                    `/admin/promotion-management/collection/edit/${collection._id}`
-                  )
-                }
+                <DropdownMenuItem
+                  onClick={() =>
+                    router.push(
+                      `/admin/promotion-management/collection/view/${collection._id}`
+                    )
+                  }
+                >
+                  <Eye className="mr-2 h-4 w-4" />
+                  View Collection
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    router.push(
+                      `/admin/promotion-management/collection/edit/${collection._id}`
+                    )
+                  }
+                >
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit Collection
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.CAMPAIGN.MANAGE}
               >
-                <Edit className="mr-2 h-4 w-4" />
-                Edit Collection
-              </DropdownMenuItem>
-              {/* <DropdownMenuItem>
-                <Copy className="mr-2 h-4 w-4" />
-                Duplicate Collection
-              </DropdownMenuItem> */}
-              <DropdownMenuItem onClick={() => handleToggleStatus(collection)}>
-                {collection.status === "active" ? (
-                  <>
-                    <Package className="mr-2 h-4 w-4" />
-                    Deactivate
-                  </>
-                ) : (
-                  <>
-                    <EyeIcon className="mr-2 h-4 w-4" />
-                    Activate
-                  </>
-                )}
-              </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => handleToggleStatus(collection)}
+                >
+                  {collection.status === "active" ? (
+                    <>
+                      <Package className="mr-2 h-4 w-4" />
+                      Deactivate
+                    </>
+                  ) : (
+                    <>
+                      <EyeIcon className="mr-2 h-4 w-4" />
+                      Activate
+                    </>
+                  )}
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-red-600"
-                onClick={() => setDeleteCollection(collection)}
+
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.CAMPAIGN.MANAGE}
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete Collection
-              </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-red-600"
+                  onClick={() => setDeleteCollection(collection)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete Collection
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
             </DropdownMenuContent>
           </DropdownMenu>
         );
@@ -333,12 +347,14 @@ export function CollectionsListPage({
             Organize and curate product collections for better discovery
           </p>
         </div>
-        <Link href="/admin/promotion-management/collection/create-collection">
-          <Button className="  transition-all duration-300">
-            <Plus className="mr-2 h-4 w-4" />
-            Create Collection
-          </Button>
-        </Link>
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.CAMPAIGN.MANAGE}>
+          <Link href="/admin/promotion-management/collection/create-collection">
+            <Button className="  transition-all duration-300">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Collection
+            </Button>
+          </Link>
+        </StrictUserPermissionsWrapper>
       </div>
 
       {/* Stats Cards */}

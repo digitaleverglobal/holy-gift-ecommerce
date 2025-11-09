@@ -50,6 +50,8 @@ import {
   getCustomerLevelTitle,
   getCustomerLevelBadgeClass,
 } from "@/features/admin/customers/utils/customer";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -832,64 +834,64 @@ Due: ${row.original.due_amount}
       enableSorting: false,
       enableHiding: false,
     },
-    {
-      accessorKey: "note",
-      header: "Note",
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <TableNoteComponent
-            data={{
-              id: row.original?._id,
-              note: row?.original?.staff_note?.content || "",
-              url: "/order-management/stuff-note",
-            }}
-          />
-          <div className="flex-shrink-0">
-            {row.original?.is_printed ? (
-              <div className="relative group">
-                <Printer className="h-4 w-4 text-primary fill-accent-foreground" />
-                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
-                  <div className="text-center">
-                    <div className="font-semibold text-green-400">Printed</div>
-                    {row.original?.printed_at && (
-                      <div className="text-gray-200 mt-1">
-                        <div>
-                          📅{" "}
-                          {new Date(
-                            row.original.printed_at
-                          ).toLocaleDateString()}
-                        </div>
-                        <div>
-                          🕒{" "}
-                          {new Date(
-                            row.original.printed_at
-                          ).toLocaleTimeString()}
-                        </div>
-                      </div>
-                    )}
-                    {row.original?.printed_by && (
-                      <div className="text-blue-300 mt-1">
-                        👤 By:{" "}
-                        {typeof row.original.printed_by === "object"
-                          ? (row.original.printed_by as any)?.name || "Admin"
-                          : "Admin"}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="relative group">
-                <Printer className="h-4 w-4 text-gray-400" />
-                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                  Not Printed
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      ),
-    },
+    // {
+    //   accessorKey: "note",
+    //   header: "Note",
+    //   cell: ({ row }) => (
+    //     <div className="flex items-center gap-2">
+    //       <TableNoteComponent
+    //         data={{
+    //           id: row.original?._id,
+    //           note: row?.original?.staff_note?.content || "",
+    //           url: "/order-management/stuff-note",
+    //         }}
+    //       />
+    //       <div className="flex-shrink-0">
+    //         {row.original?.is_printed ? (
+    //           <div className="relative group">
+    //             <Printer className="h-4 w-4 text-primary fill-accent-foreground" />
+    //             <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+    //               <div className="text-center">
+    //                 <div className="font-semibold text-green-400">Printed</div>
+    //                 {row.original?.printed_at && (
+    //                   <div className="text-gray-200 mt-1">
+    //                     <div>
+    //                       📅{" "}
+    //                       {new Date(
+    //                         row.original.printed_at
+    //                       ).toLocaleDateString()}
+    //                     </div>
+    //                     <div>
+    //                       🕒{" "}
+    //                       {new Date(
+    //                         row.original.printed_at
+    //                       ).toLocaleTimeString()}
+    //                     </div>
+    //                   </div>
+    //                 )}
+    //                 {row.original?.printed_by && (
+    //                   <div className="text-blue-300 mt-1">
+    //                     👤 By:{" "}
+    //                     {typeof row.original.printed_by === "object"
+    //                       ? (row.original.printed_by as any)?.name || "Admin"
+    //                       : "Admin"}
+    //                   </div>
+    //                 )}
+    //               </div>
+    //             </div>
+    //           </div>
+    //         ) : (
+    //           <div className="relative group">
+    //             <Printer className="h-4 w-4 text-gray-400" />
+    //             <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+    //               Not Printed
+    //             </div>
+    //           </div>
+    //         )}
+    //       </div>
+    //     </div>
+    //   ),
+    // },
     {
       accessorKey: "invoiceId",
       header: "Invoice ID",
@@ -1153,12 +1155,12 @@ Due: ${row.original.due_amount}
                         (row.original as any).steadfast_status === "delivered"
                           ? "bg-green-100 text-green-800"
                           : (row.original as any).steadfast_status ===
-                            "in_review"
-                          ? "bg-yellow-100 text-yellow-800"
-                          : (row.original as any).steadfast_status ===
-                            "cancelled"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-blue-100 text-blue-800"
+                              "in_review"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : (row.original as any).steadfast_status ===
+                                "cancelled"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-blue-100 text-blue-800"
                       }`}
                     >
                       {(row.original as any).steadfast_status}
@@ -1526,40 +1528,123 @@ Due: ${row.original.due_amount}
         <h5 className="text-xl font-semibold mb-2">Actions</h5>
         <hr className="mb-4" />
         <div className="flex flex-wrap gap-3">
-          {actionButtons.map((btn) => (
-            <Button
-              key={btn.key}
-              variant={btn.key === "printSelected" ? "default" : "outline"}
-              className={btn.color}
-              onClick={() =>
-                // handleActionClick(btn.key, btn.toastMsg, btn.handler)
-                handleActionClick(btn.key, btn.handler)
-              }
+          {/* {actionButtons.map((btn) => (
+            <>
+              {btn.key === "printSelected" ? (
+                <StrictUserPermissionsWrapper
+                  permission={PERMISSIONS.ORDER.PRINT_SELECTED}
+                >
+                  <Button
+                    key={btn.key}
+                    variant={btn.key === "printSelected" ? "ghost" : "outline"}
+                    className={btn.color}
+                    onClick={() =>
+                      // handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                      handleActionClick(btn.key, btn.handler)
+                    }
+                  >
+                    {btn.label}
+                  </Button>
+                </StrictUserPermissionsWrapper>
+              ) : (
+                <>
+                  <Button
+                    key={btn.key}
+                    variant={"outline"}
+                    className={btn.color}
+                    onClick={() =>
+                      // handleActionClick(btn.key, btn.toastMsg, btn.handler)
+                      handleActionClick(btn.key, btn.handler)
+                    }
+                  >
+                    {btn.label}
+                  </Button>
+                </>
+              )}
+            </>
+          ))} */}
+          <div className="flex flex-wrap gap-3">
+            {/* Print Selected Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.PRINT_SELECTED}
             >
-              {btn.label}
-            </Button>
-          ))}
+              <Button
+                variant="ghost"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={() =>
+                  handleActionClick("printSelected", handlePrintSelected)
+                }
+              >
+                Print Selected
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Print Barcode Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.PRINT_BARCODE}
+            >
+              <Button
+                variant="outline"
+                className="border-green-600 text-white bg-emerald-500"
+                onClick={() =>
+                  handleActionClick("printBarcode", handlePrintBarcode)
+                }
+              >
+                Print Barcode
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Export Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.EXPORT_ORDER_DATA}
+            >
+              <Button
+                variant="outline"
+                className="border-rose-600 text-white bg-rose-500"
+                onClick={() =>
+                  handleActionClick("export", handleExportSelected)
+                }
+              >
+                Export
+              </Button>
+            </StrictUserPermissionsWrapper>
+
+            {/* Send SMS Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.ORDER_SEND_SMS}
+            >
+              <Button
+                variant="outline"
+                className="border-pink-600 text-white bg-pink-500"
+                onClick={() => handleActionClick("sendSMS", handleSendSMS)}
+              >
+                Send SMS
+              </Button>
+            </StrictUserPermissionsWrapper>
+          </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
-          <div>
-            <h5 className="text-md text-[#333333] mt-5 font-semibold mb-2">
-              Transfer To*
-            </h5>
-            <SelectComboWithSearch
-              options={employee}
-              placeholder="Select an Employee"
-              className="w-auto"
-              value={
-                employee.find((emp) => emp?.value === selectedEmployeeId)
-                  ?.value || undefined
-              }
-              onChange={(data) => setSelectedEmployeeId(data)}
-            />
-            <TransferButton
-              selectedEmployeeId={selectedEmployeeId}
-              table={table}
-            />
-          </div>
+          <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.TRANSFER}>
+            <div>
+              <h5 className="text-md text-[#333333] mt-5 font-semibold mb-2">
+                Transfer To*
+              </h5>
+              <SelectComboWithSearch
+                options={employee}
+                placeholder="Select an Employee"
+                className="w-auto"
+                value={
+                  employee.find((emp) => emp?.value === selectedEmployeeId)
+                    ?.value || undefined
+                }
+                onChange={(data) => setSelectedEmployeeId(data)}
+              />
+              <TransferButton
+                selectedEmployeeId={selectedEmployeeId}
+                table={table}
+              />
+            </div>
+          </StrictUserPermissionsWrapper>
 
           {/* Bulk Status Change Section */}
           {statusOptions.length > 0 && (

@@ -66,6 +66,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import CouponSummary from "./CouponSummary";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 interface CouponsPageProps {
   couponsData: {
@@ -294,13 +296,18 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <Button
-                onClick={() => setIsAddDialogOpen(true)}
-                className=" cursor-pointer"
+
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.COUPONS.VIEW}
               >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Coupon
-              </Button>
+                <Button
+                  onClick={() => setIsAddDialogOpen(true)}
+                  className=" cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Coupon
+                </Button>
+              </StrictUserPermissionsWrapper>
             </div>
           </CardContent>
         </Card>
@@ -457,8 +464,8 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                                     usagePercentage >= 100
                                       ? "bg-red-500"
                                       : usagePercentage >= 80
-                                      ? "bg-orange-500"
-                                      : "bg-green-500"
+                                        ? "bg-orange-500"
+                                        : "bg-green-500"
                                   }`}
                                   style={{
                                     width: `${Math.min(usagePercentage, 100)}%`,
@@ -492,8 +499,8 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                                 status === "active"
                                   ? "bg-green-100 text-green-800 hover:bg-green-100"
                                   : status === "expired"
-                                  ? "bg-red-100 text-red-800 hover:bg-red-100"
-                                  : "bg-orange-100 text-orange-800 hover:bg-orange-100"
+                                    ? "bg-red-100 text-red-800 hover:bg-red-100"
+                                    : "bg-orange-100 text-orange-800 hover:bg-orange-100"
                               }
                             >
                               {status.charAt(0).toUpperCase() + status.slice(1)}
@@ -507,30 +514,44 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  onClick={() => setViewCoupon(coupon)}
-                                  className="cursor-pointer"
+                                <StrictUserPermissionsWrapper
+                                  permission={PERMISSIONS.COUPONS.VIEW}
                                 >
-                                  <Eye className="mr-2 h-4 w-4" />
-                                  View Details
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => setEditCoupon(coupon)}
-                                  className="cursor-pointer"
+                                  <DropdownMenuItem
+                                    onClick={() => setViewCoupon(coupon)}
+                                    className="cursor-pointer"
+                                  >
+                                    <Eye className="mr-2 h-4 w-4" />
+                                    View Details
+                                  </DropdownMenuItem>
+                                </StrictUserPermissionsWrapper>
+
+                                <StrictUserPermissionsWrapper
+                                  permission={PERMISSIONS.COUPONS.VIEW}
                                 >
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit Coupon
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => {
-                                    setDeleteCouponData(coupon);
-                                    setIsDeleteDialogOpen(true);
-                                  }}
-                                  className="text-red-600 cursor-pointer"
+                                  <DropdownMenuItem
+                                    onClick={() => setEditCoupon(coupon)}
+                                    className="cursor-pointer"
+                                  >
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit Coupon
+                                  </DropdownMenuItem>
+                                </StrictUserPermissionsWrapper>
+
+                                <StrictUserPermissionsWrapper
+                                  permission={PERMISSIONS.COUPONS.VIEW}
                                 >
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setDeleteCouponData(coupon);
+                                      setIsDeleteDialogOpen(true);
+                                    }}
+                                    className="text-red-600 cursor-pointer"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </StrictUserPermissionsWrapper>
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>

@@ -6,11 +6,17 @@ import EmployeeOrders from "./EmployeeOrders";
 import OrderByLocation from "./OrderByLocation";
 import CourierStatuses from "./CourierStatuses";
 import OrderPreviousStatus from "./OrderPreviousStatus";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const UtilButtons = ({}: { data: OrderDetailsProps[] }) => {
   return (
     <div className="mt-5 flex items-center gap-2.5">
-      <PrintOrders />
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.ORDER.PRINT_SELECTED}
+      >
+        <PrintOrders />
+      </StrictUserPermissionsWrapper>
       <OrderSource />
       <EmployeeOrders />
       <OrderByLocation />

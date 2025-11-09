@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import ConfigureGatewayFormSkeleton from "@/features/admin/gateway/components/ConfigureGatewayFormSkeleton";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
@@ -18,13 +19,10 @@ const page = async () => {
   }
   return (
     <div>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.SETTINGS.GATEWAY}
-        loader={<ConfigureGatewayFormSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.GATEWAY}>
         <Breadcrumbs items={breadcrumbsItems} />
         {/* <ConfigureGatewayForm /> */}
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </div>
   );
 };

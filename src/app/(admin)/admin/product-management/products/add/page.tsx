@@ -7,7 +7,7 @@ import React from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 const page = async () => {
   // Fetch attributes data in the server component
@@ -29,13 +29,13 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapperNew permissionCode={PERMISSIONS.PRODUCT.VIEW}>
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
         <Breadcrumbs items={breadcrumbsItems} />
         <AddProductPage
           attributes={attributes}
           attributeItems={attributeItems}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

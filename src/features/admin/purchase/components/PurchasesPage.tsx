@@ -44,6 +44,8 @@ import {
 import { DatePickerWithRange } from "./DatePickerWithRange";
 import { PurchaseHistoryDataTable } from "./paymentHistory/PaymentHistoryDataTable";
 import { IUserSession } from "@/hook/useHasPermission";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 interface PurchasesPageProps {
   purchasesData: PurchasesPartialResponse;
@@ -326,15 +328,19 @@ export default function PurchasesPage({
           <TabsContent value="purchases" className="space-y-6">
             {/* Filters */}
             <div className="flex gap-2 justify-end">
-              <Button
-                onClick={() => {
-                  router.push("/admin/inventory/purchase/create");
-                }}
-                className="cursor-pointer"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.PURCHASE.CREATE_VIEW}
               >
-                <Plus className=" h-4 w-4" />
-                Create Purchase
-              </Button>
+                <Button
+                  onClick={() => {
+                    router.push("/admin/inventory/purchase/create");
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Plus className=" h-4 w-4" />
+                  Create Purchase
+                </Button>
+              </StrictUserPermissionsWrapper>
             </div>
 
             <Card>

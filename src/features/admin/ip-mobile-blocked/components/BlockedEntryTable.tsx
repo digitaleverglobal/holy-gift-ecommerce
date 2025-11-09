@@ -48,6 +48,8 @@ import {
   BlockedEntryFilters,
   BLOCKED_ENTRY_TYPES,
 } from "../types/blockedEntryTypes";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 interface BlockedEntryTableProps {
   data: BlockedEntryTableData[];
@@ -344,14 +346,18 @@ export default function BlockedEntryTable({
                     <TableCell className="text-right">
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletingId === entry._id}
+                          <StrictUserPermissionsWrapper
+                            permission={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
                           >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:text-destructive"
+                              disabled={deletingId === entry._id}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </StrictUserPermissionsWrapper>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>

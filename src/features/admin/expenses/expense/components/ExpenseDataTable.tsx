@@ -43,6 +43,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Expense, ExpensePurpose } from "../types/expense.types";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface ExpenseDataTableProps {
   data: Expense[];
@@ -234,29 +236,41 @@ export function ExpenseDataTable({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuSeparator />{" "}
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_EXPENSE.VIEW}
+              >
+                <DropdownMenuItem
+                  onClick={() => onView(expense)}
+                  className="cursor-pointer"
+                >
+                  <Eye className="mr-2 h-4 w-4" />
+                  View Details
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_EXPENSE.VIEW}
+              >
+                <DropdownMenuItem
+                  onClick={() => onEdit(expense)}
+                  className="cursor-pointer"
+                >
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit Expense
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => onView(expense)}
-                className="cursor-pointer"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_EXPENSE.VIEW}
               >
-                <Eye className="mr-2 h-4 w-4" />
-                View Details
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onEdit(expense)}
-                className="cursor-pointer"
-              >
-                <Edit className="mr-2 h-4 w-4" />
-                Edit Expense
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => onDelete(expense)}
-                className="text-destructive cursor-pointer"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onDelete(expense)}
+                  className="text-destructive cursor-pointer"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
             </DropdownMenuContent>
           </DropdownMenu>
         );

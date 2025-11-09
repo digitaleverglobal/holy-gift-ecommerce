@@ -41,6 +41,8 @@ import {
   FileText,
 } from "lucide-react";
 import { CashInHand } from "../types/cash-in-hand.types";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface CashInHandDataTableProps {
   data: CashInHand[];
@@ -193,28 +195,40 @@ export function CashInHandDataTable({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() => onView(cashInHand)}
-                className="cursor-pointer"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_INCOMES.VIEW}
               >
-                <Eye className="mr-2 h-4 w-4" />
-                View Details
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onEdit(cashInHand)}
-                className="cursor-pointer"
+                <DropdownMenuItem
+                  onClick={() => onView(cashInHand)}
+                  className="cursor-pointer"
+                >
+                  <Eye className="mr-2 h-4 w-4" />
+                  View Details
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_INCOMES.VIEW}
               >
-                <Edit className="mr-2 h-4 w-4" />
-                Edit
-              </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onEdit(cashInHand)}
+                  className="cursor-pointer"
+                >
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => onDelete(cashInHand)}
-                className="cursor-pointer text-red-600"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_INCOMES.VIEW}
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => onDelete(cashInHand)}
+                  className="cursor-pointer text-red-600"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
             </DropdownMenuContent>
           </DropdownMenu>
         );

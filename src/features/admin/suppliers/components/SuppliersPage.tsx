@@ -58,6 +58,8 @@ import SupplierSummary from "./SupplierSummary";
 import { useRouter, useSearchParams } from "next/navigation";
 import Pagination from "@/components/Shared/Pagination";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 type SortField = "name" | "email" | "phone" | "previous_due" | "created_at";
 type SortOrder = "asc" | "desc";
@@ -228,10 +230,12 @@ export default function SuppliersPage({
               Manage your supplier relationships and track outstanding payments.
             </p>
           </div>
-          <Button onClick={() => setIsAddDialogOpen(true)} className="">
-            <Plus className="h-4 w-4" />
-            Add Supplier
-          </Button>
+          <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPLIER.ADD}>
+            <Button onClick={() => setIsAddDialogOpen(true)} className="">
+              <Plus className="h-4 w-4" />
+              Add Supplier
+            </Button>
+          </StrictUserPermissionsWrapper>
         </div>
 
         {/* Stats */}

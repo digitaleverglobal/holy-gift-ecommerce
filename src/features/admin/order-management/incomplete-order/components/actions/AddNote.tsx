@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -20,7 +20,14 @@ import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { IIncompleteOrderNote } from "@/features/admin/orders/schema/IncompleteORderNoteSchema";
 import { IAdmin } from "@/features/admin/admins/types/admin.types";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const noteSchema = z.object({
   note: z.string().min(1, "Note is required"),
@@ -34,7 +41,11 @@ interface AddNoteProps {
   url?: string;
 }
 
-const AddNote = ({ orderId, notes: initialNotes = [], url = "/order-management/incomplete-order/notes" }: AddNoteProps) => {
+const AddNote = ({
+  orderId,
+  notes: initialNotes = [],
+  url = "/order-management/incomplete-order/notes",
+}: AddNoteProps) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -56,14 +67,12 @@ const AddNote = ({ orderId, notes: initialNotes = [], url = "/order-management/i
         id: orderId,
         note: values.note,
       });
-router.refresh()
+      router.refresh();
       toast.success(response.data?.data?.message || "Note added successfully");
       reset();
     } catch (error: any) {
       console.error("Error adding note:", error);
-      toast.error(
-        error.response?.data?.error?.message || "Failed to add note"
-      );
+      toast.error(error.response?.data?.error?.message || "Failed to add note");
     } finally {
       setLoading(false);
     }
@@ -80,9 +89,9 @@ router.refresh()
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button 
-          variant={'outline'} 
-          className='w-full border-none justify-start p-2'
+        <Button
+          variant={"outline"}
+          className="w-full border-none justify-start p-2"
         >
           <FileText className="h-4 w-4 mr-2" />
           Notes ({initialNotes.length})
@@ -92,7 +101,7 @@ router.refresh()
         <DialogHeader>
           <DialogTitle>Order Notes</DialogTitle>
         </DialogHeader>
-        
+
         {/* Notes List */}
         <div className="flex-1 overflow-y-auto space-y-4 max-h-96">
           {fetching ? (
@@ -109,7 +118,7 @@ router.refresh()
                 const admin = note?.created_by as IAdmin;
                 const userName = admin?.name || "Unknown User";
                 const userEmail = admin?.email;
-                
+
                 return (
                   <div
                     key={note._id.toString()}
@@ -140,54 +149,60 @@ router.refresh()
                         {formatDate(note.createdAt)}
                       </div>
                     </div>
-                    <p className="text-sm whitespace-pre-wrap">{note.content}</p>
+                    <p className="text-sm whitespace-pre-wrap">
+                      {note.content}
+                    </p>
                   </div>
                 );
               })}
             </TooltipProvider>
           )}
         </div>
-
-        {/* Add Note Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 border-t pt-4">
-          <div>
-            <label htmlFor="note" className="block text-sm font-medium mb-2">
-              Add New Note*
-            </label>
-            <textarea
-              id="note"
-              {...register("note")}
-              className="mt-1 block w-full border rounded-md p-2 min-h-[80px] focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
-              rows={3}
-              disabled={loading}
-              placeholder="Enter your note here..."
-            />
-            {errors.note && (
-              <p className="text-red-500 text-xs mt-1">
-                {errors.note.message}
-              </p>
-            )}
-          </div>
-          <DialogFooter className="flex space-x-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setOpen(false);
-                reset();
-              }}
-              disabled={loading}
-            >
-              Close
-            </Button>
-            <Button
-              type="submit"
-              disabled={loading}
-            >
-              {loading ? "Adding Note..." : "Add Note"}
-            </Button>
-          </DialogFooter>
-        </form>
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.INCOMPLETE_CREATE_NOTE}
+        >
+          {" "}
+          {/* Add Note Form */}
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-4 border-t pt-4"
+          >
+            <div>
+              <label htmlFor="note" className="block text-sm font-medium mb-2">
+                Add New Note*
+              </label>
+              <textarea
+                id="note"
+                {...register("note")}
+                className="mt-1 block w-full border rounded-md p-2 min-h-[80px] focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                rows={3}
+                disabled={loading}
+                placeholder="Enter your note here..."
+              />
+              {errors.note && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.note.message}
+                </p>
+              )}
+            </div>
+            <DialogFooter className="flex space-x-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setOpen(false);
+                  reset();
+                }}
+                disabled={loading}
+              >
+                Close
+              </Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? "Adding Note..." : "Add Note"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </StrictUserPermissionsWrapper>
       </DialogContent>
     </Dialog>
   );
