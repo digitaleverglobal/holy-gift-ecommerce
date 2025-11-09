@@ -185,15 +185,15 @@ export const getCustomerLevel = (
   completedOrders: number,
   cancelledOrders: number = 0
 ): number => {
-  // Fraud detection - if customer has 3+ cancelled orders, mark as fraud
-  if (cancelledOrders >= 3) return -1; // Fraud
+  // Fraud detection - if customer has 0 completed and 3+ cancelled orders
+  if (completedOrders === 0 && cancelledOrders >= 3) return -1; // Fraud
 
   // Regular level progression based on completed orders
   if (completedOrders >= 11) return 4; // Platinum
   if (completedOrders >= 6) return 3; // Gold
-  if (completedOrders >= 3) return 2; // Silver
-  if (completedOrders === 2) return 1; // Regular
-  return 0; // New (0-1 orders)
+  if (completedOrders >= 2 && completedOrders <= 5) return 2; // Silver (2-5 completed)
+  if (completedOrders === 1) return 1; // Regular (1 completed)
+  return 0; // New (0 completed)
 };
 
 export const getCustomerLevelTitle = (level: number): string => {

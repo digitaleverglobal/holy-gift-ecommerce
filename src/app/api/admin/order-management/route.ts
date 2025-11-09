@@ -850,8 +850,13 @@ export async function GET(request: NextRequest) {
         $addFields: {
           customer_level: {
             $cond: [
-              { $gte: ["$customer.cancelled_orders", 3] },
-              -1, // Fraud
+              {
+                $and: [
+                  { $eq: ["$customer.completed_orders", 0] },
+                  { $gte: ["$customer.cancelled_orders", 3] },
+                ],
+              },
+              -1, // Fraud (0 completed, 3+ cancelled)
               {
                 $cond: [
                   { $gte: ["$customer.completed_orders", 11] },
@@ -862,13 +867,18 @@ export async function GET(request: NextRequest) {
                       3, // Gold
                       {
                         $cond: [
-                          { $gte: ["$customer.completed_orders", 3] },
-                          2, // Silver
+                          {
+                            $and: [
+                              { $gte: ["$customer.completed_orders", 2] },
+                              { $lte: ["$customer.completed_orders", 5] },
+                            ],
+                          },
+                          2, // Silver (2-5 completed)
                           {
                             $cond: [
-                              { $eq: ["$customer.completed_orders", 2] },
-                              1, // Regular
-                              0, // New
+                              { $eq: ["$customer.completed_orders", 1] },
+                              1, // Regular (1 completed)
+                              0, // New (0 completed)
                             ],
                           },
                         ],

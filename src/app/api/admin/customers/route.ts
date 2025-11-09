@@ -598,28 +598,28 @@ async function buildCustomerAggregationPipeline(queryParams: any) {
   if (queryParams.level && queryParams.level !== "all") {
     const level = parseInt(queryParams.level);
     switch (level) {
-      case -1: // Fraud (3+ cancelled orders)
+      case -1: // Fraud (0 completed, 3+ cancelled orders)
+        calculatedMatch.completed_orders = { $eq: 0 };
         calculatedMatch.cancelled_orders = { $gte: 3 };
         break;
-      case 0: // New (0-1 completed orders)
-        calculatedMatch.completed_orders = { $lte: 1 };
-        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
+      case 0: // New (0 completed orders)
+        calculatedMatch.completed_orders = { $eq: 0 };
+        calculatedMatch.$or = [
+          { cancelled_orders: { $exists: false } },
+          { cancelled_orders: { $lt: 3 } },
+        ];
         break;
-      case 1: // Regular (2 completed orders)
-        calculatedMatch.completed_orders = { $eq: 2 };
-        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
+      case 1: // Regular (1 completed order)
+        calculatedMatch.completed_orders = { $eq: 1 };
         break;
-      case 2: // Silver (3-5 completed orders)
-        calculatedMatch.completed_orders = { $gte: 3, $lte: 5 };
-        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
+      case 2: // Silver (2-5 completed orders)
+        calculatedMatch.completed_orders = { $gte: 2, $lte: 5 };
         break;
       case 3: // Gold (6-10 completed orders)
         calculatedMatch.completed_orders = { $gte: 6, $lte: 10 };
-        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
         break;
       case 4: // Platinum (11+ completed orders)
         calculatedMatch.completed_orders = { $gte: 11 };
-        calculatedMatch.cancelled_orders = { $lt: 3 }; // Not fraud
         break;
     }
   }

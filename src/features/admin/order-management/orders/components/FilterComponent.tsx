@@ -105,12 +105,12 @@ const allProgressStatus = [
 // Customer level options
 const allCustomerLevels = [
   { label: "All Levels", value: "all" },
-  { label: "⭐ New (0-1 completed, <3 cancelled)", value: "0" },
-  { label: "👤 Regular (2 completed, <3 cancelled)", value: "1" },
-  { label: "🥈 Silver (3-5 completed, <3 cancelled)", value: "2" },
-  { label: "🥇 Gold (6-10 completed, <3 cancelled)", value: "3" },
-  { label: "💎 Platinum (11+ completed, <3 cancelled)", value: "4" },
-  { label: "⚠️ Fraud (3+ cancelled orders)", value: "-1" },
+  { label: "⭐ New (0 completed)", value: "0" },
+  { label: "👤 Regular (1 completed)", value: "1" },
+  { label: "🥈 Silver (2-5 completed)", value: "2" },
+  { label: "🥇 Gold (6-10 completed)", value: "3" },
+  { label: "💎 Platinum (11+ completed)", value: "4" },
+  { label: "⚠️ Fraud (0 completed, 3+ cancelled)", value: "-1" },
 ];
 
 const buildQueryString = (query: any) => {
