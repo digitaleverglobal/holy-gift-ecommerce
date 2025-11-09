@@ -29,7 +29,6 @@ export const OrderBaseSchema = z.object({
   email,
   address: z.string().max(500).optional(),
   shipping_address: z.string().max(500),
-  district: z.string().max(120).optional(),
   user_ip: z.string().optional(),
 
   // classification (FK ids)

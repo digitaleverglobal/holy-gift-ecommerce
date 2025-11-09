@@ -12,23 +12,22 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
-import { Plus, Trash2, ShoppingCart, Package, Search } from "lucide-react";
+import { Plus, Trash2, ShoppingCart, Package, Minus, Edit } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
-import { Label } from "@/components/ui/label";
 import { OrderFormData } from "../types/order-form";
 import { toast } from "sonner";
-import ProductSearch from "@/features/admin/purchase/components/ProductSearch";
-import { ProductWithVariant } from "@/features/admin/purchase/types/purchase.types";
+import { AddProductModal } from "./AddProductModal";
+import type { IProductVariantForModal } from "@/features/admin/order-details/types/product-variant";
+import { getEffectivePrice } from "@/features/admin/order-details/types/product-variant";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface ProductsTableProps {
   register: UseFormRegister<OrderFormData>;
@@ -54,7 +53,7 @@ export default function ProductsTable({
   calculateTotals,
 }: ProductsTableProps) {
   const [showProductSearch, setShowProductSearch] = useState(false);
-  const [searchMode, setSearchMode] = useState<"single" | "bulk">("single");
+  const [editingProduct, setEditingProduct] = useState<string | null>(null);
 
   const watchedProducts = watch("products");
 
@@ -67,16 +66,12 @@ export default function ProductsTable({
           product.unitPrice !== undefined &&
           product.quantity !== undefined
         ) {
-          let subtotal = product.unitPrice * product.quantity;
+          // Calculate total before discount
+          const totalBeforeDiscount = product.unitPrice * product.quantity;
 
-          // Apply discount
-          if (product.discount && product.discount > 0) {
-            if (product.discountType === "percentage") {
-              subtotal = subtotal - (subtotal * product.discount) / 100;
-            } else {
-              subtotal = subtotal - product.discount;
-            }
-          }
+          // Apply discount (always as amount, like OrderProductsTable)
+          const discount = product.discount || 0;
+          const subtotal = totalBeforeDiscount - discount;
 
           setValue(`products.${index}.subtotal`, subtotal, {
             shouldValidate: true,
@@ -92,21 +87,23 @@ export default function ProductsTable({
   );
 
   const handleProductSelect = useCallback(
-    (product: ProductWithVariant) => {
+    (variant: IProductVariantForModal, quantity: number) => {
       try {
-        const price = product.special_price || product.regular_price;
+        const price = getEffectivePrice(variant);
         append({
-          productId: product.product_id._id,
-          variantId: product._id,
-          name: product.product_id.title,
-          image: product.product_id.images?.[0] || "/productPlaceholder.png",
-          variation: product.variant_type || "Simple",
-          sku: product.SKU,
-          quantity: 1,
+          productId: variant.product_id,
+          variantId: variant._id,
+          name: variant.product?.title || "Unknown Product",
+          image:
+            variant.product?.images?.[0] ||
+            variant.image_url?.[0] ||
+            "/productPlaceholder.png",
+          variation: variant.variant_type === "variant" ? "Variant" : "Simple",
+          sku: variant.SKU,
+          quantity: quantity,
           unitPrice: price,
           discount: 0,
-          discountType: "amount",
-          subtotal: price,
+          subtotal: price * quantity,
         });
         setShowProductSearch(false);
         calculateTotals();
@@ -118,107 +115,12 @@ export default function ProductsTable({
     [append, calculateTotals]
   );
 
-  const handleBulkProductSelect = useCallback(
-    (products: ProductWithVariant[]) => {
-      try {
-        products.forEach((product) => {
-          const price = product.special_price || product.regular_price;
-          append({
-            productId: product.product_id._id,
-            variantId: product._id,
-            name: product.product_id.title,
-            image: product.product_id.images?.[0] || "/productPlaceholder.png",
-            variation: product.variant_type || "Simple",
-            sku: product.SKU,
-            quantity: 1,
-            unitPrice: price,
-            discount: 0,
-            discountType: "amount",
-            subtotal: price,
-          });
-        });
-        setShowProductSearch(false);
-        calculateTotals();
-      } catch (error) {
-        console.error("Error selecting bulk products:", error);
-        toast.error("Error adding bulk products. Please try again.");
-      }
-    },
-    [append, calculateTotals]
-  );
-
   useEffect(() => {
     calculateTotals();
   }, [calculateTotals]);
 
   return (
     <div className="space-y-6">
-      {/* Search Products Card */}
-      <Card className="gradient-card shadow-card border-dashed border-primary/30 border-2 py-2">
-        <CardHeader className="border-b border-border/50">
-          <CardTitle className="flex items-center gap-3 text-2xl">
-            <div className="p-2 rounded-lg bg-primary/20">
-              <Search className="h-6 w-6 text-primary" />
-            </div>
-            Search Products
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-6">
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="space-y-3">
-              <Label className="text-base font-semibold flex items-center gap-2">
-                <Package className="h-4 w-4 text-primary" />
-                Search Product (Single)
-              </Label>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-start h-12 text-left bg-gradient-to-r from-background to-muted/50 border-2 border-dashed border-primary/30 hover:border-primary/60 hover:bg-primary/5 transition-all duration-300"
-                onClick={() => {
-                  setSearchMode("single");
-                  setShowProductSearch(true);
-                }}
-              >
-                <Search className="h-5 w-5 mr-3 text-primary" />
-                <span className="text-muted-foreground">
-                  Click to search products...
-                </span>
-              </Button>
-            </div>
-            <div className="space-y-3">
-              <Label className="text-base font-semibold flex items-center gap-2">
-                <Package className="h-4 w-4 text-primary" />
-                Search Product (Bulk Variation)
-              </Label>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-start h-12 text-left bg-gradient-to-r from-background to-muted/50 border-2 border-dashed border-primary/30 hover:border-primary/60 hover:bg-primary/5 transition-all duration-300"
-                onClick={() => {
-                  setSearchMode("bulk");
-                  setShowProductSearch(true);
-                }}
-              >
-                <ShoppingCart className="h-5 w-5 mr-3 text-primary" />
-                <span className="text-muted-foreground">
-                  Click to select multiple products...
-                </span>
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ProductSearch Modal */}
-      {showProductSearch && (
-        <ProductSearch
-          onSelect={handleProductSelect}
-          onSelectMultiple={handleBulkProductSelect}
-          onClose={() => setShowProductSearch(false)}
-          isBulkMode={searchMode === "bulk"}
-        />
-      )}
-
       {/* Products Table */}
       <Card className="gradient-card shadow-card border-2 border-dashed border-primary/30 pt-2 pb-0">
         <CardHeader className="border-b border-border/50">
@@ -229,36 +131,47 @@ export default function ProductsTable({
               </div>
               Listed Products
             </CardTitle>
-            {fields.length > 0 && (
-              <Badge
-                variant="secondary"
-                className="px-4 py-2 text-sm font-semibold bg-gradient-to-r from-primary to-primary text-white"
+            <div className="flex items-center gap-3">
+              {fields.length > 0 && (
+                <Badge
+                  variant="secondary"
+                  className="px-4 py-2 text-sm font-semibold bg-gradient-to-r from-primary to-primary text-white"
+                >
+                  {fields.length} {fields.length === 1 ? "item" : "items"}
+                </Badge>
+              )}
+              <Button
+                type="button"
+                variant="default"
+                className="flex items-center gap-2"
+                onClick={() => setShowProductSearch(true)}
               >
-                {fields.length} {fields.length === 1 ? "item" : "items"}
-              </Badge>
-            )}
+                <Plus className="h-4 w-4" />
+                Add Product
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="p-6">
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-2 border-primary/20 bg-white">
-                  <th className="text-left p-4 font-semibold">Name</th>
-                  <th className="text-left p-4 font-semibold">Image</th>
-                  <th className="text-left p-4 font-semibold">Variation</th>
-                  <th className="text-left p-4 font-semibold">SKU</th>
-                  <th className="text-left p-4 font-semibold">Unit Price*</th>
-                  <th className="text-left p-4 font-semibold">Quantity*</th>
-                  <th className="text-left p-4 font-semibold">Discount*</th>
-                  <th className="text-left p-4 font-semibold">Subtotal*</th>
-                  <th className="text-left p-4 font-semibold">Action</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-16">Image</TableHead>
+                  <TableHead>Product Name</TableHead>
+                  <TableHead>Variant</TableHead>
+                  <TableHead>SKU</TableHead>
+                  <TableHead className="text-right">Unit Price</TableHead>
+                  <TableHead className="text-center">Quantity</TableHead>
+                  <TableHead className="text-right">Discount</TableHead>
+                  <TableHead className="text-right">Subtotal</TableHead>
+                  <TableHead className="text-center">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {fields.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="text-center py-16">
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-16">
                       <div className="flex flex-col items-center justify-center space-y-4">
                         <div className="p-6 rounded-full bg-gradient-to-br from-primary/20 to-primary/20">
                           <Package className="h-12 w-12 text-primary" />
@@ -281,125 +194,242 @@ export default function ProductsTable({
                           Add Your First Product
                         </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   fields.map((field, index) => (
-                    <tr
+                    <TableRow
                       key={field.id}
-                      className="border-b border-border/50 hover:bg-muted/30 transition-colors"
+                      className="hover:bg-gray-50 transition-colors"
                     >
-                      <td className="p-4 font-medium">{field.name}</td>
-                      <td className="p-4">
-                        <Image
-                          src={field.image || "/productPlaceholder.png"}
-                          alt={field.name || "Product"}
-                          height={60}
-                          width={60}
-                          className="w-12 h-12 object-cover rounded-lg border-2 border-primary/20"
-                        />
-                      </td>
-                      <td className="p-4">
-                        <Badge
-                          variant="outline"
-                          className="bg-gradient-to-r from-primary/10 to-primary/10 border-primary/30"
-                        >
+                      <TableCell>
+                        <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200">
+                          <Image
+                            src={field.image || "/productPlaceholder.png"}
+                            alt={field.name || "Product"}
+                            fill
+                            className="object-cover"
+                            sizes="48px"
+                          />
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="font-medium">
+                        <div className="max-w-xs">
+                          <p className="font-medium text-gray-900 truncate">
+                            {field.name}
+                          </p>
+                        </div>
+                      </TableCell>
+
+                      <TableCell>
+                        <Badge variant="secondary" className="text-xs">
                           {field.variation || "Simple"}
                         </Badge>
-                      </td>
-                      <td className="p-4">
+                      </TableCell>
+
+                      <TableCell>
                         <code className="text-sm bg-muted px-2 py-1 rounded font-mono">
                           {field.sku.length > 10
                             ? field.sku.substring(0, 10) + "..."
                             : field.sku}
                         </code>
-                      </td>
-                      <td className="p-4">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          className="w-28"
-                          {...register(`products.${index}.unitPrice`, {
-                            valueAsNumber: true,
-                            onChange: () => updateSubtotal(index),
-                          })}
-                        />
-                        {errors.products?.[index]?.unitPrice && (
-                          <p className="text-destructive text-xs">
-                            {errors.products[index]?.unitPrice?.message}
-                          </p>
-                        )}
-                      </td>
-                      <td className="p-4">
-                        <Input
-                          type="number"
-                          min="1"
-                          className="w-24"
-                          {...register(`products.${index}.quantity`, {
-                            valueAsNumber: true,
-                            onChange: () => updateSubtotal(index),
-                          })}
-                        />
-                        {errors.products?.[index]?.quantity && (
-                          <p className="text-destructive text-xs">
-                            {errors.products[index]?.quantity?.message}
-                          </p>
-                        )}
-                      </td>
-                      <td className="p-4">
-                        <div className="flex gap-2">
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        {editingProduct === field.id ? (
                           <Input
                             type="number"
+                            step="0.01"
                             min="0"
-                            className="w-20"
-                            {...register(`products.${index}.discount`, {
+                            className="w-24 text-right"
+                            {...register(`products.${index}.unitPrice`, {
                               valueAsNumber: true,
                               onChange: () => updateSubtotal(index),
                             })}
                           />
-                          <Select
-                            onValueChange={(value) => {
+                        ) : (
+                          <span className="font-medium">
+                            ৳
+                            {watchedProducts[index]?.unitPrice?.toFixed(2) ||
+                              "0.00"}
+                          </span>
+                        )}
+                        {errors.products?.[index]?.unitPrice && (
+                          <p className="text-destructive text-xs mt-1">
+                            {errors.products[index]?.unitPrice?.message}
+                          </p>
+                        )}
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() => {
+                              const currentQty =
+                                watchedProducts[index]?.quantity || 1;
+                              if (currentQty > 1) {
+                                setValue(
+                                  `products.${index}.quantity`,
+                                  currentQty - 1
+                                );
+                                updateSubtotal(index);
+                              }
+                            }}
+                            disabled={
+                              (watchedProducts[index]?.quantity || 1) <= 1
+                            }
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+
+                          {editingProduct === field.id ? (
+                            <Input
+                              type="number"
+                              min="1"
+                              className="w-16 text-center"
+                              {...register(`products.${index}.quantity`, {
+                                valueAsNumber: true,
+                                onChange: () => updateSubtotal(index),
+                              })}
+                            />
+                          ) : (
+                            <span className="w-12 text-center font-medium">
+                              {watchedProducts[index]?.quantity || 1}
+                            </span>
+                          )}
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() => {
+                              const currentQty =
+                                watchedProducts[index]?.quantity || 1;
                               setValue(
-                                `products.${index}.discountType`,
-                                value as "amount" | "percentage"
+                                `products.${index}.quantity`,
+                                currentQty + 1
                               );
                               updateSubtotal(index);
                             }}
-                            value={watch(`products.${index}.discountType`)}
                           >
-                            <SelectTrigger className="w-16">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="amount">৳</SelectItem>
-                              <SelectItem value="percentage">%</SelectItem>
-                            </SelectContent>
-                          </Select>
+                            <Plus className="h-3 w-3" />
+                          </Button>
                         </div>
-                      </td>
-                      <td className="p-4 text-primary font-medium">
-                        ৳
-                        {watchedProducts[index]?.subtotal?.toFixed(2) || "0.00"}
-                      </td>
-                      <td className="p-4">
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => {
-                            remove(index);
-                            calculateTotals();
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </td>
-                    </tr>
+                        {errors.products?.[index]?.quantity && (
+                          <p className="text-destructive text-xs mt-1 text-center">
+                            {errors.products[index]?.quantity?.message}
+                          </p>
+                        )}
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        {editingProduct === field.id ? (
+                          <div className="space-y-1">
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              className="w-20 text-right"
+                              {...register(`products.${index}.discount`, {
+                                valueAsNumber: true,
+                                onChange: () => updateSubtotal(index),
+                              })}
+                            />
+                            <p className="text-xs text-gray-500">
+                              {(() => {
+                                const product = watchedProducts[index];
+                                if (!product) return "0.0%";
+                                const subtotal =
+                                  (product.unitPrice || 0) *
+                                  (product.quantity || 0);
+                                const discountPercentage =
+                                  subtotal > 0
+                                    ? ((product.discount || 0) / subtotal) * 100
+                                    : 0;
+                                return `${discountPercentage.toFixed(1)}%`;
+                              })()}
+                            </p>
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="font-medium text-red-600">
+                              -
+                              {watchedProducts[index]?.discount
+                                ? `৳${watchedProducts[index].discount.toFixed(
+                                    2
+                                  )}`
+                                : "৳0.00"}
+                            </span>
+                            {(watchedProducts[index]?.discount || 0) > 0 &&
+                              (() => {
+                                const product = watchedProducts[index];
+                                if (!product) return null;
+                                const subtotal =
+                                  (product.unitPrice || 0) *
+                                  (product.quantity || 0);
+                                const discountPercentage =
+                                  subtotal > 0
+                                    ? ((product.discount || 0) / subtotal) * 100
+                                    : 0;
+                                return (
+                                  <p className="text-xs text-gray-500">
+                                    {discountPercentage.toFixed(1)}%
+                                  </p>
+                                );
+                              })()}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <span className="font-semibold text-gray-900">
+                          ৳
+                          {watchedProducts[index]?.subtotal?.toFixed(2) ||
+                            "0.00"}
+                        </span>
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() => {
+                              setEditingProduct(
+                                editingProduct === field.id ? null : field.id
+                              );
+                            }}
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            onClick={() => {
+                              remove(index);
+                              calculateTotals();
+                            }}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           {errors.products?.root && (
             <div className="mt-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
@@ -410,6 +440,13 @@ export default function ProductsTable({
           )}
         </CardContent>
       </Card>
+
+      {/* Add Product Modal */}
+      <AddProductModal
+        isOpen={showProductSearch}
+        onClose={() => setShowProductSearch(false)}
+        onAddProduct={handleProductSelect}
+      />
     </div>
   );
 }

@@ -206,7 +206,7 @@ export async function GET(
       name: customerData?.name || "N/A",
       phone: customerData?.phone?.replace("+88", "") || "N/A",
       address: orderData.shipping_address,
-      city: orderData.city || "",
+      district: orderData.district || "",
       thana: orderData.thana || "",
       area_village: orderData.area_village || "",
       invoice_id:

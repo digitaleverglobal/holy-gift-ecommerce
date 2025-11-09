@@ -184,9 +184,6 @@ export async function GET(request: NextRequest) {
     if (merged?.duplicateOrder === "true") {
       matchStage.is_duplicate = true;
     }
-    if (merged.district && merged.district !== "All District") {
-      matchStage.district = merged.district;
-    }
     if (merged.from || merged.to) {
       matchStage.createdAt = {};
       if (merged.from)
@@ -459,7 +456,6 @@ export async function GET(request: NextRequest) {
                 alternative_phone: 1,
                 email: 1,
                 address: 1,
-                district: 1,
                 customer_tag: 1,
                 total_order: 1,
                 total_completed_order: 1,

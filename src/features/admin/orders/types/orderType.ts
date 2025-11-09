@@ -70,8 +70,7 @@ export interface IOrder {
 
   // customer
   shipping_address: string;
-  district: string;
-  city?: string;
+  district?: string;
   thana?: string;
   area_village?: string;
   delivery_location?: "inside_dhaka" | "outside_dhaka";

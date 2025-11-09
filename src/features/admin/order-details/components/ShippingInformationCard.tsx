@@ -56,7 +56,6 @@ export const ShippingInformationCard = forwardRef<
       shippingAddress: {
         address: formData.shippingAddress.address,
         district: formData.shippingAddress.district,
-        city: formData.shippingAddress.city,
         thana: formData.shippingAddress.thana,
         area_village: formData.shippingAddress.area_village,
       },
@@ -90,9 +89,9 @@ export const ShippingInformationCard = forwardRef<
     return "none";
   };
 
-  // Initialize available thanas based on initial city value
+  // Initialize available thanas based on initial district value
   const [availableThanas, setAvailableThanas] = useState<string[]>(
-    shippingAddress.city ? thanasByCity[shippingAddress.city] || [] : []
+    shippingAddress.district ? thanasByCity[shippingAddress.district] || [] : []
   );
 
   // Local state for form data
@@ -106,7 +105,6 @@ export const ShippingInformationCard = forwardRef<
     shippingAddress: {
       address: shippingAddress.address,
       district: shippingAddress.district,
-      city: shippingAddress.city || "",
       thana: shippingAddress.thana || "",
       area_village: shippingAddress.area_village || "",
     },
@@ -121,14 +119,14 @@ export const ShippingInformationCard = forwardRef<
     },
   });
 
-  // Update available thanas when city changes
+  // Update available thanas when district changes
   useEffect(() => {
-    if (formData.shippingAddress.city) {
-      setAvailableThanas(thanasByCity[formData.shippingAddress.city] || []);
-      // Reset thana selection if it's not valid for the new city
+    if (formData.shippingAddress.district) {
+      setAvailableThanas(thanasByCity[formData.shippingAddress.district] || []);
+      // Reset thana selection if it's not valid for the new district
       if (
         formData.shippingAddress.thana &&
-        !thanasByCity[formData.shippingAddress.city]?.includes(
+        !thanasByCity[formData.shippingAddress.district]?.includes(
           formData.shippingAddress.thana
         )
       ) {
@@ -137,7 +135,7 @@ export const ShippingInformationCard = forwardRef<
     } else {
       setAvailableThanas([]);
     }
-  }, [formData.shippingAddress.city]);
+  }, [formData.shippingAddress.district]);
 
   const handleInputChange = (
     section: keyof typeof formData,
@@ -260,17 +258,19 @@ export const ShippingInformationCard = forwardRef<
 
         {/* Second Row */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-          {/* City */}
+          {/* District */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">City</Label>
+            <Label className="text-sm font-medium text-gray-700">
+              District
+            </Label>
             <Select
-              value={formData.shippingAddress.city}
+              value={formData.shippingAddress.district}
               onValueChange={(value) =>
-                handleInputChange("shippingAddress", "city", value)
+                handleInputChange("shippingAddress", "district", value)
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select city" />
+                <SelectValue placeholder="Select district" />
               </SelectTrigger>
               <SelectContent>
                 {bangladeshCities.map((city) => (
@@ -291,15 +291,16 @@ export const ShippingInformationCard = forwardRef<
                 handleInputChange("shippingAddress", "thana", value)
               }
               disabled={
-                !formData.shippingAddress.city || availableThanas.length === 0
+                !formData.shippingAddress.district ||
+                availableThanas.length === 0
               }
             >
               <SelectTrigger className="w-full">
                 <SelectValue
                   placeholder={
-                    formData.shippingAddress.city
+                    formData.shippingAddress.district
                       ? "Select thana"
-                      : "Select city first"
+                      : "Select district first"
                   }
                 />
               </SelectTrigger>
@@ -314,7 +315,7 @@ export const ShippingInformationCard = forwardRef<
           </div>
 
           {/* District */}
-          <div className="space-y-2">
+          {/* <div className="space-y-2">
             <Label className="text-sm font-medium text-gray-700">
               District
             </Label>
@@ -335,7 +336,7 @@ export const ShippingInformationCard = forwardRef<
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </div> */}
 
           {/* Area/Village */}
           <div className="space-y-2">

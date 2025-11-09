@@ -25,7 +25,30 @@ import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
+import {
+  OrderNoteModel,
+  OrderNoteHelper,
+} from "@/features/admin/orders/schema/noteSchema";
+import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
 import { z } from "zod";
+
+// Helper function to generate invoice ID
+async function generateInvoiceId(): Promise<string> {
+  try {
+    const invoiceSettings = await InvoiceSettingsModel.findOne();
+    const orderPrefix = invoiceSettings?.order_prefix || "";
+    const timestamp = Date.now().toString().slice(-6);
+
+    if (orderPrefix && orderPrefix.trim() !== "") {
+      return `${orderPrefix}-${timestamp}`;
+    }
+
+    return timestamp;
+  } catch (error) {
+    console.error("Error fetching invoice settings:", error);
+    return Date.now().toString().slice(-6);
+  }
+}
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;
@@ -41,7 +64,9 @@ const orderFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
   email: z.string().optional(),
   address: z.string().min(1, "Address is required"),
-  district: z.string().min(1, "District is required"),
+  district: z.string().optional(),
+  thana: z.string().optional(),
+  area_village: z.string().optional(),
   orderSource: z.string().optional(),
   orderTag: z.string().optional(),
   customerTag: z.string().optional(),
@@ -103,9 +128,6 @@ async function transformFormDataToOrderData(formData: any, session: any) {
     if (!formData.address || formData.address.trim() === "") {
       throw new BadRequestError("Address is required for customer creation");
     }
-    if (!formData.district || formData.district.trim() === "") {
-      throw new BadRequestError("District is required for customer creation");
-    }
 
     // Create new customer with proper field handling
     const customerData = {
@@ -120,7 +142,18 @@ async function transformFormDataToOrderData(formData: any, session: any) {
           ? formData.email.trim()
           : undefined,
       address: formData.address.trim(),
-      district: formData.district.trim(),
+      district:
+        formData.district && formData.district.trim() !== ""
+          ? formData.district.trim()
+          : undefined,
+      thana:
+        formData.thana && formData.thana.trim() !== ""
+          ? formData.thana.trim()
+          : undefined,
+      area_village:
+        formData.area_village && formData.area_village.trim() !== ""
+          ? formData.area_village.trim()
+          : undefined,
       status: "active" as const,
       customer_tag:
         formData.customerTag && formData.customerTag.trim() !== ""
@@ -158,7 +191,6 @@ async function transformFormDataToOrderData(formData: any, session: any) {
     email: formData.email || undefined,
     address: formData.address,
     shipping_address: formData.address,
-    district: formData.district,
     order_source: formData.orderSource ? formData.orderSource.toString() : null,
     order_tag: formData.orderTag ? formData.orderTag.toString() : null,
     customer_tag: formData.customerTag ? formData.customerTag.toString() : null,
@@ -167,21 +199,20 @@ async function transformFormDataToOrderData(formData: any, session: any) {
       paymentMethod as { _id: mongoose.Types.ObjectId }
     )._id.toString(), // Convert ObjectId to string
     payment_status: "unpaid" as const,
-    order_note: formData.orderNote || null,
-    staff_note: formData.staffNote || null,
-    packaging_note: formData.packingNote || null,
+    // Notes will be handled separately via OrderNoteModel
+    order_note: null,
+    staff_note: null,
+    packaging_note: null,
     reference_no: formData.referenceNo || null,
-    shipping_charge: Math.round((formData.shipping || 0) * 100), // Convert to cents
-    subtotal: Math.round((formData.subtotal || 0) * 100),
+    shipping_charge: formData.shipping || 0,
+    subtotal: formData.subtotal || 0,
     discount_type:
       formData.discountType === "percentage" ? "percentage" : "amount",
-    discount_amount: Math.round((formData.discountAmount || 0) * 100),
-    grand_total: Math.round((formData.grandTotal || 0) * 100),
-    advance_payment: Math.round((formData.advancePayment || 0) * 100),
-    due_amount: Math.round(
-      ((formData.grandTotal || 0) - (formData.advancePayment || 0)) * 100
-    ),
-    courier_charge_to_me: Math.round((formData.courierChargedToMe || 0) * 100),
+    discount_amount: formData.discountAmount || 0,
+    grand_total: formData.grandTotal || 0,
+    advance_payment: formData.advancePayment || 0,
+    due_amount: (formData.grandTotal || 0) - (formData.advancePayment || 0),
+    courier_charge_to_me: formData.courierChargedToMe || 0,
     created_by: session.user.id?.toString() || null, // Convert to string if exists
   };
 
@@ -189,19 +220,60 @@ async function transformFormDataToOrderData(formData: any, session: any) {
   const items = formData.products.map((product: any) => ({
     product_variant_id: product.variantId,
     quantity: product.quantity,
-    unit_price: Math.round(product.unitPrice * 100), // Convert to cents
-    subtotal: Math.round((product.subtotal || 0) * 100),
+    unit_price: product.unitPrice,
+    subtotal: product.subtotal || 0,
     discount_type:
       product.discountType === "percentage"
         ? "percentage"
         : product.discount
-          ? "amount"
-          : "none",
-    discount_amount: Math.round((product.discount || 0) * 100),
-    grand_total: Math.round((product.subtotal || 0) * 100),
+        ? "amount"
+        : "none",
+    discount_amount: product.discount || 0,
+    grand_total: product.subtotal || 0,
   }));
 
   return { orderData, items, customerId: customer._id };
+}
+
+// Create order notes using OrderNote schema
+async function createOrderNotes(
+  orderId: mongoose.Types.ObjectId,
+  formData: any,
+  userId: string
+) {
+  const notes = [];
+
+  // Create order note (delivery note)
+  if (formData.orderNote && formData.orderNote.trim() !== "") {
+    const orderNote = await OrderNoteHelper.createOrderNote({
+      order_id: orderId,
+      content: formData.orderNote.trim(),
+      created_by: userId,
+    });
+    notes.push(orderNote);
+  }
+
+  // Create staff note
+  if (formData.staffNote && formData.staffNote.trim() !== "") {
+    const staffNote = await OrderNoteHelper.createStaffNote({
+      order_id: orderId,
+      content: formData.staffNote.trim(),
+      created_by: userId,
+    });
+    notes.push(staffNote);
+  }
+
+  // Create packaging note
+  if (formData.packingNote && formData.packingNote.trim() !== "") {
+    const packagingNote = await OrderNoteHelper.createPackagingNote({
+      order_id: orderId,
+      content: formData.packingNote.trim(),
+      created_by: userId,
+    });
+    notes.push(packagingNote);
+  }
+
+  return notes;
 }
 
 // Reduce stock when order status is 'in_courier'
@@ -253,11 +325,15 @@ export async function POST(request: NextRequest) {
       items: items,
     });
 
+    // Generate invoice ID
+    const invoiceId = await generateInvoiceId();
+
     // Create order (add customer field back)
     const { items: validatedItems, ...validatedOrderData } = validated;
     const order = new OrderModel({
       ...validatedOrderData,
       customer: customerId,
+      invoice_id: invoiceId,
     });
     await order.save();
 
@@ -272,6 +348,9 @@ export async function POST(request: NextRequest) {
 
     // Reduce stock if order status is 'in_courier'
     await reduceProductStock(validatedItems, formData.orderStatus);
+
+    // Create order notes using OrderNote schema
+    const notes = await createOrderNotes(order._id, formData, session.user.id);
 
     // Populate order with related data
     const populatedOrder = await OrderModel.findById(order._id)
@@ -302,18 +381,19 @@ export async function POST(request: NextRequest) {
       })
       .lean();
 
-    // Attach items to order response
+    // Attach items and notes to order response
     const responseOrder = {
       ...populatedOrder,
       items: itemDocs,
-      // Convert cents back to dollars for response
-      subtotal: (populatedOrder?.subtotal || 0) / 100,
-      discount_amount: (populatedOrder?.discount_amount || 0) / 100,
-      grand_total: (populatedOrder?.grand_total || 0) / 100,
-      advance_payment: (populatedOrder?.advance_payment || 0) / 100,
-      due_amount: (populatedOrder?.due_amount || 0) / 100,
-      shipping_charge: (populatedOrder?.shipping_charge || 0) / 100,
-      courier_charge_to_me: (populatedOrder?.courier_charge_to_me || 0) / 100,
+      notes: notes.map((note) => ({
+        _id: note._id,
+        note_type: note.note_type,
+        content: note.content,
+        status: note.status,
+        created_by: note.created_by,
+        createdAt: note.createdAt,
+        updatedAt: note.updatedAt,
+      })),
     };
 
     return createSuccessResponse(
@@ -371,7 +451,6 @@ export async function GET(request: NextRequest) {
       filter.courier_status = params.get("courier_status");
     if (params.get("courier_charge_to_me"))
       filter.courier_charge_to_me = Number(params.get("courier_charge_to_me"));
-    if (params.get("district")) filter.district = params.get("district");
     if (params.get("payment_status"))
       filter.payment_status = params.get("payment_status");
 

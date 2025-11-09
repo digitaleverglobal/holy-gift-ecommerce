@@ -61,6 +61,8 @@ export default function CreateOrderForm() {
       email: "",
       address: "",
       district: "",
+      thana: "",
+      area_village: "",
       orderSource: "",
       orderTag: "",
       customerTag: "",
@@ -209,10 +211,6 @@ export default function CreateOrderForm() {
         throw new Error("Customer address is required");
       }
 
-      if (!values.district || values.district.trim().length === 0) {
-        throw new Error("District is required");
-      }
-
       if (!values.orderStatus || values.orderStatus.trim().length === 0) {
         throw new Error("Order status is required");
       }
@@ -245,6 +243,8 @@ export default function CreateOrderForm() {
         email: values.email,
         address: values.address,
         district: values.district,
+        thana: values.thana,
+        area_village: values.area_village,
         orderSource: values.orderSource,
         orderTag: values.orderTag,
         customerTag: values.customerTag,
@@ -392,7 +392,6 @@ export default function CreateOrderForm() {
                 !watch("mobile") ||
                 !watch("name") ||
                 !watch("address") ||
-                !watch("district") ||
                 !watch("orderStatus")
               }
             >
@@ -419,7 +418,6 @@ export default function CreateOrderForm() {
                 !watch("mobile") ||
                 !watch("name") ||
                 !watch("address") ||
-                !watch("district") ||
                 !watch("orderStatus")) && (
                 <p className="text-sm text-amber-600 bg-amber-50 px-4 py-2 rounded-lg border border-amber-200">
                   <strong>Incomplete Form:</strong> Please fill all required

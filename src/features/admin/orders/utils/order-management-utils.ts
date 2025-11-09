@@ -4,7 +4,6 @@ import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ORDER_STATUS_TABS } from "../types/order-management";
-import { BANGLADESH_DISTRICTS } from "../constants/order-constants";
 
 // Types for better type safety
 interface OrderManagementFiltersParams {
@@ -21,7 +20,6 @@ interface OrderManagementFiltersParams {
   orderSource?: string;
   courier?: string;
   courierStatus?: string;
-  district?: string;
   paymentStatus?: string;
   courierCharged?: boolean;
   duplicateOrder?: boolean;
@@ -111,11 +109,6 @@ export function buildMatchConditions(
   // Courier status filter
   if (filters.courierStatus && filters.courierStatus !== "all") {
     matchConditions.courier_status = filters.courierStatus;
-  }
-
-  // District filter
-  if (filters.district && filters.district !== "all") {
-    matchConditions.district = filters.district;
   }
 
   // Payment status filter
@@ -412,7 +405,6 @@ export async function getFilterOptions() {
         name: source.name,
       })) || [],
     orderTags: [], // Add order tags model if available
-    districts: BANGLADESH_DISTRICTS,
     products:
       products?.map((product: any) => ({
         _id: product._id.toString(),

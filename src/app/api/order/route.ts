@@ -20,6 +20,25 @@ import { IncompleteOrderModel } from "@/features/admin/orders/schema/incompleteO
 import { checkBlacklist } from "@/features/admin/ip-mobile-blocked/actions/checkBlackListed";
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { OrderLimiterSettingsModel } from "@/features/admin/order-limit/schema/orderLimitSchema";
+import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+
+// Helper function to generate invoice ID
+async function generateInvoiceId(): Promise<string> {
+  try {
+    const invoiceSettings = await InvoiceSettingsModel.findOne();
+    const orderPrefix = invoiceSettings?.order_prefix || "";
+    const timestamp = Date.now().toString().slice(-6);
+
+    if (orderPrefix && orderPrefix.trim() !== "") {
+      return `${orderPrefix}-${timestamp}`;
+    }
+
+    return timestamp;
+  } catch (error) {
+    console.error("Error fetching invoice settings:", error);
+    return Date.now().toString().slice(-6);
+  }
+}
 
 const orderValidationSchema = z.object({
   phone: z.string().min(11, "Phone number must be at least 11 digits"),
@@ -27,7 +46,6 @@ const orderValidationSchema = z.object({
   address: z.string().min(5, "Address must be at least 5 characters"),
   name: z.string().min(2, "Name must be at least 2 characters"),
   district: z.string().optional(),
-  city: z.string().optional(),
   thana: z.string().optional(),
   area_village: z.string().optional(),
   items: z
@@ -111,7 +129,8 @@ async function evaluateBlockStatus(
     new Date() < customer.block_info.unblock_at
   ) {
     console.log(
-      `🚫 Customer ${customer.phone
+      `🚫 Customer ${
+        customer.phone
       } is still in unblock period until: ${customer.block_info.unblock_at.toISOString()}`
     );
     return true;
@@ -214,12 +233,15 @@ async function evaluateBlockStatus(
   }
 
   console.log(
-    `🔍 Total recent orders since ${since.toISOString()}: ${totalRecentOrders}, Maximum allowed: ${settings.maximum_orders
+    `🔍 Total recent orders since ${since.toISOString()}: ${totalRecentOrders}, Maximum allowed: ${
+      settings.maximum_orders
     }`
   );
 
   if (totalRecentOrders >= settings.maximum_orders) {
-    const unblockAt = new Date(Date.now() + settings.time_limit_minutes * 60 * 1000);
+    const unblockAt = new Date(
+      Date.now() + settings.time_limit_minutes * 60 * 1000
+    );
     console.log(
       `🚫 Customer exceeded order limit. Blocking until: ${unblockAt.toISOString()}`
     );
@@ -425,17 +447,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Generate invoice ID
+    const invoiceId = await generateInvoiceId();
+
     // Create order from body data
     const order = await OrderModel.create({
       customer: customer._id,
       shipping_address: payload.address,
       district: payload.district || "",
-      city: payload.city || "",
       thana: payload.thana || "",
       area_village: payload.area_village || "",
       delivery_location: payload.delivery_location,
       user_ip: clientIp,
-      invoice_id: `HG-${Date.now().toString().slice(-6)}`,
+      invoice_id: invoiceId,
       order_type: "online",
       device_id: payload.device_id,
       order_source: orderSource?._id,

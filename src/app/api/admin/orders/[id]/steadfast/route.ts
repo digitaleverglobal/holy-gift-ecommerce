@@ -98,7 +98,6 @@ export async function POST(
           quantity: item.quantity,
         })) || [],
     });
-
     // Create Steadfast service instance and send order
     const steadfastService = await SteadfastService.getInstance();
     const response = await steadfastService.createOrder(steadfastOrderData);

@@ -422,7 +422,6 @@ export async function GET(
         address:
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
-        city: order.city || "",
         thana: order.thana || "",
         area_village: order.area_village || "",
         totalOrders: (order.customer as any)?.total_order || 0,
