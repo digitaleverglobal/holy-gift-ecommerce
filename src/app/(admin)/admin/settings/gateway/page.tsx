@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import GatewayTableSkeleton from "@/features/admin/gateway/components/GatewayTableSkeleton";
 import PaymentGatewayManager from "@/features/admin/gateway/components/PaymentGatewayManager";
 import { getAllGateways } from "@/features/admin/gateway/lib/getGateway";
@@ -27,14 +28,11 @@ export default async function Page() {
 
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.SETTINGS.GATEWAY}
-        loader={<GatewayTableSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.GATEWAY}>
         <Breadcrumbs items={breadcrumbsItems} />
 
         <PaymentGatewayManager mockGateways={gatewayData} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

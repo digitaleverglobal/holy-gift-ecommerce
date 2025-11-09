@@ -9,6 +9,8 @@ import api from "@/lib/api";
 import { Metadata } from "next";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { cookies } from "next/headers";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 export const metadata: Metadata = {
   title: "Order Management - Orders",
@@ -183,18 +185,20 @@ export default async function OrdersPage({
   ];
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <OrderPage
-        data={ordersApiData?.data?.data || []}
-        total={ordersApiData?.data?.total || 0}
-        page={ordersApiData?.data?.page || 1}
-        orderStatusCount={orderStatusCount}
-        employee={employees}
-        allProductOptions={products}
-        allOrderTag={orderTags}
-        allOrderSources={orderSources}
-        invoiceSettings={invoiceSettings}
-      />
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.ALL}>
+        <Breadcrumbs items={breadcrumbsItems} />
+        <OrderPage
+          data={ordersApiData?.data?.data || []}
+          total={ordersApiData?.data?.total || 0}
+          page={ordersApiData?.data?.page || 1}
+          orderStatusCount={orderStatusCount}
+          employee={employees}
+          allProductOptions={products}
+          allOrderTag={orderTags}
+          allOrderSources={orderSources}
+          invoiceSettings={invoiceSettings}
+        />
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

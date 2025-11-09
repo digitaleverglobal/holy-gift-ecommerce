@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import EmployeesListPageSkeleton from "@/features/admin/employees/components/EmployeeListPageSkeleton";
 import EmployesslistPage from "@/features/admin/employees/components/EmployeesListPage";
 import getAdmins from "@/features/admin/employees/lib/getEmployee";
@@ -45,16 +46,13 @@ const page = async ({ searchParams }: PageProps) => {
 
     return (
       <>
-        <AccessWrapperNew
-          permissionCode={PERMISSIONS.ADMIN.MANAGE}
-          loader={<EmployeesListPageSkeleton />}
-        >
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.ADMIN.MANAGE}>
           <Breadcrumbs items={breadcrumbsItems} />
           <EmployesslistPage
             adminsData={adminsResponse.data}
             rolesData={Array.isArray(rolesData) ? rolesData : []}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

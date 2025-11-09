@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import AttributeSkeleton from "@/features/admin/attributes/components/AttributeSkeleton";
 import AttributesPage from "@/features/admin/attributes/components/AttributesPage";
 import {
@@ -28,17 +29,14 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.ATTRIBUTE.VIEW}
-        loader={<AttributeSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.ATTRIBUTE.VIEW}>
         <Breadcrumbs items={breadcrumbsItems} />
         <AttributesPage
           attributesData={attributes.data.attributes}
           attributeItemsData={attributeItems.data.attributes}
           user={session?.user}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

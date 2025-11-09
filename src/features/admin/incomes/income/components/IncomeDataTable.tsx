@@ -41,6 +41,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Income, IncomePurpose } from "../lib/api/incomeService";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 interface IncomeDataTableProps {
   data: Income[];
@@ -236,28 +238,41 @@ export function IncomeDataTable({
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => onView(income)}
-                className="cursor-pointer"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_INCOMES.VIEW}
               >
-                <Eye className="mr-2 h-4 w-4" />
-                View Details
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onEdit(income)}
-                className="cursor-pointer"
+                <DropdownMenuItem
+                  onClick={() => onView(income)}
+                  className="cursor-pointer"
+                >
+                  <Eye className="mr-2 h-4 w-4" />
+                  View Details
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_INCOMES.VIEW}
               >
-                <Edit className="mr-2 h-4 w-4" />
-                Edit Income
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => onDelete(income)}
-                className="text-destructive cursor-pointer"
+                <DropdownMenuItem
+                  onClick={() => onEdit(income)}
+                  className="cursor-pointer"
+                >
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit Income
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_INCOMES.VIEW}
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => onDelete(income)}
+                  className="text-destructive cursor-pointer"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
             </DropdownMenuContent>
           </DropdownMenu>
         );

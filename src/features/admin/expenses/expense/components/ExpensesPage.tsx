@@ -52,6 +52,8 @@ import ExpensesSummaryCard from "./ExpensesSummaryCard";
 import { PurposeManagement } from "@/features/admin/incomes/income/components/PurposeManagement";
 import { EditPurposeDialog } from "@/features/admin/incomes/income/components/EditPurposeDialog";
 import { DeleteConfirmDialog } from "@/features/admin/incomes/income/components/DeleteConfirmDialog";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface ExpensesTabProps {
   expensesData: ExpensesPartialResponse;
@@ -366,21 +368,29 @@ export function ExpensesPage({
           <TabsContent value="expenses" className="space-y-6">
             {/* Action Buttons */}
             <div className="flex gap-2 justify-end">
-              <Button
-                onClick={() => setIsAddPurposeDialogOpen(true)}
-                variant="outline"
-                className="cursor-pointer"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_EXPENSE.VIEW}
               >
-                <FileText className="mr-2 h-4 w-4" />
-                Add Purpose
-              </Button>
-              <Button
-                onClick={() => setIsAddExpenseDialogOpen(true)}
-                className="cursor-pointer"
+                <Button
+                  onClick={() => setIsAddPurposeDialogOpen(true)}
+                  variant="outline"
+                  className="cursor-pointer"
+                >
+                  <FileText className="mr-2 h-4 w-4" />
+                  Add Purpose
+                </Button>{" "}
+              </StrictUserPermissionsWrapper>
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_EXPENSE.VIEW}
               >
-                <Plus className="mr-2 h-4 w-4" />
-                Add Expense
-              </Button>
+                <Button
+                  onClick={() => setIsAddExpenseDialogOpen(true)}
+                  className="cursor-pointer"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Expense
+                </Button>
+              </StrictUserPermissionsWrapper>
             </div>
 
             {/* Stats Cards */}

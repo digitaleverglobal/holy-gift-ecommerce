@@ -152,7 +152,8 @@ export default function EditRolePage({ roleDetails }: EditRolePageProps) {
 
       if (response.success) {
         toast.success("Role updated successfully!");
-        router.push("/admin/user-management/roles-permissions");
+        // un comment this
+        // router.push("/admin/user-management/roles-permissions");
       }
     } catch (error: any) {
       console.error("Error updating role:", error);
@@ -210,7 +211,7 @@ export default function EditRolePage({ roleDetails }: EditRolePageProps) {
   }
 
   return (
-    <div className=" mx-auto ">
+    <div className=" mx-auto relative">
       {/* Page Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-semibold text-gray-900">Edit Role</h1>
@@ -223,7 +224,7 @@ export default function EditRolePage({ roleDetails }: EditRolePageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Role Information */}
           <div className="lg:col-span-1">
-            <Card className="border-none shadow-sm">
+            <Card className="sticky top-4 border-none shadow-sm">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg font-semibold text-gray-900">
                   Role Information

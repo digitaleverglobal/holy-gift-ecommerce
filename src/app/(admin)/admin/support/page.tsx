@@ -1,5 +1,6 @@
 // app/admin/support/page.tsx
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import SupportLoading from "@/features/admin/support/components/skeletons/SupportLoading";
@@ -51,13 +52,10 @@ export default async function Page({
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
-  console.log(supportsResponse, "<supportsResponse>");
+  // console.log(supportsResponse, "<supportsResponse>");
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.SUPPORT.MANAGE}
-        loader={<SupportLoading />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
         <Breadcrumbs items={breadcrumbsItems} />
         <SupportPage
           supportsResponse={supportsResponse.data}
@@ -65,7 +63,7 @@ export default async function Page({
           supportCategoryResponse={supportCategoryResponse.data}
           supportCategorySummaryResponse={supportCategorySummaryResponse}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

@@ -53,6 +53,8 @@ import {
 import { deleteStockAdjustment } from "../lib/stockMutation";
 import { toast } from "sonner";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 export function StockAdjustmentDataTable({
   data,
@@ -381,15 +383,19 @@ export function StockAdjustmentDataTable({
             Manage your stock adjustments effectively.
           </p>
         </div>
-        <Button
-          onClick={() =>
-            router.push("/admin/inventory/stock-adjustment/create")
-          }
-          className=" cursor-pointer"
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.STOCK_ADJUSTMENT.VIEW}
         >
-          <Plus className=" h-4 w-4" />
-          Create Adjustment
-        </Button>
+          <Button
+            onClick={() =>
+              router.push("/admin/inventory/stock-adjustment/create")
+            }
+            className=" cursor-pointer"
+          >
+            <Plus className=" h-4 w-4" />
+            Create Adjustment
+          </Button>
+        </StrictUserPermissionsWrapper>
       </div>
 
       {/* Filters */}

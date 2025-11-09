@@ -1,12 +1,11 @@
 // export default page;
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import CustomerPage from "@/features/admin/customers/components/customer-page";
-import CustomersPageSkeleton from "@/features/admin/customers/components/CustomersPageSkeleton";
 import {
   getCustomers,
   getCustomerTagsServer,
 } from "@/features/admin/customers/lib/api/getCustomersServer";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -68,10 +67,7 @@ export default async function Page({
     ];
     return (
       <>
-        <AccessWrapperNew
-          permissionCode={PERMISSIONS.CUSTOMER.VIEW}
-          loader={<CustomersPageSkeleton />}
-        >
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.VIEW}>
           <Breadcrumbs items={breadcrumbsItems} />
           <CustomerPage
             customersData={customersResponse.data}
@@ -79,7 +75,7 @@ export default async function Page({
               customerTagsResponse.success ? customerTagsResponse.data : []
             }
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

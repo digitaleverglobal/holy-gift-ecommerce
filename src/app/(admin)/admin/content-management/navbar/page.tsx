@@ -8,6 +8,7 @@ import {
 } from "@/features/admin/content-management/lib/api/navbar-server";
 import NavbarPageSkeleton from "@/features/admin/content-management/components/NavbarPageSkeleton";
 import NavbarPage from "@/features/admin/content-management/components/NavbarPage";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 export default async function Page() {
   const breadcrumbsItems = [
@@ -30,16 +31,15 @@ export default async function Page() {
 
     return (
       <>
-        <AccessWrapperNew
-          permissionCode={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
-          loader={<NavbarPageSkeleton />}
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
         >
           <Breadcrumbs items={breadcrumbsItems} />
           <NavbarPage
             navbarResponse={navbarResponse}
             siteConfigResponse={siteConfigResponse}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

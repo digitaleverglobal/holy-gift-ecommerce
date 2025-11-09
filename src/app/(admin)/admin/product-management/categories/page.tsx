@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import CategoriesPage from "@/features/admin/categories/components/CategoriesPage";
 import getCategories from "@/features/admin/categories/lib/getCategories";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
@@ -18,15 +19,13 @@ const page = async () => {
     { label: "Categories", href: "/admin/product-management/categories" },
   ];
   return (
-    <div>
+    <StrictUserPermissionsWrapper permission={PERMISSIONS.CATEGORY.VIEW}>
       <Breadcrumbs items={breadcrumbsItems} />
-      <AccessWrapperNew permissionCode={PERMISSIONS.CATEGORY.VIEW}>
-        <CategoriesPage
-          categoriesPromise={categoriesPromise}
-          user={session?.user}
-        />
-      </AccessWrapperNew>
-    </div>
+      <CategoriesPage
+        categoriesPromise={categoriesPromise}
+        user={session?.user}
+      />
+    </StrictUserPermissionsWrapper>
   );
 };
 

@@ -5,8 +5,7 @@ import { getCoupons } from "@/features/admin/coupons/lib/api/getCoupons";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-import CouponsLoading from "@/features/admin/coupons/components/CouponsLoading";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 interface PageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -47,13 +46,10 @@ const Page = async ({ searchParams }: PageProps) => {
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.COUPONS.VIEW}
-        loader={<CouponsLoading />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.COUPONS.VIEW}>
         <Breadcrumbs items={breadcrumbsItems} />
         <CouponsPage couponsData={couponsData.data} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

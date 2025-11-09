@@ -1,10 +1,9 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { CollectionsListPage } from "@/features/admin/collections/components/CollectionListPage";
 import getCollections, {
   getCollectionStats,
 } from "@/features/admin/collections/lib/apis/getCollectionsServer";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -22,7 +21,7 @@ export default async function Page({
     status: params.status as string,
     search: params.search as string,
   });
-
+  console.log(collectionsResponse);
   const collectionStatsResponse = getCollectionStats();
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },
@@ -37,13 +36,13 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapperNew permissionCode={PERMISSIONS.COLLECTION.MANAGE}>
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.COLLECTION.MANAGE}>
         <Breadcrumbs items={breadcrumbsItems} />
         <CollectionsListPage
           collectionsResponse={collectionsResponse.data}
           collectionStatsResponse={collectionStatsResponse}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

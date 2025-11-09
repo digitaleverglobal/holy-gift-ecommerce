@@ -25,6 +25,8 @@ import {
   EmployeesResponse,
   IEmployeeActivityLog,
 } from "../types/employeeActivity.type";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 interface EmployeeActivityLogsPageProps {
   logsData: ActivityLogsResponse;
@@ -240,11 +242,16 @@ export function EmployeeActivityLogsPage({
       </div>
 
       {/* View Dialog */}
-      <ViewActivityLogDialog
-        log={viewLog}
-        open={!!viewLog}
-        onOpenChange={(open) => !open && setViewLog(null)}
-      />
+
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
+      >
+        <ViewActivityLogDialog
+          log={viewLog}
+          open={!!viewLog}
+          onOpenChange={(open) => !open && setViewLog(null)}
+        />
+      </StrictUserPermissionsWrapper>
     </div>
   );
 }

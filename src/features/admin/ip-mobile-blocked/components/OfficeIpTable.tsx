@@ -51,6 +51,8 @@ import type {
   OfficeIpApiResponse,
 } from "@/features/admin/ip-mobile-blocked/types/officeIpTypes";
 import OfficeIpEditDialog from "./OfficeIpEditDialog";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 interface OfficeIpTableProps {
   initialData?: OfficeIpApiResponse | null;
@@ -228,18 +230,26 @@ const OfficeIpTable: React.FC<OfficeIpTableProps> = ({
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => handleEdit(item)}>
-                <Edit className="mr-2 h-4 w-4" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => handleDelete(item)}
-                className="text-destructive"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleEdit(item)}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+              <DropdownMenuSeparator />
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
+              >
+                <DropdownMenuItem
+                  onClick={() => handleDelete(item)}
+                  className="text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
             </DropdownMenuContent>
           </DropdownMenu>
         );

@@ -3,6 +3,8 @@ import { getServerAuthSession } from "@/lib/authOptions";
 import { OrderLimiterSettingsForm } from "@/features/admin/order-limit/components/OrderLimiterSettingsForm";
 import { getOrderLimiterSettings } from "@/features/admin/order-limit/lib/orderLimiterApiServer";
 import React from "react";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const page = async () => {
   const breadcrumbsItems = [
@@ -52,10 +54,14 @@ const page = async () => {
 
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <div className=" mx-auto ">
-        <OrderLimiterSettingsForm initialData={initialData} />
-      </div>
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.SETTINGS.ORDER_LIMITER}
+      >
+        <Breadcrumbs items={breadcrumbsItems} />
+        <div className=" mx-auto ">
+          <OrderLimiterSettingsForm initialData={initialData} />
+        </div>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

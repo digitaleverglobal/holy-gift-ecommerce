@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import CreateCollectionPage from "@/features/admin/collections/components/CreateCollectionForm";
 import CreateCollectionPageSkeleton from "@/features/admin/collections/components/CreateCollectionPageSkeleton";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
@@ -25,13 +26,10 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.COLLECTION.MANAGE}
-        loader={<CreateCollectionPageSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.COLLECTION.MANAGE}>
         <Breadcrumbs items={breadcrumbsItems} />
         <CreateCollectionPage />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

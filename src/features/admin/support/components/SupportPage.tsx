@@ -16,6 +16,8 @@ import {
   SupportCategoriesPartialResponse,
   SupportCategorySummaryResponse,
 } from "../types/supportCategoryTypes";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 export default function SupportPage({
   supportsResponse,
@@ -95,21 +97,29 @@ export default function SupportPage({
 
               <div className="mt-6">
                 <TabsContent value="tickets" className="space-y-0">
-                  <Suspense fallback={<div>Loading tickets...</div>}>
-                    <SupportTicketsTab
-                      supportResponse={supportsResponse}
-                      supportSummaryResponse={supportSummaryResponse}
-                    />
-                  </Suspense>
+                  <StrictUserPermissionsWrapper
+                    permission={PERMISSIONS.SUPPORT.MANAGE}
+                  >
+                    <Suspense fallback={<div>Loading tickets...</div>}>
+                      <SupportTicketsTab
+                        supportResponse={supportsResponse}
+                        supportSummaryResponse={supportSummaryResponse}
+                      />
+                    </Suspense>
+                  </StrictUserPermissionsWrapper>
                 </TabsContent>
 
                 <TabsContent value="categories" className="space-y-0">
-                  <SupportCategoriesTab
-                    supportCategoryResponse={supportCategoryResponse}
-                    supportCategorySummaryResponse={
-                      supportCategorySummaryResponse
-                    }
-                  />
+                  <StrictUserPermissionsWrapper
+                    permission={PERMISSIONS.SUPPORT.MANAGE}
+                  >
+                    <SupportCategoriesTab
+                      supportCategoryResponse={supportCategoryResponse}
+                      supportCategorySummaryResponse={
+                        supportCategorySummaryResponse
+                      }
+                    />
+                  </StrictUserPermissionsWrapper>
                 </TabsContent>
               </div>
             </Tabs>

@@ -4,6 +4,8 @@ import { Sidebar } from "@/components/Layout/Sidebar/Sidebar";
 import { Topbar } from "@/components/Layout/Topbar/Topbar";
 import "../../globals.css";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { getUserPermissions } from "@/features/admin/dashboard/actions/userPermissions";
+import { UserPermissionsSetter } from "@/components/UserPermissionsSetter";
 
 // Force dynamic rendering for all admin pages
 export const dynamic = "force-dynamic";
@@ -18,8 +20,18 @@ export default async function AdminLayout({
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
+  const userPermissions: string[] = await getUserPermissions(
+    session?.user?.email
+  ).then((permission) => {
+    if (permission.length > 0) {
+      return permission.map((p) => p.permission_code);
+    } else {
+      return [];
+    }
+  });
   return (
     <div className="flex h-screen bg-background no-scrollbar overflow-hidden">
+      <UserPermissionsSetter permissions={userPermissions} />
       <div className="hidden md:flex flex-shrink-0">
         <Sidebar user={session.user} />
       </div>

@@ -1,13 +1,12 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import EditCustomerForm from "@/features/admin/customers/components/edit-customer-form";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import {
   getCustomerByIdServer,
   getCustomerTagsServer,
 } from "@/features/admin/customers/lib/api/getCustomersServer";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 interface PageProps {
   params: {
     id: string;
@@ -53,7 +52,7 @@ export default async function EditCustomerPage({ params }: PageProps) {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        <AccessWrapperNew permissionCode={PERMISSIONS.CUSTOMER.VIEW}>
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.VIEW}>
           <div className="space-y-6">
             <div>
               <h1 className="text-2xl font-semibold text-gray-900">
@@ -68,7 +67,7 @@ export default async function EditCustomerPage({ params }: PageProps) {
               customerTags={tagsResponse.success ? tagsResponse.data : []}
             />
           </div>
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

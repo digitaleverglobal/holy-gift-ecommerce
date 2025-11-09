@@ -35,6 +35,8 @@ import { CashInHandDataTable } from "./CashInHandDataTable";
 import { AddCashInHandDialog } from "./AddCashInHandDialog";
 import CashInHandSummaryCard from "./CashInHandSummaryCard";
 import { deleteCashInHand } from "../lib/api/cashInHandService";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface CashInHandPageProps {
   cashInHandData: CashInHandPartialResponse;
@@ -231,13 +233,17 @@ export function CashInHandPage({
                 Manage your cash in hand records and track balance
               </p>
             </div>
-            <Button
-              onClick={handleAddCashInHand}
-              className="flex items-center gap-2"
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.OTHER_INCOMES.VIEW}
             >
-              <Plus className="h-4 w-4" />
-              Add Cash In Hand
-            </Button>
+              <Button
+                onClick={handleAddCashInHand}
+                className="flex items-center gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                Add Cash In Hand
+              </Button>
+            </StrictUserPermissionsWrapper>
           </div>
         </CardHeader>
         <CardContent>

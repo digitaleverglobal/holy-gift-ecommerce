@@ -49,6 +49,8 @@ import { adminService } from "../service/adminService";
 import Pagination from "@/components/Shared/Pagination";
 import { formatDate } from "../lib/utils";
 import Link from "next/link";
+import { PERMISSIONS } from "../../permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 interface AdminsData {
   users: IAdmin[];
@@ -201,12 +203,15 @@ export default function EmployeesListPage({
               </h1>
               <p className="text-gray-600">Manage and monitor admin accounts</p>
             </div>
-            <Link href="/admin/user-management/admins/create-admin">
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Admin
-              </Button>
-            </Link>
+
+            <StrictUserPermissionsWrapper permission={PERMISSIONS.ADMIN.MANAGE}>
+              <Link href="/admin/user-management/admins/create-admin">
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Admin
+                </Button>
+              </Link>
+            </StrictUserPermissionsWrapper>
           </div>
 
           {/* Filters */}
@@ -375,16 +380,21 @@ export default function EmployeesListPage({
                               <Eye className="mr-2 h-4 w-4" />
                               View Details
                             </DropdownMenuItem> */}
-                            <DropdownMenuItem
-                              onClick={() =>
-                                router.push(
-                                  `/admin/user-management/admins/${admin._id}/edit`
-                                )
-                              }
+
+                            <StrictUserPermissionsWrapper
+                              permission={PERMISSIONS.ADMIN.MANAGE}
                             >
-                              <Edit className="mr-2 h-4 w-4" />
-                              Edit Admin
-                            </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  router.push(
+                                    `/admin/user-management/admins/${admin._id}/edit`
+                                  )
+                                }
+                              >
+                                <Edit className="mr-2 h-4 w-4" />
+                                Edit Admin
+                              </DropdownMenuItem>
+                            </StrictUserPermissionsWrapper>
 
                             <DropdownMenuSeparator />
                             <DropdownMenuItem

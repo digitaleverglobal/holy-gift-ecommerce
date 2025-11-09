@@ -49,6 +49,8 @@ import CampaignSummary from "./CampaignSummary";
 import CampaignSummarySkeleton from "./CampaignSummarySkeleton";
 import { DeleteCampaignConfirmDialog } from "./DeleteCampaignConfirmDialog";
 import Image from "next/image";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 export function CampaignsListPage({
   campaignsResponse,
@@ -385,48 +387,67 @@ export function CampaignsListPage({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() =>
-                  router.push(
-                    `/admin/promotion-management/campaign/view/${campaign._id}`
-                  )
-                }
-              >
-                <Eye className="mr-2 h-4 w-4" />
-                View Campaign
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() =>
-                  router.push(
-                    `/admin/promotion-management/campaign/edit/${campaign._id}`
-                  )
-                }
-              >
-                <Edit className="mr-2 h-4 w-4" />
-                Edit Campaign
-              </DropdownMenuItem>
 
-              <DropdownMenuItem onClick={() => handleToggleStatus(campaign)}>
-                {campaign.status === "active" ? (
-                  <>
-                    <ToggleLeft className="mr-2 h-4 w-4" />
-                    Deactivate
-                  </>
-                ) : (
-                  <>
-                    <ToggleRight className="mr-2 h-4 w-4" />
-                    Activate
-                  </>
-                )}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-red-600"
-                onClick={() => setDeleteCampaign(campaign)}
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.CAMPAIGN.MANAGE}
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete Campaign
-              </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    router.push(
+                      `/admin/promotion-management/campaign/view/${campaign._id}`
+                    )
+                  }
+                >
+                  <Eye className="mr-2 h-4 w-4" />
+                  View Campaign
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.CAMPAIGN.MANAGE}
+              >
+                <DropdownMenuItem
+                  onClick={() =>
+                    router.push(
+                      `/admin/promotion-management/campaign/edit/${campaign._id}`
+                    )
+                  }
+                >
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit Campaign
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.CAMPAIGN.MANAGE}
+              >
+                <DropdownMenuItem onClick={() => handleToggleStatus(campaign)}>
+                  {campaign.status === "active" ? (
+                    <>
+                      <ToggleLeft className="mr-2 h-4 w-4" />
+                      Deactivate
+                    </>
+                  ) : (
+                    <>
+                      <ToggleRight className="mr-2 h-4 w-4" />
+                      Activate
+                    </>
+                  )}
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+              <DropdownMenuSeparator />
+
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.CAMPAIGN.MANAGE}
+              >
+                <DropdownMenuItem
+                  className="text-red-600"
+                  onClick={() => setDeleteCampaign(campaign)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete Campaign
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
             </DropdownMenuContent>
           </DropdownMenu>
         );
@@ -444,12 +465,14 @@ export function CampaignsListPage({
             Create and manage marketing campaigns to boost your sales
           </p>
         </div>
-        <Link href="/admin/promotion-management/campaign/create-campaign">
-          <Button className=" transition-all duration-300">
-            <Plus className=" h-4 w-4" />
-            Create Campaign
-          </Button>
-        </Link>
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.CAMPAIGN.MANAGE}>
+          <Link href="/admin/promotion-management/campaign/create-campaign">
+            <Button className=" transition-all duration-300">
+              <Plus className=" h-4 w-4" />
+              Create Campaign
+            </Button>
+          </Link>
+        </StrictUserPermissionsWrapper>
       </div>
 
       {/* Stats Cards */}
