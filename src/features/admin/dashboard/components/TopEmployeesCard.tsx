@@ -7,10 +7,8 @@ import { Download, UserCheck, Star, Trophy, Award } from "lucide-react";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { DateRange } from "react-day-picker";
 import { format } from "date-fns";
-import {
-  useTopEmployeesStats,
-  TopEmployee,
-} from "../hooks/useTopEmployeesStats";
+import { useTopEmployeesStats } from "../hooks/useTopEmployeesStats";
+import { TopEmployee } from "../types/dashboard.types";
 import { formatCurrency } from "@/utils/formatCurrency";
 
 export const TopEmployeesCard: React.FC = () => {
