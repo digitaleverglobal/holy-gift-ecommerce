@@ -57,9 +57,9 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    // Role filter - filter by admin_role reference
+    // Role filter - filter by role field (admin, superadmin)
     if (role && role !== "all") {
-      filterQuery.admin_role = role;
+      filterQuery.role = role;
     }
 
     // Status filter
