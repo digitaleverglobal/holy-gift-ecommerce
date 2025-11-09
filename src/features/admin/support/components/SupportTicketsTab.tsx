@@ -53,6 +53,8 @@ import {
   SupportTicketsSummaryResponse,
 } from "../types/supportType";
 import Pagination from "@/components/Shared/Pagination";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 const statusColors = {
   pending: "bg-yellow-100 text-yellow-800",
@@ -352,10 +354,13 @@ export function SupportTicketsTab({
             Manage customer support tickets and track their resolution progress.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)} className="w-fit">
-          <Plus className="mr-2 h-4 w-4" />
-          Create Ticket
-        </Button>
+
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+          <Button onClick={() => setIsAddDialogOpen(true)} className="w-fit">
+            <Plus className="mr-2 h-4 w-4" />
+            Create Ticket
+          </Button>
+        </StrictUserPermissionsWrapper>
       </div>
 
       {/* Stats Cards */}
@@ -433,33 +438,41 @@ export function SupportTicketsTab({
         onSuccess={handleAddTicket}
       />
 
-      <ViewSupportTicketDialog
-        ticket={viewTicket}
-        open={!!viewTicket}
-        onOpenChange={(open) => !open && setViewTicket(null)}
-      />
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+        <ViewSupportTicketDialog
+          ticket={viewTicket}
+          open={!!viewTicket}
+          onOpenChange={(open) => !open && setViewTicket(null)}
+        />
+      </StrictUserPermissionsWrapper>
 
-      <EditSupportTicketDialog
-        ticket={editTicket}
-        open={!!editTicket}
-        onOpenChange={(open) => !open && setEditTicket(null)}
-        onSuccess={handleEditTicket}
-      />
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+        <EditSupportTicketDialog
+          ticket={editTicket}
+          open={!!editTicket}
+          onOpenChange={(open) => !open && setEditTicket(null)}
+          onSuccess={handleEditTicket}
+        />
+      </StrictUserPermissionsWrapper>
 
-      <AssignTicketDialog
-        ticket={assignTicket}
-        open={!!assignTicket}
-        onOpenChange={(open) => !open && setAssignTicket(null)}
-        onSuccess={handleAssignTicket}
-      />
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+        <AssignTicketDialog
+          ticket={assignTicket}
+          open={!!assignTicket}
+          onOpenChange={(open) => !open && setAssignTicket(null)}
+          onSuccess={handleAssignTicket}
+        />
+      </StrictUserPermissionsWrapper>
 
-      <DeleteConfirmDialog
-        item={deleteTicket}
-        itemType="support ticket"
-        open={!!deleteTicket}
-        onOpenChange={(open) => !open && setDeleteTicket(null)}
-        onConfirm={() => deleteTicket && handleDeleteTicket(deleteTicket.id)}
-      />
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+        <DeleteConfirmDialog
+          item={deleteTicket}
+          itemType="support ticket"
+          open={!!deleteTicket}
+          onOpenChange={(open) => !open && setDeleteTicket(null)}
+          onConfirm={() => deleteTicket && handleDeleteTicket(deleteTicket.id)}
+        />
+      </StrictUserPermissionsWrapper>
     </div>
   );
 }

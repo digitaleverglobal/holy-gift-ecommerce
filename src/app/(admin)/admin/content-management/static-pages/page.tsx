@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import StaticPagesListPage from "@/features/admin/static-page/components/StaticPagesListPage";
@@ -37,15 +38,14 @@ const page = async ({ searchParams }: PageProps) => {
 
     return (
       <>
-        <AccessWrapperNew
-          permissionCode={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
-          loader={<div className="p-4">Loading...</div>}
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.CONTENT_MANAGEMENT.MANAGE}
         >
           <Breadcrumbs items={breadcrumbsItems} />
           <StaticPagesListPage
             staticPages={staticPagesData.data.static_pages}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

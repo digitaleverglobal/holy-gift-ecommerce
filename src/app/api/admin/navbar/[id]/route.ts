@@ -18,12 +18,12 @@ interface RouteParams {
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    const session = await getServerAuthSession();
-    if (!session?.user) {
-      return NextResponse.json(sendResponse(false, "Unauthorized", null), {
-        status: 401,
-      });
-    }
+    // const session = await getServerAuthSession();
+    // if (!session?.user) {
+    //   return NextResponse.json(sendResponse(false, "Unauthorized", null), {
+    //     status: 401,
+    //   });
+    // }
 
     await connectToDatabase();
 

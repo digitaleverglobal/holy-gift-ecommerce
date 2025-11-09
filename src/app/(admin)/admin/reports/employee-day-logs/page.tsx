@@ -1,9 +1,8 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import ActivityLogSkeleton from "@/features/admin/EmployeeActivityLog/components/ActivityLogSkeleton";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { EmployeeDayLogsPage } from "@/features/admin/EmployeeActivityLog/components/EmployeeDayLogsPage";
 import { getEmployeeDayLogs } from "@/features/admin/EmployeeActivityLog/lib/api/getEmployeeDayLogs";
 import getAdmins from "@/features/admin/employees/lib/getEmployee";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -73,16 +72,15 @@ export default async function Page({
 
     return (
       <>
-        <AccessWrapperNew
-          permissionCode={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
-          loader={<ActivityLogSkeleton />}
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
         >
           <Breadcrumbs items={breadcrumbsItems} />
           <EmployeeDayLogsPage
             dayLogsData={dayLogsResponse.data}
             employeesData={employeesResponse.data}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import DailyProfitLossPage from "@/features/admin/daily-profit-loss/components/ProfitLossPage";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -11,13 +12,12 @@ const page = () => {
   ];
   return (
     <div>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.DAILY_LOSS_PROFIT.VIEW}
-        loader={<div>Loading...</div>}
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.DAILY_LOSS_PROFIT.VIEW}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <DailyProfitLossPage />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </div>
   );
 };

@@ -49,6 +49,8 @@ import {
   SupportCategory,
   SupportCategorySummaryResponse,
 } from "../../types/supportCategoryTypes";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 export function SupportCategoriesTab({
   supportCategoryResponse,
@@ -242,10 +244,13 @@ export function SupportCategoriesTab({
             effectively.
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)} className="w-fit">
-          <Plus className="mr-2 h-4 w-4" />
-          Add Category
-        </Button>
+
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+          <Button onClick={() => setIsAddDialogOpen(true)} className="w-fit">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Category
+          </Button>
+        </StrictUserPermissionsWrapper>
       </div>
 
       {/* Stats Cards */}
@@ -321,31 +326,43 @@ export function SupportCategoriesTab({
       </Card>
 
       {/* Dialogs */}
-      <AddSupportCategoryDialog
-        open={isAddDialogOpen}
-        onOpenChange={setIsAddDialogOpen}
-        onSuccess={handleAddCategory}
-      />
-      <ViewSupportCategoryDialog
-        category={viewCategory}
-        open={!!viewCategory}
-        onOpenChange={(open) => !open && setViewCategory(null)}
-      />
-      <EditSupportCategoryDialog
-        category={editCategory}
-        open={!!editCategory}
-        onOpenChange={(open) => !open && setEditCategory(null)}
-        onSuccess={handleEditCategory}
-      />
-      <DeleteConfirmDialog
-        item={deleteCategory}
-        itemType="support category"
-        open={!!deleteCategory}
-        onOpenChange={(open) => !open && setDeleteCategory(null)}
-        onConfirm={() =>
-          deleteCategory && handleDeleteCategory(deleteCategory._id)
-        }
-      />
+
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+        <AddSupportCategoryDialog
+          open={isAddDialogOpen}
+          onOpenChange={setIsAddDialogOpen}
+          onSuccess={handleAddCategory}
+        />
+      </StrictUserPermissionsWrapper>
+
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+        <ViewSupportCategoryDialog
+          category={viewCategory}
+          open={!!viewCategory}
+          onOpenChange={(open) => !open && setViewCategory(null)}
+        />
+      </StrictUserPermissionsWrapper>
+
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+        <EditSupportCategoryDialog
+          category={editCategory}
+          open={!!editCategory}
+          onOpenChange={(open) => !open && setEditCategory(null)}
+          onSuccess={handleEditCategory}
+        />
+      </StrictUserPermissionsWrapper>
+
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SUPPORT.MANAGE}>
+        <DeleteConfirmDialog
+          item={deleteCategory}
+          itemType="support category"
+          open={!!deleteCategory}
+          onOpenChange={(open) => !open && setDeleteCategory(null)}
+          onConfirm={() =>
+            deleteCategory && handleDeleteCategory(deleteCategory._id)
+          }
+        />
+      </StrictUserPermissionsWrapper>
     </div>
   );
 }

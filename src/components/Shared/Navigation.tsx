@@ -17,34 +17,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-import {
-  Search,
-  Menu,
-  X,
-  Phone,
-  Package,
-  GitCompare,
-  HeadphonesIcon,
-  HelpCircle,
-  SearchIcon,
-} from "lucide-react";
+import { Search, Menu, X, Package, SearchIcon } from "lucide-react";
 import Image from "next/image";
-
-interface NavigationLink {
-  href: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const PHONE_NUMBER = "+880 17 195 50005";
-
-const NAVIGATION_LINKS: NavigationLink[] = [
-  { href: "/shop", label: "Shop", icon: Menu },
-  { href: "/track-order", label: "Track Order", icon: Package },
-  { href: "/compare", label: "Compare", icon: GitCompare },
-  { href: "/support", label: "Customer Support", icon: HeadphonesIcon },
-  { href: "/help", label: "Need Help", icon: HelpCircle },
-];
 
 interface SearchSuggestion {
   id: string;
@@ -789,105 +763,6 @@ function MobileSearch({
           )} */}
         </div>
       </form>
-    </div>
-  );
-}
-
-interface SecondaryNavigationProps {
-  isMenuOpen: boolean;
-  onMobileNavClick: () => void;
-  siteConfig?: ISiteConfig | null;
-}
-
-function SecondaryNavigation({
-  isMenuOpen,
-  onMobileNavClick,
-  siteConfig,
-}: SecondaryNavigationProps) {
-  return (
-    <nav className="bg-white border-b border-gray-200 relative">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-14">
-          <DesktopNavigationLinks />
-
-          <ContactInfo siteConfig={siteConfig} />
-
-          <MobileNavigationMenu
-            isMenuOpen={isMenuOpen}
-            onNavClick={onMobileNavClick}
-            siteConfig={siteConfig}
-          />
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-function DesktopNavigationLinks() {
-  return (
-    <div className="hidden md:flex items-center space-x-8">
-      {NAVIGATION_LINKS.map(({ href, label, icon: Icon }, index) => (
-        <Link
-          key={href}
-          href={href}
-          className={`flex items-center space-x-2 px-4 py-2 rounded transition-colors font-medium ${
-            index === 0
-              ? "bg-slate-600 text-white hover:bg-slate-700"
-              : "text-gray-700 hover:text-emerald-600"
-          }`}
-        >
-          <Icon className="w-4 h-4" />
-          <span>{label}</span>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-function ContactInfo({ siteConfig }: { siteConfig?: ISiteConfig | null }) {
-  const phoneNumber = siteConfig?.customer_support_number || PHONE_NUMBER;
-
-  return (
-    <div className="flex items-center space-x-2 text-gray-900 font-semibold">
-      <Phone className="w-4 h-4" />
-      <span>{phoneNumber}</span>
-    </div>
-  );
-}
-
-interface MobileNavigationMenuProps {
-  isMenuOpen: boolean;
-  onNavClick: () => void;
-  siteConfig?: ISiteConfig | null;
-}
-
-function MobileNavigationMenu({
-  isMenuOpen,
-  onNavClick,
-  siteConfig,
-}: MobileNavigationMenuProps) {
-  if (!isMenuOpen) return null;
-
-  return (
-    <div className="md:hidden absolute top-full left-0 right-0 bg-white border-b border-gray-200 py-4 z-50 shadow-lg">
-      <div className="container mx-auto px-4 space-y-3">
-        {NAVIGATION_LINKS.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            className="flex items-center space-x-2 py-2 text-gray-700 hover:text-emerald-600 transition-colors font-medium"
-            onClick={onNavClick}
-          >
-            <Icon className="w-4 h-4" />
-            <span>{label}</span>
-          </Link>
-        ))}
-
-        <div className="flex items-center space-x-2 py-2 text-gray-900 font-semibold border-t pt-3">
-          <Phone className="w-4 h-4" />
-          <span>{siteConfig?.customer_support_number || PHONE_NUMBER}</span>
-        </div>
-      </div>
     </div>
   );
 }

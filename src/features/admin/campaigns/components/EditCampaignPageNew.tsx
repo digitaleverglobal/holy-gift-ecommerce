@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, FormProvider, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
@@ -103,37 +103,71 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const methods = useForm<EditCampaignFormInput>({
+  // Debug campaign data
+  console.log("Campaign data for edit:", campaign);
+  console.log("Campaign regular_price:", (campaign as any).regular_price);
+  console.log("Campaign offer_price:", (campaign as any).offer_price);
+
+  const form = useForm<EditCampaignFormInput>({
     resolver: zodResolver(editCampaignFormSchema),
     defaultValues: {
       titles: campaign.titles || [""],
       cover_content_type: campaign.cover_content_type,
       gallery_sections: campaign.gallery_sections || [],
       gallery_image_titles: (campaign as any).gallery_image_titles || [],
-      regular_price: (campaign as any).regular_price || 0,
-      offer_price: (campaign as any).offer_price || 0,
+      regular_price: (campaign as any).regular_price || 1, // Changed from 0 to 1 to avoid validation issues
+      offer_price: (campaign as any).offer_price || undefined, // Changed from 0 to undefined for optional field
       is_show_home_page: (campaign as any).is_show_home_page ?? false,
       ending_date: (campaign as any).ending_date
         ? new Date(campaign.ending_date).toISOString().slice(0, 16)
         : "",
       status: (campaign as any).status || "active",
     },
+    mode: "onChange",
   });
 
-  // We'll handle titles manually since it's a simple string array
-  // We'll handle cover_youtube_urls manually since it's not in the schema
-
+  // Gallery sections field array
   const {
     fields: gallerySectionFields,
     append: appendGallerySection,
     remove: removeGallerySection,
   } = useFieldArray({
-    control: methods.control,
+    control: form.control,
     name: "gallery_sections",
   });
 
+  // Debug form state
+  const watchedValues = form.watch();
+  const formErrors = form.formState.errors;
+  const regularPrice = form.watch("regular_price");
+  const offerPrice = form.watch("offer_price");
+
+  console.log("Current form values:", watchedValues);
+  console.log("Form errors:", formErrors);
+  console.log("Form is valid:", form.formState.isValid);
+  console.log("Regular price:", regularPrice, "Type:", typeof regularPrice);
+  console.log("Offer price:", offerPrice, "Type:", typeof offerPrice);
+  console.log(
+    "Offer price > 0?",
+    offerPrice !== undefined && offerPrice !== null && offerPrice > 0
+  );
+  console.log(
+    "Validation should apply?",
+    offerPrice !== undefined && offerPrice !== null && offerPrice > 0
+  );
+  if (offerPrice !== undefined && offerPrice !== null && offerPrice > 0) {
+    console.log(
+      "Price comparison:",
+      offerPrice,
+      "<",
+      regularPrice,
+      "=",
+      offerPrice < regularPrice
+    );
+  }
+
   // Watch for cover content type changes to ensure proper initialization
-  const coverContentType = methods.watch("cover_content_type");
+  const coverContentType = form.watch("cover_content_type");
   useEffect(() => {
     if (coverContentType === "youtube" && coverYouTubeUrls.length === 0) {
       setCoverYouTubeUrls([""]);
@@ -416,6 +450,20 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
         product_variants: selectedProducts.map((p) => p._id),
       };
 
+      console.log("Sending campaign data to API:", campaignData);
+      console.log(
+        "API Prices - Regular:",
+        campaignData.regular_price,
+        "Offer:",
+        campaignData.offer_price
+      );
+      console.log(
+        "Should validation apply?",
+        campaignData.offer_price !== undefined &&
+          campaignData.offer_price !== null &&
+          campaignData.offer_price > 0
+      );
+
       // Update campaign
       await campaignsApi.update(campaign._id, campaignData);
 
@@ -441,8 +489,13 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
         </div>
       </div>
 
-      <FormProvider {...methods}>
-        <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-6">
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(onSubmit, (errors) => {
+            console.log("Form validation errors:", errors);
+          })}
+          className="space-y-6"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Campaign Information */}
             <div className="lg:col-span-2 space-y-6">
@@ -456,7 +509,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
-                    control={methods.control}
+                    control={form.control}
                     name="titles"
                     render={({ field }) => (
                       <FormItem>
@@ -527,16 +580,8 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Debug Info - Remove in production */}
-                  <div className="text-xs text-gray-500 p-2 bg-gray-50 rounded">
-                    Debug (Cover Optional): Type ={" "}
-                    {methods.watch("cover_content_type")} | Images ={" "}
-                    {existingCoverImages.length + coverImages.length} | YouTube
-                    URLs = {coverYouTubeUrls.filter((url) => url.trim()).length}
-                  </div>
-
                   <FormField
-                    control={methods.control}
+                    control={form.control}
                     name="cover_content_type"
                     render={({ field }) => (
                       <FormItem>
@@ -565,7 +610,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   />
 
                   {/* Cover Images - Show when cover_content_type is "images" */}
-                  {methods.watch("cover_content_type") === "images" && (
+                  {form.watch("cover_content_type") === "images" && (
                     <div className="space-y-4">
                       {/* Existing Cover Images */}
                       {existingCoverImages.length > 0 && (
@@ -649,7 +694,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   )}
 
                   {/* Cover YouTube URLs - Show when cover_content_type is "youtube" */}
-                  {methods.watch("cover_content_type") === "youtube" && (
+                  {form.watch("cover_content_type") === "youtube" && (
                     <div className="space-y-4">
                       <h4 className="font-medium text-sm">YouTube URLs</h4>
                       <div className="space-y-2">
@@ -763,12 +808,12 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                         <Label className="text-sm font-medium">
                           Section Titles *
                         </Label>
-                        {methods
+                        {form
                           .watch(`gallery_sections.${sectionIndex}.titles`)
                           ?.map((_, titleIndex) => (
                             <div key={titleIndex} className="flex gap-2">
                               <FormField
-                                control={methods.control}
+                                control={form.control}
                                 name={`gallery_sections.${sectionIndex}.titles.${titleIndex}`}
                                 render={({ field }) => (
                                   <FormItem className="flex-1">
@@ -785,7 +830,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                                 )}
                               />
                               {(
-                                methods.watch(
+                                form.watch(
                                   `gallery_sections.${sectionIndex}.titles`
                                 ) || []
                               ).length > 1 && (
@@ -795,13 +840,13 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                                   size="sm"
                                   onClick={() => {
                                     const currentTitles =
-                                      methods.watch(
+                                      form.watch(
                                         `gallery_sections.${sectionIndex}.titles`
                                       ) || [];
                                     const newTitles = currentTitles.filter(
                                       (_, i) => i !== titleIndex
                                     );
-                                    methods.setValue(
+                                    form.setValue(
                                       `gallery_sections.${sectionIndex}.titles`,
                                       newTitles
                                     );
@@ -813,7 +858,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                             </div>
                           ))}
                         {(
-                          methods.watch(
+                          form.watch(
                             `gallery_sections.${sectionIndex}.titles`
                           ) || []
                         ).length < 5 && (
@@ -823,10 +868,10 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                             size="sm"
                             onClick={() => {
                               const currentTitles =
-                                methods.watch(
+                                form.watch(
                                   `gallery_sections.${sectionIndex}.titles`
                                 ) || [];
-                              methods.setValue(
+                              form.setValue(
                                 `gallery_sections.${sectionIndex}.titles`,
                                 [...currentTitles, ""]
                               );
@@ -1015,7 +1060,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
-                      control={methods.control}
+                      control={form.control}
                       name="regular_price"
                       render={({ field }) => (
                         <FormItem>
@@ -1023,13 +1068,16 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                           <FormControl>
                             <Input
                               type="number"
-                              min="0"
+                              min="0.01"
                               step="0.01"
                               placeholder="0.00"
                               {...field}
-                              onChange={(e) =>
-                                field.onChange(parseFloat(e.target.value) || 0)
-                              }
+                              value={field.value || ""}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                const parsed = parseFloat(value);
+                                field.onChange(isNaN(parsed) ? 0 : parsed);
+                              }}
                               className="focus:ring-emerald-500 focus:border-emerald-500"
                             />
                           </FormControl>
@@ -1039,7 +1087,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                     />
 
                     <FormField
-                      control={methods.control}
+                      control={form.control}
                       name="offer_price"
                       render={({ field }) => (
                         <FormItem>
@@ -1051,9 +1099,18 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                               step="0.01"
                               placeholder="0.00"
                               {...field}
-                              onChange={(e) =>
-                                field.onChange(parseFloat(e.target.value) || 0)
-                              }
+                              value={field.value || ""}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value === "" || value === null) {
+                                  field.onChange(undefined);
+                                } else {
+                                  const parsed = parseFloat(value);
+                                  field.onChange(
+                                    isNaN(parsed) ? undefined : parsed
+                                  );
+                                }
+                              }}
                               className="focus:ring-emerald-500 focus:border-emerald-500"
                             />
                           </FormControl>
@@ -1078,7 +1135,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
-                    control={methods.control}
+                    control={form.control}
                     name="ending_date"
                     render={({ field }) => (
                       <FormItem>
@@ -1097,7 +1154,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   />
 
                   <FormField
-                    control={methods.control}
+                    control={form.control}
                     name="status"
                     render={({ field }) => (
                       <FormItem>
@@ -1123,7 +1180,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   />
 
                   <FormField
-                    control={methods.control}
+                    control={form.control}
                     name="is_show_home_page"
                     render={({ field }) => (
                       <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
@@ -1232,14 +1289,14 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || !methods.formState.isValid}
+              disabled={isSubmitting}
               className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
             >
               {isSubmitting ? "Updating..." : "Update Campaign"}
             </Button>
           </div>
         </form>
-      </FormProvider>
+      </Form>
 
       {/* Product Search Modal */}
       {showProductSearch && (

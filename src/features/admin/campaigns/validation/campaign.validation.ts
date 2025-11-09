@@ -103,7 +103,12 @@ export const createCampaignSchema = z
   )
   .refine(
     (data) => {
-      if (data.offer_price !== undefined && data.offer_price !== null) {
+      // Only apply this validation if offer_price has a meaningful value (> 0)
+      if (
+        data.offer_price !== undefined &&
+        data.offer_price !== null &&
+        data.offer_price > 0
+      ) {
         return data.offer_price < data.regular_price;
       }
       return true;
@@ -193,7 +198,12 @@ export const createCampaignFormSchema = z
   })
   .refine(
     (data) => {
-      if (data.offer_price !== undefined && data.offer_price !== null) {
+      // Only apply this validation if offer_price has a meaningful value (> 0)
+      if (
+        data.offer_price !== undefined &&
+        data.offer_price !== null &&
+        data.offer_price > 0
+      ) {
         return data.offer_price < data.regular_price;
       }
       return true;
@@ -279,7 +289,12 @@ export const editCampaignFormSchema = z
   })
   .refine(
     (data) => {
-      if (data.offer_price !== undefined && data.offer_price !== null) {
+      // Only apply this validation if offer_price has a meaningful value (> 0)
+      if (
+        data.offer_price !== undefined &&
+        data.offer_price !== null &&
+        data.offer_price > 0
+      ) {
         return data.offer_price < data.regular_price;
       }
       return true;
@@ -351,9 +366,11 @@ export const updateCampaignSchema = z
   })
   .refine(
     (data) => {
+      // Only apply this validation if offer_price has a meaningful value (> 0)
       if (
         data.offer_price !== undefined &&
         data.offer_price !== null &&
+        data.offer_price > 0 &&
         data.regular_price !== undefined
       ) {
         return data.offer_price < data.regular_price;

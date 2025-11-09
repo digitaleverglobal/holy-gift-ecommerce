@@ -36,6 +36,8 @@ import PDFInvoice from "./PDFInvoice";
 import InvoicePreview from "./InvoicePreview";
 import { updateInvoiceSettings } from "../lib/api/invoiceSettings.api";
 import Image from "next/image";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 export default function InvoiceSettings({
   invoiceSettings,
@@ -194,10 +196,14 @@ export default function InvoiceSettings({
                 <FileText /> Invoice Settings
               </h1>
             </div>
-            <Button onClick={handleSaveChanges} disabled={isSaving}>
-              <Settings className="h-4 w-4 mr-2" />
-              {isSaving ? "Saving..." : "Save Changes"}
-            </Button>
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.SETTINGS.INVOICE}
+            >
+              <Button onClick={handleSaveChanges} disabled={isSaving}>
+                <Settings className="h-4 w-4 mr-2" />
+                {isSaving ? "Saving..." : "Save Changes"}
+              </Button>
+            </StrictUserPermissionsWrapper>
           </div>
         </div>
       </header>

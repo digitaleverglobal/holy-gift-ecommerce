@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import {
@@ -45,10 +46,7 @@ export default async function Page() {
     }
     return (
       <>
-        <AccessWrapperNew
-          permissionCode={PERMISSIONS.SETTINGS.GENERAL}
-          loader={<SettingsPageSkeleton />}
-        >
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.GENERAL}>
           <Breadcrumbs items={breadcrumbsItems} />
           <SettingsPage
             templateSelection={templateSelection}
@@ -57,7 +55,7 @@ export default async function Page() {
             orderTags={orderTags}
             cancelReasons={cancelReasons}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

@@ -48,6 +48,8 @@ import { IncomePurposesPartialResponse } from "../types/incomePurpose.types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDebounce } from "@/hook/useDebounce";
 import Pagination from "@/components/Shared/Pagination";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 interface IncomesTabProps {
   incomesData: IncomesPartialResponse;
   incomePurposesData: IncomePurposesPartialResponse;
@@ -365,13 +367,17 @@ export function IncomesPage({
                 <FileText className="mr-2 h-4 w-4" />
                 Add Purpose
               </Button>
-              <Button
-                onClick={() => setIsAddIncomeDialogOpen(true)}
-                className="cursor-pointer"
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.OTHER_INCOMES.VIEW}
               >
-                <Plus className="mr-2 h-4 w-4" />
-                Add Income
-              </Button>
+                <Button
+                  onClick={() => setIsAddIncomeDialogOpen(true)}
+                  className="cursor-pointer"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Income
+                </Button>
+              </StrictUserPermissionsWrapper>
             </div>
 
             {/* Stats Cards */}

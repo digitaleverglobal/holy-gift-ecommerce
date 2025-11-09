@@ -1,6 +1,5 @@
 import { getOrCreateTemplateSelection } from "@/features/admin/theme/lib/api/templateApiServer";
 import NotFound from "../not-found";
-
 import Template1 from "@/features/client/landing/Template1";
 import Template2 from "@/features/client/landing/Template2";
 

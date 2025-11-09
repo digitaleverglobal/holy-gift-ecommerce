@@ -47,7 +47,12 @@ export function usePermission(): UsePermissionReturn {
 export function useHasPermissionNew(permissionCode: PermissionCode) {
   const { hasPermission, isLoading, isInitialized, error } =
     usePermissionStore();
-
+  console.log(`useHasPermissionNew`, {
+    hasPermission: hasPermission(permissionCode),
+    isLoading,
+    isInitialized,
+    error,
+  });
   return {
     hasPermission: hasPermission(permissionCode),
     isLoading,
@@ -71,7 +76,14 @@ export function useHasPermissionsNew(permissionCodes: PermissionCode[]) {
     acc[code] = hasPermission(code);
     return acc;
   }, {} as Record<PermissionCode, boolean>);
-
+  console.log(`useHasPermissionsNew`, {
+    permissions: permissionResults,
+    hasAnyPermission: hasAnyPermission(permissionCodes),
+    hasAllPermissions: hasAllPermissions(permissionCodes),
+    isLoading,
+    isInitialized,
+    error,
+  });
   return {
     permissions: permissionResults,
     hasAnyPermission: hasAnyPermission(permissionCodes),

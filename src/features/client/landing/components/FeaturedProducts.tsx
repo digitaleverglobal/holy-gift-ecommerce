@@ -13,6 +13,7 @@ interface Product {
   slug: string;
   regular_price: number;
   special_price?: number;
+  is_campaigned_product: boolean;
   images: string[];
   category_id:
     | {

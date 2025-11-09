@@ -32,6 +32,7 @@ export function CampaignProductSelector({
       const currentProduct = products.find(
         (p) => p.product.slug === currentProductSlug
       );
+
       if (currentProduct) {
         onProductSelect(currentProduct);
       }
@@ -94,7 +95,7 @@ export function CampaignProductSelector({
         {products.map((product, index) => {
           const badge = getProductBadge(product);
           const isSelected = selectedProduct?.variant_id === product.variant_id;
-          const isOutOfStock = product.stock === 0;
+
           const discount = getDiscountPercentage(
             product.variant_price.regular,
             product.variant_price.special
@@ -110,8 +111,8 @@ export function CampaignProductSelector({
                 isSelected
                   ? "border-amber-500 bg-[#333333] text-white"
                   : "border-gray-200 hover:border-gray-300 bg-white"
-              } ${isOutOfStock ? "opacity-60 cursor-not-allowed" : ""}`}
-              onClick={() => !isOutOfStock && handleProductSelect(product)}
+              } `}
+              onClick={() => handleProductSelect(product)}
             >
               <div className="flex items-center gap-3">
                 {/* Product Image - Small */}
@@ -173,41 +174,17 @@ export function CampaignProductSelector({
                       </div>
 
                       {/* Badges */}
-                      <div className="flex items-center gap-1 justify-end">
-                        {discount > 0 && (
-                          <span className="text-xs bg-red-100 text-red-700 px-1.5 py-0.5 rounded">
-                            {discount}% OFF
-                          </span>
-                        )}
+                      <div className="flex flex-col items-end gap-1">
+                        <div className="flex items-center gap-1">
+                          {discount > 0 && (
+                            <span className="text-xs bg-red-100 text-red-700 px-1.5 py-0.5 rounded">
+                              {discount}% OFF
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
-
-                  {/* Stock Status */}
-                  {/* <div className="flex items-center justify-between mt-2">
-                    <span
-                      className={`text-xs font-medium ${
-                        product.stock > 10
-                          ? "text-green-600"
-                          : product.stock > 0
-                          ? "text-orange-600"
-                          : "text-red-600"
-                      }`}
-                    >
-                      {product.stock > 0
-                        ? `${product.stock} in stock`
-                        : "Out of stock"}
-                    </span>
-
-                    {isSelected && (
-                      <span
-                        className={`text-xs text-amber-500 font-medium flex items-center gap-1`}
-                      >
-                        <CheckCircle2 className="w-3 h-3" />
-                        Selected
-                      </span>
-                    )}
-                  </div> */}
                 </div>
               </div>
             </motion.div>
@@ -221,16 +198,38 @@ export function CampaignProductSelector({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="bg-indigo-50 border border-indigo-200 rounded-lg p-3"
+          className={`border rounded-lg p-3 
+             bg-indigo-50 border-indigo-200
+          `}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-              <span className="text-sm font-medium text-indigo-900">
-                Ready to order: {selectedProduct.product.title}
-              </span>
+              <CheckCircle2
+                className={`w-4 h-4 ${
+                  selectedProduct.stock === 0
+                    ? "text-orange-600"
+                    : "text-indigo-600"
+                }`}
+              />
+              <div className="flex flex-col">
+                <span
+                  className={`text-sm font-medium ${
+                    selectedProduct.stock === 0
+                      ? "text-orange-900"
+                      : "text-indigo-900"
+                  }`}
+                >
+                  Selected: {selectedProduct.product.title}
+                </span>
+              </div>
             </div>
-            <span className="text-sm font-semibold text-indigo-900">
+            <span
+              className={`text-sm font-semibold ${
+                selectedProduct.stock === 0
+                  ? "text-orange-900"
+                  : "text-indigo-900"
+              }`}
+            >
               ৳{effectivePrice(selectedProduct)}
             </span>
           </div>

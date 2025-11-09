@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { CampaignsListPage } from "@/features/admin/campaigns/components/CampaignListPage";
 import CampaignSkeleton from "@/features/admin/campaigns/components/CampaignSkeleton";
 import getCampaigns, {
@@ -38,16 +39,13 @@ export default async function Page({
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.CAMPAIGN.MANAGE}
-        loader={<CampaignSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.CAMPAIGN.MANAGE}>
         <Breadcrumbs items={breadcrumbsItems} />
         <CampaignsListPage
           campaignsResponse={campaignsResponse.data}
           campaignStatsResponse={campaignStatsResponse}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

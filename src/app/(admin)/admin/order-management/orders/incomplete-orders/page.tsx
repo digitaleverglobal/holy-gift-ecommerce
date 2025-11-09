@@ -1,7 +1,9 @@
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { connectToDatabase } from "@/database/db";
 import { AdminModel } from "@/database/models";
 import IncompleteOrderPage from "@/features/admin/order-management/incomplete-order/components/IncompleteOrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import api from "@/lib/api";
 import { Metadata } from "next";
 
@@ -69,13 +71,15 @@ export default async function OrdersPage({
     value: emp._id.toString(),
   }));
   return (
-    <div>
+    <StrictUserPermissionsWrapper
+      permission={PERMISSIONS.INCOMPLETE_ORDER.VIEW}
+    >
       <IncompleteOrderPage
         data={data?.data?.data || []}
         page={data?.data?.pagination?.page}
         total={data?.data?.pagination?.totalPages}
         employee={employees}
       />
-    </div>
+    </StrictUserPermissionsWrapper>
   );
 }

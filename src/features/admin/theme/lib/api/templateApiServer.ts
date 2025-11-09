@@ -28,8 +28,8 @@ export const getOrCreateTemplateSelection = async (): Promise<{
         Cookie: cookieHeader,
       },
       method: "GET",
-      next: { revalidate: 60 }, // Cache for 60 seconds
-      signal: AbortSignal.timeout(5000), // 5 second timeout
+      // next: { revalidate: 60 }, // Cache for 60 seconds
+      // signal: AbortSignal.timeout(5000), // 5 second timeout
     });
 
     if (!response.ok) {

@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -42,10 +43,7 @@ export default async function Page({
   const invoiceSettings = await getOrCreateInvoiceSettings();
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.ORDER.POS}
-        loader={<POSPageSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.POS}>
         <Breadcrumbs items={breadcrumbsItems} />
         <Suspense fallback={<POSPageSkeleton />}>
           <POSInterface
@@ -57,7 +55,7 @@ export default async function Page({
             invoiceSettings={invoiceSettings.data}
           />
         </Suspense>
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

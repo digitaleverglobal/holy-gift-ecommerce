@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import EditEmployeePage from "@/features/admin/employees/components/EditEmployeePage";
 import getRoles from "@/features/admin/employees/lib/getRoles";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
@@ -30,13 +31,12 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.ROLE_PERMISSION.VIEW}
-        loader={<CreateRolePageSkeleton />}
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.ROLE_PERMISSION.VIEW}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <EditRolePage roleDetails={roleDetails.data} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

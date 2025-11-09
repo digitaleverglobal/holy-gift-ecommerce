@@ -1,7 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-import RolesListPageSkeleton from "@/features/admin/role/components/RoleListPageSkeleton";
 import RolesListPage from "@/features/admin/role/components/RolesListPage";
 import getRoles from "@/features/admin/role/lib/getRoles";
 import { getServerAuthSession } from "@/lib/authOptions";
@@ -24,16 +23,15 @@ const page = async () => {
   console.log(roles);
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.ROLE_PERMISSION.VIEW}
-        loader={<RolesListPageSkeleton />}
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.ROLE_PERMISSION.VIEW}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <RolesListPage
           roles={roles.data.roles}
           // pagination={roles.data.pagination}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

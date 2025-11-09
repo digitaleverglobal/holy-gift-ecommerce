@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 // Make this page dynamic since it uses searchParams
 export const dynamic = "force-dynamic";
@@ -70,14 +71,16 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}>
+        {/* <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}> */}
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}>
           <PreOrderPage
             initialData={preOrdersData.data}
             orderSources={orderSourcesData.data || []}
             orderTags={orderTagsData.data || []}
             admins={adminsData.data?.users || []}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
+        {/* </AccessWrapperNew> */}
       </>
     );
   } catch (error) {

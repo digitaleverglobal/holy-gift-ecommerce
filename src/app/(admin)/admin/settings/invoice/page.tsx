@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import InvoiceSettings from "@/features/admin/invoice/components/InvoiceSettings";
 import InvoiceSkeleton from "@/features/admin/invoice/components/InvoiceSkeleton";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
@@ -23,13 +24,10 @@ const page = async () => {
   }
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.SETTINGS.INVOICE}
-        loader={<InvoiceSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.INVOICE}>
         <Breadcrumbs items={breadcrumbsItems} />
         <InvoiceSettings invoiceSettings={invoiceSettings.data} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

@@ -17,6 +17,7 @@ export interface IProduct extends Document {
   shipping_weight?: number;
   type: "single" | "combo";
   status: "active" | "inactive";
+  is_campaigned_product: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -137,6 +138,10 @@ const productSchema = new Schema<IProduct>(
       },
       default: "active",
     },
+    is_campaigned_product: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
@@ -156,6 +161,7 @@ productSchema.index({ status: 1 });
 productSchema.index({ type: 1 });
 productSchema.index({ created_at: -1 });
 productSchema.index({ regular_price: 1 });
+productSchema.index({ is_campaigned_product: 1 });
 productSchema.index({
   title: "text",
   short_description: "text",

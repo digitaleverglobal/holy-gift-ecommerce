@@ -15,6 +15,7 @@ interface Product {
   slug: string;
   regular_price: number;
   special_price?: number;
+  is_campaigned_product: boolean;
   images: string[];
   category_id:
     | {
@@ -93,7 +94,13 @@ export function ProductCard({
               <div className="flex gap-4 sm:gap-6">
                 {/* Product Image */}
                 <div className="relative w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                  <Link href={`/products/${product.slug}`}>
+                  <Link
+                    href={`${
+                      product.is_campaigned_product
+                        ? `/product/${product.slug}`
+                        : `/products/${product.slug}`
+                    }`}
+                  >
                     <Image
                       src={product.images?.[0] || "/placeholder.svg"}
                       alt={product.title}
@@ -117,7 +124,13 @@ export function ProductCard({
                 {/* Product Info */}
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>
-                    <Link href={`/products/${product.slug}`}>
+                    <Link
+                      href={`${
+                        product.is_campaigned_product
+                          ? `/product/${product.slug}`
+                          : `/products/${product.slug}`
+                      }`}
+                    >
                       <h3 className="font-medium text-base sm:text-lg text-gray-900 hover:text-primary transition-colors mb-2 line-clamp-2">
                         {product.title}
                       </h3>
@@ -149,7 +162,13 @@ export function ProductCard({
                     </div>
 
                     {/* Buy Now Button */}
-                    <Link href={`/products/${product.slug}`}>
+                    <Link
+                      href={`${
+                        product.is_campaigned_product
+                          ? `/product/${product.slug}`
+                          : `/products/${product.slug}`
+                      }`}
+                    >
                       <Button
                         size="sm"
                         className="text-sm px-4 py-2 h-9 bg-primary hover:bg-primary/90 transition-colors w-full sm:w-auto"
@@ -187,7 +206,13 @@ export function ProductCard({
           <CardContent className="p-4">
             {/* Product Image */}
             <div className="relative aspect-square mb-4 overflow-hidden rounded-lg bg-gray-100">
-              <Link href={`/products/${product.slug}`}>
+              <Link
+                href={`${
+                  product.is_campaigned_product
+                    ? `/product/${product.slug}`
+                    : `/products/${product.slug}`
+                }`}
+              >
                 <Image
                   src={product.images?.[0] || "/placeholder.svg"}
                   alt={product.title}
@@ -210,7 +235,13 @@ export function ProductCard({
 
             {/* Product Info */}
             <div className="space-y-2">
-              <Link href={`/products/${product.slug}`}>
+              <Link
+                href={`${
+                  product.is_campaigned_product
+                    ? `/product/${product.slug}`
+                    : `/products/${product.slug}`
+                }`}
+              >
                 <h3
                   className="font-medium text-sm text-gray-900 hover:text-primary transition-colors overflow-hidden"
                   style={{
@@ -241,7 +272,13 @@ export function ProductCard({
                 </div>
 
                 {/* Buy Now Button */}
-                <Link href={`/products/${product.slug}`}>
+                <Link
+                  href={`${
+                    product.is_campaigned_product
+                      ? `/product/${product.slug}`
+                      : `/products/${product.slug}`
+                  }`}
+                >
                   <Button
                     size="sm"
                     className="text-xs px-3 py-1 h-7 bg-primary hover:bg-primary/90 transition-colors"

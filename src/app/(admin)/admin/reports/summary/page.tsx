@@ -1,11 +1,11 @@
 import ReportsSummaryPage from "@/features/admin/Reports/Summary/components/ReportSummaryPage";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { fetchReportSummaryServer } from "@/features/admin/Reports/Summary/lib/api/getReportSummaryServer";
 import { redirect } from "next/navigation";
 import React from "react";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 const page = async ({
   searchParams,
@@ -68,17 +68,12 @@ const page = async ({
 
   return (
     <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.OTHER_INCOMES.VIEW} // You might want to create a specific REPORTS permission
-        loader={
-          <div className="flex justify-center items-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
-          </div>
-        }
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.OTHER_INCOMES.VIEW} // You might want to create a specific REPORTS permission
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <ReportsSummaryPage initialData={initialData} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

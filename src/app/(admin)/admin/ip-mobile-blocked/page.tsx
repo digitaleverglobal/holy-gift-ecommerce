@@ -7,6 +7,7 @@ import { getAllOfficeIps } from "@/features/admin/ip-mobile-blocked/lib/officeIp
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import type { OfficeIpApiResponse } from "@/features/admin/ip-mobile-blocked/types/officeIpTypes";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 export default async function IPMobileBlockedPage({
   searchParams,
@@ -60,7 +61,6 @@ export default async function IPMobileBlockedPage({
       search: params.search as string,
       is_active: params.is_active ? params.is_active === "true" : undefined,
     });
-    console.log(officeIpResponse);
     if (officeIpResponse.success) {
       initialOfficeIpData = officeIpResponse;
     } else {
@@ -87,9 +87,8 @@ export default async function IPMobileBlockedPage({
 
   return (
     <div className="space-y-6">
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
-        loader={<div>Loading...</div>}
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <IPMobileBlockedManager
@@ -97,7 +96,7 @@ export default async function IPMobileBlockedPage({
           searchParams={params}
           initialOfficeIpData={initialOfficeIpData}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </div>
   );
 }

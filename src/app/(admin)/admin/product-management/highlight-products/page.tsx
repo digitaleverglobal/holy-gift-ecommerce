@@ -3,6 +3,8 @@ import { HighlightProductsPage } from "@/features/admin/highlight-products/compo
 import { getHighlightProductTypes } from "@/features/admin/highlight-products/lib/actions";
 import { HighlightProductTypeSkeleton } from "@/features/admin/highlight-products/components/HighlightProductSkeleton";
 import { Suspense } from "react";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 export default async function Page() {
   const breadcrumbsItems = [
@@ -15,10 +17,12 @@ export default async function Page() {
 
   return (
     <>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <Suspense fallback={<HighlightProductTypeSkeleton />}>
-        <HighlightProductsPageWrapper />
-      </Suspense>
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.HIGHLIGHT.VIEW}>
+        <Breadcrumbs items={breadcrumbsItems} />
+        <Suspense fallback={<HighlightProductTypeSkeleton />}>
+          <HighlightProductsPageWrapper />
+        </Suspense>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

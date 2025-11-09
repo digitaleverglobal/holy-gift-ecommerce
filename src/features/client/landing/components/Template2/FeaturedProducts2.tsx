@@ -21,6 +21,7 @@ interface Product {
   regular_price: number;
   special_price?: number;
   images: string[];
+  is_campaigned_product: boolean;
   category_id:
     | {
         _id: string;

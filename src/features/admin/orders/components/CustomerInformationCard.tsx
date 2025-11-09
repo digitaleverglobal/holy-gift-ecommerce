@@ -25,7 +25,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Search, Copy, Phone, Loader2, UserCheck } from "lucide-react";
+import { Search, Phone, Loader2, UserCheck } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { toast } from "sonner";
 import { OrderFormData } from "../types/order-form";
@@ -33,6 +33,7 @@ import {
   bangladeshCities,
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
+import CopyComponent from "../../order-management/incomplete-order/components/CopyComponent";
 
 // API response types
 interface OrderSource {
@@ -239,16 +240,6 @@ export default function CustomerInformationCard({
     return () => clearTimeout(timeoutId);
   }, [mobile, setValue]);
 
-  // Copy to clipboard
-  const copyToClipboard = useCallback(async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success("Phone number copied to clipboard!");
-    } catch (error) {
-      toast.error("Failed to copy to clipboard");
-    }
-  }, []);
-
   // Open WhatsApp
   const openWhatsApp = useCallback((phone: string) => {
     const cleanPhone = phone.replace(/[^\d]/g, "");
@@ -309,14 +300,13 @@ export default function CustomerInformationCard({
                   <div className="flex gap-1">
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button
-                          type="button"
+                        <CopyComponent copyText={mobile || ""} />
+                        {/* <CopyButton
+                          text={mobile}
                           variant="outline"
                           size="sm"
-                          onClick={() => copyToClipboard(mobile)}
-                        >
-                          <Copy className="h-4 w-4" />
-                        </Button>
+                          toastMessage="Phone number copied!"
+                        /> */}
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>Copy to clipboard</p>
@@ -513,7 +503,9 @@ export default function CustomerInformationCard({
               >
                 <SelectTrigger className="w-full">
                   <SelectValue
-                    placeholder={district ? "Select thana" : "Select district first"}
+                    placeholder={
+                      district ? "Select thana" : "Select district first"
+                    }
                   />
                 </SelectTrigger>
                 <SelectContent>

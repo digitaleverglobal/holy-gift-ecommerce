@@ -14,6 +14,7 @@ interface Product {
   slug: string;
   regular_price: number;
   special_price?: number;
+  is_campaigned_product: boolean;
   images: string[];
   category_id:
     | {
@@ -39,7 +40,7 @@ export function ProductCard2({
 }: ProductCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
-
+  console.log(product);
   useEffect(() => {
     if (isLoading) {
       const timer = setTimeout(() => setIsLoading(false), 2000);
@@ -74,7 +75,13 @@ export function ProductCard2({
             <div className="flex gap-4">
               {/* Image Container */}
               <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden">
-                <Link href={`/products/${product.slug}`}>
+                <Link
+                  href={`${
+                    product.is_campaigned_product
+                      ? `/product/${product.slug}`
+                      : `/products/${product.slug}`
+                  }`}
+                >
                   <Image
                     src={product.images?.[0] || "/placeholder.svg"}
                     alt={product.title}
@@ -134,7 +141,13 @@ export function ProductCard2({
                       )}
                   </div>
 
-                  <Link href={`/products/${product.slug}`}>
+                  <Link
+                    href={`${
+                      product.is_campaigned_product
+                        ? `/product/${product.slug}`
+                        : `/products/${product.slug}`
+                    }`}
+                  >
                     <Button
                       size="sm"
                       className="bg-amber-600 hover:bg-amber-700 text-white px-4 h-9"
@@ -198,7 +211,13 @@ export function ProductCard2({
             )} */}
 
             {/* Title - Always 2 lines with truncation */}
-            <Link href={`/products/${product.slug}`}>
+            <Link
+              href={`${
+                product.is_campaigned_product
+                  ? `/product/${product.slug}`
+                  : `/products/${product.slug}`
+              }`}
+            >
               <h3
                 className="font-medium text-sm text-white hover:text-amber-400 transition-colors mb-3 line-clamp-2"
                 style={{ minHeight: "2.5rem" }}
@@ -224,9 +243,16 @@ export function ProductCard2({
             </div>
 
             {/* Buy Now Button - Full width */}
-            <Link href={`/products/${product.slug}`} className="block">
+            <Link
+              href={`${
+                product.is_campaigned_product
+                  ? `/product/${product.slug}`
+                  : `/products/${product.slug}`
+              }`}
+              className="block"
+            >
               <Button
-                className="w-full bg-amber-600 hover:bg-amber-700 text-white h-10 font-medium transition-colors"
+                className="w-full bg-gradient-to-tr from-amber-600 to-amber-400 hover:from-amber-700 hover:to-amber-600 text-white h-10 font-medium transition-colors"
                 onClick={() => setIsLoading(true)}
                 disabled={isLoading}
               >

@@ -3,6 +3,7 @@ import { RelatedProducts } from "@/features/client/product/components/RelatedPro
 import { getProductBySlug } from "@/features/admin/products/lib/api/productService";
 import { notFound } from "next/navigation";
 import { getProductCampaignServer } from "@/lib/api/getProductCampaignServer";
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 
 interface ProductPageProps {
   params: Promise<{
@@ -46,16 +47,37 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   // Fetch campaign data on server
   let campaignData = null;
-  try {
-    campaignData = await getProductCampaignServer(product.slug);
-  } catch (error) {
-    console.error("Error fetching campaigns:", error);
-    // Campaign data is optional, continue without it
-  }
+  // try {
+  //   campaignData = await getProductCampaignServer(product.slug);
+  // } catch (error) {
+  //   console.error("Error fetching campaigns:", error);
+  //   // Campaign data is optional, continue without it
+  // }
 
   return (
     <div className="min-h-screen bg-[url('/bg1.jpg')] bg-no-repeat bg-cover">
       <main className="pb-4 bg-white/85">
+        {/* Breadcrumbs */}
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <Breadcrumbs
+            items={[
+              { label: "Home", href: "/" },
+              { label: "Categories", href: "/categories" },
+              {
+                label:
+                  typeof product.category_id === "object"
+                    ? product.category_id.title
+                    : "Products",
+                href: `/categories/${
+                  typeof product.category_id === "object"
+                    ? product.category_id.slug
+                    : product.category_id
+                }`,
+              },
+              { label: product.title, href: `/products/${product.slug}` },
+            ]}
+          />
+        </div>
         <ProductDetails product={product} campaignData={campaignData} />
         <RelatedProducts
           currentProductId={product._id}

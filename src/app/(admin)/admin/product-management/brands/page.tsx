@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import BrandSkeleton from "@/features/admin/brands/components/BrandSkeleton";
 import { BrandsPage } from "@/features/admin/brands/components/BrandsPage";
 import {
@@ -36,18 +37,13 @@ export default async function Page({
     return <div className="p-4">Unauthorized</div>;
   }
   return (
-    <>
-      <AccessWrapperNew
-        permissionCode={PERMISSIONS.BRANDS.VIEW}
-        loader={<BrandSkeleton />}
-      >
-        <Breadcrumbs items={breadcrumbsItems} />
-        <BrandsPage
-          brandsData={brandsResponse.data}
-          brandsSummaryResponse={brandsSummaryResponse}
-          user={session?.user}
-        />
-      </AccessWrapperNew>
-    </>
+    <StrictUserPermissionsWrapper permission={PERMISSIONS.BRANDS.VIEW}>
+      <Breadcrumbs items={breadcrumbsItems} />
+      <BrandsPage
+        brandsData={brandsResponse.data}
+        brandsSummaryResponse={brandsSummaryResponse}
+        user={session?.user}
+      />
+    </StrictUserPermissionsWrapper>
   );
 }

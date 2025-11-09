@@ -1,6 +1,8 @@
 import { Metadata } from "next";
 import EmailSettingsPage from "@/features/admin/smtp/components/EmailSettingsPage";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 export const metadata: Metadata = {
   title: "Email Settings | Admin Dashboard",
@@ -14,8 +16,10 @@ export default function Page() {
   ];
   return (
     <div>
-      <Breadcrumbs items={breadcrumbsItems} />
-      <EmailSettingsPage />
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.EMAIL}>
+        <Breadcrumbs items={breadcrumbsItems} />
+        <EmailSettingsPage />
+      </StrictUserPermissionsWrapper>
     </div>
   );
 }

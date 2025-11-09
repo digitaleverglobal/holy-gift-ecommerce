@@ -1,7 +1,9 @@
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { connectToDatabase } from "@/database/db";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import BlockedCustomersComponent from "@/features/admin/order-management/order-limiter/components/OrderLimiterComponent";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Metadata } from "next";
 import React from "react";
 
@@ -93,11 +95,15 @@ const BlockedCustomerPage = async ({ searchParams }: OrderLimiterPageProps) => {
   ) as ICustomerDoc[];
 
   return (
-    <BlockedCustomersComponent
-      blockedCustomers={blockedCustomers}
-      pagination={pagination}
-      currentPage={page}
-    />
+    <StrictUserPermissionsWrapper
+      permission={PERMISSIONS.ORDER.BLOCK_CUSTOMER_VIEW}
+    >
+      <BlockedCustomersComponent
+        blockedCustomers={blockedCustomers}
+        pagination={pagination}
+        currentPage={page}
+      />
+    </StrictUserPermissionsWrapper>
   );
 };
 

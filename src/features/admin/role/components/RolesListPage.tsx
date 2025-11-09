@@ -55,6 +55,8 @@ import { Types } from "mongoose";
 import { useRouter } from "next/navigation";
 import { deleteRole, toggleRoleStatus } from "../lib/rolesMutation"; // Assuming deleteRole is moved to rolesMutation
 import { toast } from "sonner";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 type ExtendedRole = IRole & {
   usersCount?: number;
@@ -345,13 +347,17 @@ export default function RolesListPage({ roles }: RolesListPageProps) {
           <p className="text-muted-foreground">
             Manage user roles and their associated permissions
           </p>
-        </div>
-        <Link href="/admin/user-management/roles-permissions/create-role">
-          <Button className="">
-            <Plus className="w-4 h-4 " />
-            Add New Role
-          </Button>
-        </Link>
+        </div>{" "}
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.ROLE_PERMISSION.VIEW}
+        >
+          <Link href="/admin/user-management/roles-permissions/create-role">
+            <Button className="">
+              <Plus className="w-4 h-4 " />
+              Add New Role
+            </Button>
+          </Link>
+        </StrictUserPermissionsWrapper>
       </div>
 
       {/* Stats Cards */}

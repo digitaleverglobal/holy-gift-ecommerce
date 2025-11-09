@@ -15,6 +15,7 @@ export interface Product {
   shipping_weight?: number;
   type: "single" | "combo";
   status: "active" | "inactive";
+  is_campaigned_product: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -105,6 +106,7 @@ export interface ProductVariant {
   unit_price: number;
   product_unit: string;
   shipping_weight?: number;
+  is_campaigned_product: boolean;
   created_at: string;
   updated_at: string;
   __v: number;
