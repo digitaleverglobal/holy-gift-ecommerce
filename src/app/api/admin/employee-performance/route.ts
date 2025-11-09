@@ -22,6 +22,7 @@ const employeePerformanceQuerySchema = z.object({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   employeeId: z.string().optional(),
+  performanceRange: z.string().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -44,8 +45,16 @@ export async function GET(request: NextRequest) {
     const queryParams = Object.fromEntries(url.searchParams.entries());
     const validatedParams = employeePerformanceQuerySchema.parse(queryParams);
 
-    const { page, limit, sort, order, startDate, endDate, employeeId } =
-      validatedParams;
+    const {
+      page,
+      limit,
+      sort,
+      order,
+      startDate,
+      endDate,
+      employeeId,
+      performanceRange,
+    } = validatedParams;
 
     // Build date filter
     const dateFilter: any = {};
@@ -238,8 +247,19 @@ export async function GET(request: NextRequest) {
       };
     });
 
+    // Apply performance range filter
+    let filteredData = employeePerformanceData;
+    if (performanceRange && performanceRange !== "all") {
+      const [min, max] = performanceRange.split("-").map(Number);
+      filteredData = employeePerformanceData.filter((employee) => {
+        const percentage = employee.performancePercentage;
+        // For all ranges, use inclusive boundaries
+        return percentage >= min && percentage <= max;
+      });
+    }
+
     // Sort the data
-    employeePerformanceData.sort((a, b) => {
+    filteredData.sort((a, b) => {
       let aValue, bValue;
 
       switch (sort) {
@@ -270,10 +290,10 @@ export async function GET(request: NextRequest) {
     });
 
     // Pagination
-    const total = employeePerformanceData.length;
+    const total = filteredData.length;
     const totalPages = Math.ceil(total / limit);
     const offset = (page - 1) * limit;
-    const paginatedData = employeePerformanceData.slice(offset, offset + limit);
+    const paginatedData = filteredData.slice(offset, offset + limit);
 
     const pagination = {
       page,

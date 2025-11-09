@@ -31,6 +31,7 @@ export default async function Page({
         startDate: params.startDate as string,
         endDate: params.endDate as string,
         employeeId: params.employeeId as string,
+        performanceRange: params.performanceRange as string,
       }),
       getAdmins({ role: "admin" }), // Only get employees (admins with role "admin")
     ]);

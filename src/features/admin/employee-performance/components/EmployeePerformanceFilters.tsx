@@ -49,6 +49,10 @@ export function EmployeePerformanceFilters({
     searchParams.get("employeeId") || "all"
   );
 
+  const [performanceRange, setPerformanceRange] = useState(
+    searchParams.get("performanceRange") || "all"
+  );
+
   // Update URL with new search params
   const updateQuery = useCallback(
     (key: string, value: string | null | undefined) => {
@@ -96,19 +100,31 @@ export function EmployeePerformanceFilters({
     [updateQuery]
   );
 
+  // Handle performance range change
+  const handlePerformanceRangeChange = useCallback(
+    (value: string) => {
+      setPerformanceRange(value);
+      updateQuery("performanceRange", value === "all" ? null : value);
+    },
+    [updateQuery]
+  );
+
   // Reset all filters
   const handleReset = useCallback(() => {
     setDateRange(undefined);
     setSelectedEmployee("all");
+    setPerformanceRange("all");
     router.push("/admin/reports/employee-performance", { scroll: false });
   }, [router]);
 
   // Count active filters
   const activeFiltersCount =
-    (dateRange?.from ? 1 : 0) + (selectedEmployee !== "all" ? 1 : 0);
+    (dateRange?.from ? 1 : 0) +
+    (selectedEmployee !== "all" ? 1 : 0) +
+    (performanceRange !== "all" ? 1 : 0);
 
   return (
-    <Card className="mb-6">
+    <Card className="mb-4 gap-0 bg-gradient-to-br from-white via-amber-50 to-amber-100 backdrop-blur-sm">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -129,12 +145,11 @@ export function EmployeePerformanceFilters({
             className="flex items-center gap-2"
           >
             <RotateCcw className="h-4 w-4" />
-            Reset
           </Button>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Date Range Filter */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">Date Range</Label>
@@ -179,7 +194,7 @@ export function EmployeePerformanceFilters({
               value={selectedEmployee}
               onValueChange={handleEmployeeChange}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select employee" />
               </SelectTrigger>
               <SelectContent>
@@ -190,6 +205,27 @@ export function EmployeePerformanceFilters({
                       {employee.name || employee._id}
                     </SelectItem>
                   ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Performance Range Filter */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Performance Range</Label>
+            <Select
+              value={performanceRange}
+              onValueChange={handlePerformanceRangeChange}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select performance range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Performance</SelectItem>
+                <SelectItem value="0-30">0% - 30%</SelectItem>
+                <SelectItem value="31-50">31% - 50%</SelectItem>
+                <SelectItem value="51-70">51% - 70%</SelectItem>
+                <SelectItem value="71-90">71% - 90%</SelectItem>
+                <SelectItem value="91-100">91% - 100%</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -217,6 +253,12 @@ export function EmployeePerformanceFilters({
                           ?.name || "Selected Employee"
                       : "Selected Employee"}
                   </span>
+                </div>
+              )}
+              {performanceRange !== "all" && (
+                <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-md text-sm">
+                  <span className="font-medium">Performance:</span>
+                  <span>{performanceRange}%</span>
                 </div>
               )}
             </div>

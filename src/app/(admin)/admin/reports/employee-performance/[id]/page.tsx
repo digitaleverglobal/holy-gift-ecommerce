@@ -55,18 +55,6 @@ export default async function Page({
         <>
           <Breadcrumbs items={breadcrumbsItems} />
           <div className="mx-auto p-4">
-            <div className="mb-4">
-              <Link href="/admin/reports/employee-performance">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center gap-2"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to Employee Performance
-                </Button>
-              </Link>
-            </div>
             <div className="text-center py-8">
               <h2 className="text-xl font-semibold text-destructive">
                 Employee Not Found
@@ -100,20 +88,6 @@ export default async function Page({
         >
           <Breadcrumbs items={breadcrumbsItems} />
 
-          {/* Back Button */}
-          <div className="mb-6">
-            <Link href={returnUrl}>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back to Employee Performance
-              </Button>
-            </Link>
-          </div>
-
           {/* Employee Detail */}
           <EmployeePerformanceDetailPage
             employeeDetail={performanceDetailResponse.data}
@@ -138,18 +112,6 @@ export default async function Page({
       <>
         <Breadcrumbs items={breadcrumbsItems} />
         <div className="mx-auto p-4">
-          <div className="mb-4">
-            <Link href="/admin/reports/employee-performance">
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back to Employee Performance
-              </Button>
-            </Link>
-          </div>
           <div className="text-center py-8">
             <h2 className="text-xl font-semibold text-destructive">
               System Error

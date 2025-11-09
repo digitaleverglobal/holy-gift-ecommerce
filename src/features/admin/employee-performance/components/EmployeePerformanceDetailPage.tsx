@@ -40,10 +40,10 @@ export function EmployeePerformanceDetailPage({
 
   // Get performance color
   const getPerformanceColor = (percentage: number) => {
-    if (percentage >= 80) return "text-green-600 bg-green-100";
-    if (percentage >= 60) return "text-blue-600 bg-blue-100";
-    if (percentage >= 40) return "text-yellow-600 bg-yellow-100";
-    return "text-red-600 bg-red-100";
+    if (percentage >= 80) return "text-green-600 bg-green-100 rounded-md";
+    if (percentage >= 60) return "text-blue-600 bg-blue-100 rounded-md";
+    if (percentage >= 40) return "text-yellow-600 bg-yellow-100 rounded-md";
+    return "text-red-600 bg-red-100 rounded-md";
   };
 
   const formatCurrency = (amount: number) => {
@@ -91,8 +91,8 @@ export function EmployeePerformanceDetailPage({
   return (
     <div className="space-y-6">
       {/* Employee Header */}
-      <Card>
-        <CardContent className="pt-6">
+      <Card className="bg-gradient-to-br from-emerald-50 to-white">
+        <CardContent className="">
           <div className="flex items-center gap-4">
             <Avatar className="h-20 w-20">
               <AvatarImage src={employee.image} alt={employee.name} />
@@ -105,7 +105,7 @@ export function EmployeePerformanceDetailPage({
               </AvatarFallback>
             </Avatar>
             <div className="flex-1">
-              <h1 className="text-2xl font-bold">
+              <h1 className="text-2xl font-semibold">
                 {employee.name || "Unknown Employee"}
               </h1>
               <div className="flex flex-wrap gap-4 mt-2 text-sm text-gray-600">
@@ -119,10 +119,7 @@ export function EmployeePerformanceDetailPage({
                     {employee.phone}
                   </div>
                 )}
-                <div className="flex items-center gap-1">
-                  <User className="h-4 w-4" />
-                  {employee.role}
-                </div>
+
                 {employeeDetail.lastActiveDate && (
                   <div className="flex items-center gap-1">
                     <Calendar className="h-4 w-4" />
@@ -136,7 +133,7 @@ export function EmployeePerformanceDetailPage({
               </div>
             </div>
             <div className="text-right">
-              <div className="text-3xl font-bold">
+              <div className="text-3xl font-bold ">
                 <span
                   className={getPerformanceColor(
                     employeeDetail.performancePercentage
@@ -216,7 +213,7 @@ export function EmployeePerformanceDetailPage({
       </div>
 
       {/* Status Breakdown */}
-      <Card>
+      <Card className="bg-gradient-to-tl from-emerald-50 to-amber-50 ">
         <CardHeader>
           <CardTitle>Order Status Breakdown</CardTitle>
         </CardHeader>

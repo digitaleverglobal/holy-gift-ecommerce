@@ -27,6 +27,7 @@ export interface EmployeePerformanceFilterParams {
   startDate?: string;
   endDate?: string;
   employeeId?: string;
+  performanceRange?: string;
   page?: number;
   limit?: number;
   sort?: string;

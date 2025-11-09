@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Table,
@@ -75,6 +74,7 @@ export function EmployeePerformanceTable({
 
   // Get performance color
   const getPerformanceColor = (percentage: number) => {
+    if (isNaN(percentage) || percentage === 0) return "text-gray-500";
     if (percentage >= 80) return "text-green-600";
     if (percentage >= 60) return "text-blue-600";
     if (percentage >= 40) return "text-yellow-600";
@@ -84,7 +84,8 @@ export function EmployeePerformanceTable({
   // Get performance badge variant
   const getPerformanceBadgeVariant = (
     percentage: number
-  ): "default" | "secondary" | "destructive" => {
+  ): "default" | "secondary" | "destructive" | "outline" => {
+    if (isNaN(percentage) || percentage === 0) return "outline";
     if (percentage >= 80) return "default";
     if (percentage >= 40) return "secondary";
     return "destructive";
@@ -110,7 +111,7 @@ export function EmployeePerformanceTable({
   }
 
   return (
-    <Card>
+    <Card className="bg-gradient-to-br from-white/50 via-white/30 to-white/10 backdrop-blur-sm">
       <CardHeader>
         <div className="flex justify-between items-center">
           <div>
@@ -228,8 +229,17 @@ export function EmployeePerformanceTable({
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Progress
-                        value={employee.performancePercentage}
-                        className="flex-1 h-2"
+                        value={
+                          isNaN(employee.performancePercentage)
+                            ? 0
+                            : employee.performancePercentage
+                        }
+                        className={`flex-1 h-2 ${
+                          isNaN(employee.performancePercentage) ||
+                          employee.performancePercentage === 0
+                            ? "opacity-30"
+                            : ""
+                        }`}
                       />
                       <Badge
                         variant={getPerformanceBadgeVariant(
@@ -239,7 +249,11 @@ export function EmployeePerformanceTable({
                           employee.performancePercentage
                         )}`}
                       >
-                        {employee.performancePercentage.toFixed(1)}%
+                        {isNaN(employee.performancePercentage) ||
+                        (employee.totalAssigned === 0 &&
+                          employee.completedOrders === 0)
+                          ? "0.0%"
+                          : `${employee.performancePercentage.toFixed(1)}%`}
                       </Badge>
                     </div>
                   </TableCell>
