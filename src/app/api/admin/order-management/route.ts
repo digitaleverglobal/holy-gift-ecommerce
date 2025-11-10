@@ -157,6 +157,18 @@ export async function GET(request: NextRequest) {
       if (val !== null) merged[key] = val;
     }
 
+    // Debug: Log all received parameters
+    console.log(
+      "🔍 ALL URL PARAMS RECEIVED:",
+      Object.fromEntries(params.entries())
+    );
+    console.log("🔍 MERGED PARAMETERS:", merged);
+    console.log("🔍 ORDER SOURCE SPECIFICALLY:", {
+      fromUrl: params.get("orderSource"),
+      inMerged: merged.orderSource,
+      exists: !!merged.orderSource,
+    });
+
     // Build base filter object
     const matchStage: any = {};
 
@@ -206,16 +218,7 @@ export async function GET(request: NextRequest) {
     }
     if (merged.orderTag)
       matchStage.order_tag = { $in: merged.orderTag.split(",") };
-    if (merged.orderSource) {
-      const orderSourceIds = merged.orderSource.split(",").map((id: string) => {
-        try {
-          return new mongoose.Types.ObjectId(id);
-        } catch {
-          return id;
-        }
-      });
-      matchStage.order_source = { $in: orderSourceIds };
-    }
+    // Order source filtering is now applied early in the pipeline before lookups
     if (merged.orderCourier && merged.orderCourier !== "All Courier")
       matchStage.courier = merged.orderCourier;
     // Fix: ensure assigned_to is always an ObjectId for matching and population
@@ -400,6 +403,10 @@ export async function GET(request: NextRequest) {
       "->",
       matchStage.order_status
     );
+    console.log("🚀 Order Source Filter Debug:", {
+      orderSourceParam: merged.orderSource,
+      orderSourceInMatchStage: matchStage.order_source,
+    });
 
     // Pagination
     const page = Number(merged.page) || 1;
@@ -488,6 +495,7 @@ export async function GET(request: NextRequest) {
       },
 
       // Early filtering for basic fields to reduce pipeline load
+      // Order source filtering MUST be applied before order source lookup
       ...(merged.orderSource
         ? [
             {
@@ -497,6 +505,10 @@ export async function GET(request: NextRequest) {
                     try {
                       return new mongoose.Types.ObjectId(id);
                     } catch {
+                      console.log(
+                        "🚨 Failed to convert order source ID to ObjectId in early stage:",
+                        id
+                      );
                       return id;
                     }
                   }),
@@ -967,6 +979,38 @@ export async function GET(request: NextRequest) {
       pipeline.length,
       "stages"
     );
+    console.log(
+      "🔍 FULL AGGREGATION PIPELINE:",
+      JSON.stringify(pipeline, null, 2)
+    );
+
+    // Debug: Test direct query for order source
+    if (merged.orderSource) {
+      try {
+        const testObjectId = new mongoose.Types.ObjectId(merged.orderSource);
+        const directCount = await OrderModel.countDocuments({
+          order_source: testObjectId,
+        });
+        console.log("🧪 Direct count for order_source ObjectId:", directCount);
+
+        const directCountString = await OrderModel.countDocuments({
+          order_source: merged.orderSource,
+        });
+        console.log(
+          "🧪 Direct count for order_source string:",
+          directCountString
+        );
+
+        const sampleOrders = await OrderModel.find({
+          order_source: testObjectId,
+        })
+          .limit(2)
+          .select("order_source invoice_id");
+        console.log("🧪 Sample orders with this order_source:", sampleOrders);
+      } catch (debugError) {
+        console.log("🚨 Debug query error:", debugError);
+      }
+    }
 
     let result;
     try {
