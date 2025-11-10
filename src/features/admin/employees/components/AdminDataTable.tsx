@@ -30,9 +30,8 @@ import {
   UserCheck,
   UserX,
   Users,
-  CheckSquare,
-  Square,
 } from "lucide-react";
+import Pagination from "@/components/Shared/Pagination";
 import { format } from "date-fns";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -67,9 +66,14 @@ interface AdminDataTableProps {
     hasNext: boolean;
     hasPrev: boolean;
   };
+  updateQuery: (key: string, value: string | null | undefined) => void;
 }
 
-export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
+export function AdminDataTable({
+  data,
+  pagination,
+  updateQuery,
+}: AdminDataTableProps) {
   const router = useRouter();
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -198,7 +202,7 @@ export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
       {
         id: "select",
         header: ({ table }) => (
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-2 cursor-pointer">
             <Checkbox
               checked={isAllSelected}
               ref={(el) => {
@@ -210,6 +214,7 @@ export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
               }}
               onCheckedChange={handleSelectAll}
               aria-label="Select all"
+              className="cursor-pointer"
             />
           </div>
         ),
@@ -220,6 +225,7 @@ export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
               handleSelectRow(row.original._id, checked as boolean)
             }
             aria-label="Select row"
+            className="cursor-pointer"
           />
         ),
         enableSorting: false,
@@ -370,13 +376,13 @@ export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-0">
       {/* Bulk Actions */}
       {selectedRows.length > 0 && (
-        <div className="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <div className="flex items-center justify-between p-2 bg-gradient-to-br from-amber-50 to-amber-200 border border-amber-200 rounded-lg">
           <div className="flex items-center space-x-2">
-            <Users className="h-4 w-4 text-blue-600" />
-            <span className="text-sm font-medium text-blue-900">
+            <Users className="h-4 w-4 text-gray-600" />
+            <span className="text-sm font-medium text-amber-900">
               {selectedRows.length} admin{selectedRows.length > 1 ? "s" : ""}{" "}
               selected
             </span>
@@ -388,8 +394,9 @@ export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
                 size="sm"
                 onClick={() => openBulkActionDialog("activate")}
                 disabled={isProcessing}
+                className="flex items-center"
               >
-                <UserCheck className="mr-2 h-4 w-4" />
+                <UserCheck className=" h-4 w-4" />
                 Activate All
               </Button>
               <Button
@@ -397,8 +404,9 @@ export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
                 size="sm"
                 onClick={() => openBulkActionDialog("deactivate")}
                 disabled={isProcessing}
+                className="flex items-center"
               >
-                <UserX className="mr-2 h-4 w-4" />
+                <UserX className=" h-4 w-4" />
                 Deactivate All
               </Button>
               <Button
@@ -406,8 +414,9 @@ export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
                 size="sm"
                 onClick={() => openBulkActionDialog("delete")}
                 disabled={isProcessing}
+                className="flex items-center"
               >
-                <Trash2 className="mr-2 h-4 w-4" />
+                <Trash2 className=" h-4 w-4" />
                 Delete All
               </Button>
             </StrictUserPermissionsWrapper>
@@ -424,6 +433,15 @@ export function AdminDataTable({ data, pagination }: AdminDataTableProps) {
 
       {/* Data Table */}
       <DataTable columns={columns} data={data} />
+
+      {/* Pagination */}
+      <div className="flex justify-center  ">
+        <Pagination
+          pagination={pagination}
+          currentPage={pagination.page}
+          updateQuery={updateQuery}
+        />
+      </div>
 
       {/* Single Delete Confirmation Dialog */}
       <AlertDialog

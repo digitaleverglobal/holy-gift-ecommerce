@@ -229,18 +229,13 @@ export default function EmployeesListPage({
         {/* Admin Data Table with Mass Actions */}
         <Card className="shadow-sm border-0 ring-1 ring-gray-200 py-0">
           <CardContent className="p-6">
-            <AdminDataTable data={transformedAdmins} pagination={pagination} />
+            <AdminDataTable
+              data={transformedAdmins}
+              pagination={pagination}
+              updateQuery={updateQuery}
+            />
           </CardContent>
         </Card>
-
-        {/* Pagination */}
-        <div className="flex justify-center">
-          <Pagination
-            pagination={pagination}
-            currentPage={pagination.page}
-            updateQuery={updateQuery}
-          />
-        </div>
       </div>
     </div>
   );
