@@ -23,6 +23,7 @@ interface ReusableSelectProps {
   value?: string;
   onChange?: (value: string) => void;
   className?: string;
+  disabled?: boolean;
 }
 
 export function ReusableSelect({
@@ -32,13 +33,14 @@ export function ReusableSelect({
   value,
   onChange,
   className,
+  disabled = false,
 }: ReusableSelectProps) {
   // Filter out options with empty string values and handle empty value prop
   const validOptions = options.filter((option) => option.value !== "");
   const selectValue = value === "" ? undefined : value;
 
   return (
-    <Select value={selectValue} onValueChange={onChange}>
+    <Select value={selectValue} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger className={className || "w-[180px]"}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

@@ -75,6 +75,9 @@ export const allCourierCharged = [
   { value: "No", label: "No" },
 ];
 
+// Import Bangladesh cities from the location data
+import { bangladeshCities } from "@/features/client/product/lib/bangladesh-locations";
+
 const districts = [
   "All District",
   "Dhaka",
@@ -143,10 +146,14 @@ const districts = [
   "Sherpur",
 ];
 
-export const allDistricts = districts.map((district) => ({
-  value: district,
-  label: district,
-}));
+// Create district options using bangladeshCities with "All District" option
+export const allDistricts = [
+  { value: "All District", label: "All District" },
+  ...bangladeshCities.map((district) => ({
+    value: district,
+    label: district,
+  })),
+];
 export const allPaymentStatus = [
   "all",
   "unpaid",
@@ -316,4 +323,5 @@ export const orderManagementQueryKeysName = [
   "orderStatusAddedAtTo",
   "customerLevel",
   "ref",
+  "thana",
 ];
