@@ -266,7 +266,7 @@ const FilterComponent = ({
       <Accordion
         type="single"
         collapsible
-        className="w-full space-y-2 border-1 rounded-lg mb-2 bg-white/5  backdrop-blur-xs transition-all duration-300 ease-in-out"
+        className="w-full space-y-2 border-1 rounded-lg mb-2 bg-white/60  backdrop-blur-xs transition-all duration-300 ease-in-out"
       >
         <AccordionItem
           value="arfat"
