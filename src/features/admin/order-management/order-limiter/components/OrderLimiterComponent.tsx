@@ -468,7 +468,7 @@ const BlockedCustomersComponent = ({
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="auto_blocked">Auto Blocked</SelectItem>
-            <SelectItem value="manually_blocked">Manually Blocked</SelectItem>
+            {/* <SelectItem value="manually_blocked">Manually Blocked</SelectItem> */}
             <SelectItem value="permanent">Permanent</SelectItem>
           </SelectContent>
         </Select>
