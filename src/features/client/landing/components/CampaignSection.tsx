@@ -9,7 +9,6 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination, EffectFade } from "swiper/modules";
 import {
   getHomeCampaigns,
-  type HomeCampaignsResponse,
   type HomeCampaign,
   type HomeCampaignProduct,
 } from "@/lib/api/home-campaigns";
@@ -89,72 +88,6 @@ const getFontClass = (text: string, type: "title" | "description"): string => {
 
 interface CountdownProps {
   endDate: string;
-}
-
-function CompactCountdownTimer({ endDate }: CountdownProps) {
-  const [timeLeft, setTimeLeft] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-  const [isExpired, setIsExpired] = useState(false);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = new Date().getTime();
-      const end = new Date(endDate).getTime();
-      const difference = end - now;
-
-      if (difference > 0) {
-        const days = Math.floor(difference / (1000 * 60 * 60 * 24));
-        const hours = Math.floor(
-          (difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
-        );
-        const minutes = Math.floor(
-          (difference % (1000 * 60 * 60)) / (1000 * 60)
-        );
-        const seconds = Math.floor((difference % (1000 * 60)) / 1000);
-
-        setTimeLeft({ days, hours, minutes, seconds });
-        setIsExpired(false);
-      } else {
-        setIsExpired(true);
-        clearInterval(timer);
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [endDate]);
-
-  if (isExpired) {
-    return (
-      <div className="flex items-center space-x-1 text-red-600 text-xs">
-        <Clock className="w-3 h-3" />
-        <span>Ended</span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center space-x-2 text-xs">
-      <Clock className="w-3 h-3 text-orange-600" />
-      <div className="flex items-center space-x-1">
-        {timeLeft.days > 0 && (
-          <span className="font-semibold text-blue-600">{timeLeft.days}d</span>
-        )}
-        <span className="font-semibold text-green-600">
-          {timeLeft.hours.toString().padStart(2, "0")}h
-        </span>
-        <span className="font-semibold text-yellow-600">
-          {timeLeft.minutes.toString().padStart(2, "0")}m
-        </span>
-        <span className="font-semibold text-red-600">
-          {timeLeft.seconds.toString().padStart(2, "0")}s
-        </span>
-      </div>
-    </div>
-  );
 }
 
 function CountdownTimer({ endDate }: CountdownProps) {
@@ -299,16 +232,29 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
     return Math.round(((regular - special) / regular) * 100);
   };
 
-  const effectivePrice =
-    product.variant_price.special || product.variant_price.regular;
   const discount = getDiscountPercentage(
     product.variant_price.regular,
     product.variant_price.special
   );
 
+  // Debug logging
+  console.log("campaign product:", product);
+  console.log("is_campaigned_product:", product.product.is_campaigned_product);
+  console.log("product slug:", product.product.slug);
+
+  // Determine the correct URL path
+  // Default to regular products route if is_campaigned_product is undefined or false
+  const isCampaignedProduct = Boolean(product.product.is_campaigned_product);
+  const productUrl = isCampaignedProduct
+    ? `/product/${product.product.slug}`
+    : `/products/${product.product.slug}`;
+
+  console.log("Is campaigned product:", isCampaignedProduct);
+  console.log("Generated URL:", productUrl);
+
   return (
     <div className="group">
-      <Link href={`/products/${product.product.slug}`}>
+      <Link href={productUrl}>
         <div className="bg-white dark:bg-card rounded-xl p-4 border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden">
           <div className="relative mb-4">
             <div className="aspect-square overflow-hidden rounded-lg bg-muted">
@@ -366,184 +312,6 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
   );
 }
 
-function CompactCampaignCard({
-  campaign,
-  index,
-}: {
-  campaign: HomeCampaign;
-  index: number;
-}) {
-  // Handle new data structure with backward compatibility
-  const campaignTitles = campaign.titles || [
-    campaign.title || "Special Campaign",
-  ];
-  const campaignImages = campaign.cover_images || campaign.images || [];
-  const campaignYouTubeUrls = campaign.cover_youtube_urls || [];
-  const allImages = [...campaignImages, ...(campaign.gallery_images || [])];
-
-  // Check if campaign uses YouTube content
-  const hasYouTubeContent =
-    campaign.cover_content_type === "youtube" && campaignYouTubeUrls.length > 0;
-
-  return (
-    <div className="bg-card rounded-xl p-6 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Campaign Content - Images or YouTube Videos */}
-        <div className="relative">
-          <div className="aspect-video rounded-lg overflow-hidden bg-muted">
-            {hasYouTubeContent ? (
-              // Render YouTube videos
-              campaignYouTubeUrls.length > 1 ? (
-                <Swiper
-                  modules={[Autoplay, EffectFade]}
-                  effect="fade"
-                  autoplay={{
-                    delay: 3000 + index * 1000, // Stagger autoplay
-                    disableOnInteraction: false,
-                  }}
-                  loop={true}
-                  className="w-full h-full rounded-lg"
-                >
-                  {campaignYouTubeUrls.map((videoUrl, vidIndex) => (
-                    <SwiperSlide key={vidIndex}>
-                      <iframe
-                        src={`https://www.youtube.com/embed/${getYouTubeVideoId(
-                          videoUrl
-                        )}`}
-                        title={`Campaign Video ${vidIndex + 1}`}
-                        className="w-full h-full"
-                        frameBorder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    </SwiperSlide>
-                  ))}
-                </Swiper>
-              ) : (
-                <iframe
-                  src={`https://www.youtube.com/embed/${getYouTubeVideoId(
-                    campaignYouTubeUrls[0]
-                  )}`}
-                  title="Campaign Video"
-                  className="w-full h-full"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              )
-            ) : allImages && allImages.length > 1 ? (
-              // Render multiple images with Swiper
-              <Swiper
-                modules={[Autoplay, EffectFade]}
-                effect="fade"
-                autoplay={{
-                  delay: 3000 + index * 1000, // Stagger autoplay
-                  disableOnInteraction: false,
-                }}
-                loop={true}
-                className="w-full h-full rounded-lg"
-              >
-                {allImages.map((image, imgIndex) => (
-                  <SwiperSlide key={imgIndex}>
-                    <img
-                      src={image || "/placeholder.svg"}
-                      alt={`Campaign Image ${imgIndex + 1}`}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </SwiperSlide>
-                ))}
-              </Swiper>
-            ) : (
-              // Render single image
-              <img
-                src={allImages?.[0] || "/placeholder.svg"}
-                alt="Campaign"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-            )}
-          </div>
-        </div>
-
-        {/* Campaign Info */}
-        <div className="md:col-span-2 space-y-4">
-          <div>
-            {/* Multiple Titles */}
-            <div className="space-y-2 mb-3">
-              {campaignTitles.slice(0, 2).map((title, titleIndex) => (
-                <h3
-                  key={titleIndex}
-                  className={`font-bold text-foreground line-clamp-1 ${getFontClass(
-                    title,
-                    "title"
-                  )} ${
-                    titleIndex === 0
-                      ? "text-lg"
-                      : "text-sm text-muted-foreground"
-                  }`}
-                >
-                  {title}
-                </h3>
-              ))}
-              {campaignTitles.length > 2 && (
-                <p className="text-xs text-muted-foreground">
-                  +{campaignTitles.length - 2} more titles
-                </p>
-              )}
-            </div>
-
-            {/* Description (for backward compatibility) */}
-            {campaign.description && (
-              <div
-                className={`text-sm text-muted-foreground line-clamp-2 prose prose-sm max-w-none ${getFontClass(
-                  campaign.description,
-                  "description"
-                )}`}
-                dangerouslySetInnerHTML={{ __html: campaign.description }}
-              />
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex-1 min-w-0">
-              <CompactCountdownTimer endDate={campaign.ending_date} />
-            </div>
-          </div>
-
-          {/* Products Preview */}
-          {campaign.products && campaign.products.length > 0 && (
-            <div className="flex items-center space-x-2">
-              <span className="text-xs text-muted-foreground">Featured:</span>
-              <div className="flex -space-x-2">
-                {campaign.products.slice(0, 4).map((product, idx) => (
-                  <div
-                    key={product.variant_id}
-                    className="w-8 h-8 rounded-full border-2 border-background overflow-hidden bg-muted"
-                  >
-                    <img
-                      src={product.product.images?.[0] || "/placeholder.svg"}
-                      alt={product.product.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ))}
-                {campaign.products.length > 4 && (
-                  <div className="w-8 h-8 rounded-full border-2 border-background bg-muted flex items-center justify-center">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      +{campaign.products.length - 4}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function CampaignCard({
   campaign,
   index,
@@ -566,7 +334,7 @@ function CampaignCard({
   // Check if campaign uses YouTube content
   const hasYouTubeContent =
     campaign.cover_content_type === "youtube" && campaignYouTubeUrls.length > 0;
-
+  console.log(campaign.products);
   return (
     <div className="bg-[url('/bg1.jpg')] bg-cover bg-center rounded-xl p-8 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden relative">
       {/* Background Pattern */}
@@ -802,7 +570,7 @@ function CampaignContent() {
   const [campaigns, setCampaigns] = useState<HomeCampaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  console.log(campaigns);
+
   useEffect(() => {
     const fetchCampaigns = async () => {
       try {
