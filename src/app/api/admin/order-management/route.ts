@@ -240,6 +240,16 @@ export async function GET(request: NextRequest) {
     if (merged.courierStatus)
       matchStage.courier_status = { $in: merged.courierStatus.split(",") };
 
+    // District Filter
+    if (merged.district) {
+      matchStage.district = { $regex: merged.district, $options: "i" };
+    }
+
+    // Thana Filter
+    if (merged.thana) {
+      matchStage.thana = { $regex: merged.thana, $options: "i" };
+    }
+
     // Print Status Filter
     if (merged.printStatus) {
       if (merged.printStatus === "printed") {

@@ -21,6 +21,7 @@ import {
   allPaymentStatus,
   allStatus,
 } from "../utils/constant";
+import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
 import {
   getDefaultFilters,
   useOrderQueryStore,
@@ -91,6 +92,8 @@ const parseQueryParams = (params: URLSearchParams) => {
     orderStatusAddedAtTo: params.get("orderStatusAddedAtTo") || "",
     // Customer level filter
     customerLevel: params.get("customerLevel") || "",
+    // Thana filter
+    thana: params.get("thana") || "",
   };
 };
 
@@ -148,6 +151,11 @@ const FilterComponent = ({
 
   // Track if we're in the initial load to prevent immediate navigation
   const [isInitializing, setIsInitializing] = React.useState(true);
+
+  // State for available thanas based on selected district
+  const [availableThanas, setAvailableThanas] = useState<
+    { value: string; label: string }[]
+  >([]);
 
   // Auto-set Hold Follow Up dates when ref changes to "hold_follow_up"
   useEffect(() => {
@@ -224,6 +232,28 @@ const FilterComponent = ({
     // Force server component refresh to re-fetch data
     router.refresh();
   }, [query, router, isInitializing]);
+
+  // Update available thanas when district changes
+  useEffect(() => {
+    if (query.district && query.district !== "All District") {
+      const thanas = thanasByCity[query.district] || [];
+      setAvailableThanas([
+        { value: "", label: "All Thana" },
+        ...thanas.map((thana) => ({ value: thana, label: thana })),
+      ]);
+
+      // Reset thana selection if current thana is not available in new district
+      if (query.thana && !thanas.includes(query.thana)) {
+        updateQuery({ thana: "" });
+      }
+    } else {
+      setAvailableThanas([]);
+      // Clear thana when no district is selected or "All District" is selected
+      if (query.thana) {
+        updateQuery({ thana: "" });
+      }
+    }
+  }, [query.district, query.thana]);
 
   const updateQuery = (updates: Partial<typeof query>) => {
     setQuery(updates);
@@ -458,6 +488,25 @@ const FilterComponent = ({
                   value={query.district}
                   onChange={(data) => updateQuery({ district: data })}
                   className="w-full"
+                />
+              </div>
+
+              {/* Thana */}
+              <div>
+                <h5 className="mb-1">Thana</h5>
+                <ReusableSelect
+                  options={availableThanas}
+                  placeholder={
+                    query.district && query.district !== "All District"
+                      ? "Select Thana"
+                      : "Select District First"
+                  }
+                  value={query.thana}
+                  onChange={(data) => updateQuery({ thana: data })}
+                  className="w-full"
+                  disabled={
+                    !query.district || query.district === "All District"
+                  }
                 />
               </div>
 
