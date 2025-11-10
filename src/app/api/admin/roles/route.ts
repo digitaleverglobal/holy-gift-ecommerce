@@ -15,7 +15,6 @@ import { RoleModel } from "@/features/admin/role/schema/role.schema";
 // Import Permission model to ensure it's registered
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 import { StatusCodes } from "http-status-codes";
-import { UserModel } from "@/features/auth/schema/user.schema";
 import { AdminModel } from "@/database/models";
 
 export async function GET(request: NextRequest) {

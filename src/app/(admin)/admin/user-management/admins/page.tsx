@@ -1,10 +1,8 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
-import EmployeesListPageSkeleton from "@/features/admin/employees/components/EmployeeListPageSkeleton";
 import EmployesslistPage from "@/features/admin/employees/components/EmployeesListPage";
 import getAdmins from "@/features/admin/employees/lib/getEmployee";
 import getRoles from "@/features/admin/employees/lib/getRoles";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 

@@ -57,9 +57,15 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    // Role filter - filter by role field (admin, superadmin)
+    // Role filter - filter by admin_role field (ObjectId reference)
     if (role && role !== "all") {
-      filterQuery.role = role;
+      // Check if it's a valid ObjectId format for admin_role
+      if (role.match(/^[0-9a-fA-F]{24}$/)) {
+        filterQuery.admin_role = role;
+      } else {
+        // If it's not ObjectId format, filter by role enum field
+        filterQuery.role = role;
+      }
     }
 
     // Status filter

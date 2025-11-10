@@ -1,0 +1,59 @@
+import type { NextRequest } from "next/server";
+import {
+  handleApiError,
+  createSuccessResponse,
+} from "@/lib/errors/error-handler";
+import {
+  AuthorizationError,
+  ValidationError,
+} from "@/lib/errors/custom-errors";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { connectToDatabase } from "@/database/db";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+import mongoose from "mongoose";
+
+export async function PATCH(request: NextRequest) {
+  try {
+    // Authenticate user
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      throw new AuthorizationError("Unauthorized");
+    }
+
+    // Connect to database
+    await connectToDatabase();
+
+    // Get data from request body
+    const { ids, isActive } = await request.json();
+
+    if (!ids || !Array.isArray(ids) || ids.length === 0) {
+      throw new ValidationError("Invalid or empty IDs array");
+    }
+
+    if (typeof isActive !== "boolean") {
+      throw new ValidationError("isActive must be a boolean value");
+    }
+
+    // Validate all IDs are valid ObjectIds
+    const validIds = ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
+    if (validIds.length !== ids.length) {
+      throw new ValidationError("One or more invalid admin IDs");
+    }
+
+    // Update multiple admins status
+    const result = await AdminModel.updateMany(
+      { _id: { $in: validIds } },
+      { isActive: isActive }
+    );
+
+    return createSuccessResponse({
+      message: `${result.modifiedCount} admin(s) ${
+        isActive ? "activated" : "deactivated"
+      } successfully`,
+      modifiedCount: result.modifiedCount,
+      requestedCount: validIds.length,
+    });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
