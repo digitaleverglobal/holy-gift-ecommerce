@@ -25,6 +25,7 @@ import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
+import { OrderPaymentModel } from "@/features/admin/orders/schema/orderPaymentSchema";
 import {
   OrderNoteModel,
   OrderNoteHelper,
@@ -104,6 +105,22 @@ const orderFormSchema = z.object({
   grandTotal: z.number().optional(),
   advancePayment: z.number().min(0).optional(),
   courierChargedToMe: z.number().optional(),
+
+  // Coupon fields
+  couponCode: z.string().optional(),
+  couponAmount: z.number().min(0).optional(),
+  couponType: z.enum(["amount", "percentage"]).optional(),
+
+  // Payments array
+  payments: z
+    .array(
+      z.object({
+        amount: z.number().min(0),
+        payment_method: z.string().min(1),
+        note: z.string().optional(),
+      })
+    )
+    .optional(),
 });
 
 // Transform form data to API schema format
@@ -214,6 +231,9 @@ async function transformFormDataToOrderData(formData: any, session: any) {
     due_amount: (formData.grandTotal || 0) - (formData.advancePayment || 0),
     courier_charge_to_me: formData.courierChargedToMe || 0,
     created_by: session.user.id?.toString() || null, // Convert to string if exists
+    // Coupon fields - will be updated after coupon validation
+    coupon_id: null,
+    coupon_amount: formData.couponAmount || 0,
   };
 
   // Transform items
@@ -232,7 +252,13 @@ async function transformFormDataToOrderData(formData: any, session: any) {
     grand_total: product.subtotal || 0,
   }));
 
-  return { orderData, items, customerId: customer._id };
+  return {
+    orderData,
+    items,
+    customerId: customer._id,
+    couponCode: formData.couponCode,
+    payments: formData.payments || [],
+  };
 }
 
 // Create order notes using OrderNote schema
@@ -289,6 +315,89 @@ async function reduceProductStock(items: any[], orderStatus: string) {
   }
 }
 
+// Validate and update coupon usage
+async function validateAndUseCoupon(couponCode?: string) {
+  if (!couponCode || couponCode.trim() === "") {
+    return null;
+  }
+
+  const coupon = await CouponModel.findOne({
+    coupon_code: couponCode.trim(),
+    status: "active",
+  });
+
+  if (!coupon) {
+    throw new BadRequestError(`Coupon "${couponCode}" not found or inactive`);
+  }
+
+  // Check expiry
+  const now = new Date();
+  const expiryDate = new Date(coupon.expiry_date);
+  if (expiryDate < now) {
+    throw new BadRequestError(`Coupon "${couponCode}" has expired`);
+  }
+
+  // Check usage limit
+  if (coupon.used_count >= coupon.maximum_use) {
+    throw new BadRequestError(
+      `Coupon "${couponCode}" has reached its usage limit`
+    );
+  }
+
+  // Increment usage count
+  coupon.used_count += 1;
+  await coupon.save();
+
+  return coupon;
+}
+
+// Create order payment records
+async function createOrderPayments(
+  orderId: mongoose.Types.ObjectId,
+  payments: any[],
+  userId: string
+) {
+  if (!payments || payments.length === 0) {
+    console.log("No payments to create");
+    return [];
+  }
+
+  console.log(
+    `Creating ${payments.length} payment records for order ${orderId}`
+  );
+
+  const paymentRecords = await Promise.all(
+    payments.map(async (payment, index) => {
+      console.log(`Creating payment ${index + 1}:`, {
+        order_id: orderId,
+        amount: payment.amount,
+        payment_method: payment.payment_method,
+        note: payment.note || "",
+        created_by: userId,
+      });
+
+      const paymentDoc = new OrderPaymentModel({
+        order_id: orderId,
+        amount: payment.amount,
+        payment_method: payment.payment_method,
+        note: payment.note || "",
+        created_by: userId,
+      });
+
+      await paymentDoc.save();
+      console.log(
+        `Payment ${index + 1} created successfully with ID:`,
+        paymentDoc._id
+      );
+
+      return paymentDoc.toJSON();
+    })
+  );
+
+  console.log(`Successfully created ${paymentRecords.length} payment records`);
+  return paymentRecords;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerAuthSession();
@@ -311,7 +420,19 @@ export async function POST(request: NextRequest) {
     if ("status" in transformedResult && "json" in transformedResult) {
       return transformedResult;
     }
-    const { orderData, items, customerId } = transformedResult;
+    const { orderData, items, customerId, couponCode, payments } =
+      transformedResult;
+
+    // Log payments data for debugging
+    console.log("Payments received from form:", payments);
+
+    // Validate and update coupon if provided
+    let usedCoupon = null;
+    if (couponCode) {
+      usedCoupon = await validateAndUseCoupon(couponCode);
+      // Update order data with coupon ID
+      orderData.coupon_id = usedCoupon._id.toString();
+    }
 
     // // Debug: Log the data being validated
     // console.log("Order data for validation:", {
@@ -352,6 +473,13 @@ export async function POST(request: NextRequest) {
     // Create order notes using OrderNote schema
     const notes = await createOrderNotes(order._id, formData, session.user.id);
 
+    // Create order payment records if provided
+    const paymentRecords = await createOrderPayments(
+      order._id,
+      payments,
+      session.user.id
+    );
+
     // Populate order with related data
     const populatedOrder = await OrderModel.findById(order._id)
       .populate({
@@ -379,9 +507,14 @@ export async function POST(request: NextRequest) {
         select: "title type",
         model: PaymentGatewayModel,
       })
+      .populate({
+        path: "coupon_id",
+        select: "coupon_code description discount_type coupon_amount",
+        model: CouponModel,
+      })
       .lean();
 
-    // Attach items and notes to order response
+    // Attach items, notes, and payments to order response
     const responseOrder = {
       ...populatedOrder,
       items: itemDocs,
@@ -394,6 +527,7 @@ export async function POST(request: NextRequest) {
         createdAt: note.createdAt,
         updatedAt: note.updatedAt,
       })),
+      payments: paymentRecords,
     };
 
     return createSuccessResponse(

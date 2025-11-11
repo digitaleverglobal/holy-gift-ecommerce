@@ -13,16 +13,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Minus, Plus, Edit, Trash2, Package, RotateCcw } from "lucide-react";
+import {
+  Minus,
+  Plus,
+  Edit,
+  Trash2,
+  Package,
+  RotateCcw,
+  CalendarClock,
+} from "lucide-react";
 import Image from "next/image";
 import type { IOrderProduct } from "../types/order-details";
 import { formatCurrency } from "../utils/orderDetailsUtil";
 import { AddProductModal } from "./AddProductModal";
 import { ReturnQuantityModal } from "./ReturnQuantityModal";
+import { FollowUpModal } from "./FollowUpModal";
 import { returnOrderItem } from "../server/returnOrderItem";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { IProductVariantForModal } from "../types/product-variant";
+import { addFollowups } from "../server/addFollowups";
 
 interface OrderProductsTableProps {
   products: IOrderProduct[];
@@ -43,7 +53,10 @@ export function OrderProductsTable({
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
+  const [showFollowUpModal, setShowFollowUpModal] = useState(false);
   const [selectedProductForReturn, setSelectedProductForReturn] =
+    useState<IOrderProduct | null>(null);
+  const [selectedProductForFollowUp, setSelectedProductForFollowUp] =
     useState<IOrderProduct | null>(null);
   const [isProcessingReturn, setIsProcessingReturn] = useState(false);
   const handleQuantityChange = (productId: string, newQuantity: number) => {
@@ -151,6 +164,38 @@ export function OrderProductsTable({
   // Check if product has returns
   const hasReturns = (product: IOrderProduct) => {
     return (product.returnQuantity || 0) > 0;
+  };
+
+  // Handle follow-up modal open
+  const handleFollowUpProduct = (product: IOrderProduct) => {
+    setSelectedProductForFollowUp(product);
+    setShowFollowUpModal(true);
+  };
+
+  // Handle follow-up submission
+  const handleFollowUpSubmit = async (data: {
+    orderId: string;
+    productId: string;
+    productName: string;
+    scheduleDate: string;
+    note: string;
+    addToStaffNote: boolean;
+  }) => {
+    try {
+      const result = await addFollowups(data);
+
+      if (result.success) {
+        toast.success(result.message || "Follow-up scheduled successfully");
+        setShowFollowUpModal(false);
+        setSelectedProductForFollowUp(null);
+        router.refresh(); // Refresh to show updated data
+      } else {
+        toast.error(result.error || "Failed to schedule follow-up");
+      }
+    } catch (error) {
+      console.error("Follow-up scheduling error:", error);
+      toast.error("Failed to schedule follow-up");
+    }
   };
 
   return (
@@ -375,6 +420,16 @@ export function OrderProductsTable({
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="h-8 w-8 p-0 text-teal-600 hover:text-teal-700 hover:bg-teal-50"
+                          onClick={() => handleFollowUpProduct(product)}
+                          title="Schedule Follow-Up"
+                        >
+                          <CalendarClock className="h-3 w-3" />
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
                           onClick={() => handleReturnProduct(product)}
                           disabled={getEffectiveQuantity(product) <= 0}
@@ -512,6 +567,19 @@ export function OrderProductsTable({
         product={selectedProductForReturn}
         onConfirmReturn={handleConfirmReturn}
         isLoading={isProcessingReturn}
+      />
+
+      {/* Follow-Up Modal */}
+      <FollowUpModal
+        isOpen={showFollowUpModal}
+        onClose={() => {
+          setShowFollowUpModal(false);
+          setSelectedProductForFollowUp(null);
+        }}
+        productName={selectedProductForFollowUp?.name || ""}
+        productId={selectedProductForFollowUp?.id || ""}
+        orderId={orderId}
+        onSubmit={handleFollowUpSubmit}
       />
     </Card>
   );

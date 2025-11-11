@@ -36,6 +36,14 @@ export interface CreateOrderData {
   grandTotal?: number;
   advancePayment?: number;
   courierChargedToMe?: number;
+  couponCode?: string;
+  couponAmount?: number;
+  couponType?: "amount" | "percentage";
+  payments?: Array<{
+    amount: number;
+    payment_method: string;
+    note?: string;
+  }>;
 }
 
 export interface OrderResponse {

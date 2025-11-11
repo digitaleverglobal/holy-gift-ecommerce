@@ -166,6 +166,7 @@ export const allPaymentStatus = [
 }));
 export const orderStatus = {
   pending: "Pending",
+  not_responding: "Not Responding",
   confirmed: "Confirmed",
   processing: "Processing",
   in_courier: "In Courier",

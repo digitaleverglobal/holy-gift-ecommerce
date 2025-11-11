@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 
 import { OrderFormData } from "../types/order-form";
+import { CouponSelector } from "./CouponSelector";
 
 interface OrderSummaryCardProps {
   register: UseFormRegister<OrderFormData>;
@@ -118,6 +119,52 @@ export default function OrderSummaryCard({
           </div>
         </div>
 
+        {/* Coupon Section */}
+        <div className="space-y-2">
+          <CouponSelector
+            selectedCoupon={
+              watch("couponCode")
+                ? {
+                    _id: "temp-id",
+                    coupon_code: watch("couponCode") || "",
+                    description: "",
+                    maximum_use: 1,
+                    discount_type:
+                      (watch("couponType") as "percentage" | "amount") ||
+                      "amount",
+                    coupon_amount: watch("couponAmount") || 0,
+                    expiry_date: new Date().toISOString(),
+                    used_count: 0,
+                    status: "active" as const,
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                  }
+                : null
+            }
+            onCouponSelect={(coupon) => {
+              if (coupon) {
+                setValue("couponCode", coupon.coupon_code);
+                setValue("couponAmount", coupon.coupon_amount);
+                setValue("couponType", coupon.discount_type);
+              } else {
+                setValue("couponCode", "");
+                setValue("couponAmount", 0);
+                setValue("couponType", "amount");
+              }
+              calculateTotals();
+            }}
+            subtotal={watch("subtotal") || 0}
+          />
+          {watch("couponCode") && (
+            <div className="text-sm text-green-600 bg-green-50 p-2 rounded">
+              Coupon "{watch("couponCode")}" applied:
+              {watch("couponType") === "percentage"
+                ? ` ${watch("couponAmount")}% off`
+                : ` ৳${watch("couponAmount")} off`}
+            </div>
+          )}
+        </div>
+
         <div className="space-y-2">
           <Label>After Discount</Label>
           <div className="text-lg font-semibold">
@@ -198,10 +245,6 @@ export default function OrderSummaryCard({
             </p>
           )}
         </div>
-
-        <Button type="button" variant="outline" className="w-full">
-          Apply Coupon
-        </Button>
       </CardContent>
     </Card>
   );
