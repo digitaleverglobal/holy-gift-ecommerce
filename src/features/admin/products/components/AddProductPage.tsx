@@ -274,7 +274,6 @@ export default function AddProductPage({
         type: data.type,
         status: data.status,
       };
-
       let response;
 
       // Check if it's a combo product and has combo items
@@ -365,8 +364,8 @@ export default function AddProductPage({
             {createdProductId
               ? "Your product has been created. You can now add variants or finish."
               : watchType === "combo"
-              ? "Create a new combo product by bundling multiple products together"
-              : "Create a new product for your inventory"}
+                ? "Create a new combo product by bundling multiple products together"
+                : "Create a new product for your inventory"}
           </p>
         </div>
       </div>
@@ -702,6 +701,9 @@ export default function AddProductPage({
                               Single Product
                             </SelectItem>
                             <SelectItem value="combo">Combo Product</SelectItem>
+                            <SelectItem value="raw-material">
+                              Raq Material
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <FormDescription>

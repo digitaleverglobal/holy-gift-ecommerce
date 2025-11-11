@@ -69,7 +69,7 @@ export interface CreateProductData {
   special_price?: number;
   barcode: string;
   shipping_weight?: number;
-  type?: "single" | "combo";
+  type?: "single" | "combo" | "raw-material";
   status?: "active" | "inactive";
   combo_items?: { product_id: string }[];
 }
