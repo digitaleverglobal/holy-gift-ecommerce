@@ -36,6 +36,7 @@ const activityLogSchema = new Schema<IActivityLog>(
         "Order",
         "Transaction",
         "Customer",
+        "FollowUp",
         "User",
         "Other",
         "ProductVariant",

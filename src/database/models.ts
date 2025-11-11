@@ -36,6 +36,8 @@ import { IncomeModel } from "@/features/admin/incomes/income/schema/income.schem
 import { ExpenseModel } from "@/features/admin/expenses/expense/schema/expense.schema";
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
+import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/schema/customerTagModel";
+import { FollowUpModel } from "@/features/admin/followups/schema/followUpSchema";
 
 // Export all models for use in other files
 export {
@@ -69,6 +71,8 @@ export {
   ExpenseModel,
   SMTPConfigModel,
   TemplateSelectionModel,
+  CustomerTagModel,
+  FollowUpModel,
 };
 
 // This function ensures all models are registered
@@ -106,5 +110,7 @@ export function ensureModelsRegistered() {
     ExpenseModel,
     SMTPConfigModel,
     TemplateSelectionModel,
+    CustomerTagModel,
+    FollowUpModel,
   };
 }
