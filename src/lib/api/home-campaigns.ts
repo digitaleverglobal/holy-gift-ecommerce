@@ -22,6 +22,7 @@ export interface HomeCampaignProduct {
     images: string[];
     category: string;
     description: string;
+    is_campaigned_product: boolean;
     price: {
       regular: number;
       special?: number;

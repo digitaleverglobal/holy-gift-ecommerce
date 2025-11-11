@@ -13,6 +13,7 @@ import CustomerInformationCard from "./CustomerInformationCard";
 import ProductsTable from "./ProductsTable";
 import OrderDetailsCard from "./OrderDetailsCard";
 import OrderSummaryCard from "./OrderSummaryCard";
+import { OrderPaymentsForm } from "./OrderPaymentsForm";
 
 // API Error handling utility
 interface ApiError {
@@ -85,6 +86,14 @@ export default function CreateOrderForm() {
       due: 0,
       courierChargedToMe: 0,
       attachment: undefined,
+
+      // Coupon default values
+      couponCode: "",
+      couponAmount: 0,
+      couponType: "amount",
+
+      // Payments default values
+      payments: [],
     },
   });
 
@@ -272,6 +281,18 @@ export default function CreateOrderForm() {
         grandTotal: values.grandTotal || 0,
         advancePayment: values.advancePayment || 0,
         courierChargedToMe: values.courierChargedToMe || 0,
+
+        // Coupon fields
+        couponCode: values.couponCode,
+        couponAmount: values.couponAmount || 0,
+        couponType: values.couponType || "amount",
+
+        // Payments - transform to API format (remove id and date fields)
+        payments: (values.payments || []).map((payment) => ({
+          amount: payment.amount,
+          payment_method: payment.payment_method,
+          note: payment.note || "",
+        })),
       };
 
       // Make API call
@@ -368,6 +389,20 @@ export default function CreateOrderForm() {
                   />
                 </CardContent>
               </Card>
+
+              {/* Order Payments Section */}
+              <OrderPaymentsForm
+                register={register}
+                setValue={setValue}
+                watch={watch}
+                errors={errors}
+                payments={watch("payments") || []}
+                onPaymentsChange={(payments) => {
+                  setValue("payments", payments);
+                  calculateTotals();
+                }}
+                grandTotal={watch("grandTotal") || 0}
+              />
             </div>
 
             {/* Summary Section */}

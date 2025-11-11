@@ -90,6 +90,7 @@ const OrderSchema = new Schema<IOrderDoc>(
       type: String,
       enum: [
         "pending",
+        "not_responding",
         "processing",
         "delivered",
         "completed",

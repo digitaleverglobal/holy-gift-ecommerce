@@ -4,6 +4,7 @@ export interface MenuItem {
   icon?: string;
   href?: string;
   children?: MenuItem[];
+  permission?: string;
   badge?: string | number;
   isActive?: boolean;
 }
