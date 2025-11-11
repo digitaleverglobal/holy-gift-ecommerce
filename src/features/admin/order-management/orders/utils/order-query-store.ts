@@ -21,6 +21,7 @@ export interface OrderQueryState {
   courierCharged?: string;
   website?: string;
   district?: string;
+  thana?: string;
   printStatus?: string | undefined;
   duplicateOrder?: boolean;
   holdFollowUpFrom?: string | Date;
@@ -69,6 +70,7 @@ export const useOrderQueryStore = create<OrderQueryStore>((set) => ({
     printStatus: undefined,
     productIds: [],
     district: "",
+    thana: "",
     duplicateOrder: false,
     holdFollowUpFrom: "",
     holdFollowUpTo: "",

@@ -69,7 +69,7 @@ const Pagination = ({
   }
 
   return (
-    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 py-4">
+    <div className="flex  w-full flex-col md:flex-row md:items-center md:justify-between gap-4 py-2">
       {/* Left side: Showing x to y of z results */}
       <div className="text-sm text-muted-foreground">
         Showing {start} to {end} of {pagination.total} results

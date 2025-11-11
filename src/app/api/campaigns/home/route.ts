@@ -10,7 +10,6 @@ export async function GET(request: NextRequest) {
   try {
     // Connect to database
     await connectToDatabase();
-    console.log("Connected to database successfully for home campaigns");
 
     // Get query parameters for optional filtering
     const searchParams = new URL(request.url).searchParams;
@@ -30,10 +29,6 @@ export async function GET(request: NextRequest) {
       [sortBy]: order === "asc" ? 1 : -1,
     };
 
-    console.log("Fetching home campaigns with filter:", filter);
-    console.log("Sort object:", sortObj);
-    console.log("Limit:", limit);
-
     // Fetch active campaigns for home page with populated product variants
     const campaigns = await CampaignModel.find(filter)
       .sort(sortObj)
@@ -44,12 +39,10 @@ export async function GET(request: NextRequest) {
         populate: {
           path: "product_id",
           select:
-            "title slug images category description regular_price special_price",
+            "title slug images category description regular_price special_price is_campaigned_product",
         },
       })
       .lean();
-
-    console.log("Home campaigns fetched successfully:", campaigns.length);
 
     // Transform data for better frontend consumption
     const transformedCampaigns = campaigns.map((campaign: any) => ({
@@ -90,6 +83,8 @@ export async function GET(request: NextRequest) {
                   regular: variant.product_id.regular_price,
                   special: variant.product_id.special_price,
                 },
+                is_campaigned_product:
+                  variant.product_id.is_campaigned_product || false,
               }
             : null,
         }))

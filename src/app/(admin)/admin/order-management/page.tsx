@@ -5,7 +5,6 @@ import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/s
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
-import api from "@/lib/api";
 import { Metadata } from "next";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { cookies } from "next/headers";
