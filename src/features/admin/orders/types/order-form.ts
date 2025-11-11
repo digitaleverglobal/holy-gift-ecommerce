@@ -55,6 +55,24 @@ export const orderSchema = z.object({
   advancePayment: z.number().min(0).optional(),
   due: z.number().optional(),
   courierChargedToMe: z.number().optional(),
+
+  // Coupon
+  couponCode: z.string().optional(),
+  couponAmount: z.number().min(0).optional(),
+  couponType: z.enum(["percentage", "amount"]).optional(),
+
+  // Payments
+  payments: z
+    .array(
+      z.object({
+        id: z.string(),
+        amount: z.number().min(0),
+        payment_method: z.string(),
+        note: z.string().optional(),
+        date: z.string(),
+      })
+    )
+    .optional(),
 });
 
 export type OrderFormData = z.infer<typeof orderSchema>;
