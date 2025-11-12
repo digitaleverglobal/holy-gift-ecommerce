@@ -31,6 +31,7 @@ import {
   OrderNoteHelper,
 } from "@/features/admin/orders/schema/noteSchema";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { z } from "zod";
 
 // Helper function to generate invoice ID
@@ -140,6 +141,7 @@ async function transformFormDataToOrderData(formData: any, session: any) {
   // Find or create customer
   let customer = await CustomerModel.findOne({ phone: normalizedPhone });
   console.log("Customer found:", customer);
+  const isNewCustomer = !customer;
   if (!customer) {
     // Validate required fields
     if (!formData.address || formData.address.trim() === "") {
@@ -258,6 +260,13 @@ async function transformFormDataToOrderData(formData: any, session: any) {
     customerId: customer._id,
     couponCode: formData.couponCode,
     payments: formData.payments || [],
+    isNewCustomer,
+    customerData: {
+      name: formData.name,
+      phone: normalizedPhone,
+      email: formData.email,
+      address: formData.address,
+    },
   };
 }
 
@@ -420,8 +429,15 @@ export async function POST(request: NextRequest) {
     if ("status" in transformedResult && "json" in transformedResult) {
       return transformedResult;
     }
-    const { orderData, items, customerId, couponCode, payments } =
-      transformedResult;
+    const {
+      orderData,
+      items,
+      customerId,
+      couponCode,
+      payments,
+      isNewCustomer,
+      customerData,
+    } = transformedResult;
 
     // Log payments data for debugging
     console.log("Payments received from form:", payments);
@@ -479,6 +495,217 @@ export async function POST(request: NextRequest) {
       payments,
       session.user.id
     );
+
+    // 🔹 ACTIVITY LOGGING FOR ORDER CREATION
+    try {
+      // 1. Log main order creation
+      await logUserActivity(request, {
+        userId: session.user.id,
+        role: session.user.role || "admin",
+        actionType: "create",
+        entityType: "Order",
+        entityId: order._id.toString(),
+        description: `Created new order ${order.invoice_id} for customer ${formData.name} (${formData.mobile}) - Grand Total: ৳${formData.grandTotal}`,
+        metadata: {
+          orderId: order._id.toString(),
+          invoiceId: order.invoice_id,
+          customerName: formData.name,
+          customerPhone: formData.mobile,
+          orderStatus: formData.orderStatus,
+          grandTotal: formData.grandTotal,
+          subtotal: formData.subtotal,
+          discount: formData.discountAmount,
+          shipping: formData.shipping,
+          advancePayment: formData.advancePayment,
+          itemCount: validatedItems.length,
+          hasPayments: payments && payments.length > 0,
+          hasCoupon: !!couponCode,
+        },
+      });
+
+      // 2. Log customer creation if new customer
+      if (isNewCustomer) {
+        await logUserActivity(request, {
+          userId: session.user.id,
+          role: session.user.role || "admin",
+          actionType: "create",
+          entityType: "Customer",
+          entityId: customerId.toString(),
+          description: `Created new customer ${customerData.name} (${customerData.phone}) during order ${order.invoice_id} creation`,
+          metadata: {
+            customerId: customerId.toString(),
+            customerName: customerData.name,
+            customerPhone: customerData.phone,
+            customerEmail: customerData.email || null,
+            customerAddress: customerData.address,
+            orderId: order._id.toString(),
+            invoiceId: order.invoice_id,
+            createdDuringOrder: true,
+          },
+        });
+      }
+
+      // 3. Log order items creation
+      for (let i = 0; i < validatedItems.length; i++) {
+        const item = validatedItems[i];
+        const originalProduct = formData.products[i];
+
+        await logUserActivity(request, {
+          userId: session.user.id,
+          role: session.user.role || "admin",
+          actionType: "create",
+          entityType: "OrderItem",
+          entityId: order._id.toString(),
+          description: `Added product ${originalProduct.name} (${originalProduct.sku}) to order ${order.invoice_id} - Qty: ${item.quantity}, Unit Price: ৳${item.unit_price}, Subtotal: ৳${item.subtotal}`,
+          metadata: {
+            orderId: order._id.toString(),
+            invoiceId: order.invoice_id,
+            productVariantId: item.product_variant_id,
+            productName: originalProduct.name,
+            sku: originalProduct.sku,
+            quantity: item.quantity,
+            unitPrice: item.unit_price,
+            subtotal: item.subtotal,
+            discount: item.discount_amount || 0,
+            discountType: item.discount_type,
+          },
+        });
+      }
+
+      // 4. Log stock reduction if order status is 'in_courier'
+      if (formData.orderStatus === "in_courier") {
+        for (let i = 0; i < validatedItems.length; i++) {
+          const item = validatedItems[i];
+          const originalProduct = formData.products[i];
+
+          await logUserActivity(request, {
+            userId: session.user.id,
+            role: session.user.role || "admin",
+            actionType: "update",
+            entityType: "ProductVariant",
+            entityId: order._id.toString(),
+            description: `Reduced stock for ${originalProduct.sku} (${item.quantity} units) due to order ${order.invoice_id} with status 'in_courier'`,
+            metadata: {
+              orderId: order._id.toString(),
+              invoiceId: order.invoice_id,
+              productVariantId: item.product_variant_id,
+              sku: originalProduct.sku,
+              operation: "reduce",
+              quantity: item.quantity,
+              reason: "order_in_courier",
+              orderStatus: formData.orderStatus,
+            },
+          });
+        }
+      }
+
+      // 5. Log coupon usage if applicable
+      if (usedCoupon) {
+        await logUserActivity(request, {
+          userId: session.user.id,
+          role: session.user.role || "admin",
+          actionType: "update",
+          entityType: "Coupon",
+          entityId: order._id.toString(),
+          description: `Applied coupon ${usedCoupon.coupon_code} to order ${order.invoice_id} - Discount: ৳${formData.couponAmount} (Usage count: ${usedCoupon.used_count}/${usedCoupon.maximum_use})`,
+          metadata: {
+            orderId: order._id.toString(),
+            invoiceId: order.invoice_id,
+            couponId: usedCoupon._id.toString(),
+            couponCode: usedCoupon.coupon_code,
+            couponAmount: formData.couponAmount,
+            couponType: formData.couponType,
+            usageCount: usedCoupon.used_count,
+            maximumUse: usedCoupon.maximum_use,
+          },
+        });
+      }
+
+      // 6. Log payment records creation
+      if (paymentRecords && paymentRecords.length > 0) {
+        const totalPaymentAmount = paymentRecords.reduce(
+          (sum, payment) => sum + payment.amount,
+          0
+        );
+
+        await logUserActivity(request, {
+          userId: session.user.id,
+          role: session.user.role || "admin",
+          actionType: "create",
+          entityType: "OrderPayment",
+          entityId: order._id.toString(),
+          description: `Created ${paymentRecords.length} payment record(s) for order ${order.invoice_id} - Total Amount: ৳${totalPaymentAmount}`,
+          metadata: {
+            orderId: order._id.toString(),
+            invoiceId: order.invoice_id,
+            paymentCount: paymentRecords.length,
+            totalAmount: totalPaymentAmount,
+            paymentMethods: paymentRecords.map((p) => p.payment_method),
+            paymentAmounts: paymentRecords.map((p) => p.amount),
+          },
+        });
+
+        // Log individual payment records
+        for (let i = 0; i < paymentRecords.length; i++) {
+          const payment = paymentRecords[i];
+
+          await logUserActivity(request, {
+            userId: session.user.id,
+            role: session.user.role || "admin",
+            actionType: "create",
+            entityType: "OrderPayment",
+            entityId: order._id.toString(),
+            description: `Recorded payment #${i + 1} for order ${
+              order.invoice_id
+            } - Method: ${payment.payment_method}, Amount: ৳${payment.amount}${
+              payment.note ? `, Note: ${payment.note}` : ""
+            }`,
+            metadata: {
+              orderId: order._id.toString(),
+              invoiceId: order.invoice_id,
+              paymentId: payment._id.toString(),
+              paymentMethod: payment.payment_method,
+              amount: payment.amount,
+              note: payment.note || "",
+              paymentIndex: i + 1,
+            },
+          });
+        }
+      }
+
+      // 7. Log notes creation if any were created
+      if (notes && notes.length > 0) {
+        for (const note of notes) {
+          await logUserActivity(request, {
+            userId: session.user.id,
+            role: session.user.role || "admin",
+            actionType: "create",
+            entityType: "OrderNote",
+            entityId: order._id.toString(),
+            description: `Added ${note.note_type} note to order ${
+              order.invoice_id
+            }: "${note.content.substring(0, 100)}${
+              note.content.length > 100 ? "..." : ""
+            }"`,
+            metadata: {
+              orderId: order._id.toString(),
+              invoiceId: order.invoice_id,
+              noteId: note._id.toString(),
+              noteType: note.note_type,
+              content: note.content,
+            },
+          });
+        }
+      }
+
+      console.log("✅ Activity logging completed for order creation");
+    } catch (activityLogError) {
+      console.error(
+        "⚠️ Failed to log activity for order creation:",
+        activityLogError
+      );
+      // Don't fail the order creation if activity logging fails
+    }
 
     // Populate order with related data
     const populatedOrder = await OrderModel.findById(order._id)

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { ShoppingCart } from "lucide-react";
-
 import { orderSchema, OrderFormData } from "../types/order-form";
 import CustomerInformationCard from "./CustomerInformationCard";
 import ProductsTable from "./ProductsTable";
@@ -205,8 +204,6 @@ export default function CreateOrderForm() {
   const onSubmit: SubmitHandler<OrderFormData> = async (values) => {
     setIsSubmitting(true);
     try {
-      console.log("Order Form Submission:", values);
-
       // Validate required fields before submission
       if (!values.mobile || values.mobile.length < 11) {
         throw new Error("Mobile number must be at least 11 digits");
