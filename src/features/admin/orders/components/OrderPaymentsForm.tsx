@@ -124,9 +124,9 @@ export function OrderPaymentsForm({
   };
 
   return (
-    <Card>
+    <Card className="">
       <CardHeader
-        className="cursor-pointer hover:bg-gray-50 transition-colors"
+        className="cursor-pointer  transition-colors"
         onClick={() => setIsCollapsed(!isCollapsed)}
       >
         <CardTitle className="text-lg font-semibold text-gray-900 flex items-center justify-between">

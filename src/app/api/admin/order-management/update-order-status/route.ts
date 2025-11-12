@@ -343,6 +343,57 @@ export async function PUT(req: Request) {
       });
     }
 
+    // 🔹 1x. HAND DELIVERY COMPLETED LOGIC
+    // When order is hand_delivery_completed: reduce stock and mark due amount as paid
+    if (status === "hand_delivery_completed") {
+      // Reduce product stock
+      await updateOrderItemsStock(
+        req,
+        session,
+        orderId,
+        "reduce",
+        `Order hand delivery completed - reducing stock (negative stock allowed)`
+      );
+
+      console.log(
+        `Order ${orderId} hand_delivery_completed - stock reduced (negative values allowed)`
+      );
+
+      // Auto-pay due amount if any
+      if ((order.due_amount || 0) > 0) {
+        const dueAmountBeforePayment = order.due_amount || 0;
+        const currentPaidAmount = order.paid_amount || 0;
+
+        order.paid_amount = currentPaidAmount + dueAmountBeforePayment;
+        order.due_amount = 0;
+        order.payment_status =
+          order.paid_amount >= order.grand_total ? "paid" : "partial";
+
+        console.log(
+          `Order ${orderId} hand_delivery_completed - auto-paid due amount of ${dueAmountBeforePayment}`
+        );
+
+        // 🔹 LOG AUTO-PAYMENT ACTIVITY
+        await logUserActivity(req, {
+          userId: session.user._id,
+          role: session.user.role,
+          actionType: "update",
+          entityType: "Order",
+          entityId: order._id.toString(),
+          description: `Auto-paid due amount of ৳${dueAmountBeforePayment} when order was marked as hand delivery completed`,
+          metadata: {
+            orderId,
+            oldDueAmount: dueAmountBeforePayment,
+            newDueAmount: 0,
+            oldPaidAmount: currentPaidAmount,
+            newPaidAmount: order.paid_amount,
+            paymentStatus: order.payment_status,
+            autoPaymentTrigger: "hand_delivery_completed",
+          },
+        });
+      }
+    }
+
     // 🔹 1a. REDUCE STOCK when order is COMPLETED or DELIVERED
     // Reduce product variant stock when order is marked as completed or delivered
     if (
@@ -364,11 +415,14 @@ export async function PUT(req: Request) {
     }
 
     // 🔹 1b. UPDATE CUSTOMER TOTAL COMPLETED ORDERS
-    // Increment total_completed_order on customer when order is marked as completed or delivered
+    // Increment total_completed_order on customer when order is marked as completed, delivered, or hand_delivery_completed
     if (
-      (status === "completed" || status === "delivered") &&
+      (status === "completed" ||
+        status === "delivered" ||
+        status === "hand_delivery_completed") &&
       oldStatus !== "completed" &&
-      oldStatus !== "delivered"
+      oldStatus !== "delivered" &&
+      oldStatus !== "hand_delivery_completed"
     ) {
       try {
         const customer = await CustomerModel.findById(order.customer);

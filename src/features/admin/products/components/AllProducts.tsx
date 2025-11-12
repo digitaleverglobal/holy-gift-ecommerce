@@ -378,7 +378,7 @@ export function AllProducts({
                 {filteredProducts.map((product) => (
                   <Card
                     key={product._id}
-                    className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 bg-background py-0"
+                    className="group gap-0 overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300 bg-background py-0"
                   >
                     {/* Image Container */}
                     <div className="relative aspect-[4/3] overflow-hidden bg-muted">
@@ -406,7 +406,7 @@ export function AllProducts({
                       <div className="absolute top-3 left-3">
                         <Badge
                           variant="outline"
-                          className="shadow-lg backdrop-blur-sm text-xs font-medium"
+                          className="shadow-lg backdrop-blur-sm bg-white text-xs font-medium"
                         >
                           {product.type}
                         </Badge>
