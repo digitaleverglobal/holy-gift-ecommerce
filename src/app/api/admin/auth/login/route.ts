@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
 import { StatusCodes } from "http-status-codes";
-
 import { handleApiError } from "@/lib/errors/error-handler";
 import { validateRequestBody } from "@/utils/validation";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
@@ -54,6 +53,13 @@ export async function POST(request: NextRequest) {
       //   { status: StatusCodes.UNAUTHORIZED }
       // );
       throw new AuthorizationError("Invalid email or password");
+    }
+
+    // Check if admin account is active
+    if (!admin.isActive) {
+      throw new AuthorizationError(
+        "You are not authorized for login. Please contact administration."
+      );
     }
 
     // const token = jwt.sign(

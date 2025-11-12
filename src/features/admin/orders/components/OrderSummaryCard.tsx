@@ -27,6 +27,7 @@ interface OrderSummaryCardProps {
   watch: UseFormWatch<OrderFormData>;
   errors: FieldErrors<OrderFormData>;
   calculateTotals: () => void;
+  fieldsLength: number;
 }
 
 export default function OrderSummaryCard({
@@ -35,6 +36,7 @@ export default function OrderSummaryCard({
   watch,
   errors,
   calculateTotals,
+  fieldsLength,
 }: OrderSummaryCardProps) {
   return (
     <Card>
@@ -199,26 +201,6 @@ export default function OrderSummaryCard({
           </div>
         </div>
 
-        <div>
-          <Label htmlFor="advancePayment">Advance Payment</Label>
-          <Input
-            id="advancePayment"
-            type="number"
-            min="0"
-            placeholder="0"
-            className="mt-2"
-            {...register("advancePayment", {
-              valueAsNumber: true,
-              onChange: () => calculateTotals(),
-            })}
-          />
-          {errors.advancePayment && (
-            <p className="text-sm text-destructive mt-1">
-              {errors.advancePayment.message}
-            </p>
-          )}
-        </div>
-
         <div className="space-y-2">
           <Label>Due Amount</Label>
           <div className="text-lg font-semibold text-orange-600">
@@ -242,6 +224,25 @@ export default function OrderSummaryCard({
           {errors.courierChargedToMe && (
             <p className="text-sm text-destructive mt-1">
               {errors.courierChargedToMe.message}
+            </p>
+          )}
+        </div>
+
+        {/* Validation Messages */}
+        <div className="space-y-2 pt-4 border-t">
+          <p className="text-sm text-muted-foreground bg-muted/30 px-4 py-2 rounded-lg border border-border/50">
+            <strong>Required Fields:</strong> Fields marked with * are mandatory
+            to complete the order.
+          </p>
+
+          {(fieldsLength === 0 ||
+            !watch("mobile") ||
+            !watch("name") ||
+            !watch("address") ||
+            !watch("orderStatus")) && (
+            <p className="text-sm text-amber-600 bg-amber-50 px-4 py-2 rounded-lg border border-amber-200">
+              <strong>Incomplete Form:</strong> Please fill all required fields
+              and add at least one product.
             </p>
           )}
         </div>
