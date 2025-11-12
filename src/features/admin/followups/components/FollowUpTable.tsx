@@ -5,6 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -34,11 +41,17 @@ import {
   Phone,
   StickyNote,
   MessageSquare,
+  Plus,
 } from "lucide-react";
 import { IFollowUp, IFollowUpFilters, IPaginationData } from "../types";
 import { format } from "date-fns";
 import Pagination from "@/components/Shared/Pagination";
 import { toast } from "sonner";
+import { exportFollowups } from "../server/exportFollowups";
+import { updateSMSStatus } from "../server/updateSMSStatus";
+import { transferFollowups } from "../server/transferFollowups";
+import { addFollowupNote } from "../server/addFollowupNote";
+import { useRouter } from "next/navigation";
 
 interface FollowUpTableProps {
   followups: IFollowUp[];
@@ -83,6 +96,21 @@ export function FollowUpTable({
     to: filters.followup_date_to || "",
   });
   const [noNoteAdded, setNoNoteAdded] = useState(false);
+  const router = useRouter();
+
+  // SMS Modal State
+  const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
+  const [smsMessage, setSmsMessage] = useState("");
+  const [isSendingSMS, setIsSendingSMS] = useState(false);
+
+  // Notes Modal State
+  const [isNotesDialogOpen, setIsNotesDialogOpen] = useState(false);
+  const [selectedFollowupId, setSelectedFollowupId] = useState<string | null>(
+    null
+  );
+  const [newNote, setNewNote] = useState("");
+  const [isAddingNote, setIsAddingNote] = useState(false);
+  const [viewingNotes, setViewingNotes] = useState<any[]>([]);
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -118,9 +146,6 @@ export function FollowUpTable({
   const handleExport = async () => {
     try {
       toast.info("Preparing export...");
-
-      // Import exportFollowups dynamically
-      const { exportFollowups } = await import("../server/exportFollowups");
 
       // Call export with current filters
       const result = await exportFollowups(filters);
@@ -182,23 +207,195 @@ export function FollowUpTable({
 
   const handleSendSMS = () => {
     if (selectedIds.length === 0) {
-      alert("Please select at least one followup");
+      toast.error("Please select at least one followup");
       return;
     }
-    onSendSMS(selectedIds);
+    setIsSMSDialogOpen(true);
   };
 
-  const handleTransfer = () => {
+  const handleCloseSMSDialog = () => {
+    if (!isSendingSMS) {
+      setIsSMSDialogOpen(false);
+      setSmsMessage("");
+    }
+  };
+
+  const handleConfirmSendSMS = async () => {
+    if (!smsMessage.trim()) {
+      toast.error("Please enter a message");
+      return;
+    }
+
+    // Check SMS message length
+    if (smsMessage.length > 160) {
+      toast.warning(
+        "Message exceeds 160 characters. It may be split into multiple messages."
+      );
+    }
+
+    setIsSendingSMS(true);
+
+    try {
+      // Get phone numbers from selected followups
+      const selectedFollowups = followups.filter((f) =>
+        selectedIds.includes(f._id)
+      );
+      const phoneNumbers = selectedFollowups.map((f) => f.phone);
+
+      // Validate phone numbers
+      if (phoneNumbers.length === 0) {
+        toast.error("No valid phone numbers found");
+        setIsSendingSMS(false);
+        return;
+      }
+
+      // Call the SMS API
+      const response = await fetch("/api/sms/send", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          phoneNumbers: phoneNumbers,
+          message: smsMessage.trim(),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Update SMS status in database
+        const updateResult = await updateSMSStatus({
+          followupIds: selectedIds,
+          smsStatus: "sent",
+          smsMessage: smsMessage.trim(),
+        });
+
+        if (updateResult.success) {
+          toast.success(
+            `SMS sent successfully to ${phoneNumbers.length} customer(s)`
+          );
+        } else {
+          toast.warning(
+            `SMS sent but failed to update status: ${updateResult.error}`
+          );
+        }
+
+        setIsSMSDialogOpen(false);
+        setSmsMessage("");
+        setSelectedIds([]);
+
+        // Reload the page to show updated SMS status
+        // window.location.reload();
+        router.refresh();
+      } else {
+        // Update SMS status to failed
+        await updateSMSStatus({
+          followupIds: selectedIds,
+          smsStatus: "failed",
+        });
+
+        toast.error(result.message || "Failed to send SMS");
+
+        if (result.data?.errors) {
+          console.error("SMS sending errors:", result.data.errors);
+        }
+      }
+    } catch (error) {
+      console.error("Error sending SMS:", error);
+      toast.error("Failed to send SMS - network error");
+    } finally {
+      setIsSendingSMS(false);
+    }
+  };
+
+  const handleTransfer = async () => {
     if (selectedIds.length === 0) {
-      alert("Please select at least one followup");
+      toast.error("Please select at least one followup");
       return;
     }
     if (!transferEmployee) {
-      alert("Please select an employee to transfer to");
+      toast.error("Please select an employee to transfer to");
       return;
     }
-    onTransfer(selectedIds, transferEmployee);
-    setTransferEmployee("");
+
+    try {
+      // Call the transfer server action
+      const result = await transferFollowups({
+        followupIds: selectedIds,
+        employeeId: transferEmployee,
+      });
+
+      if (result.success) {
+        toast.success(
+          `Successfully transferred ${result.data?.transferredCount} follow-up(s) to employee`
+        );
+        setTransferEmployee("");
+        setSelectedIds([]);
+
+        // Reload the page to show updated assignments
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to transfer follow-ups");
+      }
+    } catch (error) {
+      console.error("Error transferring follow-ups:", error);
+      toast.error("Failed to transfer follow-ups");
+    }
+  };
+
+  const handleOpenNotesDialog = (followupId: string, notes: any[]) => {
+    setSelectedFollowupId(followupId);
+    setViewingNotes(notes || []);
+    setIsNotesDialogOpen(true);
+  };
+
+  const handleCloseNotesDialog = () => {
+    if (!isAddingNote) {
+      setIsNotesDialogOpen(false);
+      setSelectedFollowupId(null);
+      setNewNote("");
+      setViewingNotes([]);
+    }
+  };
+
+  const handleAddNote = async () => {
+    if (!newNote.trim()) {
+      toast.error("Please enter a note");
+      return;
+    }
+
+    if (!selectedFollowupId) {
+      toast.error("No follow-up selected");
+      return;
+    }
+
+    setIsAddingNote(true);
+
+    try {
+      const result = await addFollowupNote({
+        followupId: selectedFollowupId,
+        noteText: newNote.trim(),
+      });
+
+      if (result.success) {
+        toast.success("Note added successfully");
+        setNewNote("");
+        setIsNotesDialogOpen(false);
+        setSelectedFollowupId(null);
+        setViewingNotes([]);
+
+        // Refresh to show new note
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to add note");
+      }
+    } catch (error) {
+      console.error("Error adding note:", error);
+      toast.error("Failed to add note");
+    } finally {
+      setIsAddingNote(false);
+    }
   };
 
   return (
@@ -244,7 +441,7 @@ export function FollowUpTable({
                   className="text-sm"
                 />
               </div>
-              <div className="flex items-center space-x-2 mt-2">
+              {/* <div className="flex items-center space-x-2 mt-2">
                 <Checkbox
                   id="no-note"
                   checked={noNoteAdded}
@@ -259,7 +456,7 @@ export function FollowUpTable({
                 >
                   No note added in followup date
                 </label>
-              </div>
+              </div> */}
             </div>
 
             {/* Delivered At */}
@@ -276,7 +473,7 @@ export function FollowUpTable({
                   })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="All Time" />
                 </SelectTrigger>
                 <SelectContent>
@@ -300,7 +497,7 @@ export function FollowUpTable({
                   onFiltersChange({ ...filters, status: value })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Listed" />
                 </SelectTrigger>
                 <SelectContent>
@@ -326,7 +523,7 @@ export function FollowUpTable({
                   onFiltersChange({ ...filters, product: value })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Search Product" />
                 </SelectTrigger>
                 <SelectContent>
@@ -350,7 +547,7 @@ export function FollowUpTable({
                   onFiltersChange({ ...filters, employee: value })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Search Employee" />
                 </SelectTrigger>
                 <SelectContent>
@@ -364,7 +561,7 @@ export function FollowUpTable({
             </div>
 
             {/* Tag */}
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <Label htmlFor="tag" className="text-sm font-medium">
                 Tag
               </Label>
@@ -385,7 +582,7 @@ export function FollowUpTable({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </div> */}
           </div>
 
           {/* Action Buttons */}
@@ -501,12 +698,12 @@ export function FollowUpTable({
                       Status
                     </div>
                   </TableHead>
-                  <TableHead className="font-semibold">
+                  {/* <TableHead className="font-semibold">
                     <div className="flex items-center gap-1">
                       <Tag className="h-4 w-4" />
                       Tag
                     </div>
-                  </TableHead>
+                  </TableHead> */}
                   <TableHead className="font-semibold">
                     <div className="flex items-center gap-1">
                       <Package className="h-4 w-4" />
@@ -566,10 +763,27 @@ export function FollowUpTable({
                           : "N/A"}
                       </TableCell>
                       <TableCell>{followup.phone}</TableCell>
-                      <TableCell className="max-w-[200px] truncate">
-                        {followup.notes && followup.notes.length > 0
-                          ? followup.notes[followup.notes.length - 1].text
-                          : "-"}
+                      <TableCell className="max-w-[200px]">
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 truncate">
+                            {followup.notes && followup.notes.length > 0
+                              ? followup.notes[followup.notes.length - 1].text
+                              : "-"}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() =>
+                              handleOpenNotesDialog(
+                                followup._id,
+                                followup.notes || []
+                              )
+                            }
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                       <TableCell className="max-w-[200px] truncate">
                         {followup.customer_notes &&
@@ -588,17 +802,52 @@ export function FollowUpTable({
                             followup.status.slice(1)}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      {/* <TableCell>
                         {followup.tag && typeof followup.tag === "object" ? (
                           <Badge variant="secondary">{followup.tag.name}</Badge>
                         ) : (
                           "-"
                         )}
-                      </TableCell>
-                      <TableCell>
-                        {followup.order_items && followup.order_items.length > 0
-                          ? followup.order_items.length
-                          : "-"}
+                      </TableCell> */}
+                      <TableCell className="max-w-[250px]">
+                        {followup.order_items &&
+                        followup.order_items.length > 0 ? (
+                          <div className="space-y-1">
+                            {followup.order_items.map((item: any) => (
+                              <div
+                                key={item._id}
+                                className="text-sm flex items-center gap-2"
+                              >
+                                {item.product_variant_id?.product_id
+                                  ?.images?.[0] && (
+                                  <img
+                                    src={
+                                      item.product_variant_id.product_id
+                                        .images[0]
+                                    }
+                                    alt={
+                                      item.product_variant_id.product_id
+                                        .title || "Product"
+                                    }
+                                    className="w-8 h-8 object-cover rounded"
+                                  />
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-medium truncate">
+                                    {item.product_variant_id?.product_id
+                                      ?.title || "Unknown Product"}
+                                  </div>
+                                  <div className="text-xs text-gray-500">
+                                    Qty: {item.quantity} × ৳
+                                    {item.unit_price?.toLocaleString()}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          "-"
+                        )}
                       </TableCell>
                       <TableCell>
                         {followup.sms_status ? (
@@ -691,6 +940,187 @@ export function FollowUpTable({
           </div>
         </CardContent>
       </Card>
+
+      {/* SMS Dialog Modal */}
+      <Dialog open={isSMSDialogOpen} onOpenChange={handleCloseSMSDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Send Message to Customers</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Selected Recipients Info */}
+            <div>
+              <Label className="text-sm font-medium">Recipients</Label>
+              <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                <div className="text-sm">
+                  <span className="font-medium">
+                    {selectedIds.length} customer(s) selected
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Message Input */}
+            <div>
+              <Label htmlFor="sms-message" className="text-sm font-medium">
+                Message
+              </Label>
+              <Textarea
+                id="sms-message"
+                placeholder="Enter your message here..."
+                value={smsMessage}
+                onChange={(e) => setSmsMessage(e.target.value)}
+                className="mt-1 min-h-[100px] resize-none"
+                disabled={isSendingSMS}
+                maxLength={1000}
+              />
+              <div className="mt-1 flex justify-between text-xs text-gray-500">
+                <span>{smsMessage.length} characters</span>
+                {smsMessage.length > 160 && (
+                  <span className="text-amber-600">
+                    SMS: Long - may split into multiple messages
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Channel information */}
+            <div className="text-xs text-gray-500 p-2 bg-blue-50 rounded-md">
+              <p>
+                <strong>Note:</strong> SMS messages are limited to 160
+                characters. Longer messages will be split into multiple parts.
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={handleCloseSMSDialog}
+                disabled={isSendingSMS}
+              >
+                Cancel
+              </Button>
+
+              {/* SMS Button */}
+              <Button
+                onClick={handleConfirmSendSMS}
+                disabled={isSendingSMS || !smsMessage.trim()}
+                className="min-w-[100px]"
+              >
+                {isSendingSMS ? (
+                  <>
+                    <span className="animate-pulse">⏳</span>
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Send SMS
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Notes Dialog Modal */}
+      <Dialog open={isNotesDialogOpen} onOpenChange={handleCloseNotesDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Follow-up Notes</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Existing Notes */}
+            {viewingNotes.length > 0 && (
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Previous Notes</Label>
+                <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                  {viewingNotes.map((note, index) => (
+                    <div
+                      key={index}
+                      className="p-3 bg-gray-50 rounded-md border border-gray-200"
+                    >
+                      <p className="text-sm text-gray-700">{note.text}</p>
+                      <div className="mt-2 flex items-center gap-2 text-xs text-gray-500">
+                        <span>
+                          {note.added_at
+                            ? format(
+                                new Date(note.added_at),
+                                "MMM dd, yyyy 'at' hh:mm a"
+                              )
+                            : "N/A"}
+                        </span>
+                        {note.added_by && typeof note.added_by === "object" && (
+                          <>
+                            <span>•</span>
+                            <span>
+                              By:{" "}
+                              {note.added_by.name ||
+                                note.added_by.email ||
+                                "Unknown"}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Add New Note */}
+            <div>
+              <Label htmlFor="new-note" className="text-sm font-medium">
+                Add New Note
+              </Label>
+              <Textarea
+                id="new-note"
+                placeholder="Enter your note here..."
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+                className="mt-1 min-h-[100px] resize-none"
+                disabled={isAddingNote}
+              />
+              <div className="mt-1 text-xs text-gray-500">
+                <span>{newNote.length} characters</span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={handleCloseNotesDialog}
+                disabled={isAddingNote}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                onClick={handleAddNote}
+                disabled={isAddingNote || !newNote.trim()}
+                className="min-w-[100px]"
+              >
+                {isAddingNote ? (
+                  <>
+                    <span className="animate-pulse">⏳</span>
+                    Adding...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Note
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -48,11 +48,13 @@ export async function getFollowupFilterData(
     await connectToDatabase();
 
     // Fetch employees (Admins)
-    const employees = await AdminModel.find({ is_active: true })
+    const employees = await AdminModel.find({ isActive: true })
       .select("_id name email")
       .sort({ name: 1 })
       .lean();
-
+    console.log(`
+  Follow up employee: ${employees}
+      `);
     // Fetch product variants with search capability
     const productQuery: any = {};
 
@@ -126,7 +128,9 @@ export async function getFollowupFilterData(
       name: emp.name || emp.email,
       email: emp.email,
     }));
-
+    console.log(`
+  Follow up transformed employee: ${transformedEmployees}
+      `);
     const transformedProducts: IProductVariant[] = products.map(
       (prod: any) => ({
         _id: prod._id.toString(),
