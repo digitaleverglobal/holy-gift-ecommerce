@@ -338,9 +338,9 @@ export default function CreateOrderForm() {
   };
 
   return (
-    <div className="bg-gradient-to-br from-background via-muted/20 to-primary/5 min-h-full">
-      <div className="py-6 relative">
-        <div className="mb-6">
+    <div className="min-h-full">
+      <div className="pb-6 relative">
+        <div className="mb-0">
           <h1 className="text-2xl font-semibold">Create New Order</h1>
           <p className="text-muted-foreground">
             Fill in the customer information and product details to create a new
@@ -409,6 +409,7 @@ export default function CreateOrderForm() {
               watch={watch}
               errors={errors}
               calculateTotals={calculateTotals}
+              fieldsLength={fields.length}
             />
           </div>
 
@@ -417,7 +418,7 @@ export default function CreateOrderForm() {
             <Button
               type="submit"
               size="lg"
-              className="gradient-primary text-primary-foreground px-12 py-4 text-lg font-medium hover:opacity-90 hover:scale-105 transition-all duration-300 shadow-elevated"
+              className="px-12 py-4 text-lg bg-gradient-to-tl from-emerald-400 to-green-500 text-white font-medium hover:opacity-90  transition-all duration-300 shadow-elevated"
               disabled={
                 fields.length === 0 ||
                 isSubmitting ||
@@ -427,36 +428,8 @@ export default function CreateOrderForm() {
                 !watch("orderStatus")
               }
             >
-              {isSubmitting ? (
-                <>
-                  <ShoppingCart className="h-5 w-5 mr-2 animate-spin" />
-                  Creating Order...
-                </>
-              ) : (
-                <>
-                  <ShoppingCart className="h-5 w-5 mr-2" />
-                  Create Order
-                </>
-              )}
+              {isSubmitting ? <>🛒 Creating Order...</> : <>🛒 Create Order</>}
             </Button>
-
-            <div className="text-center space-y-2">
-              <p className="text-sm text-muted-foreground bg-muted/30 px-4 py-2 rounded-lg border border-border/50">
-                <strong>Required Fields:</strong> Fields marked with * are
-                mandatory to complete the order.
-              </p>
-
-              {(fields.length === 0 ||
-                !watch("mobile") ||
-                !watch("name") ||
-                !watch("address") ||
-                !watch("orderStatus")) && (
-                <p className="text-sm text-amber-600 bg-amber-50 px-4 py-2 rounded-lg border border-amber-200">
-                  <strong>Incomplete Form:</strong> Please fill all required
-                  fields and add at least one product.
-                </p>
-              )}
-            </div>
           </div>
         </form>
       </div>
