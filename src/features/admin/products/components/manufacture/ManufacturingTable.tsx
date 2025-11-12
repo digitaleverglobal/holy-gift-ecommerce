@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ColumnDef,
   flexRender,
@@ -35,6 +35,7 @@ import {
   XCircle,
   Clock,
   Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import Pagination from "@/components/Shared/Pagination";
@@ -42,6 +43,14 @@ import { toast } from "sonner";
 import ManufactureForm from "./ManufactureForm";
 import { Product } from "../../types/products.types";
 import api from "@/lib/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 // Types based on your schema
 export interface IManufacture {
@@ -75,6 +84,71 @@ interface ManufacturingTableProps {
   rawMaterials: Product[];
 }
 
+// Confirmation Modal Component
+interface ConfirmationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  description: string;
+  confirmText: string;
+  cancelText?: string;
+  variant?: "default" | "destructive";
+  isLoading?: boolean;
+}
+
+const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
+  isOpen,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmText,
+  cancelText = "Cancel",
+  variant = "default",
+  isLoading = false,
+}) => {
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <div className="flex items-center gap-3">
+            <div
+              className={`rounded-full p-2 ${
+                variant === "destructive"
+                  ? "bg-red-100 text-red-600"
+                  : "bg-amber-100 text-amber-600"
+              }`}
+            >
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <DialogTitle>{title}</DialogTitle>
+          </div>
+          <DialogDescription className="pt-2">{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="flex flex-row justify-end gap-2 sm:gap-0">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isLoading}
+          >
+            {cancelText}
+          </Button>
+          <Button
+            type="button"
+            variant={variant === "destructive" ? "destructive" : "default"}
+            onClick={onConfirm}
+            disabled={isLoading}
+          >
+            {isLoading ? "Processing..." : confirmText}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 const statusColors: Record<string, string> = {
   completed: "bg-green-100 text-green-800",
   pending: "bg-amber-100 text-amber-800",
@@ -102,6 +176,45 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
   const [limit, setLimit] = React.useState(10);
   const [selectedRows, setSelectedRows] = React.useState<IManufacture[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
+
+  // Confirmation modal states
+  const [confirmationModal, setConfirmationModal] = useState<{
+    isOpen: boolean;
+    type:
+      | "complete-single"
+      | "cancel-single"
+      | "delete-single"
+      | "complete-bulk"
+      | "cancel-bulk"
+      | "delete-bulk"
+      | null;
+    data: IManufacture | IManufacture[] | null;
+  }>({
+    isOpen: false,
+    type: null,
+    data: null,
+  });
+
+  // Open confirmation modal
+  const openConfirmationModal = (
+    type: typeof confirmationModal.type,
+    data: IManufacture | IManufacture[]
+  ) => {
+    setConfirmationModal({
+      isOpen: true,
+      type,
+      data,
+    });
+  };
+
+  // Close confirmation modal
+  const closeConfirmationModal = () => {
+    setConfirmationModal({
+      isOpen: false,
+      type: null,
+      data: null,
+    });
+  };
 
   // API Error Handler
   const handleApiError = (error: any, defaultMessage: string) => {
@@ -143,6 +256,7 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
       handleApiError(error, "Failed to complete manufacturing process");
     } finally {
       setIsLoading(false);
+      closeConfirmationModal();
     }
   };
 
@@ -167,76 +281,12 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
       handleApiError(error, "Failed to cancel manufacturing process");
     } finally {
       setIsLoading(false);
+      closeConfirmationModal();
     }
   };
 
-  // Bulk complete manufacturing processes
-  const handleBulkComplete = async () => {
-    if (selectedRows.length === 0) return;
-
-    setIsLoading(true);
-    try {
-      const response = await api.patch("/api/manufacturing/bulk-complete", {
-        ids: selectedRows.map((row) => row._id),
-        status: "completed",
-      });
-
-      if (response.status === 200) {
-        handleApiSuccess(
-          "Bulk Update Completed",
-          `${selectedRows.length} manufacturing processes have been completed.`
-        );
-        // Clear selection after successful bulk operation
-        table.toggleAllPageRowsSelected(false);
-      } else {
-        throw new Error("Failed to complete bulk update");
-      }
-    } catch (error) {
-      handleApiError(error, "Failed to complete bulk update");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Bulk cancel manufacturing processes
-  const handleBulkCancel = async () => {
-    if (selectedRows.length === 0) return;
-
-    setIsLoading(true);
-    try {
-      const response = await api.patch("/api/manufacturing/bulk-cancel", {
-        ids: selectedRows.map((row) => row._id),
-        status: "cancelled",
-      });
-
-      if (response.status === 200) {
-        handleApiSuccess(
-          "Bulk Cancellation Completed",
-          `${selectedRows.length} manufacturing processes have been cancelled.`
-        );
-        // Clear selection after successful bulk operation
-        table.toggleAllPageRowsSelected(false);
-      } else {
-        throw new Error("Failed to cancel bulk processes");
-      }
-    } catch (error) {
-      handleApiError(error, "Failed to cancel bulk processes");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // In your ManufacturingTable component, add this function:
-
+  // Delete single manufacturing record
   const handleDelete = async (manufactureId: string) => {
-    if (
-      !confirm(
-        "Are you sure you want to delete this manufacturing record? This action cannot be undone."
-      )
-    ) {
-      return;
-    }
-
     setIsLoading(true);
     try {
       const response = await api.delete(
@@ -262,19 +312,13 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
       }
     } finally {
       setIsLoading(false);
+      closeConfirmationModal();
     }
   };
 
+  // Bulk delete manufacturing records
   const handleBulkDelete = async () => {
     if (selectedRows.length === 0) return;
-
-    // if (
-    //   !confirm(
-    //     `Are you sure you want to delete ${selectedRows.length} manufacturing records? This action cannot be undone.`
-    //   )
-    // ) {
-    //   return;
-    // }
 
     setIsLoading(true);
     try {
@@ -286,7 +330,7 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
         const result = response.data.data;
 
         toast.success("Bulk Delete Completed", {
-          description: `Successfully deleted  manufacturing records.`,
+          description: `Successfully deleted ${selectedRows.length} manufacturing records.`,
         });
 
         router.refresh();
@@ -299,8 +343,110 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
       handleApiError(error, "Failed to perform bulk delete");
     } finally {
       setIsLoading(false);
+      closeConfirmationModal();
     }
   };
+
+  // Handle confirmation
+  const handleConfirm = () => {
+    const { type, data } = confirmationModal;
+
+    switch (type) {
+      case "complete-single":
+        if (data && !Array.isArray(data)) {
+          handleComplete(data._id);
+        }
+        break;
+      case "cancel-single":
+        if (data && !Array.isArray(data)) {
+          handleCancel(data._id);
+        }
+        break;
+      case "delete-single":
+        if (data && !Array.isArray(data)) {
+          handleDelete(data._id);
+        }
+        break;
+      case "delete-bulk":
+        if (Array.isArray(data)) {
+          handleBulkDelete();
+        }
+        break;
+      default:
+        closeConfirmationModal();
+    }
+  };
+
+  // Get modal content based on type
+  const getModalContent = () => {
+    const { type, data } = confirmationModal;
+
+    switch (type) {
+      case "complete-single":
+        const singleComplete = data as IManufacture;
+        return {
+          title: "Mark as Completed",
+          description: `Are you sure you want to mark this manufacturing process for "${singleComplete.outputProductDetails?.title}" as completed? This will update inventory levels.`,
+          confirmText: "Mark as Completed",
+          variant: "default" as const,
+        };
+
+      case "cancel-single":
+        const singleCancel = data as IManufacture;
+        return {
+          title: "Cancel Process",
+          description: `Are you sure you want to cancel the manufacturing process for "${singleCancel.outputProductDetails?.title}"? This action cannot be undone.`,
+          confirmText: "Cancel Process",
+          variant: "destructive" as const,
+        };
+
+      case "delete-single":
+        const singleDelete = data as IManufacture;
+        return {
+          title: "Delete Record",
+          description: `Are you sure you want to delete the manufacturing record for "${singleDelete.outputProductDetails?.title}"? This action cannot be undone.`,
+          confirmText: "Delete Record",
+          variant: "destructive" as const,
+        };
+
+      case "complete-bulk":
+        const bulkComplete = data as IManufacture[];
+        return {
+          title: "Complete Selected Processes",
+          description: `Are you sure you want to mark ${bulkComplete.length} manufacturing processes as completed? This will update inventory levels.`,
+          confirmText: "Complete All",
+          variant: "default" as const,
+        };
+
+      case "cancel-bulk":
+        const bulkCancel = data as IManufacture[];
+        return {
+          title: "Cancel Selected Processes",
+          description: `Are you sure you want to cancel ${bulkCancel.length} manufacturing processes? This action cannot be undone.`,
+          confirmText: "Cancel All",
+          variant: "destructive" as const,
+        };
+
+      case "delete-bulk":
+        const bulkDelete = data as IManufacture[];
+        return {
+          title: "Delete Selected Records",
+          description: `Are you sure you want to delete ${bulkDelete.length} manufacturing records? This action cannot be undone.`,
+          confirmText: "Delete All",
+          variant: "destructive" as const,
+        };
+
+      default:
+        return {
+          title: "Confirm Action",
+          description: "Are you sure you want to proceed?",
+          confirmText: "Confirm",
+          variant: "default" as const,
+        };
+    }
+  };
+
+  const modalContent = getModalContent();
 
   const columns: ColumnDef<IManufacture>[] = [
     {
@@ -456,7 +602,9 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
 
               {manufacture.status === "pending" && (
                 <DropdownMenuItem
-                  onClick={() => handleComplete(manufacture._id)}
+                  onClick={() =>
+                    openConfirmationModal("complete-single", manufacture)
+                  }
                   className="text-green-600 focus:text-green-600"
                   disabled={isLoading}
                 >
@@ -467,7 +615,9 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
 
               {manufacture.status !== "cancelled" && (
                 <DropdownMenuItem
-                  onClick={() => handleCancel(manufacture._id)}
+                  onClick={() =>
+                    openConfirmationModal("cancel-single", manufacture)
+                  }
                   className="text-red-600 focus:text-red-600"
                   disabled={isLoading}
                 >
@@ -479,11 +629,13 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
               <DropdownMenuSeparator />
 
               <DropdownMenuItem
-                onClick={() => handleDelete(manufacture._id)}
+                onClick={() =>
+                  openConfirmationModal("delete-single", manufacture)
+                }
                 className="text-red-600 focus:text-red-600"
                 disabled={isLoading}
               >
-                <XCircle className="h-4 w-4 mr-2" />
+                <Trash2 className="h-4 w-4 mr-2" />
                 Delete Record
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -549,8 +701,20 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
 
   return (
     <div className="">
+      {/* Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={confirmationModal.isOpen}
+        onClose={closeConfirmationModal}
+        onConfirm={handleConfirm}
+        title={modalContent.title}
+        description={modalContent.description}
+        confirmText={modalContent.confirmText}
+        variant={modalContent.variant}
+        isLoading={isLoading}
+      />
+
       <div className="overflow-hidden rounded-md border">
-        <div className="flex items-center justify-between py-4 gap-4">
+        <div className="flex flex-col items-start space-y-2 md:flex-row md:items-center justify-between py-4 gap-4">
           <Input
             placeholder="Search manufacturing records..."
             value={query}
@@ -562,25 +726,9 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
             {selectedRows.length > 0 && (
               <div className="flex items-center gap-2">
                 <Button
-                  onClick={handleBulkComplete}
-                  variant="outline"
-                  className="text-green-600 border-green-600 hover:bg-green-50"
-                  disabled={isLoading}
-                >
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Complete Selected ({selectedRows.length})
-                </Button>
-                <Button
-                  onClick={handleBulkCancel}
-                  variant="outline"
-                  className="text-red-600 border-red-600 hover:bg-red-50"
-                  disabled={isLoading}
-                >
-                  <XCircle className="h-4 w-4 mr-2" />
-                  Cancel Selected ({selectedRows.length})
-                </Button>{" "}
-                <Button
-                  onClick={handleBulkDelete}
+                  onClick={() =>
+                    openConfirmationModal("delete-bulk", selectedRows)
+                  }
                   variant="outline"
                   className="text-red-600 border-red-600 hover:bg-red-50"
                   disabled={isLoading}
