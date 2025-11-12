@@ -138,7 +138,7 @@ export function ProductLanding({
     userName: "",
     phoneNumber: "",
     address: "",
-    city: "",
+    district: "",
     thana: "",
     areaVillage: "",
     courierOption: "",
@@ -228,7 +228,7 @@ export function ProductLanding({
         phone: orderForm.phoneNumber,
         email: "",
         address: orderForm.address,
-        city: orderForm.city,
+        district: orderForm.district,
         thana: orderForm.thana,
         area_village: orderForm.areaVillage,
         name: orderForm.userName,
@@ -421,7 +421,7 @@ export function ProductLanding({
       !orderForm.userName ||
       !orderForm.phoneNumber ||
       !orderForm.address ||
-      !orderForm.city ||
+      !orderForm.district ||
       !orderForm.thana ||
       !orderForm.areaVillage ||
       !orderForm.courierOption ||
@@ -459,7 +459,7 @@ export function ProductLanding({
         phone: orderForm.phoneNumber,
         email: "",
         address: orderForm.address,
-        city: orderForm.city,
+        district: orderForm.district,
         thana: orderForm.thana,
         area_village: orderForm.areaVillage,
         name: orderForm.userName,

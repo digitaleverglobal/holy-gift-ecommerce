@@ -131,6 +131,12 @@ export const menuData: MenuItem[] = [
             permission: PERMISSIONS.PRODUCT.VIEW,
           },
           {
+            id: "return-purchase",
+            label: "Return Purchase",
+            href: "/admin/product-management/products/return-purchase",
+            permission: PERMISSIONS.PRODUCT.VIEW,
+          },
+          {
             id: "bulk-upload",
             label: "Bulk Upload",
             href: "/admin/product-management/products/bulk-upload",
