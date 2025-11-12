@@ -182,6 +182,7 @@ export default async function OrdersPage({
       href: "/admin/order-management",
     },
   ];
+  console.log("Order table:::::");
   return (
     <>
       <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.ALL}>

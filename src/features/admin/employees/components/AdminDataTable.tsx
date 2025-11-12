@@ -328,7 +328,7 @@ export function AdminDataTable({
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem asChild>
                       <Link
-                        href={`/admin/user-management/admins/edit/${admin._id}`}
+                        href={`/admin/user-management/admins/${admin._id}/edit`}
                       >
                         <Edit className="mr-2 h-4 w-4" />
                         Edit
