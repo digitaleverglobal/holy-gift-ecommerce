@@ -133,14 +133,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "returned",
     "damaged",
   ],
-  hand_delivery_completed: [
-    "hand_delivery_completed",
-    "delivered",
-    "completed",
-    "cancelled",
-    "returned",
-    "damaged",
-  ],
+  hand_delivery_completed: [], // No updates allowed
   other: [
     "pending",
     "not_responding",
