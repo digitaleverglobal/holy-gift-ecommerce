@@ -20,13 +20,14 @@ export const authOptions: NextAuthOptions = {
         // Extract IP and user agent from request headers
         const forwarded = req?.headers?.["x-forwarded-for"];
         const ip = forwarded
-          ? (Array.isArray(forwarded) ? forwarded[0] : forwarded.toString()).split(",")[0].trim()
+          ? (Array.isArray(forwarded) ? forwarded[0] : forwarded.toString())
+              .split(",")[0]
+              .trim()
           : req?.headers?.["x-real-ip"]?.toString()?.trim() ||
-          req?.headers?.["x-client-ip"]?.toString()?.trim() ||
-          "unknown";
+            req?.headers?.["x-client-ip"]?.toString()?.trim() ||
+            "unknown";
 
         const userAgent = req?.headers?.["user-agent"]?.toString() || "unknown";
-
 
         try {
           const res = await fetch(
@@ -54,7 +55,10 @@ export const authOptions: NextAuthOptions = {
 
             return { ...data.data.user, token: data.data.token };
           } else {
-            throw new Error("Invalid email or password");
+            // Throw the specific error message from the API response
+            throw new Error(
+              data.message || data.error?.message || "Invalid email or password"
+            );
           }
         } catch (error) {
           console.error("Error during login", error);
