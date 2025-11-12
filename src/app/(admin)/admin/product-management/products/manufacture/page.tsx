@@ -25,51 +25,51 @@ const manufacturingQueryKeysName = [
   "to",
 ];
 
-async function fetchManufacturingData(
-  searchParams: Record<string, string | string[] | undefined>
-) {
-  try {
-    await connectToDatabase();
+// async function fetchManufacturingData(
+//   searchParams: Record<string, string | string[] | undefined>
+// ) {
+//   try {
+//     await connectToDatabase();
 
-    // Filter and build query parameters
-    const params = Object.fromEntries(
-      manufacturingQueryKeysName
-        .filter((key) => searchParams[key] !== undefined)
-        .map((key) => [key, searchParams[key]])
-    );
+//     // Filter and build query parameters
+//     const params = Object.fromEntries(
+//       manufacturingQueryKeysName
+//         .filter((key) => searchParams[key] !== undefined)
+//         .map((key) => [key, searchParams[key]])
+//     );
 
-    // Build query string
-    const queryString = Object.entries(params)
-      .map(([key, value]) =>
-        Array.isArray(value)
-          ? value.map((v) => `${key}=${encodeURIComponent(v)}`).join("&")
-          : `${key}=${encodeURIComponent(value ?? "")}`
-      )
-      .join("&");
+//     // Build query string
+//     const queryString = Object.entries(params)
+//       .map(([key, value]) =>
+//         Array.isArray(value)
+//           ? value.map((v) => `${key}=${encodeURIComponent(v)}`).join("&")
+//           : `${key}=${encodeURIComponent(value ?? "")}`
+//       )
+//       .join("&");
 
-    const data = await api
-      .get(`${process.env.NEXT_PUBLIC_API_URL}/manufacturing?${queryString}`)
-      .catch((error) => {
-        console.log("Error fetching manufacturing data:", error);
-        throw error;
-      });
+//     const data = await api
+//       .get(`${process.env.NEXT_PUBLIC_API_URL}/manufacturing?${queryString}`)
+//       .catch((error) => {
+//         console.log("Error fetching manufacturing data:", error);
+//         throw error;
+//       });
 
-    return data?.data;
-  } catch (error) {
-    console.error("Error in fetchManufacturingData:", error);
+//     return data?.data;
+//   } catch (error) {
+//     console.error("Error in fetchManufacturingData:", error);
 
-    // Return default/fallback data
-    return {
-      data: [],
-      pagination: {
-        total: 0,
-        page: 1,
-        limit: 10,
-        totalPages: 0,
-      },
-    };
-  }
-}
+//     // Return default/fallback data
+//     return {
+//       data: [],
+//       pagination: {
+//         total: 0,
+//         page: 1,
+//         limit: 10,
+//         totalPages: 0,
+//       },
+//     };
+//   }
+// }
 
 // Alternative approach without API call - direct database query
 async function fetchManufacturingDataDirect(
