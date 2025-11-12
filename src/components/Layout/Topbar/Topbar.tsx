@@ -106,7 +106,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
           }
           className="hidden sm:flex h-9 px-3 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-colors duration-200"
         >
-          All Orders
+          🛒 All Orders
         </Button>
         <Button
           variant="ghost"
@@ -114,7 +114,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
           onClick={() => router.push(`/admin/order-management/create`)}
           className="hidden sm:flex h-9 px-3 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-colors duration-200"
         >
-          Create Order
+          ⌯⌲ Create Order
         </Button>
 
         {/* Mobile search button */}
@@ -129,7 +129,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               variant="ghost"
               className="h-9 px-1 sm:px-2 gap-1 sm:gap-2 hover:bg-transparent"
             >
-              <Avatar className="h-7 w-7">
+              <Avatar className="h-10 w-10">
                 <AvatarImage
                   src={
                     user?.image ??
@@ -144,7 +144,9 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
                 <span className="text-sm font-medium text-white/80">
                   {user?.name ?? ""}
                 </span>
-                <span className="text-xs text-white/80">{user.role ?? ""}</span>
+                <span className="text-xs text-white/80 bg-emerald-600 px-2 py-0.5 rounded">
+                  {user.role !== "superadmin" ? "Admin" : "Employee"}
+                </span>
               </div>
               <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:block" />
             </Button>
