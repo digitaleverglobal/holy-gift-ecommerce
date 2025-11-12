@@ -327,6 +327,21 @@ const BlockedCustomersComponent = ({
         const customer = row.original;
         const currentBlockStatus = customer.block_info?.status || "none";
 
+        const handleUnblockWithConfirmation = async (
+          customer: ICustomerDoc
+        ) => {
+          // const isPermanent = customer.block_info?.status === "permanent";
+
+          // if (isPermanent) {
+          //   const confirmed = window.confirm(
+          //     `⚠️ This customer is PERMANENTLY blocked. Are you sure you want to unblock ${customer.name}?`
+          //   );
+          //   if (!confirmed) return;
+          // }
+
+          await handleUnblock(customer);
+        };
+
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -339,34 +354,48 @@ const BlockedCustomersComponent = ({
               <DropdownMenuLabel>Block Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
 
-              {currentBlockStatus !== "none" && (
-                <DropdownMenuItem
-                  onClick={() => handleUnblock(customer)}
-                  className="text-green-600 focus:text-green-600"
-                >
-                  <ShieldOff className="h-4 w-4 mr-2" />
-                  Unblock Customer
-                </DropdownMenuItem>
-              )}
+              {/* Show unblock for all blocked statuses including permanent */}
+              {currentBlockStatus !== "none" &&
+                currentBlockStatus !== "whitelisted" && (
+                  <DropdownMenuItem
+                    onClick={() => handleUnblockWithConfirmation(customer)}
+                    className="text-green-600 focus:text-green-600"
+                  >
+                    <ShieldOff className="h-4 w-4 mr-2" />
+                    {currentBlockStatus === "permanent"
+                      ? "Unblock (Permanent)"
+                      : "Unblock Customer"}
+                  </DropdownMenuItem>
+                )}
 
-              {currentBlockStatus !== "permanent" && (
-                <DropdownMenuItem
-                  onClick={() => handleBlockPermanently(customer)}
-                  className="text-red-600 focus:text-red-600"
-                >
-                  <Shield className="h-4 w-4 mr-2" />
-                  Block Permanently
-                </DropdownMenuItem>
-              )}
+              {/* Show block permanently only if not already permanent */}
+              {currentBlockStatus !== "permanent" &&
+                currentBlockStatus !== "none" && (
+                  <DropdownMenuItem
+                    onClick={() => handleBlockPermanently(customer)}
+                    className="text-red-600 focus:text-red-600"
+                  >
+                    <Shield className="h-4 w-4 mr-2" />
+                    Block Permanently
+                  </DropdownMenuItem>
+                )}
 
-              {currentBlockStatus !== "whitelisted" && (
-                <DropdownMenuItem
-                  onClick={() => handleWhitelist(customer)}
-                  className="text-blue-600 focus:text-blue-600"
-                >
-                  <ShieldCheck className="h-4 w-4 mr-2" />
-                  Add to Whitelist
-                </DropdownMenuItem>
+              {/* Show whitelist for all except whitelisted */}
+              {currentBlockStatus !== "whitelisted" &&
+                currentBlockStatus !== "none" && (
+                  <DropdownMenuItem
+                    onClick={() => handleWhitelist(customer)}
+                    className="text-blue-600 focus:text-blue-600"
+                  >
+                    <ShieldCheck className="h-4 w-4 mr-2" />
+                    Add to Whitelist
+                  </DropdownMenuItem>
+                )}
+
+              {currentBlockStatus === "none" && (
+                <div className="px-2 py-1.5 text-sm text-gray-500">
+                  No actions available
+                </div>
               )}
 
               <DropdownMenuSeparator />
@@ -439,7 +468,7 @@ const BlockedCustomersComponent = ({
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="auto_blocked">Auto Blocked</SelectItem>
-            <SelectItem value="manually_blocked">Manually Blocked</SelectItem>
+            {/* <SelectItem value="manually_blocked">Manually Blocked</SelectItem> */}
             <SelectItem value="permanent">Permanent</SelectItem>
           </SelectContent>
         </Select>

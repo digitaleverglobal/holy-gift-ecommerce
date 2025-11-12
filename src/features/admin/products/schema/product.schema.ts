@@ -15,7 +15,7 @@ export interface IProduct extends Document {
   special_price?: number;
   // barcode?: string;
   shipping_weight?: number;
-  type: "single" | "combo";
+  type: "single" | "combo" | "raw-material";
   status: "active" | "inactive";
   is_campaigned_product: boolean;
   created_at: Date;
@@ -125,7 +125,7 @@ const productSchema = new Schema<IProduct>(
     type: {
       type: String,
       enum: {
-        values: ["single", "combo"],
+        values: ["single", "combo", "raw-material"],
         message: "Type must be either single or combo",
       },
       default: "single",

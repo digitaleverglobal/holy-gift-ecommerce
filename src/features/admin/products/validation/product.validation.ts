@@ -17,7 +17,7 @@ const productValidationSchema = z
     special_price: z.string().optional(),
     barcode: z.string().optional(),
     shipping_weight: z.string().optional(),
-    type: z.enum(["single", "combo"]),
+    type: z.enum(["single", "combo", "raw-material"]),
     combo_items: z
       .array(
         z.object({
@@ -90,7 +90,7 @@ export const createProductSchema = z
       .number()
       .min(0, "Shipping weight must be at least 0")
       .optional(),
-    type: z.enum(["single", "combo"]).default("single"),
+    type: z.enum(["single", "combo", "raw-material"]).default("single"),
     status: z.enum(["active", "inactive"]).default("active"),
   })
   .refine(

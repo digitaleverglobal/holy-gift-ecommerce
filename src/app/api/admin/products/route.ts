@@ -292,7 +292,7 @@ export async function POST(request: NextRequest) {
       ...productData,
     };
     const createdProduct = await ProductModel.create(productDataWithSKU);
-
+    console.log(`createdProduct`, createdProduct);
     // Automatically create a base variant for the product (both single and combo products)
     const baseVariantSKU = await generateUniqueSKU("base");
 

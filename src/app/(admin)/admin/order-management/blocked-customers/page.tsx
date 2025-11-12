@@ -93,7 +93,6 @@ const BlockedCustomerPage = async ({ searchParams }: OrderLimiterPageProps) => {
   const blockedCustomers = JSON.parse(
     JSON.stringify(customers)
   ) as ICustomerDoc[];
-
   return (
     <StrictUserPermissionsWrapper
       permission={PERMISSIONS.ORDER.BLOCK_CUSTOMER_VIEW}
