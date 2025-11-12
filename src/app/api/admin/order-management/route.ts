@@ -10,8 +10,6 @@ import { orderManagementQueryKeysName } from "@/features/admin/order-management/
 import { getCustomerLevel } from "@/features/admin/customers/utils/customer";
 import mongoose from "mongoose";
 import { getToken } from "next-auth/jwt";
-import { checkUserPermission } from "@/lib/permissions/checkPermission";
-import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
 
@@ -133,7 +131,7 @@ export async function GET(request: NextRequest) {
       secret: env.NEXTAUTH_SECRET,
     });
 
-    console.log("Session Token:", token);
+    // console.log("Session Token:", token);
 
     if (!token || !token.user) {
       throw new AuthorizationError("Unauthorized");
@@ -141,12 +139,10 @@ export async function GET(request: NextRequest) {
 
     const currentUser = token.user as any;
 
-    // Check user permission - First layer of permission check
-    const permissionCheck = await checkUserPermission(
-      currentUser._id,
-      PERMISSIONS.ORDER.ALL
-    );
-    console.log("Permission Check::", permissionCheck);
+    // 🔹 ROLE-BASED ACCESS CONTROL
+    // Check if user is super_admin to determine access level
+    const isSuperAdmin = currentUser.role === "superadmin";
+
     const url = new URL(request.url);
     const params = url.searchParams;
 
@@ -157,29 +153,19 @@ export async function GET(request: NextRequest) {
       if (val !== null) merged[key] = val;
     }
 
-    // Debug: Log all received parameters
-    console.log(
-      "🔍 ALL URL PARAMS RECEIVED:",
-      Object.fromEntries(params.entries())
-    );
-    console.log("🔍 MERGED PARAMETERS:", merged);
-    console.log("🔍 ORDER SOURCE SPECIFICALLY:", {
-      fromUrl: params.get("orderSource"),
-      inMerged: merged.orderSource,
-      exists: !!merged.orderSource,
-    });
-
     // Build base filter object
     const matchStage: any = {};
 
-    // 🔹 PERMISSION-BASED FILTERING (First Layer)
-    // If user is not superadmin and doesn't have ORDER_ALL permission,
-    // restrict to only orders assigned to them
-    if (!permissionCheck.isSuperAdmin && !permissionCheck.hasPermission) {
+    // 🔹 ROLE-BASED FILTERING (First Layer)
+    // If user is NOT super_admin, restrict to only orders assigned to them
+    // This filter is applied early and will be combined with other filters
+    if (!isSuperAdmin) {
       matchStage.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
-      console.log("🔒 Permission Check: User can only see assigned orders");
+      console.log(
+        "🔒 Access Control: Regular admin - only assigned orders visible"
+      );
     } else {
-      console.log("✅ Permission Check: User can see all orders");
+      console.log("✅ Access Control: Super admin - all orders visible");
     }
 
     if (merged.ref && merged.ref !== "all") {
@@ -221,8 +207,11 @@ export async function GET(request: NextRequest) {
     // Order source filtering is now applied early in the pipeline before lookups
     if (merged.orderCourier && merged.orderCourier !== "All Courier")
       matchStage.courier = merged.orderCourier;
-    // Fix: ensure assigned_to is always an ObjectId for matching and population
-    if (merged.employee) {
+
+    // 🔹 EMPLOYEE FILTER (Only for super_admin)
+    // Regular admins can only see their assigned orders (already filtered above)
+    // Super admins can filter by specific employee(s) if provided
+    if (merged.employee && isSuperAdmin) {
       let assignedToId: any = merged.employee;
       if (Array.isArray(assignedToId)) {
         assignedToId = assignedToId.map((id: string) => {
@@ -239,7 +228,9 @@ export async function GET(request: NextRequest) {
         } catch {}
         matchStage.assigned_to = assignedToId;
       }
+      console.log("🔍 Super admin filtering by employee:", merged.employee);
     }
+
     if (merged.courierStatus)
       matchStage.courier_status = { $in: merged.courierStatus.split(",") };
 
@@ -395,18 +386,18 @@ export async function GET(request: NextRequest) {
         { shipping_address: { $regex: keyword, $options: "i" } },
       ];
     }
-    console.log("🚀 Merged Parameters:", merged);
-    console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
-    console.log(
-      "🚀 Order Status Filter:",
-      merged.ref,
-      "->",
-      matchStage.order_status
-    );
-    console.log("🚀 Order Source Filter Debug:", {
-      orderSourceParam: merged.orderSource,
-      orderSourceInMatchStage: matchStage.order_source,
-    });
+    // console.log("🚀 Merged Parameters:", merged);
+    // console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
+    // console.log(
+    //   "🚀 Order Status Filter:",
+    //   merged.ref,
+    //   "->",
+    //   matchStage.order_status
+    // );
+    // console.log("🚀 Order Source Filter Debug:", {
+    //   orderSourceParam: merged.orderSource,
+    //   orderSourceInMatchStage: matchStage.order_source,
+    // });
 
     // Pagination
     const page = Number(merged.page) || 1;
@@ -974,15 +965,15 @@ export async function GET(request: NextRequest) {
     });
 
     // Execute aggregation
-    console.log(
-      "🚀 About to execute aggregation with",
-      pipeline.length,
-      "stages"
-    );
-    console.log(
-      "🔍 FULL AGGREGATION PIPELINE:",
-      JSON.stringify(pipeline, null, 2)
-    );
+    // console.log(
+    //   "🚀 About to execute aggregation with",
+    //   pipeline.length,
+    //   "stages"
+    // );
+    // console.log(
+    //   "🔍 FULL AGGREGATION PIPELINE:",
+    //   JSON.stringify(pipeline, null, 2)
+    // );
 
     // Debug: Test direct query for order source
     if (merged.orderSource) {
@@ -1058,7 +1049,6 @@ export async function GET(request: NextRequest) {
           : order;
       });
     })();
-    console.log("Orders::", orderWith);
     return createSuccessResponse({ data: orderWith, total, page, limit });
   } catch (error) {
     return handleApiError(error);
