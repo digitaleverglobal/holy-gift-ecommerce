@@ -124,6 +124,23 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
     "damaged",
   ],
   returned: ["completed", "returned", "damaged"],
+  hand_delivery: [
+    "hand_delivery",
+    "hand_delivery_completed",
+    "delivered",
+    "completed",
+    "cancelled",
+    "returned",
+    "damaged",
+  ],
+  hand_delivery_completed: [
+    "hand_delivery_completed",
+    "delivered",
+    "completed",
+    "cancelled",
+    "returned",
+    "damaged",
+  ],
   other: [
     "pending",
     "not_responding",
