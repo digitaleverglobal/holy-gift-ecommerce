@@ -82,9 +82,10 @@ export function PurchaseHistoryDataTable({
         <div className="cursor-pointer hover:text-primary transition-colors">
           <div className="font-medium">
             {typeof row.original.supplier_id === "object" &&
+            row.original.supplier_id !== null &&
             "name" in row.original.supplier_id
               ? row.original.supplier_id.name
-              : row.original.supplier_id}
+              : row.original.supplier_id || "N/A"}
           </div>
         </div>
       ),
