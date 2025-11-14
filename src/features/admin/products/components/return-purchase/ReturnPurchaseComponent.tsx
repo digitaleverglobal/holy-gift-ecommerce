@@ -2,14 +2,15 @@ import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrappe
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import React from "react";
 import ReturnPurchaseForm from "./ReturnPurchaseForm";
-import { Product } from "../../types/products.types";
+import { ProductVariant } from "../../types/products.types";
 import { ISupplier } from "@/features/admin/supplier/types/supplier.types";
+import ReturnPurchaseTable from "./ReturnPurchaseTable";
 
 const ReturnPurchaseComponent = ({
-  products,
+  productVariants,
   suppliers,
 }: {
-  products: Product[];
+  productVariants: ProductVariant[];
   suppliers: ISupplier[];
 }) => {
   return (
@@ -21,7 +22,11 @@ const ReturnPurchaseComponent = ({
           <p className="text-muted-foreground">Manage your products here.</p>
         </div>
         <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
-          <ReturnPurchaseForm products={products} suppliers={suppliers} />
+          <ReturnPurchaseForm
+            productVariants={productVariants}
+            suppliers={suppliers}
+          />
+          <ReturnPurchaseTable />
         </StrictUserPermissionsWrapper>
       </div>
     </div>
