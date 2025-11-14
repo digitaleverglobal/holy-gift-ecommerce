@@ -1,39 +1,188 @@
+// app/admin/product-management/products/return-purchase/page.tsx
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { connectToDatabase } from "@/database/db";
 import { ProductVariantModel } from "@/database/models";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import ReturnPurchaseComponent from "@/features/admin/products/components/return-purchase/ReturnPurchaseComponent";
-import { ProductVariant } from "@/features/admin/products/types/products.types";
+import { ReturnPurchaseModel } from "@/features/admin/purchase/schema/return-purchse-schema-and-types";
 import { SupplierModel } from "@/features/admin/supplier/schema/supplier.schema";
+import { ProductVariant } from "@/features/admin/products/types/products.types";
+import { Metadata } from "next";
 import React from "react";
 
-const ReturnPurchase = async () => {
-  await connectToDatabase();
-
-  const getSuppliers = (await SupplierModel.find({})).map((doc) =>
-    doc.toObject()
-  );
-
-  // Get product variants with populated product information
-  const getAllProductVariants = (
-    await ProductVariantModel.find({})
-      .populate("product_id", "title images SKU status") // Only populate necessary fields
-      .lean()
-  ).map((variant) => ({
-    ...variant,
-    _id: (variant as any)._id.toString(),
-    product_id: variant.product_id
-      ? {
-          ...variant.product_id,
-          _id: (variant.product_id as any)._id.toString(),
-        }
-      : null,
-  }));
-
-  return (
-    <ReturnPurchaseComponent
-      productVariants={getAllProductVariants as ProductVariant[]} // Pass variants instead of products
-      suppliers={getSuppliers}
-    />
-  );
+export const metadata: Metadata = {
+  title: "Return Purchase Management",
+  description: "Manage return purchases and track returns to suppliers.",
 };
 
-export default ReturnPurchase;
+const returnPurchaseQueryKeysName = [
+  "page",
+  "limit",
+  "query",
+  "status",
+  "type",
+  "from",
+  "to",
+];
+
+async function fetchReturnPurchaseData(
+  searchParams: Record<string, string | string[] | undefined>
+) {
+  try {
+    await connectToDatabase();
+
+    const page = Math.max(
+      1,
+      parseInt((searchParams.page as string) || "1", 10)
+    );
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt((searchParams.limit as string) || "10", 10))
+    );
+    const skip = (page - 1) * limit;
+    const query = searchParams.query as string;
+    const status = searchParams.status as string;
+    const type = searchParams.type as string;
+
+    // Build filter
+    const filter: any = {};
+
+    // Status filter
+    if (status && status.toLowerCase() !== "all") {
+      filter.status = { $regex: new RegExp(`^${status}$`, "i") };
+    }
+
+    // Type filter
+    if (type && type.toLowerCase() !== "all") {
+      filter.type = { $regex: new RegExp(`^${type}$`, "i") };
+    }
+
+    // Date range filter
+    const from = searchParams.from as string;
+    const to = searchParams.to as string;
+    if (from || to) {
+      filter.created_at = {};
+      if (from) {
+        filter.created_at.$gte = new Date(from);
+      }
+      if (to) {
+        const toDate = new Date(to);
+        toDate.setHours(23, 59, 59, 999);
+        filter.created_at.$lte = toDate;
+      }
+    }
+
+    // Search query
+    if (query) {
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(escapedQuery, "i");
+
+      filter.$or = [
+        { invoice_no: regex },
+        { note: regex },
+        { "supplier_id.name": regex },
+        { "items.product_id.title": regex },
+        { "items.variant_id.SKU": regex },
+      ];
+    }
+
+    const [returnPurchaseData, totalCount] = await Promise.all([
+      ReturnPurchaseModel.find(filter)
+        .populate({
+          path: "supplier_id",
+          select: "name email phone address previous_due",
+        })
+        .populate({
+          path: "items.variant_id",
+          select:
+            "SKU regular_price special_price stock image_url barcode unit_price product_unit",
+        })
+        .populate({
+          path: "items.product_id",
+          select: "title images slug status type category_id brand",
+          populate: [
+            { path: "category_id", select: "name" },
+            { path: "brand", select: "name" },
+          ],
+        })
+        .populate({
+          path: "created_by",
+          select: "name email",
+        })
+        .sort({ created_at: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      ReturnPurchaseModel.countDocuments(filter),
+    ]);
+
+    return {
+      data: returnPurchaseData,
+      pagination: {
+        total: totalCount,
+        page,
+        limit,
+        totalPages: Math.ceil(totalCount / limit),
+      },
+    };
+  } catch (error) {
+    console.error("Error in fetchReturnPurchaseData:", error);
+    return {
+      data: [],
+      pagination: {
+        total: 0,
+        page: 1,
+        limit: 10,
+        totalPages: 0,
+      },
+    };
+  }
+}
+
+const breadcrumbsItems = [
+  { label: "Dashboard", href: "/admin/dashboard" },
+  {
+    label: "Return Purchase",
+    href: "/admin/product-management/products/return-purchase",
+  },
+];
+
+export default async function ReturnPurchasePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  await connectToDatabase();
+  const resolvedSearchParams = await searchParams;
+
+  const [returnPurchaseData, suppliers, productVariants] = await Promise.all([
+    fetchReturnPurchaseData(resolvedSearchParams),
+    SupplierModel.find({}).lean().exec(),
+    ProductVariantModel.find({})
+      .populate("product_id", "title images SKU status")
+      .lean()
+      .exec(),
+  ]);
+
+  const returnPurchases = JSON.parse(
+    JSON.stringify(returnPurchaseData.data || [])
+  );
+  const suppliersList = JSON.parse(JSON.stringify(suppliers));
+  const productVariantsList = JSON.parse(
+    JSON.stringify(productVariants)
+  ) as ProductVariant[];
+
+  return (
+    <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
+      <Breadcrumbs items={breadcrumbsItems} />
+      <ReturnPurchaseComponent
+        productVariants={productVariantsList}
+        suppliers={suppliersList}
+        returnPurchaseData={returnPurchases}
+        totalRecords={returnPurchaseData.pagination?.total || 0}
+        currentPage={returnPurchaseData.pagination?.page || 1}
+      />
+    </StrictUserPermissionsWrapper>
+  );
+}

@@ -1,17 +1,24 @@
+// features/admin/products/components/return-purchase/ReturnPurchaseComponent.tsx
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import React from "react";
 import ReturnPurchaseForm from "./ReturnPurchaseForm";
 import { ProductVariant } from "../../types/products.types";
 import { ISupplier } from "@/features/admin/supplier/types/supplier.types";
-import ReturnPurchaseTable from "./ReturnPurchaseTable";
+import ReturnPurchaseTable, { IReturnPurchase } from "./ReturnPurchaseTable";
 
 const ReturnPurchaseComponent = ({
   productVariants,
   suppliers,
+  returnPurchaseData,
+  totalRecords,
+  currentPage,
 }: {
   productVariants: ProductVariant[];
   suppliers: ISupplier[];
+  returnPurchaseData: IReturnPurchase[];
+  totalRecords: number;
+  currentPage: number;
 }) => {
   return (
     <div className="container mx-auto space-y-6">
@@ -19,16 +26,22 @@ const ReturnPurchaseComponent = ({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Return Purchase</h1>
-          <p className="text-muted-foreground">Manage your products here.</p>
+          <p className="text-muted-foreground">Manage return purchases here.</p>
         </div>
         <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
           <ReturnPurchaseForm
             productVariants={productVariants}
             suppliers={suppliers}
           />
-          <ReturnPurchaseTable />
         </StrictUserPermissionsWrapper>
       </div>
+
+      {/* Table */}
+      <ReturnPurchaseTable
+        data={returnPurchaseData as IReturnPurchase[]}
+        total={totalRecords}
+        page={currentPage}
+      />
     </div>
   );
 };
