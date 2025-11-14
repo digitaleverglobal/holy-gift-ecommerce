@@ -11,11 +11,13 @@ export async function POST(request: NextRequest) {
       products,
       marketingSpends = 0,
       otherExpenses = 0,
+      returnPercentage = 0,
     }: {
       date: string;
       products: SelectedProduct[];
       marketingSpends: number;
       otherExpenses: number;
+      returnPercentage: number;
     } = await request.json();
 
     // Calculate totals
@@ -23,25 +25,34 @@ export async function POST(request: NextRequest) {
       (sum, product) => sum + product.totalRevenue,
       0
     );
+
+    // Calculate return amount based on return percentage
+    const returnAmount = (totalRevenue * returnPercentage) / 100;
+    const adjustedRevenue = totalRevenue - returnAmount;
+
     const totalCost =
       products.reduce((sum, product) => sum + product.totalCost, 0) +
       marketingSpends +
       otherExpenses;
-    const totalProfit =
-      totalRevenue - totalCost - marketingSpends - otherExpenses;
+
+    // Calculate profit based on adjusted revenue (after returns)
+    const totalProfit = adjustedRevenue - totalCost;
     const profitMargin =
-      totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+      adjustedRevenue > 0 ? (totalProfit / adjustedRevenue) * 100 : 0;
 
     const summary: ProfitLossSummary = {
       date,
       totalProducts: products.length,
       totalRevenue,
+      adjustedRevenue,
+      returnAmount,
       totalCost,
       totalProfit,
       profitMargin,
       products,
       marketingSpends,
       otherExpenses,
+      returnPercentage,
     };
 
     return NextResponse.json({
