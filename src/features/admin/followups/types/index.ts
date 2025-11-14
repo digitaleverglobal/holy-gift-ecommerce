@@ -17,10 +17,12 @@ export interface IFollowUp {
   };
   order_items?: string[];
   sms_status?: "sent" | "pending" | "failed";
+  sms_sent_at?: string;
   assigned_to?: {
     _id: string;
     name: string;
   };
+  assigned_at?: string;
   created_at: string;
   updated_at: string;
 }

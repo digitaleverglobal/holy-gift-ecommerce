@@ -65,6 +65,7 @@ export default async function Page({
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
+  console.log("Supplier::", suppliersResponse);
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />

@@ -72,11 +72,58 @@ export async function getAllFollowup(
     }
 
     // Delivered_at filter (maps to createdAt)
-    if (delivered_at) {
-      query.createdAt = {
-        $gte: startOfDay(new Date(delivered_at)),
-        $lte: endOfDay(new Date(delivered_at)),
-      };
+    if (delivered_at && delivered_at !== "all") {
+      const now = new Date();
+      switch (delivered_at) {
+        case "today":
+          query.createdAt = {
+            $gte: startOfDay(now),
+            $lte: endOfDay(now),
+          };
+          break;
+
+        case "yesterday":
+          const yesterday = new Date(now);
+          yesterday.setDate(yesterday.getDate() - 1);
+          query.createdAt = {
+            $gte: startOfDay(yesterday),
+            $lte: endOfDay(yesterday),
+          };
+          break;
+
+        case "last_7_days":
+          const sevenDaysAgo = new Date(now);
+          sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+          query.createdAt = {
+            $gte: startOfDay(sevenDaysAgo),
+            $lte: endOfDay(now),
+          };
+          break;
+
+        case "last_30_days":
+          const thirtyDaysAgo = new Date(now);
+          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+          query.createdAt = {
+            $gte: startOfDay(thirtyDaysAgo),
+            $lte: endOfDay(now),
+          };
+          break;
+
+        default:
+          // If it's a specific date string (YYYY-MM-DD format)
+          try {
+            const specificDate = new Date(delivered_at);
+            if (!isNaN(specificDate.getTime())) {
+              query.createdAt = {
+                $gte: startOfDay(specificDate),
+                $lte: endOfDay(specificDate),
+              };
+            }
+          } catch (error) {
+            console.warn("Invalid delivered_at date:", delivered_at);
+          }
+          break;
+      }
     }
 
     // Status filter

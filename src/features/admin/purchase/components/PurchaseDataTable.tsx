@@ -148,9 +148,11 @@ export function PurchaseDataTable({
       },
       cell: ({ row }) => (
         <div className="cursor-pointer hover:text-primary transition-colors">
-          <div className="font-medium">{row.original.supplier_id.name}</div>
+          <div className="font-medium">
+            {row.original.supplier_id?.name || "N/A"}
+          </div>
           {/* <div className="text-sm text-muted-foreground">
-            {row.original.supplier_id.email}
+            {row.original.supplier_id?.email}
           </div> */}
         </div>
       ),
@@ -314,7 +316,7 @@ export function PurchaseDataTable({
       },
     },
   ];
-
+  console.log("Data::", data);
   const table = useReactTable({
     data,
     columns,

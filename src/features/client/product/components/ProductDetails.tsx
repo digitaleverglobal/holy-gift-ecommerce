@@ -31,6 +31,7 @@ import {
   ProductCampaignProduct,
   trackCampaignConversion,
 } from "@/lib/api/product-campaigns";
+import { CampaignHeader } from "./CampaignHeader";
 import { IOrderFormData } from "../types/product";
 import { formatPrice, calculatePriceRange } from "../util";
 import ProductDetailsSkeleton from "./ProductDetailsSkeleton";
@@ -534,6 +535,16 @@ export function ProductDetails({
 
   return (
     <div className="w-full">
+      {/* Campaign Header - Show if product is in an active campaign */}
+      {activeCampaign && !loadingCampaigns && (
+        <div className="max-w-7xl mx-auto px-4 mb-6 pt-4">
+          <CampaignHeader
+            campaign={activeCampaign}
+            selectedProduct={selectedCampaignProduct}
+          />
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4">
         {!activeCampaign && (
