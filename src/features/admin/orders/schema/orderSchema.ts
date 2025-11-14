@@ -160,6 +160,9 @@ const OrderSchema = new Schema<IOrderDoc>(
     courier_charge_to_me: { type: Number, default: 0, min: 0 },
 
     coupon_id: { type: Schema.Types.ObjectId, ref: "Coupon" },
+    coupon_code: { type: String },
+    coupon_discount_type: { type: String, enum: ["percentage", "amount"] },
+    coupon_discount_amount: { type: Number, default: 0, min: 0 },
     coupon_amount: { type: Number, default: 0, min: 0 },
     created_by: { type: Schema.Types.ObjectId, ref: "Admins" },
 

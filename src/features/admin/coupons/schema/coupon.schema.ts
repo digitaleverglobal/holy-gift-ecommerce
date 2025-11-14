@@ -86,12 +86,6 @@ couponSchema.pre("save", async function (next) {
   next();
 });
 
-// Indexes for better performance
-// couponSchema.index({ coupon_code: 1 });
-// couponSchema.index({ status: 1 });
-// couponSchema.index({ expiry_date: 1 });
-// couponSchema.index({ created_at: -1 });
-
 // Static methods
 couponSchema.statics.findByCouponCode = function (couponCode: string) {
   return this.findOne({ coupon_code: couponCode.toUpperCase() });

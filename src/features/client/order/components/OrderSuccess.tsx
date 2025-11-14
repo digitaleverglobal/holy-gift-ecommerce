@@ -65,6 +65,12 @@ interface OrderDetails {
   subtotal: number;
   delivery_charge: number;
   total: number;
+  // Coupon fields
+  coupon_id?: string;
+  coupon_code?: string;
+  coupon_discount_type?: "percentage" | "amount";
+  coupon_discount_amount?: number;
+  coupon_amount?: number;
   items?: Array<{
     product_variant_id: {
       _id: string;
@@ -362,6 +368,52 @@ export function OrderSuccess() {
                   {formatPrice(orderDetails.subtotal)}
                 </span>
               </div>
+
+              {/* Coupon Section */}
+              {orderDetails.coupon_code &&
+                orderDetails.coupon_discount_amount &&
+                orderDetails.coupon_discount_amount > 0 && (
+                  <div className="space-y-2 py-2 border-t border-gray-100">
+                    <div className="flex items-center justify-between text-sm">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-green-600 font-medium">
+                          Coupon Applied:
+                        </span>
+                        <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded font-medium">
+                          {orderDetails.coupon_code}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-600">
+                        Discount (
+                        {orderDetails.coupon_discount_type === "percentage"
+                          ? "%"
+                          : "Amount"}
+                        ):
+                      </span>
+                      <span className="font-medium text-green-600">
+                        -{formatPrice(orderDetails.coupon_discount_amount)}
+                      </span>
+                    </div>
+                    {orderDetails.coupon_amount &&
+                      orderDetails.coupon_amount !==
+                        orderDetails.coupon_discount_amount && (
+                        <div className="flex justify-between text-sm">
+                          <span className="text-green-600">
+                            Discounted Subtotal:
+                          </span>
+                          <span className="font-medium text-green-600">
+                            {formatPrice(
+                              orderDetails.subtotal -
+                                orderDetails.coupon_discount_amount
+                            )}
+                          </span>
+                        </div>
+                      )}
+                  </div>
+                )}
+
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">Delivery Charge:</span>
                 <span className="font-medium text-gray-900">

@@ -144,7 +144,16 @@ export function ProductLanding({
     courierOption: "",
     paymentMethod: "",
     agreeToTerms: false,
+    coupon_code: "",
+    coupon_discount_amount: 0,
+    applied_coupon: undefined,
   });
+
+  // Coupon state
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   // Initialize campaign product selection when campaign data is available
   useEffect(() => {
@@ -384,6 +393,11 @@ export function ProductLanding({
   const totalPrice = currentPrice * quantity;
   const courierFee = orderForm.courierOption === "outside_dhaka" ? 120 : 60;
 
+  // Calculate final prices with coupon discount
+  const couponDiscount = appliedCoupon?.discount_amount || 0;
+  const discountedSubtotal = Math.max(0, totalPrice - couponDiscount);
+  const finalTotal = discountedSubtotal + courierFee;
+
   const handleOrderFormChange = (field: string, value: string | boolean) => {
     if (field === "phoneNumber" && typeof value === "string") {
       const phoneNumber = value
@@ -399,6 +413,71 @@ export function ProductLanding({
   const handleVariantSelection = (variant: VariantWithAttributes) => {
     setSelectedVariant(variant);
     setSelectedImage(0);
+  };
+
+  // Coupon functions
+  const validateCoupon = async () => {
+    if (!couponInput.trim()) {
+      setCouponError("Please enter a coupon code");
+      return;
+    }
+
+    setCouponLoading(true);
+    setCouponError(null);
+
+    try {
+      const response = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          coupon_code: couponInput.trim(),
+          order_total: totalPrice,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success && data.valid) {
+        setAppliedCoupon(data.coupon);
+        setOrderForm((prev) => ({
+          ...prev,
+          coupon_code: data.coupon.coupon_code,
+          coupon_discount_amount: data.coupon.discount_amount,
+          applied_coupon: data.coupon,
+        }));
+        setCouponInput("");
+        setCouponError(null);
+      } else {
+        setCouponError(data.message || "Invalid coupon code");
+        setAppliedCoupon(null);
+        setOrderForm((prev) => ({
+          ...prev,
+          coupon_code: "",
+          coupon_discount_amount: 0,
+          applied_coupon: undefined,
+        }));
+      }
+    } catch (error) {
+      console.error("Error validating coupon:", error);
+      setCouponError("Failed to validate coupon. Please try again.");
+      setAppliedCoupon(null);
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError(null);
+    setOrderForm((prev) => ({
+      ...prev,
+      coupon_code: "",
+      coupon_discount_amount: 0,
+      applied_coupon: undefined,
+    }));
   };
 
   const handleCampaignProductSelection = (
@@ -482,6 +561,12 @@ export function ProductLanding({
             ? "inside_dhaka"
             : "outside_dhaka",
         campaign_id: activeCampaign?._id || undefined,
+        // Coupon fields
+        coupon_id: appliedCoupon?._id,
+        coupon_code: appliedCoupon?.coupon_code,
+        coupon_discount_type: appliedCoupon?.discount_type,
+        coupon_discount_amount: appliedCoupon?.discount_amount,
+        coupon_amount: appliedCoupon?.coupon_amount,
       };
       const fpPromise = FingerprintJS.load();
       const fp = await fpPromise;
@@ -1178,6 +1263,16 @@ export function ProductLanding({
             selectedCampaignProduct={selectedCampaignProduct}
             currentProductSlug={product.slug}
             onCampaignProductSelect={handleCampaignProductSelection}
+            // Coupon props
+            couponInput={couponInput}
+            setCouponInput={setCouponInput}
+            onValidateCoupon={validateCoupon}
+            onRemoveCoupon={removeCoupon}
+            appliedCoupon={appliedCoupon}
+            couponLoading={couponLoading}
+            couponError={couponError}
+            discountedSubtotal={discountedSubtotal}
+            finalTotal={finalTotal}
           />
         </div>
       </div>

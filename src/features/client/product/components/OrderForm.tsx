@@ -48,6 +48,16 @@ export function OrderForm({
   selectedCampaignProduct,
   currentProductSlug,
   onCampaignProductSelect,
+  // Coupon props
+  couponInput,
+  setCouponInput,
+  onValidateCoupon,
+  onRemoveCoupon,
+  appliedCoupon,
+  couponLoading,
+  couponError,
+  discountedSubtotal,
+  finalTotal,
 }: IOrderFormProps) {
   const [deliveryOptions, setDeliveryOptions] = useState<IDeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
@@ -125,15 +135,21 @@ export function OrderForm({
   }, [deliveryOptions, orderForm.courierOption]);
 
   const totalWithDelivery = useMemo(() => {
-    return totalPrice + selectedDeliveryAmount;
-  }, [totalPrice, selectedDeliveryAmount]);
+    const basePrice = discountedSubtotal || totalPrice;
+    return basePrice + selectedDeliveryAmount;
+  }, [totalPrice, selectedDeliveryAmount, discountedSubtotal]);
+
+  // Calculate the correct final total including delivery
+  const calculatedFinalTotal = useMemo(() => {
+    return totalWithDelivery;
+  }, [totalWithDelivery]);
 
   const selectedGateway = useMemo(() => {
     return gateways.find((g) => g.type === orderForm.paymentMethod);
   }, [gateways, orderForm.paymentMethod]);
   const payableNow = useMemo(() => {
     if (!selectedGateway) return 0;
-    const full = totalWithDelivery;
+    const full = calculatedFinalTotal;
     if (selectedGateway.type === "cod") return 0;
     const opt = selectedGateway.charge_option;
     if (!opt || opt === "full_payment") return full;
@@ -149,14 +165,15 @@ export function OrderForm({
       return Math.min(full, Math.max(0, selectedGateway.fixed_amount || 0));
     }
     return full;
-  }, [selectedGateway, totalWithDelivery, selectedDeliveryAmount]);
+  }, [selectedGateway, calculatedFinalTotal, selectedDeliveryAmount]);
 
   const dueOnDelivery = useMemo(() => {
     if (!selectedGateway) return 0;
-    if (selectedGateway.type === "cod") return totalWithDelivery;
-    const due = totalWithDelivery - payableNow;
+    const full = calculatedFinalTotal;
+    if (selectedGateway.type === "cod") return full;
+    const due = full - payableNow;
     return due < 0 ? 0 : due;
-  }, [totalWithDelivery, payableNow]);
+  }, [calculatedFinalTotal, payableNow, selectedGateway]);
 
   const handlePlaceOrder = async () => {
     setIsPlacingOrder(true);
@@ -684,6 +701,71 @@ export function OrderForm({
                       {formatPrice(totalPrice)}
                     </span>
                   </div>
+
+                  {/* Coupon Section */}
+                  <div className="space-y-2 py-2 border-t border-gray-100">
+                    {appliedCoupon ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-sm">
+                          <div className="flex items-center space-x-2">
+                            <span className="text-green-600 font-medium">
+                              Coupon Applied:
+                            </span>
+                            <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                              {appliedCoupon.coupon_code}
+                            </span>
+                          </div>
+                          <button
+                            onClick={onRemoveCoupon}
+                            className="text-red-500 hover:text-red-700 text-xs"
+                            type="button"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        {appliedCoupon.description && (
+                          <div className="text-xs text-gray-500">
+                            {appliedCoupon.description}
+                          </div>
+                        )}
+                        <div className="flex justify-between text-sm">
+                          <span className="text-green-600">Discount:</span>
+                          <span className="font-medium text-green-600">
+                            -{formatPrice(appliedCoupon.discount_amount)}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">
+                          Coupon Code
+                        </label>
+                        <div className="flex space-x-2">
+                          <input
+                            type="text"
+                            value={couponInput || ""}
+                            onChange={(e) => setCouponInput?.(e.target.value)}
+                            placeholder="Enter coupon code"
+                            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          />
+                          <button
+                            onClick={onValidateCoupon}
+                            disabled={couponLoading || !couponInput?.trim()}
+                            className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                            type="button"
+                          >
+                            {couponLoading ? "Applying..." : "Apply"}
+                          </button>
+                        </div>
+                        {couponError && (
+                          <div className="text-xs text-red-600">
+                            {couponError}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Delivery:</span>
                     <span className="font-medium text-gray-900">
@@ -697,11 +779,21 @@ export function OrderForm({
                 <Separator />
 
                 <div className="space-y-2">
+                  {appliedCoupon && discountedSubtotal && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-600">
+                        Discounted Subtotal:
+                      </span>
+                      <span className="font-medium text-green-600">
+                        {formatPrice(discountedSubtotal)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Total:</span>
                     <span className="font-semibold text-lg text-gray-900">
                       {orderForm.courierOption
-                        ? formatPrice(totalWithDelivery)
+                        ? formatPrice(calculatedFinalTotal)
                         : "TBD"}
                     </span>
                   </div>
