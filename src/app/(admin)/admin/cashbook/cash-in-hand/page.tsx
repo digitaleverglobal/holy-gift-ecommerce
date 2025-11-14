@@ -15,7 +15,10 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const cashInHandSummaryResponse = getCashInHandSummary();
+  const cashInHandSummaryResponse = getCashInHandSummary({
+    start_date: params.start_date as string,
+    end_date: params.end_date as string,
+  });
 
   const cashInHandResponse = await getCashInHand({
     page: Number(params.page) || 1,

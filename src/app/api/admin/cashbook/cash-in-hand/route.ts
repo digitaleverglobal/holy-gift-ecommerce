@@ -40,6 +40,32 @@ export async function GET(request: NextRequest) {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
+      // Get date range parameters for filtering
+      const start_date = searchParams.get("start_date");
+      const end_date = searchParams.get("end_date");
+
+      // Build filter for date range if provided
+      const dateFilterCash: any = {};
+      const dateFilterIncome: any = {};
+      const dateFilterExpense: any = {};
+
+      if (start_date || end_date) {
+        dateFilterCash.cash_date = {};
+        dateFilterIncome.income_date = {};
+        dateFilterExpense.expense_date = {};
+
+        if (start_date) {
+          dateFilterCash.cash_date.$gte = new Date(start_date);
+          dateFilterIncome.income_date.$gte = new Date(start_date);
+          dateFilterExpense.expense_date.$gte = new Date(start_date);
+        }
+        if (end_date) {
+          dateFilterCash.cash_date.$lte = new Date(end_date);
+          dateFilterIncome.income_date.$lte = new Date(end_date);
+          dateFilterExpense.expense_date.$lte = new Date(end_date);
+        }
+      }
+
       const [
         totalCashInHand,
         totalAmountResult,
@@ -48,6 +74,11 @@ export async function GET(request: NextRequest) {
         recentCashInHand,
         totalIncomes,
         totalExpenses,
+        // Add filtered totals for date range
+        filteredCashInHand,
+        filteredCashAmountResult,
+        filteredIncomes,
+        filteredExpenses,
       ] = await Promise.all([
         CashInHandModel.countDocuments(),
         CashInHandModel.aggregate([
@@ -65,6 +96,28 @@ export async function GET(request: NextRequest) {
         ExpenseModel.aggregate([
           { $group: { _id: null, total: { $sum: "$amount" } } },
         ]),
+        // Filtered data based on date range
+        Object.keys(dateFilterCash).length > 0
+          ? CashInHandModel.countDocuments(dateFilterCash)
+          : Promise.resolve(null),
+        Object.keys(dateFilterCash).length > 0
+          ? CashInHandModel.aggregate([
+              { $match: dateFilterCash },
+              { $group: { _id: null, total: { $sum: "$amount" } } },
+            ])
+          : Promise.resolve([]),
+        Object.keys(dateFilterIncome).length > 0
+          ? IncomeModel.aggregate([
+              { $match: dateFilterIncome },
+              { $group: { _id: null, total: { $sum: "$amount" } } },
+            ])
+          : Promise.resolve([]),
+        Object.keys(dateFilterExpense).length > 0
+          ? ExpenseModel.aggregate([
+              { $match: dateFilterExpense },
+              { $group: { _id: null, total: { $sum: "$amount" } } },
+            ])
+          : Promise.resolve([]),
       ]);
 
       // Calculate balance: total cash in hand + total incomes - total expenses
@@ -74,6 +127,15 @@ export async function GET(request: NextRequest) {
       const calculatedBalance =
         totalCashAmount + totalIncomeAmount - totalExpenseAmount;
 
+      // Calculate filtered balance if date range is applied
+      const filteredCashAmount = filteredCashAmountResult[0]?.total || 0;
+      const filteredIncomeAmount = filteredIncomes[0]?.total || 0;
+      const filteredExpenseAmount = filteredExpenses[0]?.total || 0;
+      const filteredCalculatedBalance =
+        Object.keys(dateFilterCash).length > 0
+          ? filteredCashAmount + filteredIncomeAmount - filteredExpenseAmount
+          : null;
+
       const summaryData = {
         total_cash_in_hand: totalCashInHand,
         total_amount: totalCashAmount,
@@ -81,6 +143,11 @@ export async function GET(request: NextRequest) {
         current_month_amount: currentMonthAmountResult[0]?.total || 0,
         recent_cash_in_hand: recentCashInHand,
         calculated_balance: calculatedBalance,
+        // Add filtered data for date range
+        filtered_cash_in_hand: filteredCashInHand,
+        filtered_amount: filteredCashAmount,
+        filtered_calculated_balance: filteredCalculatedBalance,
+        has_date_filter: Object.keys(dateFilterCash).length > 0,
       };
 
       return createSuccessResponse(summaryData);

@@ -43,21 +43,34 @@ export const getCashInHand = async (params?: {
   return response.json();
 };
 
-export const getCashInHandSummary =
-  async (): Promise<CashInHandSummaryResponse> => {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
+export const getCashInHandSummary = async (params?: {
+  start_date?: string;
+  end_date?: string;
+}): Promise<CashInHandSummaryResponse> => {
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.toString();
 
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/cashbook/cash-in-hand?summary=true`,
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: cookieHeader,
-        },
-        method: "GET",
-      }
-    );
+  const queryString = params
+    ? "?" +
+      Object.entries({ summary: "true", ...params })
+        .filter(([_, v]) => v !== undefined && v !== null && v !== "")
+        .map(
+          ([k, v]) =>
+            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`
+        )
+        .join("&")
+    : "?summary=true";
 
-    return response.json();
-  };
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/cashbook/cash-in-hand${queryString}`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader,
+      },
+      method: "GET",
+    }
+  );
+
+  return response.json();
+};

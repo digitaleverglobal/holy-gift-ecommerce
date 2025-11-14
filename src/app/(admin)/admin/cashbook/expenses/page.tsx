@@ -19,7 +19,10 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const expenseSummaryResponse = getExpensesSummary();
+  const expenseSummaryResponse = getExpensesSummary({
+    start_date: params.start_date as string,
+    end_date: params.end_date as string,
+  });
   const expenseResponse = await getExpenses({
     page: Number(params.page) || 1,
     limit: Number(params.limit) || 10,
