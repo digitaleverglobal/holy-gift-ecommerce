@@ -21,11 +21,11 @@ export interface Category {
 const CategoryCard = ({ category }: { category: Category }) => {
   return (
     <Link href={`/categories/${category.slug}`} className="block group">
-      <Card className="bg-gray-800 py-0 border border-gray-600 shadow-sm hover:shadow-lg transition-all duration-300 h-full overflow-hidden">
+      <Card className="bg-white py-0 border border-gray-300 shadow-sm hover:shadow-lg transition-all duration-300 h-full overflow-hidden">
         <CardContent className="p-5">
           <div className="flex items-center gap-4">
             {/* Category Image */}
-            <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-gray-700 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
+            <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
               <Image
                 src={category.banners[0] || "/placeholder.svg"}
                 alt={category.title}
@@ -37,21 +37,21 @@ const CategoryCard = ({ category }: { category: Category }) => {
 
             {/* Category Info */}
             <div className="flex-1 min-w-0">
-              <h3 className="text-base font-semibold text-white mb-1 truncate group-hover:text-blue-400 transition-colors">
+              <h3 className="text-base font-semibold text-gray-800 mb-1 truncate group-hover:text-blue-600 transition-colors">
                 {category.title}
               </h3>
               <p
-                className="text-sm text-gray-300 truncate"
+                className="text-sm text-gray-600 truncate"
                 dangerouslySetInnerHTML={{
                   __html: category.description || "Explore products",
                 }}
               />
             </div>
 
-            {/* Arrow Icon */}
+            {/* Line 51 omitted */}
             <div className="flex-shrink-0">
-              <div className="w-8 h-8 rounded-full bg-gray-700 group-hover:bg-blue-600 flex items-center justify-center transition-all duration-300">
-                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-white transition-colors" />
+              <div className="w-8 h-8 rounded-full bg-gray-200 group-hover:bg-blue-600 flex items-center justify-center transition-all duration-300">
+                <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-white transition-colors" />
               </div>
             </div>
           </div>
@@ -162,10 +162,10 @@ export function FeaturedCategories2() {
     return (
       <section className="py-12 bg-gradient-to-b from-gray-800 to-gray-900/50 overflow-hidden">
         <div className="container mx-auto px-4 mb-8 text-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
             Shop by Category
           </h2>
-          <p className="text-gray-300 text-sm md:text-base">
+          <p className="text-gray-600 text-sm md:text-base">
             Loading categories...
           </p>
         </div>
@@ -173,7 +173,7 @@ export function FeaturedCategories2() {
           {[...Array(4)].map((_, i) => (
             <div
               key={i}
-              className="flex-shrink-0 w-[320px] h-28 bg-gray-600 rounded-lg animate-pulse"
+              className="flex-shrink-0 w-[320px] h-28 bg-gray-300 rounded-lg animate-pulse"
             ></div>
           ))}
         </div>
@@ -184,27 +184,27 @@ export function FeaturedCategories2() {
   const duplicatedCategories = [...categories, ...categories];
 
   return (
-    <section className="relative bg-[url('/bg2.jpg')] bg-no-repeat bg-cover overflow-hidden rounded-lg">
-      {/* Main Overlay to darken full background */}
-      <div className="absolute inset-0 bg-gray-800/90"></div>
+    <section className="relative bg-white overflow-hidden rounded-lg">
+      {/* Main Overlay to lighten full background */}
+      <div className="absolute inset-0 bg-white/90"></div>
 
       {/* Smooth Side Gradients */}
       <div
         className="absolute left-0 top-0 bottom-0 w-40 
-        bg-gradient-to-r from-gray-800/95 via-gray-800/50 to-transparent z-20"
+        bg-gradient-to-r from-white/95 via-white/50 to-transparent z-20"
       ></div>
 
       <div
         className="absolute right-0 top-0 bottom-0 w-40 
-        bg-gradient-to-l from-gray-800/95 via-gray-800/50 to-transparent z-20"
+        bg-gradient-to-l from-white/95 via-white/50 to-transparent z-20"
       ></div>
 
       <div className="relative py-12 md:py-16">
         <div className="container mx-auto px-4 mb-8 text-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
             Shop by Category
           </h2>
-          <p className="text-gray-300 text-sm md:text-base">
+          <p className="text-gray-600 text-sm md:text-base">
             Discover our wide range of product categories
           </p>
         </div>
@@ -241,9 +241,9 @@ export function FeaturedCategories2() {
           <div className="text-center mt-8">
             <Link
               href="/categories"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors text-sm font-medium"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium"
             >
-              View All Categories
+              <span>View All Categories</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

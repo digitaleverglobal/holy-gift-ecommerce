@@ -130,12 +130,12 @@ function CategoryListSkeleton() {
     <div className="space-y-3">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i} className="flex items-center space-x-3 p-3">
-          <div className="w-12 h-12 bg-gray-600 rounded-lg animate-pulse" />
+          <div className="w-12 h-12 bg-gray-300 rounded-lg animate-pulse" />
           <div className="flex-1">
-            <div className="h-4 bg-gray-600 rounded animate-pulse mb-2" />
-            <div className="h-3 bg-gray-600 rounded w-2/3 animate-pulse" />
+            <div className="h-4 bg-gray-300 rounded animate-pulse mb-2" />
+            <div className="h-3 bg-gray-300 rounded w-2/3 animate-pulse" />
           </div>
-          <div className="w-4 h-4 bg-gray-600 rounded animate-pulse" />
+          <div className="w-4 h-4 bg-gray-300 rounded animate-pulse" />
         </div>
       ))}
     </div>
@@ -144,7 +144,7 @@ function CategoryListSkeleton() {
 
 function BannerSkeleton() {
   return (
-    <div className="w-full h-[400px] md:h-[500px] bg-gray-600 animate-pulse" />
+    <div className="w-full h-[400px] md:h-[500px] bg-gray-300 animate-pulse" />
   );
 }
 
@@ -152,8 +152,8 @@ function CategoryListDisplay({ categories }: { categories: ICategory[] }) {
   if (!categories.length) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center">
-        <Package className="w-12 h-12 text-gray-300 mb-3" />
-        <p className="text-gray-300">No categories available</p>
+        <Package className="w-12 h-12 text-gray-600 mb-3" />
+        <p className="text-gray-600">No categories available</p>
       </div>
     );
   }
@@ -165,9 +165,9 @@ function CategoryListDisplay({ categories }: { categories: ICategory[] }) {
           <Link
             key={category._id}
             href={`/categories/${category.slug}`}
-            className="group flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-700/50 transition-all duration-200 border border-transparent hover:border-gray-600 hover:shadow-sm"
+            className="group flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100/50 transition-all duration-200 border border-transparent hover:border-gray-300 hover:shadow-sm"
           >
-            <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-700 flex-shrink-0">
+            <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-200 flex-shrink-0">
               <Image
                 src={category.image_url || "/placeholder.svg"}
                 alt={category.title}
@@ -177,15 +177,15 @@ function CategoryListDisplay({ categories }: { categories: ICategory[] }) {
               />
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="font-medium text-white group-hover:text-amber-400 transition-colors truncate">
+              <h3 className="font-medium text-gray-800 group-hover:text-amber-600 transition-colors truncate">
                 {category.title}
               </h3>
               <div
-                className="text-sm text-gray-300 line-clamp-1 overflow-hidden"
+                className="text-sm text-gray-600 line-clamp-1 overflow-hidden"
                 dangerouslySetInnerHTML={{ __html: category.description }}
               />
             </div>
-            <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-amber-400 group-hover:translate-x-1 transition-all duration-200" />
+            <ChevronRight className="w-4 h-4 text-gray-600 group-hover:text-amber-600 group-hover:translate-x-1 transition-all duration-200" />
           </Link>
         ))}
       </div>
@@ -203,7 +203,7 @@ function FeaturedProductCard({ product }: { product: Product }) {
 
   return (
     <Link href={`/products/${product.slug}`}>
-      <div className="group bg-gray-800/90 backdrop-blur-sm rounded-lg p-3 border border-gray-600 hover:border-amber-400 hover:shadow-md transition-all duration-300 cursor-pointer">
+      <div className="group bg-white/90 backdrop-blur-sm rounded-lg p-3 border border-gray-300 hover:border-amber-500 hover:shadow-md transition-all duration-300 cursor-pointer">
         <div className="flex items-center space-x-3">
           {image && (
             <div className="relative overflow-hidden rounded-lg flex-shrink-0">
@@ -218,16 +218,16 @@ function FeaturedProductCard({ product }: { product: Product }) {
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <h3 className="font-medium text-white line-clamp-2 text-sm mb-1 group-hover:text-amber-400 transition-colors">
+            <h3 className="font-medium text-gray-800 line-clamp-2 text-sm mb-1 group-hover:text-amber-600 transition-colors">
               {product.title}
             </h3>
             <div className="flex flex-wrap items-center space-x-2">
               {product.special_price ? (
                 <>
-                  <span className="text-sm font-bold text-amber-400">
+                  <span className="text-sm font-bold text-amber-600">
                     {formatCurrency(product.special_price)}
                   </span>
-                  <span className="text-xs text-gray-400 line-through">
+                  <span className="text-xs text-gray-500 line-through">
                     {formatCurrency(product.regular_price)}
                   </span>
                   <span className="text-xs bg-red-500 text-white px-1.5 py-0.5 rounded-full font-medium">
@@ -239,7 +239,7 @@ function FeaturedProductCard({ product }: { product: Product }) {
                   </span>
                 </>
               ) : (
-                <span className="text-sm font-bold text-amber-400">
+                <span className="text-sm font-bold text-amber-600">
                   {formatCurrency(product.regular_price)}
                 </span>
               )}
@@ -266,10 +266,10 @@ function HeroBannerDisplay({
         <div className="w-16 h-16 bg-amber-600 rounded-full flex items-center justify-center mb-4">
           <Package className="w-8 h-8 text-white" />
         </div>
-        <h3 className="text-xl font-semibold text-white mb-2">
+        <h3 className="text-xl font-semibold text-gray-800 mb-2">
           Welcome to Our Store
         </h3>
-        <p className="text-gray-300">Discover amazing products</p>
+        <p className="text-gray-600">Discover amazing products</p>
       </div>
     );
   }
@@ -318,13 +318,13 @@ export async function Template2HeroSection() {
         <div className="grid grid-cols-1 lg:grid-cols-4 xl:grid-cols-4">
           {/* Left Side - Categories - Hidden on mobile */}
           <div className="hidden lg:block lg:col-span-1">
-            <div className="bg-gray-800 border-r border-gray-600 h-[400px] flex flex-col">
-              <div className="p-4 border-b border-gray-600">
-                <h2 className="text-xl font-medium text-white flex items-center space-x-2">
-                  <Package className="w-5 h-5 text-amber-400" />
+            <div className="bg-white border-r border-gray-300 h-[400px] flex flex-col">
+              <div className="p-4 border-b border-gray-300">
+                <h2 className="text-xl font-medium text-gray-800 flex items-center space-x-2">
+                  <Package className="w-5 h-5 text-amber-600" />
                   <span>Categories</span>
                 </h2>
-                <p className="text-sm text-gray-300 mt-1">Browse by category</p>
+                <p className="text-sm text-gray-600 mt-1">Browse by category</p>
               </div>
               <div className="flex-1 p-3 overflow-hidden">
                 <Suspense fallback={<CategoryListSkeleton />}>
@@ -336,7 +336,7 @@ export async function Template2HeroSection() {
 
           {/* Right Side - Banner - Full width on mobile */}
           <div className="col-span-1 lg:col-span-3">
-            <div className="bg-gray-800 h-fit">
+            <div className="bg-white h-fit">
               <Suspense fallback={<BannerSkeleton />}>
                 <HeroBannerDisplay
                   heroSection={heroSection}
