@@ -12,11 +12,11 @@ const smsConfigSchema = new Schema<ISMSConfig>(
     sendFollowupSMS: { type: Boolean, default: false },
     receive_sms_number: { type: String, required: true },
 
-    // BULK_SMS_DHAKA
+    // BULK_SMS_DHAKA & SMS_IN_BD (both use apiKey)
     apiKey: { type: String, default: "" },
 
-    // BULK_SMS_BD
-    senderId: { type: String, default: "Random" },
+    // BULK_SMS_BD & SMS_IN_BD (both use senderId)
+    senderId: { type: String, default: "8809617614969" }, // Default approved sender ID for SMS in BD
 
     // CUSTOM
     apiUrl: { type: String, default: "" },

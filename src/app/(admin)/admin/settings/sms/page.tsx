@@ -20,7 +20,6 @@ export default async function Page() {
   }
   const smsConfig = await getSMSConfig();
   const smsTemplates = await getSmsTemplates();
-  console.log("smsTemplates", smsTemplates);
 
   return (
     <>
