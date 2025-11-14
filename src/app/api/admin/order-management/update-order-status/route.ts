@@ -394,13 +394,9 @@ export async function PUT(req: Request) {
       }
     }
 
-    // 🔹 1a. REDUCE STOCK when order is COMPLETED or DELIVERED
-    // Reduce product variant stock when order is marked as completed or delivered
-    if (
-      (status === "completed" || status === "delivered") &&
-      oldStatus !== "completed" &&
-      oldStatus !== "delivered"
-    ) {
+    // 🔹 1a. REDUCE STOCK when order is IN_COURIER
+    // Reduce product variant stock when order is marked as in_courier
+    if (status === "in_courier" && oldStatus !== "in_courier") {
       await updateOrderItemsStock(
         req,
         session,
@@ -559,10 +555,17 @@ export async function PUT(req: Request) {
           ? " and auto-paid due amount"
           : ""
       }${
-        (status === "completed" || status === "delivered") &&
+        status === "in_courier" && oldStatus !== "in_courier"
+          ? " and reduced product stock (negative allowed)"
+          : ""
+      }${
+        (status === "completed" ||
+          status === "delivered" ||
+          status === "hand_delivery_completed") &&
         oldStatus !== "completed" &&
-        oldStatus !== "delivered"
-          ? ", reduced product stock (negative allowed), and incremented customer completed orders"
+        oldStatus !== "delivered" &&
+        oldStatus !== "hand_delivery_completed"
+          ? " and incremented customer completed orders"
           : ""
       }${
         (status === "returned" || status === "cancelled") &&
@@ -586,14 +589,14 @@ export async function PUT(req: Request) {
         newStatus: status,
         oldStatus: oldStatus,
         autoPaidDue: status === "completed" && (order.due_amount || 0) > 0,
-        stockReduced:
-          (status === "completed" || status === "delivered") &&
-          oldStatus !== "completed" &&
-          oldStatus !== "delivered",
+        stockReduced: status === "in_courier" && oldStatus !== "in_courier",
         customerCompletedOrderUpdated:
-          (status === "completed" || status === "delivered") &&
+          (status === "completed" ||
+            status === "delivered" ||
+            status === "hand_delivery_completed") &&
           oldStatus !== "completed" &&
-          oldStatus !== "delivered",
+          oldStatus !== "delivered" &&
+          oldStatus !== "hand_delivery_completed",
         stockRestored:
           (status === "returned" &&
             (oldStatus === "pending_return" || !order.return_processed_at)) ||
