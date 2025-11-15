@@ -154,17 +154,12 @@ export default function CreateStockAdjustmentPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
+    <div className="min-h-screen">
+      <div className=" mx-auto">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg">
-              <Package className="h-6 w-6 text-white" />
-            </div>
-            <h1 className="text-2xl font-semibold bg-gradient-to-r from-gray-900 via-blue-800 to-indigo-800 bg-clip-text text-transparent">
-              Create Stock Adjustment
-            </h1>
+        <div className="mb-4">
+          <div className="flex items-center gap-3 ">
+            <h1 className="text-2xl font-semibold ">Create Stock Adjustment</h1>
           </div>
           <p className="text-gray-600 text-lg">
             Manage your inventory by adding or removing stock quantities
@@ -172,10 +167,10 @@ export default function CreateStockAdjustmentPage() {
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
             {/* Product Search Section */}
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-              <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50">
+            <Card className="border-2 shadow-none bg-white/80 backdrop-blur-sm gap-0">
+              <CardHeader className="border-b border-gray-100 gap-0 ">
                 <CardTitle className="flex items-center gap-3 text-xl font-semibold text-gray-800">
                   <div className="p-2 rounded-lg bg-blue-100">
                     <Search className="h-5 w-5 text-blue-600" />
@@ -183,7 +178,7 @@ export default function CreateStockAdjustmentPage() {
                   Add Products to Adjustment
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-6 bg-gradient-to-b from-white/70 to-white/50">
                 <div className="max-w-md">
                   <FormLabel className="text-sm font-medium text-gray-700 mb-3 block">
                     Search and select products to adjust
@@ -219,8 +214,8 @@ export default function CreateStockAdjustmentPage() {
             )}
 
             {/* Products Table Section */}
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-              <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-green-50 to-emerald-50">
+            <Card className="border-2 shadow-none bg-white/80 backdrop-blur-sm gap-0">
+              <CardHeader className="border-b border-gray-100 gap-0 ">
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-3 text-xl font-semibold text-gray-800">
                     <div className="p-2 rounded-lg bg-green-100">
@@ -452,8 +447,8 @@ export default function CreateStockAdjustmentPage() {
             </Card>
 
             {/* Notes Section */}
-            <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-              <CardHeader className="border-b border-gray-100 bg-gradient-to-r from-purple-50 to-pink-50">
+            <Card className="border-2 shadow-none bg-white/80 backdrop-blur-sm gap-0">
+              <CardHeader className="border-b border-gray-100 gap-0">
                 <CardTitle className="flex items-center gap-3 text-xl font-semibold text-gray-800">
                   <div className="p-2 rounded-lg bg-purple-100">
                     <FileText className="h-5 w-5 text-purple-600" />
@@ -461,7 +456,7 @@ export default function CreateStockAdjustmentPage() {
                   Additional Notes
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-6 bg-gradient-to-b from-white/70 to-white/50">
                 <FormField
                   control={form.control}
                   name="note"
