@@ -2,19 +2,19 @@ import { Button } from "@/components/ui/button";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import React from "react";
-import { Product } from "../../types/products.types";
+import { Product, IProductVariant } from "../../types/products.types";
 import ManufacturingTable, { IManufacture } from "./ManufacturingTable";
 import ManufactureForm from "./ManufactureForm";
 
 const ManufactureComponent = ({
-  finalProducts,
-  rawMaterials,
+  finalProductVariants,
+  rawMaterialVariants,
   currentPage,
   totalRecords,
   manufacturingData,
 }: {
-  rawMaterials: Product[];
-  finalProducts: Product[];
+  rawMaterialVariants: IProductVariant[];
+  finalProductVariants: IProductVariant[];
   manufacturingData: IManufacture[]; // Replace with the actual type for manufacturingData
   totalRecords: number;
   currentPage: number;
@@ -31,8 +31,8 @@ const ManufactureComponent = ({
         </div>
         <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
           <ManufactureForm
-            finalProducts={finalProducts || []}
-            rawMaterials={rawMaterials || []}
+            finalProductVariants={finalProductVariants || []}
+            rawMaterialVariants={rawMaterialVariants || []}
           />
         </StrictUserPermissionsWrapper>
       </div>
@@ -41,8 +41,8 @@ const ManufactureComponent = ({
         data={manufacturingData}
         total={totalRecords}
         page={currentPage}
-        finalProducts={finalProducts || []}
-        rawMaterials={rawMaterials || []}
+        finalProductVariants={finalProductVariants || []}
+        rawMaterialVariants={rawMaterialVariants || []}
       />
     </div>
   );

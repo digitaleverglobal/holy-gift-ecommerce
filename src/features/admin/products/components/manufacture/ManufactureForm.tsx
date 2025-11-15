@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { PlusIcon, EditIcon } from "lucide-react";
+import { PlusIcon, EditIcon, Trash2, Plus } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import {
   Dialog,
@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Product } from "../../types/products.types";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -36,12 +36,19 @@ import api from "@/lib/api";
 import { toast } from "sonner";
 import { IManufacture } from "./ManufacturingTable";
 import { useRouter } from "next/navigation";
+import { IProductVariant } from "../../types/products.types";
 
 // Zod validation schema
 const manufactureFormSchema = z.object({
-  inputProducts: z.string().min(1, "Input product is required"),
-  outputProduct: z.string().min(1, "Output product is required"),
-  inputUnit: z.number().min(0.01, "Input unit must be greater than 0"),
+  inputProducts: z
+    .array(
+      z.object({
+        productVariant: z.string().min(1, "Product variant is required"),
+        quantity: z.number().min(0.01, "Quantity must be greater than 0"),
+      })
+    )
+    .min(1, "At least one input product is required"),
+  outputProductVariant: z.string().min(1, "Output product variant is required"),
   totalOutput: z.number().min(0.01, "Total output must be greater than 0"),
   status: z.enum(["completed", "pending", "cancelled"]),
   note: z.string().optional(),
@@ -50,16 +57,16 @@ const manufactureFormSchema = z.object({
 type ManufactureFormValues = z.infer<typeof manufactureFormSchema>;
 
 interface ManufactureFormProps {
-  finalProducts: Product[];
-  rawMaterials: Product[];
+  finalProductVariants: IProductVariant[];
+  rawMaterialVariants: IProductVariant[];
   manufacture?: IManufacture;
   trigger?: React.ReactNode;
   disabled?: boolean;
 }
 
 const ManufactureForm = ({
-  finalProducts,
-  rawMaterials,
+  finalProductVariants,
+  rawMaterialVariants,
   manufacture,
   trigger,
   disabled = false,
@@ -70,29 +77,53 @@ const ManufactureForm = ({
   const router = useRouter();
   const isEditMode = Boolean(manufacture);
 
-  // Convert products to SelectComboWithSearch options
-  const rawMaterialOptions = rawMaterials.map((product) => ({
-    value: product._id,
-    label: product.title,
-    sku: product.SKU,
-  }));
+  // Convert product variants to SelectComboWithSearch options
+  const rawMaterialOptions = rawMaterialVariants.map((variant) => {
+    const productTitle =
+      typeof variant.product_id === "object" && variant.product_id?.title
+        ? variant.product_id.title
+        : "Unknown Product";
+    return {
+      value: variant._id,
+      label: `${productTitle} (Stock: ${variant.stock} ${variant.product_unit})`,
+      sku: variant.SKU,
+    };
+  });
 
-  const finalProductOptions = finalProducts.map((product) => ({
-    value: product._id,
-    label: product.title,
-    sku: product.SKU,
-  }));
+  const finalProductOptions = finalProductVariants.map((variant) => {
+    const productTitle =
+      typeof variant.product_id === "object" && variant.product_id?.title
+        ? variant.product_id.title
+        : "Unknown Product";
+    return {
+      value: variant._id,
+      label: `${productTitle} (Stock: ${variant.stock} ${variant.product_unit})`,
+      sku: variant.SKU,
+    };
+  });
 
   const form = useForm<ManufactureFormValues>({
     resolver: zodResolver(manufactureFormSchema),
     defaultValues: {
-      inputProducts: manufacture?.inputProducts || "",
-      outputProduct: manufacture?.outputProduct || "",
-      inputUnit: manufacture?.inputUnit || 0,
-      totalOutput: manufacture?.totalOutput || 0,
+      inputProducts: manufacture?.inputProducts
+        ? manufacture.inputProducts.map((ip: any) => ({
+            productVariant:
+              typeof ip.productVariant === "string"
+                ? ip.productVariant
+                : ip.productVariant._id,
+            quantity: ip.quantity,
+          }))
+        : [{ productVariant: "", quantity: "" as any }],
+      outputProductVariant: manufacture?.outputProductVariant || "",
+      totalOutput: manufacture?.totalOutput || ("" as any),
       status: manufacture?.status || "pending",
       note: manufacture?.note || "",
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "inputProducts",
   });
 
   // API Error Handler
@@ -121,9 +152,16 @@ const ManufactureForm = ({
   useEffect(() => {
     if (manufacture && isOpen) {
       form.reset({
-        inputProducts: manufacture.inputProducts,
-        outputProduct: manufacture.outputProduct,
-        inputUnit: manufacture.inputUnit,
+        inputProducts: manufacture.inputProducts
+          ? manufacture.inputProducts.map((ip: any) => ({
+              productVariant:
+                typeof ip.productVariant === "string"
+                  ? ip.productVariant
+                  : ip.productVariant._id,
+              quantity: ip.quantity,
+            }))
+          : [{ productVariant: "", quantity: 0 }],
+        outputProductVariant: manufacture.outputProductVariant,
         totalOutput: manufacture.totalOutput,
         status: manufacture.status,
         note: manufacture.note || "",
@@ -131,34 +169,67 @@ const ManufactureForm = ({
     }
   }, [manufacture, isOpen, form]);
 
-  const inputUnit = form.watch("inputUnit");
   const totalOutput = form.watch("totalOutput");
+  const inputProducts = form.watch("inputProducts");
+
+  // Calculate total input units
+  const totalInputUnits = inputProducts.reduce(
+    (sum, item) => sum + (item.quantity || 0),
+    0
+  );
 
   // Calculate average output per input unit
   const averageOutputPerUnit =
-    inputUnit > 0 && totalOutput > 0
-      ? (totalOutput / inputUnit).toFixed(2)
+    totalInputUnits > 0 && totalOutput > 0
+      ? (totalOutput / totalInputUnits).toFixed(2)
       : "0";
+
+  // Calculate original efficiency for edit mode
+  const originalEfficiency = manufacture?.inputProducts
+    ? (() => {
+        const originalTotalInput = manufacture.inputProducts.reduce(
+          (sum: number, item: any) => sum + (item.quantity || 0),
+          0
+        );
+        return originalTotalInput > 0 && manufacture.totalOutput > 0
+          ? (manufacture.totalOutput / originalTotalInput).toFixed(2)
+          : "0";
+      })()
+    : "0";
 
   const onSubmit = async (data: ManufactureFormValues) => {
     try {
       setIsLoading(true);
 
       // Validate form data
-      if (!data.inputProducts || !data.outputProduct) {
-        toast.error("Please select both input and output products");
+      if (!data.inputProducts || data.inputProducts.length === 0) {
+        toast.error("Please add at least one input product variant");
         return;
       }
 
-      if (data.inputUnit <= 0 || data.totalOutput <= 0) {
-        toast.error("Input unit and total output must be greater than 0");
+      if (!data.outputProductVariant) {
+        toast.error("Please select an output product variant");
         return;
       }
 
-      // Prepare request data with calculated efficiency
+      if (data.totalOutput <= 0) {
+        toast.error("Total output must be greater than 0");
+        return;
+      }
+
+      // Validate all input products have valid data
+      for (const input of data.inputProducts) {
+        if (!input.productVariant || input.quantity <= 0) {
+          toast.error(
+            "All input product variants must have valid selection and quantity"
+          );
+          return;
+        }
+      }
+
+      // Prepare request data
       const requestData = {
         ...data,
-        averageOutputPerUnit: inputUnit > 0 ? totalOutput / inputUnit : 0,
       };
 
       let response;
@@ -183,10 +254,9 @@ const ManufactureForm = ({
           handleApiSuccess("Manufacture record created successfully!");
           // Reset form after successful creation
           form.reset({
-            inputProducts: "",
-            outputProduct: "",
-            inputUnit: 0,
-            totalOutput: 0,
+            inputProducts: [{ productVariant: "", quantity: "" as any }],
+            outputProductVariant: "",
+            totalOutput: "" as any,
             status: "pending",
             note: "",
           });
@@ -197,7 +267,9 @@ const ManufactureForm = ({
     } catch (error: any) {
       handleApiError(
         error,
-        `Failed to ${isEditMode ? "update" : "create"} manufacture record. Please try again.`
+        `Failed to ${
+          isEditMode ? "update" : "create"
+        } manufacture record. Please try again.`
       );
     } finally {
       setIsLoading(false);
@@ -213,9 +285,16 @@ const ManufactureForm = ({
       if (isEditMode && manufacture) {
         // Reset to original values when closing without saving in edit mode
         form.reset({
-          inputProducts: manufacture.inputProducts,
-          outputProduct: manufacture.outputProduct,
-          inputUnit: manufacture.inputUnit,
+          inputProducts: manufacture.inputProducts
+            ? manufacture.inputProducts.map((ip: any) => ({
+                productVariant:
+                  typeof ip.productVariant === "string"
+                    ? ip.productVariant
+                    : ip.productVariant._id,
+                quantity: ip.quantity,
+              }))
+            : [{ productVariant: "", quantity: "" as any }],
+          outputProductVariant: manufacture.outputProductVariant,
           totalOutput: manufacture.totalOutput,
           status: manufacture.status,
           note: manufacture.note || "",
@@ -223,10 +302,9 @@ const ManufactureForm = ({
       } else {
         // Clear form when closing without saving in add mode
         form.reset({
-          inputProducts: "",
-          outputProduct: "",
-          inputUnit: 0,
-          totalOutput: 0,
+          inputProducts: [{ productVariant: "", quantity: "" as any }],
+          outputProductVariant: "",
+          totalOutput: "" as any,
           status: "pending",
           note: "",
         });
@@ -234,13 +312,9 @@ const ManufactureForm = ({
     }
   };
 
-  // Get selected product details for display
-  const selectedInputProduct = rawMaterials.find(
-    (product) => product._id === form.watch("inputProducts")
-  );
-
-  const selectedOutputProduct = finalProducts.find(
-    (product) => product._id === form.watch("outputProduct")
+  // Get selected product variant details for display
+  const selectedOutputVariant = finalProductVariants.find(
+    (variant) => variant._id === form.watch("outputProductVariant")
   );
 
   // Default trigger buttons
@@ -281,50 +355,114 @@ const ManufactureForm = ({
             onSubmit={form.handleSubmit(onSubmit)}
             className="space-y-4 sm:space-y-6 px-1 sm:px-0"
           >
-            {/* Input Products (Raw Materials) */}
-            <FormField
-              control={form.control}
-              name="inputProducts"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm sm:text-base">
-                    Input Products (Raw Materials) *
-                  </FormLabel>
-                  <FormControl>
-                    <SelectComboWithSearch
-                      options={rawMaterialOptions}
-                      placeholder="Select raw materials..."
-                      value={field.value}
-                      onChange={field.onChange}
-                      className="w-full"
-                      buttonClassName="w-full text-sm sm:text-base justify-start items-start grid grid-cols-1 truncate"
-                      popoverClassName="w-full max-w-[calc(100vw-2rem)] sm:max-w-none"
-                      disabled={isLoading}
-                    />
-                  </FormControl>
-                  {selectedInputProduct && (
-                    <div className="text-xs text-muted-foreground mt-1">
-                      SKU: {selectedInputProduct.SKU}
-                    </div>
-                  )}
-                  <FormMessage className="text-xs sm:text-sm" />
-                </FormItem>
-              )}
-            />
+            {/* Input Products (Raw Materials) - Dynamic Array */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <FormLabel className="text-sm sm:text-base">
+                  Input Products (Raw Materials) *
+                </FormLabel>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    append({ productVariant: "", quantity: "" as any })
+                  }
+                  disabled={isLoading}
+                  className="gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Product
+                </Button>
+              </div>
 
-            {/* Output Product (Final Product) */}
+              {fields.map((field, index) => (
+                <div key={field.id} className="flex gap-2 items-start">
+                  <div className="flex-1 space-y-2">
+                    <FormField
+                      control={form.control}
+                      name={`inputProducts.${index}.productVariant`}
+                      render={({ field }) => (
+                        <FormItem className="flex-1">
+                          <FormControl>
+                            <SelectComboWithSearch
+                              options={rawMaterialOptions}
+                              placeholder="Select raw material variant..."
+                              value={field.value}
+                              onChange={field.onChange}
+                              className="w-full"
+                              buttonClassName="w-full text-sm sm:text-base justify-start items-start grid grid-cols-1 truncate"
+                              popoverClassName="w-full max-w-[calc(100vw-2rem)] sm:max-w-none"
+                              disabled={isLoading}
+                            />
+                          </FormControl>
+                          <FormMessage className="text-xs sm:text-sm" />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`inputProducts.${index}.quantity`}
+                      render={({ field }) => (
+                        <FormItem className="flex-1">
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              placeholder="Quantity"
+                              value={field.value || ""}
+                              onChange={(e) =>
+                                field.onChange(
+                                  e.target.value === ""
+                                    ? ""
+                                    : parseFloat(e.target.value)
+                                )
+                              }
+                              className="text-sm sm:text-base"
+                              disabled={isLoading}
+                            />
+                          </FormControl>
+                          <FormMessage className="text-xs sm:text-sm" />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {fields.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      onClick={() => remove(index)}
+                      disabled={isLoading}
+                      className="mt-1"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+
+              <div className="text-xs text-muted-foreground">
+                Total Input Units: {totalInputUnits.toFixed(2)}
+              </div>
+            </div>
+
+            {/* Output Product Variant (Final Product) */}
             <FormField
               control={form.control}
-              name="outputProduct"
+              name="outputProductVariant"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-sm sm:text-base">
-                    Output Product *
+                    Output Product Variant *
                   </FormLabel>
                   <FormControl>
                     <SelectComboWithSearch
                       options={finalProductOptions}
-                      placeholder="Select final product..."
+                      placeholder="Select final product variant..."
                       value={field.value}
                       onChange={field.onChange}
                       className="w-full overflow-hidden"
@@ -333,9 +471,17 @@ const ManufactureForm = ({
                       disabled={isLoading}
                     />
                   </FormControl>
-                  {selectedOutputProduct && (
+                  {selectedOutputVariant && (
                     <div className="text-xs text-muted-foreground mt-1">
-                      SKU: {selectedOutputProduct.SKU}
+                      {typeof selectedOutputVariant.product_id === "object" &&
+                        selectedOutputVariant.product_id?.title && (
+                          <div className="font-medium">
+                            {selectedOutputVariant.product_id.title}
+                          </div>
+                        )}
+                      SKU: {selectedOutputVariant.SKU} | Unit:{" "}
+                      {selectedOutputVariant.product_unit} | Stock:{" "}
+                      {selectedOutputVariant.stock}
                     </div>
                   )}
                   <FormMessage className="text-xs sm:text-sm" />
@@ -343,63 +489,49 @@ const ManufactureForm = ({
               )}
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              {/* Input Unit */}
-              <FormField
-                control={form.control}
-                name="inputUnit"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm sm:text-base">
-                      Input Unit *
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="Enter input quantity"
-                        value={field.value}
-                        onChange={(e) =>
-                          field.onChange(parseFloat(e.target.value) || 0)
-                        }
-                        className="text-sm sm:text-base"
-                        disabled={isLoading}
-                      />
-                    </FormControl>
-                    <FormMessage className="text-xs sm:text-sm" />
-                  </FormItem>
-                )}
-              />
+            {/* Total Output */}
+            <FormField
+              control={form.control}
+              name="totalOutput"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm sm:text-base">
+                    Total Output *
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      placeholder="Enter total output"
+                      value={field.value || ""}
+                      onChange={(e) =>
+                        field.onChange(
+                          e.target.value === ""
+                            ? ""
+                            : parseFloat(e.target.value)
+                        )
+                      }
+                      className="text-sm sm:text-base"
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                  <FormMessage className="text-xs sm:text-sm" />
+                </FormItem>
+              )}
+            />
 
-              {/* Total Output */}
-              <FormField
-                control={form.control}
-                name="totalOutput"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm sm:text-base">
-                      Total Output *
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="Enter total output"
-                        value={field.value}
-                        onChange={(e) =>
-                          field.onChange(parseFloat(e.target.value) || 0)
-                        }
-                        className="text-sm sm:text-base"
-                        disabled={isLoading}
-                      />
-                    </FormControl>
-                    <FormMessage className="text-xs sm:text-sm" />
-                  </FormItem>
-                )}
-              />
-            </div>
+            {/* Efficiency Display */}
+            {totalInputUnits > 0 && totalOutput > 0 && (
+              <div className="p-3 bg-muted rounded-md">
+                <p className="text-sm text-muted-foreground">
+                  Average Output per Input Unit:{" "}
+                  <span className="font-semibold text-foreground">
+                    {averageOutputPerUnit}
+                  </span>
+                </p>
+              </div>
+            )}
 
             {/* Status Field */}
             <FormField
@@ -463,7 +595,7 @@ const ManufactureForm = ({
                         Original Efficiency:
                       </span>
                       <span className="text-base sm:text-lg font-bold text-gray-700 whitespace-nowrap">
-                        {manufacture?.averageOutputPerUnit.toFixed(2)}
+                        {originalEfficiency}
                       </span>
                     </div>
                     <p className="text-xs text-gray-600 mt-1">

@@ -3,6 +3,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { connectToDatabase } from "@/database/db";
 import { ProductModel } from "@/database/models";
+import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import ManufactureComponent from "@/features/admin/products/components/manufacture/ManufactureComponent";
 import { ManufactureModel } from "@/features/admin/products/schema/manufacture.schema";
@@ -119,34 +120,97 @@ async function fetchManufacturingDataDirect(
       const regex = new RegExp(escapedQuery, "i");
 
       const pipeline: any[] = [
-        // Lookup input product
+        // Lookup input product variants
+        {
+          $lookup: {
+            from: "productvariants",
+            localField: "inputProducts.productVariant",
+            foreignField: "_id",
+            as: "inputProductVariantDetails",
+          },
+        },
+        // Lookup product details for input variants
         {
           $lookup: {
             from: "products",
-            localField: "inputProducts",
+            localField: "inputProductVariantDetails.product_id",
             foreignField: "_id",
-            as: "inputProductDetails",
+            as: "inputProducts_products",
+          },
+        },
+        // Add product_id to each input variant
+        {
+          $addFields: {
+            inputProductVariantDetails: {
+              $map: {
+                input: "$inputProductVariantDetails",
+                as: "variant",
+                in: {
+                  $mergeObjects: [
+                    "$$variant",
+                    {
+                      product_id: {
+                        $arrayElemAt: [
+                          {
+                            $filter: {
+                              input: "$inputProducts_products",
+                              as: "product",
+                              cond: {
+                                $eq: ["$$product._id", "$$variant.product_id"],
+                              },
+                            },
+                          },
+                          0,
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+        // Lookup output product variant
+        {
+          $lookup: {
+            from: "productvariants",
+            localField: "outputProductVariant",
+            foreignField: "_id",
+            as: "outputProductVariantDetails",
+          },
+        },
+        // Lookup product details for output variant
+        {
+          $lookup: {
+            from: "products",
+            localField: "outputProductVariantDetails.product_id",
+            foreignField: "_id",
+            as: "outputProduct_product",
           },
         },
         {
           $unwind: {
-            path: "$inputProductDetails",
+            path: "$outputProductVariantDetails",
             preserveNullAndEmptyArrays: true,
-          },
-        },
-        // Lookup output product
-        {
-          $lookup: {
-            from: "products",
-            localField: "outputProduct",
-            foreignField: "_id",
-            as: "outputProductDetails",
           },
         },
         {
           $unwind: {
-            path: "$outputProductDetails",
+            path: "$outputProduct_product",
             preserveNullAndEmptyArrays: true,
+          },
+        },
+        // Add product_id to output variant
+        {
+          $addFields: {
+            "outputProductVariantDetails.product_id": "$outputProduct_product",
+          },
+        },
+        // Remove temporary fields
+        {
+          $project: {
+            inputProducts_products: 0,
+            outputProduct_product: 0,
           },
         },
         // Match conditions including search
@@ -156,10 +220,8 @@ async function fetchManufacturingDataDirect(
             $or: query
               ? [
                   { note: regex },
-                  { "inputProductDetails.title": regex },
-                  { "outputProductDetails.title": regex },
-                  { "inputProductDetails.SKU": regex },
-                  { "outputProductDetails.SKU": regex },
+                  { "inputProductVariantDetails.SKU": regex },
+                  { "outputProductVariantDetails.SKU": regex },
                 ]
               : [{}],
           },
@@ -172,29 +234,23 @@ async function fetchManufacturingDataDirect(
       const countPipeline: any[] = [
         {
           $lookup: {
-            from: "products",
-            localField: "inputProducts",
+            from: "productvariants",
+            localField: "inputProducts.productVariant",
             foreignField: "_id",
-            as: "inputProductDetails",
-          },
-        },
-        {
-          $unwind: {
-            path: "$inputProductDetails",
-            preserveNullAndEmptyArrays: true,
+            as: "inputProductVariantDetails",
           },
         },
         {
           $lookup: {
-            from: "products",
-            localField: "outputProduct",
+            from: "productvariants",
+            localField: "outputProductVariant",
             foreignField: "_id",
-            as: "outputProductDetails",
+            as: "outputProductVariantDetails",
           },
         },
         {
           $unwind: {
-            path: "$outputProductDetails",
+            path: "$outputProductVariantDetails",
             preserveNullAndEmptyArrays: true,
           },
         },
@@ -204,10 +260,8 @@ async function fetchManufacturingDataDirect(
             $or: query
               ? [
                   { note: regex },
-                  { "inputProductDetails.title": regex },
-                  { "outputProductDetails.title": regex },
-                  { "inputProductDetails.SKU": regex },
-                  { "outputProductDetails.SKU": regex },
+                  { "inputProductVariantDetails.SKU": regex },
+                  { "outputProductVariantDetails.SKU": regex },
                 ]
               : [{}],
           },
@@ -236,8 +290,14 @@ async function fetchManufacturingDataDirect(
     // Without search query
     const [manufacturingData, totalCount] = await Promise.all([
       ManufactureModel.find(filter)
-        .populate("inputProductDetails")
-        .populate("outputProductDetails")
+        .populate({
+          path: "inputProductVariantDetails",
+          populate: { path: "product_id", select: "title" },
+        })
+        .populate({
+          path: "outputProductVariantDetails",
+          populate: { path: "product_id", select: "title" },
+        })
         .sort({ created_at: -1 })
         .skip(skip)
         .limit(limit)
@@ -285,29 +345,53 @@ export default async function ManufacturePage({
   const resolvedSearchParams = await searchParams;
 
   // Fetch all required data in parallel
-  const [manufacturingData, rawMaterials, finalProducts] = await Promise.all([
-    // Choose one approach:
-    // fetchManufacturingData(resolvedSearchParams), // API call approach
-    fetchManufacturingDataDirect(resolvedSearchParams), // Direct DB approach
+  const [manufacturingData, rawMaterialVariants, finalProductVariants] =
+    await Promise.all([
+      // Choose one approach:
+      // fetchManufacturingData(resolvedSearchParams), // API call approach
+      fetchManufacturingDataDirect(resolvedSearchParams), // Direct DB approach
 
-    ProductModel.find({ type: "raw-material" }).lean().exec(),
-    ProductModel.find({ type: { $ne: "raw-material" } })
-      .lean()
-      .exec(),
-  ]);
+      // Fetch raw material product variants (type: "raw-material")
+      ProductModel.find({ type: "raw-material" })
+        .lean()
+        .exec()
+        .then(async (rawProducts) => {
+          const productIds = rawProducts.map((p) => p._id);
+          return ProductVariantModel.find({ product_id: { $in: productIds } })
+            .populate("product_id", "title")
+            .lean()
+            .exec();
+        }),
+
+      // Fetch final product variants (type: not "raw-material")
+      ProductModel.find({ type: { $ne: "raw-material" } })
+        .lean()
+        .exec()
+        .then(async (finalProducts) => {
+          const productIds = finalProducts.map((p) => p._id);
+          return ProductVariantModel.find({ product_id: { $in: productIds } })
+            .populate("product_id", "title")
+            .lean()
+            .exec();
+        }),
+    ]);
 
   const manufacturingRecords = JSON.parse(
     JSON.stringify(manufacturingData.data || [])
   );
-  const rawMaterialsList = JSON.parse(JSON.stringify(rawMaterials));
-  const finalProductsList = JSON.parse(JSON.stringify(finalProducts));
+  const rawMaterialVariantsList = JSON.parse(
+    JSON.stringify(rawMaterialVariants)
+  );
+  const finalProductVariantsList = JSON.parse(
+    JSON.stringify(finalProductVariants)
+  );
 
   return (
     <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
       <Breadcrumbs items={breadcrumbsItems} />
       <ManufactureComponent
-        finalProducts={finalProductsList}
-        rawMaterials={rawMaterialsList}
+        finalProductVariants={finalProductVariantsList}
+        rawMaterialVariants={rawMaterialVariantsList}
         manufacturingData={manufacturingRecords}
         totalRecords={manufacturingData.pagination?.total || 0}
         currentPage={manufacturingData.pagination?.page || 1}
