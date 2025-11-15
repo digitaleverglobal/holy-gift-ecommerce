@@ -2,7 +2,7 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { connectToDatabase } from "@/database/db";
-import { ProductVariantModel } from "@/database/models";
+import { ProductModel, ProductVariantModel } from "@/database/models";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import ReturnPurchaseComponent from "@/features/admin/products/components/return-purchase/ReturnPurchaseComponent";
 import { ReturnPurchaseModel } from "@/features/admin/purchase/schema/return-purchse-schema-and-types";
@@ -74,16 +74,38 @@ async function fetchReturnPurchaseData(
     }
 
     // Search query
+    // Search query
     if (query) {
       const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regex = new RegExp(escapedQuery, "i");
 
+      // Find matching suppliers
+      const matchingSuppliers = await SupplierModel.find(
+        { name: regex },
+        "_id"
+      ).lean();
+      const supplierIds = matchingSuppliers.map((s) => s._id);
+
+      // Find matching products
+      const matchingProducts = await ProductModel.find(
+        { title: regex },
+        "_id"
+      ).lean();
+      const productIds = matchingProducts.map((p) => p._id);
+
+      // Find matching variants
+      const matchingVariants = await ProductVariantModel.find(
+        { SKU: regex },
+        "_id"
+      ).lean();
+      const variantIds = matchingVariants.map((v) => v._id);
+
       filter.$or = [
         { invoice_no: regex },
         { note: regex },
-        { "supplier_id.name": regex },
-        { "items.product_id.title": regex },
-        { "items.variant_id.SKU": regex },
+        { supplier_id: { $in: supplierIds } },
+        { "items.product_id": { $in: productIds } },
+        { "items.variant_id": { $in: variantIds } },
       ];
     }
 

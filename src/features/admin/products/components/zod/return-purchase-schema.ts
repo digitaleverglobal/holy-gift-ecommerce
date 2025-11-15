@@ -20,7 +20,8 @@ export const selectedProductVariantSchema = z.object({
 // Base form schema without conditional validation
 const baseReturnPurchaseSchema = z.object({
     type: z.enum(["return-to-supplier", "damage", "exchange"], {
-        errorMap: () => ({ message: "Please select a valid return type" })
+        error: "Please select a valid return type"
+        // errorMap: () => ({ message: "Please select a valid return type" })
     }),
     supplier_id: z.string().min(1, "Supplier is required"),
     date: z.string().min(1, "Date is required"),
