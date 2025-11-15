@@ -39,6 +39,7 @@ interface SelectComboWithSearchProps {
   loading?: boolean;
   error?: boolean;
   required?: boolean;
+  commandItemClassName?: string;
 }
 
 export function SelectComboWithSearch({
@@ -55,6 +56,7 @@ export function SelectComboWithSearch({
   loading = false,
   error = false,
   required = false,
+  commandItemClassName,
 }: SelectComboWithSearchProps) {
   const [open, setOpen] = React.useState(false);
   const [internalValue, setInternalValue] = React.useState("");
@@ -187,7 +189,8 @@ export function SelectComboWithSearch({
                         disabled={opt.disabled}
                         className={cn(
                           "flex flex-col items-start py-2",
-                          opt.disabled && "opacity-50 cursor-not-allowed"
+                          opt.disabled && "opacity-50 cursor-not-allowed",
+                          commandItemClassName
                         )}
                       >
                         <div className="flex items-center justify-between w-full">

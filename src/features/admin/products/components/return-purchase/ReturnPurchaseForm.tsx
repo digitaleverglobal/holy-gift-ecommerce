@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +17,85 @@ import {
 } from "@/features/admin/order-management/orders/components/SelectWithSearch";
 import { ISupplier } from "@/features/admin/supplier/types/supplier.types";
 import Image from "next/image";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+
+// Zod Schema Definition
+const returnPurchaseSchema = z
+  .object({
+    type: z.enum(["return-to-supplier", "damage", "exchange"]).optional(),
+    supplier_id: z.string().optional(),
+    date: z.string(),
+    invoice_no: z.string().optional(),
+    return_total: z.number().min(0),
+    suppliers_returnable_amount: z.number().min(0).optional(),
+    supplier_due_now: z.number().optional(),
+    supplier_total_due: z.number().optional(),
+    supplier_returned_amount: z.number().min(0).optional(),
+    note: z.string().optional(),
+    status: z.enum(["pending", "completed"]),
+    items: z
+      .array(
+        z.object({
+          id: z.string(),
+          variantId: z.string(),
+          productId: z.string(),
+          title: z.string(),
+          productTitle: z.string(),
+          image: z.string(),
+          regular_price: z.number().min(0),
+          return_unit: z.number().min(1),
+          subtotal: z.number().min(0),
+          SKU: z.string(),
+        })
+      )
+      .min(1, "Please select at least one product variant"),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.type) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please select a return type",
+        path: ["type"],
+      });
+    }
+
+    // Validation for return-to-supplier type
+    if (data.type === "return-to-supplier" && !data.supplier_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Supplier is required for return to supplier",
+        path: ["supplier_id"],
+      });
+    }
+
+    // Validation for exchange type
+    if (data.type === "exchange" && !data.supplier_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Supplier is required for exchange",
+        path: ["supplier_id"],
+      });
+    }
+
+    // Validation for supplier returned amount
+    if (
+      data.type === "return-to-supplier" &&
+      data.supplier_returned_amount !== undefined &&
+      data.supplier_returned_amount < 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Supplier returned amount must be at least 0",
+        path: ["supplier_returned_amount"],
+      });
+    }
+  });
+
+type ReturnPurchaseFormData = z.infer<typeof returnPurchaseSchema>;
 
 interface SelectedProductVariant {
   id: string;
@@ -31,21 +110,7 @@ interface SelectedProductVariant {
   SKU: string;
 }
 
-interface ReturnFormData {
-  type: "return-to-supplier" | "damage" | "exchange" | "";
-  supplier_id: string;
-  date: string;
-  invoice_no: string;
-  return_total: number;
-  suppliers_returnable_amount: number;
-  supplier_due_now: number;
-  supplier_total_due: number;
-  supplier_returned_amount: number;
-  note: string;
-  status: "pending" | "completed";
-}
-
-// Helper function to safely convert ID to string
+// Helper functions
 const safeIdToString = (id: any): string => {
   if (!id) return "";
   if (typeof id === "string") return id;
@@ -53,7 +118,6 @@ const safeIdToString = (id: any): string => {
   return String(id);
 };
 
-// Helper function for precise money calculations
 const formatMoney = (amount: number): string => {
   return amount.toFixed(2);
 };
@@ -62,34 +126,60 @@ const calculateSubtotal = (price: number, quantity: number): number => {
   return parseFloat((price * quantity).toFixed(2));
 };
 
-// Your form component
+// Error Display Component
+const ErrorMessage = ({ message }: { message: string }) => (
+  <p className="text-sm text-red-600 mt-1 flex items-center gap-1">
+    <span className="w-1 h-1 bg-red-600 rounded-full flex-shrink-0"></span>
+    {message}
+  </p>
+);
+
+// API Error Handler
+const handleApiError = (error: any, defaultMessage: string) => {
+  console.error("Return Purchase Form API Error:", error);
+
+  if (error?.message) {
+    toast.error(error.message);
+  } else if (error?.response?.data?.error) {
+    toast.error(error.response.data.error);
+  } else if (error?.response?.data?.message) {
+    toast.error(error.response.data.message);
+  } else {
+    toast.error(defaultMessage);
+  }
+};
+
+// API Success Handler
+const handleApiSuccess = (message: string, router: any) => {
+  toast.success(message);
+  router.refresh();
+};
+
+// Form Content Component
 const ReturnPurchaseFormContent = ({
   productVariants,
-  selectedProductVariants,
-  onProductVariantAdd,
-  onProductVariantRemove,
-  onProductVariantUpdate,
   suppliers,
-  formData,
-  onFormDataChange,
+  control,
+  watch,
+  setValue,
+  errors,
+  isLoading = false,
 }: {
   productVariants: ProductVariant[];
-  selectedProductVariants: SelectedProductVariant[];
-  onProductVariantAdd: (productVariant: SelectedProductVariant) => void;
-  onProductVariantRemove: (variantId: string) => void;
-  onProductVariantUpdate: (
-    variantId: string,
-    field: string,
-    value: number
-  ) => void;
   suppliers: ISupplier[];
-  formData: ReturnFormData;
-  onFormDataChange: (
-    field: keyof ReturnFormData,
-    value: string | number
-  ) => void;
+  control: any;
+  watch: any;
+  setValue: any;
+  errors: any;
+  isLoading?: boolean;
 }) => {
-  // Convert product variants to SelectComboWithSearch options
+  const formType = watch("type");
+  const supplierId = watch("supplier_id");
+  const selectedItems = watch("items") || [];
+  const supplierReturnedAmountRaw = watch("supplier_returned_amount");
+  const supplierReturnedAmount = supplierReturnedAmountRaw || 0;
+
+  // Convert product variants to options
   const productVariantOptions: SelectComboWithSearchOption[] =
     productVariants.map((variant) => {
       const product = variant.product_id as any;
@@ -101,12 +191,12 @@ const ReturnPurchaseFormContent = ({
         value: variant._id.toString(),
         label: variantTitle,
         sku: variant.SKU,
-        disabled: !isActive,
+        disabled: !isActive || isLoading,
       };
     });
 
   const handleProductVariantSelect = (variantId: string) => {
-    if (!variantId) return;
+    if (!variantId || isLoading) return;
 
     const variant = productVariants.find((v) => v._id.toString() === variantId);
     if (!variant) return;
@@ -114,21 +204,30 @@ const ReturnPurchaseFormContent = ({
     const product = variant.product_id as any;
     if (!product) return;
 
-    // Check if variant already exists in selected variants
-    const existingVariant = selectedProductVariants.find(
-      (v) => v.variantId === variantId
+    const existingIndex = selectedItems.findIndex(
+      (item: SelectedProductVariant) => item.variantId === variantId
     );
-    if (existingVariant) {
-      // If exists, increase quantity by 1
-      onProductVariantUpdate(
-        variantId,
-        "return_unit",
-        existingVariant.return_unit + 1
-      );
+
+    if (existingIndex !== -1) {
+      // Increase quantity
+      const updatedItems = [...selectedItems];
+      const item = updatedItems[existingIndex];
+      const newQuantity = item.return_unit + 1;
+      const newSubtotal =
+        formType === "damage"
+          ? 0
+          : calculateSubtotal(item.regular_price, newQuantity);
+
+      updatedItems[existingIndex] = {
+        ...item,
+        return_unit: newQuantity,
+        subtotal: newSubtotal,
+      };
+      setValue("items", updatedItems);
     } else {
-      // If new, add to list
-      const newVariant: SelectedProductVariant = {
-        id: variant._id.toString(), // For backward compatibility
+      // Add new item
+      const newItem: SelectedProductVariant = {
+        id: variant._id.toString(),
         variantId: variant._id.toString(),
         productId: product._id.toString(),
         title: `${product.title} - ${variant.SKU}`,
@@ -137,145 +236,127 @@ const ReturnPurchaseFormContent = ({
           variant.image_url?.[0] ||
           product.images?.[0] ||
           "/placeholder-image.jpg",
-        regular_price: formData.type === "damage" ? 0 : variant.regular_price,
+        regular_price: formType === "damage" ? 0 : variant.regular_price,
         return_unit: 1,
-        subtotal: formData.type === "damage" ? 0 : variant.regular_price,
+        subtotal: formType === "damage" ? 0 : variant.regular_price,
         SKU: variant.SKU,
       };
-      onProductVariantAdd(newVariant);
+      setValue("items", [...selectedItems, newItem]);
     }
   };
 
   const handleQuantityChange = (variantId: string, quantity: number) => {
-    if (quantity < 1) return;
+    if (quantity < 1 || isLoading) return;
 
-    const variant = selectedProductVariants.find(
-      (v) => v.variantId === variantId
-    );
-    if (variant) {
-      onProductVariantUpdate(variantId, "return_unit", quantity);
-      // For damage type, subtotal is always 0 regardless of quantity
-      const subtotal =
-        formData.type === "damage"
-          ? 0
-          : calculateSubtotal(variant.regular_price, quantity);
-      onProductVariantUpdate(variantId, "subtotal", subtotal);
-    }
+    const updatedItems = selectedItems.map((item: SelectedProductVariant) => {
+      if (item.variantId === variantId) {
+        const newSubtotal =
+          formType === "damage"
+            ? 0
+            : calculateSubtotal(item.regular_price, quantity);
+        return {
+          ...item,
+          return_unit: quantity,
+          subtotal: newSubtotal,
+        };
+      }
+      return item;
+    });
+
+    setValue("items", updatedItems);
   };
 
   const handlePriceChange = (variantId: string, price: number) => {
-    if (price < 0) return;
+    if (price < 0 || formType === "damage" || isLoading) return;
 
-    const variant = selectedProductVariants.find(
-      (v) => v.variantId === variantId
-    );
-    if (variant && formData.type !== "damage") {
-      // Only allow price changes for non-damage returns
-      onProductVariantUpdate(variantId, "regular_price", price);
-      const subtotal = calculateSubtotal(price, variant.return_unit);
-      onProductVariantUpdate(variantId, "subtotal", subtotal);
-    }
+    const updatedItems = selectedItems.map((item: SelectedProductVariant) => {
+      if (item.variantId === variantId) {
+        const newSubtotal = calculateSubtotal(price, item.return_unit);
+        return {
+          ...item,
+          regular_price: price,
+          subtotal: newSubtotal,
+        };
+      }
+      return item;
+    });
+
+    setValue("items", updatedItems);
   };
 
-  // Calculate total return amount - for damage, it's always 0
+  const handleRemoveItem = (variantId: string) => {
+    if (isLoading) return;
+
+    const updatedItems = selectedItems.filter(
+      (item: SelectedProductVariant) => item.variantId !== variantId
+    );
+    setValue("items", updatedItems);
+  };
+
+  // Calculate return total
   const returnTotal = useMemo(() => {
-    if (formData.type === "damage") {
-      return 0;
-    }
-    const total = selectedProductVariants.reduce(
-      (total, variant) => total + variant.subtotal,
+    if (formType === "damage") return 0;
+    const total = selectedItems.reduce(
+      (acc: number, item: SelectedProductVariant) => acc + item.subtotal,
       0
     );
     return parseFloat(total.toFixed(2));
-  }, [selectedProductVariants, formData.type]);
+  }, [selectedItems, formType]);
 
   // Get selected supplier
   const selectedSupplier = useMemo(() => {
-    if (!formData.supplier_id) return null;
-    return suppliers.find(
-      (s) => safeIdToString(s._id) === formData.supplier_id
-    );
-  }, [formData.supplier_id, suppliers]);
+    if (!supplierId) return null;
+    return suppliers.find((s) => safeIdToString(s._id) === supplierId);
+  }, [supplierId, suppliers]);
+
+  // Update return total
+  useEffect(() => {
+    setValue("return_total", returnTotal);
+  }, [returnTotal, setValue]);
 
   // Calculate supplier amounts
-  const supplierAmounts = useMemo(() => {
-    if (formData.type === "return-to-supplier" && selectedSupplier) {
+  useEffect(() => {
+    if (formType === "return-to-supplier" && selectedSupplier) {
       const suppliersReturnableAmount = returnTotal;
       const supplierTotalDue = selectedSupplier.previous_due || 0;
       const supplierDueNow = parseFloat(
         (supplierTotalDue - returnTotal).toFixed(2)
       );
 
-      return {
-        suppliersReturnableAmount,
-        supplierTotalDue,
-        supplierDueNow,
-      };
-    }
-    return null;
-  }, [formData.type, selectedSupplier, returnTotal]);
+      setValue("suppliers_returnable_amount", suppliersReturnableAmount);
+      setValue("supplier_total_due", supplierTotalDue);
+      setValue("supplier_due_now", supplierDueNow);
 
-  // Update form data when calculations change
-  useEffect(() => {
-    if (supplierAmounts) {
-      onFormDataChange(
-        "suppliers_returnable_amount",
-        supplierAmounts.suppliersReturnableAmount
-      );
-      onFormDataChange("supplier_total_due", supplierAmounts.supplierTotalDue);
-      onFormDataChange("supplier_due_now", supplierAmounts.supplierDueNow);
-
-      // Set supplier returned amount to return total by default only if it hasn't been set or is 0
-      if (formData.supplier_returned_amount === 0) {
-        onFormDataChange("supplier_returned_amount", returnTotal);
+      // Set default supplier returned amount if not set
+      if (supplierReturnedAmountRaw == null) {
+        setValue("supplier_returned_amount", returnTotal);
       }
     }
   }, [
-    supplierAmounts,
+    formType,
+    selectedSupplier,
     returnTotal,
-    formData.supplier_returned_amount,
-    onFormDataChange,
+    supplierReturnedAmountRaw,
+    setValue,
   ]);
 
-  // Update return total in parent component
+  // Reset prices for damage type
   useEffect(() => {
-    if (formData.return_total !== returnTotal) {
-      onFormDataChange("return_total", returnTotal);
-    }
-  }, [returnTotal, formData.return_total, onFormDataChange]);
-
-  // Handle supplier returned amount change with validation
-  const handleSupplierReturnedAmountChange = (value: number) => {
-    if (value < 0) {
-      onFormDataChange("supplier_returned_amount", 0);
-      return;
-    }
-
-    onFormDataChange("supplier_returned_amount", value);
-  };
-
-  // Calculate the difference between returned amount and return total
-  const returnedAmountDifference = useMemo(() => {
-    return formData.supplier_returned_amount - returnTotal;
-  }, [formData.supplier_returned_amount, returnTotal]);
-
-  // Reset variant prices when return type changes to damage
-  useEffect(() => {
-    if (formData.type === "damage") {
-      // Create a copy of selected variants to check if any have non-zero prices
-      const hasNonZeroPrices = selectedProductVariants.some(
-        (variant) => variant.regular_price !== 0 || variant.subtotal !== 0
+    if (formType === "damage") {
+      const updatedItems = selectedItems.map(
+        (item: SelectedProductVariant) => ({
+          ...item,
+          regular_price: 0,
+          subtotal: 0,
+        })
       );
-
-      if (hasNonZeroPrices) {
-        // Only update if there are non-zero prices
-        selectedProductVariants.forEach((variant) => {
-          onProductVariantUpdate(variant.variantId, "regular_price", 0);
-          onProductVariantUpdate(variant.variantId, "subtotal", 0);
-        });
-      }
+      setValue("items", updatedItems);
     }
-  }, [formData.type]);
+  }, [formType]);
+
+  const returnedAmountDifference = useMemo(() => {
+    return supplierReturnedAmount - returnTotal;
+  }, [supplierReturnedAmount, returnTotal]);
 
   return (
     <div className="grid gap-6 py-4">
@@ -289,22 +370,24 @@ const ReturnPurchaseFormContent = ({
           value=""
           onChange={handleProductVariantSelect}
           className="w-full"
+          commandItemClassName="w-100 sm:w-140 md:w-150"
+          disabled={isLoading}
         />
+        {errors.items && <ErrorMessage message={errors.items.message} />}
       </div>
 
       {/* Selected Product Variants List */}
-      {selectedProductVariants.length > 0 && (
+      {selectedItems.length > 0 && (
         <div className="space-y-3">
           <label className="text-sm font-medium">
             Selected Product Variants
           </label>
           <div className="space-y-3 max-h-60 overflow-y-auto">
-            {selectedProductVariants.map((variant) => (
+            {selectedItems.map((variant: SelectedProductVariant) => (
               <div
                 key={variant.variantId}
                 className="flex items-center gap-3 p-3 border rounded-lg bg-gray-50"
               >
-                {/* Product Variant Image */}
                 <div className="flex-shrink-0 w-12 h-12 relative">
                   <Image
                     src={variant.image}
@@ -318,15 +401,13 @@ const ReturnPurchaseFormContent = ({
                   />
                 </div>
 
-                {/* Product Variant Details */}
                 <div className="flex-1 min-w-0">
                   <h4 className="text-sm font-medium truncate">
                     {variant.productTitle}
                   </h4>
                   <p className="text-xs text-gray-500">SKU: {variant.SKU}</p>
                   <div className="grid grid-cols-3 gap-2 mt-2">
-                    {/* Regular Price - Hidden for damage type */}
-                    {formData.type !== "damage" && (
+                    {formType !== "damage" && (
                       <div>
                         <label className="text-xs text-gray-500">
                           Price ($)
@@ -340,17 +421,15 @@ const ReturnPurchaseFormContent = ({
                               parseFloat(e.target.value) || 0
                             )
                           }
-                          className="w-full p-1 text-xs border rounded"
+                          className="w-full p-1 text-xs border rounded disabled:opacity-50 disabled:cursor-not-allowed"
                           min="0"
                           step="0.01"
+                          disabled={isLoading}
                         />
                       </div>
                     )}
 
-                    {/* Return Unit - Always visible */}
-                    <div
-                      className={formData.type === "damage" ? "col-span-2" : ""}
-                    >
+                    <div className={formType === "damage" ? "col-span-2" : ""}>
                       <label className="text-xs text-gray-500">Qty</label>
                       <input
                         type="number"
@@ -361,13 +440,13 @@ const ReturnPurchaseFormContent = ({
                             parseInt(e.target.value) || 1
                           )
                         }
-                        className="w-full p-1 text-xs border rounded"
+                        className="w-full p-1 text-xs border rounded disabled:opacity-50 disabled:cursor-not-allowed"
                         min="1"
+                        disabled={isLoading}
                       />
                     </div>
 
-                    {/* Subtotal - Hidden for damage type */}
-                    {formData.type !== "damage" && (
+                    {formType !== "damage" && (
                       <div>
                         <label className="text-xs text-gray-500">
                           Subtotal ($)
@@ -382,21 +461,20 @@ const ReturnPurchaseFormContent = ({
                     )}
                   </div>
 
-                  {/* Damage type indicator */}
-                  {formData.type === "damage" && (
+                  {formType === "damage" && (
                     <div className="mt-2 p-1 bg-red-50 border border-red-200 rounded text-xs text-red-700 text-center">
                       Damage Return - No Financial Value
                     </div>
                   )}
                 </div>
 
-                {/* Delete Button */}
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => onProductVariantRemove(variant.variantId)}
-                  className="flex-shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                  onClick={() => handleRemoveItem(variant.variantId)}
+                  className="flex-shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={isLoading}
                 >
                   <Trash2Icon className="h-4 w-4" />
                 </Button>
@@ -404,17 +482,13 @@ const ReturnPurchaseFormContent = ({
             ))}
           </div>
 
-          {/* Total Display - Hidden for damage type */}
-          {formData.type !== "damage" && (
+          {formType !== "damage" ? (
             <div className="flex justify-end pt-2 border-t">
               <div className="text-sm font-medium">
                 Total Return Amount: ${formatMoney(returnTotal)}
               </div>
             </div>
-          )}
-
-          {/* Damage type total message */}
-          {formData.type === "damage" && (
+          ) : (
             <div className="flex justify-end pt-2 border-t">
               <div className="text-sm font-medium text-red-600">
                 Damage Return - Total Value: $0.00
@@ -427,113 +501,165 @@ const ReturnPurchaseFormContent = ({
       {/* Return Type Selection */}
       <div className="space-y-2">
         <label className="text-sm font-medium">Return Type *</label>
-        <select
-          value={formData.type}
-          onChange={(e) => onFormDataChange("type", e.target.value)}
-          className="w-full p-2 border rounded-md"
-          required
-        >
-          <option value="">Select return type</option>
-          <option value="return-to-supplier">Return to Supplier</option>
-          <option value="damage">Damage</option>
-          <option value="exchange">Exchange</option>
-        </select>
+        <Controller
+          name="type"
+          control={control}
+          render={({ field }) => (
+            <div>
+              <select
+                {...field}
+                className={`w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed ${
+                  errors.type ? "border-red-500" : ""
+                }`}
+                required
+                disabled={isLoading}
+              >
+                <option value="">Select return type</option>
+                <option value="return-to-supplier">Return to Supplier</option>
+                <option value="damage">Damage</option>
+                <option value="exchange">Exchange</option>
+              </select>
+              {errors.type && <ErrorMessage message={errors.type.message} />}
+            </div>
+          )}
+        />
       </div>
 
       {/* Dynamic Fields Based on Return Type */}
-      {formData.type && (
+      {formType && (
         <div className="space-y-4 p-4 border rounded-lg bg-gray-50">
-          {/* Common Fields */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-sm font-medium">Date</label>
-              <input
-                type="date"
-                value={formData.date}
-                readOnly
-                className="w-full p-2 border rounded-md bg-gray-100"
+              <Controller
+                name="date"
+                control={control}
+                render={({ field }) => (
+                  <input
+                    {...field}
+                    type="date"
+                    readOnly
+                    className="w-full p-2 border rounded-md bg-gray-100"
+                  />
+                )}
               />
             </div>
             <div>
               <label className="text-sm font-medium">Invoice/Chalan No</label>
-              <input
-                type="text"
-                value={formData.invoice_no}
-                onChange={(e) => onFormDataChange("invoice_no", e.target.value)}
-                placeholder="Optional"
-                className="w-full p-2 border rounded-md"
+              <Controller
+                name="invoice_no"
+                control={control}
+                render={({ field }) => (
+                  <input
+                    {...field}
+                    type="text"
+                    placeholder="Optional"
+                    className="w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={isLoading}
+                  />
+                )}
               />
             </div>
           </div>
+
           {/* Exchange Specific Fields */}
-          {formData.type === "exchange" && (
-            <>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium">Status *</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => onFormDataChange("status", e.target.value)}
-                    className="w-full p-2 border rounded-md"
-                    required
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="completed">Completed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-sm font-medium">Supplier *</label>
-                  <select
-                    value={formData.supplier_id}
-                    onChange={(e) =>
-                      onFormDataChange("supplier_id", e.target.value)
-                    }
-                    className="w-full p-2 border rounded-md"
-                    required
-                  >
-                    <option value="">Select supplier</option>
-                    {suppliers.map((supplier) => (
-                      <option
-                        key={safeIdToString(supplier._id)}
-                        value={safeIdToString(supplier._id)}
+          {formType === "exchange" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium">Status *</label>
+                <Controller
+                  name="status"
+                  control={control}
+                  render={({ field }) => (
+                    <div>
+                      <select
+                        {...field}
+                        className="w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                        required
+                        disabled={isLoading}
                       >
-                        {supplier.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                        <option value="pending">Pending</option>
+                        <option value="completed">Completed</option>
+                      </select>
+                    </div>
+                  )}
+                />
               </div>
-            </>
+              <div>
+                <label className="text-sm font-medium">Supplier *</label>
+                <Controller
+                  name="supplier_id"
+                  control={control}
+                  render={({ field }) => (
+                    <div>
+                      <select
+                        {...field}
+                        className={`w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed ${
+                          errors.supplier_id ? "border-red-500" : ""
+                        }`}
+                        required
+                        disabled={isLoading}
+                      >
+                        <option value="">Select supplier</option>
+                        {suppliers.map((supplier) => (
+                          <option
+                            key={safeIdToString(supplier._id)}
+                            value={safeIdToString(supplier._id)}
+                          >
+                            {supplier.name}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.supplier_id && (
+                        <ErrorMessage message={errors.supplier_id.message} />
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
+            </div>
           )}
+
           {/* Return to Supplier Specific Fields */}
-          {formData.type === "return-to-supplier" && (
+          {formType === "return-to-supplier" && (
             <>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Supplier *</label>
-                <select
-                  value={formData.supplier_id}
-                  onChange={(e) =>
-                    onFormDataChange("supplier_id", e.target.value)
-                  }
-                  className="w-full p-2 border rounded-md"
-                  required
-                >
-                  <option value="">Select supplier</option>
-                  {suppliers.map((supplier) => (
-                    <option
-                      key={safeIdToString(supplier._id)}
-                      value={safeIdToString(supplier._id)}
-                    >
-                      {supplier.name}{" "}
-                      {supplier.previous_due
-                        ? `(Due: $${formatMoney(supplier.previous_due)})`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
+                <Controller
+                  name="supplier_id"
+                  control={control}
+                  render={({ field }) => (
+                    <div>
+                      <select
+                        {...field}
+                        className={`w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed ${
+                          errors.supplier_id ? "border-red-500" : ""
+                        }`}
+                        required
+                        disabled={isLoading}
+                      >
+                        <option value="">Select supplier</option>
+                        {suppliers.map((supplier) => (
+                          <option
+                            key={safeIdToString(supplier._id)}
+                            value={safeIdToString(supplier._id)}
+                          >
+                            {supplier.name}{" "}
+                            {supplier.previous_due
+                              ? `(Due: $${formatMoney(supplier.previous_due)})`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.supplier_id && (
+                        <ErrorMessage message={errors.supplier_id.message} />
+                      )}
+                    </div>
+                  )}
+                />
               </div>
 
-              {formData.supplier_id && selectedSupplier && (
+              {supplierId && selectedSupplier && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -551,13 +677,18 @@ const ReturnPurchaseFormContent = ({
                       <label className="text-sm font-medium">
                         Suppliers Returnable Amount ($)
                       </label>
-                      <input
-                        type="number"
-                        value={formatMoney(
-                          formData.suppliers_returnable_amount
+                      <Controller
+                        name="suppliers_returnable_amount"
+                        control={control}
+                        render={({ field }) => (
+                          <input
+                            {...field}
+                            type="number"
+                            value={formatMoney(field.value)}
+                            readOnly
+                            className="w-full p-2 border rounded-md bg-gray-100"
+                          />
                         )}
-                        readOnly
-                        className="w-full p-2 border rounded-md bg-gray-100"
                       />
                     </div>
                   </div>
@@ -567,78 +698,115 @@ const ReturnPurchaseFormContent = ({
                       <label className="text-sm font-medium">
                         Supplier Due Now ($)
                       </label>
-                      <input
-                        type="number"
-                        value={formatMoney(formData.supplier_due_now)}
-                        readOnly
-                        className="w-full p-2 border rounded-md bg-gray-100"
+                      <Controller
+                        name="supplier_due_now"
+                        control={control}
+                        render={({ field }) => (
+                          <div>
+                            <input
+                              {...field}
+                              type="number"
+                              value={formatMoney(field.value)}
+                              readOnly
+                              className="w-full p-2 border rounded-md bg-gray-100"
+                            />
+                            <p className="text-xs text-gray-500 mt-1">
+                              {field.value >= 0
+                                ? "Supplier owes you"
+                                : "You owe supplier"}{" "}
+                              ${formatMoney(Math.abs(field.value))}
+                            </p>
+                          </div>
+                        )}
                       />
-                      <p className="text-xs text-gray-500 mt-1">
-                        {formData.supplier_due_now >= 0
-                          ? "Supplier owes you"
-                          : "You owe supplier"}{" "}
-                        ${formatMoney(Math.abs(formData.supplier_due_now))}
-                      </p>
                     </div>
                     <div>
                       <label className="text-sm font-medium">
                         Supplier Total Due ($)
                       </label>
-                      <input
-                        type="number"
-                        value={formatMoney(formData.supplier_total_due)}
-                        readOnly
-                        className="w-full p-2 border rounded-md bg-gray-100"
+                      <Controller
+                        name="supplier_total_due"
+                        control={control}
+                        render={({ field }) => (
+                          <input
+                            {...field}
+                            type="number"
+                            value={formatMoney(field.value)}
+                            readOnly
+                            className="w-full p-2 border rounded-md bg-gray-100"
+                          />
+                        )}
                       />
                     </div>
                   </div>
 
-                  {/* Supplier Returned Amount Input */}
                   <div>
                     <label className="text-sm font-medium">
                       Supplier Returned Amount ($) *
                     </label>
-                    <input
-                      type="number"
-                      value={formData.supplier_returned_amount}
-                      onChange={(e) =>
-                        handleSupplierReturnedAmountChange(
-                          parseFloat(e.target.value) || 0
-                        )
-                      }
-                      className="w-full p-2 border rounded-md"
-                      min="0"
-                      step="0.01"
-                      required
+                    <Controller
+                      name="supplier_returned_amount"
+                      control={control}
+                      render={({ field }) => (
+                        <div>
+                          <input
+                            {...field}
+                            type="number"
+                            onChange={(e) =>
+                              field.onChange(parseFloat(e.target.value) || 0)
+                            }
+                            className={`w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed ${
+                              errors.supplier_returned_amount
+                                ? "border-red-500"
+                                : ""
+                            }`}
+                            min="0"
+                            step="0.01"
+                            required
+                            disabled={isLoading}
+                          />
+                          <div className="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>Minimum: $0.00</span>
+                            <span
+                              className={
+                                returnedAmountDifference !== 0
+                                  ? "font-medium"
+                                  : ""
+                              }
+                            >
+                              {returnedAmountDifference > 0 ? (
+                                <span className="text-orange-600">
+                                  Over by: $
+                                  {formatMoney(returnedAmountDifference)}
+                                </span>
+                              ) : returnedAmountDifference < 0 ? (
+                                <span className="text-blue-600">
+                                  Under by: $
+                                  {formatMoney(
+                                    Math.abs(returnedAmountDifference)
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="text-green-600">
+                                  Exact amount
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">
+                            You can enter any amount ≥ $0.00. This can be more
+                            or less than the return total.
+                          </p>
+                          {errors.supplier_returned_amount && (
+                            <ErrorMessage
+                              message={errors.supplier_returned_amount.message}
+                            />
+                          )}
+                        </div>
+                      )}
                     />
-                    <div className="flex justify-between text-xs text-gray-500 mt-1">
-                      <span>Minimum: $0.00</span>
-                      <span
-                        className={
-                          returnedAmountDifference !== 0 ? "font-medium" : ""
-                        }
-                      >
-                        {returnedAmountDifference > 0 ? (
-                          <span className="text-orange-600">
-                            Over by: ${formatMoney(returnedAmountDifference)}
-                          </span>
-                        ) : returnedAmountDifference < 0 ? (
-                          <span className="text-blue-600">
-                            Under by: $
-                            {formatMoney(Math.abs(returnedAmountDifference))}
-                          </span>
-                        ) : (
-                          <span className="text-green-600">Exact amount</span>
-                        )}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      You can enter any amount ≥ $0.00. This can be more or less
-                      than the return total.
-                    </p>
                   </div>
 
-                  {/* Summary */}
                   <div className="p-3 bg-blue-50 rounded-md border border-blue-200">
                     <h4 className="text-sm font-medium text-blue-900 mb-2">
                       Financial Summary
@@ -657,13 +825,13 @@ const ReturnPurchaseFormContent = ({
                       <div className="flex justify-between border-t pt-1">
                         <span>New Supplier Due:</span>
                         <span className="font-medium">
-                          ${formatMoney(formData.supplier_due_now)}
+                          ${formatMoney(watch("supplier_due_now"))}
                         </span>
                       </div>
                       <div className="flex justify-between border-t pt-1">
                         <span>Amount Actually Returning:</span>
                         <span className="font-medium">
-                          ${formatMoney(formData.supplier_returned_amount)}
+                          ${formatMoney(supplierReturnedAmount)}
                         </span>
                       </div>
                       {returnedAmountDifference !== 0 && (
@@ -688,49 +856,8 @@ const ReturnPurchaseFormContent = ({
             </>
           )}
 
-          {/* Exchange Specific Fields */}
-          {formData.type === "exchange" && (
-            <>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium">Status *</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => onFormDataChange("status", e.target.value)}
-                    className="w-full p-2 border rounded-md"
-                    required
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="completed">Completed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-sm font-medium">Supplier *</label>
-                  <select
-                    value={formData.supplier_id}
-                    onChange={(e) =>
-                      onFormDataChange("supplier_id", e.target.value)
-                    }
-                    className="w-full p-2 border rounded-md"
-                    required
-                  >
-                    <option value="">Select supplier</option>
-                    {suppliers.map((supplier) => (
-                      <option
-                        key={safeIdToString(supplier._id)}
-                        value={safeIdToString(supplier._id)}
-                      >
-                        {supplier.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Damage Type - Simple message */}
-          {formData.type === "damage" && (
+          {/* Damage Type */}
+          {formType === "damage" && (
             <div className="text-center py-4 border border-red-200 bg-red-50 rounded-md">
               <p className="text-red-700 font-medium">Damage Return</p>
               <p className="text-red-600 text-sm mt-1">
@@ -740,15 +867,21 @@ const ReturnPurchaseFormContent = ({
             </div>
           )}
 
-          {/* Common Note Field */}
+          {/* Note Field */}
           <div>
             <label className="text-sm font-medium">Note</label>
-            <textarea
-              value={formData.note}
-              onChange={(e) => onFormDataChange("note", e.target.value)}
-              placeholder="Optional notes..."
-              rows={3}
-              className="w-full p-2 border rounded-md"
+            <Controller
+              name="note"
+              control={control}
+              render={({ field }) => (
+                <textarea
+                  {...field}
+                  placeholder="Optional notes..."
+                  rows={3}
+                  className="w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={isLoading}
+                />
+              )}
             />
           </div>
         </div>
@@ -757,8 +890,7 @@ const ReturnPurchaseFormContent = ({
   );
 };
 
-// Main component with dialog
-// Main component with dialog
+// Main Component
 const ReturnPurchaseForm = ({
   productVariants,
   suppliers,
@@ -767,123 +899,79 @@ const ReturnPurchaseForm = ({
   suppliers: ISupplier[];
 }) => {
   const [open, setOpen] = useState(false);
-  const [selectedProductVariants, setSelectedProductVariants] = useState<
-    SelectedProductVariant[]
-  >([]);
-  const [formData, setFormData] = useState<ReturnFormData>({
-    type: "",
-    supplier_id: "",
-    date: new Date().toISOString().split("T")[0],
-    invoice_no: "",
-    return_total: 0,
-    suppliers_returnable_amount: 0,
-    supplier_due_now: 0,
-    supplier_total_due: 0,
-    supplier_returned_amount: 0,
-    note: "",
-    status: "pending",
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+
+  const {
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm<ReturnPurchaseFormData>({
+    resolver: zodResolver(returnPurchaseSchema),
+    defaultValues: {
+      type: undefined,
+      supplier_id: "",
+      date: new Date().toISOString().split("T")[0],
+      invoice_no: "",
+      return_total: 0,
+      suppliers_returnable_amount: 0,
+      supplier_due_now: 0,
+      supplier_total_due: 0,
+      supplier_returned_amount: 0,
+      note: "",
+      status: "pending",
+      items: [],
+    },
   });
 
-  // Calculate return total in the main component
-  const returnTotal = useMemo(() => {
-    if (formData.type === "damage") {
-      return 0;
-    }
-    const total = selectedProductVariants.reduce(
-      (total, variant) => total + variant.subtotal,
-      0
-    );
-    return parseFloat(total.toFixed(2));
-  }, [selectedProductVariants, formData.type]);
-
-  const handleProductVariantAdd = (productVariant: SelectedProductVariant) => {
-    setSelectedProductVariants((prev) => [...prev, productVariant]);
-  };
-
-  const handleProductVariantRemove = (variantId: string) => {
-    setSelectedProductVariants((prev) =>
-      prev.filter((v) => v.variantId !== variantId)
-    );
-  };
-
-  const handleProductVariantUpdate = useCallback(
-    (variantId: string, field: string, value: number) => {
-      setSelectedProductVariants((prev) =>
-        prev.map((variant) =>
-          variant.variantId === variantId
-            ? { ...variant, [field]: value }
-            : variant
-        )
-      );
-    },
-    []
-  );
-
-  const handleFormDataChange = useCallback(
-    (field: keyof ReturnFormData, value: string | number) => {
-      setFormData((prev) => ({ ...prev, [field]: value }));
-    },
-    []
-  );
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const onSubmit = async (data: ReturnPurchaseFormData) => {
     try {
-      // Validation
-      if (selectedProductVariants.length === 0) {
-        alert("Please select at least one product variant");
+      setIsLoading(true);
+
+      // Validate form data
+      if (!data.type) {
+        toast.error("Please select a return type");
         return;
       }
 
-      if (!formData.type) {
-        alert("Please select a return type");
+      if (data.items.length === 0) {
+        toast.error("Please select at least one product variant");
         return;
       }
 
       // Additional validation for specific types
-      if (formData.type === "return-to-supplier") {
-        if (!formData.supplier_id) {
-          alert("Please select a supplier for return to supplier");
-          return;
-        }
-        if (
-          formData.supplier_returned_amount === undefined ||
-          formData.supplier_returned_amount < 0
-        ) {
-          alert("Please enter a valid supplier returned amount");
-          return;
-        }
-      }
-
-      if (formData.type === "exchange" && !formData.supplier_id) {
-        alert("Please select a supplier for exchange");
+      if (
+        (data.type === "return-to-supplier" || data.type === "exchange") &&
+        !data.supplier_id
+      ) {
+        toast.error(`Supplier is required for ${data.type}`);
         return;
       }
 
-      // Prepare submission data
+      // Prepare request data
       const submissionData = {
-        type: formData.type,
-        supplier_id: formData.supplier_id || undefined,
-        date: formData.date,
-        invoice_no: formData.invoice_no || undefined,
-        return_total: returnTotal, // Now returnTotal is available here
-        suppliers_returnable_amount: formData.suppliers_returnable_amount,
-        supplier_due_now: formData.supplier_due_now,
-        supplier_total_due: formData.supplier_total_due,
-        supplier_returned_amount: formData.supplier_returned_amount,
-        note: formData.note || undefined,
-        status: formData.status,
-        items: selectedProductVariants.map((variant) => ({
-          variantId: variant.variantId,
-          productId: variant.productId,
-          regular_price: variant.regular_price,
-          return_unit: variant.return_unit,
-          subtotal: variant.subtotal,
+        type: data.type,
+        supplier_id: data.supplier_id || undefined,
+        date: data.date,
+        invoice_no: data.invoice_no || undefined,
+        return_total: data.return_total,
+        suppliers_returnable_amount: data.suppliers_returnable_amount,
+        supplier_due_now: data.supplier_due_now,
+        supplier_total_due: data.supplier_total_due,
+        supplier_returned_amount: data.supplier_returned_amount,
+        note: data.note || undefined,
+        status: data.status,
+        items: data.items.map((item) => ({
+          variantId: item.variantId,
+          productId: item.productId,
+          regular_price: item.regular_price,
+          return_unit: item.return_unit,
+          subtotal: item.subtotal,
         })),
       };
-
-      console.log("Submitting return purchase:", submissionData);
 
       // Send POST request to API
       const response = await fetch("/api/admin/products/return-purchase/", {
@@ -897,38 +985,30 @@ const ReturnPurchaseForm = ({
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(
-          errorData.message || "Failed to create return purchase"
+          errorData.message ||
+            errorData?.error?.message ||
+            "Failed to create return purchase"
         );
       }
 
       const result = await response.json();
 
-      console.log(
-        "Return purchase created successfully:",
-        result.data.returnPurchase
+      // Show success message and refresh
+      handleApiSuccess("Return purchase created successfully!", router);
+      handleCancel();
+    } catch (error: any) {
+      handleApiError(
+        error,
+        "Failed to create return purchase. Please try again."
       );
-
-      // Show success message
-      alert("Return purchase created successfully!");
-
-      // Reset form and close dialog
-      resetForm();
-      setOpen(false);
-    } catch (error) {
-      console.error("Error creating return purchase:", error);
-      // alert(error.message || "Failed to create return purchase");
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleCancel = () => {
-    resetForm();
-    setOpen(false);
-  };
-
-  const resetForm = () => {
-    setSelectedProductVariants([]);
-    setFormData({
-      type: "",
+    reset({
+      type: undefined,
       supplier_id: "",
       date: new Date().toISOString().split("T")[0],
       invoice_no: "",
@@ -939,13 +1019,27 @@ const ReturnPurchaseForm = ({
       supplier_returned_amount: 0,
       note: "",
       status: "pending",
+      items: [],
     });
+    setOpen(false);
   };
 
+  const handleOpenChange = (open: boolean) => {
+    if (isLoading) return;
+
+    setOpen(open);
+    if (!open) {
+      handleCancel();
+    }
+  };
+
+  const selectedItems = watch("items") || [];
+  const formType = watch("type");
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button className="gap-2">
+        <Button className="gap-2" disabled={isLoading}>
           <PlusIcon className="h-4 w-4" />
           Add Return Purchase
         </Button>
@@ -958,27 +1052,31 @@ const ReturnPurchaseForm = ({
             * are required.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
           <ReturnPurchaseFormContent
             productVariants={productVariants}
-            selectedProductVariants={selectedProductVariants}
-            onProductVariantAdd={handleProductVariantAdd}
-            onProductVariantRemove={handleProductVariantRemove}
-            onProductVariantUpdate={handleProductVariantUpdate}
             suppliers={suppliers}
-            formData={formData}
-            onFormDataChange={handleFormDataChange}
-            // returnTotal={returnTotal} // Pass returnTotal as prop
+            control={control}
+            watch={watch}
+            setValue={setValue}
+            errors={errors}
+            isLoading={isLoading}
           />
           <div className="flex justify-end gap-2 mt-6 pt-4 border-t">
-            <Button type="button" variant="outline" onClick={handleCancel}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCancel}
+              disabled={isLoading}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
-              disabled={selectedProductVariants.length === 0 || !formData.type}
+              disabled={isLoading || selectedItems.length === 0 || !formType}
             >
-              Save Return
+              {isLoading ? "Saving..." : "Save Return"}
             </Button>
           </div>
         </form>
