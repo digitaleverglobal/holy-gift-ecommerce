@@ -26,11 +26,7 @@ function renderTemplateByNumber(templateNumber: number) {
     case 1:
       return <Template1 />;
     case 2:
-      return (
-        <div className="bg-white/85">
-          <Template2 />
-        </div>
-      );
+      return <Template2 />;
     default:
       console.warn(`Unknown template number: ${templateNumber}`);
       return <NotFound />;

@@ -99,7 +99,7 @@ export default async function HomeLayout({
               : "bg-[url('/bg2.jpg')] bg-repeat bg-contain"
           }`}
         >
-          {children}
+          <div className="bg-white/85">{children}</div>
         </div>
         <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
           <FooterWrapper />
