@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useTheme } from "next-themes";
 import { Search, User, LogOut, ChevronDown, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -27,7 +26,6 @@ interface TopbarProps {
 export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { data: session } = useSession();
-  const { theme, setTheme } = useTheme();
   const router = useRouter();
 
   const handleMobileToggle = () => setIsMobileOpen((prev) => !prev);

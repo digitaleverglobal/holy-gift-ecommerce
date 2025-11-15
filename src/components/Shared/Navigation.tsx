@@ -205,35 +205,46 @@ function TopHeaderBar({
       <div className=" w-full md:max-w-5/6 mx-auto md:px-0 px-4">
         <div className="flex items-center justify-between text-sm">
           {/* Welcome Message */}
-          <div className="flex items-center space-x-4">
+          <div className="flex  items-center space-x-4">
             <span>
               Need any help?{" "}
-              <Link href="/support" className="text-amber-400 underline">
+              <Link href="/support" className="text-amber-400 ">
                 Contact support
               </Link>
+              🎧
             </span>
           </div>
 
           {/* Social Links */}
           {socialLinks && socialLinks.length > 0 && (
-            <div className="flex items-center space-x-4">
-              <span>Follow us:</span>
-              <div className="flex items-center space-x-2">
-                {socialLinks
-                  .filter((social) => social.isActive)
-                  .sort((a, b) => a.priority - b.priority)
-                  .map((social) => (
-                    <Link
-                      key={social.platform}
-                      href={social.url}
-                      className="hover:text-gray-300 transition-colors"
-                      aria-label={`Follow us on ${social.platform}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <SocialIcon name={social.platform} />
-                    </Link>
-                  ))}
+            <div className="flex items-center flex-col sm:flex-row gap-0 sm:gap-2">
+              <div className="flex items-center space-x-4">
+                <span>
+                  🚚
+                  <Link href="/track-my-order" className="text-amber-400 ">
+                    Track your order
+                  </Link>
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center space-x-4">
+                <span>Follow us:</span>
+                <div className="flex items-center space-x-2">
+                  {socialLinks
+                    .filter((social) => social.isActive)
+                    .sort((a, b) => a.priority - b.priority)
+                    .map((social) => (
+                      <Link
+                        key={social.platform}
+                        href={social.url}
+                        className="hover:text-gray-300 transition-colors"
+                        aria-label={`Follow us on ${social.platform}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <SocialIcon name={social.platform} />
+                      </Link>
+                    ))}
+                </div>
               </div>
             </div>
           )}

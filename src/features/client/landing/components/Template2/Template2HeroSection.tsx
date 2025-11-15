@@ -31,6 +31,7 @@ interface HeroSectionData {
   banner_image: string;
   feature_product_1?: string;
   feature_product_2?: string;
+  feature_product_3?: string;
   status: string;
   created_at: string;
   updated_at: string;
@@ -255,10 +256,12 @@ function HeroBannerDisplay({
   heroSection,
   product1,
   product2,
+  product3,
 }: {
   heroSection: HeroSectionData | null;
   product1: Product | null;
   product2: Product | null;
+  product3: Product | null;
 }) {
   if (!heroSection) {
     return (
@@ -274,7 +277,7 @@ function HeroBannerDisplay({
     );
   }
 
-  const hasProducts = product1 || product2;
+  const hasProducts = product1 || product2 || product3;
 
   return (
     <div className="relative w-full h-[170px] md:h-[400px] group">
@@ -288,10 +291,11 @@ function HeroBannerDisplay({
       />
 
       {hasProducts && (
-        <div className="absolute bottom-[-150px]  md:bottom-[-40px] left-6 right-6 z-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="absolute bottom-[-150px] md:bottom-[-40px] left-6 right-6 z-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {product1 && <FeaturedProductCard product={product1} />}
             {product2 && <FeaturedProductCard product={product2} />}
+            {product3 && <FeaturedProductCard product={product3} />}
           </div>
         </div>
       )}
@@ -310,6 +314,9 @@ export async function Template2HeroSection() {
     : null;
   const product2 = heroSection?.feature_product_2
     ? await getProduct(heroSection.feature_product_2)
+    : null;
+  const product3 = heroSection?.feature_product_3
+    ? await getProduct(heroSection.feature_product_3)
     : null;
 
   return (
@@ -342,6 +349,7 @@ export async function Template2HeroSection() {
                   heroSection={heroSection}
                   product1={product1}
                   product2={product2}
+                  product3={product3}
                 />
               </Suspense>
             </div>
