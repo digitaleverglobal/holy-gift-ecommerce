@@ -5,6 +5,7 @@ export interface IHeroSection extends Document {
   banner_image: string;
   feature_product_1?: mongoose.Types.ObjectId;
   feature_product_2?: mongoose.Types.ObjectId;
+  feature_product_3?: mongoose.Types.ObjectId;
   status: "active" | "inactive";
   created_at: Date;
   updated_at: Date;
@@ -15,6 +16,7 @@ export interface HeroSection {
   banner_image: string;
   feature_product_1?: string;
   feature_product_2?: string;
+  feature_product_3?: string;
   status: "active" | "inactive";
   created_at: string;
   updated_at: string;
@@ -67,6 +69,7 @@ export interface CreateHeroSectionRequest {
   banner_image?: string;
   feature_product_1?: string;
   feature_product_2?: string;
+  feature_product_3?: string;
   status?: "active" | "inactive";
 }
 
@@ -74,6 +77,7 @@ export interface UpdateHeroSectionRequest {
   banner_image?: string;
   feature_product_1?: string;
   feature_product_2?: string;
+  feature_product_3?: string;
   status?: "active" | "inactive";
 }
 

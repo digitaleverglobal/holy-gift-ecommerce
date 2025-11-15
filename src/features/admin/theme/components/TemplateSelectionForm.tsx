@@ -46,16 +46,25 @@ const TemplateSelectionForm: React.FC<{
         {/* Template 1 Card */}
         <div
           onClick={() => setTemplateNumber(1)}
-          className={`cursor-pointer rounded-xl border-2 transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md ${
+          className={`cursor-pointer rounded-xl border-2 transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md relative ${
             templateNumber === 1
               ? "border-red-200 ring-1 ring-red-200"
               : "border-gray-200"
           }`}
         >
-          <div className="h-32 bg-gradient-to-r from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-lg">
-            Template 1
+          {templateNumber === 1 && (
+            <div className="absolute top-3 right-3 z-10">
+              <span className="bg-gray-500 text-white text-xs font-semibold px-2 py-1 rounded-md shadow-md">
+                ✅ Selected
+              </span>
+            </div>
+          )}
+          <div className="bg-[url('/bg1.jpg')] bg-cover bg-center">
+            <div className="h-32  bg-white/75 flex items-center justify-center text-[#333333] font-bold text-lg">
+              Template 1
+            </div>
           </div>
-          <div className="p-3 text-center font-medium text-gray-700">
+          <div className="p-3 text-center font-medium bg-white border-t border-gray-200 text-gray-700">
             Clean & Modern
           </div>
         </div>
@@ -63,16 +72,25 @@ const TemplateSelectionForm: React.FC<{
         {/* Template 2 Card */}
         <div
           onClick={() => setTemplateNumber(2)}
-          className={`cursor-pointer rounded-xl border-2 transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md ${
+          className={`cursor-pointer rounded-xl border-2 transition-all duration-200 overflow-hidden shadow-sm hover:shadow-md relative ${
             templateNumber === 2
               ? "border-red-200 ring-1 ring-red-200"
               : "border-gray-200"
           }`}
         >
-          <div className="h-32 bg-gradient-to-r from-slate-400 to-amber-600 flex items-center justify-center text-white font-bold text-lg">
-            Template 2
+          {templateNumber === 2 && (
+            <div className="absolute top-3 right-3 z-10">
+              <span className="bg-gray-500 text-white text-xs font-semibold px-2 py-1 rounded-md shadow-md">
+                ✅ Selected
+              </span>
+            </div>
+          )}
+          <div className=" bg-[url('/bg2.jpg')] bg-repeat bg-contain">
+            <div className="h-32 bg-white/75 flex items-center justify-center text-[#333333] font-bold text-lg">
+              Template 2
+            </div>
           </div>
-          <div className="p-3 text-center font-medium text-gray-700">
+          <div className="p-3 text-center font-medium bg-white border-t border-gray-200 text-gray-700">
             Bold & Stylish
           </div>
         </div>

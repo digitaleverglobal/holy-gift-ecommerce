@@ -75,6 +75,7 @@ export async function GET(request: NextRequest) {
         { banner_image: { $regex: search, $options: "i" } },
         { feature_product_1: { $regex: search, $options: "i" } },
         { feature_product_2: { $regex: search, $options: "i" } },
+        { feature_product_3: { $regex: search, $options: "i" } },
       ];
     }
 
