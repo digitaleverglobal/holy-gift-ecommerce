@@ -22,6 +22,7 @@ interface Props {
   employees: { label: string; value: string }[];
   products: { label: string; value: string }[];
   tags: { label: string; value: string }[];
+  isSuperAdmin: boolean;
 }
 
 export default function FollowUpsClient({
@@ -31,6 +32,7 @@ export default function FollowUpsClient({
   employees,
   products,
   tags,
+  isSuperAdmin,
 }: Props) {
   const [filters, setFilters] = useState<IFollowUpFilters>(initialFilters);
   const [isPending, startTransition] = useTransition();
@@ -45,6 +47,11 @@ export default function FollowUpsClient({
 
     // Update all filter params
     Object.entries(newFilters).forEach(([key, value]) => {
+      // Skip employee filter for non-superadmin
+      if (key === "employee" && !isSuperAdmin) {
+        return;
+      }
+
       if (value && value !== "all" && value !== "") {
         params.set(key, String(value));
       } else {
@@ -116,6 +123,7 @@ export default function FollowUpsClient({
       employees={employees}
       products={products}
       tags={tags}
+      isSuperAdmin={isSuperAdmin}
     />
   );
 }

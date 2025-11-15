@@ -150,20 +150,20 @@ export async function POST(request: NextRequest) {
         }
 
         // Update stock for all order items
-        const stockResult = await reduceStockForOrder(order._id);
+        // const stockResult = await reduceStockForOrder(order._id);
 
-        if (stockResult.success) {
-          console.log(
-            `Stock updated for ${stockResult.itemsUpdated} items in order ${order._id}`
-          );
-        } else {
-          console.error(
-            `Error updating stock for order ${order._id}:`,
-            stockResult.errors
-          );
-          // Don't fail the entire webhook if stock update fails
-          // The order status will still be updated
-        }
+        // if (stockResult.success) {
+        //   console.log(
+        //     `Stock updated for ${stockResult.itemsUpdated} items in order ${order._id}`
+        //   );
+        // } else {
+        //   console.error(
+        //     `Error updating stock for order ${order._id}:`,
+        //     stockResult.errors
+        //   );
+        //   // Don't fail the entire webhook if stock update fails
+        //   // The order status will still be updated
+        // }
 
         console.log(
           `Order ${order._id} auto-completed. Paid now: ${order.paid_amount}`

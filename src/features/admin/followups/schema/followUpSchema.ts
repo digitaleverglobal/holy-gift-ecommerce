@@ -8,7 +8,7 @@ export interface IFollowUp {
   delivered_at?: Date;
   notes?: { text: string; added_by: Types.ObjectId; added_at: Date }[];
   customer_notes?: { text: string; added_by: Types.ObjectId; added_at: Date }[];
-  status: "pending" | "completed" | "cancelled" | "listed";
+  status: "negative" | "listed" | "done";
   tag?: Types.ObjectId;
   order_items?: Types.ObjectId[];
   sms_status?: "sent" | "pending" | "failed";
@@ -55,7 +55,7 @@ const FollowUpSchema = new Schema<IFollowUp>(
     ],
     status: {
       type: String,
-      enum: ["pending", "completed", "cancelled", "listed"],
+      enum: ["negative", "done", "listed"],
       default: "listed",
     },
     tag: {
