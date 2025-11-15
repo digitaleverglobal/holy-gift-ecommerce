@@ -18,6 +18,14 @@ export const SMSConfigZod = z.discriminatedUnion("provider", [
     senderId: z.string(),
   }),
   z.object({
+    provider: z.literal(SMSProvider.SMS_IN_BD),
+    enabled: z.boolean(),
+    sendFollowupSMS: z.boolean().optional(),
+    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+    apiKey: z.string(),
+    senderId: z.string(),
+  }),
+  z.object({
     provider: z.literal(SMSProvider.CUSTOM),
     enabled: z.boolean(),
     sendFollowupSMS: z.boolean().optional(),
@@ -46,6 +54,14 @@ export const createSMSConfigSchema = z.discriminatedUnion("provider", [
     senderId: z.string(),
   }),
   z.object({
+    provider: z.literal(SMSProvider.SMS_IN_BD),
+    enabled: z.boolean(),
+    sendFollowupSMS: z.boolean().optional(),
+    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+    apiKey: z.string(),
+    senderId: z.string(),
+  }),
+  z.object({
     provider: z.literal(SMSProvider.CUSTOM),
     enabled: z.boolean(),
     sendFollowupSMS: z.boolean().optional(),
@@ -59,6 +75,7 @@ export const createSMSConfigSchema = z.discriminatedUnion("provider", [
 
 export const updateSMSConfigSchema = z.discriminatedUnion("provider", [
   z.object({
+    _id: z.string(),
     provider: z.literal(SMSProvider.BULK_SMS_DHAKA),
     enabled: z.boolean(),
     sendFollowupSMS: z.boolean().optional(),
@@ -66,6 +83,7 @@ export const updateSMSConfigSchema = z.discriminatedUnion("provider", [
     apiKey: z.string(),
   }),
   z.object({
+    _id: z.string(),
     provider: z.literal(SMSProvider.BULK_SMS_BD),
     enabled: z.boolean(),
     sendFollowupSMS: z.boolean().optional(),
@@ -74,6 +92,16 @@ export const updateSMSConfigSchema = z.discriminatedUnion("provider", [
     senderId: z.string(),
   }),
   z.object({
+    _id: z.string(),
+    provider: z.literal(SMSProvider.SMS_IN_BD),
+    enabled: z.boolean(),
+    sendFollowupSMS: z.boolean().optional(),
+    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+    apiKey: z.string(),
+    senderId: z.string(),
+  }),
+  z.object({
+    _id: z.string(),
     provider: z.literal(SMSProvider.CUSTOM),
     enabled: z.boolean(),
     sendFollowupSMS: z.boolean().optional(),

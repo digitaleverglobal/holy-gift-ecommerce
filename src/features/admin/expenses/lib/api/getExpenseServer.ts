@@ -77,11 +77,26 @@ export const getExpenses = async (params?: {
   return response.json();
 };
 
-export const getExpensesSummary = async (): Promise<ExpenseSummaryResponse> => {
+export const getExpensesSummary = async (params?: {
+  start_date?: string;
+  end_date?: string;
+}): Promise<ExpenseSummaryResponse> => {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
+
+  const queryString = params
+    ? "?" +
+      Object.entries({ summary: "true", ...params })
+        .filter(([_, v]) => v !== undefined && v !== null && v !== "")
+        .map(
+          ([k, v]) =>
+            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`
+        )
+        .join("&")
+    : "?summary=true";
+
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/expenses?summary=true`,
+    `${process.env.NEXT_PUBLIC_API_URL}/expenses${queryString}`,
     {
       headers: {
         "Content-Type": "application/json",

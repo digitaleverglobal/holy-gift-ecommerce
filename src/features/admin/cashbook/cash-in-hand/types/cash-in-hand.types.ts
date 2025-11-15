@@ -84,6 +84,10 @@ export interface CashInHandSummaryData {
   current_month_amount: number;
   recent_cash_in_hand: number;
   calculated_balance: number; // previous cash + incomes - expenses
+  filtered_cash_in_hand: number | null;
+  filtered_amount: number;
+  filtered_calculated_balance: number | null;
+  has_date_filter: boolean;
 }
 
 export interface CashInHandSummaryResponse {

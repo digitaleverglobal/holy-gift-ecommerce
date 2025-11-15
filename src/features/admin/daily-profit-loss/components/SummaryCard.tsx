@@ -129,6 +129,22 @@ export function SummaryCard({
             const summaryData = [
               ["Total Products", String(summary.totalProducts)],
               ["Total Revenue", `৳${summary.totalRevenue.toFixed(2)}`],
+              ...(summary.returnPercentage > 0
+                ? [
+                    [
+                      "Returns (" + summary.returnPercentage + "%)",
+                      `৳${summary.returnAmount.toFixed(2)}`,
+                    ],
+                  ]
+                : []),
+              ...(summary.returnPercentage > 0
+                ? [
+                    [
+                      "Adjusted Revenue",
+                      `৳${summary.adjustedRevenue.toFixed(2)}`,
+                    ],
+                  ]
+                : []),
               ["Total Cost", `৳${summary.totalCost.toFixed(2)}`],
               [
                 summary.totalProfit >= 0 ? "Total Profit" : "Total Loss",
@@ -299,7 +315,7 @@ export function SummaryCard({
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
           <div className="bg-blue-50 p-4 rounded-lg">
             <div className="flex items-center gap-2 mb-2">
               <Package className="h-5 w-5 text-blue-600" />
@@ -316,11 +332,37 @@ export function SummaryCard({
             <div className="flex items-center gap-2 mb-2">
               <DollarSign className="h-5 w-5 text-green-600" />
               <span className="text-sm font-medium text-green-800">
-                Revenue
+                Total Revenue
               </span>
             </div>
             <p className="text-2xl font-bold text-green-900">
               ৳{summary.totalRevenue.toFixed(2)}
+            </p>
+          </div>
+
+          {summary.returnPercentage > 0 && (
+            <div className="bg-red-50 p-4 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-5 w-5 text-red-600" />
+                <span className="text-sm font-medium text-red-800">
+                  Returns ({summary.returnPercentage}%)
+                </span>
+              </div>
+              <p className="text-2xl font-bold text-red-900">
+                ৳{summary.returnAmount.toFixed(2)}
+              </p>
+            </div>
+          )}
+
+          <div className="bg-emerald-50 p-4 rounded-lg">
+            <div className="flex items-center gap-2 mb-2">
+              <DollarSign className="h-5 w-5 text-emerald-600" />
+              <span className="text-sm font-medium text-emerald-800">
+                Adjusted Revenue
+              </span>
+            </div>
+            <p className="text-2xl font-bold text-emerald-900">
+              ৳{summary.adjustedRevenue.toFixed(2)}
             </p>
           </div>
 

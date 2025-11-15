@@ -26,6 +26,7 @@ export default function DailyProfitLossPage() {
   );
   const [marketingSpends, setMarketingSpends] = useState(0);
   const [otherExpenses, setOtherExpenses] = useState(0);
+  const [returnPercentage, setReturnPercentage] = useState(0);
   const [summary, setSummary] = useState<ProfitLossSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -239,6 +240,7 @@ export default function DailyProfitLossPage() {
           products: selectedProducts,
           marketingSpends,
           otherExpenses,
+          returnPercentage,
         }),
       });
 
@@ -278,6 +280,7 @@ export default function DailyProfitLossPage() {
     setSummary(null);
     setMarketingSpends(0);
     setOtherExpenses(0);
+    setReturnPercentage(0);
   };
 
   if (status === "loading" || isLoading) {
@@ -362,7 +365,7 @@ export default function DailyProfitLossPage() {
           />
         </div>
 
-        <div className="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="mb-8 grid grid-cols-1 lg:grid-cols-4 gap-6">
           <Card>
             <CardHeader>
               <CardTitle>Marketing Spends</CardTitle>
@@ -399,6 +402,29 @@ export default function DailyProfitLossPage() {
                 value={otherExpenses}
                 onChange={(e) =>
                   setOtherExpenses(parseFloat(e.target.value) || 0)
+                }
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Return Percentage</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                (Optional) Enter return percentage to deduct from total revenue
+                (e.g., 20 for 20%).
+              </p>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                className="mt-2 w-full border border-gray-300 rounded-md p-2"
+                placeholder="Enter return percentage (%)"
+                value={returnPercentage}
+                onChange={(e) =>
+                  setReturnPercentage(parseFloat(e.target.value) || 0)
                 }
               />
             </CardContent>

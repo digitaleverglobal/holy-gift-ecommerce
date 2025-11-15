@@ -8,7 +8,7 @@ import Link from "next/link";
 
 const OrderTrack2 = () => {
   return (
-    <section className="py-8 md:py-12 bg-gray-800">
+    <section className="py-8 md:py-12 bg-white">
       <div className="container mx-auto px-4">
         {/* Main Card */}
         <motion.div
@@ -16,7 +16,7 @@ const OrderTrack2 = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="bg-gray-700 rounded-xl overflow-hidden"
+          className="bg-gray-100 rounded-xl overflow-hidden"
         >
           <div className="grid lg:grid-cols-2 gap-0 items-center">
             {/* Left Content */}
@@ -34,39 +34,39 @@ const OrderTrack2 = () => {
                 </div>
 
                 {/* Heading */}
-                <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
+                <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-3">
                   Track Your Package
                 </h2>
 
-                <p className="text-gray-300 mb-6 text-sm md:text-base">
+                <p className="text-gray-600 mb-6 text-sm md:text-base">
                   Get real-time updates on your order status and delivery time.
                 </p>
 
                 {/* Features List - Compact */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 mb-6">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <MapPin className="w-4 h-4 text-amber-400" />
+                    <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+                      <MapPin className="w-4 h-4 text-amber-600" />
                     </div>
-                    <span className="text-sm text-gray-300 font-medium">
+                    <span className="text-sm text-gray-700 font-medium">
                       Live Location
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <Clock className="w-4 h-4 text-amber-400" />
+                    <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+                      <Clock className="w-4 h-4 text-amber-600" />
                     </div>
-                    <span className="text-sm text-gray-300 font-medium">
+                    <span className="text-sm text-gray-700 font-medium">
                       Delivery Time
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <Truck className="w-4 h-4 text-amber-400" />
+                    <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+                      <Truck className="w-4 h-4 text-amber-600" />
                     </div>
-                    <span className="text-sm text-gray-300 font-medium">
+                    <span className="text-sm text-gray-700 font-medium">
                       Delivery Partner
                     </span>
                   </div>
@@ -97,27 +97,27 @@ const OrderTrack2 = () => {
               >
                 {/* Floating Icons - Smaller */}
                 <motion.div
-                  className="absolute -top-2 -left-2 w-10 h-10 bg-gray-800 rounded-lg flex items-center justify-center shadow-md z-10"
+                  className="absolute -top-2 -left-2 w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-md z-10"
                   animate={{ y: [0, -8, 0] }}
                   transition={{ duration: 3, repeat: Infinity }}
                 >
-                  <Package className="w-5 h-5 text-amber-400" />
+                  <Package className="w-5 h-5 text-amber-600" />
                 </motion.div>
 
                 <motion.div
-                  className="absolute top-2 -right-2 w-9 h-9 bg-gray-800 rounded-lg flex items-center justify-center shadow-md z-10"
+                  className="absolute top-2 -right-2 w-9 h-9 bg-white rounded-lg flex items-center justify-center shadow-md z-10"
                   animate={{ y: [0, -10, 0] }}
                   transition={{ duration: 3.5, repeat: Infinity, delay: 0.5 }}
                 >
-                  <Truck className="w-4.5 h-4.5 text-amber-400" />
+                  <Truck className="w-4.5 h-4.5 text-amber-600" />
                 </motion.div>
 
                 <motion.div
-                  className="absolute -bottom-2 left-4 w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center shadow-md z-10"
+                  className="absolute -bottom-2 left-4 w-8 h-8 bg-white rounded-lg flex items-center justify-center shadow-md z-10"
                   animate={{ y: [0, -6, 0] }}
                   transition={{ duration: 4, repeat: Infinity, delay: 1 }}
                 >
-                  <MapPin className="w-4 h-4 text-amber-400" />
+                  <MapPin className="w-4 h-4 text-amber-600" />
                 </motion.div>
 
                 {/* Main Image */}
@@ -139,7 +139,7 @@ const OrderTrack2 = () => {
                 </motion.div>
 
                 {/* Background Decoration */}
-                <div className="absolute inset-0 bg-gradient-to-br from-gray-300/20 to-gray-400/20 rounded-full blur-2xl scale-75 -z-0" />
+                <div className="absolute inset-0 bg-gradient-to-br from-amber-200/20 to-yellow-200/20 rounded-full blur-2xl scale-75 -z-0" />
               </motion.div>
             </div>
           </div>

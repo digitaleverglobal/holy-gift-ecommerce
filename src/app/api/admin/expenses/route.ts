@@ -42,6 +42,22 @@ export async function GET(request: NextRequest) {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
+      // Get date range parameters for filtering
+      const start_date = searchParams.get("start_date");
+      const end_date = searchParams.get("end_date");
+
+      // Build filter for date range if provided
+      const dateFilter: any = {};
+      if (start_date || end_date) {
+        dateFilter.expense_date = {};
+        if (start_date) {
+          dateFilter.expense_date.$gte = new Date(start_date);
+        }
+        if (end_date) {
+          dateFilter.expense_date.$lte = new Date(end_date);
+        }
+      }
+
       const [
         totalExpenses,
         totalAmountResult,
@@ -49,6 +65,9 @@ export async function GET(request: NextRequest) {
         currentMonthAmountResult,
         recentExpenses,
         topPurposes,
+        // Add filtered totals for date range
+        filteredExpenses,
+        filteredAmountResult,
       ] = await Promise.all([
         ExpenseModel.countDocuments(),
         ExpenseModel.aggregate([
@@ -61,6 +80,16 @@ export async function GET(request: NextRequest) {
         ]),
         ExpenseModel.countDocuments({ created_at: { $gte: thirtyDaysAgo } }),
         ExpenseModel.getTotalAmountByPurpose(),
+        // Filtered data based on date range
+        Object.keys(dateFilter).length > 0
+          ? ExpenseModel.countDocuments(dateFilter)
+          : Promise.resolve(null),
+        Object.keys(dateFilter).length > 0
+          ? ExpenseModel.aggregate([
+              { $match: dateFilter },
+              { $group: { _id: null, total: { $sum: "$amount" } } },
+            ])
+          : Promise.resolve([]),
       ]);
 
       const summaryData = {
@@ -70,6 +99,10 @@ export async function GET(request: NextRequest) {
         current_month_amount: currentMonthAmountResult[0]?.total || 0,
         recent_expenses: recentExpenses,
         top_purposes: topPurposes.slice(0, 5),
+        // Add filtered data for date range
+        filtered_expenses: filteredExpenses,
+        filtered_amount: filteredAmountResult[0]?.total || 0,
+        has_date_filter: Object.keys(dateFilter).length > 0,
       };
 
       return createSuccessResponse(summaryData);

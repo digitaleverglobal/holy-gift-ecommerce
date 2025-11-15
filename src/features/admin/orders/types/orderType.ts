@@ -123,6 +123,9 @@ export interface IOrder {
 
   // coupon & audit
   coupon_id?: ObjectId | null;
+  coupon_code?: string | null;
+  coupon_discount_type?: "percentage" | "amount" | null;
+  coupon_discount_amount?: number;
   coupon_amount?: number;
   created_by?: ObjectId | null;
 

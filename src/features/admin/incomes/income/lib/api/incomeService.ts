@@ -53,6 +53,9 @@ export interface IncomeSummaryResponse {
       count: number;
       total_amount: number;
     }>;
+    filtered_incomes: number | null;
+    filtered_amount: number;
+    has_date_filter: boolean;
   };
   timestamp: string;
 }

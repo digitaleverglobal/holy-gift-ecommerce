@@ -66,6 +66,18 @@ export interface IOrderFormData {
   courierOption: string;
   paymentMethod: string;
   agreeToTerms: boolean;
+  coupon_code?: string;
+  coupon_discount_amount?: number;
+  applied_coupon?: {
+    _id: string;
+    coupon_code: string;
+    description?: string;
+    discount_type: "percentage" | "amount";
+    coupon_amount: number;
+    discount_amount: number;
+    expiry_date: string;
+    remaining_uses: number;
+  };
 }
 
 export interface IOrderFormProps {
@@ -82,4 +94,14 @@ export interface IOrderFormProps {
   selectedCampaignProduct?: ProductCampaignProduct | null;
   currentProductSlug?: string;
   onCampaignProductSelect?: (product: ProductCampaignProduct) => void;
+  // Coupon props
+  couponInput?: string;
+  setCouponInput?: (value: string) => void;
+  onValidateCoupon?: () => void;
+  onRemoveCoupon?: () => void;
+  appliedCoupon?: any;
+  couponLoading?: boolean;
+  couponError?: string | null;
+  discountedSubtotal?: number;
+  finalTotal?: number;
 }

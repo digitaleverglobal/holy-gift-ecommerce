@@ -123,6 +123,9 @@ export interface ExpenseSummaryResponse {
       count: number;
       total_amount: number;
     }>;
+    filtered_expenses: number | null;
+    filtered_amount: number;
+    has_date_filter: boolean;
   };
   timestamp: string;
 }

@@ -3,6 +3,7 @@ import { updateSMSConfigSchema } from "../validations/smsConfig.validation";
 import z from "zod";
 import SMSConfigForm from "./SMSConfigForm";
 import CreateSmsTemplateForm from "./CreateSmsTemplateForm";
+import SMSBalanceCard from "./SMSBalanceCard";
 import { ISmsTemplate } from "../types/smsTemplate.types";
 import SmsTemplateList from "./SmsTemplateList";
 type SMSConfigFormValues = z.infer<typeof updateSMSConfigSchema>;
@@ -18,7 +19,8 @@ const SMSPage = ({ initialConfig, smsTemplates }: SMSPageProps) => {
           <SMSConfigForm initialConfig={initialConfig} />
         </div>
         <div className="col-span-1">
-          <CreateSmsTemplateForm />
+          <SMSBalanceCard />
+          {/* <CreateSmsTemplateForm /> */}
         </div>
       </div>
       <SmsTemplateList templates={smsTemplates ?? []} />

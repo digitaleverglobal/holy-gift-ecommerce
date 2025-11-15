@@ -21,6 +21,7 @@ import { checkBlacklist } from "@/features/admin/ip-mobile-blocked/actions/check
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { OrderLimiterSettingsModel } from "@/features/admin/order-limit/schema/orderLimitSchema";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
+import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 
 // Helper function to generate invoice ID
 async function generateInvoiceId(): Promise<string> {
@@ -80,6 +81,12 @@ const orderValidationSchema = z.object({
   payment_status: z.enum(["unpaid", "partial", "paid", "refunded"]).optional(),
   subtotal: z.number().min(0),
   delivery_location: z.enum(["inside_dhaka", "outside_dhaka"]),
+  // Coupon fields
+  coupon_id: z.string().optional(),
+  coupon_code: z.string().optional(),
+  coupon_discount_type: z.enum(["percentage", "amount"]).optional(),
+  coupon_discount_amount: z.number().min(0).optional(),
+  coupon_amount: z.number().min(0).optional(),
 });
 
 export type IOrderType = z.infer<typeof orderValidationSchema>;
@@ -447,6 +454,75 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Handle coupon logic
+    let couponData = null;
+    if (payload.coupon_code && payload.coupon_id) {
+      try {
+        // Validate and fetch coupon
+        const coupon = await CouponModel.findById(payload.coupon_id);
+        if (!coupon) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon not found"
+          );
+        }
+
+        // Verify coupon code matches
+        if (
+          coupon.coupon_code.toUpperCase() !== payload.coupon_code.toUpperCase()
+        ) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon code does not match"
+          );
+        }
+
+        // Check if coupon is still valid
+        if (coupon.status !== "active") {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon is no longer active"
+          );
+        }
+
+        if (coupon.expiry_date < new Date()) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon has expired"
+          );
+        }
+
+        if (coupon.used_count >= coupon.maximum_use) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            "Coupon usage limit exceeded"
+          );
+        }
+
+        couponData = {
+          coupon_id: coupon._id,
+          coupon_code: coupon.coupon_code,
+          coupon_discount_type: payload.coupon_discount_type,
+          coupon_discount_amount: payload.coupon_discount_amount || 0,
+          coupon_amount: payload.coupon_amount || 0,
+        };
+
+        console.log("✅ Coupon validated for order:", couponData);
+      } catch (error: any) {
+        console.error("❌ Coupon validation error:", error);
+        return createSuccessResponse(
+          null,
+          StatusCodes.BAD_REQUEST,
+          "Failed to validate coupon"
+        );
+      }
+    }
+
     // Generate invoice ID
     const invoiceId = await generateInvoiceId();
 
@@ -473,11 +549,18 @@ export async function POST(request: NextRequest) {
 
       shipping_charge,
       subtotal,
-      discount_type: "none",
-      discount_amount: 0,
+      discount_type: couponData ? "amount" : "none",
+      discount_amount: couponData?.coupon_discount_amount || 0,
       grand_total,
       advance_payment,
       due_amount,
+
+      // Coupon fields
+      coupon_id: couponData?.coupon_id,
+      coupon_code: couponData?.coupon_code,
+      coupon_discount_type: couponData?.coupon_discount_type,
+      coupon_discount_amount: couponData?.coupon_discount_amount,
+      coupon_amount: couponData?.coupon_amount,
     });
 
     // Create order items
@@ -502,6 +585,28 @@ export async function POST(request: NextRequest) {
       customer: customer._id,
       product_id: { $in: payload.items.map((i) => i.product_variant_id) },
     });
+
+    // 🎯 Increment coupon usage count if coupon was used
+    if (couponData && couponData.coupon_id) {
+      try {
+        await CouponModel.findByIdAndUpdate(
+          couponData.coupon_id,
+          {
+            $inc: { used_count: 1 },
+          },
+          { new: true }
+        );
+        console.log(
+          `✅ Incremented usage count for coupon: ${couponData.coupon_code}`
+        );
+      } catch (couponUpdateError) {
+        console.error(
+          "❌ Failed to increment coupon usage:",
+          couponUpdateError
+        );
+        // Don't fail the order creation, just log the error
+      }
+    }
 
     // If online payment with advance, initiate payment gateway
     if (gateway.type === "sslcommerz" && advance_payment > 0) {

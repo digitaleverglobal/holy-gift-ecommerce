@@ -28,16 +28,16 @@ const Template2: React.FC = async () => {
 
   return (
     <>
-      <main className="w-full">
-        <div className="">
-          <div className="">
+      <main className="w-full bg-white">
+        <div className="bg-white">
+          <div className="bg-white">
             <div className="w-full md:max-w-5/6 mx-auto">
               <Template2HeroSection />
               <TrustBadge2 />
             </div>
           </div>
         </div>
-        <div className="w-full md:max-w-5/6 mx-auto">
+        <div className="w-full md:max-w-5/6 mx-auto bg-white">
           <CampaignSection2 />
 
           <BestDeals />
@@ -50,7 +50,7 @@ const Template2: React.FC = async () => {
         </div>
       </main>
       <OrderTrack2 />
-      <NewsletterSection2 />
+      {/* <NewsletterSection2 /> */}
 
       {/* WhatsApp Floating Button */}
       <WhatsAppFloat

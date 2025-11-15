@@ -16,20 +16,31 @@ const IncomesSummaryCard = ({
   const summary = use(incomesSummaryResponse);
   const summaryData = summary.data;
 
+  // Use filtered data if date filter is applied, otherwise use total data
+  const displayTotalAmount = summaryData.has_date_filter
+    ? summaryData.filtered_amount
+    : summaryData.total_amount;
+  const displayTotalIncomes = summaryData.has_date_filter
+    ? summaryData.filtered_incomes ?? 0
+    : summaryData.total_incomes;
+
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <Card className="border-l-4 border-l-green-500 cursor-pointer hover:shadow-md transition-shadow">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Total Income</CardTitle>
+          <CardTitle className="text-sm font-medium">
+            {summaryData.has_date_filter ? "Filtered Income" : "Total Income"}
+          </CardTitle>
           <TrendingUp className="h-4 w-4 text-green-500" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-green-600">
-            {formatCurrency(summaryData.total_amount)}
+            {formatCurrency(displayTotalAmount)}
           </div>
           <p className="text-xs text-muted-foreground">
-            {summaryData.total_incomes} income
-            {summaryData.total_incomes !== 1 ? "s" : ""}
+            {displayTotalIncomes} income
+            {displayTotalIncomes !== 1 ? "s" : ""}
+            {summaryData.has_date_filter && " (in date range)"}
           </p>
         </CardContent>
       </Card>
@@ -52,19 +63,20 @@ const IncomesSummaryCard = ({
 
       <Card className="border-l-4 border-l-orange-500 cursor-pointer hover:shadow-md transition-shadow">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Avg. per Income</CardTitle>
+          <CardTitle className="text-sm font-medium">
+            {summaryData.has_date_filter ? "Filtered Avg." : "Avg. per Income"}
+          </CardTitle>
           <DollarSign className="h-4 w-4 text-orange-500" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-orange-600">
-            {summaryData.total_incomes > 0
-              ? formatCurrency(
-                  summaryData.total_amount / summaryData.total_incomes
-                )
+            {displayTotalIncomes > 0
+              ? formatCurrency(displayTotalAmount / displayTotalIncomes)
               : "$0.00"}
           </div>
           <p className="text-xs text-muted-foreground">
             Average income per transaction
+            {summaryData.has_date_filter && " (in range)"}
           </p>
         </CardContent>
       </Card>

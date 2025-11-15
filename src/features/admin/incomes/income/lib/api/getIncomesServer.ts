@@ -43,12 +43,26 @@ export const getIncomePurposes = async (params?: {
   return response.json();
 };
 
-export const getIncomesSummary = async (): Promise<IncomeSummaryResponse> => {
+export const getIncomesSummary = async (params?: {
+  start_date?: string;
+  end_date?: string;
+}): Promise<IncomeSummaryResponse> => {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore.toString();
 
+  const queryString = params
+    ? "?" +
+      Object.entries({ summary: "true", ...params })
+        .filter(([_, v]) => v !== undefined && v !== null && v !== "")
+        .map(
+          ([k, v]) =>
+            `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`
+        )
+        .join("&")
+    : "?summary=true";
+
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/incomes?summary=true`,
+    `${process.env.NEXT_PUBLIC_API_URL}/incomes${queryString}`,
     {
       headers: {
         "Content-Type": "application/json",

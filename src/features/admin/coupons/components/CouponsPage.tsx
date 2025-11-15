@@ -97,7 +97,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
   const [searchInput, setSearchInput] = useState(search);
   const [discountType, setDiscountType] = useState(discountTypeFilter);
   const [status, setStatus] = useState(statusFilter);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [viewCoupon, setViewCoupon] = useState<Coupon | null>(null);
   const [editCoupon, setEditCoupon] = useState<Coupon | null>(null);
@@ -169,16 +169,109 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
     }
   }, [debouncedSearch]);
 
-  // Action handlers
-  const handleCopyCouponCode = async (couponCode: string) => {
-    try {
-      await navigator.clipboard.writeText(couponCode);
-      setCopiedCode(couponCode);
+  // Custom copy handler with visual feedback
+  const handleCopyWithFeedback = async (text: string, itemId: string) => {
+    const success = await copyToClipboard(text);
+    if (success) {
+      setCopiedItems((prev) => new Set(prev).add(itemId));
       toast.success("Coupon code copied to clipboard");
-      setTimeout(() => setCopiedCode(null), 2000);
-    } catch (err) {
-      toast.error("Failed to copy coupon code");
+
+      // Reset the tick after 2 seconds
+      setTimeout(() => {
+        setCopiedItems((prev) => {
+          const newSet = new Set(prev);
+          newSet.delete(itemId);
+          return newSet;
+        });
+      }, 2000);
+    } else {
+      toast.error("Failed to copy to clipboard");
     }
+  };
+
+  // Robust copy to clipboard function with fallback
+  const copyToClipboard = async (text: string): Promise<boolean> => {
+    try {
+      // Try modern clipboard API first
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+
+      // Fallback to older method
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      textArea.style.top = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      const result = document.execCommand("copy");
+      document.body.removeChild(textArea);
+
+      return result;
+    } catch (error) {
+      console.error("Failed to copy text:", error);
+
+      // Final fallback - try to select text manually
+      try {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        const span = document.createElement("span");
+        span.textContent = text;
+        span.style.position = "fixed";
+        span.style.left = "-999999px";
+        document.body.appendChild(span);
+        range.selectNode(span);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        const result = document.execCommand("copy");
+        document.body.removeChild(span);
+        return result;
+      } catch (fallbackError) {
+        console.error("Fallback copy method failed:", fallbackError);
+      }
+
+      return false;
+    }
+  };
+
+  // CopyButton component with tick feedback
+  const CopyButton = ({
+    text,
+    itemId,
+    size = 16,
+    className = "cursor-pointer",
+  }: {
+    text: string;
+    itemId: string;
+    size?: number;
+    className?: string;
+  }) => {
+    const isCopied = copiedItems.has(itemId);
+
+    return (
+      <div
+        className={`${className} ${isCopied ? "text-green-600" : ""}`}
+        onClick={() => handleCopyWithFeedback(text, itemId)}
+      >
+        {isCopied ? (
+          <Check
+            size={size}
+            className="animate-in fade-in-0 zoom-in-95 duration-200"
+          />
+        ) : (
+          <Copy size={size} />
+        )}
+      </div>
+    );
+  };
+
+  // Action handlers - keeping the old function for backward compatibility
+  const handleCopyCouponCode = async (couponCode: string) => {
+    await handleCopyWithFeedback(couponCode, `coupon-${couponCode}`);
   };
 
   const handleDeleteCoupon = async () => {
@@ -414,19 +507,14 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                           className="hover:bg-muted/50"
                         >
                           <TableCell>
-                            <div
-                              className="font-mono font-semibold text-gray-600 cursor-pointer  transition-colors flex items-center gap-2"
-                              onClick={() =>
-                                handleCopyCouponCode(coupon.coupon_code)
-                              }
-                              title="Click to copy coupon code"
-                            >
-                              {coupon.coupon_code}
-                              {copiedCode === coupon.coupon_code ? (
-                                <Check className="h-4 w-4 text-green-500" />
-                              ) : (
-                                <Copy className="h-4 w-4 opacity-50 hover:opacity-100" />
-                              )}
+                            <div className="font-mono font-semibold text-gray-600 transition-colors flex items-center gap-2">
+                              <span>{coupon.coupon_code}</span>
+                              <CopyButton
+                                text={coupon.coupon_code}
+                                itemId={`coupon-${coupon.coupon_code}`}
+                                size={16}
+                                className="cursor-pointer opacity-50 hover:opacity-100 transition-opacity"
+                              />
                             </div>
                           </TableCell>
                           <TableCell>
@@ -464,8 +552,8 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                                     usagePercentage >= 100
                                       ? "bg-red-500"
                                       : usagePercentage >= 80
-                                        ? "bg-orange-500"
-                                        : "bg-green-500"
+                                      ? "bg-orange-500"
+                                      : "bg-green-500"
                                   }`}
                                   style={{
                                     width: `${Math.min(usagePercentage, 100)}%`,
@@ -499,8 +587,8 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                                 status === "active"
                                   ? "bg-green-100 text-green-800 hover:bg-green-100"
                                   : status === "expired"
-                                    ? "bg-red-100 text-red-800 hover:bg-red-100"
-                                    : "bg-orange-100 text-orange-800 hover:bg-orange-100"
+                                  ? "bg-red-100 text-red-800 hover:bg-red-100"
+                                  : "bg-orange-100 text-orange-800 hover:bg-orange-100"
                               }
                             >
                               {status.charAt(0).toUpperCase() + status.slice(1)}

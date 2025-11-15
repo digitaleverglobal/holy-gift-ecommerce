@@ -28,10 +28,13 @@ export interface ProfitLossSummary {
   date: string;
   totalProducts: number;
   totalRevenue: number;
+  adjustedRevenue: number;
+  returnAmount: number;
   totalCost: number;
   totalProfit: number;
   profitMargin: number;
   products: SelectedProduct[];
   marketingSpends: number;
   otherExpenses: number;
+  returnPercentage: number;
 }
