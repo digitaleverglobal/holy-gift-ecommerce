@@ -32,7 +32,6 @@ const Template1: React.FC = async () => {
           <div className="bg-white/70 ">
             <div className="w-full md:max-w-5/6 mx-auto">
               <HeroSection />
-              <TrustBadge />
             </div>
           </div>
         </div>
@@ -48,8 +47,11 @@ const Template1: React.FC = async () => {
           <HighlightProducts />
         </div>
       </main>
+      <div className="w-full md:max-w-5/6 mx-auto  ">
+        <TrustBadge />
+      </div>
       <OrderTrack />
-      <NewsletterSection />
+      {/* <NewsletterSection /> */}
 
       {/* WhatsApp Floating Button */}
       <WhatsAppFloat

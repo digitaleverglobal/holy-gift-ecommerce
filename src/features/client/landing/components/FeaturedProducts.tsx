@@ -135,7 +135,7 @@ export function FeaturedProducts() {
   };
 
   return (
-    <section className="container mx-auto py-6 md:py-12 px-4">
+    <section className=" mx-auto py-6 md:py-8 bg-gradient-to-b from-yellow-50 to-yellow-100 rounded-3xl px-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -148,7 +148,7 @@ export function FeaturedProducts() {
           </h2>
 
           <div className="flex flex-wrap gap-2">
-            {featuredCategories.map((category) => (
+            {featuredCategories?.map((category) => (
               <button
                 key={category.id}
                 onClick={() => setActiveCategory(category.slug)}
@@ -165,7 +165,7 @@ export function FeaturedProducts() {
         </div>
 
         {/* Products Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
           {loading ? (
             // Loading skeletons
             [...Array(8)].map((_, index) => (
@@ -176,7 +176,7 @@ export function FeaturedProducts() {
               </div>
             ))
           ) : products.length > 0 ? (
-            products.map((product, index) => (
+            products?.map((product, index) => (
               <ProductCard key={product._id} product={product} index={index} />
             ))
           ) : (

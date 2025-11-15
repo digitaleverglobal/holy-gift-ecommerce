@@ -165,7 +165,7 @@ function CategoryListDisplay({ categories }: { categories: ICategory[] }) {
           <Link
             key={category._id}
             href={`/categories/${category.slug}`}
-            className="group flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100/50 transition-all duration-200 border border-transparent hover:border-gray-300 hover:shadow-sm"
+            className="group flex items-center space-x-3 p-3 rounded-lg  hover:bg-gray-100/50 transition-all duration-200 border border-b hover:border-gray-300 hover:shadow-sm"
           >
             <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-200 flex-shrink-0">
               <Image

@@ -74,8 +74,8 @@ export default function CampaignContent2({ campaigns }: Props) {
   if (!campaigns || campaigns.length === 0) return null;
 
   return (
-    <section className="py-6 bg-white border-b border-gray-300">
-      <div className="container mx-auto px-4">
+    <section className="py-6 border-b border-gray-300">
+      <div className=" mx-auto px-4">
         <div className="space-y-8">
           {campaigns.map((campaign, index) => (
             <CampaignCard key={campaign._id || index} campaign={campaign} />

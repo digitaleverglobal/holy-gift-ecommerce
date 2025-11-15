@@ -122,7 +122,7 @@ export function ProductCard({
                 </div>
 
                 {/* Product Info */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between">
+                <div className="flex-1 min-w-0 flex flex-col  justify-between">
                   <div>
                     <Link
                       href={`${
@@ -146,8 +146,8 @@ export function ProductCard({
                   </div>
 
                   {/* Price and Buy Now Button */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2   ">
+                    <div className="flex items-center gap-1">
                       <span className="font-bold text-primary text-lg">
                         {formatPrice(
                           product.special_price || product.regular_price
@@ -161,7 +161,6 @@ export function ProductCard({
                         )}
                     </div>
 
-                    {/* Buy Now Button */}
                     <Link
                       href={`${
                         product.is_campaigned_product
@@ -176,9 +175,9 @@ export function ProductCard({
                         disabled={isLoading}
                       >
                         {isLoading ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          <Loader2 className="w-4 h-4  animate-spin" />
                         ) : (
-                          <ShoppingCart className="w-4 h-4 mr-2" />
+                          <ShoppingCart className="w-4 h-4 " />
                         )}
                         {isLoading ? "Loading..." : "Buy Now"}
                       </Button>

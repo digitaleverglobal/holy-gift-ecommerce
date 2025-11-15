@@ -92,7 +92,7 @@ export function ProductCard2({
                 </Link>
 
                 {discount > 0 && (
-                  <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-semibold px-2 py-1 rounded">
+                  <div className="absolute top-2 left-2 bg-red-500  text-xs font-semibold px-2 py-1 rounded">
                     -{discount}%
                   </div>
                 )}
@@ -120,7 +120,7 @@ export function ProductCard2({
                     )}
 
                   <Link href={`/products/${product.slug}`}>
-                    <h3 className="font-medium text-base text-white hover:text-amber-400 transition-colors line-clamp-2 mb-2">
+                    <h3 className="font-medium text-base  hover:text-amber-400 transition-colors line-clamp-2 mb-2">
                       {product.title}
                     </h3>
                   </Link>
@@ -128,7 +128,7 @@ export function ProductCard2({
 
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-bold text-lg text-white">
+                    <span className="font-bold text-lg ">
                       {formatPrice(
                         product.special_price || product.regular_price
                       )}
@@ -150,7 +150,7 @@ export function ProductCard2({
                   >
                     <Button
                       size="sm"
-                      className="bg-amber-600 hover:bg-amber-700 text-white px-4 h-9"
+                      className="bg-amber-600 hover:bg-amber-700  px-4 h-9"
                       onClick={() => setIsLoading(true)}
                       disabled={isLoading}
                     >
@@ -179,7 +179,7 @@ export function ProductCard2({
       transition={{ duration: 0.3, delay: index * 0.05 }}
       className="h-full"
     >
-      <Card className="group py-0 hover:shadow-lg transition-all duration-300 overflow-hidden border border-gray-600 bg-gray-800 h-full flex flex-col">
+      <Card className="group py-0 hover:shadow-lg transition-all duration-300 overflow-hidden border border-gray-300 bg-white  h-full flex flex-col">
         <CardContent className="p-0 flex flex-col h-full">
           {/* Image Container - Fixed aspect ratio */}
           <div className="relative aspect-square overflow-hidden bg-gray-700">
@@ -195,7 +195,7 @@ export function ProductCard2({
 
             {/* Discount Badge */}
             {discount > 0 && (
-              <div className="absolute top-3 left-3 bg-red-500 text-white text-xs font-semibold px-2.5 py-1 rounded-sm">
+              <div className="absolute top-3 left-3 bg-red-500  text-xs font-semibold px-2.5 py-1 rounded-sm">
                 -{discount}%
               </div>
             )}
@@ -219,7 +219,7 @@ export function ProductCard2({
               }`}
             >
               <h3
-                className="font-medium text-sm text-white hover:text-amber-400 transition-colors mb-3 line-clamp-2"
+                className="font-medium text-sm  hover:text-amber-400 transition-colors mb-3 line-clamp-2"
                 style={{ minHeight: "2.5rem" }}
               >
                 {product.title}
@@ -231,7 +231,7 @@ export function ProductCard2({
 
             {/* Price */}
             <div className="flex items-baseline gap-2 mb-3">
-              <span className="font-bold text-lg text-white">
+              <span className="font-bold text-lg ">
                 {formatPrice(product.special_price || product.regular_price)}
               </span>
               {product.special_price &&
@@ -252,7 +252,7 @@ export function ProductCard2({
               className="block"
             >
               <Button
-                className="w-full bg-gradient-to-tr from-amber-600 to-amber-400 hover:from-amber-700 hover:to-amber-600 text-white h-10 font-medium transition-colors"
+                className="w-full bg-gradient-to-tr from-amber-600 to-amber-400 hover:from-amber-700 hover:to-amber-600  h-10 font-medium transition-colors"
                 onClick={() => setIsLoading(true)}
                 disabled={isLoading}
               >

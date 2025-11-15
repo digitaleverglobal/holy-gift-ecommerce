@@ -28,12 +28,11 @@ const Template2: React.FC = async () => {
 
   return (
     <>
-      <main className="w-full bg-white">
-        <div className="bg-white">
-          <div className="bg-white">
+      <main className="w-full ">
+        <div className="bg-[url('/bg2.jpg')] bg-no-repeat bg-cover">
+          <div className="bg-white/85">
             <div className="w-full md:max-w-5/6 mx-auto">
               <Template2HeroSection />
-              <TrustBadge2 />
             </div>
           </div>
         </div>
@@ -45,7 +44,7 @@ const Template2: React.FC = async () => {
           <FeaturedCategories2 />
 
           <FeaturedProducts2 />
-
+          <TrustBadge2 />
           <HighlightProducts />
         </div>
       </main>

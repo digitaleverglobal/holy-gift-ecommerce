@@ -300,9 +300,12 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
             </div>
 
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <Button variant="outline" size="sm" className="px-2 py-1">
-                <FaCartPlus className="w-4 h-4 mr-1" />
-                Buy Now
+              <Button
+                variant="outline"
+                size="sm"
+                className="px-2 py-1 bg-gradient-to-b from-green-50 to-green-100 hover:from-green-100 hover:to-green-200"
+              >
+                🛒 Buy Now
               </Button>
             </div>
           </div>
@@ -370,8 +373,8 @@ function CampaignCard({
                       "title"
                     )} ${
                       titleIndex === 0
-                        ? "text-2xl lg:text-2xl"
-                        : "text-base lg:text-lg"
+                        ? "text-2xl lg:text-2xl text-center"
+                        : "text-base! lg:text-lg! text-gray-700"
                     }`}
                   >
                     {title}
@@ -385,7 +388,7 @@ function CampaignCard({
                   initial={{ opacity: 0, x: -30 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.2 + 0.5 }}
-                  className={`text-muted-foreground leading-relaxed line-clamp-3 prose prose-sm max-w-none ${getFontClass(
+                  className={`text-muted-foreground leading-relaxed  line-clamp-2 prose prose-sm max-w-none ${getFontClass(
                     campaign.description,
                     "description"
                   )}`}
@@ -547,7 +550,7 @@ function CampaignCard({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               {campaign.products.slice(0, 6).map((product, productIndex) => (
                 <motion.div
                   key={product.variant_id}
@@ -599,20 +602,20 @@ function CampaignContent() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       {/* Section Header */}
-      <div className="text-center space-y-4 w-full">
+      <div className="text-center space-y-2 md:space-y-4 w-full">
         <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
-          Special Campaigns
+          🎉Special Campaigns🎉
         </h2>
-        <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+        <p className="text-sm md:text-lg text-muted-foreground  mx-auto leading-relaxed">
           Discover our exclusive campaigns featuring amazing deals and curated
           product collections
         </p>
       </div>
 
       {/* All Campaigns - Individual Sections */}
-      <div className="space-y-12">
+      <div className="space-y-4">
         {campaigns.map((campaign, index) => (
           <motion.div
             key={campaign._id}
@@ -625,7 +628,7 @@ function CampaignContent() {
 
             {/* Campaign Separator */}
             {index < campaigns.length - 1 && (
-              <div className="mt-16 flex justify-center">
+              <div className="mt-6 flex justify-center">
                 <div className="w-32 h-px bg-gradient-to-r from-transparent via-muted-foreground/30 to-transparent"></div>
               </div>
             )}
@@ -638,8 +641,8 @@ function CampaignContent() {
 
 export function CampaignSection() {
   return (
-    <section className="py-6 ">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="py-6 md:py-12 ">
+      <div className="">
         <CampaignContent />
       </div>
     </section>
