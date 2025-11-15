@@ -41,7 +41,7 @@ import { Input } from "@/components/ui/input";
 import Pagination from "@/components/Shared/Pagination";
 import { toast } from "sonner";
 import ManufactureForm from "./ManufactureForm";
-import { Product } from "../../types/products.types";
+import { IProductVariant } from "../../types/products.types";
 import api from "@/lib/api";
 import {
   Dialog,
@@ -53,26 +53,50 @@ import {
 } from "@/components/ui/dialog";
 
 // Types based on your schema
+export interface IInputProduct {
+  productVariant:
+    | string
+    | {
+        _id: string;
+        SKU: string;
+        product_unit: string;
+        stock: number;
+        product_id?: {
+          _id: string;
+          title: string;
+        };
+      };
+  quantity: number;
+}
+
 export interface IManufacture {
   _id: string;
-  inputProducts: string;
-  outputProduct: string;
-  inputUnit: number;
+  inputProducts: IInputProduct[];
+  outputProductVariant: string;
   totalOutput: number;
-  averageOutputPerUnit: number;
   note?: string;
   status: "completed" | "pending" | "cancelled";
   created_at: Date;
   updated_at: Date;
-  inputProductDetails?: {
+  inputProductVariantDetails?: Array<{
     _id: string;
-    title: string;
     SKU: string;
-  };
-  outputProductDetails?: {
+    product_unit: string;
+    stock: number;
+    product_id?: {
+      _id: string;
+      title: string;
+    };
+  }>;
+  outputProductVariantDetails?: {
     _id: string;
-    title: string;
     SKU: string;
+    product_unit: string;
+    stock: number;
+    product_id?: {
+      _id: string;
+      title: string;
+    };
   };
 }
 
@@ -80,8 +104,8 @@ interface ManufacturingTableProps {
   data: IManufacture[];
   total: number;
   page: number;
-  finalProducts: Product[];
-  rawMaterials: Product[];
+  finalProductVariants: IProductVariant[];
+  rawMaterialVariants: IProductVariant[];
 }
 
 // Confirmation Modal Component
@@ -165,8 +189,8 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
   data,
   total,
   page,
-  finalProducts,
-  rawMaterials,
+  finalProductVariants,
+  rawMaterialVariants,
 }) => {
   const limitOptions = [10, 25, 50, 100];
   const searchParams = useSearchParams();
@@ -386,7 +410,10 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
         const singleComplete = data as IManufacture;
         return {
           title: "Mark as Completed",
-          description: `Are you sure you want to mark this manufacturing process for "${singleComplete.outputProductDetails?.title}" as completed? This will update inventory levels.`,
+          description: `Are you sure you want to mark this manufacturing process for "${
+            singleComplete.outputProductVariantDetails?.product_id?.title ||
+            "this product"
+          }" as completed? This will update inventory levels.`,
           confirmText: "Mark as Completed",
           variant: "default" as const,
         };
@@ -395,7 +422,10 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
         const singleCancel = data as IManufacture;
         return {
           title: "Cancel Process",
-          description: `Are you sure you want to cancel the manufacturing process for "${singleCancel.outputProductDetails?.title}"? This action cannot be undone.`,
+          description: `Are you sure you want to cancel the manufacturing process for "${
+            singleCancel.outputProductVariantDetails?.product_id?.title ||
+            "this product"
+          }"? This action cannot be undone.`,
           confirmText: "Cancel Process",
           variant: "destructive" as const,
         };
@@ -404,7 +434,10 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
         const singleDelete = data as IManufacture;
         return {
           title: "Delete Record",
-          description: `Are you sure you want to delete the manufacturing record for "${singleDelete.outputProductDetails?.title}"? This action cannot be undone.`,
+          description: `Are you sure you want to delete the manufacturing record for "${
+            singleDelete.outputProductVariantDetails?.product_id?.title ||
+            "this product"
+          }"? This action cannot be undone.`,
           confirmText: "Delete Record",
           variant: "destructive" as const,
         };
@@ -497,31 +530,63 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
     },
     {
       accessorKey: "inputProduct",
-      header: "Input Product",
-      cell: ({ row }) => (
-        <div className="max-w-60">
-          <div className="font-medium">
-            {row.original.inputProductDetails?.title || "N/A"}
+      header: "Input Product Variants",
+      cell: ({ row }) => {
+        const totalInputUnits = row.original.inputProducts.reduce(
+          (sum, item) => sum + item.quantity,
+          0
+        );
+
+        return (
+          <div className="max-w-60 space-y-1">
+            {row.original.inputProducts.map((input, idx) => {
+              const variant =
+                typeof input.productVariant === "string"
+                  ? row.original.inputProductVariantDetails?.[idx]
+                  : input.productVariant;
+
+              return (
+                <div
+                  key={idx}
+                  className="border-b last:border-0 pb-1 last:pb-0"
+                >
+                  <div className="font-medium text-sm">
+                    {variant?.product_id?.title || "N/A"}
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    SKU: {variant?.SKU || "N/A"} | Unit:{" "}
+                    {variant?.product_unit || "N/A"}
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    Qty: {input.quantity} | Stock: {variant?.stock || 0}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="text-sm font-semibold pt-1 border-t">
+              Total Units: {totalInputUnits.toFixed(2)}
+            </div>
           </div>
-          <div className="text-sm text-gray-500">
-            SKU: {row.original.inputProductDetails?.SKU || "N/A"}
-          </div>
-          <div className="text-sm font-semibold">
-            Units: {row.original.inputUnit}
-          </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       accessorKey: "outputProduct",
-      header: "Output Product",
+      header: "Output Product Variant",
       cell: ({ row }) => (
         <div className="max-w-60">
           <div className="font-medium break-words whitespace-pre-wrap">
-            {row.original.outputProductDetails?.title || "N/A"}
+            {row.original.outputProductVariantDetails?.product_id?.title ||
+              "N/A"}
+          </div>
+          <div className="text-sm text-gray-500">
+            SKU: {row.original.outputProductVariantDetails?.SKU || "N/A"} |
+            Unit:{" "}
+            {row.original.outputProductVariantDetails?.product_unit || "N/A"}
           </div>
           <div className="text-sm font-semibold">
-            Total: {row.original.totalOutput}
+            Total Output: {row.original.totalOutput} | Stock:{" "}
+            {row.original.outputProductVariantDetails?.stock || 0}
           </div>
         </div>
       ),
@@ -529,14 +594,23 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
     {
       accessorKey: "efficiency",
       header: "Efficiency",
-      cell: ({ row }) => (
-        <div className="text-center">
-          <div className="font-bold text-lg">
-            {row.original.averageOutputPerUnit.toFixed(2)}
+      cell: ({ row }) => {
+        const totalInputUnits = row.original.inputProducts.reduce(
+          (sum, item) => sum + item.quantity,
+          0
+        );
+        const efficiency =
+          totalInputUnits > 0
+            ? (row.original.totalOutput / totalInputUnits).toFixed(2)
+            : "0.00";
+
+        return (
+          <div className="text-center">
+            <div className="font-bold text-lg">{efficiency}</div>
+            <div className="text-xs text-gray-500">Output per Unit</div>
           </div>
-          <div className="text-xs text-gray-500">Output per Unit</div>
-        </div>
-      ),
+        );
+      },
     },
     {
       accessorKey: "note",
@@ -592,8 +666,8 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
               <DropdownMenuItem asChild>
                 <ManufactureForm
                   manufacture={manufacture}
-                  finalProducts={finalProducts}
-                  rawMaterials={rawMaterials}
+                  finalProductVariants={finalProductVariants}
+                  rawMaterialVariants={rawMaterialVariants}
                   disabled={isLoading}
                 />
               </DropdownMenuItem>
@@ -790,8 +864,8 @@ const ManufacturingTable: React.FC<ManufacturingTableProps> = ({
                     row.original.status === "completed"
                       ? "bg-green-50 hover:bg-green-100"
                       : row.original.status === "cancelled"
-                        ? "bg-red-50 hover:bg-red-100"
-                        : ""
+                      ? "bg-red-50 hover:bg-red-100"
+                      : ""
                   }
                 >
                   {row.getVisibleCells().map((cell) => (
