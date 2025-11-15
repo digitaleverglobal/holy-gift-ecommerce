@@ -10,7 +10,7 @@ const purchaseSchema = new Schema<IPurchase>(
       required: true,
     },
     purchase_date: { type: Date, required: true },
-    invoice_no: { type: Number, required: true },
+    invoice_no: { type: String, required: true, unique: true },
     product_total: { type: Number, required: true },
     discount_amount: { type: Number, default: 0 },
     supplier_payable_amount: { type: Number, required: true },

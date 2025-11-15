@@ -38,6 +38,8 @@ import { Supplier } from "../../suppliers/types/supplier.types";
 import { ProductWithVariant } from "../types/purchase.types";
 import { createPaymentHistory } from "../../paymentHistory/lib/api/paymentHistory.api";
 import HeaderPurchase from "./HeaderPurchase";
+import { getDefaultInvoiceNo } from "../utils/invoiceGenerator";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
@@ -53,7 +55,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
       products: [],
       supplierId: "",
       date: new Date().toISOString().split("T")[0],
-      invoiceNo: 0,
+      invoiceNo: getDefaultInvoiceNo(),
       productTotal: 0,
       discount: 0,
       supplierPayableAmount: 0,
@@ -205,7 +207,7 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
       const purchaseData = {
         supplier_id: data.supplierId,
         purchase_date: new Date(data.date).toISOString(),
-        invoice_no: Number(data.invoiceNo) || 0,
+        invoice_no: data.invoiceNo,
         product_total: data.productTotal,
         discount_amount: data.discount || 0,
         supplier_payable_amount: data.supplierPayableAmount,
@@ -232,7 +234,6 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
           payment_note: data.note || "",
         };
         const response = await createPaymentHistory(paymentData);
-        console.log("Payment history created:", response);
       }
 
       toast.success("Purchase created successfully!");
@@ -250,8 +251,11 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
 
   return (
     <div className="bg-gradient-to-br from-background via-muted/20 to-primary/5 ">
-      <div className="container mx-auto px-4 py-6">
-        <HeaderPurchase title="Purchase Create" />
+      <div className=" mx-auto  ">
+        <HeaderPurchase
+          title="Purchase Create"
+          subtitle="Create and manage your purchases efficiently."
+        />
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
           <Card className="gradient-card shadow-card border-dashed border-primary/30 border-2 py-2">
@@ -556,7 +560,8 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
                       <SelectContent>
                         {suppliers?.map((supplier) => (
                           <SelectItem key={supplier._id} value={supplier._id}>
-                            {supplier.name} ({supplier.previous_due})
+                            {supplier.name} (
+                            {formatCurrency(supplier.previous_due)})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -592,10 +597,10 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
                       Invoice/Chalan No
                     </Label>
                     <Input
-                      type="number"
+                      type="text"
                       className="h-12 border-2 focus:border-primary/50 bg-background"
-                      placeholder="Enter invoice number..."
-                      {...form.register("invoiceNo", { valueAsNumber: true })}
+                      placeholder="CH001"
+                      {...form.register("invoiceNo")}
                     />
                     {form.formState.errors.invoiceNo && (
                       <p className="text-destructive text-sm font-medium">

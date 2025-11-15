@@ -9,6 +9,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatPhoneBangladeshi } from "@/utils/phoneFormatter";
+import { formatCurrency } from "@/utils/formatCurrency";
 import {
   Calendar,
   Mail,
@@ -39,16 +41,12 @@ export function ViewSupplierDialog({
 
   if (!supplier) return null;
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
+  const formatCurrencyLocal = (amount: number) => {
+    return formatCurrency(amount);
   };
 
-  const formatPhone = (phone: number) => {
-    const phoneStr = phone.toString();
-    return phoneStr.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
+  const formatPhone = (phone: string | number) => {
+    return formatPhoneBangladeshi(phone);
   };
 
   const handleCopy = async (text: string, fieldName: string) => {
@@ -121,22 +119,24 @@ export function ViewSupplierDialog({
                   <div>
                     <p className="font-medium">Email</p>
                     <p className="text-sm text-muted-foreground">
-                      {supplier.email}
+                      {supplier.email || "No email provided"}
                     </p>
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleCopy(supplier.email, "Email")}
-                  className="h-8 w-8 p-0"
-                >
-                  {copiedField === "Email" ? (
-                    <Check className="h-4 w-4 text-green-500" />
-                  ) : (
-                    <Copy className="h-4 w-4" />
-                  )}
-                </Button>
+                {supplier.email && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleCopy(supplier.email!, "Email")}
+                    className="h-8 w-8 p-0"
+                  >
+                    {copiedField === "Email" ? (
+                      <Check className="h-4 w-4 text-green-500" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </Button>
+                )}
               </div>
 
               <div className="flex items-center justify-between p-3 border rounded-lg bg-white">

@@ -1,9 +1,9 @@
 export interface Supplier {
   _id: string;
   name: string;
-  email: string;
+  email?: string;
   address: string;
-  phone: number;
+  phone: string;
   previous_due: number;
   created_at: string;
   updated_at: string;
@@ -53,17 +53,17 @@ export interface SupplierSummaryResponse {
 
 export interface CreateSupplierData {
   name: string;
-  email: string;
+  email?: string;
   address: string;
-  phone: number;
+  phone: string;
   previous_due: number;
 }
 
 export interface UpdateSupplierData {
   name: string;
-  email: string;
+  email?: string;
   address: string;
-  phone: number;
+  phone: string;
   previous_due: number;
 }
 

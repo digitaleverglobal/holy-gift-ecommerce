@@ -13,9 +13,9 @@ export interface ProductVariant {
 export interface Supplier {
   _id: string;
   name: string;
-  email: string;
+  email?: string;
   address: string;
-  phone: number;
+  phone: string;
   previous_due: number;
   created_at: string;
   updated_at: string;
@@ -26,7 +26,7 @@ export interface Purchase {
   product_variant_id: ProductVariant;
   supplier_id: Supplier;
   purchase_date: string;
-  invoice_no: number;
+  invoice_no: string;
   product_total: number;
   discount_amount: number;
   supplier_payable_amount: number;
@@ -43,7 +43,7 @@ export interface Purchase {
 export interface CreatePurchaseData {
   supplier_id: string;
   purchase_date: string;
-  invoice_no: number;
+  invoice_no: string;
   product_total: number;
   discount_amount: number;
   supplier_payable_amount: number;
@@ -145,7 +145,7 @@ export type PurchaseForView = {
   _id: string;
   supplier_id: Supplier;
   purchase_date: string;
-  invoice_no: number;
+  invoice_no: string;
   product_total: number;
   discount_amount: number;
   supplier_payable_amount: number;

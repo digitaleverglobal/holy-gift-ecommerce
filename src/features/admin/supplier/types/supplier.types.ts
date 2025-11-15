@@ -3,9 +3,9 @@ import mongoose, { type Document } from "mongoose";
 export interface ISupplier extends Document {
   _id: mongoose.Types.ObjectId;
   name: string;
-  email: string;
+  email?: string;
   address: string;
-  phone: number;
+  phone: string;
   previous_due: number;
   created_at: Date;
   updated_at: Date;
@@ -14,9 +14,9 @@ export interface ISupplier extends Document {
 export interface SupplierResponse {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   address: string;
-  phone: number;
+  phone: string;
   previous_due: number;
   created_at: string;
   updated_at: string;

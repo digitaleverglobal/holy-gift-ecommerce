@@ -137,13 +137,15 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Check if email already exists
-    const existingSupplier = await SupplierModel.findOne({
-      email: supplierData.email.toLowerCase(),
-    });
+    // Check if email already exists (only if email is provided)
+    if (supplierData.email) {
+      const existingSupplier = await SupplierModel.findOne({
+        email: supplierData.email.toLowerCase(),
+      });
 
-    if (existingSupplier) {
-      throw new BadRequestError("Email already exists");
+      if (existingSupplier) {
+        throw new BadRequestError("Email already exists");
+      }
     }
 
     // Check if phone already exists
@@ -158,7 +160,7 @@ export async function POST(request: NextRequest) {
     // Create supplier using Mongoose model
     const supplier = new SupplierModel({
       ...supplierData,
-      email: supplierData.email.toLowerCase(),
+      email: supplierData.email ? supplierData.email.toLowerCase() : undefined,
     });
     await supplier.save();
 

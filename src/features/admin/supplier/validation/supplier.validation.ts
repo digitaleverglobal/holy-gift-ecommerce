@@ -6,16 +6,26 @@ export const createSupplierSchema = z.object({
     .min(2, "Name must be at least 2 characters")
     .max(100, "Name cannot exceed 100 characters")
     .trim(),
-  email: z.string().email("Invalid email format").trim().toLowerCase(),
+  email: z
+    .string()
+    .email("Invalid email format")
+    .trim()
+    .toLowerCase()
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   address: z
     .string()
     .min(5, "Address must be at least 5 characters")
     .max(500, "Address cannot exceed 500 characters")
     .trim(),
-  phone: z.coerce
-    .number()
-    .int("Phone must be a valid number")
-    .positive("Phone must be a positive number"),
+  phone: z
+    .string()
+    .min(11, "Phone number must be exactly 11 digits")
+    .max(11, "Phone number must be exactly 11 digits")
+    .regex(
+      /^0\d{10}$/,
+      "Phone must be 11 digits starting with 0 (e.g., 01701741656)"
+    ),
   previous_due: z.coerce.number().default(0),
 });
 
@@ -31,17 +41,22 @@ export const updateSupplierSchema = z.object({
     .email("Invalid email format")
     .trim()
     .toLowerCase()
-    .optional(),
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   address: z
     .string()
     .min(5, "Address must be at least 5 characters")
     .max(500, "Address cannot exceed 500 characters")
     .trim()
     .optional(),
-  phone: z.coerce
-    .number()
-    .int("Phone must be a valid number")
-    .positive("Phone must be a positive number")
+  phone: z
+    .string()
+    .min(11, "Phone number must be exactly 11 digits")
+    .max(11, "Phone number must be exactly 11 digits")
+    .regex(
+      /^0\d{10}$/,
+      "Phone must be 11 digits starting with 0 (e.g., 01701741656)"
+    )
     .optional(),
   previous_due: z.coerce.number().optional(),
 });
