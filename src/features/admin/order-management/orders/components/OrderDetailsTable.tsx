@@ -52,6 +52,7 @@ import {
 } from "@/features/admin/customers/utils/customer";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { sendToSteadFast } from "@/features/admin/order-details/actions/sendToSteadFast";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -81,6 +82,7 @@ export function OrderDetailsTable({
     useState<string>("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
+  const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
 
   const {
     expandedRowId,
@@ -716,6 +718,114 @@ export function OrderDetailsTable({
     }
   };
 
+  // Bulk Send to Steadfast Functionality
+  const handleBulkSendToSteadfast = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("Please select at least one order");
+      return;
+    }
+
+    // Filter only confirmed orders from selected rows
+    const confirmedOrders = selectedRows.filter(
+      (order) => order.order_status === "confirmed"
+    );
+
+    if (confirmedOrders.length === 0) {
+      toast.error(
+        "No confirmed orders selected. Only confirmed orders can be sent to Steadfast."
+      );
+      return;
+    }
+
+    if (confirmedOrders.length !== selectedRows.length) {
+      toast.warning(
+        `Only ${confirmedOrders.length} out of ${selectedRows.length} selected orders are confirmed and will be sent to Steadfast.`
+      );
+    }
+
+    setIsSendingToSteadfast(true);
+
+    try {
+      // Process all confirmed orders
+      const promises = confirmedOrders.map(async (order) => {
+        try {
+          const steadfastData = {
+            invoice: order.invoice_id,
+            recipient_name: order.customer?.name || "Customer",
+            recipient_phone: order.customer?.phone || "",
+            alternative_phone: "", // Not available in this type
+            recipient_email: "", // Not available in this type
+            recipient_address: order.shipping_address,
+            cod_amount: order.due_amount > 0 ? order.due_amount : 0,
+            item_description:
+              order.items
+                ?.map(
+                  (item: any) =>
+                    `${
+                      item.product_variant_id?.product_id?.title || "Product"
+                    } (${item.quantity}x)`
+                )
+                .join(", ") || "Order items",
+            total_lot: order.items?.length || 1,
+            delivery_type: 0,
+          };
+
+          const response = await sendToSteadFast(order._id, steadfastData);
+
+          if (response && response.data) {
+            return {
+              orderId: order._id,
+              invoiceId: order.invoice_id,
+              success: true,
+            };
+          } else {
+            throw new Error("Failed to send to Steadfast");
+          }
+        } catch (error) {
+          console.error(
+            `Error sending order ${order._id} to Steadfast:`,
+            error
+          );
+          return {
+            orderId: order._id,
+            invoiceId: order.invoice_id,
+            success: false,
+            error: error instanceof Error ? error.message : "Unknown error",
+          };
+        }
+      });
+
+      const results = await Promise.all(promises);
+      const successCount = results.filter((r) => r.success).length;
+      const failedCount = results.length - successCount;
+
+      if (successCount > 0) {
+        toast.success(
+          `Successfully sent ${successCount} order(s) to Steadfast`
+        );
+      }
+
+      if (failedCount > 0) {
+        const failedOrders = results
+          .filter((r) => !r.success)
+          .map((r) => r.invoiceId || r.orderId)
+          .join(", ");
+        toast.error(
+          `Failed to send ${failedCount} order(s) to Steadfast: ${failedOrders}`
+        );
+      }
+
+      // Clear selections and refresh
+      setSelectedRows([]);
+      router.refresh();
+    } catch (error) {
+      console.error("Bulk Steadfast send error:", error);
+      toast.error("Failed to send orders to Steadfast");
+    } finally {
+      setIsSendingToSteadfast(false);
+    }
+  };
+
   // Get available status options based on current tab and selected orders
   const getAvailableStatusOptions = () => {
     if (query.ref === "all") {
@@ -1155,12 +1265,12 @@ Due: ${row.original.due_amount}
                         (row.original as any).steadfast_status === "delivered"
                           ? "bg-green-100 text-green-800"
                           : (row.original as any).steadfast_status ===
-                              "in_review"
-                            ? "bg-yellow-100 text-yellow-800"
-                            : (row.original as any).steadfast_status ===
-                                "cancelled"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-blue-100 text-blue-800"
+                            "in_review"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : (row.original as any).steadfast_status ===
+                            "cancelled"
+                          ? "bg-red-100 text-red-800"
+                          : "bg-blue-100 text-blue-800"
                       }`}
                     >
                       {(row.original as any).steadfast_status}
@@ -1684,6 +1794,60 @@ Due: ${row.original.due_amount}
                       ]
                     }
                   </strong>
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Send to Steadfast Section - Only show when in confirmed tab or viewing confirmed orders */}
+          {(query.ref === "confirmed" ||
+            selectedRows.some(
+              (order) => order.order_status === "confirmed"
+            )) && (
+            <div>
+              <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
+                Send to Steadfast
+              </h5>
+              <div className="">
+                <Button
+                  onClick={handleBulkSendToSteadfast}
+                  disabled={
+                    selectedRows.length === 0 ||
+                    isSendingToSteadfast ||
+                    selectedRows.filter(
+                      (order) => order.order_status === "confirmed"
+                    ).length === 0
+                  }
+                  className="bg-gradient-to-b from-orange-400 to-orange-700 hover:bg-orange-700 mt-2 text-white flex items-center gap-2"
+                >
+                  <Truck className="h-4 w-4" />
+                  {isSendingToSteadfast
+                    ? "Sending... to Steadfast"
+                    : "Send to Steadfast"}
+                </Button>
+              </div>
+              {selectedRows.length > 0 && (
+                <p className="text-sm text-gray-600 mt-2">
+                  {
+                    selectedRows.filter(
+                      (order) => order.order_status === "confirmed"
+                    ).length
+                  }{" "}
+                  confirmed orders selected
+                  {selectedRows.length >
+                    selectedRows.filter(
+                      (order) => order.order_status === "confirmed"
+                    ).length && (
+                    <span className="text-yellow-600">
+                      {" "}
+                      (
+                      {selectedRows.length -
+                        selectedRows.filter(
+                          (order) => order.order_status === "confirmed"
+                        ).length}{" "}
+                      non-confirmed orders will be skipped)
+                    </span>
+                  )}
                 </p>
               )}
             </div>
