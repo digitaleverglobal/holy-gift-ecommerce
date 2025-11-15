@@ -196,19 +196,90 @@ function TopHeaderBar({
 
   return (
     <div
-      className="py-2"
+      className="py-2 overflow-x-auto"
       style={{
         backgroundColor: topNavbarBgColor,
         color: topNavbarTextColor,
       }}
     >
-      <div className=" w-full md:max-w-5/6 mx-auto md:px-0 px-4">
-        <div className="flex items-center justify-between text-sm">
-          {/* Welcome Message */}
-          <div className="flex  items-center space-x-4">
-            <span>
-              Need any help?{" "}
+      <div className="w-full md:max-w-5/6 mx-auto md:px-0 px-4">
+        {/* Mobile Layout (stacked) */}
+        <div className="flex flex-col space-y-2 sm:hidden">
+          {/* Help Section */}
+          <div className="flex items-center justify-center text-xs">
+            <span className="text-center">
+              Need help?{" "}
+              {siteConfig?.customer_support_number && (
+                <>
+                  <a
+                    href={`tel:${siteConfig?.customer_support_number}`}
+                    className=""
+                  >
+                    Call: {siteConfig?.customer_support_number}
+                  </a>
+                  {" or "}
+                </>
+              )}
               <Link href="/support" className="text-amber-400 ">
+                Contact support
+              </Link>{" "}
+              🎧
+            </span>
+          </div>
+
+          {/* Track Order & Social Links */}
+          <div className="flex items-center justify-center space-x-4 text-xs">
+            <Link
+              href="/track-my-order"
+              className="text-amber-400  flex items-center"
+            >
+              🚚 Track order
+            </Link>
+
+            {socialLinks && socialLinks.length > 0 && (
+              <div className="flex items-center space-x-2">
+                <span className="text-xs">Follow:</span>
+                <div className="flex items-center space-x-1">
+                  {socialLinks
+                    .filter((social) => social.isActive)
+                    .sort((a, b) => a.priority - b.priority)
+                    .slice(0, 3) // Limit to 3 icons on mobile
+                    .map((social) => (
+                      <Link
+                        key={social.platform}
+                        href={social.url}
+                        className="hover:text-gray-300 transition-colors"
+                        aria-label={`Follow us on ${social.platform}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <SocialIcon name={social.platform} />
+                      </Link>
+                    ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Tablet and Desktop Layout */}
+        <div className="hidden sm:flex items-center justify-between text-sm">
+          {/* Welcome Message */}
+          <div className="flex items-center space-x-2 lg:space-x-4">
+            <span className="whitespace-nowrap text-xs lg:text-sm">
+              Need any help?{" "}
+              {siteConfig?.customer_support_number && (
+                <>
+                  <a
+                    href={`tel:${siteConfig?.customer_support_number}`}
+                    className=" hover:no-"
+                  >
+                    Call: {siteConfig?.customer_support_number}
+                  </a>
+                  <span className="px-1 lg:px-2"> or</span>
+                </>
+              )}
+              <Link href="/support" className="text-amber-400  hover:no-">
                 Contact support
               </Link>
               🎧
@@ -217,18 +288,23 @@ function TopHeaderBar({
 
           {/* Social Links */}
           {socialLinks && socialLinks.length > 0 && (
-            <div className="flex items-center flex-col sm:flex-row gap-0 sm:gap-2">
-              <div className="flex items-center space-x-4">
-                <span>
+            <div className="flex items-center space-x-2 lg:space-x-4">
+              <div className="flex items-center space-x-2 lg:space-x-4">
+                <span className="whitespace-nowrap text-xs lg:text-sm">
                   🚚
-                  <Link href="/track-my-order" className="text-amber-400 ">
+                  <Link
+                    href="/track-my-order"
+                    className="text-amber-400  hover:no- ml-1"
+                  >
                     Track your order
                   </Link>
                 </span>
               </div>
-              <div className="flex flex-wrap items-center space-x-4">
-                <span>Follow us:</span>
-                <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 lg:space-x-4">
+                <span className="whitespace-nowrap text-xs lg:text-sm">
+                  Follow us:
+                </span>
+                <div className="flex items-center space-x-1 lg:space-x-2">
                   {socialLinks
                     .filter((social) => social.isActive)
                     .sort((a, b) => a.priority - b.priority)

@@ -195,7 +195,7 @@ export function ProductCard2({
 
             {/* Discount Badge */}
             {discount > 0 && (
-              <div className="absolute top-3 left-3 bg-red-500  text-xs font-semibold px-2.5 py-1 rounded-sm">
+              <div className="absolute top-3 left-3 bg-red-500 text-white  text-xs font-semibold px-2.5 py-1 rounded-sm">
                 -{discount}%
               </div>
             )}
