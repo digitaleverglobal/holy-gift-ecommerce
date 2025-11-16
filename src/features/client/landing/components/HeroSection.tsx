@@ -19,6 +19,7 @@ interface HeroSectionData {
   banner_image: string;
   feature_product_1?: string;
   feature_product_2?: string;
+  feature_product_3?: string;
   status: string;
   created_at: string;
   updated_at: string;
@@ -149,7 +150,7 @@ async function FeaturedProductCard({
   const image = product.images?.[0];
   return (
     <Link href={`/products/${product.slug}`}>
-      <div className="group bg-card rounded-md p-4 my-2 border border-border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:border-primary/20">
+      <div className="group bg-card rounded-md px-4 py-3 mb-2 border border-border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:border-primary/20">
         <div className="flex items-center space-x-4">
           {image && (
             <div className="relative overflow-hidden rounded-xl">
@@ -162,7 +163,7 @@ async function FeaturedProductCard({
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-card-foreground line-clamp-2 text-lg mb-2 group-hover:text-primary transition-colors">
+            <h3 className="font-semibold text-card-foreground line-clamp-2 text-md mb-2 group-hover:text-primary transition-colors">
               {product.title}
             </h3>
             <div className="flex flex-wrap items-center space-x-2">
@@ -207,28 +208,32 @@ async function FeaturedProductsSection({
   const product2 = heroSection.feature_product_2
     ? await getProduct(heroSection.feature_product_2)
     : null;
+  const product3 = heroSection.feature_product_3
+    ? await getProduct(heroSection.feature_product_3)
+    : null;
 
   // Only show section if at least one product exists
-  const hasValidProducts = product1 || product2;
+  const hasValidProducts = product1 || product2 || product3;
 
   if (!hasValidProducts) {
     return null;
   }
 
   return (
-    <div className="space-y-6">
+    <div className="">
       <div className="text-center lg:text-left">
-        <h2 className="text-2xl font-bold text-foreground mb-1">
-          Featured Products
+        <h2 className="text-xl text-center bg-amber-50/60 font-semibold text-foreground mb-1">
+          🛒 Discover our top picks
         </h2>
-        <p className="text-muted-foreground">Discover our top picks</p>
       </div>
-
       {product1 && (
         <FeaturedProductCard productPromise={Promise.resolve(product1)} />
       )}
       {product2 && (
         <FeaturedProductCard productPromise={Promise.resolve(product2)} />
+      )}
+      {product3 && (
+        <FeaturedProductCard productPromise={Promise.resolve(product3)} />
       )}
     </div>
   );
@@ -248,8 +253,11 @@ export async function HeroSection() {
   const product2 = heroSection.feature_product_2
     ? await getProduct(heroSection.feature_product_2)
     : null;
+  const product3 = heroSection.feature_product_3
+    ? await getProduct(heroSection.feature_product_3)
+    : null;
 
-  const hasValidProducts = product1 || product2;
+  const hasValidProducts = product1 || product2 || product3;
 
   return (
     <section>
@@ -280,6 +288,7 @@ export async function HeroSection() {
             <Suspense
               fallback={
                 <div className="space-y-6">
+                  <ProductCardSkeleton />
                   <ProductCardSkeleton />
                   <ProductCardSkeleton />
                 </div>

@@ -47,8 +47,8 @@ export default function TrustBadge2() {
   const duplicatedFeatures = [...trustFeatures, ...trustFeatures];
 
   return (
-    <section className="py-16 mt-32 md:mt-0 overflow-hidden bg-white">
-      <div className="container mx-auto px-4 mb-8">
+    <section className="py-10  md:mt-0 overflow-hidden bg-white">
+      <div className=" mx-auto px-4 mb-8">
         <div className="text-center">
           <h2 className="text-3xl font-bold text-gray-800 mb-2">
             Why Shop With Us

@@ -288,8 +288,37 @@ export default function CustomerInformationCard({
                 <div className="relative flex-1">
                   <Input
                     id="mobile"
-                    placeholder="01XXXXXXXXX"
+                    placeholder="+8801XXXXXXXXX"
                     {...register("mobile")}
+                    onChange={(e) => {
+                      let value = e.target.value;
+
+                      // Format phone number to ensure +88 prefix
+                      if (value && !value.startsWith("+88")) {
+                        // Remove any existing non-numeric characters except +
+                        let cleanPhone = value.replace(/[^\d+]/g, "");
+
+                        // If it starts with 88, add +
+                        if (cleanPhone.startsWith("88")) {
+                          value = "+" + cleanPhone;
+                        }
+                        // If it starts with 01 or 1 (local format), add +88
+                        else if (cleanPhone.startsWith("01")) {
+                          value = "+88" + cleanPhone;
+                        } else if (
+                          cleanPhone.startsWith("1") &&
+                          cleanPhone.length <= 10
+                        ) {
+                          value = "+880" + cleanPhone;
+                        }
+                        // If it's just numbers without any prefix
+                        else if (cleanPhone && !cleanPhone.startsWith("+")) {
+                          value = "+88" + cleanPhone;
+                        }
+                      }
+
+                      setValue("mobile", value);
+                    }}
                   />
                   {isLookingUp && (
                     <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />

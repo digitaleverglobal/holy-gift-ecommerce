@@ -641,5 +641,5 @@ input[type="number"] {
 /* Firefox support for modern scrollbar */
 .custom-scrollbar-modern {
   scrollbar-width: thin;
-  scrollbar-color: #7b7b7b #1f2937;
+  scrollbar-color: #ffffff #bdbdbd;
 }

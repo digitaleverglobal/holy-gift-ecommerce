@@ -10,10 +10,12 @@ import { FeaturedProducts2 } from "./components/Template2/FeaturedProducts2";
 import { FeaturedCategories2 } from "./components/Template2/FeaturedCategories2";
 import OrderTrack2 from "./components/Template2/OrderTrack2";
 import { NewsletterSection2 } from "./components/Template2/NewsletterSection2";
+import ContactSupportCTA from "./components/ContactSupportCTA";
 
 const Template2: React.FC = async () => {
   // Fetch site configuration for WhatsApp number
-  let whatsappNumber = "+8801712345678"; // fallback
+  let whatsappNumber = "+880170000000"; // fallback
+  let customer_support_number = "+880170000000"; // fallback
   try {
     const siteConfigResponse = await getCachedSiteConfig();
     if (
@@ -21,6 +23,9 @@ const Template2: React.FC = async () => {
       siteConfigResponse?.data?.site_config?.whatsapp_number
     ) {
       whatsappNumber = siteConfigResponse.data.site_config.whatsapp_number;
+      customer_support_number =
+        siteConfigResponse.data.site_config.customer_support_number ??
+        customer_support_number;
     }
   } catch (error) {
     console.error("Error fetching site config for WhatsApp:", error);
@@ -28,12 +33,11 @@ const Template2: React.FC = async () => {
 
   return (
     <>
-      <main className="w-full bg-white">
-        <div className="bg-white">
-          <div className="bg-white">
+      <main className="w-full ">
+        <div className="bg-[url('/bg2.jpg')] bg-no-repeat bg-cover">
+          <div className="bg-white/85">
             <div className="w-full md:max-w-5/6 mx-auto">
               <Template2HeroSection />
-              <TrustBadge2 />
             </div>
           </div>
         </div>
@@ -45,13 +49,13 @@ const Template2: React.FC = async () => {
           <FeaturedCategories2 />
 
           <FeaturedProducts2 />
-
+          <TrustBadge2 />
           <HighlightProducts />
         </div>
       </main>
-      <OrderTrack2 />
+      {/* <OrderTrack2 /> */}
       {/* <NewsletterSection2 /> */}
-
+      <ContactSupportCTA customer_support_number={customer_support_number} />
       {/* WhatsApp Floating Button */}
       <WhatsAppFloat
         phoneNumber={whatsappNumber}

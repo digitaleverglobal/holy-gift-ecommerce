@@ -64,7 +64,7 @@ export function EditSupplierDialog({
         name: supplier.name,
         email: supplier.email,
         address: supplier.address,
-        phone: supplier.phone.toString(),
+        phone: String(supplier.phone),
         previous_due: supplier.previous_due.toString(),
       });
     }
@@ -77,9 +77,9 @@ export function EditSupplierDialog({
     try {
       const supplierData: UpdateSupplierData = {
         name: data.name,
-        email: data.email,
+        email: data.email || undefined,
         address: data.address,
-        phone: Number.parseInt(data.phone),
+        phone: String(data.phone),
         previous_due: Number.parseFloat(data.previous_due),
       };
 
@@ -162,9 +162,10 @@ export function EditSupplierDialog({
                         type="tel"
                         placeholder="017XXXXXXXX"
                         {...field}
-                        onChange={(e) =>
-                          field.onChange(e.target.value.replace(/\D/g, ""))
-                        }
+                        onChange={(e) => {
+                          const cleaned = e.target.value.replace(/\D/g, "");
+                          field.onChange(cleaned);
+                        }}
                       />
                     </FormControl>
                     <FormDescription>

@@ -83,13 +83,15 @@ export function EditHeroSectionDialog({
   const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
   const [searchTerm1, setSearchTerm1] = useState("");
   const [searchTerm2, setSearchTerm2] = useState("");
+  const [searchTerm3, setSearchTerm3] = useState("");
 
   const form = useForm<UpdateHeroSectionRequest>({
     resolver: zodResolver(updateHeroSectionSchema),
     defaultValues: {
       banner_image: "",
-      feature_product_1: "",
-      feature_product_2: "",
+      feature_product_1: "none",
+      feature_product_2: "none",
+      feature_product_3: "none",
       status: "active",
     },
   });
@@ -161,8 +163,9 @@ export function EditHeroSectionDialog({
         const heroSection = response.data;
         form.reset({
           banner_image: heroSection.banner_image,
-          feature_product_1: heroSection.feature_product_1 || "",
-          feature_product_2: heroSection.feature_product_2 || "",
+          feature_product_1: heroSection.feature_product_1 || "none",
+          feature_product_2: heroSection.feature_product_2 || "none",
+          feature_product_3: heroSection.feature_product_3 || "none",
           status: heroSection.status,
         });
         setCurrentImageUrl(heroSection.banner_image);
@@ -204,8 +207,18 @@ export function EditHeroSectionDialog({
 
       const submitData: UpdateHeroSectionRequest = {
         banner_image: imageUrl || currentImageUrl,
-        feature_product_1: data.feature_product_1 || undefined,
-        feature_product_2: data.feature_product_2 || undefined,
+        feature_product_1:
+          data.feature_product_1 && data.feature_product_1 !== "none"
+            ? data.feature_product_1
+            : undefined,
+        feature_product_2:
+          data.feature_product_2 && data.feature_product_2 !== "none"
+            ? data.feature_product_2
+            : undefined,
+        feature_product_3:
+          data.feature_product_3 && data.feature_product_3 !== "none"
+            ? data.feature_product_3
+            : undefined,
         status: data.status,
       };
 
@@ -242,6 +255,7 @@ export function EditHeroSectionDialog({
       setCurrentImageUrl("");
       setSearchTerm1("");
       setSearchTerm2("");
+      setSearchTerm3("");
     }
     onOpenChange(newOpen);
   };
@@ -321,7 +335,7 @@ export function EditHeroSectionDialog({
                 </FormDescription>
               </FormItem>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
                 <FormField
                   control={form.control}
                   name="feature_product_1"
@@ -333,7 +347,7 @@ export function EditHeroSectionDialog({
                         value={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger className="cursor-pointer border-purple-200 focus:border-purple-400">
+                          <SelectTrigger className="cursor-pointer w-full border-purple-200 focus:border-purple-400">
                             <SelectValue placeholder="Select featured product 1" />
                           </SelectTrigger>
                         </FormControl>
@@ -369,7 +383,7 @@ export function EditHeroSectionDialog({
                                     className="w-8 h-8 object-cover rounded"
                                   />
                                   <div>
-                                    <div className="font-medium">
+                                    <div className="font-medium max-w-sm truncate">
                                       {product.title || "Unknown Product"}
                                     </div>
                                     <div className="text-sm text-muted-foreground">
@@ -403,7 +417,7 @@ export function EditHeroSectionDialog({
                         value={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger className="cursor-pointer border-purple-200 focus:border-purple-400">
+                          <SelectTrigger className="cursor-pointer w-full border-purple-200 focus:border-purple-400">
                             <SelectValue placeholder="Select featured product 2" />
                           </SelectTrigger>
                         </FormControl>
@@ -439,7 +453,71 @@ export function EditHeroSectionDialog({
                                     className="w-8 h-8 object-cover rounded"
                                   />
                                   <div>
-                                    <div className="font-medium">
+                                    <div className="font-medium max-w-sm truncate">
+                                      {product.title || "Unknown Product"}
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">
+                                      ৳
+                                      {product.special_price ||
+                                        product.regular_price ||
+                                        0}
+                                    </div>
+                                  </div>
+                                </div>
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        Select a product to feature in the hero section
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="feature_product_3"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Featured Product 3</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="cursor-pointer w-full border-purple-200  focus:border-purple-400">
+                            <SelectValue placeholder="Select featured product 3" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="max-h-60">
+                          <SelectItem value="none">
+                            <span className="text-muted-foreground">None</span>
+                          </SelectItem>
+                          {availableProducts
+                            .filter(
+                              (product) =>
+                                product.title
+                                  .toLowerCase()
+                                  .includes(searchTerm3.toLowerCase()) ||
+                                product.slug
+                                  .toLowerCase()
+                                  .includes(searchTerm3.toLowerCase())
+                            )
+                            .map((product) => (
+                              <SelectItem key={product._id} value={product._id}>
+                                <div className="flex items-center gap-2">
+                                  <img
+                                    src={
+                                      (product.images && product.images[0]) ||
+                                      "/placeholder.jpg"
+                                    }
+                                    alt={product.title || "Product"}
+                                    className="w-8 h-8 object-cover rounded"
+                                  />
+                                  <div>
+                                    <div className="font-medium max-w-sm truncate">
                                       {product.title || "Unknown Product"}
                                     </div>
                                     <div className="text-sm text-muted-foreground">

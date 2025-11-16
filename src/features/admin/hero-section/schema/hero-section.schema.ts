@@ -18,6 +18,11 @@ const heroSectionSchema = new Schema<IHeroSection>(
       ref: "Product",
       required: false,
     },
+    feature_product_3: {
+      type: Schema.Types.ObjectId,
+      ref: "Product",
+      required: false,
+    },
     status: {
       type: String,
       enum: {
@@ -40,6 +45,7 @@ heroSectionSchema.index({ status: 1 });
 heroSectionSchema.index({ created_at: -1 });
 heroSectionSchema.index({ feature_product_1: 1 });
 heroSectionSchema.index({ feature_product_2: 1 });
+heroSectionSchema.index({ feature_product_3: 1 });
 
 // Prevent duplicate model compilation
 export const HeroSectionModel =

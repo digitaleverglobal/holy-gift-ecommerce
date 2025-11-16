@@ -15,7 +15,7 @@ const purchaseItemSchema = z.object({
 export const purchaseSchema = z.object({
   supplier_id: objectId,
   purchase_date: z.string().datetime(), // ISO date string
-  invoice_no: z.number().int().nonnegative(),
+  invoice_no: z.string().min(1, "Invoice/Chalan number is required"),
   product_total: z.number().nonnegative(),
   discount_amount: z.number().nonnegative().default(0),
   supplier_payable_amount: z.number().nonnegative(),

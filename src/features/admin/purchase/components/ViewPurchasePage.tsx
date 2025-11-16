@@ -16,6 +16,7 @@ import {
 import { PurchaseForView } from "../types/purchase.types";
 import ProductCardView from "./ProductCardView";
 import HeaderPurchase from "./HeaderPurchase";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 export default function ViewPurchasePage({
   purchase,
@@ -182,13 +183,13 @@ export default function ViewPurchasePage({
                       Product Total:
                     </span>
                     <span className="font-medium">
-                      {purchase.product_total.toFixed(2)}
+                      {formatCurrency(purchase.product_total)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Discount:</span>
                     <span className="font-medium text-red-600">
-                      -{purchase.discount_amount.toFixed(2)}
+                      -{formatCurrency(purchase.discount_amount)}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -201,7 +202,7 @@ export default function ViewPurchasePage({
                   <div className="flex justify-between text-lg font-bold">
                     <span>Grand Total:</span>
                     <span className="text-primary">
-                      {purchase.grand_total.toFixed(2)}
+                      {formatCurrency(purchase.grand_total)}
                     </span>
                   </div>
                 </div>
@@ -214,25 +215,25 @@ export default function ViewPurchasePage({
                       Supplier Payable:
                     </span>
                     <span className="font-medium">
-                      {purchase.supplier_payable_amount.toFixed(2)}
+                      {formatCurrency(purchase.supplier_payable_amount)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Paid Amount:</span>
                     <span className="font-medium text-green-600">
-                      {purchase.supplier_paid_amount.toFixed(2)}
+                      {formatCurrency(purchase.supplier_paid_amount)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Due Now:</span>
                     <span className="font-medium text-orange-600">
-                      {purchase.supplier_due_now.toFixed(2)}
+                      {formatCurrency(purchase.supplier_due_now)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Due:</span>
                     <span className="font-bold text-red-600">
-                      {purchase.supplier_total_due.toFixed(2)}
+                      {formatCurrency(purchase.supplier_total_due)}
                     </span>
                   </div>
                 </div>

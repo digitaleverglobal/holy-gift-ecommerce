@@ -13,6 +13,7 @@ import ProductsTable from "./ProductsTable";
 import OrderDetailsCard from "./OrderDetailsCard";
 import OrderSummaryCard from "./OrderSummaryCard";
 import { OrderPaymentsForm } from "./OrderPaymentsForm";
+import { CourierSuccessRateCard } from "./CourierSuccessRateCard";
 
 // API Error handling utility
 interface ApiError {
@@ -359,6 +360,9 @@ export default function CreateOrderForm() {
             watch={watch}
             errors={errors}
           />
+
+          {/* Courier Success Rate Section */}
+          <CourierSuccessRateCard mobileNumber={watch("mobile") || ""} />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Products Section */}

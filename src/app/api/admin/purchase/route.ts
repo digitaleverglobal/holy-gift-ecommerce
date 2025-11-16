@@ -140,10 +140,13 @@ export async function POST(request: NextRequest) {
     const purchaseDoc = purchase[0]; // create([]) returns array when session is passed
 
     // 💰 2. Update supplier due
+    // Update supplier's previous_due with the amount that's actually due (payable - paid)
+    // const actualDueAmount =
+    //   purchaseCore.supplier_payable_amount - purchaseCore.supplier_paid_amount;
     const supplierdue = await SupplierModel.findByIdAndUpdate(
       purchaseCore.supplier_id,
-      { $inc: { previous_due: purchaseCore.supplier_due_now } },
-      { session }
+      { previous_due: purchaseCore.supplier_total_due },
+      { session, new: true }
     );
 
     // 📦 3. Create purchase items + update stock

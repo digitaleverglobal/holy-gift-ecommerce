@@ -11,11 +11,12 @@ export const printInvoiceDemo = () => {
     invoiceNumber: "INV-2024-001",
     orderDate: new Date().toISOString(),
     customer: {
-      name: "John Doe",
-      phone: "+1-555-0123",
-      email: "john@example.com",
-      address: "123 Main Street, Anytown, CA 12345",
-      district: "California",
+      name: "Ahmed Rahman",
+      phone: "+880 1712-345678",
+      email: "ahmed.rahman@example.com",
+      address: "House 25, Road 7, Dhanmondi",
+      district: "Dhaka",
+      thana: "Dhanmondi",
     },
     items: [
       {
@@ -42,6 +43,11 @@ export const printInvoiceDemo = () => {
     orderNote: "Please handle with care",
     staffNote: "Priority customer",
     courierName: "Express Delivery",
+    siteConfig: {
+      customer_support_number: "+880 17 195 50005",
+      whatsapp_number: "+880 17 195 50005",
+      office_address: "Uttara-11, Dhaka, Bangladesh",
+    },
   };
 
   // Sample invoice settings

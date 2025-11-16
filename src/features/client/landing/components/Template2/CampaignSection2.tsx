@@ -98,8 +98,8 @@ function CampaignContent() {
 
 export function CampaignSection2() {
   return (
-    <section className="py-6 bg-white">
-      <div className="max-w-7xl mx-auto  sm:px-6 lg:px-8">
+    <section className="py-6 md:py-10 ">
+      <div className=" mx-auto  ">
         <CampaignContent />
       </div>
     </section>

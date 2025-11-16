@@ -12,14 +12,19 @@ const supplierSchema = new Schema<ISupplier>(
     },
     email: {
       type: String,
-      required: [true, "Email is required"],
+      required: false,
       unique: true,
+      sparse: true, // Allow multiple documents with null/undefined email
       trim: true,
       lowercase: true,
-      match: [
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-        "Please provide a valid email address",
-      ],
+      validate: {
+        validator: function (value: string) {
+          // Only validate email format if email is provided
+          if (!value) return true;
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+        },
+        message: "Please provide a valid email address",
+      },
     },
     address: {
       type: String,
@@ -29,13 +34,14 @@ const supplierSchema = new Schema<ISupplier>(
       maxlength: [500, "Address cannot exceed 500 characters"],
     },
     phone: {
-      type: Number,
+      type: String,
       required: [true, "Phone number is required"],
       validate: {
-        validator: function (value: number) {
-          return value > 0 && Number.isInteger(value);
+        validator: function (value: string) {
+          // Should be 11 digits starting with 0
+          return /^0\d{10}$/.test(value);
         },
-        message: "Phone must be a valid positive integer",
+        message: "Phone must be 11 digits starting with 0 (e.g., 01701741656)",
       },
     },
     previous_due: {

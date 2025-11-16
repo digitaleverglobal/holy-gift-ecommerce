@@ -68,7 +68,7 @@ export default function EditPurchasePage({
       })),
       supplierId: purchase.supplier_id._id,
       date: new Date(purchase.purchase_date).toISOString().split("T")[0],
-      invoiceNo: purchase.invoice_no || 0,
+      invoiceNo: String(purchase.invoice_no) || "CH001",
       productTotal: purchase.product_total || 0,
       discount: purchase.discount_amount || 0,
       supplierPayableAmount: purchase.supplier_payable_amount || 0,
@@ -202,7 +202,7 @@ export default function EditPurchasePage({
       const purchaseData = {
         supplier_id: data.supplierId,
         purchase_date: new Date(data.date).toISOString(),
-        invoice_no: Number(data.invoiceNo) || 0,
+        invoice_no: data.invoiceNo,
         product_total: data.productTotal,
         discount_amount: data.discount || 0,
         supplier_payable_amount: data.supplierPayableAmount,
@@ -237,8 +237,11 @@ export default function EditPurchasePage({
 
   return (
     <div className="bg-gradient-to-br from-background via-muted/20 to-primary/5">
-      <div className="container mx-auto px-4 py-6">
-        <HeaderPurchase title="Purchase Edit" />
+      <div className=" mx-auto ">
+        <HeaderPurchase
+          title="Purchase Edit"
+          subtitle="Edit and manage your purchases efficiently."
+        />
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
           <Card className="gradient-card shadow-card border-dashed border-primary/30 border-2 py-2">
@@ -475,7 +478,7 @@ export default function EditPurchasePage({
                           </td>
                           <td className="p-4">
                             <div className="font-bold text-lg text-primary">
-                              $
+                              ৳
                               {watchedProducts[index]?.subtotal?.toFixed(2) ||
                                 "0.00"}
                             </div>

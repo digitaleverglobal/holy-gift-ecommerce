@@ -42,6 +42,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Purchase } from "../types/purchase.types";
 import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 interface PurchaseDataTableProps {
   data: Purchase[];
@@ -179,7 +180,9 @@ export function PurchaseDataTable({
       },
       cell: ({ row }) => (
         <div className="cursor-pointer hover:text-primary transition-colors text-center">
-          <div className="font-medium">{row.original.product_total}</div>
+          <div className="font-medium">
+            {formatCurrency(row.original.product_total)}
+          </div>
         </div>
       ),
     },
@@ -231,7 +234,9 @@ export function PurchaseDataTable({
       },
       cell: ({ row }) => (
         <div className="cursor-pointer hover:text-primary transition-colors text-center">
-          <div className="font-medium">{row.original.discount_amount ?? 0}</div>
+          <div className="font-medium">
+            {formatCurrency(row.original.discount_amount ?? 0)}
+          </div>
         </div>
       ),
     },
@@ -259,7 +264,7 @@ export function PurchaseDataTable({
       },
       cell: ({ row }) => (
         <div className="font-medium cursor-pointer hover:text-primary transition-colors text-center">
-          ৳{row.getValue<number>("grand_total").toFixed(2)}
+          {formatCurrency(row.getValue<number>("grand_total"))}
         </div>
       ),
     },

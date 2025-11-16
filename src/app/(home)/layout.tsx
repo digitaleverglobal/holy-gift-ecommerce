@@ -91,15 +91,15 @@ export default async function HomeLayout({
         <Suspense fallback={<NavigationSkeleton />}>
           <NavigationWrapper />
         </Suspense>
-        {/* bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 */}
+
         <div
           className={` ${
             currentTemplate.template_number === 1
               ? "bg-[#F6F4ED]"
-              : "bg-gradient-to-br from-gray-900 via-slate-800 to-gray-900"
+              : "bg-[url('/bg2.jpg')] bg-repeat bg-contain"
           }`}
         >
-          {children}
+          <div className="bg-white/85">{children}</div>
         </div>
         <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
           <FooterWrapper />

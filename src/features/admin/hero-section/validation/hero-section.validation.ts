@@ -10,6 +10,10 @@ export const createHeroSectionSchema = z.object({
     .string()
     .regex(/^[0-9a-fA-F]{24}$/, "Feature product 2 must be a valid ObjectId")
     .optional(),
+  feature_product_3: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, "Feature product 3 must be a valid ObjectId")
+    .optional(),
   status: z.enum(["active", "inactive"]).default("active"),
 });
 

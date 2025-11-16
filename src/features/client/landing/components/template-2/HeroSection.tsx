@@ -21,6 +21,7 @@ interface HeroSectionData {
   banner_image: string;
   feature_product_1?: string;
   feature_product_2?: string;
+  feature_product_3?: string;
   status: string;
   created_at: string;
   updated_at: string;
@@ -163,13 +164,17 @@ async function FeaturedProductsSection({
   const product2Promise = heroSection.feature_product_2
     ? getProduct(heroSection.feature_product_2)
     : Promise.resolve(null);
+  const product3Promise = heroSection.feature_product_3
+    ? getProduct(heroSection.feature_product_3)
+    : Promise.resolve(null);
 
-  const [product1, product2] = await Promise.all([
+  const [product1, product2, product3] = await Promise.all([
     product1Promise,
     product2Promise,
+    product3Promise,
   ]);
 
-  const validProducts = [product1, product2].filter(
+  const validProducts = [product1, product2, product3].filter(
     (p): p is Product => p !== null
   );
 
@@ -185,7 +190,9 @@ async function FeaturedProductsSection({
           className={`grid gap-6 md:gap-8 ${
             validProducts.length === 1
               ? "grid-cols-1 max-w-4xl mx-auto"
-              : "grid-cols-1 lg:grid-cols-2"
+              : validProducts.length === 2
+              ? "grid-cols-1 lg:grid-cols-2"
+              : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
           }`}
         >
           {validProducts.map((product) => (
@@ -207,7 +214,9 @@ export async function HeroSection() {
   }
 
   const hasFeaturedProducts =
-    heroSection.feature_product_1 || heroSection.feature_product_2;
+    heroSection.feature_product_1 ||
+    heroSection.feature_product_2 ||
+    heroSection.feature_product_3;
 
   return (
     <section className="w-full bg-gray-50">
@@ -236,7 +245,8 @@ export async function HeroSection() {
               // Fallback now also sits within a spaced container
               <div className="w-full px-4 sm:px-6">
                 <div className="max-w-7xl mx-auto">
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                    <ProductBannerSkeleton />
                     <ProductBannerSkeleton />
                     <ProductBannerSkeleton />
                   </div>

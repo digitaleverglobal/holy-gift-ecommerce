@@ -4,7 +4,12 @@ import { useState, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Printer, Save, SkipForward } from "lucide-react";
+import { Printer, Save, SkipForward, Copy, Check } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { OrderUpdateService } from "../services/orderUpdateService";
 import { toast } from "sonner";
 import { ShippingInformationCard } from "./ShippingInformationCard";
@@ -49,6 +54,7 @@ export function OrderDetailsPage({
   const [isPending, startTransition] = useTransition();
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
 
   // State for tracking product updates
   const [productUpdates, setProductUpdates] = useState<
@@ -57,6 +63,85 @@ export function OrderDetailsPage({
 
   // State to trigger re-renders when shipping info changes
   const [shippingInfoChanged, setShippingInfoChanged] = useState(false);
+
+  // Copy functionality
+  const handleCopyWithFeedback = async (text: string, itemId: string) => {
+    const success = await copyToClipboard(text);
+    if (success) {
+      setCopiedItems((prev) => new Set(prev).add(itemId));
+      toast.success("Copied to clipboard!");
+
+      // Reset the tick after 2 seconds
+      setTimeout(() => {
+        setCopiedItems((prev) => {
+          const newSet = new Set(prev);
+          newSet.delete(itemId);
+          return newSet;
+        });
+      }, 2000);
+    } else {
+      toast.error("Failed to copy to clipboard");
+    }
+  };
+
+  // Robust copy to clipboard function with fallback
+  const copyToClipboard = async (text: string): Promise<boolean> => {
+    try {
+      // Try modern clipboard API first
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+
+      // Fallback method for older browsers or non-HTTPS
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      textArea.style.top = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      const result = document.execCommand("copy");
+      textArea.remove();
+      return result;
+    } catch (error) {
+      console.error("Failed to copy text: ", error);
+      return false;
+    }
+  };
+
+  // CopyButton component with tick feedback
+  const CopyButton = ({
+    text,
+    itemId,
+    size = 15,
+    className = "cursor-pointer",
+  }: {
+    text: string;
+    itemId: string;
+    size?: number;
+    className?: string;
+  }) => {
+    const isCopied = copiedItems.has(itemId);
+
+    return (
+      <div
+        className={`${className} ${isCopied ? "text-green-600" : ""}`}
+        onClick={() => handleCopyWithFeedback(text, itemId)}
+      >
+        {isCopied ? (
+          <Check
+            size={size}
+            className="animate-in fade-in-0 zoom-in-95 duration-200"
+          />
+        ) : (
+          <Copy size={size} />
+        )}
+      </div>
+    );
+  };
 
   // Merge original products with updates for display
   const getUpdatedProducts = (): IOrderProduct[] => {
@@ -602,9 +687,33 @@ export function OrderDetailsPage({
         <div className="mb-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-semibold text-gray-900">
-                Order Details - {orderData.invoiceId}
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-semibold text-gray-900">
+                  Order Details - {orderData.invoiceId}
+                </h1>
+                <CopyButton
+                  text={`
+${orderData.shippingAddress?.name || ""} 
+${orderData.shippingAddress?.address || ""} 
+${orderData.shippingAddress?.mobile || ""} 
+-------------------------------------
+${
+  orderData.products
+    ?.map((item) => {
+      return `${item.name} - ${item.variant} - Qty: ${item.quantity} - Price: ${item.unitPrice}`;
+    })
+    .join("\n") || ""
+}
+-------------------------------------
+Shipping: ${orderData.orderSummary?.shippingCharge ?? "N/A"}
+Total: ${orderData.orderSummary?.grandTotal ?? "N/A"}
+Paid: ${orderData.orderSummary?.paidAmount ?? "N/A"}
+Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
+`}
+                  itemId={`order-details-${orderData.id}`}
+                  size={16}
+                />
+              </div>
               <p className="text-gray-600 mt-1">
                 Created on {new Date(orderData.createdAt).toLocaleDateString()}
                 {isUpdating && (
@@ -740,21 +849,42 @@ export function OrderDetailsPage({
                   orderData.courierSuccessRates
                 )
                   .filter(([k]) =>
-                    ["pathao", "steadfast", "redx", "paperfly"].includes(k)
+                    [
+                      "pathao",
+                      "steadfast",
+                      "redx",
+                      "paperfly",
+                      "all",
+                      "customer",
+                    ].includes(k)
                   )
-                  .map(([k, v]: any) => ({
-                    courierName: k.charAt(0).toUpperCase() + k.slice(1),
-                    total: v.total,
-                    success: v.success,
-                    failed: v.failed,
-                    successRate: v.percentage,
-                    color:
+                  .map(([k, v]: any) => {
+                    // Handle special display names
+                    let courierName = k.charAt(0).toUpperCase() + k.slice(1);
+                    let color =
                       v.percentage > 80
                         ? "green"
                         : v.percentage > 50
                         ? "yellow"
-                        : "red",
-                  }))}
+                        : "red";
+
+                    if (k === "all") {
+                      courierName = "All Couriers";
+                      color = "blue"; // Different color for overall stats
+                    } else if (k === "customer") {
+                      courierName = "HolyGift";
+                      color = "gray"; // Different color for customer stats
+                    }
+
+                    return {
+                      courierName,
+                      total: v.total,
+                      success: v.success,
+                      failed: v.failed,
+                      successRate: v.percentage,
+                      color,
+                    };
+                  })}
               />
             )}
 

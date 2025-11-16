@@ -91,27 +91,6 @@ export function HeroSectionPage() {
 
   const columns: ColumnDef<HeroSection>[] = [
     {
-      id: "select",
-      header: ({ table }) => (
-        <input
-          type="checkbox"
-          checked={table.getIsAllPageRowsSelected()}
-          onChange={(e) => table.toggleAllPageRowsSelected(!!e.target.checked)}
-          className="rounded border border-gray-300"
-        />
-      ),
-      cell: ({ row }) => (
-        <input
-          type="checkbox"
-          checked={row.getIsSelected()}
-          onChange={(e) => row.toggleSelected(!!e.target.checked)}
-          className="rounded border border-gray-300"
-        />
-      ),
-      enableSorting: false,
-      enableHiding: false,
-    },
-    {
       accessorKey: "banner_image",
       header: "Banner Image",
       cell: ({ row }) => {
@@ -133,7 +112,7 @@ export function HeroSectionPage() {
       cell: ({ row }) => {
         const productId = row.getValue("feature_product_1") as string;
         if (!productId) {
-          return <span className="text-sm text-muted-foreground">None</span>;
+          return <span className="text-gray-500 italic">-</span>;
         }
 
         const product = productsMap[productId];
@@ -161,7 +140,35 @@ export function HeroSectionPage() {
       cell: ({ row }) => {
         const productId = row.getValue("feature_product_2") as string;
         if (!productId) {
-          return <span className="text-sm text-muted-foreground">None</span>;
+          return <span className="text-gray-500 italic">-</span>;
+        }
+
+        const product = productsMap[productId];
+        if (!product) {
+          return (
+            <span className="text-sm text-muted-foreground">Loading...</span>
+          );
+        }
+
+        return (
+          <div className="flex items-center gap-2">
+            <img
+              src={product.images[0] || "/placeholder.jpg"}
+              alt={product.title}
+              className="w-8 h-8 object-cover rounded"
+            />
+            <span className="text-sm font-medium">{product.title}</span>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "feature_product_3",
+      header: "Featured Product 3",
+      cell: ({ row }) => {
+        const productId = row.getValue("feature_product_3") as string;
+        if (!productId) {
+          return <span className="text-gray-500 italic">-</span>;
         }
 
         const product = productsMap[productId];
@@ -320,6 +327,8 @@ export function HeroSectionPage() {
             productIds.push(section.feature_product_1);
           if (section.feature_product_2)
             productIds.push(section.feature_product_2);
+          if (section.feature_product_3)
+            productIds.push(section.feature_product_3);
         });
 
         // Fetch product details
@@ -419,7 +428,7 @@ export function HeroSectionPage() {
         </DropdownMenu>
       </div>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border bg-white/85">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

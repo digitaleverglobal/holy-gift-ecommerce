@@ -17,7 +17,7 @@ export const purchaseSchema = z.object({
     .min(1, "Please add at least one product to continue"),
   supplierId: z.string().min(1, "Please select a supplier"),
   date: z.string().min(1, "Purchase date is required"),
-  invoiceNo: z.union([z.number(), z.nan()]).optional(),
+  invoiceNo: z.string().min(1, "Invoice/Chalan number is required"),
 
   productTotal: z.number(),
   discount: z.number().min(0, "Discount cannot be negative"),

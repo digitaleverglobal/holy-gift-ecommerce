@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useTransition, Suspense } from "react";
 import { Button } from "@/components/ui/button";
+import { formatPhoneBangladeshi } from "@/utils/phoneFormatter";
 import { Input } from "@/components/ui/input";
 import { Plus, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -192,9 +193,8 @@ export default function SuppliersPage({
     }
   };
 
-  const formatPhone = (phone: number) => {
-    const phoneStr = phone.toString();
-    return phoneStr.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
+  const formatPhone = (phone: string | number) => {
+    return formatPhoneBangladeshi(phone);
   };
 
   const getSortIcon = (field: SortField) => {

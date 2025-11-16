@@ -157,14 +157,26 @@ body{
   
   <div class="company-info">
     <div class="company-name">${settings.header_text || "Holy Gift"}</div>
-    <div>Uttara-11, Dhaka, Bangladesh</div>
-    <div><strong>Phone:</strong> 01712345678</div>
-    <div><strong>Email:</strong> info@holygift.com</div>
+    <div>www.holygift.com</div>
+    <div><strong>Phone:</strong> ${
+      data.siteConfig?.customer_support_number || "+880 17 195 50005"
+    }</div>
   </div>
 </div>
 
 <div class="invoice-details">
   <div><strong>Customer:</strong> ${data.customer.name}</div>
+  ${
+    data.customer.district
+      ? `<div><strong>District:</strong> ${data.customer.district}</div>`
+      : ""
+  }
+  ${
+    data.customer.thana
+      ? `<div><strong>Thana:</strong> ${data.customer.thana}</div>`
+      : ""
+  }
+  <div><strong>Address:</strong> ${data.customer.address}</div>
   <div><strong>Date:</strong> ${formatDate(data.orderDate)}</div>
   <div><strong>Invoice #:</strong> ${settings.order_prefix}${
     data.invoiceNumber

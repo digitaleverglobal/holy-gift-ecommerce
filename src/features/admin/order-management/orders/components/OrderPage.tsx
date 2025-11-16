@@ -18,6 +18,7 @@ const OrderPage = ({
   allOrderSources,
   orderStatusCount,
   invoiceSettings,
+  siteConfig,
 }: {
   data: OrderDetailsProps[];
   total: number;
@@ -28,6 +29,7 @@ const OrderPage = ({
   allOrderSources: IOrderSelectorProps[];
   orderStatusCount: IOrderStatusCount[];
   invoiceSettings?: IInvoiceSettings;
+  siteConfig?: any;
 }) => {
   return (
     <div>
@@ -45,6 +47,7 @@ const OrderPage = ({
         total={total}
         page={page}
         invoiceSettings={invoiceSettings}
+        siteConfig={siteConfig}
       />
     </div>
   );

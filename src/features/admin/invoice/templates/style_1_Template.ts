@@ -68,6 +68,9 @@ body{font-family:Arial,sans-serif;font-size:12px;max-width:210mm;margin:0 auto;p
   <div class="company-info">
     <h1>${settings.header_text}</h1>
     <p>www.holygift.com</p>
+    <p><strong>Phone:</strong> ${
+      data.siteConfig?.customer_support_number || "+880 17 195 50005"
+    }</p>
   </div>
   <div>
     <h2>INVOICE</h2>
@@ -82,7 +85,21 @@ body{font-family:Arial,sans-serif;font-size:12px;max-width:210mm;margin:0 auto;p
     <h3>Bill To</h3>
     <p><strong>${data.customer.name}</strong></p>
     <p>${data.customer.phone}</p>
-    ${!settings.hide_customer_address ? `<p>${data.customer.address}</p>` : ""}
+    ${
+      data.customer.district
+        ? `<p><strong>District:</strong> ${data.customer.district}</p>`
+        : ""
+    }
+    ${
+      data.customer.thana
+        ? `<p><strong>Thana:</strong> ${data.customer.thana}</p>`
+        : ""
+    }
+    ${
+      !settings.hide_customer_address
+        ? `<p><strong>Address:</strong> ${data.customer.address}</p>`
+        : ""
+    }
   </div>
   <div>
     <h3>Order Information</h3>

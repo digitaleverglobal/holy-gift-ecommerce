@@ -14,6 +14,7 @@ export interface IPrintInvoiceData {
     email?: string;
     address: string;
     district?: string;
+    thana?: string;
   };
   items: Array<{
     name: string;
@@ -37,6 +38,12 @@ export interface IPrintInvoiceData {
   courierInvId?: string;
   steadfastConsignmentId?: number;
   steadfastTrackingCode?: string;
+  // Site configuration
+  siteConfig?: {
+    customer_support_number?: string;
+    whatsapp_number?: string;
+    office_address?: string;
+  };
   // Multi-page support
   isMultiPage?: boolean;
   multiPageOrders?: IPrintInvoiceData[];

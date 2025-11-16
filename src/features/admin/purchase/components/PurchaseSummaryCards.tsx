@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { use } from "react";
 import { PurchaseSummaryResponse } from "../types/purchase.types";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 interface PurchaseSummaryCardsProps {
   summaryResponse: Promise<PurchaseSummaryResponse>;
@@ -68,7 +69,7 @@ export function PurchaseSummaryCards({
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-blue-600">
-            ${(Number(summary?.total_amount) ?? 0).toFixed(2)}
+            {formatCurrency(Number(summary?.total_amount) ?? 0)}
           </div>
           <p className="text-xs text-muted-foreground">Grand total</p>
         </CardContent>
@@ -81,7 +82,7 @@ export function PurchaseSummaryCards({
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-green-600">
-            ${summary.paid_amount.toFixed(2)}
+            {formatCurrency(summary.paid_amount)}
           </div>
           <p className="text-xs text-muted-foreground">Amount paid</p>
         </CardContent>
@@ -94,7 +95,7 @@ export function PurchaseSummaryCards({
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-red-600">
-            ${summary.due_amount.toFixed(2)}
+            {formatCurrency(summary.due_amount)}
           </div>
           <p className="text-xs text-muted-foreground">Amount due</p>
         </CardContent>

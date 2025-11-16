@@ -166,8 +166,6 @@ export const generateMockOrders = (
       payment_status:
         PAYMENT_STATUSES[Math.floor(Math.random() * PAYMENT_STATUSES.length)],
       invoice_id: `INV-${String(i + 1).padStart(6, "0")}`,
-      order_note: Math.random() > 0.7 ? "Please handle with care" : undefined,
-      staff_note: Math.random() > 0.8 ? "Priority customer" : undefined,
       courier:
         Math.random() > 0.3
           ? COURIERS[Math.floor(Math.random() * COURIERS.length)]
@@ -201,45 +199,44 @@ export const sampleInvoiceData = {
     name: "Ahmed Rahman",
     email: "ahmed.rahman@example.com",
     phone: "+880 1712-345678",
-    shipping_address: "House 25, Road 7, Dhanmondi, Dhaka-1205",
+    address: "House 25, Road 7, Dhanmondi",
+    district: "Dhaka",
+    thana: "Dhanmondi",
   },
-  company: {
-    name: "Your Company Name",
-    shipping_address:
-      "Company shipping_address Line 1\nCompany shipping_address Line 2",
-    phone: "+880 1700-000000",
-    email: "info@yourcompany.com",
-    website: "www.yourcompany.com",
-    // logo: "https://cdn.pixabay.com/photo/2017/03/16/21/18/logo-2150297_1280.png",
-  },
-  products: [
+  items: [
     {
-      id: "1",
       name: "iPhone 15 Pro - 128GB",
       sku: "IPH15P-128",
       quantity: 1,
-      price: 120000, // 1200 BDT in paisa
+      unitPrice: 120000, // 1200 BDT in paisa
       total: 120000,
     },
     {
-      id: "2",
       name: "AirPods Pro 2nd Gen",
       sku: "APP-2ND",
       quantity: 2,
-      price: 25000, // 250 BDT in paisa
+      unitPrice: 25000, // 250 BDT in paisa
       total: 50000,
     },
   ],
   subtotal: 170000, // 1700 BDT in paisa
-  tax: 0,
-  shipping: 10000, // 100 BDT in paisa
+  shippingCharge: 10000, // 100 BDT in paisa
   discount: 5000, // 50 BDT in paisa
   total: 175000, // 1750 BDT in paisa
-  barcode: "BARCODE-INV-000001",
-  notes: {
-    delivery: "Standard delivery within 3-5 business days",
-    packing: "Pack items securely to prevent damage",
-    staff: "Customer requested express shipping",
+  paymentMethod: "Cash on Delivery",
+  paid: 0,
+  paymentStatus: "pending",
+  orderNote: "Standard delivery within 3-5 business days",
+  staffNote: "Customer requested express shipping",
+  courierName: "Steadfast",
+  courier: "Steadfast",
+  courierInvId: "SF-000001",
+  steadfastConsignmentId: 12345678,
+  steadfastTrackingCode: "SF-TRK-000001",
+  siteConfig: {
+    customer_support_number: "+880 17 195 50005",
+    whatsapp_number: "+880 17 195 50005",
+    office_address: "Uttara-11, Dhaka, Bangladesh",
   },
 };
 

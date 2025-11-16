@@ -1,10 +1,10 @@
-import mongoose from "mongoose";
+import mongoose, { Document } from "mongoose";
 
 // Define TypeScript interface
 export interface IPurchase extends Document {
   supplier_id: mongoose.Types.ObjectId;
   purchase_date: Date;
-  invoice_no: number;
+  invoice_no: string;
   product_total: number;
   discount_amount: number;
   supplier_payable_amount: number;

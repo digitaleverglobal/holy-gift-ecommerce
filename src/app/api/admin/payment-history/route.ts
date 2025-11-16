@@ -136,17 +136,18 @@ export async function POST(request: NextRequest) {
         }
 
         // ✅ Calculate new due amount (ensure it doesn't go below 0)
-        const newDueAmount = Math.max(
-          0,
-          supplier.previous_due - paymentData.amount
-        );
+        // const newDueAmount = Math.max(
+        //   0,
+        //   supplier.previous_due - paymentData.amount
+        // );
+        // const newDueAmount = supplier.previous_due - paymentData.amount;
 
         // ✅ Update supplier's previous_due
-        await SupplierModel.findByIdAndUpdate(
-          paymentData.supplier_id,
-          { previous_due: newDueAmount },
-          { session: session_db }
-        );
+        // await SupplierModel.findByIdAndUpdate(
+        //   paymentData.supplier_id,
+        //   { previous_due: newDueAmount },
+        //   { session: session_db }
+        // );
 
         return payment[0];
       });

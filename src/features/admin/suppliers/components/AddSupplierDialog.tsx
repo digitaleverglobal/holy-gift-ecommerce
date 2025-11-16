@@ -62,9 +62,9 @@ export function AddSupplierDialog({
       // Transform string inputs to appropriate types
       const supplierData: CreateSupplierData = {
         name: data.name,
-        email: data.email,
+        email: data.email || undefined,
         address: data.address,
-        phone: Number.parseInt(data.phone),
+        phone: String(data.phone),
         previous_due: Number.parseFloat(data.previous_due),
       };
 
@@ -109,7 +109,7 @@ export function AddSupplierDialog({
             onSubmit={form.handleSubmit(handleSubmit)}
             className="space-y-6"
           >
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid items-start gap-4 md:grid-cols-2">
               <FormField
                 control={form.control}
                 name="name"
@@ -128,7 +128,7 @@ export function AddSupplierDialog({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email Address *</FormLabel>
+                    <FormLabel>Email Address </FormLabel>
                     <FormControl>
                       <Input
                         type="email"
@@ -141,7 +141,7 @@ export function AddSupplierDialog({
                 )}
               />
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid items-start gap-4 md:grid-cols-2">
               <FormField
                 control={form.control}
                 name="phone"
@@ -153,9 +153,10 @@ export function AddSupplierDialog({
                         type="tel"
                         placeholder="017XXXXXXXX"
                         {...field}
-                        onChange={(e) =>
-                          field.onChange(e.target.value.replace(/\D/g, ""))
-                        }
+                        onChange={(e) => {
+                          const cleaned = e.target.value.replace(/\D/g, "");
+                          field.onChange(cleaned);
+                        }}
                       />
                     </FormControl>
                     <FormDescription>
