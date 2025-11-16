@@ -81,6 +81,31 @@ interface CourierSuccessCardProps {
 }
 
 function CourierSuccessCard({ courierData }: CourierSuccessCardProps) {
+  // Get descriptive labels based on courier type
+  const getLabels = (courierName: string) => {
+    if (courierName === "HolyGift") {
+      return {
+        total: "Total ",
+        success: "Completed",
+        failed: "Cancelled",
+      };
+    } else if (courierName === "All Couriers") {
+      return {
+        total: "Total ",
+        success: "Delivered",
+        failed: "Cancelled",
+      };
+    } else {
+      return {
+        total: "Total",
+        success: "Success",
+        failed: "Failed",
+      };
+    }
+  };
+
+  const labels = getLabels(courierData.courierName);
+
   return (
     <div className="text-center space-y-2">
       <CircularProgress
@@ -91,9 +116,15 @@ function CourierSuccessCard({ courierData }: CourierSuccessCardProps) {
         <h3 className="font-semibold text-gray-900">
           {courierData.courierName}
         </h3>
-        <p className="text-sm text-gray-600">Total: {courierData.total}</p>
-        <p className="text-sm text-green-600">Success: {courierData.success}</p>
-        <p className="text-sm text-red-600">Failed: {courierData.failed}</p>
+        <p className="text-sm text-gray-600">
+          {labels.total}: {courierData.total}
+        </p>
+        <p className="text-sm text-green-600">
+          {labels.success}: {courierData.success}
+        </p>
+        <p className="text-sm text-red-600">
+          {labels.failed}: {courierData.failed}
+        </p>
       </div>
     </div>
   );
@@ -114,7 +145,7 @@ export function CourierSuccessRateSection({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
           {courierSuccessRates.map((courier, index) => (
             <CourierSuccessCard key={index} courierData={courier} />
           ))}
@@ -123,7 +154,11 @@ export function CourierSuccessRateSection({
         {/* Additional info text */}
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
-            এই গ্রাহকের জন্য বিভিন্ন কুরিয়ার এর সফল ডেলিভারি রেট
+            এই গ্রাহকের জন্য বিভিন্ন কুরিয়ার এর সফল ডেলিভারি রেট এবং অর্ডার
+            ইতিহাস
+          </p>
+          <p className="text-xs text-gray-500 mt-1">
+            Customer's courier success rates and order history statistics
           </p>
         </div>
       </CardContent>

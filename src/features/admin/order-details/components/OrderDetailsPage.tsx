@@ -740,21 +740,42 @@ export function OrderDetailsPage({
                   orderData.courierSuccessRates
                 )
                   .filter(([k]) =>
-                    ["pathao", "steadfast", "redx", "paperfly"].includes(k)
+                    [
+                      "pathao",
+                      "steadfast",
+                      "redx",
+                      "paperfly",
+                      "all",
+                      "customer",
+                    ].includes(k)
                   )
-                  .map(([k, v]: any) => ({
-                    courierName: k.charAt(0).toUpperCase() + k.slice(1),
-                    total: v.total,
-                    success: v.success,
-                    failed: v.failed,
-                    successRate: v.percentage,
-                    color:
+                  .map(([k, v]: any) => {
+                    // Handle special display names
+                    let courierName = k.charAt(0).toUpperCase() + k.slice(1);
+                    let color =
                       v.percentage > 80
                         ? "green"
                         : v.percentage > 50
                         ? "yellow"
-                        : "red",
-                  }))}
+                        : "red";
+
+                    if (k === "all") {
+                      courierName = "All Couriers";
+                      color = "blue"; // Different color for overall stats
+                    } else if (k === "customer") {
+                      courierName = "HolyGift";
+                      color = "gray"; // Different color for customer stats
+                    }
+
+                    return {
+                      courierName,
+                      total: v.total,
+                      success: v.success,
+                      failed: v.failed,
+                      successRate: v.percentage,
+                      color,
+                    };
+                  })}
               />
             )}
 

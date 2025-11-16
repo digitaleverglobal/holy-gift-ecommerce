@@ -26,10 +26,7 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { OrderPaymentModel } from "@/features/admin/orders/schema/orderPaymentSchema";
-import {
-  OrderNoteModel,
-  OrderNoteHelper,
-} from "@/features/admin/orders/schema/noteSchema";
+import { OrderNoteHelper } from "@/features/admin/orders/schema/noteSchema";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { z } from "zod";
@@ -38,7 +35,8 @@ import { z } from "zod";
 async function generateInvoiceId(): Promise<string> {
   try {
     const invoiceSettings = await InvoiceSettingsModel.findOne();
-    const orderPrefix = invoiceSettings?.order_prefix || "";
+    // const orderPrefix = invoiceSettings?.order_prefix || "";
+    const orderPrefix = "HG";
     const timestamp = Date.now().toString().slice(-6);
 
     if (orderPrefix && orderPrefix.trim() !== "") {

@@ -331,6 +331,31 @@ export async function GET(
       return total > 0 ? Math.round((delivered / total) * 100) : 0;
     };
 
+    // Get customer order statistics - calculate from Order table for accuracy
+    const customerId = (order.customer as any)?._id;
+    let customerTotalOrders = 0;
+    let customerCompletedOrders = 0;
+    let customerCancelledOrders = 0;
+
+    if (customerId) {
+      // Count total orders for this customer
+      customerTotalOrders = await OrderModel.countDocuments({
+        customer: customerId,
+      });
+
+      // Count completed/delivered orders for this customer
+      customerCompletedOrders = await OrderModel.countDocuments({
+        customer: customerId,
+        order_status: { $in: ["delivered", "completed"] },
+      });
+
+      // Count cancelled orders for this customer
+      customerCancelledOrders = await OrderModel.countDocuments({
+        customer: customerId,
+        order_status: "cancelled",
+      });
+    }
+
     const courierSuccessRates = courierHistory
       ? {
           pathao: {
@@ -384,6 +409,26 @@ export async function GET(
               courierHistory.total_parcels
             ),
           },
+          // All couriers combined - overall percentage
+          all: {
+            total: courierHistory.total_parcels,
+            success: courierHistory.total_delivered,
+            failed: courierHistory.total_cancel,
+            percentage: calculateSuccessRate(
+              courierHistory.total_delivered,
+              courierHistory.total_parcels
+            ),
+          },
+          // Customer order history statistics
+          customer: {
+            total: customerTotalOrders,
+            success: customerCompletedOrders,
+            failed: customerCancelledOrders,
+            percentage: calculateSuccessRate(
+              customerCompletedOrders,
+              customerTotalOrders
+            ),
+          },
         }
       : {
           pathao: { total: 0, success: 0, failed: 0, percentage: 0 },
@@ -392,6 +437,18 @@ export async function GET(
           paperfly: { total: 0, success: 0, failed: 0, percentage: 0 },
           bizmation: { total: 0, success: 0, failed: 0, percentage: 0 },
           total: { total: 0, success: 0, failed: 0, percentage: 0 },
+          // All couriers combined - fallback when no courier history
+          all: { total: 0, success: 0, failed: 0, percentage: 0 },
+          // Customer order history - fallback
+          customer: {
+            total: customerTotalOrders,
+            success: customerCompletedOrders,
+            failed: customerCancelledOrders,
+            percentage: calculateSuccessRate(
+              customerCompletedOrders,
+              customerTotalOrders
+            ),
+          },
         };
 
     // Transform data to match OrderDetails interface
