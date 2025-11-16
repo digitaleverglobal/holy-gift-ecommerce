@@ -3,9 +3,20 @@ import {
   SelectedProduct,
 } from "@/features/admin/daily-profit-loss/types/profitLoss";
 import { NextRequest, NextResponse } from "next/server";
+import { getServerAuthSession } from "@/lib/authOptions";
+import { connectToDatabase } from "@/database/db";
+import { DailyProfitLossModel } from "@/features/admin/daily-profit-loss/schema/dailyLossProfitSchema";
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await getServerAuthSession();
+    if (!session || !session.user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
     const {
       date,
       products,
@@ -55,13 +66,50 @@ export async function POST(request: NextRequest) {
       returnPercentage,
     };
 
+    // Save to database
+    await connectToDatabase();
+    const dailyProfitLoss = await DailyProfitLossModel.create({
+      date: new Date(date),
+      totalProducts: products.length,
+      totalRevenue,
+      adjustedRevenue,
+      returnAmount,
+      totalCost,
+      totalProfit,
+      profitMargin,
+      marketingSpends,
+      otherExpenses,
+      returnPercentage,
+      products: products.map((p) => ({
+        _id: p._id,
+        title: p.title || p.product_id?.title || "Unknown",
+        SKU: p.SKU,
+        special_price: p.special_price,
+        costPrice: p.costPrice,
+        unitsSold: p.unitsSold,
+        totalRevenue: p.totalRevenue,
+        totalCost: p.totalCost,
+        profit: p.profit,
+      })),
+      created_by: session.user._id,
+    });
+
     return NextResponse.json({
       success: true,
       data: summary,
+      savedRecord: dailyProfitLoss,
+      message: "Profit/Loss calculated and saved successfully",
     });
   } catch (error) {
+    console.error("Error calculating profit/loss:", error);
     return NextResponse.json(
-      { success: false, error: "Failed to calculate profit/loss" },
+      {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to calculate profit/loss",
+      },
       { status: 500 }
     );
   }

@@ -3,8 +3,10 @@ import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { CancelReasonModel } from "@/features/admin/generalSettings/cancelReason/schema/cancelReasonSchema";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
+import mongoose from "mongoose";
 import {
   AuthenticationError,
   BadRequestError,
@@ -99,6 +101,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
   ],
   in_courier: [
     "in_courier",
+    "hold",
     "delivered",
     "completed",
     "pending_return",
@@ -286,8 +289,23 @@ async function updateOrderItemsStock(
  */
 export async function PUT(req: Request) {
   try {
-    const { orderId, status, followUpDate, followUpNote, holdReason } =
-      await req.json();
+    const {
+      orderId,
+      status,
+      followUpDate,
+      followUpNote,
+      holdReason,
+      cancelReasonId,
+      cancelNote,
+    } = await req.json();
+
+    console.log("📥 Request Body:", {
+      orderId,
+      status,
+      cancelReasonId,
+      cancelNote,
+    });
+
     const session = await getServerAuthSession();
     if (!session || !session.user) {
       throw new AuthenticationError("Unauthorized");
@@ -516,15 +534,37 @@ export async function PUT(req: Request) {
 
     // Handle cancellation - restore stock and mark timestamp
     if (status === "cancelled") {
+      console.log("🔴 Cancellation Data Received:", {
+        cancelReasonId,
+        cancelNote,
+        cancelReasonIdType: typeof cancelReasonId,
+        cancelNoteType: typeof cancelNote,
+      });
+
+      // Save cancel reason and note (always update these)
+      if (cancelReasonId) {
+        order.cancel_reason = new mongoose.Types.ObjectId(cancelReasonId);
+        console.log("✅ Cancel reason set:", order.cancel_reason);
+      } else {
+        console.log("⚠️ No cancelReasonId provided");
+      }
+      if (cancelNote) {
+        order.cancel_note = cancelNote;
+        console.log("✅ Cancel note set:", order.cancel_note);
+      } else {
+        console.log("⚠️ No cancelNote provided");
+      }
+
       if (!order.cancelled_at) {
         order.cancelled_at = new Date();
-        await updateOrderItemsStock(
-          req,
-          session,
-          orderId,
-          "restore",
-          "Order cancelled - restoring stock"
-        );
+
+        // await updateOrderItemsStock(
+        //   req,
+        //   session,
+        //   orderId,
+        //   "restore",
+        //   "Order cancelled - restoring stock"
+        // );
       } else {
         console.log(
           `Order ${orderId} already cancelled - skipping stock restoration`
@@ -544,6 +584,13 @@ export async function PUT(req: Request) {
     }
 
     // 🔹 MAIN ORDER STATUS UPDATE ACTIVITY LOG
+    // Fetch cancel reason name if provided
+    let cancelReasonName = null;
+    if (status === "cancelled" && cancelReasonId) {
+      const cancelReason = await CancelReasonModel.findById(cancelReasonId);
+      cancelReasonName = cancelReason?.name || null;
+    }
+
     await logUserActivity(req, {
       userId: session.user._id,
       role: session.user.role,
@@ -584,6 +631,12 @@ export async function PUT(req: Request) {
                 : "no follow-up date"
             }${holdReason ? ` (Reason: ${holdReason})` : ""}`
           : ""
+      }${
+        status === "cancelled" && cancelReasonName
+          ? ` (Cancel Reason: ${cancelReasonName}${
+              cancelNote ? `, Note: ${cancelNote}` : ""
+            })`
+          : ""
       }`,
       metadata: {
         newStatus: status,
@@ -610,6 +663,14 @@ export async function PUT(req: Request) {
                 holdReason: holdReason || null,
                 holdSetBy: session.user._id,
                 holdSetAt: new Date(),
+              }
+            : null,
+        cancelInformation:
+          status === "cancelled"
+            ? {
+                cancelReasonId: cancelReasonId || null,
+                cancelReasonName: cancelReasonName || null,
+                cancelNote: cancelNote || null,
               }
             : null,
         timestampsUpdated: {

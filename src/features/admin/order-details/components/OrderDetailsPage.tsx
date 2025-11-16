@@ -5,11 +5,6 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Printer, Save, SkipForward, Copy, Check } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { OrderUpdateService } from "../services/orderUpdateService";
 import { toast } from "sonner";
 import { ShippingInformationCard } from "./ShippingInformationCard";
@@ -49,6 +44,7 @@ export function OrderDetailsPage({
   paymentHistory,
   employeeActivity,
   invoiceSettings,
+  cancelReasons,
 }: IOrderDetailsProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -246,6 +242,8 @@ export function OrderDetailsPage({
       followUpDate?: string;
       followUpNote?: string;
       holdReason?: string;
+      cancelReasonId?: string;
+      cancelNote?: string;
     }
   ) => {
     if (!orderData || isUpdating || isPending) return;
@@ -1002,6 +1000,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 statusTracking: orderData.statusTracking || [],
               }}
               onStatusUpdate={handleStatusUpdate}
+              cancelReasons={cancelReasons}
             />
             {/* Order Notes */}
             <OrderNotesSection

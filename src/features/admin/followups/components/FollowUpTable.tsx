@@ -52,8 +52,10 @@ import { exportFollowups } from "../server/exportFollowups";
 import { updateSMSStatus } from "../server/updateSMSStatus";
 import { transferFollowups } from "../server/transferFollowups";
 import { addFollowupNote } from "../server/addFollowupNote";
+import { addCustomerNote } from "../server/addCustomerNote";
 import { updateFollowupStatus } from "../server/updateFollowupStatus";
 import { useRouter } from "next/navigation";
+import { BulkFollowupModal } from "./BulkFollowupModal";
 
 interface FollowUpTableProps {
   followups: IFollowUp[];
@@ -114,6 +116,19 @@ export function FollowUpTable({
   const [newNote, setNewNote] = useState("");
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [viewingNotes, setViewingNotes] = useState<any[]>([]);
+
+  // Customer Notes Modal State
+  const [isCustomerNotesDialogOpen, setIsCustomerNotesDialogOpen] =
+    useState(false);
+  const [selectedCustomerFollowupId, setSelectedCustomerFollowupId] = useState<
+    string | null
+  >(null);
+  const [newCustomerNote, setNewCustomerNote] = useState("");
+  const [isAddingCustomerNote, setIsAddingCustomerNote] = useState(false);
+  const [viewingCustomerNotes, setViewingCustomerNotes] = useState<any[]>([]);
+
+  // Bulk Follow-up Modal State
+  const [isBulkFollowupModalOpen, setIsBulkFollowupModalOpen] = useState(false);
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -398,6 +413,63 @@ export function FollowUpTable({
       toast.error("Failed to add note");
     } finally {
       setIsAddingNote(false);
+    }
+  };
+
+  const handleOpenCustomerNotesDialog = (
+    followupId: string,
+    customerNotes: any[]
+  ) => {
+    setSelectedCustomerFollowupId(followupId);
+    setViewingCustomerNotes(customerNotes || []);
+    setIsCustomerNotesDialogOpen(true);
+  };
+
+  const handleCloseCustomerNotesDialog = () => {
+    if (!isAddingCustomerNote) {
+      setIsCustomerNotesDialogOpen(false);
+      setSelectedCustomerFollowupId(null);
+      setNewCustomerNote("");
+      setViewingCustomerNotes([]);
+    }
+  };
+
+  const handleAddCustomerNote = async () => {
+    if (!newCustomerNote.trim()) {
+      toast.error("Please enter a customer note");
+      return;
+    }
+
+    if (!selectedCustomerFollowupId) {
+      toast.error("No follow-up selected");
+      return;
+    }
+
+    setIsAddingCustomerNote(true);
+
+    try {
+      const result = await addCustomerNote({
+        followupId: selectedCustomerFollowupId,
+        noteText: newCustomerNote.trim(),
+      });
+
+      if (result.success) {
+        toast.success("Customer note added successfully");
+        setNewCustomerNote("");
+        setIsCustomerNotesDialogOpen(false);
+        setSelectedCustomerFollowupId(null);
+        setViewingCustomerNotes([]);
+
+        // Refresh to show new note
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to add customer note");
+      }
+    } catch (error) {
+      console.error("Error adding customer note:", error);
+      toast.error("Failed to add customer note");
+    } finally {
+      setIsAddingCustomerNote(false);
     }
   };
 
@@ -817,13 +889,30 @@ export function FollowUpTable({
                           </Button>
                         </div>
                       </TableCell>
-                      <TableCell className="max-w-[200px] truncate">
-                        {followup.customer_notes &&
-                        followup.customer_notes.length > 0
-                          ? followup.customer_notes[
-                              followup.customer_notes.length - 1
-                            ].text
-                          : "-"}
+                      <TableCell>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="max-w-[180px] truncate">
+                            {followup.customer_notes &&
+                            followup.customer_notes.length > 0
+                              ? followup.customer_notes[
+                                  followup.customer_notes.length - 1
+                                ].text
+                              : "-"}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() =>
+                              handleOpenCustomerNotesDialog(
+                                followup._id,
+                                followup.customer_notes || []
+                              )
+                            }
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
@@ -954,7 +1043,14 @@ export function FollowUpTable({
           </div>
 
           {/* Bottom Actions */}
-          <div className="mt-6 flex items-center gap-4">
+          <div className="mt-6 flex items-center gap-4 flex-wrap">
+            <Button
+              onClick={() => setIsBulkFollowupModalOpen(true)}
+              className="gap-2 bg-green-600 hover:bg-green-700"
+            >
+              <Plus className="h-4 w-4" />
+              Bulk Create Follow-ups
+            </Button>
             <Button
               onClick={handleSendSMS}
               disabled={selectedIds.length === 0}
@@ -1181,6 +1277,119 @@ export function FollowUpTable({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Customer Notes Dialog */}
+      <Dialog
+        open={isCustomerNotesDialogOpen}
+        onOpenChange={handleCloseCustomerNotesDialog}
+      >
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5" />
+              Customer Notes
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Existing Customer Notes */}
+            {viewingCustomerNotes.length > 0 && (
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">
+                  Previous Customer Notes
+                </Label>
+                <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                  {viewingCustomerNotes.map((note, index) => (
+                    <div
+                      key={index}
+                      className="p-3 bg-blue-50 rounded-md border border-blue-200"
+                    >
+                      <p className="text-sm text-gray-700">{note.text}</p>
+                      <div className="mt-2 flex items-center gap-2 text-xs text-gray-500">
+                        <span>
+                          {note.added_at
+                            ? format(
+                                new Date(note.added_at),
+                                "MMM dd, yyyy 'at' hh:mm a"
+                              )
+                            : "N/A"}
+                        </span>
+                        {note.added_by && typeof note.added_by === "object" && (
+                          <>
+                            <span>•</span>
+                            <span>
+                              By:{" "}
+                              {note.added_by.name ||
+                                note.added_by.email ||
+                                "Unknown"}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Add New Customer Note */}
+            <div>
+              <Label
+                htmlFor="new-customer-note"
+                className="text-sm font-medium"
+              >
+                Add New Customer Note
+              </Label>
+              <Textarea
+                id="new-customer-note"
+                placeholder="Enter customer note here..."
+                value={newCustomerNote}
+                onChange={(e) => setNewCustomerNote(e.target.value)}
+                className="mt-1 min-h-[100px] resize-none"
+                disabled={isAddingCustomerNote}
+              />
+              <div className="mt-1 text-xs text-gray-500">
+                <span>{newCustomerNote.length} characters</span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={handleCloseCustomerNotesDialog}
+                disabled={isAddingCustomerNote}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                onClick={handleAddCustomerNote}
+                disabled={isAddingCustomerNote || !newCustomerNote.trim()}
+                className="min-w-[100px]"
+              >
+                {isAddingCustomerNote ? (
+                  <>
+                    <span className="animate-pulse">⏳</span>
+                    Adding...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Customer Note
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Follow-up Modal */}
+      <BulkFollowupModal
+        isOpen={isBulkFollowupModalOpen}
+        onClose={() => setIsBulkFollowupModalOpen(false)}
+      />
     </div>
   );
 }

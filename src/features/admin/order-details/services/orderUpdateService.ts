@@ -546,7 +546,6 @@ export class OrderUpdateService {
         "other",
       ],
       confirmed: [
-        "confirmed",
         "processing",
         "hold",
         "cancelled",
@@ -561,7 +560,6 @@ export class OrderUpdateService {
         "other",
       ],
       hold: [
-        "hold",
         "pending",
         "not_responding",
         "processing",
@@ -578,7 +576,6 @@ export class OrderUpdateService {
         "other",
       ],
       processing: [
-        "processing",
         "confirmed",
         "hold",
         "cancelled",
@@ -593,7 +590,7 @@ export class OrderUpdateService {
         "other",
       ],
       in_courier: [
-        "in_courier",
+        "hold",
         "cod_changed",
         "delivered",
         "completed",
@@ -609,19 +606,12 @@ export class OrderUpdateService {
         "returned",
         "damaged",
       ],
-      delivered: ["delivered", "cod_changed", "completed"],
+      delivered: ["cod_changed", "completed"],
       completed: [], // No updates allowed
-      cancelled: ["pending", "not_responding", "processing", "cancelled"],
-      pending_return: [
-        "pending_return",
-        "delivered",
-        "completed",
-        "returned",
-        "damaged",
-      ],
-      returned: ["completed", "returned", "damaged"],
+      cancelled: ["pending", "not_responding", "processing"],
+      pending_return: ["delivered", "completed", "returned", "damaged"],
+      returned: ["completed", "damaged"],
       hand_delivery: [
-        "hand_delivery",
         "hand_delivery_completed",
         "delivered",
         "completed",
@@ -645,7 +635,6 @@ export class OrderUpdateService {
         "damaged",
         "hand_delivery",
         "hand_delivery_completed",
-        "other",
       ],
     };
 

@@ -1,6 +1,7 @@
 import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 import { IOrderDetailsResponse } from "./api-types";
 import { IActivity } from "./employeeActivityType";
+import { ICancelReason } from "@/features/admin/generalSettings/cancelReason/types/cancelReasonTypes";
 
 export interface IOrderDetailsData {
   // Basic order information
@@ -216,6 +217,7 @@ export interface IOrderDetailsProps {
     message?: string;
   };
   invoiceSettings: IInvoiceSettings;
+  cancelReasons: ICancelReason[];
 }
 
 // API Response type
