@@ -1,3 +1,4 @@
+import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import { getSupportCategoriesV2 } from "@/features/admin/support/lib/api/getSupportsServer";
 import { CustomerSupport } from "@/features/client/customer-support/components/CustomerSupport";
 import React from "react";
@@ -37,16 +38,19 @@ async function getFAQs() {
 }
 
 const page = async () => {
-  const [supportCategoryResponse, faqData] = await Promise.all([
-    getSupportCategoriesV2({ status: "active" }),
-    getFAQs(),
-  ]);
+  const [supportCategoryResponse, faqData, siteConfigResponse] =
+    await Promise.all([
+      getSupportCategoriesV2({ status: "active" }),
+      getFAQs(),
+      getCachedSiteConfig(),
+    ]);
 
   return (
     <div>
       <CustomerSupport
         supportCategoryResponse={supportCategoryResponse}
         faqData={faqData}
+        siteConfig={siteConfigResponse?.data?.site_config}
       />
     </div>
   );

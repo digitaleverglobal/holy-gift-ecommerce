@@ -7,7 +7,7 @@ import { FAQ } from "./FAQ";
 import { CustomerSupportTicketForm } from "./CustomerSupportTicketForm";
 import { SuccessModal } from "./SuccessModal";
 import { SupportCategoriesResponse } from "@/features/admin/support/types/supportCategoryTypes";
-import { supportFeatures } from "../data/supportFeatures";
+import { getSupportFeatures } from "../data/supportFeatures";
 
 interface FAQData {
   faqs: Array<{
@@ -24,9 +24,11 @@ interface FAQData {
 export function CustomerSupport({
   supportCategoryResponse,
   faqData,
+  siteConfig,
 }: {
   supportCategoryResponse: SupportCategoriesResponse;
   faqData?: FAQData;
+  siteConfig?: any;
 }) {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [submittedTicketNumber, setSubmittedTicketNumber] = useState<string>();
@@ -37,6 +39,9 @@ export function CustomerSupport({
     setSubmittedTicketNumber(ticketNumber);
     setIsSuccessModalOpen(true);
   };
+
+  // Get dynamic support features based on site config
+  const dynamicSupportFeatures = getSupportFeatures(siteConfig);
 
   return (
     <div className="min-h-screen bg-hero-gradient">
@@ -69,8 +74,8 @@ export function CustomerSupport({
           {/* Mobile Layout - Stack vertically */}
           <div className="block lg:hidden space-y-6">
             {/* Features Grid for Mobile */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              {supportFeatures?.map((feature, index) => (
+            <div className="grid grid-cols-1 gap-3 sm:gap-4">
+              {dynamicSupportFeatures?.map((feature, index) => (
                 <Card
                   key={index}
                   className="text-center hover:shadow-glow transition-all duration-300 animate-fade-in backdrop-blur-sm border border-slate-300 bg-amber-50"
@@ -86,7 +91,7 @@ export function CustomerSupport({
                       <h3 className="font-semibold text-sm sm:text-base mb-1">
                         {feature.title}
                       </h3>
-                      <p className="text-xs sm:text-sm text-muted-foreground">
+                      <p className="text-xs sm:text-sm text-muted-foreground text-center">
                         {feature.description}
                       </p>
                     </div>
@@ -104,7 +109,7 @@ export function CustomerSupport({
           {/* Desktop Layout - Side by side */}
           <div className="hidden lg:grid lg:grid-cols-4 gap-6">
             <div className="grid grid-rows-3 gap-6 col-span-1">
-              {supportFeatures?.map((feature, index) => (
+              {dynamicSupportFeatures?.map((feature, index) => (
                 <Card
                   key={index}
                   className="text-center hover:shadow-glow transition-all duration-300 animate-fade-in backdrop-blur-sm border border-slate-300 bg-amber-50"
@@ -120,7 +125,7 @@ export function CustomerSupport({
                       <h3 className="font-semibold text-lg mb-2">
                         {feature.title}
                       </h3>
-                      <p className="text-muted-foreground">
+                      <p className="text-muted-foreground text-center">
                         {feature.description}
                       </p>
                     </div>
