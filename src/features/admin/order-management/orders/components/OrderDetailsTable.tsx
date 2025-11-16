@@ -60,6 +60,7 @@ interface DataTableProps {
   total: number;
   page: number;
   invoiceSettings?: IInvoiceSettings;
+  siteConfig?: any;
 }
 
 export function OrderDetailsTable({
@@ -68,6 +69,7 @@ export function OrderDetailsTable({
   total,
   page,
   invoiceSettings,
+  siteConfig,
 }: DataTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -342,6 +344,13 @@ export function OrderDetailsTable({
             (order as any).steadfast_consignment_id || undefined,
           steadfastTrackingCode:
             (order as any).steadfast_tracking_code || undefined,
+          siteConfig: siteConfig
+            ? {
+                customer_support_number: siteConfig.customer_support_number,
+                whatsapp_number: siteConfig.whatsapp_number,
+                office_address: siteConfig.office_address,
+              }
+            : undefined,
         };
 
         printInvoice(invoiceData, invoiceSettings, "invoice");
@@ -362,6 +371,7 @@ export function OrderDetailsTable({
             email: (order.customer as any)?.email || undefined,
             address: order.shipping_address || "N/A",
             district: (order.customer as any)?.district || undefined,
+            thana: (order.customer as any)?.thana || undefined,
           },
           items:
             order.items?.map((item) => {
@@ -399,6 +409,13 @@ export function OrderDetailsTable({
             (order as any).steadfast_consignment_id || undefined,
           steadfastTrackingCode:
             (order as any).steadfast_tracking_code || undefined,
+          siteConfig: siteConfig
+            ? {
+                customer_support_number: siteConfig.customer_support_number,
+                whatsapp_number: siteConfig.whatsapp_number,
+                office_address: siteConfig.office_address,
+              }
+            : undefined,
         }));
 
         // Use the first order data as base and pass all orders for multi-page

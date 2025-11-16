@@ -286,6 +286,7 @@ export function OrderModal({
               : undefined,
             address: customerData.address.trim(),
             district: customerData.district,
+            thana: undefined, // POS doesn't currently collect thana
           },
           items: cartItems.map((item) => ({
             name: item.variant.product_id?.title || "Product",

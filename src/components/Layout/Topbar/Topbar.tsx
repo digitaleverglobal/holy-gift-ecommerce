@@ -143,7 +143,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
                   {user?.name ?? ""}
                 </span>
                 <span className="text-xs text-white/80 bg-emerald-600 px-2 py-0.5 rounded">
-                  {user.role !== "superadmin" ? "Admin" : "Employee"}
+                  {user.role === "superadmin" ? "Admin" : "Employee"}
                 </span>
               </div>
               <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:block" />
