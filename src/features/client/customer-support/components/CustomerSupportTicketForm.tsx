@@ -22,7 +22,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, X, MessageSquare } from "lucide-react";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Loader2, X, MessageSquare, Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { SupportCategoriesResponse } from "@/features/admin/support/types/supportCategoryTypes";
 import { createSupportTicket } from "@/features/admin/support/lib/api/support-tickets";
 import { uploadToCloudinary } from "@/lib/cloudinary";
@@ -41,6 +54,7 @@ export function CustomerSupportTicketForm({
 }: CustomerSupportTicketFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const categories = supportCategoryResponse.data.support_ticket_categories;
   const form = useForm<SupportTicketInput>({
     resolver: zodResolver(supportTicketValidationSchema),
@@ -52,7 +66,7 @@ export function CustomerSupportTicketForm({
       customer_email: "",
       description: "",
       status: "pending",
-      priority: "medium",
+      priority: "low",
     },
   });
 
@@ -153,20 +167,53 @@ export function CustomerSupportTicketForm({
                   <FormLabel className="text-sm sm:text-base">
                     Category *
                   </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="bg-background w-full h-10 sm:h-11">
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category._id} value={category._id}>
-                          {category.category_name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={categoryOpen} onOpenChange={setCategoryOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={categoryOpen}
+                          className="bg-background w-full h-10 sm:h-11 justify-between hover:bg-background"
+                        >
+                          {field.value
+                            ? categories.find(
+                                (category) => category._id === field.value
+                              )?.category_name
+                            : "Select a category..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search category..." />
+                        <CommandEmpty>No category found.</CommandEmpty>
+                        <CommandGroup>
+                          {categories.map((category) => (
+                            <CommandItem
+                              key={category._id}
+                              value={category.category_name}
+                              onSelect={() => {
+                                field.onChange(category._id);
+                                setCategoryOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  field.value === category._id
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              {category.category_name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                   <FormMessage />
                 </FormItem>
               )}
@@ -174,24 +221,19 @@ export function CustomerSupportTicketForm({
 
             <FormField
               control={form.control}
-              name="priority"
+              name="customer_number"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-sm sm:text-base">
-                    Priority
+                    Phone Number *
                   </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="bg-background w-full h-10 sm:h-11">
-                        <SelectValue placeholder="Select priority" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="low">Low</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <Input
+                      placeholder="+880 1XXXXXXXXX"
+                      className="bg-background h-10 sm:h-11"
+                      {...field}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -259,26 +301,6 @@ export function CustomerSupportTicketForm({
               )}
             />
           </div>
-
-          <FormField
-            control={form.control}
-            name="customer_number"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm sm:text-base">
-                  Phone Number *
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="+1 (555) 123-4567"
-                    className="bg-background h-10 sm:h-11"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
 
           <FormField
             control={form.control}

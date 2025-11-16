@@ -20,12 +20,19 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { CampaignProductSelector } from "./CampaignProductSelector";
 import { bangladeshCities, thanasByCity } from "../lib/bangladesh-locations";
 import {
@@ -69,6 +76,8 @@ export function OrderForm({
   const [addressError, setAddressError] = useState<string | null>(null);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
+  const [districtOpen, setDistrictOpen] = useState(false);
+  const [thanaOpen, setThanaOpen] = useState(false);
 
   // Update available thanas when district changes
   useEffect(() => {
@@ -305,23 +314,56 @@ export function OrderForm({
                   >
                     District *
                   </Label>
-                  <Select
-                    value={orderForm.district}
-                    onValueChange={(value) =>
-                      onOrderFormChange("district", value)
-                    }
-                  >
-                    <SelectTrigger className="h-10 w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500">
-                      <SelectValue placeholder="Select district" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {bangladeshCities.map((city) => (
-                        <SelectItem key={city} value={city}>
-                          {city}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={districtOpen}
+                        className="h-10 w-full justify-between border-gray-300 hover:border-blue-500 focus:border-blue-500 focus:ring-blue-500"
+                      >
+                        {orderForm.district
+                          ? bangladeshCities.find(
+                              (city) => city === orderForm.district
+                            )
+                          : "Select district..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search district..." />
+                        <CommandEmpty>No district found.</CommandEmpty>
+                        <CommandGroup>
+                          {bangladeshCities.map((city) => (
+                            <CommandItem
+                              key={city}
+                              value={city}
+                              onSelect={(currentValue) => {
+                                onOrderFormChange(
+                                  "district",
+                                  currentValue === orderForm.district
+                                    ? ""
+                                    : currentValue
+                                );
+                                setDistrictOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  orderForm.district === city
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              {city}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                   <p className="text-xs text-gray-500 mt-1">
                     Select your district
                   </p>
@@ -333,30 +375,61 @@ export function OrderForm({
                   >
                     Thana *
                   </Label>
-                  <Select
-                    value={orderForm.thana}
-                    onValueChange={(value) => onOrderFormChange("thana", value)}
-                    disabled={
-                      !orderForm.district || availableThanas.length === 0
-                    }
-                  >
-                    <SelectTrigger className="h-10 w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500">
-                      <SelectValue
-                        placeholder={
-                          orderForm.district
-                            ? "Select thana"
-                            : "Select district first"
+                  <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={thanaOpen}
+                        disabled={
+                          !orderForm.district || availableThanas.length === 0
                         }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableThanas.map((thana) => (
-                        <SelectItem key={thana} value={thana}>
-                          {thana}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                        className="h-10 w-full justify-between border-gray-300 hover:border-blue-500 focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {orderForm.thana
+                          ? availableThanas.find(
+                              (thana) => thana === orderForm.thana
+                            )
+                          : orderForm.district
+                          ? "Select thana..."
+                          : "Select district first"}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search thana..." />
+                        <CommandEmpty>No thana found.</CommandEmpty>
+                        <CommandGroup>
+                          {availableThanas.map((thana) => (
+                            <CommandItem
+                              key={thana}
+                              value={thana}
+                              onSelect={(currentValue) => {
+                                onOrderFormChange(
+                                  "thana",
+                                  currentValue === orderForm.thana
+                                    ? ""
+                                    : currentValue
+                                );
+                                setThanaOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  orderForm.thana === thana
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              {thana}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                   <p className="text-xs text-gray-500 mt-1">
                     {orderForm.district
                       ? "Select your thana"
