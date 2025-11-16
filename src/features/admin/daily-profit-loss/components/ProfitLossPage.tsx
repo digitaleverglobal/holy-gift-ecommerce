@@ -15,6 +15,7 @@ import { DateSelector } from "./DateSelector";
 import { ProductSelector } from "./ProductSelector";
 import { ProductTable } from "./ProductTable";
 import { SummaryCard } from "./SummaryCard";
+import { ProfitLossHistoryTable } from "./ProfitLossHistoryTable";
 import { generatePDF } from "../pdfGenerator";
 
 export default function DailyProfitLossPage() {
@@ -30,6 +31,7 @@ export default function DailyProfitLossPage() {
   const [summary, setSummary] = useState<ProfitLossSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [refreshHistory, setRefreshHistory] = useState(0);
 
   // Fetch products on component mount and when session is available
   useEffect(() => {
@@ -248,7 +250,11 @@ export default function DailyProfitLossPage() {
       if (result.success) {
         console.log("Calculation result:", result.data);
         setSummary(result.data);
-        toast.success("Profit/Loss calculation completed successfully!");
+        toast.success(
+          result.message ||
+            "Profit/Loss calculation completed and saved successfully!"
+        );
+        setRefreshHistory((prev) => prev + 1); // Trigger history refresh
       } else {
         toast.error(result.message || "Failed to calculate profit/loss");
       }
@@ -461,6 +467,11 @@ export default function DailyProfitLossPage() {
           isCalculating={isCalculating}
         />
 
+        {/* History Table */}
+        <div className="mt-6">
+          <ProfitLossHistoryTable refreshTrigger={refreshHistory} />
+        </div>
+
         {/* Instructions */}
         {selectedProducts.length === 0 && (
           <Card className="mt-6">
@@ -488,6 +499,10 @@ export default function DailyProfitLossPage() {
                       Click "Calculate Profit/Loss" to generate the summary
                     </li>
                     <li>Download the PDF report for your records</li>
+                    <li>
+                      View previously calculated reports in the history table
+                      below
+                    </li>
                   </ol>
                 </div>
               </div>

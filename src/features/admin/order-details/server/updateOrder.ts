@@ -81,7 +81,6 @@ export const updateOrder = async (
   try {
     const headerList = await headers();
     const session = await getServerAuthSession();
-    console.log("Payload in updateOrder:", payload);
 
     if (!session?.user) {
       return {

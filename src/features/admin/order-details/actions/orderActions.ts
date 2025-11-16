@@ -117,6 +117,8 @@ export async function updateOrderStatusWithRevalidation(
     followUpDate?: string;
     followUpNote?: string;
     holdReason?: string;
+    cancelReasonId?: string;
+    cancelNote?: string;
   }
 ): Promise<OrderStatusUpdateResponse> {
   try {
@@ -140,6 +142,13 @@ export async function updateOrderStatusWithRevalidation(
       if (holdData.followUpNote)
         requestBody.followUpNote = holdData.followUpNote;
       if (holdData.holdReason) requestBody.holdReason = holdData.holdReason;
+    }
+
+    // Add cancel data if status is "cancelled" and holdData is provided
+    if (newStatus === "cancelled" && holdData) {
+      if (holdData.cancelReasonId)
+        requestBody.cancelReasonId = holdData.cancelReasonId;
+      if (holdData.cancelNote) requestBody.cancelNote = holdData.cancelNote;
     }
 
     // Make API call using utility function

@@ -8,6 +8,7 @@ import React from "react";
 import { getAllPaymentsByOrderId } from "@/features/admin/order-details/server/adjustPaymentOnAddPayment";
 import { getEmployeeActivityByOrderId } from "@/features/admin/order-details/server/employeeActivity";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
+import { getCancelReasons } from "@/features/admin/order-details/server/getCancelReasons";
 
 // Fetch all dropdown data
 async function fetchAllDropdownData() {
@@ -46,12 +47,14 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
       paymentHistory,
       employeeActivity,
       invoiceSettings,
+      cancelReasons,
     ] = await Promise.all([
       fetchOrderDetails(id),
       fetchAllDropdownData(),
       getAllPaymentsByOrderId(id), // If payment history is needed separately
       getEmployeeActivityByOrderId(id),
       getOrCreateInvoiceSettings(),
+      getCancelReasons(),
     ]);
     // Handle case where order is not found
     if (!orderData) {
@@ -92,6 +95,7 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
           paymentHistory={paymentHistory}
           employeeActivity={normalizedEmployeeActivity}
           invoiceSettings={invoiceSettings.data}
+          cancelReasons={cancelReasons.data || []}
         />
       </div>
     );

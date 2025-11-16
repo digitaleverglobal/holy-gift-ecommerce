@@ -35,7 +35,8 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import type { IOrderDetailsData, IOrderStatus } from "../types/order-details";
+import type { IOrderDetailsData } from "../types/order-details";
+import { ICancelReason } from "@/features/admin/generalSettings/cancelReason/types/cancelReasonTypes";
 import { ORDER_STATUSES } from "../../orders/constants/order-constants";
 import { OrderUpdateService } from "../services/orderUpdateService";
 import { sendToSteadFast } from "../actions/sendToSteadFast";
@@ -57,18 +58,22 @@ const getAvailableStatusOptions = (currentStatus: string) => {
 
 interface OrderSummarySidebarProps {
   orderData: IOrderDetailsData;
+  cancelReasons: ICancelReason[];
   onStatusUpdate: (
     status: string,
     holdData?: {
       followUpDate?: string;
       followUpNote?: string;
       holdReason?: string;
+      cancelReasonId?: string;
+      cancelNote?: string;
     }
   ) => void;
 }
 
 export function OrderSummarySidebar({
   orderData,
+  cancelReasons,
   onStatusUpdate,
 }: OrderSummarySidebarProps) {
   const router = useRouter();
@@ -79,6 +84,10 @@ export function OrderSummarySidebar({
   // Hold-specific state
   const [followUpDate, setFollowUpDate] = useState<Date | undefined>(undefined);
   const [followUpNote, setFollowUpNote] = useState("");
+
+  // Cancel-specific state
+  const [selectedCancelReason, setSelectedCancelReason] = useState("");
+  const [cancelNote, setCancelNote] = useState("");
   const [holdReason, setHoldReason] = useState("");
 
   // Editable pricing fields
@@ -124,6 +133,12 @@ export function OrderSummarySidebar({
       return;
     }
 
+    // Validate cancel reason if status is "cancelled"
+    if (newStatus === "cancelled" && !selectedCancelReason) {
+      toast.error("Cancel reason is required when cancelling order");
+      return;
+    }
+
     // Prepare hold data if status is "hold"
     const holdData =
       newStatus === "hold"
@@ -131,6 +146,11 @@ export function OrderSummarySidebar({
             followUpDate: followUpDate?.toISOString(),
             followUpNote,
             holdReason,
+          }
+        : newStatus === "cancelled"
+        ? {
+            cancelReasonId: selectedCancelReason,
+            cancelNote,
           }
         : undefined;
 
@@ -141,6 +161,10 @@ export function OrderSummarySidebar({
     setFollowUpDate(undefined);
     setFollowUpNote("");
     setHoldReason("");
+
+    // Reset cancel-specific fields
+    setSelectedCancelReason("");
+    setCancelNote("");
   };
 
   const handlePricingUpdate = () => {
@@ -464,6 +488,48 @@ export function OrderSummarySidebar({
                 </div>
               )}
 
+              {/* Cancel-specific fields - only show when "cancelled" status is selected */}
+              {newStatus === "cancelled" && (
+                <div className="space-y-3 p-3 bg-red-50 rounded-lg border border-red-200">
+                  <h4 className="text-sm font-medium text-red-800">
+                    Cancel Order Details
+                  </h4>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="cancelReason">Cancel Reason *</Label>
+                    <Select
+                      value={selectedCancelReason}
+                      onValueChange={setSelectedCancelReason}
+                    >
+                      <SelectTrigger id="cancelReason">
+                        <SelectValue placeholder="Select cancel reason" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cancelReasons.map((reason) => (
+                          <SelectItem
+                            key={reason._id || reason.name}
+                            value={reason._id || ""}
+                          >
+                            {reason.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="cancelNote">Cancel Note (Optional)</Label>
+                    <Textarea
+                      id="cancelNote"
+                      value={cancelNote}
+                      onChange={(e) => setCancelNote(e.target.value)}
+                      placeholder="Additional notes about cancellation..."
+                      rows={2}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="flex gap-2">
                 <Button
                   onClick={handleStatusUpdate}
@@ -471,7 +537,8 @@ export function OrderSummarySidebar({
                   className="flex-1"
                   disabled={
                     getAvailableStatusOptions(orderData.status).length === 0 ||
-                    (newStatus === "hold" && !holdReason.trim())
+                    (newStatus === "hold" && !holdReason.trim()) ||
+                    (newStatus === "cancelled" && !selectedCancelReason)
                   }
                 >
                   <Save className="h-4 w-4 mr-2" />

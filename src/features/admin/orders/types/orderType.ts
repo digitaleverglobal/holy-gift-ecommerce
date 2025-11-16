@@ -157,6 +157,8 @@ export interface IOrder {
   delivered_at?: Date;
   completed_at?: Date;
   cancelled_at?: Date;
+  cancel_reason?: ObjectId;
+  cancel_note?: string;
 
   // Return tracking fields
   return_amount?: number;

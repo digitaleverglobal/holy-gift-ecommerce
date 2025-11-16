@@ -194,6 +194,8 @@ const OrderSchema = new Schema<IOrderDoc>(
     delivered_at: { type: Date },
     completed_at: { type: Date },
     cancelled_at: { type: Date },
+    cancel_reason: { type: Schema.Types.ObjectId, ref: "CancelReason" },
+    cancel_note: { type: String },
 
     // Return tracking fields
     return_amount: { type: Number, default: 0, min: 0 },
