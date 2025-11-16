@@ -3,15 +3,12 @@
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
-import { checkUserPermission } from "@/lib/permissions/checkPermission";
-import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import mongoose from "mongoose";
 
 /**
- * Fetch the next order ID based on admin permissions
- * - If admin is superadmin: Return next order (by creation date)
- * - If admin has ORDER_ALL permission: Return next order (by creation date)
- * - Otherwise: Return next assigned order (by creation date)
+ * Fetch the next order ID based on user role
+ * - If user is superadmin: Return next order from all orders (by creation date)
+ * - Otherwise: Return next order from assigned orders only (by creation date)
  */
 export const fetchNextOrderId = async (currentOrderId: string) => {
   try {
@@ -26,11 +23,8 @@ export const fetchNextOrderId = async (currentOrderId: string) => {
 
     const currentUser = session.user as any;
 
-    // Check user permission
-    const permissionCheck = await checkUserPermission(
-      currentUser._id,
-      PERMISSIONS.ORDER.ALL
-    );
+    // Check if user is super admin
+    const isSuperAdmin = currentUser.role === "superadmin";
 
     // Get current order to find the createdAt timestamp for comparison
     const currentOrder = await OrderModel.findById(currentOrderId).lean();
@@ -39,14 +33,13 @@ export const fetchNextOrderId = async (currentOrderId: string) => {
       throw new Error("Current order not found");
     }
 
-    // Build query based on permissions
-    let query: any = {
+    // Build query - super admins can navigate all orders, regular users only their assigned orders
+    const query: any = {
       createdAt: { $lt: currentOrder.createdAt }, // Find orders created BEFORE current order (older orders)
     };
 
-    // If user is not superadmin and doesn't have ORDER_ALL permission,
-    // restrict to only orders assigned to them
-    if (!permissionCheck.isSuperAdmin && !permissionCheck.hasPermission) {
+    // If not super admin, restrict to assigned orders
+    if (!isSuperAdmin) {
       query.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
     }
 
@@ -57,10 +50,11 @@ export const fetchNextOrderId = async (currentOrderId: string) => {
       .lean();
 
     if (!nextOrder) {
-      // Check if there are any orders at all for this admin
+      // Check if there are any orders at all
       const firstOrderQuery: any = {};
 
-      if (!permissionCheck.isSuperAdmin && !permissionCheck.hasPermission) {
+      // If not super admin, restrict to assigned orders
+      if (!isSuperAdmin) {
         firstOrderQuery.assigned_to = new mongoose.Types.ObjectId(
           currentUser._id
         );
@@ -72,17 +66,16 @@ export const fetchNextOrderId = async (currentOrderId: string) => {
         .lean();
 
       if (!firstOrder) {
-        // No orders exist for this admin
-        const noOrdersMessage =
-          !permissionCheck.isSuperAdmin && !permissionCheck.hasPermission
-            ? "You have no assigned orders to navigate."
-            : "No orders found in the system.";
+        // No orders exist
+        const message = isSuperAdmin
+          ? "No orders found in the system."
+          : "You have no assigned orders to navigate.";
 
         return {
           success: false,
           nextOrderId: null,
           invoiceId: null,
-          message: noOrdersMessage,
+          message,
         };
       }
 
@@ -115,10 +108,9 @@ export const fetchNextOrderId = async (currentOrderId: string) => {
 };
 
 /**
- * Fetch the previous order ID based on admin permissions
- * - If admin is superadmin: Return previous order (by creation date)
- * - If admin has ORDER_ALL permission: Return previous order (by creation date)
- * - Otherwise: Return previous assigned order (by creation date)
+ * Fetch the previous order ID based on user role
+ * - If user is superadmin: Return previous order from all orders (by creation date)
+ * - Otherwise: Return previous order from assigned orders only (by creation date)
  */
 export const fetchPreviousOrderId = async (currentOrderId: string) => {
   try {
@@ -133,11 +125,8 @@ export const fetchPreviousOrderId = async (currentOrderId: string) => {
 
     const currentUser = session.user as any;
 
-    // Check user permission
-    const permissionCheck = await checkUserPermission(
-      currentUser._id,
-      PERMISSIONS.ORDER.ALL
-    );
+    // Check if user is super admin
+    const isSuperAdmin = currentUser.role === "superadmin";
 
     // Get current order to find the createdAt timestamp for comparison
     const currentOrder = await OrderModel.findById(currentOrderId).lean();
@@ -146,14 +135,13 @@ export const fetchPreviousOrderId = async (currentOrderId: string) => {
       throw new Error("Current order not found");
     }
 
-    // Build query based on permissions
-    let query: any = {
+    // Build query - super admins can navigate all orders, regular users only their assigned orders
+    const query: any = {
       createdAt: { $gt: currentOrder.createdAt }, // Find orders created AFTER current order (newer orders)
     };
 
-    // If user is not superadmin and doesn't have ORDER_ALL permission,
-    // restrict to only orders assigned to them
-    if (!permissionCheck.isSuperAdmin && !permissionCheck.hasPermission) {
+    // If not super admin, restrict to assigned orders
+    if (!isSuperAdmin) {
       query.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
     }
 
@@ -164,10 +152,11 @@ export const fetchPreviousOrderId = async (currentOrderId: string) => {
       .lean();
 
     if (!previousOrder) {
-      // Check if there are any orders at all for this admin
+      // Check if there are any orders at all
       const lastOrderQuery: any = {};
 
-      if (!permissionCheck.isSuperAdmin && !permissionCheck.hasPermission) {
+      // If not super admin, restrict to assigned orders
+      if (!isSuperAdmin) {
         lastOrderQuery.assigned_to = new mongoose.Types.ObjectId(
           currentUser._id
         );
@@ -179,17 +168,16 @@ export const fetchPreviousOrderId = async (currentOrderId: string) => {
         .lean();
 
       if (!lastOrder) {
-        // No orders exist for this admin
-        const noOrdersMessage =
-          !permissionCheck.isSuperAdmin && !permissionCheck.hasPermission
-            ? "You have no assigned orders to navigate."
-            : "No orders found in the system.";
+        // No orders exist
+        const message = isSuperAdmin
+          ? "No orders found in the system."
+          : "You have no assigned orders to navigate.";
 
         return {
           success: false,
           previousOrderId: null,
           invoiceId: null,
-          message: noOrdersMessage,
+          message,
         };
       }
 

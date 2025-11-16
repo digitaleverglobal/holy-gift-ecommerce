@@ -10,7 +10,7 @@ export interface IFollowUp {
   delivered_at?: string;
   notes?: { text: string; added_by: string; added_at: string }[];
   customer_notes?: { text: string; added_by: string; added_at: string }[];
-  status: "pending" | "completed" | "cancelled" | "listed";
+  status: "negative" | "done" | "listed";
   tag?: {
     _id: string;
     name: string;

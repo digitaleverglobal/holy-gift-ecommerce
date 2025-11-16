@@ -94,7 +94,12 @@ export interface UpdateProductData {
 
 export interface ProductVariant {
   _id: string;
-  product_id: string;
+  product_id:
+    | string
+    | {
+        _id: string;
+        title: string;
+      };
   SKU: string;
   regular_price: number;
   special_price?: number;
@@ -111,6 +116,9 @@ export interface ProductVariant {
   updated_at: string;
   __v: number;
 }
+
+// Alias for consistency with schema naming
+export type IProductVariant = ProductVariant;
 
 export interface ProductVariantsResponse {
   success: boolean;

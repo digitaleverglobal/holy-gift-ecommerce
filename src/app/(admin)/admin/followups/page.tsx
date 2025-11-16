@@ -6,6 +6,7 @@ import FollowUpsClient from "@/features/admin/followups/components/FollowUpsClie
 import { getAllFollowup } from "@/features/admin/followups/server/getAllFollowup";
 import { getFollowupFilterData } from "@/features/admin/followups/server/getFollowupFilter";
 import { startOfDay, format } from "date-fns";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 export default async function Page({
   searchParams,
@@ -20,6 +21,11 @@ export default async function Page({
   // Await searchParams
   const params = await searchParams;
 
+  // Get user session to check role
+  const session = await getServerAuthSession();
+  const currentUser = session?.user as any;
+  const isSuperAdmin = currentUser?.role === "superadmin";
+
   // Build filters from URL params with default today's date
   const today = format(startOfDay(new Date()), "yyyy-MM-dd");
 
@@ -27,9 +33,10 @@ export default async function Page({
     followup_date_from: (params.followup_date_from as string) || today,
     followup_date_to: (params.followup_date_to as string) || today,
     delivered_at: params.delivered_at as string,
-    status: (params.status as string) || "listed",
+    status: params.status as string, // Remove default, allow "all"
     product: params.product as string,
-    employee: params.employee as string,
+    // Only allow employee filter for superadmin
+    employee: isSuperAdmin ? (params.employee as string) : undefined,
     tag: params.tag as string,
     search: params.search as string,
     page: params.page ? parseInt(params.page as string) : 1,
@@ -105,6 +112,7 @@ export default async function Page({
             employees={employees}
             products={products}
             tags={tags}
+            isSuperAdmin={isSuperAdmin}
           />
         </div>
       </StrictUserPermissionsWrapper>

@@ -37,11 +37,12 @@ import {
   Clock,
   Package,
   User,
-  Tag,
   Phone,
   StickyNote,
   MessageSquare,
   Plus,
+  Check,
+  XCircle,
 } from "lucide-react";
 import { IFollowUp, IFollowUpFilters, IPaginationData } from "../types";
 import { format } from "date-fns";
@@ -51,6 +52,7 @@ import { exportFollowups } from "../server/exportFollowups";
 import { updateSMSStatus } from "../server/updateSMSStatus";
 import { transferFollowups } from "../server/transferFollowups";
 import { addFollowupNote } from "../server/addFollowupNote";
+import { updateFollowupStatus } from "../server/updateFollowupStatus";
 import { useRouter } from "next/navigation";
 
 interface FollowUpTableProps {
@@ -63,13 +65,13 @@ interface FollowUpTableProps {
   employees: { label: string; value: string }[];
   products: { label: string; value: string }[];
   tags: { label: string; value: string }[];
+  isSuperAdmin: boolean;
 }
 
 const STATUS_COLORS = {
   listed: "bg-blue-100 text-blue-700 border-blue-200",
-  pending: "bg-yellow-100 text-yellow-700 border-yellow-200",
-  completed: "bg-green-100 text-green-700 border-green-200",
-  cancelled: "bg-red-100 text-red-700 border-red-200",
+  negative: "bg-red-100 text-red-700 border-red-200",
+  done: "bg-green-100 text-green-700 border-green-200",
 };
 
 const SMS_STATUS_COLORS = {
@@ -88,6 +90,7 @@ export function FollowUpTable({
   employees,
   products,
   tags,
+  isSuperAdmin,
 }: FollowUpTableProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [transferEmployee, setTransferEmployee] = useState("");
@@ -398,6 +401,30 @@ export function FollowUpTable({
     }
   };
 
+  const handleStatusChange = async (
+    followupId: string,
+    newStatus: "negative" | "done"
+  ) => {
+    try {
+      const result = await updateFollowupStatus({
+        followupId,
+        status: newStatus,
+      });
+
+      if (result.success) {
+        toast.success(
+          `Status updated to ${newStatus === "done" ? "Done" : "Negative"}`
+        );
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to update status");
+      }
+    } catch (error) {
+      console.error("Error updating status:", error);
+      toast.error("Failed to update status");
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Filtering Section */}
@@ -492,19 +519,22 @@ export function FollowUpTable({
                 Status
               </Label>
               <Select
-                value={filters.status || "listed"}
+                value={filters.status || "all"}
                 onValueChange={(value) =>
-                  onFiltersChange({ ...filters, status: value })
+                  onFiltersChange({
+                    ...filters,
+                    status: value === "all" ? undefined : value,
+                  })
                 }
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Listed" />
+                  <SelectValue placeholder="All Status" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="all">All</SelectItem>
                   <SelectItem value="listed">Listed</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                  <SelectItem value="done">Done</SelectItem>
+                  <SelectItem value="negative">Negative</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -536,29 +566,31 @@ export function FollowUpTable({
               </Select>
             </div>
 
-            {/* Employee */}
-            <div className="space-y-2">
-              <Label htmlFor="employee" className="text-sm font-medium">
-                Employee
-              </Label>
-              <Select
-                value={filters.employee || ""}
-                onValueChange={(value) =>
-                  onFiltersChange({ ...filters, employee: value })
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Search Employee" />
-                </SelectTrigger>
-                <SelectContent>
-                  {employees.map((employee) => (
-                    <SelectItem key={employee.value} value={employee.value}>
-                      {employee.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Employee - Only visible for superadmin */}
+            {isSuperAdmin && (
+              <div className="space-y-2">
+                <Label htmlFor="employee" className="text-sm font-medium">
+                  Employee
+                </Label>
+                <Select
+                  value={filters.employee || ""}
+                  onValueChange={(value) =>
+                    onFiltersChange({ ...filters, employee: value })
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Search Employee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {employees.map((employee) => (
+                      <SelectItem key={employee.value} value={employee.value}>
+                        {employee.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             {/* Tag */}
             {/* <div className="space-y-2">
@@ -794,13 +826,41 @@ export function FollowUpTable({
                           : "-"}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={STATUS_COLORS[followup.status]}
-                        >
-                          {followup.status.charAt(0).toUpperCase() +
-                            followup.status.slice(1)}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant="outline"
+                            className={STATUS_COLORS[followup.status]}
+                          >
+                            {followup.status.charAt(0).toUpperCase() +
+                              followup.status.slice(1)}
+                          </Badge>
+                          {followup.status === "listed" && (
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 hover:bg-green-50 hover:text-green-600"
+                                onClick={() =>
+                                  handleStatusChange(followup._id, "done")
+                                }
+                                title="Mark as Done"
+                              >
+                                <Check className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 hover:bg-red-50 hover:text-red-600"
+                                onClick={() =>
+                                  handleStatusChange(followup._id, "negative")
+                                }
+                                title="Mark as Negative"
+                              >
+                                <XCircle className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
                       {/* <TableCell>
                         {followup.tag && typeof followup.tag === "object" ? (

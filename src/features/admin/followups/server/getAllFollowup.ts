@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/database/db";
 import type { IFollowUpFilters } from "../types";
 import { startOfDay, endOfDay } from "date-fns";
 import mongoose from "mongoose";
+import { getServerAuthSession } from "@/lib/authOptions";
 
 // Import models from centralized models file to ensure they're registered
 import { CustomerModel, FollowUpModel } from "@/database/models";
@@ -48,8 +49,23 @@ export async function getAllFollowup(
 
     await connectToDatabase();
 
+    // Get current session to check user role
+    const session = await getServerAuthSession();
+
+    if (!session || !session.user) {
+      throw new Error("Unauthorized: Please log in to continue");
+    }
+
+    const currentUser = session.user as any;
+    const isSuperAdmin = currentUser.role === "superadmin";
+
     // Build query object
     const query: any = {};
+
+    // If not superadmin, restrict to assigned followups only
+    if (!isSuperAdmin) {
+      query.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
+    }
 
     // Default filter: Today's date on schedule_date
     if (!followup_date_from && !followup_date_to) {
@@ -133,12 +149,12 @@ export async function getAllFollowup(
 
     // Employee filter (assigned_to)
     if (employee && employee !== "all") {
-      query.assigned_to = employee;
+      query.assigned_to = new mongoose.Types.ObjectId(employee);
     }
 
     // Tag filter
     if (tag && tag !== "all") {
-      query.tag = tag;
+      query.tag = new mongoose.Types.ObjectId(tag);
     }
 
     // Product filter via order_items.product_variant_id (requires aggregation)
@@ -156,7 +172,7 @@ export async function getAllFollowup(
         // Lookup order_items to get product_variant_id
         {
           $lookup: {
-            from: "order_items",
+            from: "orderitems",
             localField: "order_items",
             foreignField: "_id",
             as: "order_items_details",
@@ -235,7 +251,7 @@ export async function getAllFollowup(
         // Lookup order_items with product details
         {
           $lookup: {
-            from: "order_items",
+            from: "orderitems",
             localField: "order_items",
             foreignField: "_id",
             as: "order_items",
