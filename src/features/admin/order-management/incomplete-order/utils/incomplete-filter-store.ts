@@ -29,6 +29,7 @@ interface FilterState {
   query: string;
   limit: number;
   page: number;
+  employee: string;
   selectedRows: IIncompleteOrderDoc[];
   setSelectedRows: (rows: IIncompleteOrderDoc[]) => void;
   setFrom: (from: string) => void;
@@ -37,9 +38,13 @@ interface FilterState {
   setQuery: (query: string) => void;
   setLimit: (limit: number) => void;
   setPage: (page: number) => void;
+  setEmployee: (employee: string) => void;
   setFilters: (
     filters: Partial<
-      Pick<FilterState, "from" | "to" | "status" | "limit" | "page">
+      Pick<
+        FilterState,
+        "from" | "to" | "status" | "limit" | "page" | "employee"
+      >
     >
   ) => void;
   resetFilters: () => void;
@@ -57,6 +62,7 @@ export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
     limit: 10,
     page: 1,
     query: "",
+    employee: "all",
     selectedRows: [],
     setSelectedRows: (rows) => set({ selectedRows: rows }),
     setFrom: (from) => set({ from, page: 1 }), // reset page on filter change
@@ -65,8 +71,10 @@ export const useIncompleteOrderFilterStore = create<FilterState>((set, get) => {
     setQuery: (query) => set({ query, page: 1 }),
     setLimit: (limit) => set({ limit, page: 1 }),
     setPage: (page) => set({ page }),
+    setEmployee: (employee) => set({ employee, page: 1 }),
     setFilters: (filters) => set({ ...filters }),
-    resetFilters: () => set({ ...defaults, status: "all", limit: 10, page: 1 }),
+    resetFilters: () =>
+      set({ ...defaults, status: "all", limit: 10, page: 1, employee: "all" }),
     getDefaultDates: getDefaultDates,
     selectedEmployeeId: "",
     setSelectedEmployeeId: (id) => set({ selectedEmployeeId: id }),

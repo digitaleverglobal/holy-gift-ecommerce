@@ -204,6 +204,16 @@ export async function GET(req: NextRequest) {
       filter.status = { $regex: new RegExp(`^${status}$`, "i") };
     }
 
+    // Employee filter
+    const employee = params.get("employee");
+    if (employee && employee.toLowerCase() !== "all") {
+      if (employee.toLowerCase() === "unassigned") {
+        filter.assign_to = null;
+      } else {
+        filter.assign_to = employee;
+      }
+    }
+
     // ------------------ Pagination ------------------
     const page = Math.max(1, parseInt(params.get("page") || "1", 10));
     const limit = Math.min(
