@@ -1,0 +1,399 @@
+"use client";
+
+import React, { useState, useRef } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Download,
+  Upload,
+  Trash2,
+  RotateCcw,
+  AlertCircle,
+  Package,
+} from "lucide-react";
+import { toast } from "sonner";
+import * as XLSX from "xlsx";
+
+interface ProductRow {
+  id: string;
+  title: string;
+  category: string;
+  imageLink?: string;
+  shortDescription?: string;
+  description?: string;
+  regularPrice?: number;
+  salePrice: number;
+  purchasePrice?: number;
+  availableStock?: number;
+  type: string;
+  variableAttributes?: string;
+  rackNumber?: string;
+  productUnit?: string;
+  unitAmount?: number;
+  metaDescription?: string;
+  metaTags?: string;
+  isRemoved: boolean;
+}
+
+export function ImportProducts() {
+  const [products, setProducts] = useState<ProductRow[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith(".xlsx") && !file.name.endsWith(".xls")) {
+      toast.error("Please select a valid Excel file (.xlsx or .xls)");
+      return;
+    }
+
+    setIsLoading(true);
+    const reader = new FileReader();
+
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+        // Skip header row and process data
+        const rows = jsonData.slice(1) as any[][];
+        const processedProducts: ProductRow[] = rows
+          .filter((row) => row.length > 0 && row[0]) // Filter out empty rows
+          .map((row, index) => ({
+            id: `product-${index}`,
+            title: row[0] || "",
+            category: row[1] || "",
+            imageLink: row[2] || "",
+            shortDescription: row[3] || "",
+            description: row[4] || "",
+            regularPrice: row[5] ? parseFloat(row[5]) : undefined,
+            salePrice: row[6] ? parseFloat(row[6]) : 0,
+            purchasePrice: row[7] ? parseFloat(row[7]) : undefined,
+            availableStock: row[8] ? parseInt(row[8]) : undefined,
+            type: row[9] || "Simple",
+            variableAttributes: row[10] || "",
+            rackNumber: row[11] || "",
+            productUnit: row[12] || "",
+            unitAmount: row[13] ? parseFloat(row[13]) : undefined,
+            metaDescription: row[14] || "",
+            metaTags: row[15] || "",
+            isRemoved: false,
+          }));
+
+        setProducts(processedProducts);
+        toast.success(
+          `Successfully loaded ${processedProducts.length} products`
+        );
+      } catch (error) {
+        console.error("Error parsing Excel file:", error);
+        toast.error("Failed to parse Excel file. Please check the format.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    reader.readAsArrayBuffer(file);
+  };
+
+  const downloadExample = () => {
+    const exampleData = [
+      [
+        "Title*",
+        "Category*",
+        "Image Link",
+        "Short Description",
+        "Description",
+        "Regular Price",
+        "Sale Price*",
+        "Purchase Price",
+        "Available Stock",
+        "Type*",
+        "Variable Attributes",
+        "Rack Number",
+        "Product Unit",
+        "Unit Amount",
+        "Meta Description",
+        "Meta Tags",
+      ],
+      [
+        "White Cap",
+        "Cap",
+        "https://bizmation.io/img/example.jpeg",
+        "White Cap",
+        "White Cap",
+        200,
+        149,
+        "",
+        "",
+        "Simple",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+      ],
+      [
+        "T-Shirt - Single Jersey",
+        "Shirt",
+        "",
+        "T-Shirt - Single Jersey",
+        "T-Shirt - Single Jersey",
+        450,
+        399,
+        250,
+        10,
+        "Variable",
+        "Size:L,M,S|Color:Red,Green,Blue",
+        "",
+        "Pcs",
+        1,
+        "",
+        "",
+      ],
+    ];
+
+    const ws = XLSX.utils.aoa_to_sheet(exampleData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Products");
+    XLSX.writeFile(wb, "product_import_example.xlsx");
+    toast.success("Example file downloaded!");
+  };
+
+  const removeRow = (id: string) => {
+    setProducts((prev) =>
+      prev.map((product) =>
+        product.id === id ? { ...product, isRemoved: true } : product
+      )
+    );
+  };
+
+  const undoRemove = (id: string) => {
+    setProducts((prev) =>
+      prev.map((product) =>
+        product.id === id ? { ...product, isRemoved: false } : product
+      )
+    );
+  };
+
+  const handleUpload = () => {
+    const validProducts = products.filter((product) => !product.isRemoved);
+    console.log("Uploading products:", validProducts);
+    toast.success(`Ready to upload ${validProducts.length} products`);
+  };
+
+  const activeProducts = products.filter((product) => !product.isRemoved);
+  const removedProducts = products.filter((product) => product.isRemoved);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Package className="h-5 w-5" />
+          Import Products
+        </CardTitle>
+        <p className="text-sm text-gray-600">
+          Upload an Excel file to import product data. Required fields: Title,
+          Category, Sale Price, Type
+        </p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center gap-4">
+          <div className="flex-1">
+            <Input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={handleFileUpload}
+              disabled={isLoading}
+            />
+          </div>
+          <Button
+            variant="outline"
+            onClick={downloadExample}
+            className="flex items-center gap-2"
+          >
+            <Download className="h-4 w-4" />
+            Download Example
+          </Button>
+        </div>
+
+        {products.length > 0 && (
+          <>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Badge variant="default">Total: {products.length}</Badge>
+                <Badge variant="secondary">
+                  Active: {activeProducts.length}
+                </Badge>
+                {removedProducts.length > 0 && (
+                  <Badge variant="destructive">
+                    Removed: {removedProducts.length}
+                  </Badge>
+                )}
+              </div>
+              <Button
+                onClick={handleUpload}
+                disabled={activeProducts.length === 0}
+                className="flex items-center gap-2"
+              >
+                <Upload className="h-4 w-4" />
+                Upload ({activeProducts.length})
+              </Button>
+            </div>
+
+            <div className="border rounded-lg overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Image</TableHead>
+                    <TableHead>Regular Price</TableHead>
+                    <TableHead>Sale Price</TableHead>
+                    <TableHead>Purchase Price</TableHead>
+                    <TableHead>Stock</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Variable Attributes</TableHead>
+                    <TableHead className="w-24">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {products.map((product) => (
+                    <TableRow
+                      key={product.id}
+                      className={
+                        product.isRemoved ? "opacity-50 bg-red-50" : ""
+                      }
+                    >
+                      <TableCell className="font-medium max-w-48">
+                        <div className="truncate">
+                          {product.title}
+                          {!product.title && (
+                            <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {product.category}
+                        {!product.category && (
+                          <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {product.imageLink && (
+                          <img
+                            src={product.imageLink}
+                            alt="Product"
+                            className="w-10 h-10 object-cover rounded"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display =
+                                "none";
+                            }}
+                          />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {product.regularPrice
+                          ? `৳${product.regularPrice}`
+                          : "-"}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        ৳{product.salePrice}
+                        {!product.salePrice && (
+                          <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {product.purchasePrice
+                          ? `৳${product.purchasePrice}`
+                          : "-"}
+                      </TableCell>
+                      <TableCell>{product.availableStock || "-"}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            product.type === "Variable"
+                              ? "secondary"
+                              : "default"
+                          }
+                        >
+                          {product.type}
+                        </Badge>
+                        {!product.type && (
+                          <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
+                        )}
+                      </TableCell>
+                      <TableCell className="max-w-32">
+                        <div className="truncate text-sm">
+                          {product.variableAttributes}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {product.isRemoved ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => undoRemove(product.id)}
+                            className="text-green-600 hover:text-green-700"
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeRow(product.id)}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="font-medium text-blue-800">Instructions:</p>
+                  <ul className="list-disc list-inside mt-1 space-y-1 text-blue-700">
+                    <li>Fields marked with * are required</li>
+                    <li>
+                      Variable Attributes format:
+                      Size:L,M,S|Color:Red,Green,Blue
+                    </li>
+                    <li>
+                      Image Link should be a valid URL to the product image
+                    </li>
+                    <li>Type can be "Simple" or "Variable"</li>
+                    <li>Prices should be numeric values</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
