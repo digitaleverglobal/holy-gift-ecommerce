@@ -41,6 +41,79 @@ async function generateInvoiceId(): Promise<string> {
   }
 }
 
+// Helper function to fetch courier history and calculate success rate
+const fetchCourierHistory = async (
+  mobileNumber: string
+): Promise<{
+  mobile_number: string;
+  total_parcels: number;
+  total_delivered: number;
+  total_cancel: number;
+  success_rate: number;
+}> => {
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 15));
+
+    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`);
+
+    if (!response.ok) {
+      throw new Error(`API request failed with status ${response.status}`);
+    }
+
+    const details = await response.json();
+
+    const Summaries = details?.data?.Summaries || {};
+
+    // Safely extract values with fallbacks
+    const steadfast = Summaries.Steadfast || {};
+    const redx = Summaries.RedX || {};
+    const pathao = Summaries.Pathao || {};
+    const paperfly = Summaries.Paperfly || {};
+
+    // Calculate totals
+    const totalParcels =
+      (steadfast["Total Parcels"] || 0) +
+      (redx["Total Parcels"] || 0) +
+      (pathao["Total Delivery"] || 0) +
+      (paperfly["Total Parcels"] || 0);
+
+    const totalDelivered =
+      (steadfast["Delivered Parcels"] || 0) +
+      (redx["Delivered Parcels"] || 0) +
+      (pathao["Successful Delivery"] || 0) +
+      (paperfly["Delivered Parcels"] || 0);
+
+    const totalCancel =
+      (steadfast["Canceled Parcels"] || 0) +
+      (redx["Canceled Parcels"] || 0) +
+      (pathao["Canceled Delivery"] || 0) +
+      (paperfly["Canceled Parcels"] || 0);
+
+    // Calculate success rate
+    const successRate =
+      totalParcels > 0 ? (totalDelivered / totalParcels) * 100 : 0;
+
+    return {
+      mobile_number: mobileNumber,
+      total_parcels: totalParcels,
+      total_delivered: totalDelivered,
+      total_cancel: totalCancel,
+      success_rate: successRate,
+    };
+  } catch (error) {
+    console.error("Error fetching courier history:", error);
+
+    // Return fallback data in case of error - return 0 to trigger blocking if minimum_success_rate > 0
+    return {
+      mobile_number: mobileNumber,
+      total_parcels: 0,
+      total_delivered: 0,
+      total_cancel: 0,
+      success_rate: 0, // This will trigger blocking if minimum rate is set
+    };
+  }
+};
+
 const orderValidationSchema = z.object({
   phone: z.string().min(11, "Phone number must be at least 11 digits"),
   email: z.string().email("Invalid email address").optional().or(z.literal("")),
@@ -365,6 +438,72 @@ export async function POST(request: NextRequest) {
           StatusCodes.FORBIDDEN,
           "Order blocked - Auto rule triggered"
         );
+      }
+    }
+
+    // 🟢 Step 4: Check success rate blocking (skip for whitelisted customers)
+    if (customer.block_info?.status !== "whitelisted") {
+      const settings = await OrderLimiterSettingsModel.findOne();
+
+      if (settings?.enable_success_rate_blocking) {
+        console.log(
+          `🔍 Checking success rate for customer: ${normalizedPhone}`
+        );
+        console.log(settings.minimum_success_rate);
+        try {
+          const courierHistory = await fetchCourierHistory(normalizedPhone);
+          const customerSuccessRate = courierHistory.success_rate;
+          const minimumRequired = settings.minimum_success_rate || 50;
+
+          console.log(
+            `📊 Customer success rate: ${customerSuccessRate.toFixed(
+              2
+            )}%, Minimum required: ${minimumRequired}%`
+          );
+          console.log(
+            `📊 Total parcels: ${courierHistory.total_parcels}, Delivered: ${courierHistory.total_delivered}`
+          );
+
+          // Block if success rate is below minimum AND customer has order history
+          // OR if success rate is 0 and minimum is greater than 0 (to catch failed API calls)
+          if (
+            (customerSuccessRate < minimumRequired &&
+              courierHistory.total_parcels > 0) ||
+            (customerSuccessRate === 0 &&
+              minimumRequired > 0 &&
+              courierHistory.total_parcels === 0)
+          ) {
+            console.log(
+              `🚫 Customer blocked due to low success rate: ${customerSuccessRate.toFixed(
+                2
+              )}% < ${minimumRequired}%`
+            );
+
+            return createSuccessResponse(
+              {
+                blocked: true,
+                type: "success_rate_blocked",
+                message:
+                  settings.success_rate_failure_message ||
+                  "Your order cannot be processed due to security concerns. Please contact customer support.",
+                success_rate: customerSuccessRate,
+                minimum_required: minimumRequired,
+              },
+              StatusCodes.FORBIDDEN,
+              "Order blocked - Low success rate"
+            );
+          }
+
+          console.log(
+            `✅ Customer success rate check passed: ${customerSuccessRate.toFixed(
+              2
+            )}% >= ${minimumRequired}%`
+          );
+        } catch (error) {
+          console.error("Error checking success rate:", error);
+          // Continue with order creation if success rate check fails
+          // This ensures we don't block legitimate customers due to API issues
+        }
       }
     }
 
