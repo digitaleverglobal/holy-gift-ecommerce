@@ -47,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { OrderStatusBadge } from "./OrderStatusTabs";
 import type { OrderTableData } from "../types/order-management";
 import { format } from "date-fns";
+import { copyToClipboard } from "@/utils/copyUtils";
 
 interface OrderDataTableProps {
   data: OrderTableData[];
@@ -72,16 +73,6 @@ export function OrderDataTable({
 }: OrderDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-
-  // Copy to clipboard function
-  const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      // You could add a toast notification here
-    } catch (err) {
-      console.error("Failed to copy text: ", err);
-    }
-  };
 
   // Format currency
   const formatCurrency = (amount: number) => {

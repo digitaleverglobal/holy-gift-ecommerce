@@ -12,10 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Phone, Mail, MapPin, User, Copy } from "lucide-react";
-import { BANGLADESH_DISTRICTS } from "../../orders/constants/order-constants";
-import { copyToClipboard } from "../utils/copyToClipboard";
+import { copyToClipboard } from "@/utils/copyUtils";
 import {
   ShippingInformationCardRef,
   ShippingInformationProps,

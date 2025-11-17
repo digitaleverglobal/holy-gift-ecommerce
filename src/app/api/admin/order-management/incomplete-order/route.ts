@@ -16,6 +16,7 @@ import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
 import { NextRequest } from "next/server";
 import z from "zod";
+import { fetchCourierHistory } from "../route";
 
 // ---------------- Validation Schema ----------------
 const orderValidationSchema = z.object({
@@ -495,10 +496,52 @@ export async function GET(req: NextRequest) {
       IncompleteOrderModel.countDocuments(filter),
     ]);
 
-    const allOrders = allOrdersRaw.map((order: any) => ({
-      ...order,
-      order_source: order.order_source?.name || null,
-    }));
+    // Calculate courier history for each customer using external API
+    const courierHistoryMap = new Map();
+
+    // Fetch courier history for each unique customer phone number
+    const uniquePhones = new Set(
+      allOrdersRaw.map((order: any) => order.customer?.phone).filter(Boolean)
+    );
+
+    if (uniquePhones.size > 0) {
+      const courierHistoryPromises = Array.from(uniquePhones).map(
+        async (phone) => {
+          const history = await fetchCourierHistory(phone as string);
+          return { phone, history };
+        }
+      );
+
+      const courierHistoryResults = await Promise.all(courierHistoryPromises);
+
+      courierHistoryResults.forEach(({ phone, history }) => {
+        courierHistoryMap.set(phone, {
+          total_delivered: history.total_delivered,
+          total_cancel: history.total_cancel,
+        });
+      });
+    }
+
+    const allOrders = allOrdersRaw.map((order: any) => {
+      const customerPhone = order.customer?.phone;
+      const courierHistory = customerPhone
+        ? courierHistoryMap.get(customerPhone)
+        : null;
+
+      return {
+        ...order,
+        order_source: order.order_source?.name || null,
+        customer: order.customer
+          ? {
+              ...order.customer,
+              courier_history: courierHistory || {
+                total_delivered: 0,
+                total_cancel: 0,
+              },
+            }
+          : null,
+      };
+    });
 
     return createSuccessResponse({
       data: allOrders,
