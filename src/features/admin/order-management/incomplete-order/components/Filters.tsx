@@ -22,7 +22,7 @@ const incompleteStatusObj = incompleteStatus.map((val) => ({
     String(val).slice(1).replace("_", " "),
 }));
 
-const Filters = () => {
+const Filters = ({ employee }: { employee: any[] }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -30,9 +30,11 @@ const Filters = () => {
     from,
     to,
     status,
+    employee: selectedEmployee,
     setFrom,
     setTo,
     setStatus,
+    setEmployee,
     setFilters,
     resetFilters,
     getDefaultDates,
@@ -43,13 +45,15 @@ const Filters = () => {
     const urlFrom = searchParams.get("from");
     const urlTo = searchParams.get("to");
     const urlStatus = searchParams.get("status");
+    const urlEmployee = searchParams.get("employee");
 
-    if (urlFrom || urlTo || urlStatus) {
+    if (urlFrom || urlTo || urlStatus || urlEmployee) {
       const defaults = getDefaultDates();
       setFilters({
         from: urlFrom || defaults.from,
         to: urlTo || defaults.to,
         status: urlStatus || "all",
+        employee: urlEmployee || "all",
       });
     }
   }, []);
@@ -61,9 +65,10 @@ const Filters = () => {
     if (from) params.set("from", from);
     if (to) params.set("to", to);
     if (status) params.set("status", status);
+    if (selectedEmployee) params.set("employee", selectedEmployee);
 
     router.push(`?${params.toString()}`, { scroll: false });
-  }, [from, to, status, router, searchParams]);
+  }, [from, to, status, selectedEmployee, router, searchParams]);
 
   const handleClearFilters = () => {
     resetFilters();
@@ -104,12 +109,21 @@ const Filters = () => {
                     if (data) {
                       if (data.from) {
                         const fromDate = new Date(data.from);
-                        const fromStr = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, "0")}-${String(fromDate.getDate()).padStart(2, "0")}`;
+                        const fromStr = `${fromDate.getFullYear()}-${String(
+                          fromDate.getMonth() + 1
+                        ).padStart(2, "0")}-${String(
+                          fromDate.getDate()
+                        ).padStart(2, "0")}`;
                         setFrom(fromStr);
                       }
                       if (data.to) {
                         const toDate = new Date(data.to);
-                        const toStr = `${toDate.getFullYear()}-${String(toDate.getMonth() + 1).padStart(2, "0")}-${String(toDate.getDate()).padStart(2, "0")}`;
+                        const toStr = `${toDate.getFullYear()}-${String(
+                          toDate.getMonth() + 1
+                        ).padStart(2, "0")}-${String(toDate.getDate()).padStart(
+                          2,
+                          "0"
+                        )}`;
                         setTo(toStr);
                       }
                     }
@@ -127,6 +141,21 @@ const Filters = () => {
                   className="w-full"
                   onChange={(data) => setStatus(data)}
                   placeholder="Select Status"
+                />
+              </div>
+              {/* Employee Filter */}
+              <div>
+                <h5>Employee</h5>
+                <ReusableSelect
+                  options={[
+                    { value: "all", label: "All" },
+                    { value: "unassigned", label: "Unassigned" },
+                    ...employee,
+                  ]}
+                  value={selectedEmployee}
+                  className="w-full"
+                  onChange={(data) => setEmployee(data)}
+                  placeholder="Select Employee"
                 />
               </div>
             </div>

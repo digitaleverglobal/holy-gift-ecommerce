@@ -262,6 +262,63 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
     cell: ({ row }) => row.original.order_source || "-",
   },
   {
+    accessorKey: "courier_success",
+    header: "Courier Success",
+    cell: ({ row }) => {
+      const success =
+        (row.original?.customer?.courier_history?.total_delivered as number) ||
+        0;
+      const failed =
+        (row.original?.customer?.courier_history?.total_cancel as number) || 0;
+      const total = success + failed;
+      const successPercent = total ? (success / total) * 100 : 0;
+      const failedPercent = total ? (failed / total) * 100 : 0;
+
+      return (
+        <div className="flex flex-col gap-2 min-w-[150px]">
+          {/* Success/Failure Bar */}
+          <div className="w-full h-2 rounded-lg flex overflow-hidden bg-gray-200">
+            {total > 0 ? (
+              <>
+                <div
+                  className={`h-full bg-emerald-600`}
+                  style={{
+                    flexBasis: `${successPercent}%`,
+                    flexGrow: 0,
+                    flexShrink: 0,
+                  }}
+                />
+                <div
+                  className={`h-full bg-red-600`}
+                  style={{
+                    flexBasis: `${failedPercent}%`,
+                    flexGrow: 0,
+                    flexShrink: 0,
+                  }}
+                />
+              </>
+            ) : (
+              <div className="w-full h-full bg-gray-200"></div>
+            )}
+          </div>
+
+          {/* Stats */}
+          <div className="flex justify-between gap-2 text-xs">
+            <span className="rounded font-semibold">
+              <strong>To:</strong> {total}
+            </span>
+            <span className="text-emerald-500 rounded font-semibold">
+              <strong>Su:</strong> {success}
+            </span>
+            <span className="text-red-600 rounded font-semibold">
+              <strong>Fa:</strong> {failed}
+            </span>
+          </div>
+        </div>
+      );
+    },
+  },
+  {
     id: "actions",
     header: "Actions",
     enableHiding: false,

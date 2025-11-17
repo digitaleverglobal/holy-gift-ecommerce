@@ -365,6 +365,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/settings/site",
         permission: PERMISSIONS.SETTINGS.SITE,
       },
+      {
+        id: "import-settings",
+        label: "Import",
+        href: "/admin/settings/import",
+        permission: PERMISSIONS.SETTINGS.IMPORT,
+      },
     ],
   },
   {

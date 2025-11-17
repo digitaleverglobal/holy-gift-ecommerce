@@ -7,7 +7,12 @@ import mongoose from "mongoose";
 
 export interface IIncompleteOrderDoc extends Document {
   _id: mongoose.Types.ObjectId | string;
-  customer?: ICustomerDoc;
+  customer?: ICustomerDoc & {
+    courier_history?: {
+      total_delivered?: number;
+      total_cancel?: number;
+    };
+  };
   product_variant_id: IProductVariant & {
     product_id: IProduct;
   };

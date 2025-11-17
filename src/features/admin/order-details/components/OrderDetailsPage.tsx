@@ -38,6 +38,7 @@ import { getProductImage } from "../types/product-variant";
 import { fetchNextOrderId } from "../server/nextOrder";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { copyToClipboard } from "@/utils/copyUtils";
 
 export function OrderDetailsPage({
   orderId,
@@ -79,34 +80,6 @@ export function OrderDetailsPage({
       }, 2000);
     } else {
       toast.error("Failed to copy to clipboard");
-    }
-  };
-
-  // Robust copy to clipboard function with fallback
-  const copyToClipboard = async (text: string): Promise<boolean> => {
-    try {
-      // Try modern clipboard API first
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-
-      // Fallback method for older browsers or non-HTTPS
-      const textArea = document.createElement("textarea");
-      textArea.value = text;
-      textArea.style.position = "fixed";
-      textArea.style.left = "-999999px";
-      textArea.style.top = "-999999px";
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-
-      const result = document.execCommand("copy");
-      textArea.remove();
-      return result;
-    } catch (error) {
-      console.error("Failed to copy text: ", error);
-      return false;
     }
   };
 
