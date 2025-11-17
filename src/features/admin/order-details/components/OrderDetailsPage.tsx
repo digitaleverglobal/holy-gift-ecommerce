@@ -36,6 +36,8 @@ import { printInvoice } from "../../invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
 import { getProductImage } from "../types/product-variant";
 import { fetchNextOrderId } from "../server/nextOrder";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 export function OrderDetailsPage({
   orderId,
@@ -752,10 +754,14 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 </div>
               )}
 
-              <Button variant="outline" onClick={handlePrintInvoice}>
-                <Printer className="h-4 w-4 mr-2" />
-                Print Invoice
-              </Button>
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.ORDER.PRINT_SELECTED}
+              >
+                <Button variant="outline" onClick={handlePrintInvoice}>
+                  <Printer className="h-4 w-4 mr-2" />
+                  Print Invoice
+                </Button>
+              </StrictUserPermissionsWrapper>
               <Button
                 disabled={isUpdating || isPending}
                 onClick={handleUpdateStatusClick}

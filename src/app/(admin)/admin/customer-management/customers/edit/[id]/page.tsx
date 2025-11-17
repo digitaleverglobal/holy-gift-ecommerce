@@ -42,10 +42,10 @@ export default async function EditCustomerPage({ params }: PageProps) {
     const breadcrumbsItems = [
       { label: "Dashboard", href: "/admin/dashboard" },
       { label: "User Management", href: "/admin/user-management" },
-      { label: "Customers", href: "/admin/user-management/customers" },
+      { label: "Customers", href: "/admin/customer-management/customers" },
       {
         label: "Edit Customer",
-        href: `/admin/user-management/customers/edit/${id}`,
+        href: `/admin/customer-management/customers/edit/${id}`,
       },
     ];
 

@@ -166,7 +166,7 @@ const breadcrumbsItems = [
   { label: "Dashboard", href: "/admin/dashboard" },
   {
     label: "Return Purchase",
-    href: "/admin/product-management/products/return-purchase",
+    href: "/admin/inventory/return-purchase",
   },
 ];
 

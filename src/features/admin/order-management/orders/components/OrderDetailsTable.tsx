@@ -1775,45 +1775,51 @@ Due: ${row.original.due_amount}
 
           {/* Bulk Status Change Section */}
           {statusOptions.length > 0 && (
-            <div>
-              <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
-                Change Status*
-              </h5>
-              <div className="">
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.BULK_UPDATE_STATUS}
+            >
+              <div>
+                <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
+                  Change Status*
+                </h5>
                 <div className="">
-                  <SelectComboWithSearch
-                    options={statusOptions}
-                    placeholder="Select Status"
-                    className="w-auto"
-                    value={selectedStatusForChange}
-                    onChange={(data) => setSelectedStatusForChange(data || "")}
-                  />
-                </div>
-                <Button
-                  onClick={handleBulkStatusChange}
-                  disabled={
-                    !selectedStatusForChange ||
-                    selectedRows.length === 0 ||
-                    isUpdatingStatus
-                  }
-                  className="bg-green-600 hover:bg-green-700 mt-4 text-white"
-                >
-                  {isUpdatingStatus ? "Updating..." : "Change Status"}
-                </Button>
-              </div>
-              {selectedRows.length > 0 && selectedStatusForChange && (
-                <p className="text-sm text-gray-600 mt-2">
-                  Will update {selectedRows.length} order(s) to{" "}
-                  <strong>
-                    {
-                      orderStatus[
-                        selectedStatusForChange as keyof typeof orderStatus
-                      ]
+                  <div className="">
+                    <SelectComboWithSearch
+                      options={statusOptions}
+                      placeholder="Select Status"
+                      className="w-auto"
+                      value={selectedStatusForChange}
+                      onChange={(data) =>
+                        setSelectedStatusForChange(data || "")
+                      }
+                    />
+                  </div>
+                  <Button
+                    onClick={handleBulkStatusChange}
+                    disabled={
+                      !selectedStatusForChange ||
+                      selectedRows.length === 0 ||
+                      isUpdatingStatus
                     }
-                  </strong>
-                </p>
-              )}
-            </div>
+                    className="bg-green-600 hover:bg-green-700 mt-4 text-white"
+                  >
+                    {isUpdatingStatus ? "Updating..." : "Change Status"}
+                  </Button>
+                </div>
+                {selectedRows.length > 0 && selectedStatusForChange && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    Will update {selectedRows.length} order(s) to{" "}
+                    <strong>
+                      {
+                        orderStatus[
+                          selectedStatusForChange as keyof typeof orderStatus
+                        ]
+                      }
+                    </strong>
+                  </p>
+                )}
+              </div>
+            </StrictUserPermissionsWrapper>
           )}
 
           {/* Send to Steadfast Section - Only show when in confirmed tab or viewing confirmed orders */}
@@ -1821,53 +1827,57 @@ Due: ${row.original.due_amount}
             selectedRows.some(
               (order) => order.order_status === "confirmed"
             )) && (
-            <div>
-              <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
-                Send to Steadfast
-              </h5>
-              <div className="">
-                <Button
-                  onClick={handleBulkSendToSteadfast}
-                  disabled={
-                    selectedRows.length === 0 ||
-                    isSendingToSteadfast ||
-                    selectedRows.filter(
-                      (order) => order.order_status === "confirmed"
-                    ).length === 0
-                  }
-                  className="bg-gradient-to-b from-orange-400 to-orange-700 hover:bg-orange-700 mt-2 text-white flex items-center gap-2"
-                >
-                  <Truck className="h-4 w-4" />
-                  {isSendingToSteadfast
-                    ? "Sending... to Steadfast"
-                    : "Send to Steadfast"}
-                </Button>
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION}
+            >
+              <div>
+                <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
+                  Send to Steadfast
+                </h5>
+                <div className="">
+                  <Button
+                    onClick={handleBulkSendToSteadfast}
+                    disabled={
+                      selectedRows.length === 0 ||
+                      isSendingToSteadfast ||
+                      selectedRows.filter(
+                        (order) => order.order_status === "confirmed"
+                      ).length === 0
+                    }
+                    className="bg-gradient-to-b from-orange-400 to-orange-700 hover:bg-orange-700 mt-2 text-white flex items-center gap-2"
+                  >
+                    <Truck className="h-4 w-4" />
+                    {isSendingToSteadfast
+                      ? "Sending... to Steadfast"
+                      : "Send to Steadfast"}
+                  </Button>
+                </div>
+                {selectedRows.length > 0 && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    {
+                      selectedRows.filter(
+                        (order) => order.order_status === "confirmed"
+                      ).length
+                    }{" "}
+                    confirmed orders selected
+                    {selectedRows.length >
+                      selectedRows.filter(
+                        (order) => order.order_status === "confirmed"
+                      ).length && (
+                      <span className="text-yellow-600">
+                        {" "}
+                        (
+                        {selectedRows.length -
+                          selectedRows.filter(
+                            (order) => order.order_status === "confirmed"
+                          ).length}{" "}
+                        non-confirmed orders will be skipped)
+                      </span>
+                    )}
+                  </p>
+                )}
               </div>
-              {selectedRows.length > 0 && (
-                <p className="text-sm text-gray-600 mt-2">
-                  {
-                    selectedRows.filter(
-                      (order) => order.order_status === "confirmed"
-                    ).length
-                  }{" "}
-                  confirmed orders selected
-                  {selectedRows.length >
-                    selectedRows.filter(
-                      (order) => order.order_status === "confirmed"
-                    ).length && (
-                    <span className="text-yellow-600">
-                      {" "}
-                      (
-                      {selectedRows.length -
-                        selectedRows.filter(
-                          (order) => order.order_status === "confirmed"
-                        ).length}{" "}
-                      non-confirmed orders will be skipped)
-                    </span>
-                  )}
-                </p>
-              )}
-            </div>
+            </StrictUserPermissionsWrapper>
           )}
         </div>
       </div>

@@ -29,7 +29,7 @@ export default async function Page({
 
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
-    { label: "Suppliers", href: "/admin/product-management/suppliers" },
+    { label: "Suppliers", href: "/admin/inventory/suppliers" },
   ];
   const session = await getServerAuthSession();
 

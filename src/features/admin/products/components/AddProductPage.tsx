@@ -702,7 +702,7 @@ export default function AddProductPage({
                             </SelectItem>
                             <SelectItem value="combo">Combo Product</SelectItem>
                             <SelectItem value="raw-material">
-                              Raq Material
+                              Raw Material
                             </SelectItem>
                           </SelectContent>
                         </Select>

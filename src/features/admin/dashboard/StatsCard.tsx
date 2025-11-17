@@ -275,7 +275,7 @@ export const StatsCards: React.FC = () => {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           <StatCard
             title="Total Orders"
             value={DashboardService.formatNumber(stats.totalOrders.current)}
@@ -354,7 +354,7 @@ export const StatsCards: React.FC = () => {
             className="bg-gradient-to-tl from-purple-300/40 to-white"
           />
 
-          <StatCard
+          {/* <StatCard
             title="Avg Order Value"
             value={DashboardService.formatCurrency(
               stats.averageOrderValue.current
@@ -374,9 +374,9 @@ export const StatsCards: React.FC = () => {
               calculation: "Total revenue ÷ Number of completed orders",
             }}
             className="bg-gradient-to-tl from-red-300/40 to-white"
-          />
+          /> */}
 
-          <StatCard
+          {/* <StatCard
             title="Conversion Rate"
             value={DashboardService.formatPercentage(
               stats.conversionRate.current
@@ -390,7 +390,7 @@ export const StatsCards: React.FC = () => {
               calculation: "Unique customers ÷ Total orders × 100%",
             }}
             className="bg-gradient-to-tl from-fuchsia-300/40 to-white"
-          />
+          /> */}
 
           <StatCard
             title="In Courier"
@@ -406,7 +406,7 @@ export const StatsCards: React.FC = () => {
             className="bg-gradient-to-tl from-violet-300/40 to-white"
           />
 
-          <StatCard
+          {/* <StatCard
             title="Return Rate"
             value={DashboardService.formatPercentage(stats.returnRate.current)}
             description="returned orders"
@@ -425,7 +425,7 @@ export const StatsCards: React.FC = () => {
                 "Returned orders ÷ Total orders × 100%\n(includes: returned, partially_returned, pending_return)",
             }}
             className="bg-gradient-to-tl from-rose-300/40 to-white"
-          />
+          /> */}
         </div>
       </div>
     );

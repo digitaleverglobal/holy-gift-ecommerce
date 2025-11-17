@@ -200,7 +200,7 @@ export function CustomerTable({
 
   // Handle customer actions
   const handleEdit = (customerId: string) => {
-    router.push(`/admin/user-management/customers/edit/${customerId}`);
+    router.push(`/admin/customer-management/customers/edit/${customerId}`);
   };
 
   const handleViewOrders = (customerId: string) => {

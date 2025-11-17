@@ -77,6 +77,7 @@ export interface OrderFilters {
   website: string;
   printStatus: string;
   search: string;
+  district: string;
   orderCreatedDateRange?: { from: Date; to?: Date };
   courierSubmittedDateRange?: { from: Date; to?: Date };
   statusAddedDateRange?: { from: Date; to?: Date };
