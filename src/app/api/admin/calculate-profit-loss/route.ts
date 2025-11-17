@@ -68,6 +68,23 @@ export async function POST(request: NextRequest) {
 
     // Save to database
     await connectToDatabase();
+
+    // Check if a record already exists for this date and user
+    const existingRecord = await DailyProfitLossModel.findOne({
+      date: {
+        $gte: new Date(new Date(date).setHours(0, 0, 0, 0)),
+        $lt: new Date(new Date(date).setHours(23, 59, 59, 999)),
+      },
+      created_by: session.user._id,
+    });
+
+    // If exists, delete it first
+    if (existingRecord) {
+      await DailyProfitLossModel.findByIdAndDelete(existingRecord._id);
+      console.log(`Deleted existing record for date: ${date}`);
+    }
+
+    // Create new record
     const dailyProfitLoss = await DailyProfitLossModel.create({
       date: new Date(date),
       totalProducts: products.length,
@@ -98,7 +115,9 @@ export async function POST(request: NextRequest) {
       success: true,
       data: summary,
       savedRecord: dailyProfitLoss,
-      message: "Profit/Loss calculated and saved successfully",
+      message: existingRecord
+        ? "Profit/Loss updated successfully (previous record replaced)"
+        : "Profit/Loss calculated and saved successfully",
     });
   } catch (error) {
     console.error("Error calculating profit/loss:", error);
