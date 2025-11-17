@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { copyToClipboard } from "@/utils/copyUtils";
 
 export function formatDate(dateString: Date): string {
   const date = new Date(dateString);
@@ -17,11 +18,5 @@ export function formatDate(dateString: Date): string {
   return `${day}/${month}/${year} - ${hours}:${minutes}${ampm}`;
 }
 export const handleCopy = async (text: string): Promise<boolean> => {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch (error) {
-    console.error("Failed to copy text:", error);
-    return false;
-  }
+  return await copyToClipboard(text);
 };

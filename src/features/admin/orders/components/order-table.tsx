@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Order } from "../types/order";
 import { useRouter } from "next/navigation";
+import { copyToClipboard } from "@/utils/copyUtils";
 
 interface OrderTableProps {
   orders: Order[];
@@ -72,7 +73,7 @@ export function OrderTable({
   };
 
   const handleCopyPhone = (phone: string) => {
-    navigator.clipboard.writeText(phone);
+    copyToClipboard(phone);
   };
 
   const handleWhatsApp = (phone: string) => {

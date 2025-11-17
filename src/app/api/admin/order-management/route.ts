@@ -18,7 +18,8 @@ function parseDate(dateStr: string | null | undefined, fallback: Date) {
   const d = new Date(dateStr);
   return isNaN(d.getTime()) ? fallback : d;
 }
-const fetchCourierHistory = async (
+
+export const fetchCourierHistory = async (
   mobileNumber: string
 ): Promise<FraudCheckResult> => {
   try {

@@ -15,6 +15,7 @@ import { Copy, Eye, Ban } from "lucide-react";
 import { OrderDetails } from "../../types/order_details";
 import { bdDistricts, customerTags } from "../../data/order-details";
 import { orderTags } from "../../data/order";
+import { copyToClipboard } from "@/utils/copyUtils";
 
 interface ShippingAddressSectionProps {
   orderDetails: OrderDetails;
@@ -28,7 +29,7 @@ export function ShippingAddressSection({
   const [isBlocked, setIsBlocked] = useState(false);
 
   const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
+    copyToClipboard(text);
   };
 
   const handleBlock = () => {

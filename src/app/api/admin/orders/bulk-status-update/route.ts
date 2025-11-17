@@ -10,9 +10,15 @@ import {
   AuthorizationError,
   BadRequestError,
 } from "@/lib/errors/custom-errors";
-import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import {
+  OrderModel,
+  OrderItemModel,
+} from "@/features/admin/orders/schema/orderSchema";
+import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { STATUS_TRANSITIONS } from "@/features/admin/order-management/orders/utils/constant";
 import { z } from "zod";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 // Validation schema for bulk status update
 const bulkStatusUpdateSchema = z.object({
@@ -43,7 +49,7 @@ export async function POST(request: NextRequest) {
     // Fetch the orders to validate current statuses
     const orders = await OrderModel.find({
       _id: { $in: orderIds },
-    }).select("order_status _id");
+    }).select("order_status _id courier_submitted_at");
 
     if (orders.length === 0) {
       throw new BadRequestError("No orders found with the provided IDs");
@@ -52,6 +58,7 @@ export async function POST(request: NextRequest) {
     // Validate status transitions for each order
     const invalidTransitions: string[] = [];
     const validOrderIds: string[] = [];
+    const ordersForStockReduction: string[] = [];
 
     orders.forEach((order) => {
       const currentStatus = order.order_status;
@@ -59,6 +66,11 @@ export async function POST(request: NextRequest) {
 
       if (allowedStatuses.includes(newStatus)) {
         validOrderIds.push(order._id.toString());
+
+        // Track orders that need stock reduction (transitioning to in_courier for first time)
+        if (newStatus === "in_courier" && !order.courier_submitted_at) {
+          ordersForStockReduction.push(order._id.toString());
+        }
       } else {
         invalidTransitions.push(
           `Order ${order._id}: ${currentStatus} -> ${newStatus}`
@@ -75,26 +87,172 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Handle stock reduction for in_courier status
+    let stockReductionResults: any[] = [];
+    if (ordersForStockReduction.length > 0) {
+      // Fetch order items for orders that need stock reduction
+      const orderItems = await OrderItemModel.find({
+        order_id: { $in: ordersForStockReduction },
+      }).select("order_id product_variant_id quantity");
+
+      // Group items by product variant to batch update and track which orders contain each variant
+      const variantStockUpdates = new Map<
+        string,
+        { quantity: number; orderIds: string[] }
+      >();
+
+      orderItems.forEach((item) => {
+        const variantId = item.product_variant_id.toString();
+        const orderId = item.order_id.toString();
+        const existing = variantStockUpdates.get(variantId) || {
+          quantity: 0,
+          orderIds: [],
+        };
+
+        existing.quantity += item.quantity;
+        if (!existing.orderIds.includes(orderId)) {
+          existing.orderIds.push(orderId);
+        }
+
+        variantStockUpdates.set(variantId, existing);
+      });
+
+      // Update stock for each variant
+      for (const [variantId, data] of variantStockUpdates.entries()) {
+        try {
+          const variant = await ProductVariantModel.findById(variantId);
+
+          if (!variant) {
+            stockReductionResults.push({
+              variantId,
+              success: false,
+              message: "Variant not found",
+            });
+            continue;
+          }
+
+          // Fetch product title
+          const product = await ProductModel.findById(variant.product_id);
+          const productTitle = product?.title || "Unknown Product";
+
+          // Reduce stock (allow negative stock)
+          const newStock = variant.stock - data.quantity;
+          await ProductVariantModel.findByIdAndUpdate(variantId, {
+            stock: newStock,
+          });
+
+          stockReductionResults.push({
+            variantId,
+            sku: variant.SKU,
+            previousStock: variant.stock,
+            reducedBy: data.quantity,
+            newStock: newStock,
+            success: true,
+          });
+
+          // Log activity for stock reduction for each order that contains this variant
+          for (const orderId of data.orderIds) {
+            await logUserActivity(request, {
+              userId: session.user._id,
+              role: session.user.role,
+              actionType: "update",
+              entityType: "Order",
+              entityId: orderId,
+              description: `Stock reduced for ${productTitle} (bulk order status update to in_courier). Total variant stock: ${variant.stock} → ${newStock}`,
+              metadata: {
+                variantId: variantId,
+                variantSKU: variant.SKU,
+                productTitle: productTitle,
+                previousStock: variant.stock,
+                newStock: newStock,
+                totalQuantityReduced: data.quantity,
+                reason: "bulk_status_update_to_in_courier",
+                affectedOrders: data.orderIds,
+              },
+            });
+          }
+        } catch (error) {
+          console.error(
+            `Failed to reduce stock for variant ${variantId}:`,
+            error
+          );
+          stockReductionResults.push({
+            variantId,
+            success: false,
+            message: error instanceof Error ? error.message : "Unknown error",
+          });
+        }
+      }
+    }
+
     // Update valid orders
+    const updateData: any = {
+      order_status: newStatus,
+      order_status_added_at: new Date(),
+    };
+
+    // Set courier_submitted_at for in_courier status
+    if (newStatus === "in_courier") {
+      updateData.courier_submitted_at = new Date();
+    }
+
     const updateResult = await OrderModel.updateMany(
       { _id: { $in: validOrderIds } },
-      {
-        order_status: newStatus,
-        order_status_added_at: new Date(),
-      }
+      updateData
     );
 
-    // Log activity for each updated order (optional - add if you have activity logging)
-    // You can add activity logging here if needed
+    // Log activity for each updated order
+    for (const orderId of validOrderIds) {
+      const order = orders.find((o) => o._id.toString() === orderId);
+      if (order) {
+        await logUserActivity(request, {
+          userId: session.user._id,
+          role: session.user.role,
+          actionType: "update",
+          entityType: "Order",
+          entityId: orderId,
+          description: `Bulk status update from ${
+            order.order_status
+          } to ${newStatus}${
+            newStatus === "in_courier" && !order.courier_submitted_at
+              ? " and reduced product stock"
+              : ""
+          }`,
+          metadata: {
+            oldStatus: order.order_status,
+            newStatus: newStatus,
+            bulkUpdate: true,
+            stockReduced:
+              newStatus === "in_courier" && !order.courier_submitted_at,
+          },
+        });
+      }
+    }
 
     // Prepare response
     const response = {
       success: true,
-      message: `Successfully updated ${updateResult.modifiedCount} order(s)`,
+      message: `Successfully updated ${updateResult.modifiedCount} order(s)${
+        stockReductionResults.length > 0
+          ? ` and reduced stock for ${
+              stockReductionResults.filter((r) => r.success).length
+            } product variant(s)`
+          : ""
+      }`,
       data: {
         updatedCount: updateResult.modifiedCount,
         requestedCount: orderIds.length,
         newStatus: newStatus,
+        stockReduction:
+          stockReductionResults.length > 0
+            ? {
+                total: stockReductionResults.length,
+                successful: stockReductionResults.filter((r) => r.success)
+                  .length,
+                failed: stockReductionResults.filter((r) => !r.success).length,
+                details: stockReductionResults,
+              }
+            : undefined,
         invalidTransitions:
           invalidTransitions.length > 0 ? invalidTransitions : undefined,
       },

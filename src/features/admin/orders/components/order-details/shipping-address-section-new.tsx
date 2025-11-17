@@ -15,6 +15,7 @@ import { Copy, Eye, Ban, Save, Edit2, X } from "lucide-react";
 import { OrderDetails } from "../../types/order_details";
 import { updateOrder } from "@/lib/order-api";
 import { toast } from "sonner";
+import { copyToClipboard } from "@/utils/copyUtils";
 
 interface ShippingAddressSectionProps {
   orderDetails: OrderDetails;
@@ -73,7 +74,7 @@ export function ShippingAddressSection({
   ];
 
   const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
+    copyToClipboard(text);
     toast.success("Copied to clipboard");
   };
 

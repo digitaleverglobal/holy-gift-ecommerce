@@ -8,3 +8,13 @@ export const incompleteOrderStatusEnums = [
   "confirm",
   "delete",
 ];
+
+export const incompleteOrderQueryKeysName = [
+  "from",
+  "to",
+  "page",
+  "status",
+  "query",
+  "limit",
+  "employee",
+];
