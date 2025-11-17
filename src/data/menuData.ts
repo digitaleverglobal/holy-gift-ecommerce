@@ -32,11 +32,13 @@ export const menuData: MenuItem[] = [
         permission: PERMISSIONS.ORDER.ALL,
         id: "order-management",
         label: "All Orders",
-        href: `/admin/order-management?from=${new Date(new Date().setDate(new Date().getDate() - 30))
-          .toISOString()
-          .split("T")[0]
-          }+00%3A00%3A00&to=${new Date().toISOString().split("T")[0]
-          }+23%3A59%3A59&page=1`,
+        href: `/admin/order-management?from=${
+          new Date(new Date().setDate(new Date().getDate() - 30))
+            .toISOString()
+            .split("T")[0]
+        }+00%3A00%3A00&to=${
+          new Date().toISOString().split("T")[0]
+        }+23%3A59%3A59&page=1`,
       },
       {
         permission: PERMISSIONS.INCOMPLETE_ORDER.VIEW,
@@ -353,6 +355,12 @@ export const menuData: MenuItem[] = [
         label: "Site Settings",
         href: "/admin/settings/site",
         permission: PERMISSIONS.SETTINGS.SITE,
+      },
+      {
+        id: "import-settings",
+        label: "Import",
+        href: "/admin/settings/import",
+        permission: PERMISSIONS.SETTINGS.IMPORT,
       },
     ],
   },
