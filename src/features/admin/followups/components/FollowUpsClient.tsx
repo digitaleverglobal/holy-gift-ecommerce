@@ -9,6 +9,7 @@ import {
 } from "@/features/admin/followups/types";
 import { FollowUpTable } from "@/features/admin/followups/components/FollowUpTable";
 import { toast } from "sonner";
+import { transferFollowups } from "../server/transferFollowups";
 
 interface Props {
   initialFollowups: IFollowUp[];
@@ -65,46 +66,6 @@ export default function FollowUpsClient({
     });
   };
 
-  const handleSendSMS = async (selectedIds: string[]) => {
-    try {
-      toast.info("Sending SMS...");
-
-      // TODO: Implement SMS sending server action
-      // const result = await sendFollowupSMS(selectedIds);
-      // if (result.success) {
-      //   toast.success("SMS sent successfully");
-      //   router.refresh();
-      // } else {
-      //   toast.error(result.error || "Failed to send SMS");
-      // }
-
-      toast.warning("SMS sending not yet implemented");
-    } catch (error) {
-      console.error("Error sending SMS:", error);
-      toast.error("Failed to send SMS");
-    }
-  };
-
-  const handleTransfer = async (selectedIds: string[], employeeId: string) => {
-    try {
-      toast.info("Transferring follow-ups...");
-
-      // TODO: Implement transfer server action
-      // const result = await transferFollowups(selectedIds, employeeId);
-      // if (result.success) {
-      //   toast.success("Follow-ups transferred successfully");
-      //   router.refresh();
-      // } else {
-      //   toast.error(result.error || "Failed to transfer follow-ups");
-      // }
-
-      toast.warning("Transfer functionality not yet implemented");
-    } catch (error) {
-      console.error("Error transferring:", error);
-      toast.error("Failed to transfer follow-ups");
-    }
-  };
-
   const pagination: IPaginationData = {
     currentPage: initialPagination.currentPage,
     totalPages: initialPagination.totalPages,
@@ -118,8 +79,8 @@ export default function FollowUpsClient({
       filters={filters}
       pagination={pagination}
       onFiltersChange={handleFiltersChange}
-      onSendSMS={handleSendSMS}
-      onTransfer={handleTransfer}
+      // onSendSMS={handleSendSMS}
+      // onTransfer={handleTransfer}
       employees={employees}
       products={products}
       tags={tags}

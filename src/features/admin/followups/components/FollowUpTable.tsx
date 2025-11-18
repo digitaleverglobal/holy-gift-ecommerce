@@ -71,8 +71,8 @@ interface FollowUpTableProps {
   filters: IFollowUpFilters;
   pagination: IPaginationData;
   onFiltersChange: (filters: IFollowUpFilters) => void;
-  onSendSMS: (selectedIds: string[]) => void;
-  onTransfer: (selectedIds: string[], employeeId: string) => void;
+  // onSendSMS: (selectedIds: string[]) => void;
+  // onTransfer: (selectedIds: string[], employeeId: string) => void;
   employees: { label: string; value: string }[];
   products: { label: string; value: string }[];
   tags: { label: string; value: string }[];
@@ -96,8 +96,8 @@ export function FollowUpTable({
   filters,
   pagination,
   onFiltersChange,
-  onSendSMS,
-  onTransfer,
+  // onSendSMS,
+  // onTransfer,
   employees,
   products,
   tags,
@@ -111,7 +111,7 @@ export function FollowUpTable({
   });
   const [noNoteAdded, setNoNoteAdded] = useState(false);
   const router = useRouter();
-
+  console.log("Folll", followups);
   // SMS Modal State
   const [isSMSDialogOpen, setIsSMSDialogOpen] = useState(false);
   const [smsMessage, setSmsMessage] = useState("");
@@ -211,6 +211,19 @@ export function FollowUpTable({
                     .join(", ")
                 : "-";
 
+            // Get assigned employee name
+            let assignedTo = "-";
+            if (followup.assigned_to) {
+              if (
+                typeof followup.assigned_to === "object" &&
+                followup.assigned_to.name
+              ) {
+                assignedTo = followup.assigned_to.name;
+              } else if (typeof followup.assigned_to === "string") {
+                assignedTo = followup.assigned_to;
+              }
+            }
+
             return [
               index + 1,
               followup.schedule_date
@@ -225,9 +238,7 @@ export function FollowUpTable({
               productTitles,
               quantities,
               followup.sms_status || "-",
-              followup.assigned_to && typeof followup.assigned_to === "object"
-                ? followup.assigned_to.name
-                : "-",
+              assignedTo,
             ];
           } catch (err) {
             console.error("Error processing followup:", followup, err);
@@ -309,6 +320,19 @@ export function FollowUpTable({
                     .join(", ")
                 : "-";
 
+            // Get assigned employee name
+            let assignedTo = "-";
+            if (followup.assigned_to) {
+              if (
+                typeof followup.assigned_to === "object" &&
+                followup.assigned_to.name
+              ) {
+                assignedTo = followup.assigned_to.name;
+              } else if (typeof followup.assigned_to === "string") {
+                assignedTo = followup.assigned_to;
+              }
+            }
+
             return [
               index + 1,
               followup.schedule_date
@@ -323,9 +347,7 @@ export function FollowUpTable({
               productTitles,
               quantities,
               followup.sms_status || "-",
-              followup.assigned_to && typeof followup.assigned_to === "object"
-                ? followup.assigned_to.name
-                : "-",
+              assignedTo,
             ];
           } catch (err) {
             console.error("Error processing followup:", followup, err);
