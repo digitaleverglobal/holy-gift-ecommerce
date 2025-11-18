@@ -34,6 +34,7 @@ import { POSSessionStart } from "./POSSessionStart";
 import { OrderModal } from "./OrderModal";
 import { ReturnModal } from "./ReturnModal";
 import { POSCurrentReportModal } from "./POSCurrentReportModal";
+import { AllSessionsModal } from "./AllSessionsModal";
 import { closePOSSession, POSSession } from "../lib/api/posSessionService";
 import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 
@@ -418,6 +419,16 @@ export function POSInterface({
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  router.push("/admin/pos/sessions");
+                }}
+                className="flex items-center gap-2"
+              >
+                🖥️ Show All Sessions
+              </Button>
               <Button
                 size="sm"
                 variant="outline"
