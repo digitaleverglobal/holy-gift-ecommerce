@@ -138,7 +138,7 @@ async function handleCreateOrder(request: NextRequest, session: any) {
         );
         customer = customer[0];
       }
-      console.log(customer, "<customer>");
+
       // Validate product variants and check stock
       const variantIds = orderData.items.map((item) => item.product_variant_id);
       const variants = await ProductVariantModel.find({
@@ -226,7 +226,7 @@ async function handleCreateOrder(request: NextRequest, session: any) {
         ],
         { session: mongoSession }
       );
-      console.log(order[0], "<order>");
+
       // Create order items
       const orderItemsData = orderItems.map((item) => ({
         ...item,

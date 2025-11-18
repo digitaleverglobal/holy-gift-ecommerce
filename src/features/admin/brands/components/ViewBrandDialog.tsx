@@ -68,6 +68,15 @@ export function ViewBrandDialog({
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
+                <Hash className="h-4 w-4" />
+                Slug
+              </div>
+              <code className="text-sm bg-muted px-2 py-1 rounded font-mono">
+                {brand.slug || "-"}
+              </code>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium">
                 <Star className="h-4 w-4" />
                 Priority
               </div>

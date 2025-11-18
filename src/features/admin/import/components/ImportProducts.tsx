@@ -28,6 +28,7 @@ interface ProductRow {
   id: string;
   title: string;
   category: string;
+  brand?: string;
   imageLink?: string;
   shortDescription?: string;
   description?: string;
@@ -78,20 +79,21 @@ export function ImportProducts() {
             id: `product-${index}`,
             title: row[0] || "",
             category: row[1] || "",
-            imageLink: row[2] || "",
-            shortDescription: row[3] || "",
-            description: row[4] || "",
-            regularPrice: row[5] ? parseFloat(row[5]) : undefined,
-            salePrice: row[6] ? parseFloat(row[6]) : 0,
-            purchasePrice: row[7] ? parseFloat(row[7]) : undefined,
-            availableStock: row[8] ? parseInt(row[8]) : undefined,
-            type: row[9] || "Simple",
-            variableAttributes: row[10] || "",
-            rackNumber: row[11] || "",
-            productUnit: row[12] || "",
-            unitAmount: row[13] ? parseFloat(row[13]) : undefined,
-            metaDescription: row[14] || "",
-            metaTags: row[15] || "",
+            brand: row[2] || "",
+            imageLink: row[3] || "",
+            shortDescription: row[4] || "",
+            description: row[5] || "",
+            regularPrice: row[6] ? parseFloat(row[6]) : undefined,
+            salePrice: row[7] ? parseFloat(row[7]) : 0,
+            purchasePrice: row[8] ? parseFloat(row[8]) : undefined,
+            availableStock: row[9] ? parseInt(row[9]) : undefined,
+            type: row[10] || "Simple",
+            variableAttributes: row[11] || "",
+            rackNumber: row[12] || "",
+            productUnit: row[13] || "",
+            unitAmount: row[14] ? parseFloat(row[14]) : undefined,
+            metaDescription: row[15] || "",
+            metaTags: row[16] || "",
             isRemoved: false,
           }));
 
@@ -115,6 +117,7 @@ export function ImportProducts() {
       [
         "Title*",
         "Category*",
+        "Brand",
         "Image Link",
         "Short Description",
         "Description",
@@ -133,25 +136,27 @@ export function ImportProducts() {
       [
         "White Cap",
         "Cap",
+        "Nike",
         "https://bizmation.io/img/example.jpeg",
         "White Cap",
         "White Cap",
         200,
         149,
-        "",
-        "",
+        100,
+        50,
         "Simple",
         "",
-        "",
-        "",
-        "",
-        "",
-        "",
+        "A1",
+        "Pcs",
+        1,
+        "Comfortable white cap",
+        "cap,white,fashion",
       ],
       [
         "T-Shirt - Single Jersey",
         "Shirt",
-        "",
+        "Adidas",
+        "https://example.com/tshirt.jpg",
         "T-Shirt - Single Jersey",
         "T-Shirt - Single Jersey",
         450,
@@ -160,11 +165,11 @@ export function ImportProducts() {
         10,
         "Variable",
         "Size:L,M,S|Color:Red,Green,Blue",
-        "",
+        "B2",
         "Pcs",
         1,
-        "",
-        "",
+        "Premium quality single jersey t-shirt",
+        "tshirt,fashion,clothing",
       ],
     ];
 
@@ -191,10 +196,85 @@ export function ImportProducts() {
     );
   };
 
-  const handleUpload = () => {
+  const handleUpload = async () => {
     const validProducts = products.filter((product) => !product.isRemoved);
-    console.log("Uploading products:", validProducts);
-    toast.success(`Ready to upload ${validProducts.length} products`);
+
+    if (validProducts.length === 0) {
+      toast.error("No products to upload");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Prepare data for API
+      const productsToImport = validProducts.map((product) => ({
+        title: product.title,
+        category: product.category,
+        brand: product.brand || undefined,
+        imageLink: product.imageLink || "",
+        shortDescription: product.shortDescription || "",
+        description: product.description || "",
+        regularPrice: product.regularPrice || undefined,
+        salePrice: product.salePrice,
+        purchasePrice: product.purchasePrice || undefined,
+        availableStock: product.availableStock || 0,
+        type: product.type,
+        variableAttributes: product.variableAttributes || "",
+        rackNumber: product.rackNumber || "",
+        productUnit: product.productUnit || "piece",
+        unitAmount: product.unitAmount || 1,
+        shippingWeight: product.unitAmount || undefined,
+        metaDescription: product.metaDescription || "",
+        metaTags: product.metaTags || "",
+        barcode: `IMPORT-${Date.now()}-${Math.random()
+          .toString(36)
+          .substr(2, 9)}`,
+      }));
+
+      const response = await fetch("/api/admin/products/import", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ products: productsToImport }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to import products");
+      }
+
+      // Show results
+      const { successful, failed, total } = result.data;
+
+      if (successful.length > 0) {
+        toast.success(
+          `Successfully imported ${successful.length} out of ${total} products!`
+        );
+      }
+
+      if (failed.length > 0) {
+        toast.warning(
+          `Failed to import ${failed.length} products. Check console for details.`
+        );
+        console.error("Failed products:", failed);
+      }
+
+      // Clear products after successful import
+      if (successful.length > 0) {
+        setProducts([]);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+    } catch (error: any) {
+      console.error("Error importing products:", error);
+      toast.error(error.message || "Failed to import products");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const activeProducts = products.filter((product) => !product.isRemoved);
@@ -263,6 +343,7 @@ export function ImportProducts() {
                   <TableRow>
                     <TableHead>Title</TableHead>
                     <TableHead>Category</TableHead>
+                    <TableHead>Brand</TableHead>
                     <TableHead>Image</TableHead>
                     <TableHead>Regular Price</TableHead>
                     <TableHead>Sale Price</TableHead>
@@ -295,6 +376,7 @@ export function ImportProducts() {
                           <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
                         )}
                       </TableCell>
+                      <TableCell>{product.brand || "-"}</TableCell>
                       <TableCell>
                         {product.imageLink && (
                           <img
