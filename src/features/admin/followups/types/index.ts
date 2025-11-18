@@ -25,6 +25,34 @@ export interface IFollowUp {
   assigned_at?: string;
   created_at: string;
   updated_at: string;
+  courier_history?: {
+    mobile_number: string;
+    total_parcels: number;
+    total_delivered: number;
+    total_cancel: number;
+    apis: {
+      Pathao: {
+        total_parcels: number;
+        total_delivered_parcels: number;
+        total_cancelled_parcels: number;
+      };
+      Steadfast: {
+        total_parcels: number;
+        total_delivered_parcels: number;
+        total_cancelled_parcels: number;
+      };
+      RedX: {
+        total_parcels: number;
+        total_delivered_parcels: number;
+        total_cancelled_parcels: number;
+      };
+      Paperfly: {
+        total_parcels: number;
+        total_delivered_parcels: number;
+        total_cancelled_parcels: number;
+      };
+    };
+  };
 }
 
 export interface IFollowUpFilters {

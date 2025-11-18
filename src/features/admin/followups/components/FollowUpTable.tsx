@@ -30,6 +30,14 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   X,
   Download,
   Send,
@@ -43,6 +51,7 @@ import {
   Plus,
   Check,
   XCircle,
+  FileText,
 } from "lucide-react";
 import { IFollowUp, IFollowUpFilters, IPaginationData } from "../types";
 import { format } from "date-fns";
@@ -161,66 +170,212 @@ export function FollowUpTable({
     });
   };
 
-  const handleExport = async () => {
+  const exportToCSV = () => {
     try {
-      toast.info("Preparing export...");
-
-      // Call export with current filters
-      const result = await exportFollowups(filters);
-
-      if (result.success && result.data) {
-        // Convert data to CSV format
-        const csvData = convertToCSV(result.data.followups);
-
-        // Create blob and download
-        const blob = new Blob([csvData], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `followups_export_${format(
-          new Date(),
-          "yyyy-MM-dd_HH-mm"
-        )}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
-        toast.success("Export completed successfully");
-      } else {
-        toast.error(result.error || "Failed to export data");
+      if (!followups || followups.length === 0) {
+        toast.error("No data to export");
+        return;
       }
+
+      const headers = [
+        "SL No",
+        "Date",
+        "Customer Name",
+        "Phone Number",
+        "Status",
+        "Product Title",
+        "Quantity",
+        "SMS Status",
+        "Assigned To",
+      ];
+
+      const csvData = followups
+        .map((followup, index) => {
+          try {
+            // Get product details from order_items
+            const productTitles =
+              followup.order_items && followup.order_items.length > 0
+                ? followup.order_items
+                    .map(
+                      (item: any) =>
+                        item.product_variant_id?.product_id?.title ||
+                        "Unknown Product"
+                    )
+                    .join(", ")
+                : "-";
+
+            const quantities =
+              followup.order_items && followup.order_items.length > 0
+                ? followup.order_items
+                    .map((item: any) => item.quantity || 0)
+                    .join(", ")
+                : "-";
+
+            return [
+              index + 1,
+              followup.schedule_date
+                ? format(new Date(followup.schedule_date), "MMM dd, yyyy")
+                : "-",
+              typeof followup.customer_id === "object" &&
+              followup.customer_id?.name
+                ? followup.customer_id.name
+                : "N/A",
+              followup.phone || "",
+              followup.status || "",
+              productTitles,
+              quantities,
+              followup.sms_status || "-",
+              followup.assigned_to && typeof followup.assigned_to === "object"
+                ? followup.assigned_to.name
+                : "-",
+            ];
+          } catch (err) {
+            console.error("Error processing followup:", followup, err);
+            return [];
+          }
+        })
+        .filter((row) => row.length > 0);
+
+      const csvContent = [
+        headers.join(","),
+        ...csvData.map((row) =>
+          row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+        ),
+      ].join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute(
+        "download",
+        `followups-${new Date().toISOString().split("T")[0]}.csv`
+      );
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success("Data exported to CSV successfully");
     } catch (error) {
-      console.error("Error exporting data:", error);
-      toast.error("Failed to export data");
+      console.error("Export to CSV error:", error);
+      toast.error(
+        `Failed to export data: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
     }
   };
 
-  // Helper function to convert JSON to CSV
-  const convertToCSV = (data: any[]) => {
-    if (data.length === 0) return "";
+  const exportToExcel = () => {
+    try {
+      if (!followups || followups.length === 0) {
+        toast.error("No data to export");
+        return;
+      }
 
-    // Get headers
-    const headers = Object.keys(data[0]);
+      const headers = [
+        "SL No",
+        "Date",
+        "Customer Name",
+        "Phone Number",
+        "Status",
+        "Product Title",
+        "Quantity",
+        "SMS Status",
+        "Assigned To",
+      ];
 
-    // Create CSV rows
-    const csvRows = [
-      // Header row
-      headers.join(","),
-      // Data rows
-      ...data.map((row) =>
-        headers
-          .map((header) => {
-            const value = row[header];
-            // Escape quotes and wrap in quotes if contains comma
-            const escaped = String(value).replace(/"/g, '""');
-            return escaped.includes(",") ? `"${escaped}"` : escaped;
-          })
-          .join(",")
-      ),
-    ];
+      const excelData = followups
+        .map((followup, index) => {
+          try {
+            // Get product details from order_items
+            const productTitles =
+              followup.order_items && followup.order_items.length > 0
+                ? followup.order_items
+                    .map(
+                      (item: any) =>
+                        item.product_variant_id?.product_id?.title ||
+                        "Unknown Product"
+                    )
+                    .join(", ")
+                : "-";
 
-    return csvRows.join("\n");
+            const quantities =
+              followup.order_items && followup.order_items.length > 0
+                ? followup.order_items
+                    .map((item: any) => item.quantity || 0)
+                    .join(", ")
+                : "-";
+
+            return [
+              index + 1,
+              followup.schedule_date
+                ? format(new Date(followup.schedule_date), "MMM dd, yyyy")
+                : "-",
+              typeof followup.customer_id === "object" &&
+              followup.customer_id?.name
+                ? followup.customer_id.name
+                : "N/A",
+              followup.phone || "",
+              followup.status || "",
+              productTitles,
+              quantities,
+              followup.sms_status || "-",
+              followup.assigned_to && typeof followup.assigned_to === "object"
+                ? followup.assigned_to.name
+                : "-",
+            ];
+          } catch (err) {
+            console.error("Error processing followup:", followup, err);
+            return [];
+          }
+        })
+        .filter((row) => row.length > 0);
+
+      // Create HTML table
+      const htmlTable = `
+        <table>
+          <thead>
+            <tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr>
+          </thead>
+          <tbody>
+            ${excelData
+              .map(
+                (row) =>
+                  `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+
+      const blob = new Blob([htmlTable], {
+        type: "application/vnd.ms-excel;charset=utf-8;",
+      });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute(
+        "download",
+        `followups-${new Date().toISOString().split("T")[0]}.xls`
+      );
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success("Data exported to Excel successfully");
+    } catch (error) {
+      console.error("Export to Excel error:", error);
+      toast.error(
+        `Failed to export data: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    }
   };
 
   const handleSendSMS = () => {
@@ -699,14 +854,6 @@ export function FollowUpTable({
               <X className="h-4 w-4" />
               Clear Filter
             </Button>
-            <Button
-              variant="outline"
-              onClick={handleExport}
-              className="gap-2 bg-teal-600 text-white hover:bg-teal-700 hover:text-white"
-            >
-              <Download className="h-4 w-4" />
-              Export
-            </Button>
           </div>
         </CardContent>
       </Card>
@@ -786,6 +933,12 @@ export function FollowUpTable({
                   </TableHead>
                   <TableHead className="font-semibold">
                     <div className="flex items-center gap-1">
+                      <Package className="h-4 w-4" />
+                      Courier History
+                    </div>
+                  </TableHead>
+                  <TableHead className="font-semibold">
+                    <div className="flex items-center gap-1">
                       <StickyNote className="h-4 w-4" />
                       Notes
                     </div>
@@ -832,7 +985,7 @@ export function FollowUpTable({
                 {followups.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={12}
+                      colSpan={13}
                       className="text-center py-8 text-gray-500"
                     >
                       No data available in table
@@ -867,6 +1020,38 @@ export function FollowUpTable({
                           : "N/A"}
                       </TableCell>
                       <TableCell>{followup.phone}</TableCell>
+                      <TableCell>
+                        {followup.courier_history ? (
+                          <div className="flex flex-col gap-1 text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-gray-700">
+                                Total:
+                              </span>
+                              <span className="font-semibold">
+                                {followup.courier_history.total_parcels}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-green-600 font-medium">
+                                Delivered:
+                              </span>
+                              <span className="font-semibold text-green-700">
+                                {followup.courier_history.total_delivered}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-red-600 font-medium">
+                                Cancelled:
+                              </span>
+                              <span className="font-semibold text-red-700">
+                                {followup.courier_history.total_cancel}
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-gray-400 text-xs">-</span>
+                        )}
+                      </TableCell>
                       <TableCell className="max-w-[200px]">
                         <div className="flex items-center gap-2">
                           <div className="flex-1 truncate">
@@ -1059,6 +1244,32 @@ export function FollowUpTable({
               <Send className="h-4 w-4" />
               Send SMS
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button className="gap-2">
+                  <Download className="h-4 w-4" />
+                  Export Data
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Export Format</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={exportToCSV}
+                  className="cursor-pointer"
+                >
+                  <FileText className="mr-2 h-4 w-4" />
+                  Export to CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={exportToExcel}
+                  className="cursor-pointer"
+                >
+                  <FileText className="mr-2 h-4 w-4" />
+                  Export to Excel
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <span className="text-sm font-medium">
               {selectedIds.length} Selected
             </span>

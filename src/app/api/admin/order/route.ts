@@ -31,12 +31,10 @@ import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSet
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { z } from "zod";
 
-// Helper function to generate invoice ID
 async function generateInvoiceId(): Promise<string> {
   try {
     const invoiceSettings = await InvoiceSettingsModel.findOne();
-    // const orderPrefix = invoiceSettings?.order_prefix || "";
-    const orderPrefix = "HG";
+    const orderPrefix = invoiceSettings?.order_prefix || "";
     const timestamp = Date.now().toString().slice(-6);
 
     if (orderPrefix && orderPrefix.trim() !== "") {

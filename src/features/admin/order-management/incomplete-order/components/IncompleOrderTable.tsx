@@ -38,6 +38,8 @@ import {
   MessageSquare,
   CheckCircle,
   XCircle,
+  Download,
+  StickyNote,
 } from "lucide-react";
 import { handleCopy } from "../../orders/utils/lib";
 import { IIncompleteOrderDoc } from "../utils/interface";
@@ -59,6 +61,8 @@ import MakeDelete from "./MakeDelete";
 import CopyComponent from "./CopyComponent";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import BulkConfirmOrders from "./BulkConfirmOrders";
+import BulkCancelOrders from "./BulkCancelOrders";
 
 // interface DataTableProps<TData, TValue> {
 //   columns: ColumnDef<TData, TValue>[];
@@ -107,6 +111,31 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
         />
       </div>
     ),
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    id: "notes",
+    header: "Notes",
+    cell: ({ row }) => {
+      const order = row.original;
+      const noteCount = order.notes?.length || 0;
+
+      return (
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.INCOMPLETE_NOTE_VIEW}
+        >
+          <div className="relative">
+            <AddNote orderId={order?._id as string} notes={order.notes} />
+            {noteCount > 0 && (
+              <div className="absolute -top-1 -right-1 bg-primary text-white text-xs rounded-full h-4 w-4 flex items-center justify-center font-bold">
+                {noteCount}
+              </div>
+            )}
+          </div>
+        </StrictUserPermissionsWrapper>
+      );
+    },
     enableSorting: false,
     enableHiding: false,
   },
@@ -237,7 +266,14 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
   {
     accessorKey: "assign_to",
     header: "Employee",
-    cell: ({ row }) => row.original.assign_to?.name || "No Assigned",
+    cell: ({ row }) => (
+      <div
+        className="max-w-32 truncate"
+        title={row.original.assign_to?.name || "No Assigned"}
+      >
+        {row.original.assign_to?.name || "No Assigned"}
+      </div>
+    ),
   },
   {
     accessorKey: "status",
@@ -256,11 +292,11 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       );
     },
   },
-  {
-    accessorKey: "order_source",
-    header: "Order Source",
-    cell: ({ row }) => row.original.order_source || "-",
-  },
+  // {
+  //   accessorKey: "order_source",
+  //   header: "Order Source",
+  //   cell: ({ row }) => row.original.order_source || "-",
+  // },
   {
     accessorKey: "courier_success",
     header: "Courier Success",
@@ -405,14 +441,6 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
               </DropdownMenuItem>
             </StrictUserPermissionsWrapper>
 
-            <DropdownMenuItem asChild>
-              <StrictUserPermissionsWrapper
-                permission={PERMISSIONS.INCOMPLETE_ORDER.INCOMPLETE_NOTE_VIEW}
-              >
-                <AddNote orderId={order?._id as string} notes={order.notes} />
-              </StrictUserPermissionsWrapper>
-            </DropdownMenuItem>
-
             <DropdownMenuSeparator />
             <StrictUserPermissionsWrapper
               permission={PERMISSIONS.INCOMPLETE_ORDER.CALL_CUSTOMER}
@@ -534,6 +562,142 @@ const IncompleOrderTable = ({
     setQuery(event.target.value);
   };
 
+  const exportToCSV = () => {
+    try {
+      const headers = [
+        "SL",
+        "Created Date",
+        "Updated Date",
+        "Customer Name",
+        "Phone",
+        "Address",
+        "Order Source",
+        "Product",
+        "Quantity",
+        "Unit Price",
+        "Employee",
+        "Status",
+        "Duplicate IP",
+        "Duplicate Phone",
+      ];
+
+      const csvData = data.map((order, index) => [
+        index + 1,
+        new Date(order.createdAt).toLocaleDateString(),
+        new Date(order.updatedAt).toLocaleDateString(),
+        order.customer?.name || "",
+        order.phone || "",
+        order.address || "",
+        order.order_source || "",
+        order.product_variant_id?.product_id?.title || "",
+        order.quantity || 0,
+        order.unit_price || 0,
+        order.assign_to?.name || "No Assigned",
+        order.status || "",
+        order.duplicate_ip ? "Yes" : "No",
+        order.duplicate_phone ? "Yes" : "No",
+      ]);
+
+      const csvContent = [
+        headers.join(","),
+        ...csvData.map((row) =>
+          row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+        ),
+      ].join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute(
+        "download",
+        `incomplete-orders-${new Date().toISOString().split("T")[0]}.csv`
+      );
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success("Data exported to CSV successfully");
+    } catch (error) {
+      toast.error("Failed to export data");
+    }
+  };
+
+  const exportToExcel = () => {
+    try {
+      const headers = [
+        "SL",
+        "Created Date",
+        "Updated Date",
+        "Customer Name",
+        "Phone",
+        "Address",
+        "Order Source",
+        "Product",
+        "Quantity",
+        "Unit Price",
+        "Employee",
+        "Status",
+        "Duplicate IP",
+        "Duplicate Phone",
+      ];
+
+      const excelData = data.map((order, index) => [
+        index + 1,
+        new Date(order.createdAt).toLocaleDateString(),
+        new Date(order.updatedAt).toLocaleDateString(),
+        order.customer?.name || "",
+        order.phone || "",
+        order.address || "",
+        order.order_source || "",
+        order.product_variant_id?.product_id?.title || "",
+        order.quantity || 0,
+        order.unit_price || 0,
+        order.assign_to?.name || "No Assigned",
+        order.status || "",
+        order.duplicate_ip ? "Yes" : "No",
+        order.duplicate_phone ? "Yes" : "No",
+      ]);
+
+      // Create HTML table
+      const htmlTable = `
+        <table>
+          <thead>
+            <tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr>
+          </thead>
+          <tbody>
+            ${excelData
+              .map(
+                (row) =>
+                  `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+
+      const blob = new Blob([htmlTable], {
+        type: "application/vnd.ms-excel;charset=utf-8;",
+      });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute(
+        "download",
+        `incomplete-orders-${new Date().toISOString().split("T")[0]}.xls`
+      );
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success("Data exported to Excel successfully");
+    } catch (error) {
+      toast.error("Failed to export data");
+    }
+  };
+
   return (
     <div className="">
       <div className="overflow-hidden rounded-md border">
@@ -633,11 +797,49 @@ const IncompleOrderTable = ({
           router.replace(`?${params.toString()}`);
         }}
       />
-      <StrictUserPermissionsWrapper
-        permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_SELECTED}
-      >
-        <DeleteSelectedOrders table={table} />
-      </StrictUserPermissionsWrapper>
+      <div className="flex gap-3 flex-wrap mt-4">
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.CONFIRM_ORDER}
+        >
+          <BulkConfirmOrders table={table} />
+        </StrictUserPermissionsWrapper>
+
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_ORDER}
+        >
+          <BulkCancelOrders table={table} />
+        </StrictUserPermissionsWrapper>
+
+        <StrictUserPermissionsWrapper
+          permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_SELECTED}
+        >
+          <DeleteSelectedOrders table={table} />
+        </StrictUserPermissionsWrapper>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button className="gap-2 mt-4">
+              <Download className="h-4 w-4" />
+              Export Data
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Export Format</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={exportToCSV} className="cursor-pointer">
+              <FileText className="mr-2 h-4 w-4" />
+              Export to CSV
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={exportToExcel}
+              className="cursor-pointer"
+            >
+              <FileText className="mr-2 h-4 w-4" />
+              Export to Excel
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       {/* <StrictUserPermissionsWrapper
         permission={PERMISSIONS.INCOMPLETE_ORDER.TRANSFER_TO}
