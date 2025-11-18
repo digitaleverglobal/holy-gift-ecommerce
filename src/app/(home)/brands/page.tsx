@@ -1,6 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { getBrandsWithProducts } from "@/lib/api/brands-server";
-import { BrandsFilter } from "@/components/Shared/BrandsFilter";
+import { BrandsGrid } from "@/components/Shared/BrandsGrid";
 import { BrandsSkeleton } from "@/components/Shared/BrandsSkeleton";
 import { Suspense } from "react";
 
@@ -83,7 +83,7 @@ async function BrandsContent() {
                   </div>
                 </div>
               ) : (
-                <BrandsFilter brands={brands} />
+                <BrandsGrid brands={brands} />
               )}
             </div>
           </div>

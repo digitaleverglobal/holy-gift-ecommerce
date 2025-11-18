@@ -55,6 +55,14 @@ const brandValidationSchema = z.object({
     .string()
     .min(1, "Brand name is required")
     .max(100, "Brand name must be less than 100 characters"),
+  slug: z
+    .string()
+    .min(1, "Slug is required")
+    .max(100, "Slug must be less than 100 characters")
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Slug must be lowercase with hyphens only (e.g., my-brand)"
+    ),
   translation: z.string().optional(),
   priority: z
     .string()
@@ -66,7 +74,7 @@ const brandValidationSchema = z.object({
     ),
   description: z
     .string()
-    .min(10, "Description must be at least 10 characters")
+    .max(5000, "Description cannot exceed 5000 characters")
     .optional()
     .or(z.literal("")),
   status: z.enum(["active", "inactive"], {
@@ -95,6 +103,7 @@ export function AddBrandDialog({
     resolver: zodResolver(brandValidationSchema),
     defaultValues: {
       title: "",
+      slug: "",
       translation: "",
       priority: "1",
       description: "",
@@ -184,6 +193,7 @@ export function AddBrandDialog({
 
       const submitData: CreateBrandData = {
         title: data.title,
+        slug: data.slug,
         translation: data.translation || undefined,
         priority: Number.parseInt(data.priority),
         description: data.description || undefined,
@@ -278,6 +288,33 @@ export function AddBrandDialog({
             <div className="grid gap-4 md:grid-cols-2 items-start">
               <FormField
                 control={form.control}
+                name="slug"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Slug *</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g., nike, adidas, samsung"
+                        {...field}
+                        onChange={(e) => {
+                          const value = e.target.value
+                            .toLowerCase()
+                            .replace(/[^a-z0-9-]/g, "-")
+                            .replace(/-+/g, "-");
+                          field.onChange(value);
+                        }}
+                        className="cursor-pointer border-purple-200 focus:border-purple-400"
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      URL-friendly version (lowercase, hyphens only)
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="priority"
                 render={({ field }) => (
                   <FormItem>
@@ -297,6 +334,8 @@ export function AddBrandDialog({
                   </FormItem>
                 )}
               />
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 items-start">
               <FormField
                 control={form.control}
                 name="status"
