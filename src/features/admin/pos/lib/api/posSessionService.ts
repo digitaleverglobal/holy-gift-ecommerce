@@ -24,6 +24,7 @@ export interface POSSession {
   total_returns?: number;
   cash_payments?: number;
   card_payments?: number;
+  order_count?: number; // Added for session list view
 }
 
 export interface POSSessionResponse {

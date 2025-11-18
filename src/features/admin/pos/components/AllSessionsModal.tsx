@@ -124,6 +124,7 @@ export function AllSessionsModal({ isOpen, onClose }: AllSessionsModalProps) {
                       <TableHead>End Time</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Opened By</TableHead>
+                      <TableHead>Order Count</TableHead>
                       <TableHead>Opening Cash</TableHead>
                       <TableHead>Closing Cash</TableHead>
                       <TableHead>Total Sales</TableHead>
@@ -134,7 +135,7 @@ export function AllSessionsModal({ isOpen, onClose }: AllSessionsModalProps) {
                     {sessions.length === 0 ? (
                       <TableRow>
                         <TableCell
-                          colSpan={8}
+                          colSpan={9}
                           className="text-center py-8 text-muted-foreground"
                         >
                           No sessions found
@@ -167,6 +168,11 @@ export function AllSessionsModal({ isOpen, onClose }: AllSessionsModalProps) {
                             session.opened_by?.name
                               ? session.opened_by.name
                               : "N/A"}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">
+                              {session.order_count || 0} orders
+                            </Badge>
                           </TableCell>
                           <TableCell className="text-sm font-medium">
                             {formatCurrency(session.opening_cash)}

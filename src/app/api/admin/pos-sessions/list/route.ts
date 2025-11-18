@@ -55,6 +55,42 @@ export async function GET(request: NextRequest) {
       POSSessionModel.countDocuments(filter),
     ]);
 
+    // Get order counts for each session
+    const { OrderModel } = await import(
+      "@/features/admin/orders/schema/orderSchema"
+    );
+    const sessionIds = sessions.map((s) => s._id);
+    const orderCounts = await OrderModel.aggregate([
+      {
+        $match: {
+          pos_id: { $in: sessionIds },
+          order_type: "pos",
+        },
+      },
+      {
+        $group: {
+          _id: "$pos_id",
+          count: { $sum: 1 },
+          totalSales: { $sum: "$grand_total" },
+        },
+      },
+    ]);
+
+    // Create a map of session_id -> order stats
+    const orderStatsMap = new Map(
+      orderCounts.map((item) => [
+        item._id.toString(),
+        { orderCount: item.count, totalSales: item.totalSales },
+      ])
+    );
+
+    // Attach order counts to sessions
+    const sessionsWithStats = sessions.map((session) => ({
+      ...session,
+      order_count: orderStatsMap.get(session._id.toString())?.orderCount || 0,
+      total_sales: orderStatsMap.get(session._id.toString())?.totalSales || 0,
+    }));
+
     const pagination = {
       page,
       limit,
@@ -63,7 +99,7 @@ export async function GET(request: NextRequest) {
     };
 
     return createSuccessResponse({
-      sessions,
+      sessions: sessionsWithStats,
       pagination,
     });
   } catch (error) {

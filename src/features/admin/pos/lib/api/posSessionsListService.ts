@@ -37,7 +37,7 @@ export const getAllPOSSessions = async (
     }
 
     const { data } = await api.get<POSSessionsListResponse>(
-      `/admin/pos-sessions/list?${params.toString()}`
+      `/pos-sessions/list?${params.toString()}`
     );
     return data;
   } catch (error: any) {
@@ -54,7 +54,7 @@ export const getPOSSessionById = async (
   sessionId: string
 ): Promise<{ success: boolean; data: POSSession }> => {
   try {
-    const { data } = await api.get(`/admin/pos-sessions/${sessionId}/details`);
+    const { data } = await api.get(`/pos-sessions/${sessionId}/details`);
     return data;
   } catch (error: any) {
     throw {
@@ -72,7 +72,7 @@ export const updatePOSSession = async (
 ): Promise<{ success: boolean; data: POSSession }> => {
   try {
     const { data } = await api.put(
-      `/admin/pos-sessions/${sessionId}/update`,
+      `/pos-sessions/${sessionId}/update`,
       updateData
     );
     return data;
@@ -88,7 +88,7 @@ export const updatePOSSession = async (
 // Get POS session report
 export const getPOSSessionReport = async (sessionId: string) => {
   try {
-    const { data } = await api.get(`/admin/pos-sessions/${sessionId}/report`);
+    const { data } = await api.get(`/pos-sessions/${sessionId}/report`);
     return data;
   } catch (error: any) {
     throw {
@@ -96,6 +96,32 @@ export const getPOSSessionReport = async (sessionId: string) => {
       message:
         error.response?.data?.error?.message ||
         "Failed to fetch session report",
+    };
+  }
+};
+
+// Get POS session orders with customer details
+export const getPOSSessionOrders = async (
+  sessionId: string,
+  page: number = 1,
+  limit: number = 10
+) => {
+  try {
+    const params = new URLSearchParams({
+      page: page.toString(),
+      limit: limit.toString(),
+    });
+
+    const { data } = await api.get(
+      `/pos-sessions/${sessionId}/orders?${params.toString()}`
+    );
+    return data;
+  } catch (error: any) {
+    throw {
+      success: false,
+      message:
+        error.response?.data?.error?.message ||
+        "Failed to fetch session orders",
     };
   }
 };

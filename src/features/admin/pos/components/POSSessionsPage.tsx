@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Edit, ChevronLeft, ChevronRight } from "lucide-react";
+import { Eye, Edit, ChevronLeft, ChevronRight, Receipt } from "lucide-react";
 import { POSSession } from "../lib/api/posSessionService";
 import {
   Select,
@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ViewSessionModal } from "./ViewSessionModal";
+import { ViewSessionDetailsModal } from "./ViewSessionDetailsModal";
 import { EditSessionModal } from "./EditSessionModal";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { format } from "date-fns";
@@ -45,6 +46,7 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
     null
   );
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isViewDetailsModalOpen, setIsViewDetailsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const currentPage = sessionsResponse.pagination.page;
@@ -53,6 +55,11 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
   const handleViewSession = (session: POSSession) => {
     setSelectedSession(session);
     setIsViewModalOpen(true);
+  };
+
+  const handleViewSessionDetails = (session: POSSession) => {
+    setSelectedSession(session);
+    setIsViewDetailsModalOpen(true);
   };
 
   const handleEditSession = (session: POSSession) => {
@@ -105,6 +112,7 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
               <TableHead>End Time</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Opened By</TableHead>
+              <TableHead>Order Count</TableHead>
               <TableHead>Opening Cash</TableHead>
               <TableHead>Closing Cash</TableHead>
               <TableHead>Total Sales</TableHead>
@@ -114,7 +122,7 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
           <TableBody>
             {sessionsResponse.sessions.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8">
+                <TableCell colSpan={9} className="text-center py-8">
                   No sessions found
                 </TableCell>
               </TableRow>
@@ -144,6 +152,11 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
                       ? session.opened_by.name
                       : "N/A"}
                   </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      {(session as any).order_count || 0} orders
+                    </Badge>
+                  </TableCell>
                   <TableCell>{formatCurrency(session.opening_cash)}</TableCell>
                   <TableCell>
                     {session.closing_cash !== null &&
@@ -160,13 +173,23 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleViewSession(session)}
+                        title="View Session Summary"
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
+                        onClick={() => handleViewSessionDetails(session)}
+                        title="View Orders"
+                      >
+                        <Receipt className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => handleEditSession(session)}
+                        title="Edit Session"
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
@@ -231,6 +254,14 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
             isOpen={isViewModalOpen}
             onClose={() => {
               setIsViewModalOpen(false);
+              setSelectedSession(null);
+            }}
+          />
+          <ViewSessionDetailsModal
+            session={selectedSession}
+            isOpen={isViewDetailsModalOpen}
+            onClose={() => {
+              setIsViewDetailsModalOpen(false);
               setSelectedSession(null);
             }}
           />

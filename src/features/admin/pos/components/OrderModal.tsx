@@ -43,6 +43,7 @@ import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 import { printInvoice } from "../../invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
 import { useRouter } from "next/navigation";
+import { districts } from "../../customers/utils/customer";
 
 interface OrderModalProps {
   isOpen: boolean;
@@ -79,73 +80,6 @@ export function OrderModal({
   const [isProcessing, setIsProcessing] = useState(false);
   const [openDistrictPopover, setOpenDistrictPopover] = useState(false);
   const router = useRouter();
-  // Bangladesh districts
-  const districts = [
-    "Dhaka",
-    "Chittagong",
-    "Rajshahi",
-    "Sylhet",
-    "Barisal",
-    "Khulna",
-    "Rangpur",
-    "Mymensingh",
-    "Comilla",
-    "Feni",
-    "Brahmanbaria",
-    "Rangamati",
-    "Noakhali",
-    "Chandpur",
-    "Lakshmipur",
-    "Chattogram",
-    "Coxs Bazar",
-    "Bandarban",
-    "Khagrachhari",
-    "Bogura",
-    "Joypurhat",
-    "Naogaon",
-    "Natore",
-    "Nawabganj",
-    "Pabna",
-    "Sirajganj",
-    "Dinajpur",
-    "Gaibandha",
-    "Kurigram",
-    "Lalmonirhat",
-    "Nilphamari",
-    "Panchagarh",
-    "Thakurgaon",
-    "Habiganj",
-    "Moulvibazar",
-    "Sunamganj",
-    "Narsingdi",
-    "Gazipur",
-    "Shariatpur",
-    "Narayanganj",
-    "Tangail",
-    "Kishoreganj",
-    "Manikganj",
-    "Munshiganj",
-    "Faridpur",
-    "Gopalganj",
-    "Madaripur",
-    "Rajbari",
-    "Jhalokati",
-    "Patuakhali",
-    "Pirojpur",
-    "Barguna",
-    "Bagerhat",
-    "Chuadanga",
-    "Jessore",
-    "Jhenaidah",
-    "Kushtia",
-    "Magura",
-    "Meherpur",
-    "Narail",
-    "Satkhira",
-    "Jamalpur",
-    "Netrokona",
-    "Sherpur",
-  ];
 
   // Calculate totals
   const calculateTotals = () => {
