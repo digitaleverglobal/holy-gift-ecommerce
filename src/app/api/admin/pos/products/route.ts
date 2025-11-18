@@ -6,7 +6,7 @@ import {
 } from "@/lib/errors/error-handler";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
-import { ProductVariantModel } from "@/database/models";
+import { ProductModel, ProductVariantModel } from "@/database/models";
 
 export async function GET(request: NextRequest) {
   try {
@@ -52,7 +52,8 @@ export async function GET(request: NextRequest) {
       ProductVariantModel.find(filter)
         .populate({
           path: "product_id",
-          select: "title images status",
+          model: ProductModel,
+          select: "title images status type brand category_id",
         })
         .sort(sortObj)
         .skip(skip)

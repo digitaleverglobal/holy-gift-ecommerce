@@ -7,6 +7,7 @@ export interface Product {
   brand: string;
   SKU: string;
   images?: string[];
+  type?: "single" | "combo" | "raw-material";
 }
 
 export interface ProductVariant {

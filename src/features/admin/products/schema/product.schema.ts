@@ -124,10 +124,7 @@ const productSchema = new Schema<IProduct>(
     },
     type: {
       type: String,
-      enum: {
-        values: ["single", "combo", "raw-material"],
-        message: "Type must be either single or combo",
-      },
+      enum: ["single", "combo", "raw-material"],
       default: "single",
     },
     status: {

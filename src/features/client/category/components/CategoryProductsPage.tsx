@@ -190,6 +190,7 @@ export function CategoryProductsPage({
       : "",
     status: "active" as const,
     created_at: product.createdAt,
+    is_campaigned_product: false,
   });
 
   return (

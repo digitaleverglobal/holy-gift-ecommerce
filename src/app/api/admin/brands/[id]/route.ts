@@ -85,6 +85,20 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       }
     }
 
+    // Check if slug is being updated and already exists
+    if (updateData.slug) {
+      const existingSlug = await BrandModel.findOne({
+        slug: updateData.slug,
+        _id: { $ne: id },
+      });
+
+      if (existingSlug) {
+        throw new BadRequestError(
+          "Brand slug already exists. Please use a different slug."
+        );
+      }
+    }
+
     // Update brand
     const brand = await BrandModel.findByIdAndUpdate(id, updateData, {
       new: true,

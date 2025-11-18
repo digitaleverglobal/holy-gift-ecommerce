@@ -6,6 +6,15 @@ export const createBrandSchema = z.object({
     .min(2, "Title must be at least 2 characters long")
     .max(100, "Title cannot exceed 100 characters")
     .trim(),
+  slug: z
+    .string()
+    .min(2, "Slug must be at least 2 characters long")
+    .max(100, "Slug cannot exceed 100 characters")
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Slug must be lowercase with hyphens only (e.g., my-brand-name)"
+    )
+    .trim(),
   translation: z
     .string()
     .max(100, "Translation cannot exceed 100 characters")
@@ -14,9 +23,10 @@ export const createBrandSchema = z.object({
   priority: z.number().min(0, "Priority must be at least 0").default(0),
   description: z
     .string()
-    .max(500, "Description cannot exceed 500 characters")
+    .max(5000, "Description cannot exceed 5000 characters")
     .trim()
-    .optional(),
+    .optional()
+    .or(z.literal("")),
   image: z.string().url("Image must be a valid URL").optional(),
   status: z.enum(["active", "inactive"]).default("active"),
 });
