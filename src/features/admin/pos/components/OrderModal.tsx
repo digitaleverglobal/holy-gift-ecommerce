@@ -11,15 +11,29 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Phone, User, MapPin, Calculator, Loader2 } from "lucide-react";
+import {
+  Phone,
+  User,
+  MapPin,
+  Calculator,
+  Loader2,
+  Check,
+  ChevronsUpDown,
+} from "lucide-react";
 import { toast } from "sonner";
 import { CartItemType } from "../types/pos.types";
 import { searchCustomerByPhone } from "../lib/api/customerService";
@@ -63,6 +77,7 @@ export function OrderModal({
   const [staffNote, setStaffNote] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [openDistrictPopover, setOpenDistrictPopover] = useState(false);
   const router = useRouter();
   // Bangladesh districts
   const districts = [
@@ -441,27 +456,55 @@ export function OrderModal({
                     <Label htmlFor="district" className="text-sm font-medium">
                       District*
                     </Label>
-                    <Select
-                      value={customerData.district}
-                      onValueChange={(value) =>
-                        setCustomerData((prev) => ({
-                          ...prev,
-                          district: value,
-                        }))
-                      }
-                      disabled={isProcessing}
+                    <Popover
+                      open={openDistrictPopover}
+                      onOpenChange={setOpenDistrictPopover}
                     >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select District" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {districts.map((district) => (
-                          <SelectItem key={district} value={district}>
-                            {district}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={openDistrictPopover}
+                          className="w-full justify-between"
+                          disabled={isProcessing}
+                        >
+                          {customerData.district || "Select District"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0 max-h-[300px]">
+                        <Command>
+                          <CommandInput placeholder="Search district..." />
+                          <CommandList className="max-h-[250px] overflow-y-auto">
+                            <CommandEmpty>No district found.</CommandEmpty>
+                            <CommandGroup>
+                              {districts.map((district) => (
+                                <CommandItem
+                                  key={district}
+                                  value={district}
+                                  onSelect={(currentValue) => {
+                                    setCustomerData((prev) => ({
+                                      ...prev,
+                                      district: currentValue,
+                                    }));
+                                    setOpenDistrictPopover(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={`mr-2 h-4 w-4 ${
+                                      customerData.district === district
+                                        ? "opacity-100"
+                                        : "opacity-0"
+                                    }`}
+                                  />
+                                  {district}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
                   <div className="space-y-2">
