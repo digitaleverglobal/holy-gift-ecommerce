@@ -94,7 +94,7 @@ const AddNote = ({
           className="w-full border-none justify-start p-2"
         >
           <FileText className="h-4 w-4 mr-2" />
-          Notes ({initialNotes.length})
+          {/* Notes ({initialNotes.length}) */}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">

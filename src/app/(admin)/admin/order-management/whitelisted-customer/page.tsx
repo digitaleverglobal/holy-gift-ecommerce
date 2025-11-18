@@ -33,13 +33,28 @@ const WhitelistedCustomerPage = async ({
   const searchTerm = resolvedSearchParams.searchTerm || "";
   const skip = (page - 1) * limit;
 
-  // Build search filter
+  // Build search filter with proper escaping
   const searchFilter = searchTerm
     ? {
         $or: [
-          { email: { $regex: searchTerm, $options: "i" } },
-          { name: { $regex: searchTerm, $options: "i" } },
-          { phone: { $regex: searchTerm, $options: "i" } },
+          {
+            email: {
+              $regex: searchTerm.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+              $options: "i",
+            },
+          },
+          {
+            name: {
+              $regex: searchTerm.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+              $options: "i",
+            },
+          },
+          {
+            phone: {
+              $regex: searchTerm.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+              $options: "i",
+            },
+          },
         ],
       }
     : {};

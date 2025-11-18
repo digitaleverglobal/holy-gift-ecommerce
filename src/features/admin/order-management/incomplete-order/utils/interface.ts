@@ -1,5 +1,8 @@
 import { IAdmin } from "@/features/admin/admins/types/admin.types";
-import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
+import {
+  ICustomer,
+  ICustomerDoc,
+} from "@/features/admin/customer/types/customerType";
 import { IIncompleteOrderNote } from "@/features/admin/orders/schema/IncompleteORderNoteSchema";
 import { IProduct } from "@/features/admin/products/schema/product.schema";
 import { IProductVariant } from "@/features/admin/products/schema/productVariant.schema";

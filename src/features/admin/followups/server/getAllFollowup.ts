@@ -5,6 +5,7 @@ import type { IFollowUpFilters } from "../types";
 import { startOfDay, endOfDay } from "date-fns";
 import mongoose from "mongoose";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { fetchCourierHistory } from "@/app/api/admin/order-management/route";
 
 // Import models from centralized models file to ensure they're registered
 import { CustomerModel, FollowUpModel } from "@/database/models";
@@ -413,10 +414,42 @@ export async function getAllFollowup(
     const hasNext = page < totalPages;
     const hasPrev = page > 1;
 
+    // Add courier history for each followup
+    const followupsWithCourierHistory = await (async () => {
+      // Step 1: collect unique phones
+      const uniquePhones = Array.from(
+        new Set(
+          followups
+            .map((f: any) => f.customer_id?.phone)
+            .filter(Boolean) as string[]
+        )
+      );
+
+      // Step 2: fetch courier history in parallel, store in a map
+      const historyMap = new Map<string, any>();
+      await Promise.all(
+        uniquePhones.map(async (phone) => {
+          const history = await fetchCourierHistory(phone);
+          historyMap.set(phone, history);
+        })
+      );
+
+      // Step 3: map back to followups
+      return followups.map((followup: any) => {
+        const phone = followup.customer_id?.phone;
+        if (!phone) return followup;
+
+        const courierHistory = historyMap.get(phone);
+        return courierHistory?.mobile_number
+          ? { ...followup, courier_history: courierHistory }
+          : followup;
+      });
+    })();
+
     return {
       success: true,
       data: {
-        followups: JSON.parse(JSON.stringify(followups)),
+        followups: JSON.parse(JSON.stringify(followupsWithCourierHistory)),
         pagination: {
           total: totalItems,
           page,
