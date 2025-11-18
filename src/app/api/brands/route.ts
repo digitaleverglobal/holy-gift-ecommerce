@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
     let brands = brandsData.map((brand: any) => ({
       id: brand._id?.toString() || brand.id,
       title: brand.title,
+      slug: brand.slug,
       translation: brand.translation,
       description: brand.description,
       image: brand.image,

@@ -85,8 +85,8 @@ export default async function OrdersPage({
       <Breadcrumbs items={breadcrumbsItems} />
       <IncompleteOrderPage
         data={data?.data?.data || []}
-        page={data?.data?.pagination?.page}
-        total={data?.data?.pagination?.totalPages}
+        page={data?.data?.pagination?.page || 1}
+        total={data?.data?.pagination?.total || 0}
         employee={employees}
       />
     </StrictUserPermissionsWrapper>

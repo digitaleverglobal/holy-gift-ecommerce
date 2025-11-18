@@ -19,6 +19,12 @@ export interface POSSession {
   end_time?: string;
   status: "open" | "closed";
   notes?: string;
+  total_sales?: number;
+  total_orders?: number;
+  total_returns?: number;
+  cash_payments?: number;
+  card_payments?: number;
+  order_count?: number; // Added for session list view
 }
 
 export interface POSSessionResponse {

@@ -169,6 +169,17 @@ export async function POST(request: NextRequest) {
       throw new BadRequestError("Brand title already exists");
     }
 
+    // Check if slug already exists
+    const existingSlug = await BrandModel.findOne({
+      slug: brandData.slug,
+    });
+
+    if (existingSlug) {
+      throw new BadRequestError(
+        "Brand slug already exists. Please use a different slug."
+      );
+    }
+
     // Create brand using Mongoose model
     const brand = new BrandModel(brandData);
     await brand.save();

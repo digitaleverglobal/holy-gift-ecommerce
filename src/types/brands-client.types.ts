@@ -1,6 +1,7 @@
 export interface IBrandWithProducts {
   id: string;
   title: string;
+  slug: string;
   translation?: string;
   description?: string;
   image?: string;

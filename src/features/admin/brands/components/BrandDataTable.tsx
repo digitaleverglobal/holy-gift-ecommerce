@@ -116,6 +116,15 @@ export function BrandDataTable({
       ),
     },
     {
+      accessorKey: "slug",
+      header: "Slug",
+      cell: ({ row }) => (
+        <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
+          {row.getValue("slug") || "-"}
+        </code>
+      ),
+    },
+    {
       accessorKey: "priority",
       header: ({ column }) => {
         return (

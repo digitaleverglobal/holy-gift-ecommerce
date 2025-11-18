@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 export interface IBrand extends Document {
   _id: mongoose.Types.ObjectId;
   title: string;
+  slug: string;
   translation?: string;
   priority: number;
   description?: string;
@@ -14,6 +15,7 @@ export interface IBrand extends Document {
 export interface Brand {
   _id: string;
   title: string;
+  slug: string;
   translation?: string;
   priority: number;
   description?: string;
@@ -148,6 +150,7 @@ export interface BrandSummaryResponse {
 
 export interface CreateBrandData {
   title: string;
+  slug: string;
   translation?: string;
   priority: number;
   description?: string;
@@ -157,6 +160,7 @@ export interface CreateBrandData {
 
 export interface UpdateBrandData {
   title?: string;
+  slug?: string;
   translation?: string;
   priority?: number;
   description?: string;

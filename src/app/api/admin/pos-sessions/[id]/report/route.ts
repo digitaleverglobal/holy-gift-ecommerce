@@ -11,7 +11,6 @@ import {
   OrderModel,
   OrderItemModel,
 } from "@/features/admin/orders/schema/orderSchema";
-import { UserModel } from "@/features/auth/schema/user.schema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 
 export async function GET(

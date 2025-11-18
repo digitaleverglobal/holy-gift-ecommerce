@@ -34,6 +34,7 @@ import { POSSessionStart } from "./POSSessionStart";
 import { OrderModal } from "./OrderModal";
 import { ReturnModal } from "./ReturnModal";
 import { POSCurrentReportModal } from "./POSCurrentReportModal";
+import { AllSessionsModal } from "./AllSessionsModal";
 import { closePOSSession, POSSession } from "../lib/api/posSessionService";
 import { IInvoiceSettings } from "../../invoice/types/invoice.types";
 
@@ -84,7 +85,20 @@ export function POSInterface({
 
   // Update loaded variants when variants prop changes (for new search/filter)
   useEffect(() => {
-    setLoadedVariants(variants);
+    // Filter out raw-material products
+    const filteredVariants = variants.filter((variant) => {
+      // Check if product_id is populated and has type field
+      if (
+        variant.product_id &&
+        typeof variant.product_id === "object" &&
+        "type" in variant.product_id
+      ) {
+        return variant.product_id.type !== "raw-material";
+      }
+      return true; // Keep if product_id is not populated or doesn't have type
+    });
+
+    setLoadedVariants(filteredVariants);
     setHasMoreProducts(pagination.totalPages > pagination.page);
     setCurrentPage(pagination.page);
   }, [variants, pagination]);
@@ -310,7 +324,20 @@ export function POSInterface({
       const data = await response.json();
 
       if (data.success && data.data.variants) {
-        setLoadedVariants((prev) => [...prev, ...data.data.variants]);
+        // Filter out raw-material products
+        const filteredVariants = data.data.variants.filter((variant: any) => {
+          // Check if product_id is populated and has type field
+          if (
+            variant.product_id &&
+            typeof variant.product_id === "object" &&
+            "type" in variant.product_id
+          ) {
+            return variant.product_id.type !== "raw-material";
+          }
+          return true; // Keep if product_id is not populated or doesn't have type
+        });
+
+        setLoadedVariants((prev) => [...prev, ...filteredVariants]);
         setCurrentPage(nextPage);
         setHasMoreProducts(data.data.pagination.totalPages > nextPage);
       }
@@ -418,6 +445,16 @@ export function POSInterface({
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  router.push("/admin/pos/sessions");
+                }}
+                className="flex items-center gap-2"
+              >
+                🖥️ Show All Sessions
+              </Button>
               <Button
                 size="sm"
                 variant="outline"

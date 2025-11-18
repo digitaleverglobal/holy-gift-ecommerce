@@ -10,6 +10,15 @@ const brandSchema = new Schema<IBrand>(
       minlength: [2, "Title must be at least 2 characters long"],
       maxlength: [100, "Title cannot exceed 100 characters"],
     },
+    slug: {
+      type: String,
+      required: [true, "Slug is required"],
+      unique: true,
+      trim: true,
+      lowercase: true,
+      minlength: [2, "Slug must be at least 2 characters long"],
+      maxlength: [100, "Slug cannot exceed 100 characters"],
+    },
     translation: {
       type: String,
       trim: true,
@@ -24,7 +33,7 @@ const brandSchema = new Schema<IBrand>(
     description: {
       type: String,
       trim: true,
-      maxlength: [500, "Description cannot exceed 500 characters"],
+      maxlength: [5000, "Description cannot exceed 5000 characters"],
     },
     image: {
       type: String,
@@ -49,6 +58,7 @@ const brandSchema = new Schema<IBrand>(
 
 // Indexes
 brandSchema.index({ title: 1 });
+brandSchema.index({ slug: 1 }, { unique: true });
 brandSchema.index({ status: 1 });
 brandSchema.index({ priority: -1 });
 brandSchema.index({ created_at: -1 });
