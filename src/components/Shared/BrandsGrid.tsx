@@ -35,8 +35,8 @@ export function BrandsGrid({ brands }: BrandsGridProps) {
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
       {brands.map((brand) => (
         <Link key={brand.id} href={`/brands/${brand.slug}`}>
-          <Card className="group hover:shadow-xl transition-all py-0 duration-300 cursor-pointer overflow-hidden h-full border-2 hover:border-amber-500 flex flex-col">
-            <CardContent className="p-6 flex-1 flex flex-col">
+          <Card className=" bg-[url('/bg1.jpg')] bg-cover bg-center  group hover:shadow-xl transition-all py-0 duration-300 cursor-pointer overflow-hidden h-full border-2 hover:border-amber-500 flex flex-col">
+            <CardContent className="p-6 flex-1 flex flex-col bg-gradient-to-br from-white/75 to-white ">
               {/* Brand Logo */}
               <div className="relative mb-4 aspect-square rounded-lg bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden border-2 border-gray-200 group-hover:border-amber-500 transition-colors">
                 {brand.image ? (
@@ -66,9 +66,12 @@ export function BrandsGrid({ brands }: BrandsGridProps) {
                     {brand.title}
                   </h3>
                   {brand.translation && (
-                    <p className="text-sm text-gray-600 line-clamp-1">
-                      {brand.translation}
-                    </p>
+                    <div
+                      className="text-sm text-gray-600 line-clamp-1"
+                      dangerouslySetInnerHTML={{
+                        __html: brand.description || "",
+                      }}
+                    />
                   )}
                 </div>
 

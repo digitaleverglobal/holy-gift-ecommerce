@@ -12,6 +12,7 @@ export interface IBrand extends Document {
   created_at: Date;
   updated_at: Date;
 }
+
 export interface Brand {
   _id: string;
   title: string;
@@ -36,6 +37,7 @@ export interface BrandSummaryResponse {
   };
   timestamp: string;
 }
+
 export interface BrandsResponse {
   success: boolean;
   data: {
@@ -53,6 +55,7 @@ export interface BrandsResponse {
   };
   timestamp: string;
 }
+
 export interface BrandsPartialResponse {
   brands: Brand[];
   pagination: {
@@ -65,87 +68,6 @@ export interface BrandsPartialResponse {
     search: string | null;
     status: string | null;
   };
-}
-export interface Brand {
-  _id: string;
-  title: string;
-  translation?: string;
-  priority: number;
-  description?: string;
-  image?: string;
-  status: "active" | "inactive";
-  created_at: string;
-  updated_at: string;
-}
-
-export interface BrandsResponse {
-  success: boolean;
-  data: {
-    brands: Brand[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      search: string | null;
-      status: string | null;
-    };
-  };
-  timestamp: string;
-}
-
-export interface BrandSummaryResponse {
-  success: boolean;
-  data: {
-    total_brands: number;
-    active_brands: number;
-    inactive_brands: number;
-    recent_brands: number;
-  };
-  timestamp: string;
-}
-
-export interface Brand {
-  _id: string;
-  title: string;
-  translation?: string;
-  priority: number;
-  description?: string;
-  image?: string;
-  status: "active" | "inactive";
-  created_at: string;
-  updated_at: string;
-}
-
-export interface BrandsResponse {
-  success: boolean;
-  data: {
-    brands: Brand[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-    filters: {
-      search: string | null;
-      status: string | null;
-    };
-  };
-  timestamp: string;
-}
-
-export interface BrandSummaryResponse {
-  success: boolean;
-  data: {
-    total_brands: number;
-    active_brands: number;
-    inactive_brands: number;
-    recent_brands: number;
-  };
-  timestamp: string;
 }
 
 export interface CreateBrandData {

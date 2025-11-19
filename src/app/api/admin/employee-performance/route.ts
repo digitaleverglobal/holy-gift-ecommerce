@@ -109,9 +109,19 @@ export async function GET(request: NextRequest) {
         $group: {
           _id: "$assigned_to",
           totalAssigned: { $sum: 1 },
+          totalAssignedAmount: { $sum: "$grand_total" },
           completedOrders: {
             $sum: {
               $cond: [{ $eq: ["$order_status", "completed"] }, 1, 0],
+            },
+          },
+          completedAmount: {
+            $sum: {
+              $cond: [
+                { $eq: ["$order_status", "completed"] },
+                "$grand_total",
+                0,
+              ],
             },
           },
           deliveredOrders: {
@@ -119,14 +129,37 @@ export async function GET(request: NextRequest) {
               $cond: [{ $eq: ["$order_status", "delivered"] }, 1, 0],
             },
           },
+          deliveredAmount: {
+            $sum: {
+              $cond: [
+                { $eq: ["$order_status", "delivered"] },
+                "$grand_total",
+                0,
+              ],
+            },
+          },
           cancelledOrders: {
             $sum: {
               $cond: [{ $eq: ["$order_status", "cancelled"] }, 1, 0],
             },
           },
+          cancelledAmount: {
+            $sum: {
+              $cond: [
+                { $eq: ["$order_status", "cancelled"] },
+                "$grand_total",
+                0,
+              ],
+            },
+          },
           pendingOrders: {
             $sum: {
               $cond: [{ $eq: ["$order_status", "pending"] }, 1, 0],
+            },
+          },
+          pendingAmount: {
+            $sum: {
+              $cond: [{ $eq: ["$order_status", "pending"] }, "$grand_total", 0],
             },
           },
           processingOrders: {
@@ -175,6 +208,7 @@ export async function GET(request: NextRequest) {
               ],
             },
           },
+          totalOrderAmount: { $sum: "$grand_total" },
           lastOrderDate: { $max: "$createdAt" },
         },
       },
@@ -210,15 +244,21 @@ export async function GET(request: NextRequest) {
     const employeePerformanceData = employees.map((employee) => {
       const performance = performanceMap.get(employee._id.toString()) || {
         totalAssigned: 0,
+        totalAssignedAmount: 0,
         completedOrders: 0,
+        completedAmount: 0,
         deliveredOrders: 0,
+        deliveredAmount: 0,
         cancelledOrders: 0,
+        cancelledAmount: 0,
         pendingOrders: 0,
+        pendingAmount: 0,
         processingOrders: 0,
         inCourierOrders: 0,
         returnedOrders: 0,
         otherStatusOrders: 0,
         performancePercentage: 0,
+        totalOrderAmount: 0,
         lastOrderDate: null,
       };
 
@@ -233,16 +273,22 @@ export async function GET(request: NextRequest) {
           role: employee.role,
         },
         totalAssigned: performance.totalAssigned,
+        totalAssignedAmount: performance.totalAssignedAmount || 0,
         completedOrders: performance.completedOrders,
+        completedAmount: performance.completedAmount || 0,
         deliveredOrders: performance.deliveredOrders,
+        deliveredAmount: performance.deliveredAmount || 0,
         cancelledOrders: performance.cancelledOrders,
+        cancelledAmount: performance.cancelledAmount || 0,
         pendingOrders: performance.pendingOrders,
+        pendingAmount: performance.pendingAmount || 0,
         processingOrders: performance.processingOrders,
         inCourierOrders: performance.inCourierOrders,
         returnedOrders: performance.returnedOrders,
         otherStatusOrders: performance.otherStatusOrders,
         performancePercentage:
           Math.round(performance.performancePercentage * 100) / 100,
+        totalOrderAmount: performance.totalOrderAmount || 0,
         lastActiveDate: performance.lastOrderDate,
       };
     });

@@ -5,7 +5,6 @@ import {
 } from "@/lib/errors/error-handler";
 import { BadRequestError, NotFoundError } from "@/lib/errors/custom-errors";
 import { connectToDatabase } from "@/database/db";
-import mongoose from "mongoose";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
 
 interface RouteParams {

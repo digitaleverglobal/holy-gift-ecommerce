@@ -94,7 +94,7 @@ export function BrandProductsPage({
     setLoading(true);
     try {
       const params = new URLSearchParams({
-        brand_id: brand._id,
+        brand: brand._id,
         status: "active",
         page: page.toString(),
         limit: "12",

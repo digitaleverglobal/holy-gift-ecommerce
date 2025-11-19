@@ -78,7 +78,7 @@ export function EmployeePerformanceTable({
     if (percentage >= 80) return "text-green-600";
     if (percentage >= 60) return "text-blue-600";
     if (percentage >= 40) return "text-yellow-600";
-    return "text-red-600";
+    return "text-white";
   };
 
   // Get performance badge variant
@@ -152,6 +152,7 @@ export function EmployeePerformanceTable({
                 <TableHead className="text-center">Delivered</TableHead>
                 <TableHead className="text-center">Cancelled</TableHead>
                 <TableHead className="text-center">Pending</TableHead>
+                <TableHead className="text-center">Total Amount</TableHead>
                 <TableHead className="text-center">Performance</TableHead>
                 <TableHead className="text-center">Actions</TableHead>
               </TableRow>
@@ -190,41 +191,74 @@ export function EmployeePerformanceTable({
                     </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Badge variant="outline" className="font-mono">
-                      {formatNumber(employee.totalAssigned)}
-                    </Badge>
+                    <div className="space-y-1">
+                      <Badge variant="outline" className="font-mono">
+                        {formatNumber(employee.totalAssigned)}
+                      </Badge>
+                      <div className="text-xs text-gray-600">
+                        ৳{formatNumber(employee.totalAssignedAmount || 0)}
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Badge
-                      variant="default"
-                      className="bg-green-100 text-green-800 font-mono"
-                    >
-                      {formatNumber(employee.completedOrders)}
-                    </Badge>
+                    <div className="space-y-1">
+                      <Badge
+                        variant="default"
+                        className="bg-green-100 text-green-800 font-mono"
+                      >
+                        {formatNumber(employee.completedOrders)}
+                      </Badge>
+                      <div className="text-xs text-green-700">
+                        ৳{formatNumber(employee.completedAmount || 0)}
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Badge
-                      variant="default"
-                      className="bg-blue-100 text-blue-800 font-mono"
-                    >
-                      {formatNumber(employee.deliveredOrders)}
-                    </Badge>
+                    <div className="space-y-1">
+                      <Badge
+                        variant="default"
+                        className="bg-blue-100 text-blue-800 font-mono"
+                      >
+                        {formatNumber(employee.deliveredOrders)}
+                      </Badge>
+                      <div className="text-xs text-blue-700">
+                        ৳{formatNumber(employee.deliveredAmount || 0)}
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Badge
-                      variant="default"
-                      className="bg-red-100 text-red-800 font-mono"
-                    >
-                      {formatNumber(employee.cancelledOrders)}
-                    </Badge>
+                    <div className="space-y-1">
+                      <Badge
+                        variant="default"
+                        className="bg-red-100 text-red-800 font-mono"
+                      >
+                        {formatNumber(employee.cancelledOrders)}
+                      </Badge>
+                      <div className="text-xs text-red-700">
+                        ৳{formatNumber(employee.cancelledAmount || 0)}
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Badge
-                      variant="default"
-                      className="bg-yellow-100 text-yellow-800 font-mono"
-                    >
-                      {formatNumber(employee.pendingOrders)}
-                    </Badge>
+                    <div className="space-y-1">
+                      <Badge
+                        variant="default"
+                        className="bg-yellow-100 text-yellow-800 font-mono"
+                      >
+                        {formatNumber(employee.pendingOrders)}
+                      </Badge>
+                      <div className="text-xs text-yellow-700">
+                        ৳{formatNumber(employee.pendingAmount || 0)}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div className="space-y-1">
+                      <div className="font-semibold text-lg text-blue-600">
+                        ৳{formatNumber(employee.totalOrderAmount || 0)}
+                      </div>
+                      <div className="text-xs text-gray-500">Total Amount</div>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
