@@ -55,7 +55,6 @@ export const ShippingInformationCard = forwardRef<
         address: formData.shippingAddress.address,
         district: formData.shippingAddress.district,
         thana: formData.shippingAddress.thana,
-        area_village: formData.shippingAddress.area_village,
       },
       tags: {
         orderTag:
@@ -104,7 +103,6 @@ export const ShippingInformationCard = forwardRef<
       address: shippingAddress.address,
       district: shippingAddress.district,
       thana: shippingAddress.thana || "",
-      area_village: shippingAddress.area_village || "",
     },
     tags: {
       orderTag: extractId(tags.orderTag),
@@ -335,24 +333,6 @@ export const ShippingInformationCard = forwardRef<
               </SelectContent>
             </Select>
           </div> */}
-
-          {/* Area/Village */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">
-              Area/Village
-            </Label>
-            <Input
-              value={formData.shippingAddress.area_village}
-              onChange={(e) =>
-                handleInputChange(
-                  "shippingAddress",
-                  "area_village",
-                  e.target.value
-                )
-              }
-              placeholder="Enter area or village"
-            />
-          </div>
 
           {/* Total Orders */}
           <div className="space-y-2">

@@ -27,7 +27,6 @@ const orderValidationSchema = z.object({
   district: z.string().optional(),
   city: z.string().optional(),
   thana: z.string().optional(),
-  area_village: z.string().optional(),
   product_variant_id: z.string(),
   quantity: z.number().min(1),
   unit_price: z.number().min(0),

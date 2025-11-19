@@ -62,7 +62,6 @@ interface CustomerData {
   address: string;
   district?: string;
   thana?: string;
-  area_village?: string;
   customerTag: string;
   totalOrders: number;
   completedOrders: number;
@@ -189,7 +188,6 @@ export default function CustomerInformationCard({
           setValue("address", customerData.address);
           setValue("district", customerData.district || "");
           setValue("thana", customerData.thana || "");
-          setValue("area_village", customerData.area_village || "");
           setValue("customerTag", customerData.customerTag);
           setValue("totalOrders", customerData.totalOrders);
           setValue("completedOrders", customerData.completedOrders);
@@ -206,7 +204,6 @@ export default function CustomerInformationCard({
           setValue("address", "");
           setValue("district", "");
           setValue("thana", "");
-          setValue("area_village", "");
           setValue("customerTag", "");
           setValue("totalOrders", 0);
           setValue("completedOrders", 0);
@@ -222,7 +219,6 @@ export default function CustomerInformationCard({
           setValue("address", "");
           setValue("district", "");
           setValue("thana", "");
-          setValue("area_village", "");
           setValue("customerTag", "");
           setValue("totalOrders", 0);
           setValue("completedOrders", 0);
@@ -545,15 +541,6 @@ export default function CustomerInformationCard({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="area_village">Area/Village</Label>
-              <Input
-                id="area_village"
-                placeholder="Enter area or village"
-                {...register("area_village")}
-              />
             </div>
 
             <div className="space-y-2">

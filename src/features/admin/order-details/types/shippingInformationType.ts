@@ -34,7 +34,6 @@ export interface ShippingInformationCardRef {
       address: string;
       district: string;
       thana: string;
-      area_village: string;
     };
     tags: {
       orderTag: string;
@@ -55,7 +54,6 @@ export interface ShippingInformationProps {
     address: string;
     district: string;
     thana?: string;
-    area_village?: string;
   };
   tags: {
     orderTag?: string;
