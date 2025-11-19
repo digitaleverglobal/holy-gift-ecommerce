@@ -20,6 +20,7 @@ export interface OrderManagementFilters {
   courierSuccessRate?: string;
   product?: string;
   paymentStatus?: string;
+  district?: string;
 
   // Boolean filters
   courierCharged?: boolean;

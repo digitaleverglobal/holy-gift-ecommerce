@@ -44,8 +44,8 @@ export default function CustomerPage({
       }
 
       const newUrl = params.toString()
-        ? `/admin/user-management/customers?${params.toString()}`
-        : "/admin/user-management/customers";
+        ? `/admin/customer-management/customers?${params.toString()}`
+        : "/admin/customer-management/customers";
 
       router.push(newUrl, { scroll: false });
     },
@@ -139,8 +139,8 @@ export default function CustomerPage({
 
       // Navigate with new filters
       const newUrl = params.toString()
-        ? `/admin/user-management/customers?${params.toString()}`
-        : "/admin/user-management/customers";
+        ? `/admin/customer-management/customers?${params.toString()}`
+        : "/admin/customer-management/customers";
 
       router.push(newUrl, { scroll: false });
     },
@@ -148,7 +148,7 @@ export default function CustomerPage({
   );
 
   const handleReset = useCallback(() => {
-    router.push("/admin/user-management/customers", { scroll: false });
+    router.push("/admin/customer-management/customers", { scroll: false });
   }, [router]);
 
   return (
@@ -165,7 +165,7 @@ export default function CustomerPage({
           <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.VIEW}>
             <Button
               onClick={() =>
-                router.push("/admin/user-management/customers/add")
+                router.push("/admin/customer-management/customers/add")
               }
               className=""
             >
