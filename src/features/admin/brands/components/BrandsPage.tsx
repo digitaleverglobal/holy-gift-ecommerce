@@ -29,11 +29,7 @@ import {
   BrandsPartialResponse,
   BrandSummaryResponse,
 } from "../types/brands.types";
-import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
-import { PERMISSIONS } from "../../permission/lib/constants";
-import { ErrorPermissions } from "../../permission/components/ErrorPermissions";
-import { AccessDenied } from "../../permission/components/AccessDenied";
-import BrandSkeleton from "./BrandSkeleton";
+import { IUserSession } from "@/hook/useHasPermission";
 
 interface BrandsTabProps {
   brandsData: BrandsPartialResponse;
