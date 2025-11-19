@@ -58,7 +58,7 @@ async function fetchBrandStrict(slug: string) {
 async function fetchProductsForBrandStrict(brand: any, searchParams: any) {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
   const params = new URLSearchParams({
-    brand_id: brand._id,
+    brand: brand._id,
     status: "active",
     page: searchParams.page || "1",
     limit: "12",
