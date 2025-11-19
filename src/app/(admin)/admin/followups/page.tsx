@@ -101,7 +101,9 @@ export default async function Page({
 
   return (
     <div className="container mx-auto py-6">
-      <StrictUserPermissionsWrapper permission={PERMISSIONS.CUSTOMER.FOLLOWUPS}>
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.FOLLOW_UPS.FOLLOW_UPS}
+      >
         <Breadcrumbs items={breadcrumbs} />
 
         <div className="mt-6">

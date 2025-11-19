@@ -15,6 +15,7 @@ import { IUserSession } from "@/hook/useHasPermission";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { useSession } from "next-auth/react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface SidebarProps {
   user: IUserSession;
@@ -33,8 +34,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const { permissionsMap } = useUserPermissionsStore();
+
+  console.log("permissionsMap", permissionsMap);
+
+  // Check if permissions are still loading
+  const isLoadingPermissions =
+    status === "loading" ||
+    (session?.user?.role !== "superadmin" &&
+      Object.keys(permissionsMap).length === 0);
 
   // Filter menu items based on permissions
   const filterMenuByPermissions = useCallback(
@@ -65,6 +74,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           // For items without children, check permission
           if (item.permission) {
+            console.log(
+              "Checking permission for item:",
+              item.id,
+              item.permission
+            );
             // If user doesn't have permission, hide item
             if (!permissionsMap[item.permission]) {
               return null;
@@ -78,11 +92,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     [permissionsMap, session?.user?.role]
   );
 
+  console.log("filterMenuByPermissions", filterMenuByPermissions);
+
   // Apply permission filtering first, then search filtering
   const permissionFilteredMenu = useMemo(
     () => filterMenuByPermissions(menuItems),
     [filterMenuByPermissions]
   );
+
+  console.log("permissionFilteredMenu", permissionFilteredMenu);
 
   const handleToggleCollapse = () => {
     setIsCollapsed((prev) => !prev);
@@ -238,26 +256,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex-1 overflow-y-auto scrollbar-hide bg-[#212222] text-white sidebar-container">
           <ScrollArea className="px-2 py-2">
             <div className="space-y-1 ">
-              {filteredMenuItems.length > 0
-                ? filteredMenuItems.map((item) => (
-                    <MenuItem
-                      key={item.id}
-                      item={item}
-                      level={0}
-                      isCollapsed={isCollapsed}
-                      expandedItems={expandedItems}
-                      onToggleExpand={handleToggleExpand}
-                      onItemClick={handleItemClick}
-                      currentPath={pathname}
-                    />
-                  ))
-                : !isCollapsed && (
-                    <div className="text-center text-muted-foreground text-sm py-8">
-                      {searchQuery
-                        ? "No menu items found"
-                        : "No accessible menu items"}
+              {isLoadingPermissions ? (
+                // Skeleton loader while permissions are loading
+                <div className="space-y-2">
+                  {[...Array(12)].map((_, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center gap-2 px-3 py-2"
+                    >
+                      <Skeleton className="h-8 w-6 rounded bg-gray-700" />
+                      {!isCollapsed && (
+                        <Skeleton className="h-8 flex-1 bg-gray-700" />
+                      )}
                     </div>
-                  )}
+                  ))}
+                </div>
+              ) : filteredMenuItems.length > 0 ? (
+                filteredMenuItems.map((item) => (
+                  <MenuItem
+                    key={item.id}
+                    item={item}
+                    level={0}
+                    isCollapsed={isCollapsed}
+                    expandedItems={expandedItems}
+                    onToggleExpand={handleToggleExpand}
+                    onItemClick={handleItemClick}
+                    currentPath={pathname}
+                  />
+                ))
+              ) : (
+                !isCollapsed && (
+                  <div className="text-center text-muted-foreground text-sm py-8">
+                    {searchQuery
+                      ? "No menu items found"
+                      : "No accessible menu items"}
+                  </div>
+                )
+              )}
             </div>
           </ScrollArea>
         </div>

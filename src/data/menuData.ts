@@ -53,18 +53,6 @@ export const menuData: MenuItem[] = [
         label: "Return Collection",
         href: "/admin/order-management/return-collection",
       },
-      {
-        id: "blocked-customers",
-        label: "Blocked Customers",
-        href: "/admin/order-management/blocked-customers",
-        permission: PERMISSIONS.ORDER.BLOCK_CUSTOMER_VIEW,
-      },
-      {
-        id: "whitelisted-customer",
-        label: "Whitelisted Customers",
-        href: "/admin/order-management/whitelisted-customer",
-        permission: PERMISSIONS.ORDER.WHITE_LIST_CUSTOMER_VIEW,
-      },
     ],
   },
   {
@@ -104,12 +92,7 @@ export const menuData: MenuItem[] = [
         href: "/admin/product-management/attributes",
         permission: PERMISSIONS.ATTRIBUTE.VIEW,
       },
-      {
-        id: "suppliers",
-        label: "Suppliers",
-        href: "/admin/product-management/suppliers",
-        permission: PERMISSIONS.SUPPLIER.ADD,
-      },
+
       {
         id: "products",
         label: "Products",
@@ -126,24 +109,13 @@ export const menuData: MenuItem[] = [
             href: "/admin/product-management/products/add",
             permission: PERMISSIONS.PRODUCT.VIEW,
           },
-          {
-            id: "manufacture",
-            label: "Manufacture",
-            href: "/admin/product-management/products/manufacture",
-            permission: PERMISSIONS.PRODUCT.VIEW,
-          },
-          {
-            id: "return-purchase",
-            label: "Return Purchase",
-            href: "/admin/product-management/products/return-purchase",
-            permission: PERMISSIONS.PRODUCT.VIEW,
-          },
-          {
-            id: "bulk-upload",
-            label: "Bulk Upload",
-            href: "/admin/product-management/products/bulk-upload",
-            // permission: PERMISSIONS.PRODUCT.VIEW,
-          },
+
+          // {
+          //   id: "bulk-upload",
+          //   label: "Bulk Upload",
+          //   href: "/admin/product-management/products/bulk-upload",
+          //   // permission: PERMISSIONS.PRODUCT.VIEW,
+          // },
         ],
       },
       {
@@ -160,6 +132,18 @@ export const menuData: MenuItem[] = [
     icon: "Package",
     children: [
       {
+        id: "suppliers",
+        label: "Suppliers",
+        href: "/admin/inventory/suppliers",
+        permission: PERMISSIONS.SUPPLIER.ADD,
+      },
+      {
+        id: "stock-adjustment",
+        label: "Stock Adjustment",
+        href: "/admin/inventory/stock-adjustment",
+        permission: PERMISSIONS.STOCK_ADJUSTMENT.VIEW,
+      },
+      {
         id: "purchase",
         label: "Purchase",
         href: "/admin/inventory/purchase",
@@ -167,24 +151,49 @@ export const menuData: MenuItem[] = [
       },
 
       {
-        id: "stock-adjustment",
-        label: "Stock Adjustment",
-        href: "/admin/inventory/stock-adjustment",
-        permission: PERMISSIONS.STOCK_ADJUSTMENT.VIEW,
+        id: "manufacture",
+        label: "Manufacture",
+        href: "/admin/inventory/manufacture",
+        permission: PERMISSIONS.PRODUCT.VIEW,
+      },
+      {
+        id: "return-purchase",
+        label: "Return Purchase",
+        href: "/admin/inventory/return-purchase",
+        permission: PERMISSIONS.PRODUCT.VIEW,
       },
     ],
   },
   {
-    id: "user-management",
-    label: "User Management",
-    icon: "Users",
+    id: "customer-management",
+    label: "Customer Management",
+    icon: "UserCircle",
     children: [
       {
         id: "customers",
         label: "Customers",
-        href: "/admin/user-management/customers",
+        href: "/admin/customer-management/customers",
         permission: PERMISSIONS.CUSTOMER.VIEW,
       },
+      {
+        id: "blocked-customers",
+        label: "Blocked Customers",
+        href: "/admin/customer-management/blocked-customers",
+        permission: PERMISSIONS.ORDER.BLOCK_CUSTOMER_VIEW,
+      },
+      {
+        id: "whitelisted-customer",
+        label: "Whitelisted Customers",
+        href: "/admin/customer-management/whitelisted-customer",
+        permission: PERMISSIONS.ORDER.WHITE_LIST_CUSTOMER_VIEW,
+      },
+    ],
+  },
+  {
+    id: "employee-management",
+    label: "Employee Management",
+    icon: "Users",
+    children: [
       {
         id: "admins",
         label: "Admins",
@@ -242,12 +251,12 @@ export const menuData: MenuItem[] = [
         href: "/admin/promotion-management/campaign/campaign-list",
         permission: PERMISSIONS.CAMPAIGN.MANAGE,
       },
-      {
-        id: "collection",
-        label: "Collection",
-        href: "/admin/promotion-management/collection/collection-list",
-        permission: PERMISSIONS.COLLECTION.MANAGE,
-      },
+      // {
+      //   id: "collection",
+      //   label: "Collection",
+      //   href: "/admin/promotion-management/collection/collection-list",
+      //   permission: PERMISSIONS.COLLECTION.MANAGE,
+      // },
     ],
   },
   {
@@ -397,7 +406,7 @@ export const menuData: MenuItem[] = [
         id: "faq",
         label: "FAQ",
         href: "/admin/content-management/faq",
-        // permission: PERMISSIONS.CONTENT_MANAGEMENT.MANAGE,
+        permission: PERMISSIONS.CONTENT_MANAGEMENT.MANAGE,
       },
     ],
   },

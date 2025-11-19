@@ -33,6 +33,8 @@ import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Printer, Search, FileDown, Calendar, Package } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 interface OrderData {
   _id: string;
@@ -979,43 +981,49 @@ const PrintOrders = () => {
                 </Button>
               </DialogClose>
               <div className="flex gap-2 order-1 sm:order-2 flex-1 sm:flex-none">
-                <Button
-                  onClick={handlePrint}
-                  disabled={isFetching || isLoading || ordersData.length === 0}
-                  className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white"
+                <StrictUserPermissionsWrapper
+                  permission={PERMISSIONS.ORDER.PRINT_SELECTED}
                 >
-                  {isLoading ? (
-                    <>
-                      <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <Printer className="h-4 w-4 " />
-                      Print PDF
-                    </>
-                  )}
-                </Button>
-                <Button
-                  onClick={handleExcelDownload}
-                  disabled={
-                    isFetching || isExporting || ordersData.length === 0
-                  }
-                  variant="secondary"
-                  className="flex-1 sm:flex-none"
-                >
-                  {isExporting ? (
-                    <>
-                      <div className="animate-spin h-4 w-4 border-2 border-gray-600 border-t-transparent rounded-full mr-2"></div>
-                      Exporting...
-                    </>
-                  ) : (
-                    <>
-                      <FileDown className="h-4 w-4 mr-2" />
-                      Export Excel
-                    </>
-                  )}
-                </Button>
+                  <Button
+                    onClick={handlePrint}
+                    disabled={
+                      isFetching || isLoading || ordersData.length === 0
+                    }
+                    className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    {isLoading ? (
+                      <>
+                        <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Printer className="h-4 w-4 " />
+                        Print PDF
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    onClick={handleExcelDownload}
+                    disabled={
+                      isFetching || isExporting || ordersData.length === 0
+                    }
+                    variant="secondary"
+                    className="flex-1 sm:flex-none"
+                  >
+                    {isExporting ? (
+                      <>
+                        <div className="animate-spin h-4 w-4 border-2 border-gray-600 border-t-transparent rounded-full mr-2"></div>
+                        Exporting...
+                      </>
+                    ) : (
+                      <>
+                        <FileDown className="h-4 w-4 mr-2" />
+                        Export Excel
+                      </>
+                    )}
+                  </Button>
+                </StrictUserPermissionsWrapper>
               </div>
             </div>
           </DialogFooter>

@@ -76,7 +76,7 @@ export default function AddCustomerForm({
 
       await createCustomer(submitData);
       toast.success("Customer created successfully!");
-      router.push("/admin/user-management/customers");
+      router.push("/admin/customer-management/customers");
     } catch (error: any) {
       if (error instanceof z.ZodError) {
         // Handle validation errors
@@ -100,7 +100,7 @@ export default function AddCustomerForm({
   };
 
   const handleCancel = () => {
-    router.push("/admin/user-management/customers");
+    router.push("/admin/customer-management/customers");
   };
 
   return (
