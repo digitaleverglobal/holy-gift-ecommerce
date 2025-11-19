@@ -132,17 +132,25 @@ export function EmployeePerformanceDetailPage({
                 )}
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-3xl font-bold ">
-                <span
-                  className={getPerformanceColor(
-                    employeeDetail.performancePercentage
-                  )}
-                >
-                  {employeeDetail.performancePercentage.toFixed(1)}%
-                </span>
+            <div className="text-right space-y-2">
+              <div>
+                <div className="text-3xl font-bold ">
+                  <span
+                    className={getPerformanceColor(
+                      employeeDetail.performancePercentage
+                    )}
+                  >
+                    {employeeDetail.performancePercentage.toFixed(1)}%
+                  </span>
+                </div>
+                <div className="text-sm text-gray-600">Performance</div>
               </div>
-              <div className="text-sm text-gray-600">Performance</div>
+              <div>
+                <div className="text-2xl font-bold text-emerald-600">
+                  {formatCurrency(employeeDetail.totalOrderAmount || 0)}
+                </div>
+                <div className="text-sm text-gray-600">Total Amount</div>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -161,6 +169,9 @@ export function EmployeePerformanceDetailPage({
             <div className="text-2xl font-bold">
               {employeeDetail.totalAssigned}
             </div>
+            <p className="text-xs font-semibold text-blue-600">
+              {formatCurrency(employeeDetail.totalAssignedAmount || 0)}
+            </p>
             <p className="text-xs text-muted-foreground">Orders assigned</p>
           </CardContent>
         </Card>
@@ -174,6 +185,9 @@ export function EmployeePerformanceDetailPage({
             <div className="text-2xl font-bold text-green-600">
               {employeeDetail.completedOrders}
             </div>
+            <p className="text-xs font-semibold text-green-700">
+              {formatCurrency(employeeDetail.completedAmount || 0)}
+            </p>
             <p className="text-xs text-muted-foreground">
               Successfully completed
             </p>
@@ -189,6 +203,9 @@ export function EmployeePerformanceDetailPage({
             <div className="text-2xl font-bold text-blue-600">
               {employeeDetail.deliveredOrders}
             </div>
+            <p className="text-xs font-semibold text-blue-700">
+              {formatCurrency(employeeDetail.deliveredAmount || 0)}
+            </p>
             <p className="text-xs text-muted-foreground">Orders delivered</p>
           </CardContent>
         </Card>

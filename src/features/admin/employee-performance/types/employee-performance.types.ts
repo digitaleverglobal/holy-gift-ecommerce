@@ -10,15 +10,21 @@ export interface EmployeePerformance {
     role: string;
   };
   totalAssigned: number;
+  totalAssignedAmount: number;
   completedOrders: number;
+  completedAmount: number;
   deliveredOrders: number;
+  deliveredAmount: number;
   cancelledOrders: number;
+  cancelledAmount: number;
   pendingOrders: number;
+  pendingAmount: number;
   processingOrders: number;
   inCourierOrders: number;
   returnedOrders: number;
   otherStatusOrders: number;
   performancePercentage: number;
+  totalOrderAmount: number;
   avgCompletionTime?: number; // in hours
   lastActiveDate?: string;
 }
