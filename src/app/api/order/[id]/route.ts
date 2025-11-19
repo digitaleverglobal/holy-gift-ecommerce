@@ -208,7 +208,6 @@ export async function GET(
       address: orderData.shipping_address,
       district: orderData.district || "",
       thana: orderData.thana || "",
-      area_village: orderData.area_village || "",
       invoice_id:
         orderData.invoice_id || orderData.reference_no || orderData._id,
       delivery_charge: deliveryCharge,

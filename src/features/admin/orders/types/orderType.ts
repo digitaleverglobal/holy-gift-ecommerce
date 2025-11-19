@@ -72,7 +72,6 @@ export interface IOrder {
   shipping_address: string;
   district?: string;
   thana?: string;
-  area_village?: string;
   delivery_location?: "inside_dhaka" | "outside_dhaka";
   user_ip?: string;
   order_type: "online" | "pos" | "pre_order" | "dashboard";

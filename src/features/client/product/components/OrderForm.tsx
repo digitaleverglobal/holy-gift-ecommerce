@@ -440,26 +440,6 @@ export function OrderForm({
 
               <div className="space-y-1">
                 <Label
-                  htmlFor="areaVillage"
-                  className="text-sm font-medium text-gray-700"
-                >
-                  Area/Village *
-                </Label>
-                <Textarea
-                  id="areaVillage"
-                  placeholder="Enter your area or village name"
-                  value={orderForm.areaVillage}
-                  onChange={(e) =>
-                    onOrderFormChange("areaVillage", e.target.value)
-                  }
-                  className="min-h-[60px] resize-none border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Provide your area or village name for precise delivery
-                </p>
-              </div>
-              <div className="space-y-1">
-                <Label
                   htmlFor="address"
                   className="text-sm font-medium text-gray-700"
                 >
@@ -933,7 +913,6 @@ export function OrderForm({
                     orderForm.address.length < 5 ||
                     !orderForm.district ||
                     !orderForm.thana ||
-                    !orderForm.areaVillage ||
                     !orderForm.courierOption ||
                     !orderForm.paymentMethod ||
                     !orderForm.agreeToTerms ||

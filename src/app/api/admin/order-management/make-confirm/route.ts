@@ -50,7 +50,6 @@ const orderFormSchema = z.object({
   address: z.string().min(1, "Address is required"),
   district: z.string().min(1, "District is required"),
   thana: z.string().min(1, "Thana is required"),
-  areaVillage: z.string().min(1, "Area/Village is required"),
   orderSource: z.string().optional(),
   orderTag: z.string().optional(),
   customerTag: z.string().optional(),
@@ -143,9 +142,6 @@ export async function POST(request: NextRequest) {
       if (!reqBody.thana || reqBody.thana.trim() === "") {
         throw new BadRequestError("Thana is required for customer creation");
       }
-      if (!reqBody.areaVillage || reqBody.areaVillage.trim() === "") {
-        throw new BadRequestError("Area/Village is required for customer creation");
-      }
 
       // Create new customer with proper field handling
       const customerData = {
@@ -154,7 +150,6 @@ export async function POST(request: NextRequest) {
         address: reqBody.address.trim(),
         district: reqBody.district.trim(),
         thana: reqBody.thana.trim(),
-        area_village: reqBody.areaVillage.trim(),
         status: "active" as const,
         total_order: 1,
       };
@@ -164,12 +159,11 @@ export async function POST(request: NextRequest) {
       await customer.save();
       console.log("Customer created successfully:", customer._id);
     } else {
-      // Update customer information including thana and area_village
+      // Update customer information including thana
       customer.total_order = (customer.total_order || 0) + 1;
       customer.address = reqBody.address.trim();
       customer.district = reqBody.district.trim();
       customer.thana = reqBody.thana.trim();
-      customer.area_village = reqBody.areaVillage.trim();
       customer.phone = normalizedPhone;
       customer.name = reqBody.name.trim();
       await customer.save();
@@ -202,7 +196,6 @@ export async function POST(request: NextRequest) {
             shipping_address: reqBody.address,
             district: reqBody.district,
             thana: reqBody.thana,
-            area_village: reqBody.areaVillage,
             order_status: reqBody.orderStatus,
             payment_method: paymentMethod?._id,
             reference_no: reqBody.referenceNo,
@@ -259,7 +252,6 @@ export async function POST(request: NextRequest) {
           address: reqBody.address,
           district: reqBody.district,
           thana: reqBody.thana,
-          area_village: reqBody.areaVillage,
           name: reqBody.name,
         },
         { session: sessionDb }

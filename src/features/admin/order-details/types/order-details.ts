@@ -30,7 +30,6 @@ export interface IOrderDetailsData {
     address: string;
     district: string;
     thana?: string;
-    area_village?: string;
   };
 
   // Products in the order

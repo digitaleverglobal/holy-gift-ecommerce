@@ -137,7 +137,6 @@ export interface IOrderDetailsResponse {
     address: string;
     district: string;
     thana?: string;
-    area_village?: string;
     totalOrders: number;
     completedDelivered: number;
     orderSource?: string;

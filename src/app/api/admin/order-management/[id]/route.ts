@@ -480,7 +480,6 @@ export async function GET(
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
         thana: order.thana || "",
-        area_village: order.area_village || "",
         totalOrders: (order.customer as any)?.total_order || 0,
         completedDelivered: (order.customer as any)?.total_completed_order || 0,
         orderSource: (order.order_source as any)?.name || "",

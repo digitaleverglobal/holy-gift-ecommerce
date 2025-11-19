@@ -51,10 +51,6 @@ const IncompleteOrderSchema = new Schema<IIncompleteOrderDoc>(
       type: String,
       trim: true,
     },
-    area_village: {
-      type: String,
-      trim: true,
-    },
     user_ip: {
       type: String,
       trim: true,

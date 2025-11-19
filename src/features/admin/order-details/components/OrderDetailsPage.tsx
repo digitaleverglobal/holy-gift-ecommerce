@@ -351,14 +351,6 @@ export function OrderDetailsPage({
       }
 
       if (
-        shippingChanges.shippingAddress.area_village !==
-        (orderData.shippingAddress?.area_village || "")
-      ) {
-        orderUpdates.area_village =
-          shippingChanges.shippingAddress.area_village;
-      }
-
-      if (
         shippingChanges.tags.orderTag &&
         shippingChanges.tags.orderTag !== (orderData.orderTag?._id || "")
       ) {
@@ -790,7 +782,6 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 address: orderData.shippingAddress?.address || "",
                 district: orderData.shippingAddress?.district || "",
                 thana: orderData.shippingAddress?.thana || "",
-                area_village: orderData.shippingAddress?.area_village || "",
               }}
               tags={{
                 orderTag:
