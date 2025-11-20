@@ -115,8 +115,13 @@ const getOrCreateCategory = async (
     .replace(/-+/g, "-")
     .trim();
 
-  // Check if category exists
-  let category = await CategoryModel.findOne({ slug });
+  // Check if category exists by slug or title
+  let category = await CategoryModel.findOne({
+    $or: [
+      { slug },
+      { title: { $regex: new RegExp(`^${categoryTitle}$`, "i") } },
+    ],
+  });
 
   if (!category) {
     // Create new category
@@ -148,8 +153,10 @@ const getOrCreateBrand = async (
     .replace(/-+/g, "-")
     .trim();
 
-  // Check if brand exists
-  let brand = await BrandModel.findOne({ slug });
+  // Check if brand exists by slug or title
+  let brand = await BrandModel.findOne({
+    $or: [{ slug }, { title: { $regex: new RegExp(`^${brandTitle}$`, "i") } }],
+  });
 
   if (!brand) {
     // Create new brand
@@ -299,6 +306,7 @@ export async function POST(request: NextRequest) {
     const results = {
       successful: [] as any[],
       failed: [] as any[],
+      skipped: [] as any[],
       total: products.length,
     };
 
@@ -327,6 +335,33 @@ export async function POST(request: NextRequest) {
           throw new Error("Product type is required");
         }
 
+        // Generate slug
+        const slug = productData.title
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, "")
+          .replace(/\s+/g, "-")
+          .replace(/-+/g, "-")
+          .trim();
+
+        // Check if product already exists by title or slug
+        const existingProduct = await ProductModel.findOne({
+          $or: [
+            { slug },
+            { title: { $regex: new RegExp(`^${productData.title}$`, "i") } },
+          ],
+        });
+
+        if (existingProduct) {
+          // Product already exists, skip it
+          results.skipped.push({
+            row: i + 1,
+            title: productData.title,
+            reason: "Product with same title or slug already exists",
+            existingProductId: existingProduct._id,
+          });
+          continue; // Skip to next product
+        }
+
         // Get or create category
         const categoryId = await getOrCreateCategory(
           CategoryModel,
@@ -338,17 +373,8 @@ export async function POST(request: NextRequest) {
           ? await getOrCreateBrand(BrandModel, productData.brand)
           : undefined;
 
-        // Generate slug
-        const slug = productData.title
-          .toLowerCase()
-          .replace(/[^a-z0-9\s-]/g, "")
-          .replace(/\s+/g, "-")
-          .replace(/-+/g, "-")
-          .trim();
-
-        // Check if slug already exists, if so, append timestamp
-        const existingProduct = await ProductModel.findOne({ slug });
-        const finalSlug = existingProduct ? `${slug}-${Date.now()}` : slug;
+        // Use the generated slug (no need to append timestamp since we checked for duplicates)
+        const finalSlug = slug;
 
         // Generate barcode if not provided
         const barcode = productData.barcode || `BAR-${Date.now()}-${i}`;
@@ -503,7 +529,7 @@ export async function POST(request: NextRequest) {
     return createSuccessResponse(
       results,
       StatusCodes.OK,
-      `Import completed: ${results.successful.length} successful, ${results.failed.length} failed`
+      `Import completed: ${results.successful.length} successful, ${results.failed.length} failed, ${results.skipped.length} skipped (duplicates)`
     );
   } catch (error) {
     return handleApiError(error);
