@@ -36,6 +36,8 @@ import { printInvoice } from "../../invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
 import { getProductImage } from "../types/product-variant";
 import { fetchNextOrderId } from "../server/nextOrder";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 import { copyToClipboard } from "@/utils/copyUtils";
 
 export function OrderDetailsPage({
@@ -348,14 +350,6 @@ export function OrderDetailsPage({
         (orderData.shippingAddress?.thana || "")
       ) {
         orderUpdates.thana = shippingChanges.shippingAddress.thana;
-      }
-
-      if (
-        shippingChanges.shippingAddress.area_village !==
-        (orderData.shippingAddress?.area_village || "")
-      ) {
-        orderUpdates.area_village =
-          shippingChanges.shippingAddress.area_village;
       }
 
       if (
@@ -725,10 +719,14 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 </div>
               )}
 
-              <Button variant="outline" onClick={handlePrintInvoice}>
-                <Printer className="h-4 w-4 mr-2" />
-                Print Invoice
-              </Button>
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.ORDER.PRINT_SELECTED}
+              >
+                <Button variant="outline" onClick={handlePrintInvoice}>
+                  <Printer className="h-4 w-4 mr-2" />
+                  Print Invoice
+                </Button>
+              </StrictUserPermissionsWrapper>
               <Button
                 disabled={isUpdating || isPending}
                 onClick={handleUpdateStatusClick}
@@ -790,7 +788,6 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 address: orderData.shippingAddress?.address || "",
                 district: orderData.shippingAddress?.district || "",
                 thana: orderData.shippingAddress?.thana || "",
-                area_village: orderData.shippingAddress?.area_village || "",
               }}
               tags={{
                 orderTag:
@@ -984,10 +981,14 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               }}
             />
             {/* Order Payments */}
-            <OrderPaymentsSection
-              payments={paymentHistory.data || []}
-              orderId={orderId}
-            />
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.ADD_PAYMENT}
+            >
+              <OrderPaymentsSection
+                payments={paymentHistory.data || []}
+                orderId={orderId}
+              />
+            </StrictUserPermissionsWrapper>
           </div>
         </div>
       </div>

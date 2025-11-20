@@ -44,6 +44,8 @@ import { formatCurrency, formatDate } from "../utils/orderDetailsUtil";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { updateOrderSummary } from "../server/updateOrderSummary";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 // Define order status update rules
 // Use business logic from OrderUpdateService for status transitions
@@ -244,14 +246,16 @@ export function OrderSummarySidebar({
             <Receipt className="h-5 w-5" />
             Order Summary
           </CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsEditingPricing(!isEditingPricing)}
-            className="ml-auto"
-          >
-            {isEditingPricing ? <XIcon /> : <EditIcon />}
-          </Button>
+          <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.EDIT}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditingPricing(!isEditingPricing)}
+              className="ml-auto"
+            >
+              {isEditingPricing ? <XIcon /> : <EditIcon />}
+            </Button>
+          </StrictUserPermissionsWrapper>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
@@ -554,19 +558,23 @@ export function OrderSummarySidebar({
               </div>
             </div>
           ) : (
-            <Button
-              variant="outline"
-              onClick={() => setIsEditingStatus(true)}
-              className="w-full"
-              disabled={
-                getAvailableStatusOptions(orderData.status).length === 0
-              }
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.ORDER.SINGLE_UPDATE_STATUS}
             >
-              <Edit3 className="h-4 w-4 mr-2" />
-              {getAvailableStatusOptions(orderData.status).length === 0
-                ? "Status Locked (No Updates Allowed)"
-                : "Update Status"}
-            </Button>
+              <Button
+                variant="outline"
+                onClick={() => setIsEditingStatus(true)}
+                className="w-full"
+                disabled={
+                  getAvailableStatusOptions(orderData.status).length === 0
+                }
+              >
+                <Edit3 className="h-4 w-4 mr-2" />
+                {getAvailableStatusOptions(orderData.status).length === 0
+                  ? "Status Locked (No Updates Allowed)"
+                  : "Update Status"}
+              </Button>
+            </StrictUserPermissionsWrapper>
           )}
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <Info className="h-4 w-4 flex-shrink-0" />{" "}

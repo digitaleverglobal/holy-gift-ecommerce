@@ -22,20 +22,20 @@ export interface IIncompleteOrderDoc extends Document {
   address?: string;
   city?: string;
   thana?: string;
-  area_village?: string;
   user_ip?: string;
   user_agent?: string;
   order_source?: string;
-  status: 
-    | "new" 
-    | "contacted" 
-    | "interested" 
-    | "not_interested" 
-    | "pending" 
-    | "lost" 
-    | "confirm" 
-    | "deleted"| "reject"
+  status:
+    | "new"
+    | "contacted"
+    | "interested"
+    | "not_interested"
+    | "pending"
+    | "lost"
+    | "confirm"
+    | "deleted"
+    | "reject";
   createdAt: Date;
-  updatedAt: Date;  
+  updatedAt: Date;
   notes?: IIncompleteOrderNote[];
 }

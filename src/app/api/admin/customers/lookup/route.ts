@@ -92,7 +92,6 @@ export async function GET(request: NextRequest) {
       district: (customer as any).district,
       city: (customer as any).city || "",
       thana: (customer as any).thana || "",
-      area_village: (customer as any).area_village || "",
       customerTag: (customer as any).customer_tag?._id?.toString() || "",
       totalOrders: (customer as any).total_order || 0,
       completedOrders: (customer as any).total_completed_order || 0,

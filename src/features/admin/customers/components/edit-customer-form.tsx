@@ -99,7 +99,7 @@ export default function EditCustomerForm({
 
       await updateCustomer(customerData._id, updateData);
       toast.success("Customer updated successfully!");
-      router.push("/admin/user-management/customers");
+      router.push("/admin/customer-management/customers");
     } catch (error: any) {
       if (error instanceof z.ZodError) {
         // Handle validation errors
@@ -123,7 +123,7 @@ export default function EditCustomerForm({
   };
 
   const handleCancel = () => {
-    router.push("/admin/user-management/customers");
+    router.push("/admin/customer-management/customers");
   };
 
   return (

@@ -43,7 +43,7 @@ export default function IPMobileBlockedManager({
 
   // Tab state - get from URL or default to 'blocked'
   const [activeTab, setActiveTab] = useState(
-    (searchParams.get("tab") as "blocked" | "office-ip") || "blocked"
+    (searchParams.get("tab") as "blocked" | "office-ip") || "office-ip"
   );
 
   // Dialog states
@@ -159,16 +159,18 @@ export default function IPMobileBlockedManager({
     router.refresh();
   };
 
+  console.log("activeTab:", activeTab);
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            IP & Mobile Management
+            Office IP Management
           </h1>
           <p className="text-muted-foreground">
-            Manage blocked IPs/mobiles and office IP whitelist for security
+            Manage blocked IPs and office IP whitelist for security
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -214,7 +216,7 @@ export default function IPMobileBlockedManager({
       </div>
 
       {/* Tabs */}
-      <Tabs
+      {/* <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
         className="space-y-6"
@@ -251,7 +253,22 @@ export default function IPMobileBlockedManager({
             </div>
           )}
         </TabsContent>
-      </Tabs>
+      </Tabs> */}
+
+      {initialOfficeIpData ? (
+        <OfficeIpTable initialData={initialOfficeIpData} />
+      ) : (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <h3 className="text-lg font-semibold mb-2">
+              Loading Office IP Data
+            </h3>
+            <p className="text-muted-foreground">
+              Please wait while we fetch the office IP list...
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Office IP Create Dialog */}
       <OfficeIpCreateDialog

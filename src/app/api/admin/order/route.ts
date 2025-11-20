@@ -64,7 +64,6 @@ const orderFormSchema = z.object({
   address: z.string().min(1, "Address is required"),
   district: z.string().optional(),
   thana: z.string().optional(),
-  area_village: z.string().optional(),
   orderSource: z.string().optional(),
   orderTag: z.string().optional(),
   customerTag: z.string().optional(),
@@ -164,10 +163,6 @@ async function transformFormDataToOrderData(formData: any, session: any) {
       thana:
         formData.thana && formData.thana.trim() !== ""
           ? formData.thana.trim()
-          : undefined,
-      area_village:
-        formData.area_village && formData.area_village.trim() !== ""
-          ? formData.area_village.trim()
           : undefined,
       status: "active" as const,
       customer_tag:

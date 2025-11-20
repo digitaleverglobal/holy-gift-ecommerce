@@ -121,7 +121,6 @@ const orderValidationSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   district: z.string().optional(),
   thana: z.string().optional(),
-  area_village: z.string().optional(),
   items: z
     .array(
       z.object({
@@ -671,7 +670,6 @@ export async function POST(request: NextRequest) {
       shipping_address: payload.address,
       district: payload.district || "",
       thana: payload.thana || "",
-      area_village: payload.area_village || "",
       delivery_location: payload.delivery_location,
       user_ip: clientIp,
       invoice_id: invoiceId,

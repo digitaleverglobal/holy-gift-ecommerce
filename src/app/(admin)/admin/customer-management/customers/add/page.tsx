@@ -18,8 +18,11 @@ export default async function AddCustomerPage() {
     const breadcrumbsItems = [
       { label: "Dashboard", href: "/admin/dashboard" },
       { label: "User Management", href: "/admin/user-management" },
-      { label: "Customers", href: "/admin/user-management/customers" },
-      { label: "Add Customer", href: "/admin/user-management/customers/add" },
+      { label: "Customers", href: "/admin/customer-management/customers" },
+      {
+        label: "Add Customer",
+        href: "/admin/customer-management/customers/add",
+      },
     ];
 
     return (

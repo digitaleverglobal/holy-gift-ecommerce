@@ -78,7 +78,6 @@ const BulkConfirmOrders = ({
           address: incompleteOrder.address || "",
           district: incompleteOrder.city || "",
           thana: incompleteOrder.thana || "",
-          areaVillage: incompleteOrder.area_village || "",
           orderSource: incompleteOrder.order_source,
           products: [
             {

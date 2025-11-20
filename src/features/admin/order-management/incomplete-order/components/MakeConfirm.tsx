@@ -39,7 +39,6 @@ const orderFormSchema = z.object({
   email: z.string().optional(),
   district: z.string().min(1, "District is required"),
   thana: z.string().min(1, "Thana is required"),
-  areaVillage: z.string().min(1, "Area/Village is required"),
   orderSource: z.string().optional(),
   orderTag: z.string().optional(),
   customerTag: z.string().optional(),
@@ -101,7 +100,6 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
       email: data?.customer?.email || "",
       district: "",
       thana: "",
-      areaVillage: "",
       products: [
         {
           variantId: data?.product_variant_id?._id?.toString() || "",
@@ -170,12 +168,8 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
   const grandTotal = subtotal + (shipping || 0);
 
   // Generate address
-  const generateAddress = (
-    district: string,
-    thana: string,
-    areaVillage: string
-  ) => {
-    const parts = [areaVillage, thana, district].filter(
+  const generateAddress = (district: string, thana: string) => {
+    const parts = [thana, district].filter(
       (part) => part && part.trim() !== ""
     );
     return parts.join(", ");
@@ -185,11 +179,7 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
     try {
       setLoading(true);
 
-      const generatedAddress = generateAddress(
-        values.district,
-        values.thana,
-        values.areaVillage
-      );
+      const generatedAddress = generateAddress(values.district, values.thana);
 
       const response = await api.post("/order-management/make-confirm/", {
         ...values,
@@ -311,39 +301,14 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Area/Village*
-            </label>
-            <textarea
-              {...register("areaVillage")}
-              className="mt-1 block w-full border rounded p-2"
-              rows={2}
-              placeholder="Enter your area or village name"
-              disabled={loading}
-            />
-            {errors.areaVillage && (
-              <p className="text-red-500 text-xs mt-1">
-                {errors.areaVillage.message}
-              </p>
-            )}
-            <p className="text-xs text-gray-500 mt-1">
-              Provide your area or village name for precise delivery
-            </p>
-          </div>
-
           {/* Address Preview */}
-          {watch("district") && watch("thana") && watch("areaVillage") && (
+          {watch("district") && watch("thana") && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
               <p className="text-xs font-medium text-blue-900 mb-1">
                 Delivery Address Preview:
               </p>
               <p className="text-sm text-blue-700">
-                {generateAddress(
-                  watch("district"),
-                  watch("thana"),
-                  watch("areaVillage")
-                )}
+                {generateAddress(watch("district"), watch("thana"))}
               </p>
             </div>
           )}
