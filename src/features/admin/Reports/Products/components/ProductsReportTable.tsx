@@ -3,6 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import Pagination from "@/components/Shared/Pagination";
 import { ProductReportItem } from "../types/products-report.types";
 import { createColumns } from "./columns";
 
@@ -27,10 +35,20 @@ interface ProductsReportTableProps {
 
 export function ProductsReportTable({
   products,
+  pagination,
   summary,
 }: ProductsReportTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const currentPage = Number(searchParams.get("page") || 1);
+
+  const updateQuery = (key: string, value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set(key, value);
+    router.push(`/admin/reports/products?${params.toString()}`, {
+      scroll: false,
+    });
+  };
 
   const handleViewDetails = (variantId: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -41,6 +59,21 @@ export function ProductsReportTable({
     router.push(url);
   };
 
+  const handleStockStatusChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (value !== "all") {
+      params.set("stock_status", value);
+    } else {
+      params.delete("stock_status");
+    }
+
+    params.delete("page");
+    router.push(`/admin/reports/products?${params.toString()}`, {
+      scroll: false,
+    });
+  };
+
   const formatCurrency = (amount: number) => {
     return `৳${amount.toLocaleString("en-BD", {
       minimumFractionDigits: 2,
@@ -49,6 +82,24 @@ export function ProductsReportTable({
   };
 
   const columns = createColumns(handleViewDetails);
+
+  const stockStatusFilter = (
+    <Select
+      value={searchParams.get("stock_status") || "all"}
+      onValueChange={handleStockStatusChange}
+    >
+      <SelectTrigger className="w-[180px]">
+        <SelectValue placeholder="Stock Status" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">All Stock</SelectItem>
+        <SelectItem value="in_stock">In Stock (&gt;10)</SelectItem>
+        <SelectItem value="low_stock">Low Stock (1-10)</SelectItem>
+        <SelectItem value="out_of_stock">Out of Stock (0)</SelectItem>
+        <SelectItem value="negative">Negative Stock</SelectItem>
+      </SelectContent>
+    </Select>
+  );
 
   if (products.length === 0) {
     return (
@@ -112,7 +163,19 @@ export function ProductsReportTable({
       {/* Products DataTable */}
       <Card>
         <CardContent className="p-6">
-          <DataTable columns={columns} data={products} />
+          <DataTable
+            columns={columns}
+            data={products}
+            searchKey="product_info"
+            searchPlaceholder="Search by product name, SKU, or unit..."
+            customFilter={stockStatusFilter}
+          />
+          {/* Pagination */}
+          <Pagination
+            pagination={pagination}
+            currentPage={currentPage}
+            updateQuery={updateQuery}
+          />
         </CardContent>
       </Card>
     </div>

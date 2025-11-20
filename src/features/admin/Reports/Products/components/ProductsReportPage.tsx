@@ -1,7 +1,6 @@
 "use client";
 
 import { ProductReportResponse } from "../types/products-report.types";
-import { ProductsReportFilters } from "./ProductsReportFilters";
 import { ProductsReportTable } from "./ProductsReportTable";
 
 interface ProductsReportPageProps {
@@ -16,8 +15,6 @@ export function ProductsReportPage({ reportData }: ProductsReportPageProps) {
           Products Report
         </h1>
       </div>
-      {/* Filters */}
-      <ProductsReportFilters />
 
       {/* Report Table */}
       <ProductsReportTable

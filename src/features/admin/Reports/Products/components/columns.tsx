@@ -58,20 +58,23 @@ export const createColumns = (
 ): ColumnDef<ProductReportItem>[] => [
   {
     id: "serial",
-    header: "SL",
-    cell: ({ row }) => <div className="font-medium">{row.index + 1}</div>,
+    header: () => <div className="text-left w-8">SL</div>,
+    cell: ({ row }) => <div className="font-medium w-8">{row.index + 1}</div>,
     enableSorting: false,
     enableHiding: false,
+    size: 50,
   },
   {
     accessorKey: "product_title",
+    accessorFn: (row) => `${row.product_title} ${row.SKU} ${row.product_unit}`,
+    id: "product_info",
     header: ({ column }) => (
       <TooltipProvider>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
             Product Name
             <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -81,31 +84,48 @@ export const createColumns = (
               <Info className="h-3 w-3 text-gray-400" />
             </TooltipTrigger>
             <TooltipContent>
-              <p>Product title and unit type</p>
+              <p>Product title, SKU and unit type</p>
             </TooltipContent>
           </Tooltip>
         </div>
       </TooltipProvider>
     ),
     cell: ({ row }) => (
-      <div>
-        <div className="font-medium">{row.original.product_title}</div>
-        <div className="text-xs text-gray-500">{row.original.product_unit}</div>
+      <div className="min-w-[180px] max-w-[250px]">
+        <div
+          className="font-medium line-clamp-2 text-wrap truncate"
+          title={row.original.product_title}
+        >
+          {row.original.product_title}
+        </div>
         <div className="text-xs text-gray-500">{row.original.SKU}</div>
+        <div className="text-xs text-gray-500">{row.original.product_unit}</div>
       </div>
     ),
+    filterFn: (row, id, value) => {
+      const searchValue = value.toLowerCase();
+      const productTitle = row.original.product_title?.toLowerCase() || "";
+      const sku = row.original.SKU?.toLowerCase() || "";
+      const unit = row.original.product_unit?.toLowerCase() || "";
+      return (
+        productTitle.includes(searchValue) ||
+        sku.includes(searchValue) ||
+        unit.includes(searchValue)
+      );
+    },
+    size: 200,
   },
   {
     accessorKey: "available_stock",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-center gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Available Stock
+            Stock
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -119,23 +139,20 @@ export const createColumns = (
         </div>
       </TooltipProvider>
     ),
-    cell: ({ row }) => (
-      <div className="text-center">
-        {getStockBadge(row.original.available_stock)}
-      </div>
-    ),
+    cell: ({ row }) => <div>{getStockBadge(row.original.available_stock)}</div>,
+    size: 80,
   },
   {
     accessorKey: "available_stock_value",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Stock Value (Purchase)
+            Stock Val (Pur)
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -150,22 +167,23 @@ export const createColumns = (
       </TooltipProvider>
     ),
     cell: ({ row }) => (
-      <div className="text-right font-mono">
+      <div className="font-mono text-sm">
         {formatCurrency(row.original.available_stock_value)}
       </div>
     ),
+    size: 130,
   },
   {
     accessorKey: "available_stock_sale_value",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Stock Value (Sale)
+            Stock Val (Sale)
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -180,22 +198,23 @@ export const createColumns = (
       </TooltipProvider>
     ),
     cell: ({ row }) => (
-      <div className="text-right font-mono text-green-700">
+      <div className="font-mono text-green-700 text-sm">
         {formatCurrency(row.original.available_stock_sale_value)}
       </div>
     ),
+    size: 130,
   },
   {
     accessorKey: "total_purchased_quantity",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-center gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Purchased Qty
+            Pur Qty
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -210,24 +229,25 @@ export const createColumns = (
       </TooltipProvider>
     ),
     cell: ({ row }) => (
-      <div className="text-center">
-        <Badge variant="outline" className="font-mono">
+      <div>
+        <Badge variant="outline" className="font-mono text-xs">
           {row.original.total_purchased_quantity}
         </Badge>
       </div>
     ),
+    size: 80,
   },
   {
     accessorKey: "total_purchase_amount",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Purchase Amount
+            Pur Amt
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -242,22 +262,23 @@ export const createColumns = (
       </TooltipProvider>
     ),
     cell: ({ row }) => (
-      <div className="text-right font-mono text-orange-700">
+      <div className="font-mono text-orange-700 text-sm">
         {formatCurrency(row.original.total_purchase_amount)}
       </div>
     ),
+    size: 110,
   },
   {
     accessorKey: "adjustment_quantity",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-center gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Adjustment
+            Adjust
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -274,7 +295,7 @@ export const createColumns = (
     cell: ({ row }) => {
       const adjustment = row.original.adjustment_quantity;
       return (
-        <div className="text-center">
+        <div>
           <Badge
             variant={
               adjustment > 0
@@ -283,7 +304,7 @@ export const createColumns = (
                 ? "destructive"
                 : "secondary"
             }
-            className="font-mono"
+            className="font-mono text-xs"
           >
             {adjustment > 0 && "+"}
             {adjustment}
@@ -291,18 +312,19 @@ export const createColumns = (
         </div>
       );
     },
+    size: 80,
   },
   {
     accessorKey: "pending_return_damage",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-center gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Pending Return/Damage
+            Pending
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -319,28 +341,29 @@ export const createColumns = (
     cell: ({ row }) => {
       const pendingReturnDamage = row.original.pending_return_damage;
       return (
-        <div className="text-center">
+        <div>
           <Badge
             variant={pendingReturnDamage > 0 ? "destructive" : "secondary"}
-            className="font-mono"
+            className="font-mono text-xs"
           >
             {pendingReturnDamage}
           </Badge>
         </div>
       );
     },
+    size: 80,
   },
   {
     accessorKey: "total_sold_quantity",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-center gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Total Sold Qty
+            Sold Qty
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -355,24 +378,25 @@ export const createColumns = (
       </TooltipProvider>
     ),
     cell: ({ row }) => (
-      <div className="text-center">
-        <Badge variant="outline" className="font-mono">
+      <div>
+        <Badge variant="outline" className="font-mono text-xs">
           {row.original.total_sold_quantity}
         </Badge>
       </div>
     ),
+    size: 80,
   },
   {
     accessorKey: "total_sold_amount",
     header: ({ column }) => (
       <TooltipProvider>
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-auto p-0 font-medium hover:bg-transparent"
+            className="h-auto p-0 font-medium hover:bg-transparent -ml-4"
           >
-            Total Sold Amount
+            Sold Amt
             <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
           <Tooltip>
@@ -387,16 +411,17 @@ export const createColumns = (
       </TooltipProvider>
     ),
     cell: ({ row }) => (
-      <div className="text-right font-mono text-purple-700">
+      <div className="font-mono text-purple-700 text-sm">
         {formatCurrency(row.original.total_sold_amount)}
       </div>
     ),
+    size: 110,
   },
   {
     id: "actions",
-    header: () => <div className="text-center">Actions</div>,
+    header: () => <div className="w-16">Actions</div>,
     cell: ({ row }) => (
-      <div className="text-center">
+      <div className="w-16">
         <Button
           variant="ghost"
           size="sm"
@@ -408,5 +433,6 @@ export const createColumns = (
     ),
     enableSorting: false,
     enableHiding: false,
+    size: 70,
   },
 ];
