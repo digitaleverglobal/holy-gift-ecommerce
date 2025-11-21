@@ -3,12 +3,17 @@ import { IBlockInfo, ICustomerDoc } from "../types/customerType";
 import { OrderModel } from "@/database/models";
 import { OrderLimiterSettingsModel } from "../../order-limit/schema/orderLimitSchema";
 
-
 const BlockInfoSchema = new Schema<IBlockInfo>(
   {
     status: {
       type: String,
-      enum: ["none", "auto_blocked", "manually_blocked", "permanent", "whitelisted"],
+      enum: [
+        "none",
+        "auto_blocked",
+        "manually_blocked",
+        "permanent",
+        "whitelisted",
+      ],
       default: "none",
     },
     reason: { type: String },
@@ -18,11 +23,11 @@ const BlockInfoSchema = new Schema<IBlockInfo>(
     blocked_at: { type: Date, default: null },
     unblock_at: { type: Date, default: null }, // 🆕 NEW FIELD: When auto-block expires
   },
-  { _id: false },
+  { _id: false }
 );
 const CustomerSchema = new Schema<ICustomerDoc>(
   {
-    name: { type: String, required: true },
+    name: { type: String },
     phone: { type: String, required: true, unique: true },
     alternative_phone: { type: String },
     email: { type: String },
@@ -39,20 +44,16 @@ const CustomerSchema = new Schema<ICustomerDoc>(
     address: { type: String },
     district: { type: String },
 
-
     block_info: { type: BlockInfoSchema, default: () => ({}) },
   },
   { timestamps: true }
 );
-
 
 CustomerSchema.methods.getLastOrder = async function () {
   return await OrderModel.findOne({ customer: this._id })
     .sort({ createdAt: -1 })
     .lean(); // return a plain JS object for performance
 };
-
-
 
 CustomerSchema.methods.evaluateBlockStatus = async function (options: {
   device_id?: string;
@@ -66,12 +67,12 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
 
   if (!settings || !settings.enable_order_limiter) return false;
   // 🟢 Skip if customer is whitelisted
-  if (this.block_info?.status === 'whitelisted') {
+  if (this.block_info?.status === "whitelisted") {
     return false;
   }
 
   // 🟢 Skip if customer is permanently blocked (admin decision prevails)
-  if (this.block_info?.status === 'permanent') {
+  if (this.block_info?.status === "permanent") {
     return true; // Already blocked
   }
 
@@ -82,14 +83,17 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
   if (this.block_info?.unblock_at && new Date() < this.block_info.unblock_at) {
     // Customer is still in unblock period, check orders only after unblock_at
     since = this.block_info.unblock_at;
-  } else if (this.block_info?.unblock_at && new Date() >= this.block_info.unblock_at) {
+  } else if (
+    this.block_info?.unblock_at &&
+    new Date() >= this.block_info.unblock_at
+  ) {
     // Unblock period has passed, reset to normal time-based checking
     since = new Date(Date.now() - timeLimit);
     // Clear the unblock_at since period has expired
     this.block_info.unblock_at = null;
-    if (this.block_info.status === 'auto_blocked') {
-      this.block_info.status = 'none';
-      this.status = 'active';
+    if (this.block_info.status === "auto_blocked") {
+      this.block_info.status = "none";
+      this.status = "active";
     }
     await this.save();
   } else {
@@ -141,10 +145,6 @@ CustomerSchema.methods.evaluateBlockStatus = async function (options: {
   return false;
 };
 
-
-
 export const CustomerModel =
   mongoose.models.Customer ||
   mongoose.model<ICustomerDoc>("Customer", CustomerSchema);
-
-

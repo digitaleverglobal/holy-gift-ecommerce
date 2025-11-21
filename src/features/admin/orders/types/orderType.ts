@@ -69,7 +69,7 @@ export interface IOrder {
   _id?: ObjectId;
 
   // customer
-  shipping_address: string;
+  shipping_address?: string;
   district?: string;
   thana?: string;
   delivery_location?: "inside_dhaka" | "outside_dhaka";
