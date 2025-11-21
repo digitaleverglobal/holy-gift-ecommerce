@@ -43,7 +43,7 @@ async function generateInvoiceId(): Promise<string> {
 const orderFormSchema = z.object({
   mobile: z.string().min(11, "Mobile number must be at least 11 digits"),
   alternativeNumber: z.string().optional(),
-  name: z.string().min(1, "Name is required"),
+  name: z.string().optional(),
   email: z.string().optional(),
   address: z.string().optional(),
   district: z.string().optional(),
@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
 
           // Create new customer with proper field handling
           const customerData = {
-            name: orderData.name.trim(),
+            name: orderData.name ? orderData.name.trim() : "",
             phone: normalizedPhone,
             address: orderData.address.trim(),
             district: orderData.district.trim(),
@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
           customer.district = orderData.district?.trim() || "";
           customer.thana = orderData.thana?.trim() || "";
           customer.phone = normalizedPhone;
-          customer.name = orderData.name.trim();
+          customer.name = orderData.name ? orderData.name.trim() : "";
           await customer.save();
         }
 
@@ -189,6 +189,15 @@ export async function POST(request: NextRequest) {
 
         try {
           const invoiceID = await generateInvoiceId();
+
+          // // Generate shipping address from available data
+          // const shippingAddress =
+          //   orderData.address && orderData.address.trim() !== ""
+          //     ? orderData.address
+          //     : [orderData.thana, orderData.district]
+          //         .filter(Boolean)
+          //         .join(", ") || "Address not provided";
+
           const orderDoc = await OrderModel.create(
             [
               {
