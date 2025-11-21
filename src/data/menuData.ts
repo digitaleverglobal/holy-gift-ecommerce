@@ -215,6 +215,11 @@ export const menuData: MenuItem[] = [
     icon: "BarChart",
     children: [
       {
+        id: "products-report",
+        label: "Products Report",
+        href: "/admin/reports/products",
+      },
+      {
         id: "employee-activities",
         label: "Employee Activities",
         href: "/admin/reports/employee-activities",
