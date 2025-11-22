@@ -449,7 +449,7 @@ const ReturnPurchaseFormContent = ({
                     {formType !== "damage" && (
                       <div>
                         <label className="text-xs text-gray-500">
-                          Subtotal ($)
+                          Subtotal (৳)
                         </label>
                         <input
                           type="number"
@@ -485,7 +485,7 @@ const ReturnPurchaseFormContent = ({
           {formType !== "damage" ? (
             <div className="flex justify-end pt-2 border-t">
               <div className="text-sm font-medium">
-                Total Return Amount: ${formatMoney(returnTotal)}
+                Total Return Amount: ৳{formatMoney(returnTotal)}
               </div>
             </div>
           ) : (
@@ -592,24 +592,20 @@ const ReturnPurchaseFormContent = ({
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <select
-                        {...field}
-                        className={`w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed ${
-                          errors.supplier_id ? "border-red-500" : ""
-                        }`}
-                        required
+                      <SelectComboWithSearch
+                        options={suppliers.map((supplier) => ({
+                          value: safeIdToString(supplier._id),
+                          label: supplier.name,
+                        }))}
+                        placeholder="Select supplier..."
+                        noResultsText="No supplier found."
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
                         disabled={isLoading}
-                      >
-                        <option value="">Select supplier</option>
-                        {suppliers.map((supplier) => (
-                          <option
-                            key={safeIdToString(supplier._id)}
-                            value={safeIdToString(supplier._id)}
-                          >
-                            {supplier.name}
-                          </option>
-                        ))}
-                      </select>
+                        error={!!errors.supplier_id}
+                        required
+                      />
                       {errors.supplier_id && (
                         <ErrorMessage message={errors.supplier_id.message} />
                       )}
@@ -630,27 +626,24 @@ const ReturnPurchaseFormContent = ({
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <select
-                        {...field}
-                        className={`w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed ${
-                          errors.supplier_id ? "border-red-500" : ""
-                        }`}
-                        required
+                      <SelectComboWithSearch
+                        options={suppliers.map((supplier) => ({
+                          value: safeIdToString(supplier._id),
+                          label: `${supplier.name}${
+                            supplier.previous_due
+                              ? ` (Due: ${formatMoney(supplier.previous_due)}৳)`
+                              : ""
+                          }`,
+                        }))}
+                        placeholder="Select supplier..."
+                        noResultsText="No supplier found."
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
                         disabled={isLoading}
-                      >
-                        <option value="">Select supplier</option>
-                        {suppliers.map((supplier) => (
-                          <option
-                            key={safeIdToString(supplier._id)}
-                            value={safeIdToString(supplier._id)}
-                          >
-                            {supplier.name}{" "}
-                            {supplier.previous_due
-                              ? `(Due: $${formatMoney(supplier.previous_due)})`
-                              : ""}
-                          </option>
-                        ))}
-                      </select>
+                        error={!!errors.supplier_id}
+                        required
+                      />
                       {errors.supplier_id && (
                         <ErrorMessage message={errors.supplier_id.message} />
                       )}
@@ -664,7 +657,7 @@ const ReturnPurchaseFormContent = ({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="text-sm font-medium">
-                        Return Total ($)
+                        Return Total (৳)
                       </label>
                       <input
                         type="number"
@@ -675,7 +668,7 @@ const ReturnPurchaseFormContent = ({
                     </div>
                     <div>
                       <label className="text-sm font-medium">
-                        Suppliers Returnable Amount ($)
+                        Suppliers Returnable Amount (৳)
                       </label>
                       <Controller
                         name="suppliers_returnable_amount"
@@ -696,7 +689,7 @@ const ReturnPurchaseFormContent = ({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="text-sm font-medium">
-                        Supplier Due Now ($)
+                        Supplier Due Now (৳)
                       </label>
                       <Controller
                         name="supplier_due_now"
@@ -714,7 +707,7 @@ const ReturnPurchaseFormContent = ({
                               {field.value >= 0
                                 ? "Supplier owes you"
                                 : "You owe supplier"}{" "}
-                              ${formatMoney(Math.abs(field.value))}
+                              ৳{formatMoney(Math.abs(field.value))}
                             </p>
                           </div>
                         )}
@@ -722,7 +715,7 @@ const ReturnPurchaseFormContent = ({
                     </div>
                     <div>
                       <label className="text-sm font-medium">
-                        Supplier Total Due ($)
+                        Supplier Total Due (৳)
                       </label>
                       <Controller
                         name="supplier_total_due"
@@ -776,12 +769,12 @@ const ReturnPurchaseFormContent = ({
                             >
                               {returnedAmountDifference > 0 ? (
                                 <span className="text-orange-600">
-                                  Over by: $
+                                  Over by: ৳
                                   {formatMoney(returnedAmountDifference)}
                                 </span>
                               ) : returnedAmountDifference < 0 ? (
                                 <span className="text-blue-600">
-                                  Under by: $
+                                  Under by: ৳
                                   {formatMoney(
                                     Math.abs(returnedAmountDifference)
                                   )}
@@ -815,23 +808,23 @@ const ReturnPurchaseFormContent = ({
                       <div className="flex justify-between">
                         <span>Previous Supplier Due:</span>
                         <span>
-                          ${formatMoney(selectedSupplier.previous_due || 0)}
+                          {formatMoney(selectedSupplier.previous_due || 0)}৳
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span>Product Return Value:</span>
-                        <span>-${formatMoney(returnTotal)}</span>
+                        <span>-{formatMoney(returnTotal)}৳</span>
                       </div>
                       <div className="flex justify-between border-t pt-1">
                         <span>New Supplier Due:</span>
                         <span className="font-medium">
-                          ${formatMoney(watch("supplier_due_now"))}
+                          {formatMoney(watch("supplier_due_now"))}৳
                         </span>
                       </div>
                       <div className="flex justify-between border-t pt-1">
                         <span>Amount Actually Returning:</span>
                         <span className="font-medium">
-                          ${formatMoney(supplierReturnedAmount)}
+                          {formatMoney(supplierReturnedAmount)}৳
                         </span>
                       </div>
                       {returnedAmountDifference !== 0 && (
@@ -844,8 +837,8 @@ const ReturnPurchaseFormContent = ({
                                 : "text-blue-600 font-medium"
                             }
                           >
-                            {returnedAmountDifference > 0 ? "+" : ""}$
-                            {formatMoney(returnedAmountDifference)}
+                            {returnedAmountDifference > 0 ? "+" : ""}
+                            {formatMoney(returnedAmountDifference)}৳
                           </span>
                         </div>
                       )}
