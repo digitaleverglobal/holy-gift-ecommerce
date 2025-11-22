@@ -122,14 +122,11 @@ export default function ProductsTable({
   return (
     <div className="space-y-6">
       {/* Products Table */}
-      <Card className="gradient-card shadow-card border-2 border-dashed border-primary/30 pt-2 pb-0">
-        <CardHeader className="border-b border-border/50">
+      <Card className="gradient-card shadow-card border-2 gap-0 border-dashed border-primary/30  pb-0">
+        <CardHeader className="border-b border-border/50  gap-0 ">
           <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-3 text-2xl">
-              <div className="p-2 rounded-lg bg-primary/20">
-                <ShoppingCart className="h-6 w-6 text-primary" />
-              </div>
-              Listed Products
+            <CardTitle className="flex items-center  text-xl">
+              📦 Listed Products
             </CardTitle>
             <div className="flex items-center gap-3">
               {fields.length > 0 && (
@@ -172,27 +169,17 @@ export default function ProductsTable({
                 {fields.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={9} className="text-center py-16">
-                      <div className="flex flex-col items-center justify-center space-y-4">
-                        <div className="p-6 rounded-full bg-gradient-to-br from-primary/20 to-primary/20">
-                          <Package className="h-12 w-12 text-primary" />
-                        </div>
+                      <div className="flex flex-col items-center justify-center space-y-2">
+                        <div className="p-3 rounded-full text-4xl ">📦</div>
                         <div className="space-y-2">
-                          <h3 className="text-xl font-semibold">
+                          <h3 className="text-xl text-gray-800 font-semibold">
                             No products added yet
                           </h3>
                           <p className="text-muted-foreground max-w-md">
-                            Use the search functionality above to find and add
-                            products to your order.
+                            Click the "Add Product" button to start adding
+                            products to this order.
                           </p>
                         </div>
-                        <Button
-                          type="button"
-                          onClick={() => setShowProductSearch(true)}
-                          className="gradient-primary text-primary-foreground hover:opacity-90 hover:scale-105 transition-all duration-300 shadow-elevated"
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Add Your First Product
-                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>

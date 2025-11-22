@@ -7,7 +7,6 @@ import {
 } from "@/lib/errors/error-handler";
 import { FraudCheckResult } from "@/features/admin/fraud-checker/components/FraudCheckerPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
-import { getCustomerLevel } from "@/features/admin/customers/utils/customer";
 import mongoose from "mongoose";
 import { getToken } from "next-auth/jwt";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
@@ -825,6 +824,30 @@ export async function GET(request: NextRequest) {
       {
         $unwind: {
           path: "$assign_by",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      // Lookup printed_by admin
+      {
+        $lookup: {
+          from: "admins",
+          localField: "printed_by",
+          foreignField: "_id",
+          as: "printed_by",
+          pipeline: [
+            {
+              $project: {
+                name: 1,
+                email: 1,
+                role: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $unwind: {
+          path: "$printed_by",
           preserveNullAndEmptyArrays: true,
         },
       },

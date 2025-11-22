@@ -40,6 +40,7 @@ export interface IOrderDetailsData {
     subtotal: number;
     discount: number;
     discountPercentage?: number;
+    couponDiscount?: number; // Coupon discount amount
     shippingCharge: number;
     grandTotal: number;
     paidAmount: number;
