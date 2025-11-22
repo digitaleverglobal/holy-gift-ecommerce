@@ -155,7 +155,9 @@ export function SelectComboWithSearch({
             popoverClassName
           )}
           align="start"
+          side="bottom"
           sideOffset={4}
+          onWheel={(e) => e.stopPropagation()}
         >
           <Command shouldFilter={false}>
             {" "}
@@ -167,7 +169,7 @@ export function SelectComboWithSearch({
               onValueChange={setSearchQuery}
               disabled={loading}
             />
-            <CommandList>
+            <CommandList className="max-h-[300px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
               {loading ? (
                 <div className="flex items-center justify-center py-6">
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />

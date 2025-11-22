@@ -592,24 +592,20 @@ const ReturnPurchaseFormContent = ({
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <select
-                        {...field}
-                        className={`w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed ${
-                          errors.supplier_id ? "border-red-500" : ""
-                        }`}
-                        required
+                      <SelectComboWithSearch
+                        options={suppliers.map((supplier) => ({
+                          value: safeIdToString(supplier._id),
+                          label: supplier.name,
+                        }))}
+                        placeholder="Select supplier..."
+                        noResultsText="No supplier found."
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
                         disabled={isLoading}
-                      >
-                        <option value="">Select supplier</option>
-                        {suppliers.map((supplier) => (
-                          <option
-                            key={safeIdToString(supplier._id)}
-                            value={safeIdToString(supplier._id)}
-                          >
-                            {supplier.name}
-                          </option>
-                        ))}
-                      </select>
+                        error={!!errors.supplier_id}
+                        required
+                      />
                       {errors.supplier_id && (
                         <ErrorMessage message={errors.supplier_id.message} />
                       )}
@@ -630,27 +626,24 @@ const ReturnPurchaseFormContent = ({
                   control={control}
                   render={({ field }) => (
                     <div>
-                      <select
-                        {...field}
-                        className={`w-full p-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed ${
-                          errors.supplier_id ? "border-red-500" : ""
-                        }`}
-                        required
+                      <SelectComboWithSearch
+                        options={suppliers.map((supplier) => ({
+                          value: safeIdToString(supplier._id),
+                          label: `${supplier.name}${
+                            supplier.previous_due
+                              ? ` (Due: ${formatMoney(supplier.previous_due)}৳)`
+                              : ""
+                          }`,
+                        }))}
+                        placeholder="Select supplier..."
+                        noResultsText="No supplier found."
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
                         disabled={isLoading}
-                      >
-                        <option value="">Select supplier</option>
-                        {suppliers.map((supplier) => (
-                          <option
-                            key={safeIdToString(supplier._id)}
-                            value={safeIdToString(supplier._id)}
-                          >
-                            {supplier.name}{" "}
-                            {supplier.previous_due
-                              ? `(Due: ${formatMoney(supplier.previous_due)}৳)`
-                              : ""}
-                          </option>
-                        ))}
-                      </select>
+                        error={!!errors.supplier_id}
+                        required
+                      />
                       {errors.supplier_id && (
                         <ErrorMessage message={errors.supplier_id.message} />
                       )}
