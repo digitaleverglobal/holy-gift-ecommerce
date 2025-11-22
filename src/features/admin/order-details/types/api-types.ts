@@ -129,6 +129,16 @@ export interface IOrderDetailsResponse {
   orderSource: any;
   orderTag: any;
   customerTag: any;
+  is_printed?: boolean;
+  printed_at?: string;
+  printed_by?:
+    | {
+        _id: string;
+        name: string;
+        email: string;
+        role: string;
+      }
+    | string;
   shippingAddress: {
     mobile: string;
     alternativeNumber: string;
@@ -157,6 +167,7 @@ export interface IOrderDetailsResponse {
     dueAmount: number;
     courierChargedToMe: number;
     couponApply: number;
+    couponDiscount?: number; // Coupon discount amount
     paymentMethod: string;
     orderNote: string;
     deliveryNote: string;

@@ -20,12 +20,32 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Search, Phone, Loader2, UserCheck } from "lucide-react";
+import {
+  Search,
+  Phone,
+  Loader2,
+  UserCheck,
+  Check,
+  ChevronsUpDown,
+} from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { toast } from "sonner";
 import { OrderFormData } from "../types/order-form";
@@ -34,6 +54,7 @@ import {
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
 import CopyComponent from "../../order-management/incomplete-order/components/CopyComponent";
+import { cn } from "@/lib/utils";
 
 // API response types
 interface OrderSource {
@@ -87,6 +108,8 @@ export default function CustomerInformationCard({
   const [customerTags, setCustomerTags] = useState<CustomerTag[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
+  const [districtOpen, setDistrictOpen] = useState(false);
+  const [thanaOpen, setThanaOpen] = useState(false);
 
   const mobile = watch("mobile");
   const district = watch("district");
@@ -502,45 +525,111 @@ export default function CustomerInformationCard({
 
             <div className="space-y-2">
               <Label htmlFor="district">District</Label>
-              <Select
-                onValueChange={(value) => setValue("district", value)}
-                value={watch("district")}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select district" />
-                </SelectTrigger>
-                <SelectContent>
-                  {bangladeshCities.map((city) => (
-                    <SelectItem key={city} value={city}>
-                      {city}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={districtOpen}
+                    className="w-full justify-between"
+                  >
+                    {district
+                      ? bangladeshCities.find((city) => city === district)
+                      : "Select district"}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0">
+                  <Command>
+                    <CommandInput placeholder="Search district..." />
+                    <CommandList>
+                      <CommandEmpty>No district found.</CommandEmpty>
+                      <CommandGroup>
+                        {bangladeshCities.map((city) => (
+                          <CommandItem
+                            key={city}
+                            value={city}
+                            onSelect={(currentValue) => {
+                              setValue(
+                                "district",
+                                currentValue === district ? "" : currentValue
+                              );
+                              setDistrictOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                district === city ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            {city}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="thana">Thana</Label>
-              <Select
-                onValueChange={(value) => setValue("thana", value)}
-                value={watch("thana")}
-                disabled={!district || availableThanas.length === 0}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue
-                    placeholder={
-                      district ? "Select thana" : "Select district first"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableThanas.map((thana) => (
-                    <SelectItem key={thana} value={thana}>
-                      {thana}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={thanaOpen}
+                    className="w-full justify-between"
+                    disabled={!district || availableThanas.length === 0}
+                  >
+                    {watch("thana")
+                      ? availableThanas.find(
+                          (thana) => thana === watch("thana")
+                        )
+                      : district
+                      ? "Select thana"
+                      : "Select district first"}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0">
+                  <Command>
+                    <CommandInput placeholder="Search thana..." />
+                    <CommandList>
+                      <CommandEmpty>No thana found.</CommandEmpty>
+                      <CommandGroup>
+                        {availableThanas.map((thana) => (
+                          <CommandItem
+                            key={thana}
+                            value={thana}
+                            onSelect={(currentValue) => {
+                              setValue(
+                                "thana",
+                                currentValue === watch("thana")
+                                  ? ""
+                                  : currentValue
+                              );
+                              setThanaOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                watch("thana") === thana
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              )}
+                            />
+                            {thana}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div className="space-y-2">
@@ -548,7 +637,7 @@ export default function CustomerInformationCard({
               <Textarea
                 id="address"
                 placeholder="Enter full address with area, road, house number..."
-                className="min-h-[80px]"
+                className="min-h-[40px]"
                 {...register("address")}
               />
               {errors.address && (

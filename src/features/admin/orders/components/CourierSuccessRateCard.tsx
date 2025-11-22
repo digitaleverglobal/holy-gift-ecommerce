@@ -382,7 +382,7 @@ export function CourierSuccessRateCard({
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold text-gray-900">
-            Courier Success Rate
+            🚚 Courier Success Rate
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -401,13 +401,23 @@ export function CourierSuccessRateCard({
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold text-gray-900">
-            Courier Success Rate
+            🚚 Courier Success Rate
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-sm text-gray-500">Loading courier data...</p>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            {/* Skeleton loaders for courier cards */}
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="text-center space-y-2 animate-pulse">
+                <div className="mx-auto w-[70px] h-[70px] bg-gray-200 rounded-full"></div>
+                <div className="space-y-1">
+                  <div className="h-4 bg-gray-200 rounded w-16 mx-auto"></div>
+                  <div className="h-3 bg-gray-200 rounded w-12 mx-auto"></div>
+                  <div className="h-3 bg-gray-200 rounded w-14 mx-auto"></div>
+                  <div className="h-3 bg-gray-200 rounded w-12 mx-auto"></div>
+                </div>
+              </div>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -419,7 +429,7 @@ export function CourierSuccessRateCard({
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold text-gray-900">
-            Courier Success Rate
+            🚚 Courier Success Rate
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -436,7 +446,7 @@ export function CourierSuccessRateCard({
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold text-gray-900">
-            Courier Success Rate
+            🚚 Courier Success Rate
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -454,7 +464,7 @@ export function CourierSuccessRateCard({
     <Card>
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-gray-900">
-          Courier Success Rate
+          🚚 Courier Success Rate
         </CardTitle>
       </CardHeader>
       <CardContent>

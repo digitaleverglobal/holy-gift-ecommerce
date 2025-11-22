@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   UseFormRegister,
   UseFormSetValue,
@@ -10,15 +11,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Upload } from "lucide-react";
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Upload, Check, ChevronsUpDown } from "lucide-react";
 import { OrderFormData } from "../types/order-form";
 import { ORDER_STATUSES } from "../constants/order-constants";
+import { cn } from "@/lib/utils";
 
 interface OrderDetailsCardProps {
   register: UseFormRegister<OrderFormData>;
@@ -33,6 +42,8 @@ export default function OrderDetailsCard({
   watch,
   errors,
 }: OrderDetailsCardProps) {
+  const [orderStatusOpen, setOrderStatusOpen] = useState(false);
+
   return (
     <div className="space-y-6">
       {/* File Upload */}
@@ -56,21 +67,58 @@ export default function OrderDetailsCard({
       {/* Order Status */}
       <div>
         <Label htmlFor="orderStatus">Order Status *</Label>
-        <Select
-          onValueChange={(value) => setValue("orderStatus", value)}
-          defaultValue={watch("orderStatus")}
-        >
-          <SelectTrigger className="mt-2">
-            <SelectValue placeholder="Select order status" />
-          </SelectTrigger>
-          <SelectContent>
-            {ORDER_STATUSES.map((status) => (
-              <SelectItem key={status.value} value={status.value}>
-                {status.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Popover open={orderStatusOpen} onOpenChange={setOrderStatusOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={orderStatusOpen}
+              className="w-full justify-between mt-2"
+            >
+              {watch("orderStatus")
+                ? ORDER_STATUSES.find(
+                    (status) => status.value === watch("orderStatus")
+                  )?.label
+                : "Select order status"}
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-full p-0">
+            <Command>
+              <CommandInput placeholder="Search order status..." />
+              <CommandList>
+                <CommandEmpty>No status found.</CommandEmpty>
+                <CommandGroup>
+                  {ORDER_STATUSES.map((status) => (
+                    <CommandItem
+                      key={status.value}
+                      value={status.value}
+                      onSelect={(currentValue) => {
+                        setValue(
+                          "orderStatus",
+                          currentValue === watch("orderStatus")
+                            ? ""
+                            : currentValue
+                        );
+                        setOrderStatusOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          watch("orderStatus") === status.value
+                            ? "opacity-100"
+                            : "opacity-0"
+                        )}
+                      />
+                      {status.label}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
         {errors.orderStatus && (
           <p className="text-sm text-destructive mt-1">
             {errors.orderStatus.message}
