@@ -168,7 +168,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           </div>
           <DialogDescription className="pt-2">{description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex flex-row justify-end gap-2 sm:gap-0">
+        <DialogFooter className="flex flex-row justify-end gap-2 ">
           <Button
             type="button"
             variant="outline"
@@ -241,7 +241,7 @@ const ViewDetailsModal: React.FC<ViewDetailsModalProps> = ({
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "USD",
+      currency: "BDT",
     }).format(amount);
   };
 
@@ -837,7 +837,7 @@ const ReturnPurchaseTable: React.FC<ReturnPurchaseTableProps> = ({
           </div>
           {row.original.supplier_id && (
             <div className="text-xs text-gray-500">
-              Due: $
+              Due: ৳
               {row.original.supplier_id.previous_due?.toFixed(2) || "0.00"}
             </div>
           )}
@@ -877,7 +877,7 @@ const ReturnPurchaseTable: React.FC<ReturnPurchaseTableProps> = ({
       header: "Total Amount",
       cell: ({ row }) => (
         <div className="font-semibold">
-          ${row.original.return_total.toFixed(2)}
+          ৳{row.original.return_total.toFixed(2)}
         </div>
       ),
     },
