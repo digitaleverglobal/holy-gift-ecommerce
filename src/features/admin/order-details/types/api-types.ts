@@ -167,6 +167,7 @@ export interface IOrderDetailsResponse {
     dueAmount: number;
     courierChargedToMe: number;
     couponApply: number;
+    couponDiscount?: number; // Coupon discount amount
     paymentMethod: string;
     orderNote: string;
     deliveryNote: string;

@@ -533,7 +533,7 @@ export async function GET(
         paidAmount: order.paid_amount || 0,
         dueAmount: order.due_amount || 0,
         courierChargedToMe: order.courier_charge_to_me || 0,
-        couponApply: order.coupon_amount || 0,
+        couponDiscount: order.coupon_discount_amount || 0,
         paymentMethod: "Cash on Delivery",
       },
 

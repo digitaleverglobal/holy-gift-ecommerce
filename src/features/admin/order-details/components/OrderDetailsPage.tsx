@@ -1018,6 +1018,8 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 pricing: {
                   subtotal: orderData.orderSummary?.subTotal || 0,
                   discount: orderData.orderSummary?.discountAmount || 0,
+                  couponDiscount:
+                    (orderData.orderSummary as any)?.couponDiscount || 0,
                   shippingCharge: orderData.orderSummary?.shippingCharge || 0,
                   grandTotal: orderData.orderSummary?.grandTotal || 0,
                   paidAmount: orderData.orderSummary?.paidAmount || 0,
