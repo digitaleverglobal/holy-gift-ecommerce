@@ -1089,8 +1089,8 @@ const ReturnPurchaseTable: React.FC<ReturnPurchaseTableProps> = ({
         returnPurchase={viewDetailsModal.data}
       />
 
-      <div className="overflow-hidden rounded-md border">
-        <div className="flex flex-col items-start space-y-2 md:flex-row md:items-center justify-between py-4 gap-4">
+      <div className="overflow-hidden rounded-md border bg-white/60">
+        <div className="flex flex-col px-4 items-start space-y-2 md:flex-row md:items-center justify-between py-4 gap-4">
           <Input
             placeholder="Search return purchases..."
             value={query}
