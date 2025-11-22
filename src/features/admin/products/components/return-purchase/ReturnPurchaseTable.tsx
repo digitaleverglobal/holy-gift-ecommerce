@@ -168,7 +168,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           </div>
           <DialogDescription className="pt-2">{description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex flex-row justify-end gap-2 sm:gap-0">
+        <DialogFooter className="flex flex-row justify-end gap-2 ">
           <Button
             type="button"
             variant="outline"
@@ -241,7 +241,7 @@ const ViewDetailsModal: React.FC<ViewDetailsModalProps> = ({
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "USD",
+      currency: "BDT",
     }).format(amount);
   };
 
@@ -837,7 +837,7 @@ const ReturnPurchaseTable: React.FC<ReturnPurchaseTableProps> = ({
           </div>
           {row.original.supplier_id && (
             <div className="text-xs text-gray-500">
-              Due: $
+              Due: ৳
               {row.original.supplier_id.previous_due?.toFixed(2) || "0.00"}
             </div>
           )}
@@ -877,7 +877,7 @@ const ReturnPurchaseTable: React.FC<ReturnPurchaseTableProps> = ({
       header: "Total Amount",
       cell: ({ row }) => (
         <div className="font-semibold">
-          ${row.original.return_total.toFixed(2)}
+          ৳{row.original.return_total.toFixed(2)}
         </div>
       ),
     },
@@ -1089,8 +1089,8 @@ const ReturnPurchaseTable: React.FC<ReturnPurchaseTableProps> = ({
         returnPurchase={viewDetailsModal.data}
       />
 
-      <div className="overflow-hidden rounded-md border">
-        <div className="flex flex-col items-start space-y-2 md:flex-row md:items-center justify-between py-4 gap-4">
+      <div className="overflow-hidden rounded-md border bg-white/60">
+        <div className="flex flex-col px-4 items-start space-y-2 md:flex-row md:items-center justify-between py-4 gap-4">
           <Input
             placeholder="Search return purchases..."
             value={query}
