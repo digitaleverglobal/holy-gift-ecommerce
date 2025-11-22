@@ -584,10 +584,10 @@ export default function EditPurchasePage({
                       Invoice/Chalan No
                     </Label>
                     <Input
-                      type="number"
+                      type="text"
                       className="h-12 border-2 focus:border-primary/50 bg-background"
                       placeholder="Enter invoice number..."
-                      {...form.register("invoiceNo", { valueAsNumber: true })}
+                      {...form.register("invoiceNo")}
                     />
                     {form.formState.errors.invoiceNo && (
                       <p className="text-destructive text-sm font-medium">
