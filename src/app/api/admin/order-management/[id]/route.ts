@@ -238,6 +238,12 @@ export async function GET(
         options: { strictPopulate: false },
       })
       .populate({
+        path: "printed_by",
+        model: AdminModel,
+        select: "name email role",
+        options: { strictPopulate: false },
+      })
+      .populate({
         path: "selected_delivery_option",
         model: DeliveryPartnerModel,
         options: { strictPopulate: false },
@@ -465,6 +471,11 @@ export async function GET(
       updatedAt: order.updatedAt?.toISOString() || new Date().toISOString(),
       assignedTo: order.assigned_to ? order.assigned_to.toString() : "",
       referenceNo: order.reference_no || "",
+
+      // Print tracking fields
+      is_printed: order.is_printed || false,
+      printed_at: order.printed_at?.toISOString() || null,
+      printed_by: order.printed_by || null,
 
       // Add top-level properties for order source, tag, and customer tag
       orderSource: order.order_source || null,

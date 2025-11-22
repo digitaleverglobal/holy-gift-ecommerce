@@ -25,6 +25,7 @@ const activityLogSchema = new Schema<IActivityLog>(
         "logout",
         "purchase",
         "view",
+        "print",
         "other",
       ],
     },
@@ -34,6 +35,7 @@ const activityLogSchema = new Schema<IActivityLog>(
       enum: [
         "Product",
         "Order",
+        "order",
         "Transaction",
         "Customer",
         "FollowUp",

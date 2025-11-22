@@ -553,7 +553,7 @@ export function OrderDetailsPage({
 
     return false;
   };
-  const handlePrintInvoice = () => {
+  const handlePrintInvoice = async () => {
     if (!orderData) {
       toast.error("Order data not available for printing");
       return;
@@ -608,9 +608,34 @@ export function OrderDetailsPage({
       courierName: orderData.courier || "Standard Delivery",
     };
 
-    setTimeout(() => {
-      printInvoice(invoiceData, invoiceSettings, "invoice");
-    }, 100);
+    // Update print status in database
+    try {
+      const response = await fetch("/api/admin/orders/print-status", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderIds: [orderData.id],
+          is_printed: true,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update print status");
+      }
+
+      // Print the invoice
+      setTimeout(() => {
+        printInvoice(invoiceData, invoiceSettings, "invoice");
+      }, 100);
+
+      // Refresh the page data to show updated print status
+      router.refresh();
+    } catch (error) {
+      console.error("Error updating print status:", error);
+      toast.error("Failed to update print status");
+    }
   };
 
   const handleNextOrder = async (currentOrderId: string) => {
@@ -722,17 +747,61 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               <StrictUserPermissionsWrapper
                 permission={PERMISSIONS.ORDER.PRINT_SELECTED}
               >
-                <Button variant="outline" onClick={handlePrintInvoice}>
-                  <Printer className="h-4 w-4 mr-2" />
-                  Print Invoice
-                </Button>
+                {orderData?.is_printed ? (
+                  <div className="relative group">
+                    <Button
+                      variant="outline"
+                      onClick={handlePrintInvoice}
+                      className="border-primary  hover:bg-primary/10"
+                    >
+                      <Printer className="h-4 w-4  fill-primary" />
+                      Print Invoice
+                    </Button>
+                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none">
+                      <div className="text-center">
+                        <div className="font-semibold text-green-400">
+                          Already Printed
+                        </div>
+                        {orderData?.printed_at && (
+                          <div className="text-gray-200 mt-1">
+                            <div>
+                              📅{" "}
+                              {new Date(
+                                orderData.printed_at
+                              ).toLocaleDateString()}
+                            </div>
+                            <div>
+                              🕒{" "}
+                              {new Date(
+                                orderData.printed_at
+                              ).toLocaleTimeString()}
+                            </div>
+                          </div>
+                        )}
+                        {orderData?.printed_by && (
+                          <div className="text-blue-300 mt-1">
+                            👤 By:{" "}
+                            {typeof orderData.printed_by === "object"
+                              ? (orderData.printed_by as any)?.name || "Admin"
+                              : "Admin"}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <Button variant="outline" onClick={handlePrintInvoice}>
+                    <Printer className="h-4 w-4 " />
+                    Print Invoice
+                  </Button>
+                )}
               </StrictUserPermissionsWrapper>
               <Button
                 disabled={isUpdating || isPending}
                 onClick={handleUpdateStatusClick}
                 variant={hasPendingChanges() ? "default" : "secondary"}
               >
-                <Save className="h-4 w-4 mr-2" />
+                <Save className="h-4 w-4 " />
                 {isUpdating || isPending
                   ? "Updating..."
                   : hasPendingChanges()
