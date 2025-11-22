@@ -112,6 +112,23 @@ export async function POST(request: NextRequest) {
       updated_at: new Date(),
     };
 
+    // COD Change tracking
+    // - If status is "in_review": cod_change = false (order is being reviewed, no COD change yet)
+    // - For all other statuses: cod_change = true (COD amount is finalized/changed)
+    if (payload.notification_type === "delivery_status") {
+      const deliveryStatus = (payload as SteadfastDeliveryStatusPayload).status;
+      console.log("Payload: ", payload);
+      if (deliveryStatus === "in_review") {
+        // updateData.cod_change = false;
+        // updateData.cod_changed_at = new Date();
+        console.log(`Skipping cod change: `);
+      } else {
+        // For all other statuses (pending, delivered, cancelled, hold, unknown, etc.)
+        updateData.cod_change = true;
+        updateData.cod_changed_at = new Date();
+      }
+    }
+
     // ---- DELIVERY STATUS HANDLER ----
     if (payload.notification_type === "delivery_status") {
       const deliveryPayload = payload as SteadfastDeliveryStatusPayload;

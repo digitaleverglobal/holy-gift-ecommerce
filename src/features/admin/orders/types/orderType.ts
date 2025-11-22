@@ -180,6 +180,13 @@ export interface IOrder {
   printed_at?: Date;
   printed_by?: ObjectId;
 
+  // COD Change tracking
+  cod_change?: boolean;
+  cod_changed_at?: Date;
+  cod_change_approved?: boolean;
+  cod_change_approved_at?: Date;
+  cod_change_approved_by?: ObjectId;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

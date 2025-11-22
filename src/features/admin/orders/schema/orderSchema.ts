@@ -213,6 +213,13 @@ const OrderSchema = new Schema<IOrderDoc>(
     is_printed: { type: Boolean, default: false },
     printed_at: { type: Date },
     printed_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+
+    // COD Change tracking
+    cod_change: { type: Boolean, default: false, index: true },
+    cod_changed_at: { type: Date },
+    cod_change_approved: { type: Boolean, default: false, index: true },
+    cod_change_approved_at: { type: Date },
+    cod_change_approved_by: { type: Schema.Types.ObjectId, ref: "Admins" },
   },
   {
     timestamps: true,
