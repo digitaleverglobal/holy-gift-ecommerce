@@ -199,27 +199,6 @@ const CODChangeOrderDetailsPageRoute = async ({
       courierSuccessRate: codOrderData.courier_history
         ? [
             {
-              courierName: "Steadfast",
-              total: codOrderData.courier_history.apis.Steadfast.total_parcels,
-              success:
-                codOrderData.courier_history.apis.Steadfast
-                  .total_delivered_parcels,
-              failed:
-                codOrderData.courier_history.apis.Steadfast
-                  .total_cancelled_parcels,
-              successRate:
-                codOrderData.courier_history.apis.Steadfast.total_parcels > 0
-                  ? Math.round(
-                      (codOrderData.courier_history.apis.Steadfast
-                        .total_delivered_parcels /
-                        codOrderData.courier_history.apis.Steadfast
-                          .total_parcels) *
-                        100
-                    )
-                  : 0,
-              color: "text-blue-600",
-            },
-            {
               courierName: "Pathao",
               total: codOrderData.courier_history.apis.Pathao.total_parcels,
               success:
@@ -238,7 +217,28 @@ const CODChangeOrderDetailsPageRoute = async ({
                         100
                     )
                   : 0,
-              color: "text-green-600",
+              color: "green",
+            },
+            {
+              courierName: "Steadfast",
+              total: codOrderData.courier_history.apis.Steadfast.total_parcels,
+              success:
+                codOrderData.courier_history.apis.Steadfast
+                  .total_delivered_parcels,
+              failed:
+                codOrderData.courier_history.apis.Steadfast
+                  .total_cancelled_parcels,
+              successRate:
+                codOrderData.courier_history.apis.Steadfast.total_parcels > 0
+                  ? Math.round(
+                      (codOrderData.courier_history.apis.Steadfast
+                        .total_delivered_parcels /
+                        codOrderData.courier_history.apis.Steadfast
+                          .total_parcels) *
+                        100
+                    )
+                  : 0,
+              color: "yellow",
             },
             {
               courierName: "RedX",
@@ -256,7 +256,108 @@ const CODChangeOrderDetailsPageRoute = async ({
                         100
                     )
                   : 0,
-              color: "text-red-600",
+              color:
+                codOrderData.courier_history.apis.RedX.total_parcels > 0
+                  ? codOrderData.courier_history.apis.RedX.total_parcels > 0 &&
+                    (codOrderData.courier_history.apis.RedX
+                      .total_delivered_parcels /
+                      codOrderData.courier_history.apis.RedX.total_parcels) *
+                      100 >
+                      80
+                    ? "green"
+                    : (codOrderData.courier_history.apis.RedX
+                        .total_delivered_parcels /
+                        codOrderData.courier_history.apis.RedX.total_parcels) *
+                        100 >
+                      50
+                    ? "yellow"
+                    : "red"
+                  : "red",
+            },
+            {
+              courierName: "Paperfly",
+              total: codOrderData.courier_history.apis.Paperfly.total_parcels,
+              success:
+                codOrderData.courier_history.apis.Paperfly
+                  .total_delivered_parcels,
+              failed:
+                codOrderData.courier_history.apis.Paperfly
+                  .total_cancelled_parcels,
+              successRate:
+                codOrderData.courier_history.apis.Paperfly.total_parcels > 0
+                  ? Math.round(
+                      (codOrderData.courier_history.apis.Paperfly
+                        .total_delivered_parcels /
+                        codOrderData.courier_history.apis.Paperfly
+                          .total_parcels) *
+                        100
+                    )
+                  : 0,
+              color:
+                codOrderData.courier_history.apis.Paperfly.total_parcels > 0
+                  ? codOrderData.courier_history.apis.Paperfly.total_parcels >
+                      0 &&
+                    (codOrderData.courier_history.apis.Paperfly
+                      .total_delivered_parcels /
+                      codOrderData.courier_history.apis.Paperfly
+                        .total_parcels) *
+                      100 >
+                      80
+                    ? "green"
+                    : (codOrderData.courier_history.apis.Paperfly
+                        .total_delivered_parcels /
+                        codOrderData.courier_history.apis.Paperfly
+                          .total_parcels) *
+                        100 >
+                      50
+                    ? "yellow"
+                    : "red"
+                  : "red",
+            },
+            {
+              courierName: "All Couriers",
+              total: codOrderData.courier_history.total_parcels,
+              success: codOrderData.courier_history.total_delivered,
+              failed: codOrderData.courier_history.total_cancel,
+              successRate:
+                codOrderData.courier_history.total_parcels > 0
+                  ? Math.round(
+                      (codOrderData.courier_history.total_delivered /
+                        codOrderData.courier_history.total_parcels) *
+                        100
+                    )
+                  : 0,
+              color: "blue",
+            },
+            {
+              courierName: "HolyGift",
+              total:
+                codOrderData.customer?.total_orders ||
+                (codOrderData.customer as any)?.total_orders ||
+                0,
+              success:
+                codOrderData.customer?.completed_orders ||
+                (codOrderData.customer as any)?.completed_orders ||
+                0,
+              failed:
+                codOrderData.customer?.cancelled_orders ||
+                (codOrderData.customer as any)?.cancelled_orders ||
+                0,
+              successRate:
+                (codOrderData.customer?.total_orders ||
+                  (codOrderData.customer as any)?.total_orders ||
+                  0) > 0
+                  ? Math.round(
+                      ((codOrderData.customer?.completed_orders ||
+                        (codOrderData.customer as any)?.completed_orders ||
+                        0) /
+                        (codOrderData.customer?.total_orders ||
+                          (codOrderData.customer as any)?.total_orders ||
+                          1)) *
+                        100
+                    )
+                  : 0,
+              color: "gray",
             },
           ]
         : [],
