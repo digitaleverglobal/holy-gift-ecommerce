@@ -6,6 +6,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Printer, Save, Copy, Check, CheckCircle2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { OrderUpdateService } from "@/features/admin/order-details/services/orderUpdateService";
 import { toast } from "sonner";
 import {
@@ -59,6 +69,7 @@ export function CODChangeDetailsPage({
   const [codApproved, setCodApproved] = useState(
     (orderData as any)?.cod_change_approved || false
   );
+  const [showCODApprovalModal, setShowCODApprovalModal] = useState(false);
 
   // State for tracking product updates
   const [productUpdates, setProductUpdates] = useState<
@@ -117,10 +128,17 @@ export function CODChangeDetailsPage({
     );
   };
 
-  // Handle COD Change Approval
-  const handleCODApproval = async (approved: boolean) => {
-    if (!approved || !orderData || codApproved) return;
+  // Handle COD Change Approval checkbox click
+  const handleCODApprovalCheckbox = (checked: boolean) => {
+    if (!checked || codApproved) return;
+    setShowCODApprovalModal(true);
+  };
 
+  // Handle COD Change Approval confirmation
+  const handleCODApprovalConfirm = async () => {
+    if (!orderData || codApproved) return;
+
+    setShowCODApprovalModal(false);
     setIsApprovingCOD(true);
     try {
       const response = await fetch(
@@ -511,7 +529,7 @@ Paid: ${orderData.orderSummary?.paidAmount ?? "N/A"}
 Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
 `}
                   itemId={`cod-order-details-${orderData.id}`}
-                  size={16}
+                  size={4}
                 />
               </div>
               <p className="text-gray-600 mt-1">
@@ -542,7 +560,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                   <Checkbox
                     id="cod-approval"
                     checked={codApproved}
-                    onCheckedChange={handleCODApproval}
+                    onCheckedChange={handleCODApprovalCheckbox}
                     disabled={codApproved || isApprovingCOD}
                     className="data-[state=checked]:bg-green-600 data-[state=checked]:border-green-600"
                   />
@@ -679,15 +697,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               onProductRemove={handleProductRemove}
             />
 
-            {/* Notes Sections */}
-            <CODOrderNotesSection
-              orderId={orderId}
-              notes={orderData.notes?.orderNotes || []}
-              onAddNote={(note: string) =>
-                handleNoteOperation(note, "order_note")
-              }
-            />
-
+            {/* Packing Notes */}
             <CODPackingNotesSection
               orderId={orderId}
               notes={orderData.notes?.packingNotes || []}
@@ -696,6 +706,7 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               }
             />
 
+            {/* Staff Notes */}
             <CODStaffNotesSection
               orderId={orderId}
               notes={orderData.notes?.staffNotes || []}
@@ -703,10 +714,15 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 handleNoteOperation(note, "staff_note")
               }
             />
+
+            {/* Employee Activity */}
+            <CODEmployeeActivitySectionContainer
+              employeeActivity={employeeActivity.data || []}
+            />
           </div>
 
           {/* Sidebar - Right Column */}
-          <div className="space-y-6">
+          <div className="lg:col-span-1 space-y-6">
             {/* Order Summary */}
             <CODOrderSummarySidebar
               orderData={orderData as any}
@@ -714,19 +730,61 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
               cancelReasons={cancelReasons}
             />
 
+            {/* Order Notes */}
+            <CODOrderNotesSection
+              orderId={orderId}
+              notes={orderData.notes?.orderNotes || []}
+              onAddNote={(note: string) =>
+                handleNoteOperation(note, "order_note")
+              }
+            />
+
             {/* Payments Section */}
             <CODOrderPaymentsSection
               orderId={orderId}
               payments={paymentHistory.data || []}
             />
-
-            {/* Employee Activity */}
-            <CODEmployeeActivitySectionContainer
-              employeeActivity={employeeActivity.data || []}
-            />
           </div>
         </div>
       </div>
+
+      {/* COD Approval Confirmation Modal */}
+      <AlertDialog
+        open={showCODApprovalModal}
+        onOpenChange={setShowCODApprovalModal}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm COD Change Approval</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to approve this COD change request?
+              <br />
+              <br />
+              <span className="font-semibold">Order ID:</span>{" "}
+              {orderData.invoiceId}
+              <br />
+              <span className="font-semibold">Customer:</span>{" "}
+              {orderData.shippingAddress?.name}
+              <br />
+              <br />
+              This action cannot be undone. The order will be marked as COD
+              approved.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isApprovingCOD}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleCODApprovalConfirm}
+              disabled={isApprovingCOD}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {isApprovingCOD ? "Approving..." : "Yes, Approve"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

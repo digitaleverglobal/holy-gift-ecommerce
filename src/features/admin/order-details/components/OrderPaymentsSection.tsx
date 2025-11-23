@@ -23,9 +23,25 @@ import {
   DollarSign,
   ChevronDown,
   ChevronUp,
+  Edit,
+  Trash2,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { IOrderPayment } from "../types/order-details";
-import { adjustPaymentOnAddPayment } from "../server/adjustPaymentOnAddPayment";
+import {
+  adjustPaymentOnAddPayment,
+  updatePayment,
+  deletePayment,
+} from "../server/adjustPaymentOnAddPayment";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import {
@@ -49,33 +65,110 @@ export function OrderPaymentsSection({
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentNote, setPaymentNote] = useState("");
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
+  const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(
+    null
+  );
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  const handleEditPayment = (payment: IOrderPayment) => {
+    setEditingPaymentId(payment.id);
+    setPaymentAmount(payment.amount.toString());
+    setPaymentMethod(payment.payment_method || "");
+    setPaymentNote(payment.note || "");
+    setIsAddingPayment(true);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingPaymentId(null);
+    setPaymentAmount("");
+    setPaymentMethod("");
+    setPaymentNote("");
+    setIsAddingPayment(false);
+  };
+
+  const handleDeletePayment = async () => {
+    if (!deletingPaymentId) return;
+
+    setIsUpdating(true);
+    await deletePayment(deletingPaymentId, orderId)
+      .then((res) => {
+        if (!res.success) {
+          toast.error(res.error || "Failed to delete payment");
+          return;
+        }
+        toast.success("Payment deleted successfully");
+        router.refresh();
+      })
+      .catch((error) => {
+        toast.error(error.message || "Failed to delete payment");
+      })
+      .finally(() => {
+        setDeletingPaymentId(null);
+        setIsUpdating(false);
+      });
+  };
 
   const handleAddPayment = async () => {
     if (!paymentAmount || !paymentMethod) return;
 
-    await adjustPaymentOnAddPayment(
-      orderId,
-      parseFloat(paymentAmount),
-      paymentMethod,
-      paymentNote || ""
-    )
-      .then((res) => {
-        if (!res.success) {
-          toast.error(res.error || "Failed to add payment");
-          return;
-        }
-        toast.success("Payment added successfully");
-        router.refresh();
-      })
-      .catch((error) => {
-        toast.error(error.message || "Failed to add payment");
-      })
-      .finally(() => {
-        setPaymentAmount("");
-        setPaymentMethod("");
-        setPaymentNote("");
-        setIsAddingPayment(false);
-      });
+    setIsUpdating(true);
+
+    if (editingPaymentId) {
+      // Update existing payment
+      await updatePayment(
+        editingPaymentId,
+        orderId,
+        parseFloat(paymentAmount),
+        paymentMethod,
+        paymentNote || ""
+      )
+        .then((res) => {
+          if (!res.success) {
+            toast.error(res.error || "Failed to update payment");
+            return;
+          }
+          toast.success("Payment updated successfully");
+          router.refresh();
+        })
+        .catch((error) => {
+          toast.error(error.message || "Failed to update payment");
+        })
+        .finally(() => {
+          setPaymentAmount("");
+          setPaymentMethod("");
+          setPaymentNote("");
+          setIsAddingPayment(false);
+          setEditingPaymentId(null);
+          setIsUpdating(false);
+        });
+    } else {
+      // Add new payment
+      await adjustPaymentOnAddPayment(
+        orderId,
+        parseFloat(paymentAmount),
+        paymentMethod,
+        paymentNote || ""
+      )
+        .then((res) => {
+          if (!res.success) {
+            toast.error(res.error || "Failed to add payment");
+            return;
+          }
+          toast.success("Payment added successfully");
+          router.refresh();
+        })
+        .catch((error) => {
+          toast.error(error.message || "Failed to add payment");
+        })
+        .finally(() => {
+          setPaymentAmount("");
+          setPaymentMethod("");
+          setPaymentNote("");
+          setIsAddingPayment(false);
+          setIsUpdating(false);
+        });
+    }
   };
 
   const paymentMethods = [
@@ -182,19 +275,19 @@ export function OrderPaymentsSection({
                 <Button
                   onClick={handleAddPayment}
                   size="sm"
-                  disabled={!paymentAmount || !paymentMethod}
+                  disabled={!paymentAmount || !paymentMethod || isUpdating}
                 >
-                  Add Payment
+                  {isUpdating
+                    ? "Processing..."
+                    : editingPaymentId
+                    ? "Update Payment"
+                    : "Add Payment"}
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    setIsAddingPayment(false);
-                    setPaymentAmount("");
-                    setPaymentMethod("");
-                    setPaymentNote("");
-                  }}
+                  onClick={handleCancelEdit}
                   size="sm"
+                  disabled={isUpdating}
                 >
                   Cancel
                 </Button>
@@ -257,10 +350,34 @@ export function OrderPaymentsSection({
                     </p>
                   )}
 
-                  {/* Line 3: Date */}
-                  <div className="flex items-center gap-1 text-xs text-gray-500">
-                    <Calendar className="h-3 w-3" />
-                    <span>{formatDate(payment.createdAt)}</span>
+                  {/* Line 3: Date and Actions */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <Calendar className="h-3 w-3" />
+                      <span>{formatDate(payment.createdAt)}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEditPayment(payment)}
+                        className="h-7 px-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                        disabled={isUpdating}
+                      >
+                        <Edit className="h-3 w-3 mr-1" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeletingPaymentId(payment.id)}
+                        className="h-7 px-2 text-red-600 hover:text-red-800 hover:bg-red-50"
+                        disabled={isUpdating}
+                      >
+                        <Trash2 className="h-3 w-3 mr-1" />
+                        Delete
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -279,6 +396,35 @@ export function OrderPaymentsSection({
           )}
         </CardContent>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={!!deletingPaymentId}
+        onOpenChange={(open) => !open && setDeletingPaymentId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Payment</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this payment? This will adjust the
+              order's paid and due amounts accordingly.
+              <br />
+              <br />
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isUpdating}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeletePayment}
+              disabled={isUpdating}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isUpdating ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

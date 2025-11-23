@@ -1,4 +1,4 @@
-import { EmployeeActivitySection } from "@/features/admin/order-details/components/EmployeeActivitySection";
+import { CODEmployeeActivitySection } from "./CODEmployeeActivitySection";
 import { IActivity } from "@/features/admin/order-details/types/employeeActivityType";
 
 interface CODEmployeeActivitySectionContainerProps {
@@ -8,5 +8,5 @@ interface CODEmployeeActivitySectionContainerProps {
 export function CODEmployeeActivitySectionContainer({
   employeeActivity,
 }: CODEmployeeActivitySectionContainerProps) {
-  return <EmployeeActivitySection activities={employeeActivity} />;
+  return <CODEmployeeActivitySection activities={employeeActivity} />;
 }
