@@ -19,16 +19,8 @@ export const createComboProductSchema = z
       .max(150, "Subtitle cannot exceed 150 characters")
       .trim()
       .optional(),
-    short_description: z
-      .string()
-      .max(500, "Short description cannot exceed 500 characters")
-      .trim()
-      .optional(),
-    long_description: z
-      .string()
-      .max(5000, "Long description cannot exceed 5000 characters")
-      .trim()
-      .optional(),
+    short_description: z.string().trim().optional(),
+    long_description: z.string().trim().optional(),
     images: z
       .array(z.string().url("Each image must be a valid URL"))
       .default([]),
