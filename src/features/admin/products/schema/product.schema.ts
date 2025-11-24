@@ -54,7 +54,6 @@ const productSchema = new Schema<IProduct>(
     long_description: {
       type: String,
       trim: true,
-      maxlength: [5000, "Long description cannot exceed 5000 characters"],
     },
     images: {
       type: [String],
