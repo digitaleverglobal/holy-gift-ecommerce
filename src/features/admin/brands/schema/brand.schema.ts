@@ -33,7 +33,6 @@ const brandSchema = new Schema<IBrand>(
     description: {
       type: String,
       trim: true,
-      maxlength: [5000, "Description cannot exceed 5000 characters"],
     },
     image: {
       type: String,
