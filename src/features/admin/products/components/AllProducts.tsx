@@ -105,7 +105,7 @@ export function AllProducts({
   const [viewProduct, setViewProduct] = useState<Product | null>(null);
 
   // View state
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
 
   const form = useForm<FilterFormValues>({
     resolver: zodResolver(filterSchema),
@@ -424,16 +424,16 @@ export function AllProducts({
                           <h4 className="font-semibold text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors">
                             {product.title}
                           </h4>
-                          {product.subtitle && (
+                          {/* {product.subtitle && (
                             <p className="text-sm text-muted-foreground line-clamp-1 leading-relaxed">
                               {product.subtitle}
                             </p>
-                          )}
+                          )} */}
                         </div>
 
                         {/* Pricing Section */}
                         <div className="space-y-2">
-                          <div className="flex items-center gap-2">
+                          {/* <div className="flex items-center gap-2">
                             <span className="text-2xl font-bold text-foreground">
                               {formatPrice(product.regular_price)}
                             </span>
@@ -452,7 +452,7 @@ export function AllProducts({
                                   % OFF
                                 </Badge>
                               )}
-                          </div>
+                          </div> */}
                           {product.special_price &&
                             product.special_price < product.regular_price && (
                               <div className="flex items-center gap-2">
@@ -462,6 +462,22 @@ export function AllProducts({
                                 <span className="text-lg font-semibold text-primary">
                                   {formatPrice(product.special_price)}
                                 </span>
+                                {product.special_price &&
+                                  product.special_price <
+                                    product.regular_price && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-xs font-medium"
+                                    >
+                                      {Math.round(
+                                        ((product.regular_price -
+                                          product.special_price) /
+                                          product.regular_price) *
+                                          100
+                                      )}
+                                      % OFF
+                                    </Badge>
+                                  )}
                               </div>
                             )}
                         </div>

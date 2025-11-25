@@ -98,7 +98,11 @@ export function FeaturedProducts() {
       const response = await fetch("/api/admin/products");
       const result = await response.json();
       if (result.success && result.data?.products) {
-        setProducts(result.data.products);
+        setProducts(
+          result.data.products.filter(
+            (p: any) => p.type !== "raw-material" && p.status === "active"
+          )
+        );
       }
     } catch (error) {
       console.error("Error fetching featured products:", error);
@@ -117,7 +121,9 @@ export function FeaturedProducts() {
         );
         const result = await response.json();
         if (result.success && result.data?.products) {
-          setProducts(result.data.products);
+          setProducts(
+            result.data.products.filter((p: any) => p.type !== "raw-material")
+          );
         }
       } else {
         // If category not found and it's not "all", fallback to all products

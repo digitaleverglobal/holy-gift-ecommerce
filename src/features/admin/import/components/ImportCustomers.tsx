@@ -127,10 +127,68 @@ export function ImportCustomers() {
     );
   };
 
-  const handleUpload = () => {
+  const handleUpload = async () => {
     const validCustomers = customers.filter((customer) => !customer.isRemoved);
-    console.log("Uploading customers:", validCustomers);
-    toast.success(`Ready to upload ${validCustomers.length} customers`);
+
+    if (validCustomers.length === 0) {
+      toast.error("No customers to upload");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("/api/admin/customers/bulk-import", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          customers: validCustomers,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to import customers");
+      }
+
+      // Show detailed results
+      if (data.data.created > 0) {
+        toast.success(`Successfully created ${data.data.created} customer(s)`, {
+          duration: 5000,
+        });
+      }
+
+      if (data.data.skipped > 0) {
+        toast.info(`Skipped ${data.data.skipped} existing customer(s)`, {
+          duration: 5000,
+        });
+      }
+
+      if (data.data.failed > 0) {
+        toast.error(`Failed to create ${data.data.failed} customer(s)`, {
+          duration: 5000,
+        });
+      }
+
+      // Log detailed results for debugging
+      console.log("Import results:", data.data.details);
+
+      // Clear the form after successful upload
+      if (data.data.created > 0 || data.data.skipped > 0) {
+        setCustomers([]);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+    } catch (error: any) {
+      console.error("Error uploading customers:", error);
+      toast.error(error.message || "Failed to upload customers");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const activeCustomers = customers.filter((customer) => !customer.isRemoved);
@@ -185,11 +243,13 @@ export function ImportCustomers() {
               </div>
               <Button
                 onClick={handleUpload}
-                disabled={activeCustomers.length === 0}
+                disabled={activeCustomers.length === 0 || isLoading}
                 className="flex items-center gap-2"
               >
                 <Upload className="h-4 w-4" />
-                Upload ({activeCustomers.length})
+                {isLoading
+                  ? "Uploading..."
+                  : `Upload (${activeCustomers.length})`}
               </Button>
             </div>
 

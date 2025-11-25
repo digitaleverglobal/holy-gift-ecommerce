@@ -76,34 +76,38 @@ async function fetchProductsForBrandStrict(brand: any, searchParams: any) {
   if (!res.ok) throw new Error("Failed to fetch products");
   const json = await res.json();
   if (!json.success) throw new Error("API returned error");
-  const products = (json.data.products || []).map((p: any) => ({
-    id: p._id?.toString(),
-    name: p.title,
-    subtitle: p.subtitle,
-    description: p.short_description,
-    images: p.images || [],
-    slug: p.slug,
-    price: p.regular_price,
-    originalPrice:
-      p.special_price && p.special_price < p.regular_price
-        ? p.regular_price
-        : undefined,
-    salePrice:
-      p.special_price && p.special_price < p.regular_price
-        ? p.special_price
-        : undefined,
-    category: p.category_id
-      ? {
-          id: p.category_id._id?.toString(),
-          title: p.category_id.title,
-          slug: p.category_id.slug,
-        }
-      : null,
-    brand: p.brand
-      ? { id: p.brand._id?.toString(), title: p.brand.title }
-      : null,
-    createdAt: p.created_at,
-  }));
+  console.log("products", json.data.products);
+  const products = (json.data.products || [])
+    .filter((p: any) => p.type !== "raw-material" && p.status === "active") // Skip raw-material products
+    .map((p: any) => ({
+      id: p._id?.toString(),
+      name: p.title,
+      subtitle: p.subtitle,
+      description: p.short_description,
+      images: p.images || [],
+      slug: p.slug,
+      price: p.regular_price,
+      originalPrice:
+        p.special_price && p.special_price < p.regular_price
+          ? p.regular_price
+          : undefined,
+      salePrice:
+        p.special_price && p.special_price < p.regular_price
+          ? p.special_price
+          : undefined,
+      category: p.category_id
+        ? {
+            id: p.category_id._id?.toString(),
+            title: p.category_id.title,
+            slug: p.category_id.slug,
+          }
+        : null,
+      brand: p.brand
+        ? { id: p.brand._id?.toString(), title: p.brand.title }
+        : null,
+      createdAt: p.created_at,
+    }));
+
   return { products, pagination: json.data.pagination };
 }
 
