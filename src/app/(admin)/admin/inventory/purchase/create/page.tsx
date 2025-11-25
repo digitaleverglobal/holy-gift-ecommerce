@@ -1,10 +1,7 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import PurchaseForm from "@/features/admin/purchase/components/PurchaseForm";
-import PurchaseFormSkeleton from "@/features/admin/purchase/components/PurchaseFormSkeleton";
 import { getSuppliers } from "@/features/admin/suppliers/lib/api/getSupplierServer";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";

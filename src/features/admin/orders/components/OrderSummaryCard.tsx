@@ -69,163 +69,272 @@ export default function OrderSummaryCard({
           )}
         </div>
 
-        <div className="space-y-2">
-          <Label>Subtotal</Label>
-          <div className="text-lg font-semibold">
-            ৳{(watch("subtotal") || 0).toFixed(2)}
+        {/* Price Breakdown Section */}
+        <div className="space-y-3 pt-2 border-t-2 border-dashed">
+          {/* Subtotal */}
+          <div className="flex justify-between items-center bg-blue-50 px-3 py-1 rounded-lg border border-blue-200">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">🛒</span>
+              <span className="text-sm font-medium text-gray-700">
+                Subtotal
+              </span>
+            </div>
+            <div className="text-xl font-bold text-blue-700">
+              ৳{(watch("subtotal") || 0).toFixed(2)}
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex-1">
-            <Label htmlFor="discountAmount">Discount/Less</Label>
+          {/* Discount Section */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="flex-1">
+                <Label htmlFor="discountAmount" className="text-xs">
+                  💸 Discount/Less
+                </Label>
+                <Input
+                  id="discountAmount"
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  className="mt-1"
+                  {...register("discountAmount", {
+                    valueAsNumber: true,
+                    onChange: () => calculateTotals(),
+                  })}
+                />
+                {errors.discountAmount && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.discountAmount.message}
+                  </p>
+                )}
+              </div>
+              <div className="w-20">
+                <Label className="text-xs">Type</Label>
+                <Select
+                  onValueChange={(value) => {
+                    setValue("discountType", value as "amount" | "percentage");
+                    calculateTotals();
+                  }}
+                  defaultValue={watch("discountType")}
+                >
+                  <SelectTrigger className="mt-1 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="amount">৳</SelectItem>
+                    <SelectItem value="percentage">%</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Show discount amount if applied */}
+            {(watch("discountAmount") || 0) > 0 && (
+              <div className="flex justify-between items-center bg-red-50 p-2 rounded border border-red-200">
+                <span className="text-xs text-red-700 flex items-center gap-1">
+                  <span>🔻</span>
+                  Discount Applied
+                </span>
+                <span className="text-sm font-semibold text-red-600">
+                  - ৳
+                  {watch("discountType") === "percentage"
+                    ? (
+                        ((watch("subtotal") || 0) *
+                          (watch("discountAmount") || 0)) /
+                        100
+                      ).toFixed(2)
+                    : (watch("discountAmount") || 0).toFixed(2)}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Coupon Section */}
+          <div className="space-y-2">
+            <Label className="text-xs">🎟️ Coupon Code</Label>
+            <CouponSelector
+              selectedCoupon={
+                watch("couponCode")
+                  ? {
+                      _id: "temp-id",
+                      coupon_code: watch("couponCode") || "",
+                      description: "",
+                      maximum_use: 1,
+                      discount_type:
+                        (watch("couponType") as "percentage" | "amount") ||
+                        "amount",
+                      coupon_amount: watch("couponAmount") || 0,
+                      expiry_date: new Date().toISOString(),
+                      used_count: 0,
+                      status: "active" as const,
+                      created_at: new Date().toISOString(),
+                      updated_at: new Date().toISOString(),
+                    }
+                  : null
+              }
+              onCouponSelect={(coupon) => {
+                if (coupon) {
+                  setValue("couponCode", coupon.coupon_code);
+                  setValue("couponAmount", coupon.coupon_amount);
+                  setValue("couponType", coupon.discount_type);
+                } else {
+                  setValue("couponCode", "");
+                  setValue("couponAmount", 0);
+                  setValue("couponType", "amount");
+                }
+                calculateTotals();
+              }}
+              subtotal={watch("subtotal") || 0}
+            />
+          </div>
+
+          {/* Coupon Applied Display */}
+          {watch("couponCode") && (watch("couponAmount") || 0) > 0 && (
+            <div className="flex justify-between items-center bg-green-50 px-2.5 py-1   rounded-lg border border-green-200">
+              <div className="flex items-center gap-2">
+                <span className="text-base">🎁</span>
+                <div className="flex flex-col">
+                  <span className="text-xs font-medium text-green-700">
+                    {watch("couponCode")}
+                  </span>
+                  <span className="text-[10px] text-green-600">
+                    {watch("couponType") === "percentage"
+                      ? `${watch("couponAmount")}% off`
+                      : `৳${watch("couponAmount")} off`}
+                  </span>
+                </div>
+              </div>
+              <span className="text-sm font-semibold text-green-600">
+                - ৳
+                {watch("couponType") === "percentage"
+                  ? (
+                      (((watch("subtotal") || 0) -
+                        (watch("discountType") === "percentage"
+                          ? ((watch("subtotal") || 0) *
+                              (watch("discountAmount") || 0)) /
+                            100
+                          : watch("discountAmount") || 0)) *
+                        (watch("couponAmount") || 0)) /
+                      100
+                    ).toFixed(2)
+                  : (watch("couponAmount") || 0).toFixed(2)}
+              </span>
+            </div>
+          )}
+
+          {/* After Discount */}
+          {((watch("discountAmount") || 0) > 0 || watch("couponCode")) && (
+            <div className="flex justify-between items-center bg-purple-50 p-3 rounded-lg border border-purple-200">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">💰</span>
+                <span className="text-sm font-medium text-gray-700">
+                  After Discount
+                </span>
+              </div>
+              <div className="text-lg font-bold text-purple-700">
+                ৳{(watch("afterDiscount") || 0).toFixed(2)}
+              </div>
+            </div>
+          )}
+
+          {/* Shipping */}
+          <div className="space-y-2">
+            <Label htmlFor="shipping" className="text-xs">
+              🚚 Shipping Charge
+            </Label>
             <Input
-              id="discountAmount"
+              id="shipping"
               type="number"
               min="0"
               placeholder="0"
-              className="mt-2"
-              {...register("discountAmount", {
+              className="mt-1"
+              {...register("shipping", {
                 valueAsNumber: true,
                 onChange: () => calculateTotals(),
               })}
             />
-            {errors.discountAmount && (
+            {errors.shipping && (
               <p className="text-sm text-destructive mt-1">
-                {errors.discountAmount.message}
+                {errors.shipping.message}
               </p>
             )}
-          </div>
-          <div className="w-20">
-            <Label className="invisible">Type</Label>
-            <Select
-              onValueChange={(value) => {
-                setValue("discountType", value as "amount" | "percentage");
-                calculateTotals();
-              }}
-              defaultValue={watch("discountType")}
-            >
-              <SelectTrigger className="mt-2">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="amount">৳</SelectItem>
-                <SelectItem value="percentage">%</SelectItem>
-              </SelectContent>
-            </Select>
-            {errors.discountType && (
-              <p className="text-sm text-destructive mt-1">
-                {errors.discountType.message}
-              </p>
+            {(watch("shipping") || 0) > 0 && (
+              <div className="flex justify-between items-center bg-orange-50 p-2 rounded border border-orange-200">
+                <span className="text-xs text-orange-700">Shipping Cost</span>
+                <span className="text-sm font-semibold text-orange-600">
+                  + ৳{(watch("shipping") || 0).toFixed(2)}
+                </span>
+              </div>
             )}
           </div>
-        </div>
 
-        {/* Coupon Section */}
-        <div className="space-y-2">
-          <CouponSelector
-            selectedCoupon={
-              watch("couponCode")
-                ? {
-                    _id: "temp-id",
-                    coupon_code: watch("couponCode") || "",
-                    description: "",
-                    maximum_use: 1,
-                    discount_type:
-                      (watch("couponType") as "percentage" | "amount") ||
-                      "amount",
-                    coupon_amount: watch("couponAmount") || 0,
-                    expiry_date: new Date().toISOString(),
-                    used_count: 0,
-                    status: "active" as const,
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString(),
-                  }
-                : null
-            }
-            onCouponSelect={(coupon) => {
-              if (coupon) {
-                setValue("couponCode", coupon.coupon_code);
-                setValue("couponAmount", coupon.coupon_amount);
-                setValue("couponType", coupon.discount_type);
-              } else {
-                setValue("couponCode", "");
-                setValue("couponAmount", 0);
-                setValue("couponType", "amount");
-              }
-              calculateTotals();
-            }}
-            subtotal={watch("subtotal") || 0}
-          />
-          {watch("couponCode") && (
-            <div className="text-sm text-green-600 bg-green-50 p-2 rounded">
-              Coupon "{watch("couponCode")}" applied:
-              {watch("couponType") === "percentage"
-                ? ` ${watch("couponAmount")}% off`
-                : ` ৳${watch("couponAmount")} off`}
+          {/* Courier Charged to Me */}
+          <div className="space-y-2">
+            <Label htmlFor="courierChargedToMe" className="text-xs">
+              📦 Courier Charged to Me
+            </Label>
+            <Input
+              id="courierChargedToMe"
+              type="number"
+              min="0"
+              placeholder="0"
+              className="mt-1"
+              {...register("courierChargedToMe", {
+                valueAsNumber: true,
+                onChange: () => calculateTotals(),
+              })}
+            />
+            {errors.courierChargedToMe && (
+              <p className="text-sm text-destructive mt-1">
+                {errors.courierChargedToMe.message}
+              </p>
+            )}
+            {(watch("courierChargedToMe") || 0) > 0 && (
+              <div className="flex justify-between items-center bg-yellow-50 p-2 rounded border border-yellow-200">
+                <span className="text-xs text-yellow-700">Courier Fee</span>
+                <span className="text-sm font-semibold text-yellow-600">
+                  + ৳{(watch("courierChargedToMe") || 0).toFixed(2)}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Grand Total - Show actual final amount after all discounts */}
+          <div className="flex justify-between items-center bg-gradient-to-r from-green-500 to-emerald-500 px-4 py-2 rounded-lg shadow-md border-2 border-green-600">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">💵</span>
+              <span className="text-base font-bold text-white">
+                Grand Total
+              </span>
             </div>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label>After Discount</Label>
-          <div className="text-lg font-semibold">
-            ৳{(watch("afterDiscount") || 0).toFixed(2)}
+            <div className="text-xl font-bold text-white">
+              ৳
+              {(
+                (watch("afterDiscount") || 0) +
+                (watch("shipping") || 0) +
+                (watch("courierChargedToMe") || 0)
+              ).toFixed(2)}
+            </div>
           </div>
-        </div>
 
-        <div>
-          <Label htmlFor="shipping">Shipping</Label>
-          <Input
-            id="shipping"
-            type="number"
-            min="0"
-            placeholder="0"
-            className="mt-2"
-            {...register("shipping", {
-              valueAsNumber: true,
-              onChange: () => calculateTotals(),
-            })}
-          />
-          {errors.shipping && (
-            <p className="text-sm text-destructive mt-1">
-              {errors.shipping.message}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-2 pt-2 border-t">
-          <Label>Grand Total</Label>
-          <div className="text-2xl font-bold text-primary">
-            ৳{(watch("grandTotal") || 0).toFixed(2)}
+          {/* Due Amount */}
+          <div className="flex justify-between items-center bg-amber-50 px-3 py-1 rounded-lg border-2 border-amber-300">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">⏳</span>
+              <span className="text-sm font-semibold text-gray-700">
+                Due Amount
+              </span>
+            </div>
+            <div className="text-xl font-bold text-amber-600">
+              ৳
+              {(
+                (watch("afterDiscount") || 0) +
+                (watch("shipping") || 0) +
+                (watch("courierChargedToMe") || 0) -
+                (watch("advancePayment") || 0)
+              ).toFixed(2)}
+            </div>
           </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label>Due Amount</Label>
-          <div className="text-lg font-semibold text-orange-600">
-            ৳{(watch("due") || 0).toFixed(2)}
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="courierChargedToMe">Courier Charged to Me</Label>
-          <Input
-            id="courierChargedToMe"
-            type="number"
-            min="0"
-            placeholder="0"
-            className="mt-2"
-            {...register("courierChargedToMe", {
-              valueAsNumber: true,
-              onChange: () => calculateTotals(),
-            })}
-          />
-          {errors.courierChargedToMe && (
-            <p className="text-sm text-destructive mt-1">
-              {errors.courierChargedToMe.message}
-            </p>
-          )}
         </div>
 
         {/* Validation Messages */}

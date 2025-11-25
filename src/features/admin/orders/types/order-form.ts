@@ -10,7 +10,6 @@ export const orderSchema = z.object({
   address: z.string().min(1, "Address is required"),
   district: z.string().optional(),
   thana: z.string().optional(),
-  area_village: z.string().optional(),
   orderSource: z.string().optional(),
   orderTag: z.string().optional(),
   customerTag: z.string().optional(),

@@ -64,7 +64,6 @@ const orderFormSchema = z.object({
   address: z.string().min(1, "Address is required"),
   district: z.string().optional(),
   thana: z.string().optional(),
-  area_village: z.string().optional(),
   orderSource: z.string().optional(),
   orderTag: z.string().optional(),
   customerTag: z.string().optional(),
@@ -164,10 +163,6 @@ async function transformFormDataToOrderData(formData: any, session: any) {
       thana:
         formData.thana && formData.thana.trim() !== ""
           ? formData.thana.trim()
-          : undefined,
-      area_village:
-        formData.area_village && formData.area_village.trim() !== ""
-          ? formData.area_village.trim()
           : undefined,
       status: "active" as const,
       customer_tag:
@@ -458,15 +453,66 @@ export async function POST(request: NextRequest) {
       items: items,
     });
 
+    // 🔹 RECALCULATE GRAND TOTAL AND DUE AMOUNT WITH COUPON DISCOUNT
+    let finalGrandTotal = validated.grand_total;
+    let finalDueAmount = validated.due_amount ?? 0;
+
+    if (usedCoupon && orderData.coupon_amount > 0) {
+      // Calculate amount after order-level discount (before coupon)
+      const discountAmount = validated.discount_amount ?? 0;
+      const afterOrderDiscount = validated.subtotal - discountAmount;
+
+      // Apply coupon discount
+      let couponDiscountAmount = 0;
+      if (usedCoupon.discount_type === "percentage") {
+        couponDiscountAmount =
+          (afterOrderDiscount * orderData.coupon_amount) / 100;
+      } else {
+        couponDiscountAmount = orderData.coupon_amount;
+      }
+
+      // Calculate final grand total with coupon
+      const afterCoupon = Math.max(
+        0,
+        afterOrderDiscount - couponDiscountAmount
+      );
+      const shippingCharge = validated.shipping_charge ?? 0;
+      const courierCharge = validated.courier_charge_to_me ?? 0;
+      finalGrandTotal = afterCoupon + shippingCharge + courierCharge;
+
+      // Recalculate due amount
+      const advancePayment = validated.advance_payment ?? 0;
+      finalDueAmount = Math.max(0, finalGrandTotal - advancePayment);
+
+      console.log("Coupon applied:", {
+        afterOrderDiscount,
+        couponDiscountAmount,
+        finalGrandTotal,
+        finalDueAmount,
+      });
+    }
+
     // Generate invoice ID
     const invoiceId = await generateInvoiceId();
 
-    // Create order (add customer field back)
+    // Create order (add customer field back) with corrected totals
     const { items: validatedItems, ...validatedOrderData } = validated;
     const order = new OrderModel({
       ...validatedOrderData,
       customer: customerId,
       invoice_id: invoiceId,
+      grand_total: finalGrandTotal,
+      due_amount: finalDueAmount,
+      coupon_discount_type: usedCoupon?.discount_type,
+      coupon_discount_amount: usedCoupon
+        ? usedCoupon.discount_type === "percentage"
+          ? ((validatedOrderData.subtotal -
+              (validatedOrderData.discount_amount ?? 0)) *
+              orderData.coupon_amount) /
+            100
+          : orderData.coupon_amount
+        : 0,
+      coupon_code: usedCoupon?.coupon_code,
     });
     await order.save();
 

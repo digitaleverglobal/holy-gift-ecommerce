@@ -57,7 +57,6 @@ interface OrderDetails {
   district?: string;
   city?: string;
   thana?: string;
-  area_village?: string;
   delivery_location?: "inside_dhaka" | "outside_dhaka";
   payment_method?: string;
   payment_status?: string;
@@ -253,9 +252,7 @@ export function OrderSuccess() {
                       <span className="font-medium text-gray-900 ml-1">
                         {orderDetails.address || "Not provided"}
                       </span>
-                      {(orderDetails.district ||
-                        orderDetails.thana ||
-                        orderDetails.area_village) && (
+                      {(orderDetails.district || orderDetails.thana) && (
                         <div className="mt-1 space-y-0.5">
                           {orderDetails.district && (
                             <div>
@@ -270,16 +267,6 @@ export function OrderSuccess() {
                               <span className="text-gray-600">Thana: </span>
                               <span className="font-medium text-gray-900">
                                 {orderDetails.thana}
-                              </span>
-                            </div>
-                          )}
-                          {orderDetails.area_village && (
-                            <div>
-                              <span className="text-gray-600">
-                                Area/Village:{" "}
-                              </span>
-                              <span className="font-medium text-gray-900">
-                                {orderDetails.area_village}
                               </span>
                             </div>
                           )}

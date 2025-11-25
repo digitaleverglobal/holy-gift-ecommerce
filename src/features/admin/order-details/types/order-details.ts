@@ -30,7 +30,6 @@ export interface IOrderDetailsData {
     address: string;
     district: string;
     thana?: string;
-    area_village?: string;
   };
 
   // Products in the order
@@ -41,6 +40,7 @@ export interface IOrderDetailsData {
     subtotal: number;
     discount: number;
     discountPercentage?: number;
+    couponDiscount?: number; // Coupon discount amount
     shippingCharge: number;
     grandTotal: number;
     paidAmount: number;

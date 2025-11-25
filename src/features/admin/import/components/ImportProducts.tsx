@@ -247,7 +247,7 @@ export function ImportProducts() {
       }
 
       // Show results
-      const { successful, failed, total } = result.data;
+      const { successful, failed, skipped, total } = result.data;
 
       if (successful.length > 0) {
         toast.success(
@@ -255,9 +255,28 @@ export function ImportProducts() {
         );
       }
 
+      if (skipped && skipped.length > 0) {
+        const skippedTitles = skipped
+          .map((item: any) => `• ${item.title}`)
+          .join("\n");
+        toast.info(
+          `Skipped ${skipped.length} duplicate product(s):\n${skippedTitles}`,
+          {
+            duration: 6000,
+          }
+        );
+        console.log("Skipped products (duplicates):", skipped);
+      }
+
       if (failed.length > 0) {
-        toast.warning(
-          `Failed to import ${failed.length} products. Check console for details.`
+        const failedDetails = failed
+          .map((item: any) => `• ${item.title}: ${item.error}`)
+          .join("\n");
+        toast.error(
+          `Failed to import ${failed.length} product(s):\n${failedDetails}`,
+          {
+            duration: 6000,
+          }
         );
         console.error("Failed products:", failed);
       }

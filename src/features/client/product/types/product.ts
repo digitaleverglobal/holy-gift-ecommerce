@@ -62,7 +62,6 @@ export interface IOrderFormData {
   address: string;
   district: string;
   thana: string;
-  areaVillage: string;
   courierOption: string;
   paymentMethod: string;
   agreeToTerms: boolean;

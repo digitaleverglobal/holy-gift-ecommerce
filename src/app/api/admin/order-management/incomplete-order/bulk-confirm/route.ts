@@ -43,12 +43,11 @@ async function generateInvoiceId(): Promise<string> {
 const orderFormSchema = z.object({
   mobile: z.string().min(11, "Mobile number must be at least 11 digits"),
   alternativeNumber: z.string().optional(),
-  name: z.string().min(1, "Name is required"),
+  name: z.string().optional(),
   email: z.string().optional(),
   address: z.string().optional(),
   district: z.string().optional(),
   thana: z.string().optional(),
-  areaVillage: z.string().optional(),
   orderSource: z.string().optional(),
   orderTag: z.string().optional(),
   customerTag: z.string().optional(),
@@ -143,20 +142,14 @@ export async function POST(request: NextRequest) {
               "Thana is required for customer creation"
             );
           }
-          if (!orderData.areaVillage || orderData.areaVillage.trim() === "") {
-            throw new BadRequestError(
-              "Area/Village is required for customer creation"
-            );
-          }
 
           // Create new customer with proper field handling
           const customerData = {
-            name: orderData.name.trim(),
+            name: orderData.name ? orderData.name.trim() : "",
             phone: normalizedPhone,
             address: orderData.address.trim(),
             district: orderData.district.trim(),
             thana: orderData.thana.trim(),
-            area_village: orderData.areaVillage.trim(),
             status: "active" as const,
             total_order: 1,
           };
@@ -166,14 +159,13 @@ export async function POST(request: NextRequest) {
           await customer.save();
           console.log("Customer created successfully:", customer._id);
         } else {
-          // Update customer information including thana and area_village
+          // Update customer information including thana
           customer.total_order = (customer.total_order || 0) + 1;
           customer.address = orderData.address?.trim() || "";
           customer.district = orderData.district?.trim() || "";
           customer.thana = orderData.thana?.trim() || "";
-          customer.area_village = orderData.areaVillage?.trim() || "";
           customer.phone = normalizedPhone;
-          customer.name = orderData.name.trim();
+          customer.name = orderData.name ? orderData.name.trim() : "";
           await customer.save();
         }
 
@@ -197,6 +189,15 @@ export async function POST(request: NextRequest) {
 
         try {
           const invoiceID = await generateInvoiceId();
+
+          // // Generate shipping address from available data
+          // const shippingAddress =
+          //   orderData.address && orderData.address.trim() !== ""
+          //     ? orderData.address
+          //     : [orderData.thana, orderData.district]
+          //         .filter(Boolean)
+          //         .join(", ") || "Address not provided";
+
           const orderDoc = await OrderModel.create(
             [
               {
@@ -204,7 +205,6 @@ export async function POST(request: NextRequest) {
                 shipping_address: orderData.address,
                 district: orderData.district,
                 thana: orderData.thana,
-                area_village: orderData.areaVillage,
                 order_status: orderData.orderStatus,
                 payment_method: paymentMethod?._id,
                 reference_no: orderData.referenceNo,
@@ -261,7 +261,6 @@ export async function POST(request: NextRequest) {
               address: orderData.address,
               district: orderData.district,
               thana: orderData.thana,
-              area_village: orderData.areaVillage,
               name: orderData.name,
             },
             { session: sessionDb }

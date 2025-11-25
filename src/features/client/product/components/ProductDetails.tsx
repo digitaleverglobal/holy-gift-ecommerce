@@ -138,7 +138,6 @@ export function ProductDetails({
     address: "",
     district: "",
     thana: "",
-    areaVillage: "",
     courierOption: "",
     paymentMethod: "",
     agreeToTerms: false,
@@ -237,7 +236,6 @@ export function ProductDetails({
         address: orderForm.address,
         district: orderForm.district,
         thana: orderForm.thana,
-        area_village: orderForm.areaVillage,
         name: orderForm.userName,
         product_variant_id: selectedVariant?._id,
         quantity: quantity,
@@ -500,7 +498,6 @@ export function ProductDetails({
       !orderForm.address ||
       !orderForm.district ||
       !orderForm.thana ||
-      !orderForm.areaVillage ||
       !orderForm.courierOption ||
       !orderForm.paymentMethod ||
       !orderForm.agreeToTerms
@@ -538,7 +535,6 @@ export function ProductDetails({
         address: orderForm.address,
         district: orderForm.district,
         thana: orderForm.thana,
-        area_village: orderForm.areaVillage,
         name: orderForm.userName,
         items: [
           {

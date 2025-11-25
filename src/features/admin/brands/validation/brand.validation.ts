@@ -21,12 +21,7 @@ export const createBrandSchema = z.object({
     .trim()
     .optional(),
   priority: z.number().min(0, "Priority must be at least 0").default(0),
-  description: z
-    .string()
-    .max(5000, "Description cannot exceed 5000 characters")
-    .trim()
-    .optional()
-    .or(z.literal("")),
+  description: z.string().trim().optional().or(z.literal("")),
   image: z.string().url("Image must be a valid URL").optional(),
   status: z.enum(["active", "inactive"]).default("active"),
 });

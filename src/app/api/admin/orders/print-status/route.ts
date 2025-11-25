@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { StatusCodes } from "http-status-codes";
+import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 
 // Validation schema for updating print status
 const updatePrintStatusSchema = z.object({
@@ -45,6 +46,32 @@ export async function PUT(request: NextRequest) {
         { success: false, message: "No orders found with the provided IDs" },
         { status: StatusCodes.NOT_FOUND }
       );
+    }
+
+    // Log activity for printing orders
+    if (is_printed) {
+      try {
+        const now = new Date();
+        await logUserActivity(request, {
+          userId: session.user.id,
+          role: session.user.role || "admin",
+          actionType: "print",
+          entityType: "order",
+          entityId: orderIds.join(","),
+          description: `Printed ${
+            orderIds.length
+          } order(s) at ${now.toLocaleString()}`,
+          metadata: {
+            orderCount: orderIds.length,
+            printedAt: now.toISOString(),
+            printDate: now.toLocaleDateString(),
+            printTime: now.toLocaleTimeString(),
+          },
+        });
+      } catch (logError) {
+        console.error("Error logging print activity:", logError);
+        // Don't fail the request if logging fails
+      }
     }
 
     return NextResponse.json(

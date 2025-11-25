@@ -46,7 +46,12 @@ export const menuData: MenuItem[] = [
         label: "Incomplete Orders",
         href: "/admin/order-management/orders/incomplete-orders",
       },
-
+      {
+        permission: PERMISSIONS.ORDER.ALL,
+        id: "cod-change",
+        label: "COD Change",
+        href: "/admin/order-management/cod-change",
+      },
       {
         permission: PERMISSIONS.ORDER.RETURN_COLLECTION,
         id: "return-collection",
@@ -214,6 +219,11 @@ export const menuData: MenuItem[] = [
     label: "Reports",
     icon: "BarChart",
     children: [
+      {
+        id: "products-report",
+        label: "Products Report",
+        href: "/admin/reports/products",
+      },
       {
         id: "employee-activities",
         label: "Employee Activities",

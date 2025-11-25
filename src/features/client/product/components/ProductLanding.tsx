@@ -140,7 +140,6 @@ export function ProductLanding({
     address: "",
     district: "",
     thana: "",
-    areaVillage: "",
     courierOption: "",
     paymentMethod: "",
     agreeToTerms: false,
@@ -239,7 +238,6 @@ export function ProductLanding({
         address: orderForm.address,
         district: orderForm.district,
         thana: orderForm.thana,
-        area_village: orderForm.areaVillage,
         name: orderForm.userName,
         product_variant_id: selectedVariant?._id,
         quantity: quantity,
@@ -502,7 +500,6 @@ export function ProductLanding({
       !orderForm.address ||
       !orderForm.district ||
       !orderForm.thana ||
-      !orderForm.areaVillage ||
       !orderForm.courierOption ||
       !orderForm.paymentMethod ||
       !orderForm.agreeToTerms
@@ -540,7 +537,6 @@ export function ProductLanding({
         address: orderForm.address,
         district: orderForm.district,
         thana: orderForm.thana,
-        area_village: orderForm.areaVillage,
         name: orderForm.userName,
         items: [
           {

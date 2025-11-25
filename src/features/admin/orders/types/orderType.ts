@@ -69,10 +69,9 @@ export interface IOrder {
   _id?: ObjectId;
 
   // customer
-  shipping_address: string;
+  shipping_address?: string;
   district?: string;
   thana?: string;
-  area_village?: string;
   delivery_location?: "inside_dhaka" | "outside_dhaka";
   user_ip?: string;
   order_type: "online" | "pos" | "pre_order" | "dashboard";
@@ -180,6 +179,13 @@ export interface IOrder {
   is_printed?: boolean;
   printed_at?: Date;
   printed_by?: ObjectId;
+
+  // COD Change tracking
+  cod_change?: boolean;
+  cod_changed_at?: Date;
+  cod_change_approved?: boolean;
+  cod_change_approved_at?: Date;
+  cod_change_approved_by?: ObjectId;
 
   createdAt?: Date;
   updatedAt?: Date;

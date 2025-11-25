@@ -63,7 +63,6 @@ export default function CreateOrderForm() {
       address: "",
       district: "",
       thana: "",
-      area_village: "",
       orderSource: "",
       orderTag: "",
       customerTag: "",
@@ -108,6 +107,8 @@ export default function CreateOrderForm() {
   const watchShipping = watch("shipping");
   const watchAdvancePayment = watch("advancePayment");
   const watchCourierChargedToMe = watch("courierChargedToMe");
+  const watchCouponAmount = watch("couponAmount");
+  const watchCouponType = watch("couponType");
 
   // Helper function to trigger recalculation - matching PurchaseForm pattern
   const calculateTotals = useCallback(() => {
@@ -146,16 +147,36 @@ export default function CreateOrderForm() {
 
       setValue("subtotal", subtotal, { shouldValidate: true });
 
-      // Calculate order-level discount
-      let afterDiscount = subtotal;
+      // Calculate order-level discount (but not coupon yet)
+      let afterOrderDiscount = subtotal;
       const discountAmount = getValues("discountAmount") || 0;
       const discountType = getValues("discountType");
 
       if (discountAmount > 0) {
         if (discountType === "percentage") {
-          afterDiscount = subtotal - (subtotal * discountAmount) / 100;
+          afterOrderDiscount = subtotal - (subtotal * discountAmount) / 100;
         } else {
-          afterDiscount = subtotal - discountAmount;
+          afterOrderDiscount = subtotal - discountAmount;
+        }
+      }
+
+      // Calculate grand total WITHOUT coupon (API requirement)
+      const shipping = getValues("shipping") || 0;
+      const courierChargedToMe = getValues("courierChargedToMe") || 0;
+      const grandTotal =
+        Math.max(0, afterOrderDiscount) + shipping + courierChargedToMe;
+      setValue("grandTotal", grandTotal, { shouldValidate: true });
+
+      // Now apply coupon discount for afterDiscount (display only)
+      let afterDiscount = afterOrderDiscount;
+      const couponAmount = getValues("couponAmount") || 0;
+      const couponType = getValues("couponType");
+
+      if (couponAmount > 0) {
+        if (couponType === "percentage") {
+          afterDiscount = afterDiscount - (afterDiscount * couponAmount) / 100;
+        } else {
+          afterDiscount = afterDiscount - couponAmount;
         }
       }
 
@@ -163,14 +184,7 @@ export default function CreateOrderForm() {
         shouldValidate: true,
       });
 
-      // Calculate grand total
-      const shipping = getValues("shipping") || 0;
-      const courierChargedToMe = getValues("courierChargedToMe") || 0;
-      const grandTotal =
-        Math.max(0, afterDiscount) + shipping + courierChargedToMe;
-      setValue("grandTotal", grandTotal, { shouldValidate: true });
-
-      // Calculate due amount
+      // Calculate due amount based on grand total (without coupon)
       const advancePayment = getValues("advancePayment") || 0;
       const due = grandTotal - advancePayment;
       setValue("due", Math.max(0, due), { shouldValidate: true });
@@ -199,6 +213,8 @@ export default function CreateOrderForm() {
     watchShipping,
     watchAdvancePayment,
     watchCourierChargedToMe,
+    watchCouponAmount,
+    watchCouponType,
     calculateTotals,
   ]);
 
@@ -251,7 +267,6 @@ export default function CreateOrderForm() {
         address: values.address,
         district: values.district,
         thana: values.thana,
-        area_village: values.area_village,
         orderSource: values.orderSource,
         orderTag: values.orderTag,
         customerTag: values.customerTag,
@@ -380,16 +395,14 @@ export default function CreateOrderForm() {
               />
 
               {/* Order Details Section */}
-              <Card>
-                <CardContent className="pt-6">
-                  <OrderDetailsCard
-                    register={register}
-                    setValue={setValue}
-                    watch={watch}
-                    errors={errors}
-                  />
-                </CardContent>
-              </Card>
+              <div className="bg-white p-4 rounded-lg shadow-sm border">
+                <OrderDetailsCard
+                  register={register}
+                  setValue={setValue}
+                  watch={watch}
+                  errors={errors}
+                />
+              </div>
 
               {/* Order Payments Section */}
               <OrderPaymentsForm
@@ -422,7 +435,7 @@ export default function CreateOrderForm() {
             <Button
               type="submit"
               size="lg"
-              className="px-12 py-4 text-lg bg-gradient-to-tl from-emerald-400 to-green-500 text-white font-medium hover:opacity-90  transition-all duration-300 shadow-elevated"
+              className="px-12 py-4 text-lg bg-gradient-to-r from-gray-600 to-slate-600 text-white font-semibold hover:from-gray-700 hover:to-slate-700 transition-all duration-300  hover:shadow-xl"
               disabled={
                 fields.length === 0 ||
                 isSubmitting ||
@@ -432,7 +445,7 @@ export default function CreateOrderForm() {
                 !watch("orderStatus")
               }
             >
-              {isSubmitting ? <>🛒 Creating Order...</> : <>🛒 Create Order</>}
+              {isSubmitting ? <>📋 Creating Order...</> : <>📋 Create Order</>}
             </Button>
           </div>
         </form>
