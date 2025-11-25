@@ -99,7 +99,9 @@ export function FeaturedProducts() {
       const result = await response.json();
       if (result.success && result.data?.products) {
         setProducts(
-          result.data.products.filter((p: any) => p.type !== "raw-material")
+          result.data.products.filter(
+            (p: any) => p.type !== "raw-material" && p.status === "active"
+          )
         );
       }
     } catch (error) {

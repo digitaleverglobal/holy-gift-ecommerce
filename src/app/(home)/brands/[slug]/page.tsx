@@ -78,7 +78,7 @@ async function fetchProductsForBrandStrict(brand: any, searchParams: any) {
   if (!json.success) throw new Error("API returned error");
   console.log("products", json.data.products);
   const products = (json.data.products || [])
-    .filter((p: any) => p.type !== "raw-material") // Skip raw-material products
+    .filter((p: any) => p.type !== "raw-material" && p.status === "active") // Skip raw-material products
     .map((p: any) => ({
       id: p._id?.toString(),
       name: p.title,

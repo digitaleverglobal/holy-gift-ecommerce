@@ -111,7 +111,9 @@ export function CategoryProductsPage({
         if (result.success) {
           // Transform products to match frontend expectations
           const transformedProducts = result.data.products
-            .filter((p: any) => p.type !== "raw-material")
+            .filter(
+              (p: any) => p.type !== "raw-material" && p.status === "active"
+            ) // Skip raw-material products
             .map((product: any) => ({
               id: product._id.toString(),
               name: product.title,

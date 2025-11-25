@@ -13,6 +13,7 @@ import {
   ClipboardMinus,
   MessageCircle,
   Copy,
+  Share,
 } from "lucide-react";
 import {
   Product as AdminProduct,
@@ -476,6 +477,52 @@ export function ProductDetails({
     }));
   };
 
+  // Robust clipboard copy helper with fallback for non-secure contexts
+  const copyToClipboard = async (text: string) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        toast.success("Product link copied to clipboard!");
+        return true;
+      }
+
+      // Fallback for older browsers or non-secure contexts
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      // Avoid scrolling to bottom
+      textarea.style.position = "fixed";
+      textarea.style.top = "0";
+      textarea.style.left = "0";
+      textarea.style.width = "2em";
+      textarea.style.height = "2em";
+      textarea.style.padding = "0";
+      textarea.style.border = "none";
+      textarea.style.outline = "none";
+      textarea.style.boxShadow = "none";
+      textarea.style.background = "transparent";
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        const successful = document.execCommand("copy");
+        if (successful) {
+          toast.success("Product link copied to clipboard!");
+        } else {
+          toast.error("Copy to clipboard failed");
+        }
+      } catch (err) {
+        toast.error("Copy to clipboard failed");
+      }
+
+      document.body.removeChild(textarea);
+      return true;
+    } catch (err) {
+      console.error("Copy error:", err);
+      toast.error("Failed to copy link");
+      return false;
+    }
+  };
+
   const handleCampaignProductSelection = (
     campaignProduct: ProductCampaignProduct
   ) => {
@@ -851,11 +898,26 @@ export function ProductDetails({
                           >
                             <div className="space-y-2">
                               <div className="flex justify-between items-start">
-                                <h4 className="font-medium text-sm">
+                                {variant.attributes &&
+                                  variant.attributes.length > 0 && (
+                                    <div className="flex flex-wrap gap-1">
+                                      {variant.attributes.map((attr, index) => (
+                                        <Badge
+                                          key={index}
+                                          variant="outline"
+                                          className="text-xs"
+                                        >
+                                          {attr.attribute_item_id?.item_name ||
+                                            "N/A"}
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  )}
+                                {/* <h4 className="font-medium text-sm">
                                   {variant.variant_type === "base"
                                     ? "Base Variant"
                                     : "Variant"}
-                                </h4>
+                                </h4> */}
                                 <p className="font-semibold text-sm">
                                   {formatPrice(
                                     variant.special_price ||
@@ -863,21 +925,7 @@ export function ProductDetails({
                                   )}
                                 </p>
                               </div>
-                              {variant.attributes &&
-                                variant.attributes.length > 0 && (
-                                  <div className="flex flex-wrap gap-1">
-                                    {variant.attributes.map((attr, index) => (
-                                      <Badge
-                                        key={index}
-                                        variant="outline"
-                                        className="text-xs"
-                                      >
-                                        {attr.attribute_item_id?.item_name ||
-                                          "N/A"}
-                                      </Badge>
-                                    ))}
-                                  </div>
-                                )}
+
                               <p className="text-xs text-muted-foreground">
                                 Stock: {variant.stock}
                               </p>
@@ -1130,7 +1178,7 @@ export function ProductDetails({
                     variant="ghost"
                     size="sm"
                     className="w-10 h-10 p-0 hover:bg-gray-100"
-                    onClick={() => {
+                    onClick={async () => {
                       const productUrl = `${window.location.origin}/products/${product.slug}`;
                       if (navigator.share) {
                         navigator
@@ -1145,20 +1193,13 @@ export function ProductDetails({
                             console.log("Error sharing:", error)
                           );
                       } else {
-                        // Fallback: Copy to clipboard
-                        navigator.clipboard
-                          .writeText(productUrl)
-                          .then(() => {
-                            toast.success("Product link copied to clipboard!");
-                          })
-                          .catch(() => {
-                            toast.error("Failed to copy link");
-                          });
+                        // Use robust clipboard helper with fallback
+                        await copyToClipboard(productUrl);
                       }
                     }}
                     title="Share or Copy Link"
                   >
-                    <Copy className="w-5 h-5" />
+                    <Share className="w-5 h-5" />
                   </Button>
                 </div>
               </div>

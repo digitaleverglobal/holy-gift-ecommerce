@@ -27,7 +27,9 @@ export async function getProductModalData(productId: string, isCombo: boolean) {
   try {
     // Fetch variants data
     const variantsResponse = await getProductVariants(productId);
+    console.log("Variants response:", variantsResponse);
     const variantsData = variantsResponse.data.variants || [];
+    console.log("Variants data:", variantsData);
 
     // Fetch attributes for each variant
     const variantsWithAttributes: VariantWithAttributes[] = await Promise.all(
@@ -50,6 +52,8 @@ export async function getProductModalData(productId: string, isCombo: boolean) {
         }
       })
     );
+
+    console.log("Variants with attributes:", variantsWithAttributes);
 
     // Fetch combo data if needed
     let comboProducts: ComboProduct[] = [];

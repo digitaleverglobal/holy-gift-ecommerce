@@ -55,7 +55,7 @@ export function SearchResults() {
         if (response.success) {
           setAllProducts(
             response.data.products.filter(
-              (p: any) => p.type !== "raw-material"
+              (p: any) => p.type !== "raw-material" && p.status === "active"
             ) || []
           );
         } else {

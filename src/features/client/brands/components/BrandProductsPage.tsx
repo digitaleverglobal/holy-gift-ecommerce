@@ -112,7 +112,9 @@ export function BrandProductsPage({
         const data = await response.json();
         if (data.success) {
           const transformedProducts = data.data.products
-            .filter((p: any) => p.type !== "raw-material")
+            .filter(
+              (p: any) => p.type !== "raw-material" && p.status === "active"
+            ) // Skip raw-material products
             .map((p: any) => ({
               id: p._id?.toString(),
               name: p.title,
