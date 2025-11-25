@@ -40,13 +40,13 @@ export async function POST(req: NextRequest) {
     };
 
     for (const row of rows as any[]) {
-      const invoice = row["Invoice"];
+      const invoice = String(row["Invoice"] || "").trim();
       const codAmount = Number(row["COD Amount"]) || 0;
       const status = String(row["Delivery Status"] || "").toLowerCase();
 
       if (!invoice) continue;
 
-      const order = await OrderModel.findOne({ invoice_id: invoice.trim() })
+      const order = await OrderModel.findOne({ invoice_id: invoice })
         .populate({
           path: "customer",
           model: CustomerModel,

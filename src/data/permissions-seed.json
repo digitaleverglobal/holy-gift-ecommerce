@@ -1,0 +1,282 @@
+[
+  {
+    "feature_name": "Dashboard",
+    "permission_code": "VIEW_DASHBOARD",
+    "permission": "View Dashboard"
+  },
+  {
+    "feature_name": "Order Management",
+    "permission_code": "VIEW_ORDERS",
+    "permission": "View Orders"
+  },
+  {
+    "feature_name": "Order Management",
+    "permission_code": "CREATE_ORDER",
+    "permission": "Create Order"
+  },
+  {
+    "feature_name": "Order Management",
+    "permission_code": "UPDATE_ORDER",
+    "permission": "Update Order"
+  },
+  {
+    "feature_name": "Order Management",
+    "permission_code": "DELETE_ORDER",
+    "permission": "Delete Order"
+  },
+  {
+    "feature_name": "Order Management",
+    "permission_code": "MANAGE_ORDER_STATUS",
+    "permission": "Manage Order Status"
+  },
+  {
+    "feature_name": "Product Management",
+    "permission_code": "VIEW_PRODUCTS",
+    "permission": "View Products"
+  },
+  {
+    "feature_name": "Product Management",
+    "permission_code": "CREATE_PRODUCT",
+    "permission": "Create Product"
+  },
+  {
+    "feature_name": "Product Management",
+    "permission_code": "UPDATE_PRODUCT",
+    "permission": "Update Product"
+  },
+  {
+    "feature_name": "Product Management",
+    "permission_code": "DELETE_PRODUCT",
+    "permission": "Delete Product"
+  },
+  {
+    "feature_name": "Category Management",
+    "permission_code": "VIEW_CATEGORIES",
+    "permission": "View Categories"
+  },
+  {
+    "feature_name": "Category Management",
+    "permission_code": "CREATE_CATEGORY",
+    "permission": "Create Category"
+  },
+  {
+    "feature_name": "Category Management",
+    "permission_code": "UPDATE_CATEGORY",
+    "permission": "Update Category"
+  },
+  {
+    "feature_name": "Category Management",
+    "permission_code": "DELETE_CATEGORY",
+    "permission": "Delete Category"
+  },
+  {
+    "feature_name": "Brand Management",
+    "permission_code": "VIEW_BRANDS",
+    "permission": "View Brands"
+  },
+  {
+    "feature_name": "Brand Management",
+    "permission_code": "CREATE_BRAND",
+    "permission": "Create Brand"
+  },
+  {
+    "feature_name": "Brand Management",
+    "permission_code": "UPDATE_BRAND",
+    "permission": "Update Brand"
+  },
+  {
+    "feature_name": "Brand Management",
+    "permission_code": "DELETE_BRAND",
+    "permission": "Delete Brand"
+  },
+  {
+    "feature_name": "User Management",
+    "permission_code": "VIEW_USERS",
+    "permission": "View Users"
+  },
+  {
+    "feature_name": "User Management",
+    "permission_code": "CREATE_USER",
+    "permission": "Create User"
+  },
+  {
+    "feature_name": "User Management",
+    "permission_code": "UPDATE_USER",
+    "permission": "Update User"
+  },
+  {
+    "feature_name": "User Management",
+    "permission_code": "DELETE_USER",
+    "permission": "Delete User"
+  },
+  {
+    "feature_name": "Role Management",
+    "permission_code": "VIEW_ROLES",
+    "permission": "View Roles"
+  },
+  {
+    "feature_name": "Role Management",
+    "permission_code": "CREATE_ROLE",
+    "permission": "Create Role"
+  },
+  {
+    "feature_name": "Role Management",
+    "permission_code": "UPDATE_ROLE",
+    "permission": "Update Role"
+  },
+  {
+    "feature_name": "Role Management",
+    "permission_code": "DELETE_ROLE",
+    "permission": "Delete Role"
+  },
+  {
+    "feature_name": "Permission Management",
+    "permission_code": "VIEW_PERMISSIONS",
+    "permission": "View Permissions"
+  },
+  {
+    "feature_name": "Permission Management",
+    "permission_code": "CREATE_PERMISSION",
+    "permission": "Create Permission"
+  },
+  {
+    "feature_name": "Permission Management",
+    "permission_code": "UPDATE_PERMISSION",
+    "permission": "Update Permission"
+  },
+  {
+    "feature_name": "Permission Management",
+    "permission_code": "DELETE_PERMISSION",
+    "permission": "Delete Permission"
+  },
+  {
+    "feature_name": "Campaign Management",
+    "permission_code": "VIEW_CAMPAIGNS",
+    "permission": "View Campaigns"
+  },
+  {
+    "feature_name": "Campaign Management",
+    "permission_code": "CREATE_CAMPAIGN",
+    "permission": "Create Campaign"
+  },
+  {
+    "feature_name": "Campaign Management",
+    "permission_code": "UPDATE_CAMPAIGN",
+    "permission": "Update Campaign"
+  },
+  {
+    "feature_name": "Campaign Management",
+    "permission_code": "DELETE_CAMPAIGN",
+    "permission": "Delete Campaign"
+  },
+  {
+    "feature_name": "Customer Management",
+    "permission_code": "VIEW_CUSTOMERS",
+    "permission": "View Customers"
+  },
+  {
+    "feature_name": "Customer Management",
+    "permission_code": "CREATE_CUSTOMER",
+    "permission": "Create Customer"
+  },
+  {
+    "feature_name": "Customer Management",
+    "permission_code": "UPDATE_CUSTOMER",
+    "permission": "Update Customer"
+  },
+  {
+    "feature_name": "Customer Management",
+    "permission_code": "DELETE_CUSTOMER",
+    "permission": "Delete Customer"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "VIEW_SETTINGS",
+    "permission": "View Settings"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "UPDATE_SETTINGS",
+    "permission": "Update Settings"
+  },
+  {
+    "feature_name": "Reports",
+    "permission_code": "VIEW_REPORTS",
+    "permission": "View Reports"
+  },
+  {
+    "feature_name": "Reports",
+    "permission_code": "EXPORT_REPORTS",
+    "permission": "Export Reports"
+  },
+  {
+    "feature_name": "Inventory Management",
+    "permission_code": "VIEW_INVENTORY",
+    "permission": "View Inventory"
+  },
+  {
+    "feature_name": "Inventory Management",
+    "permission_code": "UPDATE_INVENTORY",
+    "permission": "Update Inventory"
+  },
+  {
+    "feature_name": "Supplier Management",
+    "permission_code": "VIEW_SUPPLIERS",
+    "permission": "View Suppliers"
+  },
+  {
+    "feature_name": "Supplier Management",
+    "permission_code": "CREATE_SUPPLIER",
+    "permission": "Create Supplier"
+  },
+  {
+    "feature_name": "Supplier Management",
+    "permission_code": "UPDATE_SUPPLIER",
+    "permission": "Update Supplier"
+  },
+  {
+    "feature_name": "Supplier Management",
+    "permission_code": "DELETE_SUPPLIER",
+    "permission": "Delete Supplier"
+  },
+  {
+    "feature_name": "Support Ticket",
+    "permission_code": "VIEW_SUPPORT_TICKETS",
+    "permission": "View Support Tickets"
+  },
+  {
+    "feature_name": "Support Ticket",
+    "permission_code": "CREATE_SUPPORT_TICKET",
+    "permission": "Create Support Ticket"
+  },
+  {
+    "feature_name": "Support Ticket",
+    "permission_code": "UPDATE_SUPPORT_TICKET",
+    "permission": "Update Support Ticket"
+  },
+  {
+    "feature_name": "Support Ticket",
+    "permission_code": "DELETE_SUPPORT_TICKET",
+    "permission": "Delete Support Ticket"
+  },
+  {
+    "feature_name": "Stock Adjustment",
+    "permission_code": "VIEW_STOCK_ADJUSTMENTS",
+    "permission": "View Stock Adjustments"
+  },
+  {
+    "feature_name": "Stock Adjustment",
+    "permission_code": "CREATE_STOCK_ADJUSTMENT",
+    "permission": "Create Stock Adjustment"
+  },
+  {
+    "feature_name": "Stock Adjustment",
+    "permission_code": "UPDATE_STOCK_ADJUSTMENT",
+    "permission": "Update Stock Adjustment"
+  },
+  {
+    "feature_name": "Stock Adjustment",
+    "permission_code": "DELETE_STOCK_ADJUSTMENT",
+    "permission": "Delete Stock Adjustment"
+  }
+]

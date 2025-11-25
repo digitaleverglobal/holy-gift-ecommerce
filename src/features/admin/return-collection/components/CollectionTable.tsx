@@ -92,21 +92,24 @@ const CollectionTable = ({
 
   // Handler for processing returns
   const handleReturnClick = async () => {
-    if (data.length === 0) {
+    // Filter out deleted items
+    const activeOrders = data.filter((item) => !deletedIds.has(item.id));
+
+    if (activeOrders.length === 0) {
       toast.error("No orders to process");
       return;
     }
 
     const confirmed = window.confirm(
-      `Are you sure you want to mark ${data.length} order(s) as RETURNED? This will restore inventory stock.`
+      `Are you sure you want to mark ${activeOrders.length} order(s) as RETURNED? This will restore inventory stock.`
     );
 
     if (!confirmed) return;
 
     setIsProcessing(true);
     try {
-      // Extract order IDs from data - need to get actual MongoDB _id
-      const orderIds = data
+      // Extract order IDs from active orders only
+      const orderIds = activeOrders
         .map((item) => item.id)
         .filter((id) => id && !id.startsWith("temp-"));
 
@@ -150,21 +153,24 @@ const CollectionTable = ({
 
   // Handler for processing damaged orders
   const handleDamageClick = async () => {
-    if (data.length === 0) {
+    // Filter out deleted items
+    const activeOrders = data.filter((item) => !deletedIds.has(item.id));
+
+    if (activeOrders.length === 0) {
       toast.error("No orders to process");
       return;
     }
 
     const confirmed = window.confirm(
-      `Are you sure you want to mark ${data.length} order(s) as DAMAGED? Stock will NOT be restored (items are damaged).`
+      `Are you sure you want to mark ${activeOrders.length} order(s) as DAMAGED? Stock will NOT be restored (items are damaged).`
     );
 
     if (!confirmed) return;
 
     setIsProcessing(true);
     try {
-      // Extract order IDs from data
-      const orderIds = data
+      // Extract order IDs from active orders only
+      const orderIds = activeOrders
         .map((item) => item.id)
         .filter((id) => id && !id.startsWith("temp-"));
 
@@ -310,19 +316,33 @@ const CollectionTable = ({
               variant="default"
               className="gap-2 bg-green-600 hover:bg-green-700"
               onClick={handleReturnClick}
-              disabled={data.length === 0 || isProcessing}
+              disabled={
+                data.filter((item) => !deletedIds.has(item.id)).length === 0 ||
+                isProcessing
+              }
             >
               <PackageX className="w-4 h-4" />
-              {isProcessing ? "Processing..." : `Return (${data.length})`}
+              {isProcessing
+                ? "Processing..."
+                : `Return (${
+                    data.filter((item) => !deletedIds.has(item.id)).length
+                  })`}
             </Button>
             <Button
               variant="destructive"
               className="gap-2"
               onClick={handleDamageClick}
-              disabled={data.length === 0 || isProcessing}
+              disabled={
+                data.filter((item) => !deletedIds.has(item.id)).length === 0 ||
+                isProcessing
+              }
             >
               <AlertTriangle className="w-4 h-4" />
-              {isProcessing ? "Processing..." : `Damage (${data.length})`}
+              {isProcessing
+                ? "Processing..."
+                : `Damage (${
+                    data.filter((item) => !deletedIds.has(item.id)).length
+                  })`}
             </Button>
           </div>
 
