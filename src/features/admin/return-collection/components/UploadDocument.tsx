@@ -105,9 +105,9 @@ const UploadDocument = ({ onDataUploaded }: UploadDocumentProps) => {
 
     // Match the format expected by the API route
     const sampleData = `Invoice,COD Amount,Delivery Status
-INV-2025-001,1500,Returned
-INV-2025-002,2500,Cancelled
-INV-2025-003,3200,Partially Delivered`;
+HG-ORDER-12345,1500,Returned
+HG-ORDER-67890,2500,Cancelled
+HG-ORDER-11223,3200,Partially Delivered`;
 
     const blob = new Blob([sampleData], { type: "text/csv" });
     const url = window.URL.createObjectURL(blob);
