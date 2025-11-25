@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Grid, List, ArrowLeft, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { ProductCard } from "../../product/components/ProductCard";
+import { useRouter } from "next/navigation";
 
 interface Product {
   id: string;
@@ -110,8 +110,9 @@ export function CategoryProductsPage({
         const result = await response.json();
         if (result.success) {
           // Transform products to match frontend expectations
-          const transformedProducts = result.data.products.map(
-            (product: any) => ({
+          const transformedProducts = result.data.products
+            .filter((p: any) => p.type !== "raw-material")
+            .map((product: any) => ({
               id: product._id.toString(),
               name: product.title,
               subtitle: product.subtitle,
@@ -143,8 +144,7 @@ export function CategoryProductsPage({
                   }
                 : null,
               createdAt: product.created_at,
-            })
-          );
+            }));
 
           setProducts(transformedProducts);
           setPagination(result.data.pagination);

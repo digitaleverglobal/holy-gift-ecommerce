@@ -53,7 +53,11 @@ export function SearchResults() {
             });
 
         if (response.success) {
-          setAllProducts(response.data.products || []);
+          setAllProducts(
+            response.data.products.filter(
+              (p: any) => p.type !== "raw-material"
+            ) || []
+          );
         } else {
           setError("Failed to fetch products");
           setAllProducts([]);

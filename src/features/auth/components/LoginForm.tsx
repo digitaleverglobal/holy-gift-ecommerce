@@ -265,7 +265,7 @@ const LoginForm = () => {
             </div>
 
             {/* Remember Me & Forgot Password */}
-            <div className="flex items-center justify-between pt-1">
+            {/* <div className="flex items-center justify-between pt-1">
               <label className="flex items-center cursor-pointer group">
                 <input
                   type="checkbox"
@@ -281,7 +281,7 @@ const LoginForm = () => {
               >
                 Forgot password?
               </a>
-            </div>
+            </div> */}
 
             {/* Submit Button */}
             <Button

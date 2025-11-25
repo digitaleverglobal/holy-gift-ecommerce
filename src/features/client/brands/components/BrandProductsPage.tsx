@@ -111,34 +111,36 @@ export function BrandProductsPage({
       if (response.ok) {
         const data = await response.json();
         if (data.success) {
-          const transformedProducts = data.data.products.map((p: any) => ({
-            id: p._id?.toString(),
-            name: p.title,
-            subtitle: p.subtitle,
-            description: p.short_description,
-            images: p.images || [],
-            slug: p.slug,
-            price: p.regular_price,
-            originalPrice:
-              p.special_price && p.special_price < p.regular_price
-                ? p.regular_price
-                : undefined,
-            salePrice:
-              p.special_price && p.special_price < p.regular_price
-                ? p.special_price
-                : undefined,
-            category: p.category_id
-              ? {
-                  id: p.category_id._id?.toString(),
-                  title: p.category_id.title,
-                  slug: p.category_id.slug,
-                }
-              : null,
-            brand: p.brand
-              ? { id: p.brand._id?.toString(), title: p.brand.title }
-              : null,
-            createdAt: p.created_at,
-          }));
+          const transformedProducts = data.data.products
+            .filter((p: any) => p.type !== "raw-material")
+            .map((p: any) => ({
+              id: p._id?.toString(),
+              name: p.title,
+              subtitle: p.subtitle,
+              description: p.short_description,
+              images: p.images || [],
+              slug: p.slug,
+              price: p.regular_price,
+              originalPrice:
+                p.special_price && p.special_price < p.regular_price
+                  ? p.regular_price
+                  : undefined,
+              salePrice:
+                p.special_price && p.special_price < p.regular_price
+                  ? p.special_price
+                  : undefined,
+              category: p.category_id
+                ? {
+                    id: p.category_id._id?.toString(),
+                    title: p.category_id.title,
+                    slug: p.category_id.slug,
+                  }
+                : null,
+              brand: p.brand
+                ? { id: p.brand._id?.toString(), title: p.brand.title }
+                : null,
+              createdAt: p.created_at,
+            }));
           setProducts(transformedProducts);
           setPagination(data.data.pagination);
         }
