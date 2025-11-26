@@ -1,0 +1,106 @@
+[
+  {
+    "key": "user_login",
+    "title": "When employee login notify admin",
+    "type": "On User Login ",
+    "content": "Assalamualaikum, \n{{email}} has logged in.\n{{date_and_time}}",
+    "enabled": false,
+    "usage_count": 0
+  },
+  {
+    "key": "order_created",
+    "title": "On Create Order",
+    "type": "order_created",
+    "content": "Hi {customer_name}, Your order {invoice_id} has successfully placed. We will call you when the order is on the way2Delivery",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "order_cancled",
+    "title": "On Canceled Order\t",
+    "type": "order_cancled",
+    "content": "Hi {customer_name}, Your order {invoice_id} has been Canceled!",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "order_delivered",
+    "title": "On Delivered Order",
+    "type": "order_delivered",
+    "content": "Hi {customer_name}, Your order {invoice_id} has been Delivered!",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "order_completed",
+    "title": "On Completed Order\t",
+    "type": "order_completed",
+    "content": "Hi {customer_name}, Your order {invoice_id} has been Completed!",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "order_in_courier",
+    "title": "On In Courier Order\t",
+    "type": "order_in_courier",
+    "content": "Hi {customer_name}, Your order {invoice_id} has been given to courier company! Courier invoice are {courier_invoice}",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "order_returned",
+    "title": "On Returned Order\t",
+    "type": "order_returned",
+    "content": "Hi {customer_name}, Your order {invoice_id} has been Returned!",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "order_confirmed",
+    "title": "On Confirmed Order\t",
+    "type": "order_confirmed",
+    "content": "(Kafelabd.com)\nDear {customer_name},\nYour order has been confirmed.\nOrder ID: {invoice_id},\nTotal Bill: {invoice_due}",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "order_processing",
+    "title": "On Processing Order\t",
+    "type": "order_processing",
+    "content": "Hi {customer_name}, Your order {invoice_id} are in Processing!",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "order_hold",
+    "title": "On Hold Order\t",
+    "type": "order_hold",
+    "content": "Hi {customer_name}, Your order #{invoice_id} has been Hold!",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "pos_order",
+    "title": "On POS Order\t",
+    "type": "pos_order",
+    "content": "Hi {customer_name}, Your order #{invoice_id} has been successfully placed! Thanks for choosing {business_name}",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "customer_followup",
+    "title": "Customer Followup SMS\t",
+    "type": "customer_followup",
+    "content": "Hi {customer_name}, {order_items} is in stock now. Please call to confirm your order {support_number}!",
+    "enabled": true,
+    "usage_count": 0
+  },
+  {
+    "key": "destination_shipping",
+    "title": "Send SMS on Destination Shipping Hub",
+    "type": "NB: Now it's only works with Pathao Courier. You must setup Pathao Webhook to send this SMS!",
+    "content": "Hi {customer_name}, Your parcel from {business_name} are now at your nearest shipping hub. Please collect your parcel. {courier_tracking}",
+    "enabled": true,
+    "usage_count": 0
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "host": "smtp.gmail.com",
+  "port": 587,
+  "secure": false,
+  "auth": {
+    "user": "your-email@gmail.com",
+    "pass": "your-app-password"
+  },
+  "from_name": "Holy Gift eCommerce",
+  "from_email": "noreply@holygift.com",
+  "reply_to": "support@holygift.com",
+  "is_active": false
+}
