@@ -40,7 +40,7 @@ import {
   createComboItem,
   deleteComboItem,
 } from "../lib/api/productService";
-import { Product } from "../types/products.types";
+import { Product, UpdateProductData } from "../types/products.types";
 import {
   getCategories,
   Category,
@@ -67,6 +67,7 @@ export default function EditProductPage({
   const params = useParams();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingData, setIsFetchingData] = useState(true);
   const [product, setProduct] = useState<Product | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -186,7 +187,12 @@ export default function EditProductPage({
   useEffect(() => {
     const fetchData = async () => {
       try {
-        if (!params.id) return;
+        if (!params.id) {
+          setIsFetchingData(false);
+          return;
+        }
+
+        setIsFetchingData(true);
 
         // Fetch product, categories, and brands in parallel
         const [productResponse, categoriesResponse, brandsResponse] =
@@ -248,11 +254,13 @@ export default function EditProductPage({
         console.error("Error fetching data:", error);
         toast.error("Failed to load data");
         router.push("/admin/product-management/products/all");
+      } finally {
+        setIsFetchingData(false);
       }
     };
 
     fetchData();
-  }, [params.id, router, form]);
+  }, [params.id, router]);
 
   // Helper function to update combo items
   const updateComboItems = async (data: ProductInput, productId: string) => {
@@ -318,7 +326,7 @@ export default function EditProductPage({
 
     try {
       // Prepare data for API
-      const updateData = {
+      const updateData: UpdateProductData = {
         title: data.title,
         category_id: data.category_id,
         brand: data.brand || undefined,
@@ -361,7 +369,7 @@ export default function EditProductPage({
     }
   };
 
-  if (!product || categories.length === 0 || brands.length === 0) {
+  if (isFetchingData || !product) {
     return (
       <div className="container mx-auto py-8">
         <div className="flex items-center justify-center h-64">
@@ -628,7 +636,6 @@ export default function EditProductPage({
                     />
                   </div>
 
-
                   <FormField
                     control={form.control}
                     name="slug"
@@ -683,7 +690,7 @@ export default function EditProductPage({
                                 </SelectItem>
                               ))
                             ) : (
-                              <SelectItem value="" disabled>
+                              <SelectItem value="no-categories" disabled>
                                 No categories available
                               </SelectItem>
                             )}
@@ -717,7 +724,7 @@ export default function EditProductPage({
                                 </SelectItem>
                               ))
                             ) : (
-                              <SelectItem value="" disabled>
+                              <SelectItem value="no-brands" disabled>
                                 No brands available
                               </SelectItem>
                             )}

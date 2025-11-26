@@ -88,7 +88,7 @@ export interface UpdateProductData {
   special_price?: number;
   barcode?: string;
   shipping_weight?: number;
-  type?: "single" | "combo";
+  type?: "single" | "combo" | "raw-material";
   status?: "active" | "inactive";
 }
 
