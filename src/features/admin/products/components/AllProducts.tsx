@@ -235,13 +235,13 @@ export function AllProducts({
     }
   };
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-BD", {
-      style: "currency",
-      currency: "BDT",
-      minimumFractionDigits: 2,
-    }).format(price);
-  };
+  // const formatPrice = (price: number) => {
+  //   return new Intl.NumberFormat("en-BD", {
+  //     style: "currency",
+  //     currency: "BDT",
+  //     minimumFractionDigits: 2,
+  //   }).format(price);
+  // };
 
   const updateSearchParams = (key: string, value: string) => {
     const params = new URLSearchParams(searchParamsHook);
@@ -417,50 +417,25 @@ export function AllProducts({
                     </div>
 
                     {/* Content */}
-                    <CardContent className="p-5 space-y-4 flex flex-col grow">
+                    <CardContent className="py-3 px-3 space-y-4 flex flex-col grow">
                       <div className="grow">
                         {/* Product Info */}
                         <div className="space-y-2">
                           <h4 className="font-semibold text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors">
                             {product.title}
                           </h4>
-                          {/* {product.subtitle && (
-                            <p className="text-sm text-muted-foreground line-clamp-1 leading-relaxed">
-                              {product.subtitle}
-                            </p>
-                          )} */}
                         </div>
 
                         {/* Pricing Section */}
-                        <div className="space-y-2">
-                          {/* <div className="flex items-center gap-2">
-                            <span className="text-2xl font-bold text-foreground">
-                              {formatPrice(product.regular_price)}
-                            </span>
-                            {product.special_price &&
-                              product.special_price < product.regular_price && (
-                                <Badge
-                                  variant="secondary"
-                                  className="text-xs font-medium"
-                                >
-                                  {Math.round(
-                                    ((product.regular_price -
-                                      product.special_price) /
-                                      product.regular_price) *
-                                      100
-                                  )}
-                                  % OFF
-                                </Badge>
-                              )}
-                          </div> */}
+                        <div className="space-y-2 flex items-center justify-between flex-wrap ">
                           {product.special_price &&
                             product.special_price < product.regular_price && (
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center justify-between gap-2">
                                 <span className="text-sm text-muted-foreground line-through">
-                                  {formatPrice(product.regular_price)}
+                                  ৳ {product.regular_price}
                                 </span>
                                 <span className="text-lg font-semibold text-primary">
-                                  {formatPrice(product.special_price)}
+                                  ৳ {product.special_price}
                                 </span>
                                 {product.special_price &&
                                   product.special_price <
@@ -485,7 +460,14 @@ export function AllProducts({
 
                       {/* Product Details */}
                       <div className="flex items-center justify-between text-xs text-muted-foreground bg-muted px-3 py-2 rounded-lg">
-                        <span className="font-medium">SKU: {product.SKU}</span>
+                        {/* <span className="font-medium">SKU: {product.SKU}</span> */}
+                        <span className="font-medium">
+                          Category:{" "}
+                          {typeof product.category_id === "object"
+                            ? product.category_id.title
+                            : product.category_id}
+                        </span>
+
                         <span className="font-medium capitalize">
                           {product.type}
                         </span>
@@ -617,18 +599,18 @@ export function AllProducts({
                           </div>
 
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-4 justify-between">
                               {/* Price */}
                               <div className="flex items-center gap-2">
                                 <span className="text-xl font-bold text-foreground">
-                                  {formatPrice(product.regular_price)}
+                                  ৳ {product.regular_price}
                                 </span>
                                 {product.special_price &&
                                   product.special_price <
                                     product.regular_price && (
                                     <>
                                       <span className="text-sm text-muted-foreground line-through">
-                                        {formatPrice(product.regular_price)}
+                                        ৳ {product.regular_price}
                                       </span>
                                       <Badge
                                         variant="secondary"
@@ -646,10 +628,13 @@ export function AllProducts({
                                   )}
                               </div>
 
-                              {/* SKU */}
+                              {/* Category */}
                               <div className="text-sm text-muted-foreground">
-                                <span className="font-medium">SKU:</span>{" "}
-                                {product.SKU}
+                                <span className="font-medium">Category:</span>{" "}
+                                {product.category_id &&
+                                typeof product.category_id === "object"
+                                  ? product.category_id.title
+                                  : product.category_id}
                               </div>
                             </div>
 
