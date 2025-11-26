@@ -124,6 +124,7 @@ export interface ProductWithVariant {
   unit_price?: number;
   stock: number;
   variant_type: string;
+  variant_attributes?: string[];
   image_url: string[];
   product_unit: string;
   created_at: string;

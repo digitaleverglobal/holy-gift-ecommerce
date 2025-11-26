@@ -77,34 +77,14 @@ export async function GET(request: NextRequest) {
       .select("_id title")
       .lean();
 
-    if (products.length === 0) {
-      return createSuccessResponse({
-        products: [],
-        pagination: {
-          page: 1,
-          limit,
-          total: 0,
-          totalPages: 0,
-          hasNext: false,
-          hasPrev: false,
-        },
-        summary: {
-          total_products: 0,
-          total_stock_value: 0,
-          total_stock_sale_value: 0,
-          total_sold_amount: 0,
-        },
-      });
-    }
-
-    const productIds = products.map((p) => p._id);
+    const productIds = products.length > 0 ? products.map((p) => p._id) : [];
 
     // Get all product variants with aggregation for sales data
     const variantsPipeline: any[] = [
       {
         $match: {
-          product_id: { $in: productIds },
-          variant_type: "base", // Only get base variants for the report
+          ...(productIds.length > 0 ? { product_id: { $in: productIds } } : {}),
+          // Remove variant_type filter to get all variants (base and variant)
         },
       },
       {
@@ -124,6 +104,22 @@ export async function GET(request: NextRequest) {
           localField: "_id",
           foreignField: "product_variant_id",
           as: "order_items",
+        },
+      },
+      {
+        $lookup: {
+          from: "variantattributes",
+          localField: "_id",
+          foreignField: "variant_id",
+          as: "variant_attributes",
+        },
+      },
+      {
+        $lookup: {
+          from: "attributeitems",
+          localField: "variant_attributes.attribute_item_id",
+          foreignField: "_id",
+          as: "attribute_items",
         },
       },
       {
@@ -149,6 +145,8 @@ export async function GET(request: NextRequest) {
           product_title: "$product.title",
           SKU: 1,
           product_unit: 1,
+          variant_type: 1,
+          variant_name: 1,
           available_stock: "$stock",
           available_stock_value: 1,
           available_stock_sale_value: 1,
@@ -157,11 +155,23 @@ export async function GET(request: NextRequest) {
           special_price: 1,
           sale_price: 1,
           order_items: 1,
+          variant_attributes: {
+            $cond: {
+              if: { $gt: [{ $size: "$attribute_items" }, 0] },
+              then: "$attribute_items.item_name",
+              else: [],
+            },
+          },
         },
       },
     ];
 
     const variants = await ProductVariantModel.aggregate(variantsPipeline);
+
+    // Debug: Log first variant to see structure
+    if (variants.length > 0) {
+      console.log("Sample variant data:", JSON.stringify(variants[0], null, 2));
+    }
 
     // Calculate sold quantities for each variant
     const enrichedVariants = await Promise.all(
@@ -257,6 +267,9 @@ export async function GET(request: NextRequest) {
           product_title: variant.product_title,
           SKU: variant.SKU,
           product_unit: variant.product_unit,
+          variant_type: variant.variant_type,
+          variant_name: variant.variant_name,
+          variant_attributes: variant.variant_attributes,
           available_stock: variant.available_stock,
           available_stock_value:
             Math.round(variant.available_stock_value * 100) / 100,

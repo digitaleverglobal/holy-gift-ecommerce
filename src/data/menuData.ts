@@ -98,31 +98,24 @@ export const menuData: MenuItem[] = [
         permission: PERMISSIONS.ATTRIBUTE.VIEW,
       },
 
+      // {
+      //   id: "products",
+      //   label: "Products",
+      //   children: [
       {
-        id: "products",
-        label: "Products",
-        children: [
-          {
-            id: "all-products",
-            label: "All Products",
-            href: "/admin/product-management/products/all",
-            permission: PERMISSIONS.PRODUCT.VIEW,
-          },
-          {
-            id: "add-product",
-            label: "Add Product",
-            href: "/admin/product-management/products/add",
-            permission: PERMISSIONS.PRODUCT.VIEW,
-          },
-
-          // {
-          //   id: "bulk-upload",
-          //   label: "Bulk Upload",
-          //   href: "/admin/product-management/products/bulk-upload",
-          //   // permission: PERMISSIONS.PRODUCT.VIEW,
-          // },
-        ],
+        id: "all-products",
+        label: "All Products",
+        href: "/admin/product-management/products/all",
+        permission: PERMISSIONS.PRODUCT.VIEW,
       },
+      {
+        id: "add-product",
+        label: "Add Product",
+        href: "/admin/product-management/products/add",
+        permission: PERMISSIONS.PRODUCT.VIEW,
+      },
+      //   ],
+      // },
       {
         id: "highlight-products",
         label: "Highlight Products",

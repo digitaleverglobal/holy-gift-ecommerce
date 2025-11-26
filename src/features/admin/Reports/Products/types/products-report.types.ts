@@ -6,6 +6,9 @@ export interface ProductReportItem {
   product_title: string;
   SKU: string;
   product_unit: string;
+  variant_type?: string;
+  variant_name?: string;
+  variant_attributes?: string[];
   available_stock: number;
   available_stock_value: number; // stock * unit_price
   available_stock_sale_value: number; // stock * sale_price

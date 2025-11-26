@@ -206,13 +206,67 @@ export async function GET(request: NextRequest) {
       ]);
     }
 
+    // Enrich variants with attribute items
+    const enrichedVariants = await Promise.all(
+      variants.map(async (variant: any) => {
+        // Get variant attributes
+        const variantAttributes = await VariantAttributeModel.find({
+          variant_id: variant._id,
+        })
+          .populate("attribute_item_id", "item_name")
+          .lean();
+
+        const attributeNames = variantAttributes
+          .map((va: any) => va.attribute_item_id?.item_name)
+          .filter(Boolean);
+
+        return {
+          ...variant,
+          variant_attributes: attributeNames,
+        };
+      })
+    );
+
+    // Filter logic: Remove base variants if stock variants exist for the same product
+    const productVariantCounts = new Map<
+      string,
+      { base: number; stock: number }
+    >();
+
+    enrichedVariants.forEach((variant: any) => {
+      const productId = variant.product_id._id.toString();
+      const counts = productVariantCounts.get(productId) || {
+        base: 0,
+        stock: 0,
+      };
+
+      if (variant.variant_type === "base") {
+        counts.base++;
+      } else {
+        counts.stock++;
+      }
+
+      productVariantCounts.set(productId, counts);
+    });
+
+    // Filter out base variants if stock variants exist
+    const filteredVariants = enrichedVariants.filter((variant: any) => {
+      const productId = variant.product_id._id.toString();
+      const counts = productVariantCounts.get(productId);
+
+      // Keep the variant if:
+      // 1. It's a stock variant, OR
+      // 2. It's a base variant AND there are no stock variants for this product
+      return variant.variant_type !== "base" || (counts && counts.stock === 0);
+    });
+
     const response = {
-      variants,
+      variants: filteredVariants,
       pagination: {
         page,
         limit,
-        total,
-        totalPages: Math.ceil(total / limit),
+        total: filteredVariants.length,
+        totalPages: Math.ceil(filteredVariants.length / limit),
       },
       filters: {
         product_id: product_id || null,
