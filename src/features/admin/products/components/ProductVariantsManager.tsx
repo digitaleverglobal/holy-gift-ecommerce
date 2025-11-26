@@ -489,7 +489,7 @@ export default function ProductVariantsManager({
             {existingVariants.map((variant) => (
               <Card
                 key={variant._id}
-                className={`transition-all py-0 duration-200 ${
+                className={`transition-all duration-200 ${
                   variant.isEditing
                     ? "border-primary shadow-md"
                     : "border-border hover:shadow-sm"

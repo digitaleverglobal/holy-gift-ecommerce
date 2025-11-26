@@ -187,12 +187,44 @@ export default async function ReturnPurchasePage({
       .exec(),
   ]);
 
+  // Import VariantAttributeModel
+  const { VariantAttributeModel } = await import("@/database/models");
+
+  // Fetch variant attributes separately
+  const variantIds = productVariants.map((v) => v._id);
+  const variantAttributes = await VariantAttributeModel.find({
+    variant_id: { $in: variantIds },
+  })
+    .populate("attribute_id", "attribute_name")
+    .populate("attribute_item_id", "item_name")
+    .lean()
+    .exec();
+
+  // Map attributes to variants
+  const variantAttributesMap = new Map();
+  variantAttributes.forEach((attr: any) => {
+    const variantId = attr.variant_id.toString();
+    if (!variantAttributesMap.has(variantId)) {
+      variantAttributesMap.set(variantId, []);
+    }
+    variantAttributesMap.get(variantId).push({
+      attribute_id: attr.attribute_id,
+      attribute_item_id: attr.attribute_item_id,
+    });
+  });
+
+  // Attach attributes to product variants
+  const productVariantsWithAttributes = productVariants.map((variant: any) => ({
+    ...variant,
+    attributes: variantAttributesMap.get(variant._id.toString()) || [],
+  }));
+
   const returnPurchases = JSON.parse(
     JSON.stringify(returnPurchaseData.data || [])
   );
   const suppliersList = JSON.parse(JSON.stringify(suppliers));
   const productVariantsList = JSON.parse(
-    JSON.stringify(productVariants)
+    JSON.stringify(productVariantsWithAttributes)
   ) as ProductVariant[];
 
   return (

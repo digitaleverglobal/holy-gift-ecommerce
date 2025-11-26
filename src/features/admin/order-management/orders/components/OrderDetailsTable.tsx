@@ -907,11 +907,11 @@ Due: ${row.original.due_amount}
               url: "/order-management/stuff-note",
             }}
           />
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 relative">
             {row.original?.is_printed ? (
-              <div className="relative group">
-                <Printer className="h-4 w-4 text-primary fill-accent-foreground" />
-                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+              <div className="relative group inline-block">
+                <Printer className="h-4 w-4 text-primary fill-accent-foreground cursor-pointer" />
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-3 py-2 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
                   <div className="text-center">
                     <div className="font-semibold text-green-400">Printed</div>
                     {row.original?.printed_at && (
@@ -942,9 +942,9 @@ Due: ${row.original.due_amount}
                 </div>
               </div>
             ) : (
-              <div className="relative group">
-                <Printer className="h-4 w-4 text-gray-400" />
-                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+              <div className="relative group inline-block">
+                <Printer className="h-4 w-4 text-gray-400 cursor-pointer" />
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
                   Not Printed
                 </div>
               </div>
@@ -1335,35 +1335,6 @@ Due: ${row.original.due_amount}
       table.getSelectedRowModel().rows.map((row) => row.original)
     );
   }, [table.getSelectedRowModel().rows, setSelectedRows]);
-
-  // Button configs and generic handler
-  const actionButtons = [
-    {
-      label: "Print Selected",
-      color: "bg-blue-600 hover:bg-blue-700 text-white",
-      key: "printSelected",
-      handler: handlePrintSelected,
-    },
-    {
-      label: "Print Barcode",
-      color: "border-green-600 text-white bg-emerald-500",
-      key: "printBarcode",
-      handler: handlePrintBarcode,
-    },
-
-    {
-      label: "Export",
-      color: "border-rose-600 text-white bg-rose-500",
-      key: "export",
-      handler: handleExportSelected,
-    },
-    {
-      label: "Send SMS",
-      color: "border-pink-600 text-white bg-pink-500",
-      key: "sendSMS",
-      handler: handleSendSMS,
-    },
-  ];
 
   const handleActionClick = (
     key: string,

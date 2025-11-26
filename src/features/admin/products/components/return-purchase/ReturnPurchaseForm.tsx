@@ -184,14 +184,47 @@ const ReturnPurchaseFormContent = ({
     productVariants.map((variant) => {
       const product = variant.product_id as any;
       const productTitle = product?.title || "Unknown Product";
-      const variantTitle = `${productTitle} - ${variant.SKU}`;
+      const variantTitle = `${productTitle}`;
       const isActive = product?.status === "active";
+
+      // Get variant image
+      const variantImage =
+        variant.image_url?.[0] ||
+        product?.images?.[0] ||
+        "/placeholder-image.jpg";
+
+      // Get variant attributes if populated
+      const attributes: string[] = [];
+      const variantWithAttrs = variant as ProductVariant & {
+        attributes?: Array<{
+          attribute_id: { attribute_name: string };
+          attribute_item_id: { item_name: string };
+        }>;
+      };
+
+      if (
+        variantWithAttrs.attributes &&
+        Array.isArray(variantWithAttrs.attributes)
+      ) {
+        variantWithAttrs.attributes.forEach((attr) => {
+          if (
+            attr.attribute_id?.attribute_name &&
+            attr.attribute_item_id?.item_name
+          ) {
+            attributes.push(
+              `${attr.attribute_id.attribute_name}: ${attr.attribute_item_id.item_name}`
+            );
+          }
+        });
+      }
 
       return {
         value: variant._id.toString(),
         label: variantTitle,
         sku: variant.SKU,
         disabled: !isActive || isLoading,
+        image: variantImage,
+        attributes: attributes,
       };
     });
 
