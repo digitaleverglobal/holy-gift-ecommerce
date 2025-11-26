@@ -302,7 +302,7 @@ export function OrderSummarySidebar({
             </div>
 
             {/* Coupon Discount - Only show if coupon was applied */}
-            {orderData.pricing.couponDiscount &&
+            {orderData.pricing.couponDiscount != null &&
               orderData.pricing.couponDiscount > 0 && (
                 <div className="flex justify-between items-center text-sm">
                   <span className="flex items-center gap-1">
