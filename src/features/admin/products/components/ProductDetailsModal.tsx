@@ -92,11 +92,14 @@ export function ProductDetailsModal({
   console.log("Variants:", variants);
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-BD", {
       style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-    }).format(price);
+      currency: "BDT",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })
+      .format(price)
+      .replace("BDT", "৳");
   };
 
   if (!product) return null;
@@ -151,58 +154,82 @@ export function ProductDetailsModal({
       </Dialog>
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-8xl lg:min-w-5xl xl:min-w-6xl 2xl:min-w-7xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-bold flex items-center gap-3">
-              <Package className="h-6 w-6" />
+        <DialogContent className="w-[95vw] sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-[1600px] h-[85vh] max-h-[85vh] flex flex-col p-0">
+          <DialogHeader className="px-4 sm:px-6 py-3 sm:py-4 border-b shrink-0">
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <Package className="h-5 w-5" />
               Product Details
               <Badge
                 variant={product.status === "active" ? "default" : "secondary"}
+                className="text-xs"
               >
                 {product.status || "Unknown"}
               </Badge>
             </DialogTitle>
           </DialogHeader>
 
-          <Tabs defaultValue="overview" className="space-y-6">
-            <TabsList
-              className={`grid w-full ${
-                product.type === "combo" ? "grid-cols-5" : "grid-cols-4"
-              }`}
-            >
-              <TabsTrigger value="overview" className="flex items-center gap-2">
-                <Info className="h-4 w-4" />
-                Overview
-              </TabsTrigger>
-              <TabsTrigger value="variants" className="flex items-center gap-2">
-                <Layers className="h-4 w-4" />
-                Variants ({variants.length})
-              </TabsTrigger>
-              {product.type === "combo" && (
-                <TabsTrigger value="combos" className="flex items-center gap-2">
-                  <ShoppingCart className="h-4 w-4" />
-                  Combo Items ({comboProducts.length})
+          <Tabs
+            defaultValue="overview"
+            className="flex flex-col flex-1 min-h-0"
+          >
+            <div className="overflow-x-auto shrink-0 px-4 sm:px-6 mt-1 sm:mt-1">
+              <TabsList
+                className={`inline-flex w-auto min-w-full ${
+                  product.type === "combo" ? "" : ""
+                }`}
+              >
+                <TabsTrigger
+                  value="overview"
+                  className="flex items-center gap-2 whitespace-nowrap"
+                >
+                  <Info className="h-4 w-4" />
+                  Overview
                 </TabsTrigger>
-              )}
-              <TabsTrigger value="details" className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4" />
-                Details
-              </TabsTrigger>
-              <TabsTrigger value="media" className="flex items-center gap-2">
-                <ImageIcon className="h-4 w-4" />
-                Media
-              </TabsTrigger>
-            </TabsList>
+                <TabsTrigger
+                  value="variants"
+                  className="flex items-center gap-2 whitespace-nowrap"
+                >
+                  <Layers className="h-4 w-4" />
+                  Variants ({variants.length})
+                </TabsTrigger>
+                {product.type === "combo" && (
+                  <TabsTrigger
+                    value="combos"
+                    className="flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <ShoppingCart className="h-4 w-4" />
+                    Combo ({comboProducts.length})
+                  </TabsTrigger>
+                )}
+                <TabsTrigger
+                  value="details"
+                  className="flex items-center gap-2 whitespace-nowrap"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  Details
+                </TabsTrigger>
+                <TabsTrigger
+                  value="media"
+                  className="flex items-center gap-2 whitespace-nowrap"
+                >
+                  <ImageIcon className="h-4 w-4" />
+                  Media
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
             {/* Overview Tab */}
-            <TabsContent value="overview" className="space-y-6">
-              <div className="grid gap-6 lg:grid-cols-2">
+            <TabsContent
+              value="overview"
+              className="flex-1 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4"
+            >
+              <div className="grid gap-4 lg:grid-cols-2">
                 {/* Left Column - Main Product Info */}
-                <div className="space-y-6">
+                <div className="space-y-4">
                   {/* Product Images */}
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="space-y-4">
+                  <Card className="gap-0 py-0">
+                    <CardContent className="p-4">
+                      <div className="space-y-3">
                         {/* Main Image */}
                         <div className="aspect-square rounded-lg overflow-hidden bg-muted">
                           <img
@@ -246,20 +273,20 @@ export function ProductDetailsModal({
                   {/* image viewer moved to top-level to avoid clipping */}
 
                   {/* Product Information */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Tag className="h-5 w-5" />
+                  <Card className="gap-0 py-0">
+                    <CardHeader className="py-3 px-4">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Tag className="h-4 w-4" />
                         Product Information
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="px-4 pb-4 space-y-3">
                       <div>
-                        <h3 className="text-xl font-semibold mb-2">
+                        <h3 className="text-lg font-semibold mb-1">
                           {product.title || "Untitled Product"}
                         </h3>
                         {product.subtitle && (
-                          <p className="text-muted-foreground mb-4">
+                          <p className="text-sm text-muted-foreground mb-2">
                             {product.subtitle}
                           </p>
                         )}
@@ -326,22 +353,22 @@ export function ProductDetailsModal({
                 </div>
 
                 {/* Right Column - Pricing & Actions */}
-                <div className="space-y-6">
+                <div className="space-y-4">
                   {/* Pricing */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <DollarSign className="h-5 w-5" />
+                  <Card className="gap-0 py-0">
+                    <CardHeader className="py-3 px-4">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <DollarSign className="h-4 w-4" />
                         Pricing Information
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="space-y-3">
+                    <CardContent className="px-4 pb-4 space-y-3">
+                      <div className="space-y-2">
                         <div className="flex justify-between items-center">
-                          <span className="text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             Regular Price
                           </span>
-                          <span className="text-2xl font-bold text-green-600">
+                          <span className="text-xl font-bold text-green-600">
                             {formatPrice(product.regular_price || 0)}
                           </span>
                         </div>
@@ -351,7 +378,7 @@ export function ProductDetailsModal({
                             (product.regular_price || 0) && (
                             <>
                               <div className="flex justify-between items-center">
-                                <span className="text-muted-foreground">
+                                <span className="text-sm text-muted-foreground">
                                   Special Price
                                 </span>
                                 <span className="text-xl font-bold text-orange-600">
@@ -359,10 +386,13 @@ export function ProductDetailsModal({
                                 </span>
                               </div>
                               <div className="flex justify-between items-center">
-                                <span className="text-muted-foreground">
+                                <span className="text-sm text-muted-foreground">
                                   Discount
                                 </span>
-                                <Badge variant="destructive">
+                                <Badge
+                                  variant="destructive"
+                                  className="text-xs"
+                                >
                                   -
                                   {Math.round(
                                     (((product.regular_price || 0) -
@@ -380,11 +410,11 @@ export function ProductDetailsModal({
                   </Card>
 
                   {/* Product Status & Actions */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Quick Actions</CardTitle>
+                  <Card className="gap-0 py-0">
+                    <CardHeader className="py-3 px-4">
+                      <CardTitle className="text-base">Quick Actions</CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-3">
+                    <CardContent className="px-4 pb-4 space-y-2">
                       <Button
                         className="w-full"
                         onClick={() => {
@@ -436,11 +466,13 @@ export function ProductDetailsModal({
 
                   {/* Product Flags */}
                   {product.shipping_weight && (
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Product Attributes</CardTitle>
+                    <Card className="gap-0 py-0">
+                      <CardHeader className="py-3 px-4">
+                        <CardTitle className="text-base">
+                          Product Attributes
+                        </CardTitle>
                       </CardHeader>
-                      <CardContent className="space-y-3">
+                      <CardContent className="px-4 pb-4 space-y-2">
                         {product.shipping_weight && (
                           <div className="flex items-center justify-between">
                             <span className="text-sm text-muted-foreground">
@@ -456,14 +488,14 @@ export function ProductDetailsModal({
                   )}
 
                   {/* Timeline */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Calendar className="h-5 w-5" />
+                  <Card className="gap-0 py-0">
+                    <CardHeader className="py-3 px-4">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Calendar className="h-4 w-4" />
                         Timeline
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-3">
+                    <CardContent className="px-4 pb-4 space-y-2">
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">
                           Created
@@ -487,7 +519,10 @@ export function ProductDetailsModal({
             </TabsContent>
 
             {/* Variants Tab */}
-            <TabsContent value="variants" className="space-y-6">
+            <TabsContent
+              value="variants"
+              className="flex-1 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4"
+            >
               {variantsError ? (
                 <div className="text-center py-12">
                   <Layers className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
@@ -507,16 +542,16 @@ export function ProductDetailsModal({
                   </p>
                 </div>
               ) : (
-                <div className="grid gap-6 lg:grid-cols-2">
+                <div className="grid gap-4 lg:grid-cols-2">
                   {/* Variants List */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Layers className="h-5 w-5" />
+                  <Card className="gap-0 py-0">
+                    <CardHeader className="py-3 px-4">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Layers className="h-4 w-4" />
                         Product Variants ({variants.length})
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-3">
+                    <CardContent className="px-4 pb-4 space-y-2">
                       {variants.map((variant) => (
                         <Card
                           key={variant._id}
@@ -599,20 +634,20 @@ export function ProductDetailsModal({
                   </Card>
 
                   {/* Selected Variant Details */}
-                  <div className="space-y-6">
+                  <div className="space-y-4">
                     {selectedVariant ? (
                       <>
                         {/* Variant Images */}
                         {selectedVariant.image_url &&
                           selectedVariant.image_url.length > 0 && (
-                            <Card>
-                              <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                  <ImageIcon className="h-5 w-5" />
+                            <Card className="gap-0 py-0">
+                              <CardHeader className="py-3 px-4">
+                                <CardTitle className="text-base flex items-center gap-2">
+                                  <ImageIcon className="h-4 w-4" />
                                   Variant Images
                                 </CardTitle>
                               </CardHeader>
-                              <CardContent className="space-y-4">
+                              <CardContent className="px-4 pb-4 space-y-3">
                                 {/* Main Variant Image */}
                                 <div className="aspect-square rounded-lg overflow-hidden bg-muted">
                                   <img
@@ -659,14 +694,14 @@ export function ProductDetailsModal({
                           )}
 
                         {/* Variant Details */}
-                        <Card>
-                          <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                              <ShoppingCart className="h-5 w-5" />
+                        <Card className="gap-0 py-0">
+                          <CardHeader className="py-3 px-4">
+                            <CardTitle className="text-base flex items-center gap-2">
+                              <ShoppingCart className="h-4 w-4" />
                               Variant Details
                             </CardTitle>
                           </CardHeader>
-                          <CardContent className="space-y-4">
+                          <CardContent className="px-4 pb-4 space-y-3">
                             {/* Pricing */}
                             <div className="grid grid-cols-2 gap-4">
                               <div className="space-y-2">
@@ -744,7 +779,7 @@ export function ProductDetailsModal({
                         </Card>
                       </>
                     ) : (
-                      <Card>
+                      <Card className="gap-0 py-0">
                         <CardContent className="p-8 text-center">
                           <Layers className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
                           <h3 className="text-lg font-medium mb-2">
@@ -763,7 +798,10 @@ export function ProductDetailsModal({
 
             {/* Combo Products Tab */}
             {product.type === "combo" && (
-              <TabsContent value="combos" className="space-y-6">
+              <TabsContent
+                value="combos"
+                className="flex-1 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4"
+              >
                 {comboError ? (
                   <div className="text-center py-12">
                     <ShoppingCart className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
@@ -784,14 +822,14 @@ export function ProductDetailsModal({
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <Card>
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <ShoppingCart className="h-5 w-5" />
+                    <Card className="gap-0 py-0">
+                      <CardHeader className="py-3 px-4">
+                        <CardTitle className="text-base flex items-center gap-2">
+                          <ShoppingCart className="h-4 w-4" />
                           Combo Items ({comboProducts.length})
                         </CardTitle>
                       </CardHeader>
-                      <CardContent>
+                      <CardContent className="px-4 pb-4">
                         <div className="space-y-4">
                           {comboProducts.map((comboItem) => (
                             <Card key={comboItem._id} className="border-border">
@@ -844,17 +882,20 @@ export function ProductDetailsModal({
             )}
 
             {/* Details Tab */}
-            <TabsContent value="details" className="space-y-6">
-              <div className="grid gap-6 lg:grid-cols-2">
+            <TabsContent
+              value="details"
+              className="flex-1 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4"
+            >
+              <div className="grid gap-4 lg:grid-cols-2">
                 {/* Product Details */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Info className="h-5 w-5" />
+                <Card className="gap-0 py-0">
+                  <CardHeader className="py-3 px-4">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Info className="h-4 w-4" />
                       Detailed Information
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="px-4 pb-4 space-y-3">
                     <div className="grid grid-cols-1 gap-4">
                       <div>
                         <label className="text-sm font-medium text-muted-foreground">
@@ -910,15 +951,15 @@ export function ProductDetailsModal({
                 </Card>
 
                 {/* Technical Information */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <BarChart3 className="h-5 w-5" />
+                <Card className="gap-0 py-0">
+                  <CardHeader className="py-3 px-4">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <BarChart3 className="h-4 w-4" />
                       Technical Information
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4 text-sm">
+                  <CardContent className="px-4 pb-4 space-y-3">
+                    <div className="grid grid-cols-1 gap-3 text-sm">
                       {/* <div className="flex justify-between">
                       <span className="text-muted-foreground">Product ID:</span>
                       <span className="font-mono">{product._id || "N/A"}</span>
@@ -1023,15 +1064,18 @@ export function ProductDetailsModal({
             </TabsContent>
 
             {/* Media Tab */}
-            <TabsContent value="media" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <ImageIcon className="h-5 w-5" />
+            <TabsContent
+              value="media"
+              className="flex-1 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4"
+            >
+              <Card className="gap-0 py-0">
+                <CardHeader className="py-3 px-4">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4" />
                     Product Images ({product.images?.length || 0})
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="px-4 pb-4">
                   {product.images && product.images.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                       {product.images.map((image, index) => (
@@ -1084,15 +1128,15 @@ export function ProductDetailsModal({
 
               {/* Variant Images Summary */}
               {variants.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Layers className="h-5 w-5" />
+                <Card className="gap-0 py-0">
+                  <CardHeader className="py-3 px-4">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Layers className="h-4 w-4" />
                       Variant Images Summary
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
+                  <CardContent className="px-4 pb-4">
+                    <div className="space-y-3">
                       {variants.map((variant) => (
                         <div key={variant._id} className="space-y-2">
                           <div className="flex items-center gap-2">
