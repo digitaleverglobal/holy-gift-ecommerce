@@ -18,6 +18,14 @@ export async function middleware(request: NextRequest) {
 
   const isLoginPage = pathname === "/admin/login";
   const isAdminRoute = pathname.startsWith("/admin") && !isLoginPage;
+  const isAdminRoot = pathname === "/admin" || pathname === "/admin/";
+
+  // If accessing /admin or /admin/ → redirect to dashboard
+  if (isAdminRoot) {
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = "/admin/dashboard";
+    return NextResponse.redirect(dashboardUrl);
+  }
 
   // If token exists and trying to go to /admin/login → redirect to dashboard
   if (isLoginPage && token) {
