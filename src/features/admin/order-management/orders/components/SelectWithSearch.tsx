@@ -23,6 +23,8 @@ export type SelectComboWithSearchOption = {
   label: string;
   sku?: string;
   disabled?: boolean;
+  image?: string;
+  attributes?: string[];
 };
 
 interface SelectComboWithSearchProps {
@@ -190,27 +192,61 @@ export function SelectComboWithSearch({
                         }
                         disabled={opt.disabled}
                         className={cn(
-                          "flex flex-col items-start py-2",
+                          "flex items-start gap-3 py-2",
                           opt.disabled && "opacity-50 cursor-not-allowed",
                           commandItemClassName
                         )}
                       >
-                        <div className="flex items-center justify-between w-full">
-                          <span className="font-medium">{opt.label}</span>
-                          <Check
-                            className={cn(
-                              "ml-auto h-4 w-4 flex-shrink-0",
-                              selectedValue === opt.value
-                                ? "opacity-100"
-                                : "opacity-0"
-                            )}
-                          />
-                        </div>
-                        {opt.sku && (
-                          <span className="text-xs text-muted-foreground mt-1">
-                            SKU: {opt.sku}
-                          </span>
+                        {/* Product Image */}
+                        {opt.image && (
+                          <div className="flex-shrink-0 w-12 h-12 rounded-md overflow-hidden bg-gray-100">
+                            <img
+                              src={opt.image}
+                              alt={opt.label}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src =
+                                  "/placeholder-image.jpg";
+                              }}
+                            />
+                          </div>
                         )}
+
+                        {/* Product Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <div className="font-medium text-sm truncate">
+                                {opt.label}
+                              </div>
+                              {opt.sku && (
+                                <div className="text-xs text-muted-foreground mt-0.5">
+                                  SKU: {opt.sku}
+                                </div>
+                              )}
+                              {opt.attributes && opt.attributes.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {opt.attributes.map((attr, index) => (
+                                    <span
+                                      key={index}
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-blue-100 text-blue-800"
+                                    >
+                                      {attr}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <Check
+                              className={cn(
+                                "h-4 w-4 flex-shrink-0",
+                                selectedValue === opt.value
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              )}
+                            />
+                          </div>
+                        </div>
                       </CommandItem>
                     ))}
                   </CommandGroup>

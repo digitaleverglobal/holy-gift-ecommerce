@@ -115,6 +115,16 @@ export interface ProductVariant {
   created_at: string;
   updated_at: string;
   __v: number;
+  attributes?: Array<{
+    attribute_id: {
+      _id: string;
+      attribute_name: string;
+    };
+    attribute_item_id: {
+      _id: string;
+      item_name: string;
+    };
+  }>;
 }
 
 // Alias for consistency with schema naming
