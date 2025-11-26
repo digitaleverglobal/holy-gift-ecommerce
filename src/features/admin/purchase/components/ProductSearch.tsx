@@ -317,14 +317,15 @@ export default function ProductSearch({
                             >
                               {product.product_unit}
                             </Badge>
-                            {product.variant_type && (
-                              <Badge
-                                variant="secondary"
-                                className="text-xs bg-purple-500 text-white"
-                              >
-                                {product.variant_type}
-                              </Badge>
-                            )}
+                            {product.variant_attributes &&
+                              product.variant_attributes.length > 0 && (
+                                <Badge
+                                  variant="secondary"
+                                  className="text-xs bg-purple-500 text-white"
+                                >
+                                  {product.variant_attributes.join(", ")}
+                                </Badge>
+                              )}
                           </div>
                         </div>
 
