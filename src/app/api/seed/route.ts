@@ -1,24 +1,112 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
+import SmsTemplateModel from "@/features/admin/sms/schema/SmsTemplateSchema";
+import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
+import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
+
 import permissionsSeedData from "@/data/permissions-seed.json";
+import smsTemplatesSeedData from "@/data/sms-templates-seed.json";
+import templateSelectionSeedData from "@/data/template-selection-seed.json";
+import smtpConfigSeedData from "@/data/smtp-config-seed.json";
 
 export async function POST() {
   try {
     await connectToDatabase();
 
-    await PermissionModel.insertMany(permissionsSeedData);
+    const results = {
+      permissions: { inserted: 0, skipped: false },
+      smsTemplates: { inserted: 0, skipped: false },
+      templateSelection: { inserted: 0, skipped: false },
+      smtpConfig: { inserted: 0, skipped: false },
+      superAdmin: { inserted: 0, skipped: false },
+    };
+
+    // Seed Permissions
+    const existingPermissions = await PermissionModel.countDocuments();
+    if (existingPermissions === 0) {
+      const permissions = await PermissionModel.insertMany(permissionsSeedData);
+      results.permissions.inserted = permissions.length;
+    } else {
+      results.permissions.skipped = true;
+    }
+
+    // Seed SMS Templates
+    const existingSmsTemplates = await SmsTemplateModel.countDocuments();
+    if (existingSmsTemplates === 0) {
+      const smsTemplates = await SmsTemplateModel.insertMany(
+        smsTemplatesSeedData
+      );
+      results.smsTemplates.inserted = smsTemplates.length;
+    } else {
+      results.smsTemplates.skipped = true;
+    }
+
+    // Seed Template Selection (always create if none exists)
+    const existingTemplateSelection =
+      await TemplateSelectionModel.countDocuments();
+    if (existingTemplateSelection === 0) {
+      await TemplateSelectionModel.create(templateSelectionSeedData);
+      results.templateSelection.inserted = 1;
+    } else {
+      results.templateSelection.skipped = true;
+    }
+
+    // Seed SMTP Config
+    const existingSMTPConfig = await SMTPConfigModel.countDocuments();
+    if (existingSMTPConfig === 0) {
+      await SMTPConfigModel.create(smtpConfigSeedData);
+      results.smtpConfig.inserted = 1;
+    } else {
+      results.smtpConfig.skipped = true;
+    }
+
+    // Seed Super Admin
+    const superAdminEmail = process.env.SUPERADMIN_MAIL;
+    const superAdminPassword = process.env.SUPERADMIN_PASSWORD;
+
+    if (superAdminEmail && superAdminPassword) {
+      const existingSuperAdmin = await AdminModel.findOne({
+        email: superAdminEmail,
+      });
+
+      if (!existingSuperAdmin) {
+        await AdminModel.create({
+          email: superAdminEmail,
+          password: superAdminPassword,
+          role: "superadmin",
+          isActive: true,
+          name: "Super Admin",
+        });
+        results.superAdmin.inserted = 1;
+      } else {
+        results.superAdmin.skipped = true;
+      }
+    } else {
+      results.superAdmin.skipped = true;
+    }
+
+    const totalInserted =
+      results.permissions.inserted +
+      results.smsTemplates.inserted +
+      results.templateSelection.inserted +
+      results.smtpConfig.inserted +
+      results.superAdmin.inserted;
 
     return NextResponse.json({
       success: true,
-      message: "Permissions seeded successfully",
-      count: permissionsSeedData.length,
+      message:
+        totalInserted > 0
+          ? "Database seeded successfully"
+          : "Database already seeded",
+      results,
     });
   } catch (error: any) {
     return NextResponse.json(
       {
         success: false,
-        message: "Failed to seed permissions",
+        message: "Failed to seed database",
         error: error.message,
       },
       { status: 500 }
