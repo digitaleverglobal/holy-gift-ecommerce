@@ -4,6 +4,7 @@ import { PermissionModel } from "@/features/admin/permission/schema/permission.s
 import SmsTemplateModel from "@/features/admin/sms/schema/SmsTemplateSchema";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
+import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 
 import permissionsSeedData from "@/data/permissions-seed.json";
 import smsTemplatesSeedData from "@/data/sms-templates-seed.json";
@@ -19,6 +20,7 @@ export async function POST() {
       smsTemplates: { inserted: 0, skipped: false },
       templateSelection: { inserted: 0, skipped: false },
       smtpConfig: { inserted: 0, skipped: false },
+      superAdmin: { inserted: 0, skipped: false },
     };
 
     // Seed Permissions
@@ -60,11 +62,37 @@ export async function POST() {
       results.smtpConfig.skipped = true;
     }
 
+    // Seed Super Admin
+    const superAdminEmail = process.env.SUPERADMIN_MAIL;
+    const superAdminPassword = process.env.SUPERADMIN_PASSWORD;
+
+    if (superAdminEmail && superAdminPassword) {
+      const existingSuperAdmin = await AdminModel.findOne({
+        email: superAdminEmail,
+      });
+
+      if (!existingSuperAdmin) {
+        await AdminModel.create({
+          email: superAdminEmail,
+          password: superAdminPassword,
+          role: "superadmin",
+          isActive: true,
+          name: "Super Admin",
+        });
+        results.superAdmin.inserted = 1;
+      } else {
+        results.superAdmin.skipped = true;
+      }
+    } else {
+      results.superAdmin.skipped = true;
+    }
+
     const totalInserted =
       results.permissions.inserted +
       results.smsTemplates.inserted +
       results.templateSelection.inserted +
-      results.smtpConfig.inserted;
+      results.smtpConfig.inserted +
+      results.superAdmin.inserted;
 
     return NextResponse.json({
       success: true,
