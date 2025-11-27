@@ -1,4 +1,4 @@
-import api from "@/lib/api";
+// Using native fetch for same-origin admin API calls
 
 export interface Category {
   _id: string;
@@ -22,6 +22,13 @@ export interface CategoriesResponse {
 
 // Category APIs
 export const getCategories = async (): Promise<CategoriesResponse> => {
-  const response = await api.get("/category");
-  return response.data;
+  const res = await fetch(`/api/admin/category`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+  });
+
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message || json?.message || "Failed to fetch categories");
+  return json as CategoriesResponse;
 }; 

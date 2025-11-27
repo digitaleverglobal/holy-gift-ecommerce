@@ -1,5 +1,29 @@
-import api from "@/lib/api";
+// ------------------------
+// Generic Fetch Helper
+// ------------------------
+const BASE_URL = "/api/admin"; // keep empty to use same-domain API routes
 
+async function fetchAPI<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${BASE_URL}${url}`, {
+    headers: {
+      "Content-Type": "application/json",
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `API Error (${response.status}): ${errorText || response.statusText}`
+    );
+  }
+
+  return response.json();
+}
+
+// ------------------------
+// Interfaces
+// ------------------------
 export interface Coupon {
   _id: string;
   coupon_code: string;
@@ -61,7 +85,9 @@ export interface UpdateCouponData {
   expiry_date?: string;
 }
 
-// Coupon APIs
+// ------------------------
+// Coupon APIs (Fetch)
+// ------------------------
 export const getCoupons = async (params?: {
   page?: number;
   limit?: number;
@@ -70,40 +96,51 @@ export const getCoupons = async (params?: {
   search?: string;
   status?: string;
 }): Promise<CouponsResponse> => {
-  const response = await api.get("/coupons", { params });
-  return response.data;
+  const query = new URLSearchParams();
+
+  if (params?.page) query.append("page", params.page.toString());
+  if (params?.limit) query.append("limit", params.limit.toString());
+  if (params?.sort) query.append("sort", params.sort);
+  if (params?.order) query.append("order", params.order);
+  if (params?.search) query.append("search", params.search);
+  if (params?.status) query.append("status", params.status);
+
+  return fetchAPI(`/coupons?${query.toString()}`);
 };
 
 export const getCouponsSummary = async (): Promise<CouponsResponse> => {
-  const response = await api.get("/coupons?summary=true");
-  return response.data;
+  return fetchAPI(`/coupons?summary=true`);
 };
 
 export const getCoupon = async (
   id: string
 ): Promise<{ success: boolean; data: Coupon }> => {
-  const response = await api.get(`/coupons/${id}`);
-  return response.data;
+  return fetchAPI(`/coupons/${id}`);
 };
 
 export const createCoupon = async (
   data: CreateCouponData
 ): Promise<{ success: boolean; data: Coupon }> => {
-  const response = await api.post("/coupons", data);
-  return response.data;
+  return fetchAPI(`/coupons`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
 };
 
 export const updateCoupon = async (
   id: string,
   data: UpdateCouponData
 ): Promise<{ success: boolean; data: Coupon }> => {
-  const response = await api.put(`/coupons/${id}`, data);
-  return response.data;
+  return fetchAPI(`/coupons/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
 };
 
 export const deleteCoupon = async (
   id: string
 ): Promise<{ success: boolean }> => {
-  const response = await api.delete(`/coupons/${id}`);
-  return response.data;
+  return fetchAPI(`/coupons/${id}`, {
+    method: "DELETE",
+  });
 };

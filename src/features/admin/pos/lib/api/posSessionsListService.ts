@@ -1,6 +1,44 @@
-import api from "@/lib/api";
 import { POSSession } from "./posSessionService";
 
+// =========================
+// Universal fetch wrapper
+// =========================
+async function fetchAPI<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const res = await fetch(`/api/admin/${url}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    ...options,
+  });
+
+  let data;
+
+  try {
+    data = await res.json();
+  } catch {
+    throw {
+      success: false,
+      message: "Invalid JSON response from server",
+    };
+  }
+
+  if (!res.ok) {
+    throw {
+      success: false,
+      message:
+        data?.error?.message ||
+        data?.message ||
+        "Request failed. Please try again.",
+    };
+  }
+
+  return data as T;
+}
+
+// =========================
+// Interfaces (unchanged)
+// =========================
 export interface POSSessionsListResponse {
   success: boolean;
   data: {
@@ -20,49 +58,33 @@ export interface UpdatePOSSessionData {
   notes?: string;
 }
 
-// Get all POS sessions with pagination
+// =========================
+// FETCH API Functions
+// =========================
+
+// Get all POS sessions
 export const getAllPOSSessions = async (
   page: number = 1,
   limit: number = 10,
   status?: "open" | "closed" | "all"
 ): Promise<POSSessionsListResponse> => {
-  try {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
-    });
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
 
-    if (status && status !== "all") {
-      params.append("status", status);
-    }
-
-    const { data } = await api.get<POSSessionsListResponse>(
-      `/pos-sessions/list?${params.toString()}`
-    );
-    return data;
-  } catch (error: any) {
-    throw {
-      success: false,
-      message:
-        error.response?.data?.error?.message || "Failed to fetch POS sessions",
-    };
+  if (status && status !== "all") {
+    params.append("status", status);
   }
+
+  return fetchAPI(`/pos-sessions/list?${params.toString()}`);
 };
 
-// Get single POS session by ID
+// Get POS session by ID
 export const getPOSSessionById = async (
   sessionId: string
 ): Promise<{ success: boolean; data: POSSession }> => {
-  try {
-    const { data } = await api.get(`/pos-sessions/${sessionId}/details`);
-    return data;
-  } catch (error: any) {
-    throw {
-      success: false,
-      message:
-        error.response?.data?.error?.message || "Failed to fetch POS session",
-    };
-  }
+  return fetchAPI(`/pos-sessions/${sessionId}/details`);
 };
 
 // Update POS session
@@ -70,58 +92,27 @@ export const updatePOSSession = async (
   sessionId: string,
   updateData: UpdatePOSSessionData
 ): Promise<{ success: boolean; data: POSSession }> => {
-  try {
-    const { data } = await api.put(
-      `/pos-sessions/${sessionId}/update`,
-      updateData
-    );
-    return data;
-  } catch (error: any) {
-    throw {
-      success: false,
-      message:
-        error.response?.data?.error?.message || "Failed to update POS session",
-    };
-  }
+  return fetchAPI(`/pos-sessions/${sessionId}/update`, {
+    method: "PUT",
+    body: JSON.stringify(updateData),
+  });
 };
 
 // Get POS session report
 export const getPOSSessionReport = async (sessionId: string) => {
-  try {
-    const { data } = await api.get(`/pos-sessions/${sessionId}/report`);
-    return data;
-  } catch (error: any) {
-    throw {
-      success: false,
-      message:
-        error.response?.data?.error?.message ||
-        "Failed to fetch session report",
-    };
-  }
+  return fetchAPI(`/pos-sessions/${sessionId}/report`);
 };
 
-// Get POS session orders with customer details
+// Get POS session orders
 export const getPOSSessionOrders = async (
   sessionId: string,
   page: number = 1,
   limit: number = 10
 ) => {
-  try {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
-    });
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
 
-    const { data } = await api.get(
-      `/pos-sessions/${sessionId}/orders?${params.toString()}`
-    );
-    return data;
-  } catch (error: any) {
-    throw {
-      success: false,
-      message:
-        error.response?.data?.error?.message ||
-        "Failed to fetch session orders",
-    };
-  }
+  return fetchAPI(`/pos-sessions/${sessionId}/orders?${params.toString()}`);
 };
