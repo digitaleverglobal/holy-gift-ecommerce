@@ -1,4 +1,27 @@
-import api from "@/lib/api";
+// =========================
+// Utility Fetch Wrapper
+// =========================
+
+async function fetchAPI<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const res = await fetch(`/api/admin/${url}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    ...options,
+  });
+
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err || "API Error");
+  }
+
+  return res.json() as Promise<T>;
+}
+
+// =========================
+// Interfaces (unchanged)
+// =========================
 
 export interface IncomePurpose {
   _id: string;
@@ -95,7 +118,11 @@ export interface CreateIncomePurposeData {
   purpose: string;
 }
 
-// Income Purpose APIs
+// =========================
+// Income Purpose APIs (FETCH)
+// =========================
+
+// GET LIST
 export const getIncomePurposes = async (params?: {
   page?: number;
   limit?: number;
@@ -103,40 +130,52 @@ export const getIncomePurposes = async (params?: {
   order?: "asc" | "desc";
   search?: string;
 }): Promise<IncomePurposesResponse> => {
-  const response = await api.get("/incomes/income-purposes", { params });
-  return response.data;
+  const query = params ? "?" + new URLSearchParams(params as any) : "";
+  return fetchAPI(`/incomes/income-purposes${query}`);
 };
 
+// GET SINGLE
 export const getIncomePurpose = async (
   id: string
 ): Promise<{ success: boolean; data: IncomePurpose }> => {
-  const response = await api.get(`/incomes/income-purposes/${id}`);
-  return response.data;
+  return fetchAPI(`/incomes/income-purposes/${id}`);
 };
 
+// CREATE
 export const createIncomePurpose = async (
   data: CreateIncomePurposeData
 ): Promise<{ success: boolean; data: IncomePurpose }> => {
-  const response = await api.post("/incomes/income-purposes", data);
-  return response.data;
+  return fetchAPI(`/incomes/income-purposes`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
 };
 
+// UPDATE
 export const updateIncomePurpose = async (
   id: string,
   data: CreateIncomePurposeData
 ): Promise<{ success: boolean; data: IncomePurpose }> => {
-  const response = await api.put(`/incomes/income-purposes/${id}`, data);
-  return response.data;
+  return fetchAPI(`/incomes/income-purposes/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
 };
 
+// DELETE
 export const deleteIncomePurpose = async (
   id: string
 ): Promise<{ success: boolean }> => {
-  const response = await api.delete(`/incomes/income-purposes/${id}`);
-  return response.data;
+  return fetchAPI(`/incomes/income-purposes/${id}`, {
+    method: "DELETE",
+  });
 };
 
-// Income APIs
+// =========================
+// Income APIs (FETCH)
+// =========================
+
+// GET LIST
 export const getIncomes = async (params?: {
   page?: number;
   limit?: number;
@@ -149,40 +188,48 @@ export const getIncomes = async (params?: {
   min_amount?: number;
   max_amount?: number;
 }): Promise<IncomesResponse> => {
-  const response = await api.get("/incomes", { params });
-  return response.data;
+  const query = params ? "?" + new URLSearchParams(params as any) : "";
+  return fetchAPI(`/incomes${query}`);
 };
 
+// SUMMARY
 export const getIncomesSummary = async (): Promise<IncomeSummaryResponse> => {
-  const response = await api.get("/incomes?summary=true");
-  return response.data;
+  return fetchAPI(`/incomes?summary=true`);
 };
 
+// GET SINGLE
 export const getIncome = async (
   id: string
 ): Promise<{ success: boolean; data: Income }> => {
-  const response = await api.get(`/incomes/${id}`);
-  return response.data;
+  return fetchAPI(`/incomes/${id}`);
 };
 
+// CREATE
 export const createIncome = async (
   data: CreateIncomeData
 ): Promise<{ success: boolean; data: Income }> => {
-  const response = await api.post("/incomes", data);
-  return response.data;
+  return fetchAPI(`/incomes`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
 };
 
+// UPDATE
 export const updateIncome = async (
   id: string,
   data: UpdateIncomeData
 ): Promise<{ success: boolean; data: Income }> => {
-  const response = await api.put(`/incomes/${id}`, data);
-  return response.data;
+  return fetchAPI(`/incomes/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
 };
 
+// DELETE
 export const deleteIncome = async (
   id: string
 ): Promise<{ success: boolean }> => {
-  const response = await api.delete(`/incomes/${id}`);
-  return response.data;
+  return fetchAPI(`/incomes/${id}`, {
+    method: "DELETE",
+  });
 };

@@ -1,10 +1,29 @@
-import api from "@/lib/api";
 import {
   Collection,
   CollectionFilters,
   CollectionResponse,
   CollectionStatsResponse,
 } from "../../types/collection.types";
+
+const BASE_URL = ""; // keep empty to use relative API routes (same domain)
+
+async function fetchAPI<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${BASE_URL}${url}`, {
+    headers: {
+      "Content-Type": "application/json",
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `API Error (${response.status}): ${errorText || response.statusText}`
+    );
+  }
+
+  return response.json();
+}
 
 export const collectionsApi = {
   // Get all collections with filters
@@ -21,30 +40,29 @@ export const collectionsApi = {
     if (filters.status) params.append("status", filters.status);
     if (filters.summary) params.append("summary", "true");
 
-    const response = await api.get(`/collections?${params.toString()}`);
-    return response.data;
+    return fetchAPI(`/collections?${params.toString()}`);
   },
 
   // Get collection statistics
   getStats: async (): Promise<CollectionStatsResponse> => {
-    const response = await api.get("/collections?summary=true");
-    return response.data;
+    return fetchAPI("/collections?summary=true");
   },
 
   // Get collection by ID
   getById: async (
     id: string
   ): Promise<{ success: boolean; data: Collection; timestamp: string }> => {
-    const response = await api.get(`/collections/${id}`);
-    return response.data;
+    return fetchAPI(`/collections/${id}`);
   },
 
   // Create new collection
   create: async (
     data: Partial<Collection>
   ): Promise<{ success: boolean; data: Collection; timestamp: string }> => {
-    const response = await api.post("/collections", data);
-    return response.data;
+    return fetchAPI(`/collections`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   },
 
   // Update collection
@@ -52,16 +70,19 @@ export const collectionsApi = {
     id: string,
     data: Partial<Collection>
   ): Promise<{ success: boolean; data: Collection; timestamp: string }> => {
-    const response = await api.put(`/collections/${id}`, data);
-    return response.data;
+    return fetchAPI(`/collections/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
   },
 
   // Delete collection
   delete: async (
     id: string
   ): Promise<{ success: boolean; message: string; timestamp: string }> => {
-    const response = await api.delete(`/collections/${id}`);
-    return response.data;
+    return fetchAPI(`/collections/${id}`, {
+      method: "DELETE",
+    });
   },
 
   // Toggle collection status

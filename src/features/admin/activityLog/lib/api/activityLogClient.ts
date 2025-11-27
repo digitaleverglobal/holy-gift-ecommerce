@@ -1,5 +1,5 @@
-import api from "@/lib/api";
-
+// Using native fetch instead of axios instance to keep requests simple and
+// ensure credentials are included when calling the backend URL.
 export interface ActivityLog {
   _id: string;
   user_id: {
@@ -40,6 +40,17 @@ export const fetchActivityLogs = async (
     limit: limit.toString(),
   });
 
-  const response = await api.get(`/activity-logs?${queryParams}`);
-  return response.data;
+  const url = `/api/admin/activity-logs?${queryParams.toString()}`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+  });
+
+  const json = await res.json();
+  if (!res.ok)
+    throw new Error(
+      json?.error?.message || json?.message || "Failed to fetch activity logs"
+    );
+  return json as ActivityLogResponse;
 };

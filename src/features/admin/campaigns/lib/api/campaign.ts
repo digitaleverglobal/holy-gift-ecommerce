@@ -1,4 +1,3 @@
-import api from "@/lib/api";
 import {
   Campaign,
   CampaignFilters,
@@ -19,30 +18,72 @@ export const campaignsApi = {
     if (filters.status) params.append("status", filters.status);
     if (filters.summary) params.append("summary", "true");
 
-    const response = await api.get(`/campaigns?${params.toString()}`);
-    return response.data;
+    const res = await fetch(`/api/admin/campaigns?${params.toString()}`, {
+      credentials: "include",
+    });
+
+    const json = await res.json();
+    if (!res.ok) {
+      const msg =
+        json?.error?.message || json?.message || "Failed to fetch campaigns";
+      throw new Error(msg);
+    }
+
+    return json;
   },
 
   // Get campaign statistics
   getStats: async (): Promise<CampaignStatsResponse> => {
-    const response = await api.get("/campaigns?summary=true");
-    return response.data;
+    const res = await fetch(`/api/admin/campaigns?summary=true`, {
+      credentials: "include",
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      const msg =
+        json?.error?.message ||
+        json?.message ||
+        "Failed to fetch campaign stats";
+      throw new Error(msg);
+    }
+    return json;
   },
 
   // Get campaign by ID
   getById: async (
     id: string
   ): Promise<{ success: boolean; data: Campaign; timestamp: string }> => {
-    const response = await api.get(`/campaigns/${id}`);
-    return response.data;
+    const res = await fetch(`/api/admin/campaigns/${id}`, {
+      credentials: "include",
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      const msg =
+        json?.error?.message || json?.message || "Failed to fetch campaign";
+      throw new Error(msg);
+    }
+    return json;
   },
 
   // Create new campaign
   create: async (
     data: Partial<Campaign>
   ): Promise<{ success: boolean; data: Campaign; timestamp: string }> => {
-    const response = await api.post("/campaigns", data);
-    return response.data;
+    const res = await fetch(`/api/admin/campaigns`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(data),
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      const msg =
+        json?.error?.message || json?.message || "Failed to create campaign";
+      throw new Error(msg);
+    }
+
+    return json;
   },
 
   // Update campaign
@@ -50,16 +91,42 @@ export const campaignsApi = {
     id: string,
     data: Partial<Campaign>
   ): Promise<{ success: boolean; data: Campaign; timestamp: string }> => {
-    const response = await api.put(`/campaigns/${id}`, data);
-    return response.data;
+    const res = await fetch(`/api/admin/campaigns/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(data),
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      const msg =
+        json?.error?.message || json?.message || "Failed to update campaign";
+      throw new Error(msg);
+    }
+
+    return json;
   },
 
   // Delete campaign
   delete: async (
     id: string
   ): Promise<{ success: boolean; message: string; timestamp: string }> => {
-    const response = await api.delete(`/campaigns/${id}`);
-    return response.data;
+    const res = await fetch(`/api/admin/campaigns/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+
+    const json = await res.json();
+
+    if (!res.ok) {
+      const msg =
+        json?.error?.message || json?.message || "Failed to delete campaign";
+      throw new Error(msg);
+    }
+
+    return json;
   },
 
   // Toggle campaign status

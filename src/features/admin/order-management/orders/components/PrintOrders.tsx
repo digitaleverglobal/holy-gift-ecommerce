@@ -12,8 +12,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import * as XLSX from "xlsx";
-import api from "@/lib/api";
-import { AxiosError } from "axios";
+// use native fetch for admin order print
 import { toast } from "sonner";
 import {
   ColumnDef,
@@ -289,24 +288,37 @@ const PrintOrders = () => {
       if (debouncedSearch.trim()) {
         params.append("search", debouncedSearch.trim());
       }
-      const response = await api.get(`/order/print?${params.toString()}`);
-      if (response?.data) {
-        const { data } = response.data.data;
-        setOrdersData(data);
-        setTotalItems(data.length);
+      const res = await fetch(`/api/admin/order/print?${params.toString()}`, {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          json?.error?.message || json?.message || "Failed to fetch orders"
+        );
+      }
 
-        // Show warning if we hit the maximum limit (might indicate more data available)
-        if (data.length >= MAX_RECORDS_TO_LOAD) {
-          toast.warning(
-            `Loaded ${MAX_RECORDS_TO_LOAD} records (maximum). There might be more data available.`
-          );
-        }
+      // server response shape: { success, data: { data: [...] } }
+      const data = json?.data?.data || [];
+      setOrdersData(data);
+      setTotalItems(Array.isArray(data) ? data.length : 0);
+
+      if (Array.isArray(data) && data.length >= MAX_RECORDS_TO_LOAD) {
+        toast.warning(
+          `Loaded ${MAX_RECORDS_TO_LOAD} records (maximum). There might be more data available.`
+        );
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Error fetching orders:", error);
-      if (error instanceof AxiosError) {
-        toast.error(error.message);
-      }
+      const message =
+        error instanceof Error
+          ? error.message
+          : typeof error === "string"
+          ? error
+          : "Failed to fetch orders";
+      toast.error(message);
       setOrdersData([]);
       setTotalItems(0);
     } finally {
