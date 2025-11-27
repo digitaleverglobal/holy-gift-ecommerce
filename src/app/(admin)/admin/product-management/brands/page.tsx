@@ -40,7 +40,7 @@ export default async function Page({
     <StrictUserPermissionsWrapper permission={PERMISSIONS.BRANDS.VIEW}>
       <Breadcrumbs items={breadcrumbsItems} />
       <BrandsPage
-        brandsData={brandsResponse.data}
+        brandsData={brandsResponse.data!!}
         brandsSummaryResponse={brandsSummaryResponse}
         user={session?.user}
       />

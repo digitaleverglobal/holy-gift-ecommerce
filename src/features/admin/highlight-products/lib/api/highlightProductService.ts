@@ -1,4 +1,29 @@
-import api from "@/lib/api";
+// ---------------------------------------
+// Generic Fetch Helper
+// ---------------------------------------
+const BASE_URL = "/api/admin"; // same-origin backend (no NEXT_PUBLIC_API_URL)
+
+async function fetchAPI<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${BASE_URL}${url}`, {
+    headers: {
+      "Content-Type": "application/json",
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `API Error (${response.status}): ${errorText || response.statusText}`
+    );
+  }
+
+  return response.json();
+}
+
+// ---------------------------------------
+// Imports
+// ---------------------------------------
 import {
   HighlightProductType,
   HighlightProduct,
@@ -12,7 +37,9 @@ import {
   UpdateHighlightProductRequest,
 } from "../../types";
 
-// Highlight Product Type APIs
+// ---------------------------------------
+// Highlight Product Types APIs
+// ---------------------------------------
 export const getHighlightProductTypes = async (params?: {
   page?: number;
   limit?: number;
@@ -22,46 +49,61 @@ export const getHighlightProductTypes = async (params?: {
   status?: string;
   include_products?: boolean;
 }): Promise<HighlightProductTypesResponse> => {
-  const response = await api.get("/highlight-product-types", { params });
-  return response.data;
+  const query = new URLSearchParams();
+
+  if (params?.page) query.append("page", params.page.toString());
+  if (params?.limit) query.append("limit", params.limit.toString());
+  if (params?.sort) query.append("sort", params.sort);
+  if (params?.order) query.append("order", params.order);
+  if (params?.search) query.append("search", params.search);
+  if (params?.status) query.append("status", params.status);
+  if (params?.include_products)
+    query.append("include_products", params.include_products.toString());
+
+  return fetchAPI(`/highlight-product-types?${query.toString()}`);
 };
 
 export const getHighlightProductType = async (
   id: string
 ): Promise<{ success: boolean; data: HighlightProductType }> => {
-  const response = await api.get(`/highlight-product-types/${id}`);
-  return response.data;
+  return fetchAPI(`/highlight-product-types/${id}`);
 };
 
 export const createHighlightProductType = async (
   data: CreateHighlightProductTypeRequest
 ): Promise<{ success: boolean; data: HighlightProductType }> => {
-  const response = await api.post("/highlight-product-types", data);
-  return response.data;
+  return fetchAPI(`/highlight-product-types`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
 };
 
 export const updateHighlightProductType = async (
   id: string,
   data: UpdateHighlightProductTypeRequest
 ): Promise<{ success: boolean; data: HighlightProductType }> => {
-  const response = await api.put(`/highlight-product-types/${id}`, data);
-  return response.data;
+  return fetchAPI(`/highlight-product-types/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
 };
 
 export const deleteHighlightProductType = async (
   id: string
 ): Promise<{ success: boolean; message: string; deletedProducts?: number }> => {
-  const response = await api.delete(`/highlight-product-types/${id}`);
-  return response.data;
+  return fetchAPI(`/highlight-product-types/${id}`, {
+    method: "DELETE",
+  });
 };
 
 export const getHighlightProductTypesSummary =
   async (): Promise<HighlightProductTypeSummaryResponse> => {
-    const response = await api.get("/highlight-product-types?summary=true");
-    return response.data;
+    return fetchAPI(`/highlight-product-types?summary=true`);
   };
 
+// ---------------------------------------
 // Highlight Product APIs
+// ---------------------------------------
 export const getHighlightProducts = async (params?: {
   page?: number;
   limit?: number;
@@ -72,41 +114,55 @@ export const getHighlightProducts = async (params?: {
   highlight_type_id?: string;
   populate?: boolean;
 }): Promise<HighlightProductsResponse> => {
-  const response = await api.get("/highlight-products", { params });
-  return response.data;
+  const query = new URLSearchParams();
+
+  if (params?.page) query.append("page", params.page.toString());
+  if (params?.limit) query.append("limit", params.limit.toString());
+  if (params?.sort) query.append("sort", params.sort);
+  if (params?.order) query.append("order", params.order);
+  if (params?.search) query.append("search", params.search);
+  if (params?.status) query.append("status", params.status);
+  if (params?.highlight_type_id)
+    query.append("highlight_type_id", params.highlight_type_id);
+  if (params?.populate) query.append("populate", params.populate.toString());
+
+  return fetchAPI(`/highlight-products?${query.toString()}`);
 };
 
 export const getHighlightProduct = async (
   id: string
 ): Promise<{ success: boolean; data: HighlightProduct }> => {
-  const response = await api.get(`/highlight-products/${id}`);
-  return response.data;
+  return fetchAPI(`/highlight-products/${id}`);
 };
 
 export const createHighlightProduct = async (
   data: CreateHighlightProductRequest
 ): Promise<{ success: boolean; data: HighlightProduct }> => {
-  const response = await api.post("/highlight-products", data);
-  return response.data;
+  return fetchAPI(`/highlight-products`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
 };
 
 export const updateHighlightProduct = async (
   id: string,
   data: UpdateHighlightProductRequest
 ): Promise<{ success: boolean; data: HighlightProduct }> => {
-  const response = await api.put(`/highlight-products/${id}`, data);
-  return response.data;
+  return fetchAPI(`/highlight-products/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
 };
 
 export const deleteHighlightProduct = async (
   id: string
 ): Promise<{ success: boolean; message: string }> => {
-  const response = await api.delete(`/highlight-products/${id}`);
-  return response.data;
+  return fetchAPI(`/highlight-products/${id}`, {
+    method: "DELETE",
+  });
 };
 
 export const getHighlightProductsSummary =
   async (): Promise<HighlightProductSummaryResponse> => {
-    const response = await api.get("/highlight-products?summary=true");
-    return response.data;
+    return fetchAPI(`/highlight-products?summary=true`);
   };

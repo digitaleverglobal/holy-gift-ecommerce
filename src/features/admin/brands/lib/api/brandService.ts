@@ -29,8 +29,22 @@ export const getBrand = async (
 export const createBrand = async (
   data: CreateBrandData
 ): Promise<{ success: boolean; data: Brand }> => {
-  const response = await api.post("/brands", data);
-  return response.data;
+  const res = await fetch(`/api/admin/brands`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(data),
+  });
+
+  const json = await res.json();
+
+  if (!res.ok) {
+    const msg =
+      json?.error?.message || json?.message || "Failed to create brand";
+    throw new Error(msg);
+  }
+
+  return json;
 };
 
 export const updateBrand = async (
