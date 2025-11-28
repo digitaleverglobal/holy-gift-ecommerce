@@ -39,10 +39,10 @@ export const sslCommerzInit = async (
         "SSLCommerz credentials are not set"
       );
     }
-    if (!env.NEXT_PUBLIC_BASE_URL) {
+    if (!env.BASE_URL) {
       return createSuccessResponse(null, 500, "Base URL is not set");
     }
-
+    console.log(`BASE URL from payment: ${process.env.BASE_URL}`);
     const tran_id = generateTranId("TXN");
     const init_url =
       env.SSLCOMMERZ_MODE === "live"
@@ -58,14 +58,11 @@ export const sslCommerzInit = async (
     formData.append("tran_id", tran_id);
     formData.append(
       "success_url",
-      `${env.NEXT_PUBLIC_BASE_URL}/api/payment/success?session_id=${tran_id}`
+      `${env.BASE_URL}/api/payment/success?session_id=${tran_id}`
     );
-    formData.append("fail_url", `${env.NEXT_PUBLIC_BASE_URL}/api/payment/fail`);
-    formData.append(
-      "cancel_url",
-      `${env.NEXT_PUBLIC_BASE_URL}/api/payment/cancel`
-    );
-    formData.append("ipn_url", `${env.NEXT_PUBLIC_BASE_URL}/api/webhook/ssl`);
+    formData.append("fail_url", `${env.BASE_URL}/api/payment/fail`);
+    formData.append("cancel_url", `${env.BASE_URL}/api/payment/cancel`);
+    formData.append("ipn_url", `${env.BASE_URL}/api/webhook/ssl`);
     formData.append("shipping_method", "Courier");
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
