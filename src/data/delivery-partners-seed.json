@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Redx",
+    "partner_code": "REDX",
+    "description": "Please provide your Redx credentials to integrate Redx",
+    "icon": "https://merchant.zatiqeasy.com/assets/redx.png",
+    "is_active": false,
+    "sandbox": false,
+    "access_token": "YOUR_REDX_ACCESS_TOKEN"
+  },
+  {
+    "name": "Pathao",
+    "partner_code": "PATHAO",
+    "description": "Please provide your Pathao credentials to integrate Pathao",
+    "icon": "https://merchant.zatiqeasy.com/assets/pathao.png",
+    "is_active": false,
+    "test_store_id": "test_store",
+    "store_id": "YOUR_STORE_ID",
+    "client_id": "YOUR_CLIENT_ID",
+    "client_secret": "YOUR_CLIENT_SECRET",
+    "username": "YOUR_USERNAME",
+    "password": "YOUR_PASSWORD"
+  },
+  {
+    "name": "Steadfast Delivery",
+    "partner_code": "STEADFAST",
+    "description": "Please provide your Steadfast credentials to integrate Steadfast",
+    "icon": "https://merchant.zatiqeasy.com/assets/steadfast.png",
+    "is_active": false,
+    "api_key": "YOUR_API_KEY",
+    "secret_key": "YOUR_SECRET_KEY"
+  }
+]

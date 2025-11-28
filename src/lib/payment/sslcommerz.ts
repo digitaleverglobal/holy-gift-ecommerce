@@ -44,7 +44,10 @@ export const sslCommerzInit = async (
     }
 
     const tran_id = generateTranId("TXN");
-    const init_url = `https://sandbox.sslcommerz.com/gwprocess/v4/api.php`;
+    const init_url =
+      env.SSLCOMMERZ_MODE === "live"
+        ? "https://securepay.sslcommerz.com/gwprocess/v4/api.php"
+        : "https://sandbox.sslcommerz.com/gwprocess/v4/api.php";
 
     const formData = new FormData();
 
