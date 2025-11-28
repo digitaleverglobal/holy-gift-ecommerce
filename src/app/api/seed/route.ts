@@ -8,6 +8,7 @@ import SMSConfigModel from "@/features/admin/sms/schema/smsConfigSchema";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
+import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 
 import permissionsSeedData from "@/data/permissions-seed.json";
 import smsTemplatesSeedData from "@/data/sms-templates-seed.json";
@@ -30,6 +31,7 @@ export async function POST() {
       superAdmin: { inserted: 0, skipped: false },
       deliveryPartners: { inserted: 0, skipped: false },
       deliveryCharges: { inserted: 0, skipped: false },
+      orderSource: { inserted: 0, skipped: false },
     };
 
     // Seed Permissions
@@ -128,6 +130,19 @@ export async function POST() {
       results.deliveryCharges.skipped = true;
     }
 
+    // Seed Order Source
+    const existingOrderSource = await OrderSourceModel.countDocuments();
+    if (existingOrderSource === 0) {
+      await OrderSourceModel.create({
+        name: "landing page",
+        is_active: true,
+        is_default: true,
+      });
+      results.orderSource.inserted = 1;
+    } else {
+      results.orderSource.skipped = true;
+    }
+
     const totalInserted =
       results.permissions.inserted +
       results.smsTemplates.inserted +
@@ -136,7 +151,8 @@ export async function POST() {
       results.smsConfig.inserted +
       results.superAdmin.inserted +
       results.deliveryPartners.inserted +
-      results.deliveryCharges.inserted;
+      results.deliveryCharges.inserted +
+      results.orderSource.inserted;
 
     return NextResponse.json({
       success: true,
