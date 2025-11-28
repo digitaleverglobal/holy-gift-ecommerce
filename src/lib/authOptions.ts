@@ -73,7 +73,7 @@ export const authOptions: NextAuthOptions = {
     updateAge: 60 * 60 * 6, // 6 hours
   },
   pages: {
-    signIn: "/",
+    signIn: "/admin/login",
   },
   secret: env.NEXTAUTH_SECRET,
   callbacks: {
