@@ -16,6 +16,8 @@ export async function POST(request: NextRequest) {
     console.log("SSL COMMERZ REQUEST URL:: =====>", request.url);
     console.log("SSL COMMERZ REQUEST URL 2:: =====>", getBaseUrl());
     console.log(`Transaction ID:: =====> ${tran_id}`);
+    console.log(`BASE URL: ${process.env.BASE_URL}`);
+    console.log(`NEXT PUBLIC BASE URL: ${process.env.NEXT_PUBLIC_BASE_URL}`);
     // If we have the order_id (value_a), redirect to order success page
     if (value_a) {
       return NextResponse.redirect(
