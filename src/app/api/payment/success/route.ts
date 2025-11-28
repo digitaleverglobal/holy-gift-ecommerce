@@ -2,6 +2,10 @@ import { NextResponse, NextRequest } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
 
+const getBaseUrl = () => {
+  return process.env.NEXT_PUBLIC_BASE_URL;
+};
+
 // Success redirection handler for SSLCommerz
 export async function POST(request: NextRequest) {
   try {
@@ -13,7 +17,7 @@ export async function POST(request: NextRequest) {
     // If we have the order_id (value_a), redirect to order success page
     if (value_a) {
       return NextResponse.redirect(
-        new URL(`/order/success?order_id=${value_a}`, request.url),
+        new URL(`/order/success?order_id=${value_a}`, getBaseUrl()),
         303
       );
     }
@@ -24,19 +28,27 @@ export async function POST(request: NextRequest) {
       const order = await OrderModel.findOne({
         transaction_id: tran_id,
       }).lean();
+      console.log("SSL COMMERZ REQUEST URL:: =====>", request.url);
+      console.log("SSL COMMERZ REQUEST URL 2:: =====>", getBaseUrl());
       if (order) {
         return NextResponse.redirect(
-          new URL(`/order/success?order_id=${order._id}`, request.url),
+          new URL(`/order/success?order_id=${order._id}`, getBaseUrl()),
           303
         );
       }
     }
 
     // If no order found, redirect to a generic success page
-    return NextResponse.redirect(new URL(`/payment/success`, request.url), 303);
+    return NextResponse.redirect(
+      new URL(`/payment/success`, getBaseUrl()),
+      303
+    );
   } catch (error) {
     console.error("Payment success redirect error:", error);
-    return NextResponse.redirect(new URL(`/payment/success`, request.url), 303);
+    return NextResponse.redirect(
+      new URL(`/payment/success`, getBaseUrl()),
+      303
+    );
   }
 }
 
@@ -58,7 +70,7 @@ export async function GET(request: NextRequest) {
     // If we have the order_id, redirect to order success page
     if (order_id) {
       return NextResponse.redirect(
-        new URL(`/order/success?order_id=${order_id}`, request.url),
+        new URL(`/order/success?order_id=${order_id}`, getBaseUrl()),
         303
       );
     }
@@ -71,16 +83,22 @@ export async function GET(request: NextRequest) {
       }).lean();
       if (order) {
         return NextResponse.redirect(
-          new URL(`/order/success?order_id=${order._id}`, request.url),
+          new URL(`/order/success?order_id=${order._id}`, getBaseUrl()),
           303
         );
       }
     }
 
     // If no order found, redirect to a generic success page
-    return NextResponse.redirect(new URL(`/payment/success`, request.url), 303);
+    return NextResponse.redirect(
+      new URL(`/payment/success`, getBaseUrl()),
+      303
+    );
   } catch (error) {
     console.error("Payment success GET redirect error:", error);
-    return NextResponse.redirect(new URL(`/payment/success`, request.url), 303);
+    return NextResponse.redirect(
+      new URL(`/payment/success`, getBaseUrl()),
+      303
+    );
   }
 }
