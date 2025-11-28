@@ -13,7 +13,9 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const value_a = formData.get("value_a") as string; // order_id
     const tran_id = formData.get("tran_id") as string;
-
+    console.log("SSL COMMERZ REQUEST URL:: =====>", request.url);
+    console.log("SSL COMMERZ REQUEST URL 2:: =====>", getBaseUrl());
+    console.log(`Transaction ID:: =====> ${tran_id}`);
     // If we have the order_id (value_a), redirect to order success page
     if (value_a) {
       return NextResponse.redirect(
