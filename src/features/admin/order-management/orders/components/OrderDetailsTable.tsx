@@ -1728,10 +1728,7 @@ Due: ${row.original.due_amount}
           )}
 
           {/* Send to Steadfast Section - Only show when in confirmed tab or viewing confirmed orders */}
-          {(query.ref === "confirmed" ||
-            selectedRows.some(
-              (order) => order.order_status === "confirmed"
-            )) && (
+          {query.ref === "confirmed" && (
             <StrictUserPermissionsWrapper
               permission={PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION}
             >
