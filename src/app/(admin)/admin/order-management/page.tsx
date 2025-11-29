@@ -75,6 +75,7 @@ async function fetchOrdersData(
               Cookie: cookieHeader,
             },
             cache: "no-store",
+            next: { revalidate: 0 }, // Disable caching for real-time data
           });
 
           if (!response.ok) {

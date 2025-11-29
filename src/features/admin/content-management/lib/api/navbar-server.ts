@@ -13,7 +13,6 @@ export async function getCachedNavbarItems(): Promise<NavbarResponse> {
         },
       }
     );
-
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
