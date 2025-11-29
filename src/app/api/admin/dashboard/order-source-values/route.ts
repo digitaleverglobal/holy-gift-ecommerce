@@ -61,8 +61,6 @@ export async function GET(request: NextRequest) {
       },
     ]);
 
-    console.log("Order source value stats:", orderSourceValueStats);
-
     // Transform the data for the response
     const orderSourceValueDistribution = orderSourceValueStats.reduce(
       (acc, stat) => {

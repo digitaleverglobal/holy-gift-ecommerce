@@ -199,8 +199,6 @@ export async function POST(req: NextRequest) {
   try {
     const { phone_number } = await req.json();
 
-    console.log("Fraud checker API called with phone:", phone_number);
-
     if (!phone_number) {
       return NextResponse.json(
         { error: "Phone number is required" },

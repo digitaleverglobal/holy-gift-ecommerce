@@ -62,11 +62,6 @@ export async function GET(request: NextRequest) {
     // Convert Set to Array for MongoDB query
     const searchPatterns = Array.from(phonePatterns);
 
-    console.log(
-      `Input: ${originalPhone}, Mobile: ${mobileNumber}, Normalized: ${normalizedPhone}`
-    );
-    console.log(`Searching for phone patterns:`, searchPatterns);
-
     // Find customer by trying different phone number formats
     const customer = await CustomerModel.findOne({
       phone: { $in: searchPatterns },

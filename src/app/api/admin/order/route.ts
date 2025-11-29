@@ -131,11 +131,8 @@ async function transformFormDataToOrderData(formData: any, session: any) {
     );
   }
   const normalizedPhone = "+88" + localMsisdn;
-  console.log("Normalized Phone:", normalizedPhone);
-  console.log("Form Data Mobile:", formData);
   // Find or create customer
   let customer = await CustomerModel.findOne({ phone: normalizedPhone });
-  console.log("Customer found:", customer);
   const isNewCustomer = !customer;
   if (!customer) {
     // Validate required fields

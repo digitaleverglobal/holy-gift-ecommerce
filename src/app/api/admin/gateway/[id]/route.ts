@@ -49,10 +49,8 @@ export async function PUT(
     const { id } = await params;
 
     const body = await request.json();
-    console.log("Body:", body);
     // Validate request using discriminated union
     const parsed = UpdateGatewaySchema.parse(body);
-    console.log("Parsed: ", parsed);
     // Find existing gateway
     const gateway = await PaymentGatewayModel.findById(id);
     if (!gateway) {

@@ -30,7 +30,6 @@ async function EditPreOrderContent({ params }: PageProps) {
         getOrderSourcesServer(),
         getAdminsServer(),
       ]);
-    console.log(preOrderDetailsData);
     if (!preOrderDetailsData.success || !preOrderDetailsData.data) {
       notFound();
     }

@@ -21,7 +21,6 @@ export default async function Page({
     status: params.status as string,
     search: params.search as string,
   });
-  console.log(collectionsResponse);
   const collectionStatsResponse = getCollectionStats();
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },

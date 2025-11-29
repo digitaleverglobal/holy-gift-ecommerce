@@ -19,7 +19,6 @@ export async function GET() {
     // Check if collection is empty
     const count = await PaymentGatewayModel.countDocuments();
     if (count === 0) {
-      console.log("Count:", count);
       const defaults = [
         {
           title: "Cash on Delivery",
@@ -42,7 +41,6 @@ export async function GET() {
       ];
 
       const result = await PaymentGatewayModel.insertMany(defaults);
-      console.log("Result::: ", result);
     }
 
     // Return all gateways
