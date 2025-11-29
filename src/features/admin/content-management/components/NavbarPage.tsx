@@ -371,7 +371,7 @@ const NavbarPage: React.FC<NavbarPageProps> = ({
       </div>
 
       {/* Site Configuration Card */}
-      <Card>
+      <Card className="gap-2">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <div className="w-5 h-5 flex items-center justify-center text-lg">
@@ -398,7 +398,9 @@ const NavbarPage: React.FC<NavbarPageProps> = ({
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="font-medium">Logo</p>
+                <p className="font-medium">
+                  {siteConfig?.site_name || "Site Name"}
+                </p>
                 <p className="text-sm text-muted-foreground truncate">
                   {siteConfig?.logo ? "Configured" : "Not set"}
                 </p>

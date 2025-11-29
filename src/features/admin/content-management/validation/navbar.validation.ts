@@ -47,6 +47,10 @@ export const navbarItemParamsSchema = z.object({
 });
 
 export const siteConfigSchema = z.object({
+  site_name: z
+    .string()
+    .max(100, "Site name cannot exceed 100 characters")
+    .optional(),
   logo: z.string().optional(),
   favicon: z.string().optional(),
   customer_support_number: z
