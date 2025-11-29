@@ -48,7 +48,7 @@ export const sslCommerzInit = async (
       env.SSLCOMMERZ_MODE === "live"
         ? "https://securepay.sslcommerz.com/gwprocess/v4/api.php"
         : "https://sandbox.sslcommerz.com/gwprocess/v4/api.php";
-
+    console.log("SSL URL::=====>", init_url);
     const formData = new FormData();
 
     formData.append("store_id", store_id);
@@ -68,10 +68,10 @@ export const sslCommerzInit = async (
     formData.append("product_category", "Electronics");
     formData.append("product_profile", "general");
     formData.append("cus_name", `${paymentOption.name}`);
-    formData.append(
-      "cus_email",
-      `${paymentOption.email || "johndoe@example.com"}`
-    );
+    // formData.append(
+    //   "cus_email",
+    //   `${paymentOption.email || "johndoe@example.com"}`
+    // );
     formData.append("cus_add1", `${paymentOption.address || ""}`);
     formData.append("cus_add2", "Customer Address 2");
     formData.append("cus_city", `${paymentOption.district || ""}`);
@@ -87,8 +87,8 @@ export const sslCommerzInit = async (
     formData.append("ship_state", "Shipping State");
     formData.append("ship_postcode", "54321");
     formData.append("ship_country", "Bangladesh");
-    formData.append("multi_card_name", "mastercard,visa");
-    formData.append("num_of_card", "1");
+    // formData.append("multi_card_name", "mastercard,visa");
+    // formData.append("num_of_card", "1");
     formData.append(
       "product_id",
       paymentOption.product_variant_id?.join(",") || ""
