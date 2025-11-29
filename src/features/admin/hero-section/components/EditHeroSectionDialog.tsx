@@ -35,7 +35,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Loader2, Edit, ImageIcon, X, Search } from "lucide-react";
 
@@ -43,10 +55,7 @@ import {
   updateHeroSection,
   getHeroSectionById,
 } from "../lib/api/heroSectionService";
-import {
-  UpdateHeroSectionRequest,
-  HeroSection,
-} from "../types/hero-section.types";
+import { UpdateHeroSectionRequest } from "../types/hero-section.types";
 import { updateHeroSectionSchema } from "../validation/hero-section.validation";
 
 interface FileWithPreview extends File {
@@ -81,20 +90,28 @@ export function EditHeroSectionDialog({
   const [bannerImage, setBannerImage] = useState<FileWithPreview | null>(null);
   const [currentImageUrl, setCurrentImageUrl] = useState<string>("");
   const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
-  const [searchTerm1, setSearchTerm1] = useState("");
-  const [searchTerm2, setSearchTerm2] = useState("");
-  const [searchTerm3, setSearchTerm3] = useState("");
+  const [openPopover1, setOpenPopover1] = useState(false);
+  const [openPopover2, setOpenPopover2] = useState(false);
+  const [openPopover3, setOpenPopover3] = useState(false);
 
   const form = useForm<UpdateHeroSectionRequest>({
     resolver: zodResolver(updateHeroSectionSchema),
     defaultValues: {
       banner_image: "",
-      feature_product_1: "none",
-      feature_product_2: "none",
-      feature_product_3: "none",
+      feature_product_1: "",
+      feature_product_2: "",
+      feature_product_3: "",
       status: "active",
     },
   });
+
+  // Helper functions to get display values
+  const getDisplayValue = (productId: string | undefined) => {
+    if (!productId || productId === "none")
+      return "None - Remove featured product";
+    const product = availableProducts.find((p) => p._id === productId);
+    return product ? product.title : "None - Remove featured product";
+  };
 
   // Fetch available products when dialog opens
   useEffect(() => {
@@ -163,9 +180,9 @@ export function EditHeroSectionDialog({
         const heroSection = response.data;
         form.reset({
           banner_image: heroSection.banner_image,
-          feature_product_1: heroSection.feature_product_1 || "none",
-          feature_product_2: heroSection.feature_product_2 || "none",
-          feature_product_3: heroSection.feature_product_3 || "none",
+          feature_product_1: heroSection.feature_product_1 || "",
+          feature_product_2: heroSection.feature_product_2 || "",
+          feature_product_3: heroSection.feature_product_3 || "",
           status: heroSection.status,
         });
         setCurrentImageUrl(heroSection.banner_image);
@@ -208,15 +225,21 @@ export function EditHeroSectionDialog({
       const submitData: UpdateHeroSectionRequest = {
         banner_image: imageUrl || currentImageUrl,
         feature_product_1:
-          data.feature_product_1 && data.feature_product_1 !== "none"
+          data.feature_product_1 &&
+          data.feature_product_1 !== "none" &&
+          data.feature_product_1.trim() !== ""
             ? data.feature_product_1
             : undefined,
         feature_product_2:
-          data.feature_product_2 && data.feature_product_2 !== "none"
+          data.feature_product_2 &&
+          data.feature_product_2 !== "none" &&
+          data.feature_product_2.trim() !== ""
             ? data.feature_product_2
             : undefined,
         feature_product_3:
-          data.feature_product_3 && data.feature_product_3 !== "none"
+          data.feature_product_3 &&
+          data.feature_product_3 !== "none" &&
+          data.feature_product_3.trim() !== ""
             ? data.feature_product_3
             : undefined,
         status: data.status,
@@ -250,12 +273,15 @@ export function EditHeroSectionDialog({
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
-      form.reset();
+      form.reset({
+        banner_image: "",
+        feature_product_1: "",
+        feature_product_2: "",
+        feature_product_3: "",
+        status: "active",
+      });
       setBannerImage(null);
       setCurrentImageUrl("");
-      setSearchTerm1("");
-      setSearchTerm2("");
-      setSearchTerm3("");
     }
     onOpenChange(newOpen);
   };
@@ -342,64 +368,80 @@ export function EditHeroSectionDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Featured Product 1</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
+                      <Popover
+                        open={openPopover1}
+                        onOpenChange={setOpenPopover1}
                       >
-                        <FormControl>
-                          <SelectTrigger className="cursor-pointer w-full border-purple-200 focus:border-purple-400">
-                            <SelectValue placeholder="Select featured product 1" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <div className="p-2">
-                            <div className="relative">
-                              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                placeholder="Search products..."
-                                value={searchTerm1}
-                                onChange={(e) => setSearchTerm1(e.target.value)}
-                                className="pl-8"
-                              />
-                            </div>
-                          </div>
-                          {availableProducts
-                            .filter(
-                              (product) =>
-                                product.title &&
-                                product.title
-                                  .toLowerCase()
-                                  .includes(searchTerm1.toLowerCase())
-                            )
-                            .map((product) => (
-                              <SelectItem key={product._id} value={product._id}>
-                                <div className="flex items-center gap-2">
-                                  <img
-                                    src={
-                                      (product.images && product.images[0]) ||
-                                      "/placeholder.jpg"
-                                    }
-                                    alt={product.title || "Product"}
-                                    className="w-8 h-8 object-cover rounded"
-                                  />
-                                  <div>
-                                    <div className="font-medium max-w-sm truncate">
-                                      {product.title || "Unknown Product"}
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className="w-full justify-between border-purple-200 focus:border-purple-400"
+                            >
+                              {getDisplayValue(field.value)}
+                              <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search products..." />
+                            <CommandList onWheel={(e) => e.stopPropagation()}>
+                              <CommandEmpty>No products found.</CommandEmpty>
+                              <CommandGroup>
+                                <CommandItem
+                                  value="none"
+                                  onSelect={() => {
+                                    field.onChange("");
+                                    setOpenPopover1(false);
+                                  }}
+                                >
+                                  <span className="text-muted-foreground">
+                                    None - Remove featured product
+                                  </span>
+                                </CommandItem>
+                                {availableProducts.map((product) => (
+                                  <CommandItem
+                                    key={product._id}
+                                    value={product.title}
+                                    onSelect={() => {
+                                      field.onChange(product._id);
+                                      setOpenPopover1(false);
+                                    }}
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <img
+                                        src={
+                                          (product.images &&
+                                            product.images[0]) ||
+                                          "/placeholder.jpg"
+                                        }
+                                        alt={product.title || "Product"}
+                                        className="w-8 h-8 object-cover rounded"
+                                      />
+                                      <div>
+                                        <div className="font-medium max-w-sm truncate">
+                                          {product.title || "Unknown Product"}
+                                        </div>
+                                        <div className="text-sm text-muted-foreground">
+                                          ৳
+                                          {product.special_price ||
+                                            product.regular_price ||
+                                            0}
+                                        </div>
+                                      </div>
                                     </div>
-                                    <div className="text-sm text-muted-foreground">
-                                      ৳
-                                      {product.special_price ||
-                                        product.regular_price ||
-                                        0}
-                                    </div>
-                                  </div>
-                                </div>
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                       <FormDescription>
-                        Select a product to feature in the hero section
+                        Select a product to feature or choose "None" to remove
+                        the current featured product
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -412,64 +454,80 @@ export function EditHeroSectionDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Featured Product 2</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
+                      <Popover
+                        open={openPopover2}
+                        onOpenChange={setOpenPopover2}
                       >
-                        <FormControl>
-                          <SelectTrigger className="cursor-pointer w-full border-purple-200 focus:border-purple-400">
-                            <SelectValue placeholder="Select featured product 2" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <div className="p-2">
-                            <div className="relative">
-                              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                              <Input
-                                placeholder="Search products..."
-                                value={searchTerm2}
-                                onChange={(e) => setSearchTerm2(e.target.value)}
-                                className="pl-8"
-                              />
-                            </div>
-                          </div>
-                          {availableProducts
-                            .filter(
-                              (product) =>
-                                product.title &&
-                                product.title
-                                  .toLowerCase()
-                                  .includes(searchTerm2.toLowerCase())
-                            )
-                            .map((product) => (
-                              <SelectItem key={product._id} value={product._id}>
-                                <div className="flex items-center gap-2">
-                                  <img
-                                    src={
-                                      (product.images && product.images[0]) ||
-                                      "/placeholder.jpg"
-                                    }
-                                    alt={product.title || "Product"}
-                                    className="w-8 h-8 object-cover rounded"
-                                  />
-                                  <div>
-                                    <div className="font-medium max-w-sm truncate">
-                                      {product.title || "Unknown Product"}
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className="w-full justify-between border-purple-200 focus:border-purple-400"
+                            >
+                              {getDisplayValue(field.value)}
+                              <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search products..." />
+                            <CommandList onWheel={(e) => e.stopPropagation()}>
+                              <CommandEmpty>No products found.</CommandEmpty>
+                              <CommandGroup>
+                                <CommandItem
+                                  value="none"
+                                  onSelect={() => {
+                                    field.onChange("");
+                                    setOpenPopover2(false);
+                                  }}
+                                >
+                                  <span className="text-muted-foreground">
+                                    None - Remove featured product
+                                  </span>
+                                </CommandItem>
+                                {availableProducts.map((product) => (
+                                  <CommandItem
+                                    key={product._id}
+                                    value={product.title}
+                                    onSelect={() => {
+                                      field.onChange(product._id);
+                                      setOpenPopover2(false);
+                                    }}
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <img
+                                        src={
+                                          (product.images &&
+                                            product.images[0]) ||
+                                          "/placeholder.jpg"
+                                        }
+                                        alt={product.title || "Product"}
+                                        className="w-8 h-8 object-cover rounded"
+                                      />
+                                      <div>
+                                        <div className="font-medium max-w-sm truncate">
+                                          {product.title || "Unknown Product"}
+                                        </div>
+                                        <div className="text-sm text-muted-foreground">
+                                          ৳
+                                          {product.special_price ||
+                                            product.regular_price ||
+                                            0}
+                                        </div>
+                                      </div>
                                     </div>
-                                    <div className="text-sm text-muted-foreground">
-                                      ৳
-                                      {product.special_price ||
-                                        product.regular_price ||
-                                        0}
-                                    </div>
-                                  </div>
-                                </div>
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                       <FormDescription>
-                        Select a product to feature in the hero section
+                        Select a product to feature or choose "None" to remove
+                        the current featured product
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -482,58 +540,82 @@ export function EditHeroSectionDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Featured Product 3</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
+                      <Popover
+                        open={openPopover3}
+                        onOpenChange={setOpenPopover3}
                       >
-                        <FormControl>
-                          <SelectTrigger className="cursor-pointer w-full border-purple-200  focus:border-purple-400">
-                            <SelectValue placeholder="Select featured product 3" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="max-h-60">
-                          <SelectItem value="none">
-                            <span className="text-muted-foreground">None</span>
-                          </SelectItem>
-                          {availableProducts
-                            .filter(
-                              (product) =>
-                                product.title
-                                  .toLowerCase()
-                                  .includes(searchTerm3.toLowerCase()) ||
-                                product.slug
-                                  .toLowerCase()
-                                  .includes(searchTerm3.toLowerCase())
-                            )
-                            .map((product) => (
-                              <SelectItem key={product._id} value={product._id}>
-                                <div className="flex items-center gap-2">
-                                  <img
-                                    src={
-                                      (product.images && product.images[0]) ||
-                                      "/placeholder.jpg"
-                                    }
-                                    alt={product.title || "Product"}
-                                    className="w-8 h-8 object-cover rounded"
-                                  />
-                                  <div>
-                                    <div className="font-medium max-w-sm truncate">
-                                      {product.title || "Unknown Product"}
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className="w-full justify-between border-purple-200 focus:border-purple-400"
+                            >
+                              {getDisplayValue(field.value)}
+                              <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search products..." />
+                            <CommandList onWheel={(e) => e.stopPropagation()}>
+                              <CommandEmpty>No products found.</CommandEmpty>
+                              <CommandGroup>
+                                <CommandItem
+                                  value="none"
+                                  onSelect={() => {
+                                    field.onChange("");
+                                    setOpenPopover3(false);
+                                  }}
+                                >
+                                  <span className="text-muted-foreground">
+                                    None - Remove featured product
+                                  </span>
+                                </CommandItem>
+                                {availableProducts.map((product) => (
+                                  <CommandItem
+                                    key={product._id}
+                                    value={`${product.title || ""} ${
+                                      product.slug || ""
+                                    }`.trim()}
+                                    onSelect={() => {
+                                      field.onChange(product._id);
+                                      setOpenPopover3(false);
+                                    }}
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <img
+                                        src={
+                                          (product.images &&
+                                            product.images[0]) ||
+                                          "/placeholder.jpg"
+                                        }
+                                        alt={product.title || "Product"}
+                                        className="w-8 h-8 object-cover rounded"
+                                      />
+                                      <div>
+                                        <div className="font-medium max-w-sm truncate">
+                                          {product.title || "Unknown Product"}
+                                        </div>
+                                        <div className="text-sm text-muted-foreground">
+                                          ৳
+                                          {product.special_price ||
+                                            product.regular_price ||
+                                            0}
+                                        </div>
+                                      </div>
                                     </div>
-                                    <div className="text-sm text-muted-foreground">
-                                      ৳
-                                      {product.special_price ||
-                                        product.regular_price ||
-                                        0}
-                                    </div>
-                                  </div>
-                                </div>
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                       <FormDescription>
-                        Select a product to feature in the hero section
+                        Select a product to feature or choose "None" to remove
+                        the current featured product
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

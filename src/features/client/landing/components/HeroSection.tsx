@@ -261,7 +261,7 @@ export async function HeroSection() {
 
   return (
     <section>
-      <div className="w-full mx-auto px-4 py-6 md:py-12">
+      <div className="w-full mx-auto px-4 py-6 md:pb-16 md:px-0 ">
         <div
           className={`grid grid-cols-1 gap-8 ${
             hasValidProducts ? "lg:grid-cols-3" : ""
@@ -275,7 +275,7 @@ export async function HeroSection() {
                 height={500}
                 width={1000}
                 alt="Hero Banner"
-                className="w-full h-fit object-contain transition-transform duration-700 group-hover:scale-105"
+                className="w-full h-fit object-contain transition-transform duration-700"
                 loading="eager"
                 priority
               />

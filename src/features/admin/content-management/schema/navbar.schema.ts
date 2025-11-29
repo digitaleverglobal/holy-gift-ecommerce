@@ -57,6 +57,11 @@ const navbarItemSchema = new Schema<INavbarItemDocument>(
 // Site configuration schema
 const siteConfigSchema = new Schema(
   {
+    site_name: {
+      type: String,
+      trim: true,
+      maxlength: [100, "Site name cannot exceed 100 characters"],
+    },
     logo: {
       type: String,
       trim: true,

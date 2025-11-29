@@ -66,6 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     const {
+      site_name,
       logo,
       favicon,
       customer_support_number,
@@ -87,6 +88,7 @@ export async function POST(request: NextRequest) {
 
     if (siteConfig) {
       // Update existing configuration
+      siteConfig.site_name = site_name;
       siteConfig.logo = logo;
       siteConfig.favicon = favicon;
       siteConfig.customer_support_number = customer_support_number;
@@ -107,6 +109,7 @@ export async function POST(request: NextRequest) {
     } else {
       // Create new configuration
       siteConfig = new SiteConfig({
+        site_name,
         logo,
         favicon,
         customer_support_number,
@@ -174,6 +177,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const {
+      site_name,
       logo,
       favicon,
       customer_support_number,
@@ -194,6 +198,7 @@ export async function PUT(request: NextRequest) {
     const siteConfig = await SiteConfig.findOneAndUpdate(
       {},
       {
+        site_name,
         logo,
         favicon,
         customer_support_number,

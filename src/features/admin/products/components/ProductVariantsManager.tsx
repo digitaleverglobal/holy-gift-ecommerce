@@ -23,7 +23,22 @@ import {
   X,
   Loader2,
   BarChart3,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  HelpCircle,
 } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import JsBarcode from "jsbarcode";
 import { MultiImageUpload } from "./MultiImageUpload";
@@ -72,6 +87,25 @@ export default function ProductVariantsManager({
   const [isLoading, setIsLoading] = useState(false);
   const [loadingVariantId, setLoadingVariantId] = useState<string | null>(null);
   const [loadingAttributes, setLoadingAttributes] = useState(false);
+
+  // Collapsible state management
+  const [expandedVariants, setExpandedVariants] = useState<Set<number>>(
+    new Set([0])
+  );
+  const [isExistingSectionOpen, setIsExistingSectionOpen] = useState(true);
+  const [isNewSectionOpen, setIsNewSectionOpen] = useState(true);
+
+  const toggleVariant = (index: number) => {
+    setExpandedVariants((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(index)) {
+        newSet.delete(index);
+      } else {
+        newSet.add(index);
+      }
+      return newSet;
+    });
+  };
 
   // Fetch existing variants if productId is provided
   useEffect(() => {
@@ -461,1083 +495,1368 @@ export default function ProductVariantsManager({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      {/* Helpful Guide Section */}
+      <Card className="bg-blue-50 border-blue-200 gap-2">
+        <CardHeader className="pb-0">
+          <CardTitle className="text-base flex items-center gap-2 text-blue-900">
+            <Info className="h-5 w-5" />
+            Quick Guide: Managing Product Variants
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm text-blue-800">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="flex gap-2">
+              <span className="font-semibold min-w-[20px]">1.</span>
+              <span>Click "Add Variant" below to create a new variation</span>
+            </div>
+            <div className="flex gap-2">
+              <span className="font-semibold min-w-[20px]">2.</span>
+              <span>Select attributes (e.g., Color: Red, Size: Large)</span>
+            </div>
+            <div className="flex gap-2">
+              <span className="font-semibold min-w-[20px]">3.</span>
+              <span>Set pricing, stock quantity, and product unit</span>
+            </div>
+            <div className="flex gap-2">
+              <span className="font-semibold min-w-[20px]">4.</span>
+              <span>Upload variant images (optional, up to 5 images)</span>
+            </div>
+          </div>
+          <div className="mt-3 p-3 bg-white rounded border border-blue-200">
+            <p className="text-xs font-medium mb-1">💡 Example:</p>
+            <p className="text-xs">
+              For a T-shirt product: Create variants like "Color: Red + Size: M"
+              (Stock: 50), "Color: Blue + Size: L" (Stock: 30), etc. Each
+              variant can have its own pricing and images.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Existing Variants */}
       {existingVariants.length > 0 && (
-        <Card className="gap-1">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                Product Variants ({existingVariants.length})
-              </CardTitle>
-              <Badge variant="outline" className="text-xs">
-                {
-                  existingVariants.filter((v) => v.variant_type === "base")
-                    .length
-                }{" "}
-                Base •{" "}
-                {
-                  existingVariants.filter((v) => v.variant_type === "variant")
-                    .length
-                }{" "}
-                Variants
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {existingVariants.map((variant) => (
-              <Card
-                key={variant._id}
-                className={`transition-all duration-200 ${
-                  variant.isEditing
-                    ? "border-primary shadow-md"
-                    : "border-border hover:shadow-sm"
-                }`}
-              >
-                <CardHeader className="pb-1">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {variant.SKU}
-                        </Badge>
-                        <Badge
-                          variant={
-                            variant.variant_type === "base"
-                              ? "default"
-                              : "secondary"
-                          }
-                          className="capitalize"
-                        >
-                          {variant.variant_type}
-                        </Badge>
-                      </div>
-                      {variant.isEditing && (
-                        <p className="text-sm text-muted-foreground">
-                          Currently editing • Click save to apply changes
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex items-center gap-2">
-                      <>
-                        {variant.isEditing ? (
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="default"
-                              size="sm"
-                              onClick={() => saveExistingVariant(variant)}
-                              disabled={loadingVariantId === variant._id}
-                              className="min-w-[80px]"
-                            >
-                              {loadingVariantId === variant._id ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                  Saving
-                                </>
-                              ) : (
-                                <>
-                                  <Save className="h-4 w-4 mr-2" />
-                                  Save
-                                </>
-                              )}
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => cancelEditVariant(variant._id)}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => startEditVariant(variant._id)}
-                            >
-                              <Edit2 className="h-4 w-4 mr-2" />
-                              Edit
-                            </Button>
-                            {variant.variant_type !== "base" && (
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDeleteVariant(variant._id)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </>
-                    </div>
+        <Collapsible
+          open={isExistingSectionOpen}
+          onOpenChange={setIsExistingSectionOpen}
+        >
+          <Card className="gap-2">
+            <CollapsibleTrigger asChild>
+              <CardHeader className="cursor-pointer  pb-0">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <Package className="h-5 w-5" />
+                      Existing Product Variants ({existingVariants.length})
+                    </CardTitle>
+                    <Badge variant="outline" className="text-xs">
+                      {
+                        existingVariants.filter(
+                          (v) => v.variant_type === "base"
+                        ).length
+                      }{" "}
+                      Base •{" "}
+                      {
+                        existingVariants.filter(
+                          (v) => v.variant_type === "variant"
+                        ).length
+                      }{" "}
+                      Variants
+                    </Badge>
                   </div>
-                </CardHeader>
-
-                <CardContent className="space-y-6">
-                  {/* Pricing Information */}
-                  <div className="space-y-4">
-                    <div>
-                      <Label className="text-base font-medium">
-                        Pricing & Stock
-                      </Label>
-                      <p className="text-sm text-muted-foreground">
-                        Product pricing and inventory information
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-sm font-medium">
-                          Regular Price
-                        </Label>
-                        {variant.isEditing ? (
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={variant.regular_price}
-                            onChange={(e) =>
-                              updateExistingVariant(
-                                variant._id,
-                                "regular_price",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            placeholder="0.00"
-                            className="font-mono"
-                          />
-                        ) : (
-                          <div className="p-3 bg-muted/30 rounded-md">
-                            <span className="text-lg font-semibold text-green-600">
-                              ৳{Number(variant.regular_price).toFixed(2)}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label className="text-sm font-medium">
-                          Special Price
-                        </Label>
-                        {variant.isEditing ? (
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={
-                              variant.special_price ? variant.special_price : ""
-                            }
-                            onChange={(e) =>
-                              updateExistingVariant(
-                                variant._id,
-                                "special_price",
-                                e.target.value
-                                  ? parseFloat(e.target.value)
-                                  : undefined
-                              )
-                            }
-                            placeholder="Optional"
-                            className="font-mono"
-                          />
-                        ) : (
-                          <div className="p-3 bg-muted/30 rounded-md">
-                            {variant.special_price ? (
-                              <span className="text-lg font-semibold text-orange-600">
-                                ৳{Number(variant.special_price).toFixed(2)}
-                              </span>
-                            ) : (
-                              <span className="text-sm text-muted-foreground">
-                                No special pricing
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label className="text-sm font-medium">
-                          Stock Quantity
-                        </Label>
-                        {variant.isEditing ? (
-                          <Input
-                            type="number"
-                            min="0"
-                            value={variant.stock}
-                            onChange={(e) =>
-                              updateExistingVariant(
-                                variant._id,
-                                "stock",
-                                e.target.value
-                                  ? parseInt(e.target.value, 10)
-                                  : 0
-                              )
-                            }
-                            placeholder="0"
-                          />
-                        ) : (
-                          <div className="p-3 bg-muted/30 rounded-md">
-                            <span className="text-lg font-semibold">
-                              {variant.stock}
-                            </span>
-                            <span className="text-sm text-muted-foreground ml-2">
-                              units
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <Separator />
-
-                  {/* Product Details */}
-                  <div className="space-y-4">
-                    <div>
-                      <Label className="text-base font-medium">
-                        Product Details
-                      </Label>
-                      <p className="text-sm text-muted-foreground">
-                        Additional product specifications and information
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-sm font-medium">
-                          Unit Price
-                        </Label>
-                        {variant.isEditing ? (
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={variant.unit_price ? variant.unit_price : ""}
-                            onChange={(e) =>
-                              updateExistingVariant(
-                                variant._id,
-                                "unit_price",
-                                e.target.value ? parseFloat(e.target.value) : 0
-                              )
-                            }
-                            placeholder="0.00"
-                            className="font-mono"
-                          />
-                        ) : (
-                          <div className="p-3 bg-muted/30 rounded-md">
-                            <span className="text-sm font-medium">
-                              ৳
-                              {variant.unit_price
-                                ? Number(variant.unit_price).toFixed(2)
-                                : "0.00"}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label className="text-sm font-medium">
-                          Product Unit
-                        </Label>
-                        {variant.isEditing ? (
-                          <Select
-                            value={variant.product_unit || "piece"}
-                            onValueChange={(value) =>
-                              updateExistingVariant(
-                                variant._id,
-                                "product_unit",
-                                value
-                              )
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select unit" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="kg">Kilogram (kg)</SelectItem>
-                              <SelectItem value="gram">Gram (g)</SelectItem>
-                              <SelectItem value="liter">Liter (L)</SelectItem>
-                              <SelectItem value="ml">
-                                Milliliter (ml)
-                              </SelectItem>
-                              <SelectItem value="piece">Piece</SelectItem>
-                              <SelectItem value="box">Box</SelectItem>
-                              <SelectItem value="pack">Pack</SelectItem>
-                              <SelectItem value="meter">Meter (m)</SelectItem>
-                              <SelectItem value="cm">
-                                Centimeter (cm)
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        ) : (
-                          <div className="p-3 bg-muted/30 rounded-md">
-                            <span className="text-sm font-medium capitalize">
-                              {variant.product_unit || "piece"}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label className="text-sm font-medium flex items-center gap-2">
-                          <BarChart3 className="h-4 w-4" />
-                          Barcode
-                        </Label>
-                        <div className="space-y-3">
-                          <div className="flex gap-2">
-                            <Input
-                              type="text"
-                              value={variant.barcode || ""}
-                              readOnly={!variant.isEditing}
-                              placeholder={
-                                variant.isEditing
-                                  ? "Enter barcode or generate one"
-                                  : "Auto-generated barcode"
+                  {isExistingSectionOpen ? (
+                    <ChevronUp className="h-5 w-5 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                  )}
+                </div>
+              </CardHeader>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <CardContent className="space-y-3 pt-0">
+                {existingVariants.map((variant) => (
+                  <Card
+                    key={variant._id}
+                    className={`transition-all gap-0 duration-200 ${
+                      variant.isEditing
+                        ? "border-primary shadow-md"
+                        : "border-border hover:shadow-sm"
+                    }`}
+                  >
+                    <CardHeader className="pb-1">
+                      <div className="flex items-start justify-between">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-3">
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-xs"
+                            >
+                              {variant.SKU}
+                            </Badge>
+                            <Badge
+                              variant={
+                                variant.variant_type === "base"
+                                  ? "default"
+                                  : "secondary"
                               }
-                              className={`font-mono ${
-                                variant.isEditing
-                                  ? "bg-background"
-                                  : "bg-muted/50"
-                              }`}
-                              onChange={
-                                variant.isEditing
-                                  ? (e) =>
-                                      updateExistingVariant(
-                                        variant._id,
-                                        "barcode",
-                                        e.target.value
-                                      )
-                                  : undefined
-                              }
-                            />
-                            {variant.isEditing && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                  generateBarcodeForExistingVariant(variant._id)
-                                }
-                                className="whitespace-nowrap"
-                              >
-                                Generate
-                              </Button>
-                            )}
+                              className="capitalize"
+                            >
+                              {variant.variant_type}
+                            </Badge>
                           </div>
-                          {variant.barcode && (
-                            <div className="p-2 bg-white rounded border">
-                              <canvas
-                                ref={(el) => {
-                                  if (el && variant.barcode) {
-                                    try {
-                                      JsBarcode(el, variant.barcode, {
-                                        format: "CODE128",
-                                        width: 1.5,
-                                        height: 40,
-                                        displayValue: true,
-                                        fontSize: 10,
-                                        textMargin: 2,
-                                        background: "#ffffff",
-                                        lineColor: "#000000",
-                                      });
-                                    } catch (error) {
-                                      console.error(
-                                        "Error generating barcode:",
-                                        error
-                                      );
-                                    }
-                                  }
-                                }}
-                              />
-                            </div>
+                          {variant.isEditing && (
+                            <p className="text-sm text-muted-foreground">
+                              Currently editing • Click save to apply changes
+                            </p>
                           )}
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex items-center gap-2">
+                          <>
+                            {variant.isEditing ? (
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  onClick={() => saveExistingVariant(variant)}
+                                  disabled={loadingVariantId === variant._id}
+                                  className="min-w-[80px]"
+                                >
+                                  {loadingVariantId === variant._id ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                      Saving
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Save className="h-4 w-4 mr-2" />
+                                      Save
+                                    </>
+                                  )}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => cancelEditVariant(variant._id)}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => startEditVariant(variant._id)}
+                                >
+                                  <Edit2 className="h-4 w-4 mr-2" />
+                                  Edit
+                                </Button>
+                                {variant.variant_type !== "base" && (
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() =>
+                                      handleDeleteVariant(variant._id)
+                                    }
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        </div>
+                      </div>
+                    </CardHeader>
+
+                    <CardContent className="space-y-4">
+                      {/* Pricing Information */}
+                      <div className="space-y-3">
+                        <div>
+                          <Label className="text-base font-medium flex items-center gap-1">
+                            💰 Pricing & Stock
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs">
+                                  <p className="text-xs">
+                                    Set the price and available stock for this
+                                    variant. Special price is optional and will
+                                    be shown as a discounted price.
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </Label>
+                          <p className="text-sm text-muted-foreground">
+                            Product pricing and inventory information
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">
+                              Regular Price
+                            </Label>
+                            {variant.isEditing ? (
+                              <Input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={variant.regular_price}
+                                onChange={(e) =>
+                                  updateExistingVariant(
+                                    variant._id,
+                                    "regular_price",
+                                    parseFloat(e.target.value) || 0
+                                  )
+                                }
+                                placeholder="0.00"
+                                className="font-mono"
+                              />
+                            ) : (
+                              <div className="p-3 bg-muted/30 rounded-md">
+                                <span className="text-lg font-semibold text-green-600">
+                                  ৳{Number(variant.regular_price).toFixed(2)}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">
+                              Special Price
+                            </Label>
+                            {variant.isEditing ? (
+                              <Input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={
+                                  variant.special_price
+                                    ? variant.special_price
+                                    : ""
+                                }
+                                onChange={(e) =>
+                                  updateExistingVariant(
+                                    variant._id,
+                                    "special_price",
+                                    e.target.value
+                                      ? parseFloat(e.target.value)
+                                      : undefined
+                                  )
+                                }
+                                placeholder="Optional"
+                                className="font-mono"
+                              />
+                            ) : (
+                              <div className="p-3 bg-muted/30 rounded-md">
+                                {variant.special_price ? (
+                                  <span className="text-lg font-semibold text-orange-600">
+                                    ৳{Number(variant.special_price).toFixed(2)}
+                                  </span>
+                                ) : (
+                                  <span className="text-sm text-muted-foreground">
+                                    No special pricing
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">
+                              Stock Quantity
+                            </Label>
+                            {variant.isEditing ? (
+                              <Input
+                                type="number"
+                                min="0"
+                                value={variant.stock}
+                                onChange={(e) =>
+                                  updateExistingVariant(
+                                    variant._id,
+                                    "stock",
+                                    e.target.value
+                                      ? parseInt(e.target.value, 10)
+                                      : 0
+                                  )
+                                }
+                                placeholder="0"
+                              />
+                            ) : (
+                              <div className="p-3 bg-muted/30 rounded-md">
+                                <span className="text-lg font-semibold">
+                                  {variant.stock}
+                                </span>
+                                <span className="text-sm text-muted-foreground ml-2">
+                                  units
+                                </span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="space-y-2">
-                        <Label className="text-sm font-medium">
-                          Shipping Weight
-                        </Label>
-                        {variant.isEditing ? (
-                          <Input
-                            type="number"
-                            step="0.1"
-                            min="0"
-                            max="50000"
-                            value={variant.shipping_weight || ""}
-                            onChange={(e) =>
-                              updateExistingVariant(
-                                variant._id,
-                                "shipping_weight",
-                                e.target.value
-                                  ? parseFloat(e.target.value)
-                                  : undefined
-                              )
-                            }
-                            placeholder="Weight in grams"
-                          />
-                        ) : (
-                          <div className="p-3 bg-muted/30 rounded-md">
-                            <span className="text-sm font-medium">
-                              {variant.shipping_weight
-                                ? `${variant.shipping_weight}g`
-                                : "Not set"}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Variant Images */}
-                  {(variant.isEditing ||
-                    (variant.image_url && variant.image_url.length > 0)) && (
-                    <>
                       <Separator />
-                      <div className="space-y-4">
+
+                      {/* Product Details */}
+                      <div className="space-y-3">
                         <div>
-                          <Label className="text-base font-medium">
-                            Variant Images
+                          <Label className="text-base font-medium flex items-center gap-1">
+                            📦 Product Details
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs">
+                                  <p className="text-xs">
+                                    Additional product specifications. Barcode
+                                    is auto-generated and can be regenerated if
+                                    needed.
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           </Label>
                           <p className="text-sm text-muted-foreground">
-                            Images specific to this product variant
+                            Additional product specifications and information
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">
+                              Unit Price
+                            </Label>
+                            {variant.isEditing ? (
+                              <Input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={
+                                  variant.unit_price ? variant.unit_price : ""
+                                }
+                                onChange={(e) =>
+                                  updateExistingVariant(
+                                    variant._id,
+                                    "unit_price",
+                                    e.target.value
+                                      ? parseFloat(e.target.value)
+                                      : 0
+                                  )
+                                }
+                                placeholder="0.00"
+                                className="font-mono"
+                              />
+                            ) : (
+                              <div className="p-3 bg-muted/30 rounded-md">
+                                <span className="text-sm font-medium">
+                                  ৳
+                                  {variant.unit_price
+                                    ? Number(variant.unit_price).toFixed(2)
+                                    : "0.00"}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">
+                              Product Unit
+                            </Label>
+                            {variant.isEditing ? (
+                              <Select
+                                value={variant.product_unit || "piece"}
+                                onValueChange={(value) =>
+                                  updateExistingVariant(
+                                    variant._id,
+                                    "product_unit",
+                                    value
+                                  )
+                                }
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select unit" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="kg">
+                                    Kilogram (kg)
+                                  </SelectItem>
+                                  <SelectItem value="gram">Gram (g)</SelectItem>
+                                  <SelectItem value="liter">
+                                    Liter (L)
+                                  </SelectItem>
+                                  <SelectItem value="ml">
+                                    Milliliter (ml)
+                                  </SelectItem>
+                                  <SelectItem value="piece">Piece</SelectItem>
+                                  <SelectItem value="box">Box</SelectItem>
+                                  <SelectItem value="pack">Pack</SelectItem>
+                                  <SelectItem value="meter">
+                                    Meter (m)
+                                  </SelectItem>
+                                  <SelectItem value="cm">
+                                    Centimeter (cm)
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <div className="p-3 bg-muted/30 rounded-md">
+                                <span className="text-sm font-medium capitalize">
+                                  {variant.product_unit || "piece"}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium flex items-center gap-2">
+                              <BarChart3 className="h-4 w-4" />
+                              Barcode
+                            </Label>
+                            <div className="space-y-3">
+                              <div className="flex gap-2">
+                                <Input
+                                  type="text"
+                                  value={variant.barcode || ""}
+                                  readOnly={!variant.isEditing}
+                                  placeholder={
+                                    variant.isEditing
+                                      ? "Enter barcode or generate one"
+                                      : "Auto-generated barcode"
+                                  }
+                                  className={`font-mono ${
+                                    variant.isEditing
+                                      ? "bg-background"
+                                      : "bg-muted/50"
+                                  }`}
+                                  onChange={
+                                    variant.isEditing
+                                      ? (e) =>
+                                          updateExistingVariant(
+                                            variant._id,
+                                            "barcode",
+                                            e.target.value
+                                          )
+                                      : undefined
+                                  }
+                                />
+                                {variant.isEditing && (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                      generateBarcodeForExistingVariant(
+                                        variant._id
+                                      )
+                                    }
+                                    className="whitespace-nowrap"
+                                  >
+                                    Generate
+                                  </Button>
+                                )}
+                              </div>
+                              {variant.barcode && (
+                                <div className="p-2 bg-white rounded border">
+                                  <canvas
+                                    ref={(el) => {
+                                      if (el && variant.barcode) {
+                                        try {
+                                          JsBarcode(el, variant.barcode, {
+                                            format: "CODE128",
+                                            width: 1.5,
+                                            height: 40,
+                                            displayValue: true,
+                                            fontSize: 10,
+                                            textMargin: 2,
+                                            background: "#ffffff",
+                                            lineColor: "#000000",
+                                          });
+                                        } catch (error) {
+                                          console.error(
+                                            "Error generating barcode:",
+                                            error
+                                          );
+                                        }
+                                      }
+                                    }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">
+                              Shipping Weight
+                            </Label>
+                            {variant.isEditing ? (
+                              <Input
+                                type="number"
+                                step="0.1"
+                                min="0"
+                                max="50000"
+                                value={variant.shipping_weight || ""}
+                                onChange={(e) =>
+                                  updateExistingVariant(
+                                    variant._id,
+                                    "shipping_weight",
+                                    e.target.value
+                                      ? parseFloat(e.target.value)
+                                      : undefined
+                                  )
+                                }
+                                placeholder="Weight in grams"
+                              />
+                            ) : (
+                              <div className="p-3 bg-muted/30 rounded-md">
+                                <span className="text-sm font-medium">
+                                  {variant.shipping_weight
+                                    ? `${variant.shipping_weight}g`
+                                    : "Not set"}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Variant Images */}
+                      {(variant.isEditing ||
+                        (variant.image_url &&
+                          variant.image_url.length > 0)) && (
+                        <>
+                          <Separator />
+                          <div className="space-y-3">
+                            <div>
+                              <Label className="text-base font-medium flex items-center gap-1">
+                                Variant Images
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      <p className="text-xs">
+                                        Upload product images showing this
+                                        variant from different angles.
+                                        Recommended: 800x800px
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </Label>
+                              <p className="text-sm text-muted-foreground">
+                                Images specific to this product variant
+                              </p>
+                            </div>
+
+                            {variant.isEditing ? (
+                              <MultiImageUpload
+                                images={variant.image_url || []}
+                                onChange={(images) =>
+                                  updateExistingVariant(
+                                    variant._id,
+                                    "image_url",
+                                    images
+                                  )
+                                }
+                                maxImages={5}
+                                id={`existing-variant-image-upload-${variant._id}`}
+                              />
+                            ) : (
+                              variant.image_url &&
+                              variant.image_url.length > 0 && (
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                                  {variant.image_url.map((image, index) => (
+                                    <div
+                                      key={index}
+                                      className="relative group rounded-lg overflow-hidden border bg-muted/30"
+                                    >
+                                      <div className="aspect-square">
+                                        <img
+                                          src={image}
+                                          alt={`Variant image ${index + 1}`}
+                                          className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                        />
+                                      </div>
+                                      {index === 0 && (
+                                        <Badge
+                                          variant="default"
+                                          className="absolute top-2 left-2 text-xs"
+                                        >
+                                          Main
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )
+                            )}
+                          </div>
+                        </>
+                      )}
+
+                      <Separator />
+                      <div className="space-y-3">
+                        <div>
+                          <Label className="text-base font-medium flex items-center gap-1">
+                            🏷️ Attributes
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs">
+                                  <p className="text-xs">
+                                    Characteristics that define this variant,
+                                    such as Color, Size, Material, etc.
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </Label>
+                          <p className="text-sm text-muted-foreground">
+                            Characteristics that define this variant
                           </p>
                         </div>
 
-                        {variant.isEditing ? (
-                          <MultiImageUpload
-                            images={variant.image_url || []}
-                            onChange={(images) =>
-                              updateExistingVariant(
-                                variant._id,
-                                "image_url",
-                                images
-                              )
-                            }
-                            maxImages={5}
-                            id={`existing-variant-image-upload-${variant._id}`}
-                          />
-                        ) : (
-                          variant.image_url &&
-                          variant.image_url.length > 0 && (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-                              {variant.image_url.map((image, index) => (
-                                <div
-                                  key={index}
-                                  className="relative group rounded-lg overflow-hidden border bg-muted/30"
-                                >
-                                  <div className="aspect-square">
-                                    <img
-                                      src={image}
-                                      alt={`Variant image ${index + 1}`}
-                                      className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                                    />
+                        {loadingAttributes ? (
+                          <div className="flex items-center justify-center py-8">
+                            <div className="flex items-center gap-3">
+                              <Loader2 className="h-5 w-5 animate-spin" />
+                              <p className="text-sm text-muted-foreground">
+                                Loading attributes...
+                              </p>
+                            </div>
+                          </div>
+                        ) : variant.attributes &&
+                          variant.attributes.length > 0 ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {variant.attributes.map((attr) => (
+                              <Card key={attr._id} className="p-4 bg-muted/30">
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <Label className="text-sm font-medium">
+                                      {attr.attribute_id.attribute_name}
+                                    </Label>
+                                    {variant.variant_type !== "base" && (
+                                      <div className="flex items-center gap-1">
+                                        {attr.isEditing ? (
+                                          <>
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() =>
+                                                saveAttributeEdit(
+                                                  variant._id,
+                                                  attr._id
+                                                )
+                                              }
+                                            >
+                                              <Save className="h-3 w-3" />
+                                            </Button>
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() =>
+                                                cancelEditAttribute(
+                                                  variant._id,
+                                                  attr._id
+                                                )
+                                              }
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </Button>
+                                          </>
+                                        ) : (
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                              startEditAttribute(
+                                                variant._id,
+                                                attr._id
+                                              )
+                                            }
+                                          >
+                                            <Edit2 className="h-3 w-3" />
+                                          </Button>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
-                                  {index === 0 && (
-                                    <Badge
-                                      variant="default"
-                                      className="absolute top-2 left-2 text-xs"
+
+                                  {attr.isEditing ? (
+                                    <Select
+                                      value={attr.attribute_item_id._id}
+                                      onValueChange={(value) =>
+                                        updateAttributeValue(
+                                          variant._id,
+                                          attr._id,
+                                          value
+                                        )
+                                      }
                                     >
-                                      Main
+                                      <SelectTrigger className="w-full">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {getAttributeItemsForAttribute(
+                                          attr.attribute_id._id
+                                        ).map((item) => (
+                                          <SelectItem
+                                            key={item._id}
+                                            value={item._id}
+                                          >
+                                            {item.item_name}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  ) : (
+                                    <Badge
+                                      variant="secondary"
+                                      className="w-fit"
+                                    >
+                                      {attr.attribute_item_id.item_name}
                                     </Badge>
                                   )}
                                 </div>
-                              ))}
-                            </div>
-                          )
+                              </Card>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-6 border-2 border-dashed rounded-lg">
+                            <Package className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
+                            <p className="text-sm text-muted-foreground">
+                              {variant.variant_type === "base"
+                                ? "Base variant has no specific attributes"
+                                : "No attributes found for this variant"}
+                            </p>
+                          </div>
                         )}
                       </div>
-                    </>
+                    </CardContent>
+                  </Card>
+                ))}
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
+      )}
+
+      {/* Add New Variants */}
+      <Collapsible open={isNewSectionOpen} onOpenChange={setIsNewSectionOpen}>
+        <Card className="gap-2 bg-gradient-to-bl from-amber-100 to-white">
+          <CollapsibleTrigger asChild>
+            <CardHeader className="cursor-pointer pb-0">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Plus className="h-5 w-5" />
+                    Add New Product Variants
+                    {variants.length > 0 && (
+                      <Badge variant="secondary" className="text-xs">
+                        {variants.length} pending
+                      </Badge>
+                    )}
+                  </CardTitle>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      addVariant();
+                    }}
+                    variant="outline"
+                    size="sm"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Variant
+                  </Button>
+                  {isNewSectionOpen ? (
+                    <ChevronUp className="h-5 w-5 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="h-5 w-5 text-muted-foreground" />
                   )}
-
-                  <Separator />
-                  <div className="space-y-4">
-                    <div>
-                      <Label className="text-base font-medium">
-                        Attributes
-                      </Label>
-                      <p className="text-sm text-muted-foreground">
-                        Characteristics that define this variant
-                      </p>
-                    </div>
-
-                    {loadingAttributes ? (
-                      <div className="flex items-center justify-center py-8">
-                        <div className="flex items-center gap-3">
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                          <p className="text-sm text-muted-foreground">
-                            Loading attributes...
-                          </p>
-                        </div>
-                      </div>
-                    ) : variant.attributes && variant.attributes.length > 0 ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {variant.attributes.map((attr) => (
-                          <Card key={attr._id} className="p-4 bg-muted/30">
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between">
-                                <Label className="text-sm font-medium">
-                                  {attr.attribute_id.attribute_name}
-                                </Label>
-                                {variant.variant_type !== "base" && (
-                                  <div className="flex items-center gap-1">
-                                    {attr.isEditing ? (
-                                      <>
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          onClick={() =>
-                                            saveAttributeEdit(
-                                              variant._id,
-                                              attr._id
-                                            )
-                                          }
-                                        >
-                                          <Save className="h-3 w-3" />
-                                        </Button>
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          onClick={() =>
-                                            cancelEditAttribute(
-                                              variant._id,
-                                              attr._id
-                                            )
-                                          }
-                                        >
-                                          <X className="h-3 w-3" />
-                                        </Button>
-                                      </>
-                                    ) : (
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() =>
-                                          startEditAttribute(
-                                            variant._id,
-                                            attr._id
-                                          )
-                                        }
+                </div>
+              </div>
+            </CardHeader>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <CardContent className="space-y-4 pt-0">
+              {variants.length === 0 ? (
+                <div className="text-center py-8">
+                  <div className="text-muted-foreground mb-4">
+                    <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <p className="text-lg font-medium">No variants added yet</p>
+                    <p className="text-sm">
+                      Click "Add Variant" to create your first product variant
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                variants.map((variant, variantIndex) => (
+                  <Collapsible
+                    key={variantIndex}
+                    open={expandedVariants.has(variantIndex)}
+                    onOpenChange={() => toggleVariant(variantIndex)}
+                  >
+                    <Card className="border-2 gap-2 border-dashed ">
+                      <CollapsibleTrigger asChild>
+                        <CardHeader className="pb-0 cursor-pointer hover:bg-accent/50 transition-colors">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <CardTitle className="text-base">
+                                🗂️ Variant {variantIndex + 1}
+                              </CardTitle>
+                              {variant.attributes.length > 0 && (
+                                <div className="flex gap-1">
+                                  {variant.attributes.map((attr, idx) => {
+                                    const attrName = attributes.find(
+                                      (a) => a._id === attr.attribute_id
+                                    )?.attribute_name;
+                                    const itemName = attributeItems.find(
+                                      (i) => i._id === attr.items
+                                    )?.item_name;
+                                    return attrName && itemName ? (
+                                      <Badge
+                                        key={idx}
+                                        variant="secondary"
+                                        className="text-xs"
                                       >
-                                        <Edit2 className="h-3 w-3" />
-                                      </Button>
-                                    )}
-                                  </div>
+                                        {attrName}: {itemName}
+                                      </Badge>
+                                    ) : null;
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeVariant(variantIndex);
+                                }}
+                                className="text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                              {expandedVariants.has(variantIndex) ? (
+                                <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                              ) : (
+                                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                              )}
+                            </div>
+                          </div>
+                        </CardHeader>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <CardContent className="space-y-4 pt-0">
+                          {/* Attributes Section */}
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <Label className="text-base font-medium flex items-center gap-1">
+                                  🏷️ Attributes
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                      </TooltipTrigger>
+                                      <TooltipContent className="max-w-xs">
+                                        <p className="text-xs">
+                                          Define characteristics that make this
+                                          variant unique, such as Color, Size,
+                                          Material, etc.
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
+                                </Label>
+                                <p className="text-sm text-muted-foreground">
+                                  Define the characteristics that make this
+                                  variant unique
+                                </p>
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => addAttribute(variantIndex)}
+                              >
+                                <Plus className="h-4 w-4 mr-2" />
+                                Add Attribute
+                              </Button>
+                            </div>
+
+                            {variant.attributes.length === 0 ? (
+                              <div className="text-center py-6 border-2 border-dashed rounded-lg">
+                                <p className="text-sm text-muted-foreground">
+                                  No attributes added. Click "Add Attribute" to
+                                  define variant characteristics.
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                {variant.attributes.map(
+                                  (attribute, attributeIndex) => (
+                                    <div
+                                      key={attributeIndex}
+                                      className="flex flex-col sm:flex-row gap-5 p-3 border rounded-lg bg-muted/20"
+                                    >
+                                      <div className="flex-1 space-y-1.5">
+                                        <Label className="text-sm font-medium">
+                                          Attribute Type
+                                        </Label>
+                                        <Select
+                                          value={attribute.attribute_id}
+                                          onValueChange={(value) =>
+                                            updateAttribute(
+                                              variantIndex,
+                                              attributeIndex,
+                                              "attribute_id",
+                                              value
+                                            )
+                                          }
+                                        >
+                                          <SelectTrigger className="w-full">
+                                            <SelectValue placeholder="🔖 Select attribute" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            {attributes.map((attr) => (
+                                              <SelectItem
+                                                key={attr._id}
+                                                value={attr._id}
+                                              >
+                                                {attr.attribute_name}
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+
+                                      <div className="flex-1 space-y-1.5">
+                                        <Label className="text-sm font-medium">
+                                          Attribute Value
+                                        </Label>
+                                        <Select
+                                          value={attribute.items}
+                                          onValueChange={(value) =>
+                                            updateAttribute(
+                                              variantIndex,
+                                              attributeIndex,
+                                              "items",
+                                              value
+                                            )
+                                          }
+                                          disabled={!attribute.attribute_id}
+                                        >
+                                          <SelectTrigger className="w-full">
+                                            <SelectValue placeholder="✨ Select value" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            {getAttributeItemsForAttribute(
+                                              attribute.attribute_id
+                                            ).map((item) => (
+                                              <SelectItem
+                                                key={item._id}
+                                                value={item._id}
+                                              >
+                                                {item.item_name}
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+
+                                      <div className="flex items-end">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() =>
+                                            removeAttribute(
+                                              variantIndex,
+                                              attributeIndex
+                                            )
+                                          }
+                                          className="w-full sm:w-auto text-destructive hover:text-destructive hover:bg-destructive/10"
+                                        >
+                                          <Trash2 className="h-4 w-4 sm:mr-0 mr-2" />
+                                          <span className="sm:hidden">
+                                            Remove
+                                          </span>
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )
                                 )}
                               </div>
+                            )}
+                          </div>
 
-                              {attr.isEditing ? (
+                          <Separator />
+
+                          {/* Pricing Section */}
+                          <div className="space-y-3">
+                            <div>
+                              <Label className="text-base font-medium flex items-center gap-1">
+                                💰 Pricing & Stock
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      <p className="text-xs">
+                                        Example: Regular Price: 1500৳, Special
+                                        Price: 1200৳, Stock: 100 units
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </Label>
+                              <p className="text-sm text-muted-foreground">
+                                Set the pricing and stock information for this
+                                variant
+                              </p>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                              <div className="space-y-2">
+                                <Label className="text-sm">
+                                  Regular Price (৳)
+                                </Label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  value={variant.regular_price}
+                                  onChange={(e) =>
+                                    updateVariant(
+                                      variantIndex,
+                                      "regular_price",
+                                      parseFloat(e.target.value) || 0
+                                    )
+                                  }
+                                  placeholder="0.00"
+                                />
+                              </div>
+
+                              <div className="space-y-2">
+                                <Label className="text-sm">
+                                  Special Price (৳)
+                                </Label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  value={
+                                    variant.special_price
+                                      ? variant.special_price
+                                      : ""
+                                  }
+                                  onChange={(e) =>
+                                    updateVariant(
+                                      variantIndex,
+                                      "special_price",
+                                      e.target.value
+                                        ? parseFloat(e.target.value)
+                                        : undefined
+                                    )
+                                  }
+                                  placeholder="Optional"
+                                />
+                              </div>
+
+                              <div className="space-y-2">
+                                <Label className="text-sm">
+                                  Unit Price (৳)
+                                </Label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  value={variant.unit_price}
+                                  onChange={(e) =>
+                                    updateVariant(
+                                      variantIndex,
+                                      "unit_price",
+                                      parseFloat(e.target.value) || 0
+                                    )
+                                  }
+                                  placeholder="0.00"
+                                />
+                              </div>
+
+                              <div className="space-y-2">
+                                <Label className="text-sm">
+                                  Stock Quantity
+                                </Label>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  value={variant.stock}
+                                  onChange={(e) =>
+                                    updateVariant(
+                                      variantIndex,
+                                      "stock",
+                                      e.target.value
+                                        ? parseInt(e.target.value, 10)
+                                        : 0
+                                    )
+                                  }
+                                  placeholder="0"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <Separator />
+
+                          {/* Product Details Section */}
+                          <div className="space-y-3">
+                            <div>
+                              <Label className="text-base font-medium flex items-center gap-1">
+                                📦 Product Details
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      <p className="text-xs">
+                                        Barcode is auto-generated but can be
+                                        regenerated. Shipping weight helps
+                                        calculate delivery costs.
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </Label>
+                              <p className="text-sm text-muted-foreground">
+                                Additional product information and
+                                specifications
+                              </p>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                              <div className="space-y-2">
+                                <Label className="text-sm">Product Unit</Label>
                                 <Select
-                                  value={attr.attribute_item_id._id}
+                                  value={variant.product_unit}
                                   onValueChange={(value) =>
-                                    updateAttributeValue(
-                                      variant._id,
-                                      attr._id,
+                                    updateVariant(
+                                      variantIndex,
+                                      "product_unit",
                                       value
                                     )
                                   }
                                 >
                                   <SelectTrigger className="w-full">
-                                    <SelectValue />
+                                    <SelectValue placeholder="Select unit" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {getAttributeItemsForAttribute(
-                                      attr.attribute_id._id
-                                    ).map((item) => (
-                                      <SelectItem
-                                        key={item._id}
-                                        value={item._id}
-                                      >
-                                        {item.item_name}
-                                      </SelectItem>
-                                    ))}
+                                    <SelectItem value="kg">
+                                      Kilogram (kg)
+                                    </SelectItem>
+                                    <SelectItem value="gram">
+                                      Gram (g)
+                                    </SelectItem>
+                                    <SelectItem value="liter">
+                                      Liter (L)
+                                    </SelectItem>
+                                    <SelectItem value="ml">
+                                      Milliliter (ml)
+                                    </SelectItem>
+                                    <SelectItem value="piece">Piece</SelectItem>
+                                    <SelectItem value="box">Box</SelectItem>
+                                    <SelectItem value="pack">Pack</SelectItem>
+                                    <SelectItem value="meter">
+                                      Meter (m)
+                                    </SelectItem>
+                                    <SelectItem value="cm">
+                                      Centimeter (cm)
+                                    </SelectItem>
                                   </SelectContent>
                                 </Select>
-                              ) : (
-                                <Badge variant="secondary" className="w-fit">
-                                  {attr.attribute_item_id.item_name}
-                                </Badge>
-                              )}
-                            </div>
-                          </Card>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-6 border-2 border-dashed rounded-lg">
-                        <Package className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
-                        <p className="text-sm text-muted-foreground">
-                          {variant.variant_type === "base"
-                            ? "Base variant has no specific attributes"
-                            : "No attributes found for this variant"}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+                              </div>
 
-      {/* Add New Variants */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Plus className="h-5 w-5" />
-              Add New Product Variants
-            </div>
-            <Button onClick={addVariant} variant="outline" size="sm">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Variant
-            </Button>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-8">
-          {variants.length === 0 ? (
-            <div className="text-center py-8">
-              <div className="text-muted-foreground mb-4">
-                <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-lg font-medium">No variants added yet</p>
-                <p className="text-sm">
-                  Click "Add Variant" to create your first product variant
-                </p>
-              </div>
-            </div>
-          ) : (
-            variants.map((variant, variantIndex) => (
-              <div key={variantIndex} className="space-y-6">
-                <Card className="border-2 border-dashed">
-                  <CardHeader className="pb-4">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">
-                        Variant {variantIndex + 1}
-                      </CardTitle>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => removeVariant(variantIndex)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Remove
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    {/* Attributes Section */}
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <Label className="text-base font-medium">
-                            Attributes
-                          </Label>
-                          <p className="text-sm text-muted-foreground">
-                            Define the characteristics that make this variant
-                            unique
-                          </p>
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => addAttribute(variantIndex)}
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Add Attribute
-                        </Button>
-                      </div>
-
-                      {variant.attributes.length === 0 ? (
-                        <div className="text-center py-6 border-2 border-dashed rounded-lg">
-                          <p className="text-sm text-muted-foreground">
-                            No attributes added. Click "Add Attribute" to define
-                            variant characteristics.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {variant.attributes.map(
-                            (attribute, attributeIndex) => (
-                              <div
-                                key={attributeIndex}
-                                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 border rounded-lg bg-muted/20"
-                              >
-                                <div className="space-y-2">
-                                  <Label className="text-sm">
-                                    Attribute Type
-                                  </Label>
-                                  <Select
-                                    value={attribute.attribute_id}
-                                    onValueChange={(value) =>
-                                      updateAttribute(
-                                        variantIndex,
-                                        attributeIndex,
-                                        "attribute_id",
-                                        value
-                                      )
-                                    }
-                                  >
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select attribute" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {attributes.map((attr) => (
-                                        <SelectItem
-                                          key={attr._id}
-                                          value={attr._id}
-                                        >
-                                          {attr.attribute_name}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-
-                                <div className="space-y-2">
-                                  <Label className="text-sm">
-                                    Attribute Value
-                                  </Label>
-                                  <Select
-                                    value={attribute.items}
-                                    onValueChange={(value) =>
-                                      updateAttribute(
-                                        variantIndex,
-                                        attributeIndex,
-                                        "items",
-                                        value
-                                      )
-                                    }
-                                    disabled={!attribute.attribute_id}
-                                  >
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select value" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {getAttributeItemsForAttribute(
-                                        attribute.attribute_id
-                                      ).map((item) => (
-                                        <SelectItem
-                                          key={item._id}
-                                          value={item._id}
-                                        >
-                                          {item.item_name}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-
-                                <div className="flex items-end">
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                      removeAttribute(
-                                        variantIndex,
-                                        attributeIndex
-                                      )
-                                    }
-                                    className="w-full md:w-auto text-destructive hover:text-destructive"
-                                  >
-                                    <Trash2 className="h-4 w-4 mr-2" />
-                                    Remove
-                                  </Button>
+                              <div className="space-y-2">
+                                <Label className="text-sm flex items-center gap-2">
+                                  <BarChart3 className="h-4 w-4" />
+                                  Barcode
+                                </Label>
+                                <div className="space-y-3">
+                                  <div className="flex gap-2">
+                                    <Input
+                                      type="text"
+                                      value={variant.barcode || ""}
+                                      readOnly
+                                      placeholder="Auto-generated barcode"
+                                      className="font-mono bg-muted/50"
+                                    />
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        const newBarcode =
+                                          generateVariantBarcode(variantIndex);
+                                        updateVariant(
+                                          variantIndex,
+                                          "barcode",
+                                          newBarcode
+                                        );
+                                      }}
+                                      className="whitespace-nowrap"
+                                    >
+                                      Regenerate
+                                    </Button>
+                                  </div>
+                                  {variant.barcode && (
+                                    <div className="p-2 bg-white rounded border">
+                                      <canvas
+                                        ref={(el) => {
+                                          if (el && variant.barcode) {
+                                            try {
+                                              JsBarcode(el, variant.barcode, {
+                                                format: "CODE128",
+                                                width: 1.5,
+                                                height: 40,
+                                                displayValue: true,
+                                                fontSize: 10,
+                                                textMargin: 2,
+                                                background: "#ffffff",
+                                                lineColor: "#000000",
+                                              });
+                                            } catch (error) {
+                                              console.error(
+                                                "Error generating barcode:",
+                                                error
+                                              );
+                                            }
+                                          }
+                                        }}
+                                      />
+                                    </div>
+                                  )}
                                 </div>
                               </div>
-                            )
-                          )}
-                        </div>
-                      )}
-                    </div>
 
-                    <Separator />
-
-                    {/* Pricing Section */}
-                    <div className="space-y-4">
-                      <div>
-                        <Label className="text-base font-medium">
-                          Pricing & Stock
-                        </Label>
-                        <p className="text-sm text-muted-foreground">
-                          Set the pricing and stock information for this variant
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Regular Price (৳)</Label>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={variant.regular_price}
-                            onChange={(e) =>
-                              updateVariant(
-                                variantIndex,
-                                "regular_price",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            placeholder="0.00"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label className="text-sm">Special Price (৳)</Label>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={
-                              variant.special_price ? variant.special_price : ""
-                            }
-                            onChange={(e) =>
-                              updateVariant(
-                                variantIndex,
-                                "special_price",
-                                e.target.value
-                                  ? parseFloat(e.target.value)
-                                  : undefined
-                              )
-                            }
-                            placeholder="Optional"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label className="text-sm">Unit Price (৳)</Label>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={variant.unit_price}
-                            onChange={(e) =>
-                              updateVariant(
-                                variantIndex,
-                                "unit_price",
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                            placeholder="0.00"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label className="text-sm">Stock Quantity</Label>
-                          <Input
-                            type="number"
-                            min="0"
-                            value={variant.stock}
-                            onChange={(e) =>
-                              updateVariant(
-                                variantIndex,
-                                "stock",
-                                e.target.value
-                                  ? parseInt(e.target.value, 10)
-                                  : 0
-                              )
-                            }
-                            placeholder="0"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    {/* Product Details Section */}
-                    <div className="space-y-4">
-                      <div>
-                        <Label className="text-base font-medium">
-                          Product Details
-                        </Label>
-                        <p className="text-sm text-muted-foreground">
-                          Additional product information and specifications
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <div className="space-y-2">
-                          <Label className="text-sm">Product Unit</Label>
-                          <Select
-                            value={variant.product_unit}
-                            onValueChange={(value) =>
-                              updateVariant(variantIndex, "product_unit", value)
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select unit" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="kg">Kilogram (kg)</SelectItem>
-                              <SelectItem value="gram">Gram (g)</SelectItem>
-                              <SelectItem value="liter">Liter (L)</SelectItem>
-                              <SelectItem value="ml">
-                                Milliliter (ml)
-                              </SelectItem>
-                              <SelectItem value="piece">Piece</SelectItem>
-                              <SelectItem value="box">Box</SelectItem>
-                              <SelectItem value="pack">Pack</SelectItem>
-                              <SelectItem value="meter">Meter (m)</SelectItem>
-                              <SelectItem value="cm">
-                                Centimeter (cm)
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label className="text-sm flex items-center gap-2">
-                            <BarChart3 className="h-4 w-4" />
-                            Barcode
-                          </Label>
-                          <div className="space-y-3">
-                            <div className="flex gap-2">
-                              <Input
-                                type="text"
-                                value={variant.barcode || ""}
-                                readOnly
-                                placeholder="Auto-generated barcode"
-                                className="font-mono bg-muted/50"
-                              />
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  const newBarcode =
-                                    generateVariantBarcode(variantIndex);
-                                  updateVariant(
-                                    variantIndex,
-                                    "barcode",
-                                    newBarcode
-                                  );
-                                }}
-                                className="whitespace-nowrap"
-                              >
-                                Regenerate
-                              </Button>
-                            </div>
-                            {variant.barcode && (
-                              <div className="p-2 bg-white rounded border">
-                                <canvas
-                                  ref={(el) => {
-                                    if (el && variant.barcode) {
-                                      try {
-                                        JsBarcode(el, variant.barcode, {
-                                          format: "CODE128",
-                                          width: 1.5,
-                                          height: 40,
-                                          displayValue: true,
-                                          fontSize: 10,
-                                          textMargin: 2,
-                                          background: "#ffffff",
-                                          lineColor: "#000000",
-                                        });
-                                      } catch (error) {
-                                        console.error(
-                                          "Error generating barcode:",
-                                          error
-                                        );
-                                      }
-                                    }
-                                  }}
+                              <div className="space-y-2">
+                                <Label className="text-sm">
+                                  Shipping Weight (g)
+                                </Label>
+                                <Input
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
+                                  max="50000"
+                                  value={variant.shipping_weight || ""}
+                                  onChange={(e) =>
+                                    updateVariant(
+                                      variantIndex,
+                                      "shipping_weight",
+                                      e.target.value
+                                        ? parseFloat(e.target.value)
+                                        : undefined
+                                    )
+                                  }
+                                  placeholder="Weight in grams (optional)"
                                 />
                               </div>
-                            )}
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="space-y-2">
-                          <Label className="text-sm">Shipping Weight (g)</Label>
-                          <Input
-                            type="number"
-                            step="0.1"
-                            min="0"
-                            max="50000"
-                            value={variant.shipping_weight || ""}
-                            onChange={(e) =>
-                              updateVariant(
-                                variantIndex,
-                                "shipping_weight",
-                                e.target.value
-                                  ? parseFloat(e.target.value)
-                                  : undefined
-                              )
-                            }
-                            placeholder="Weight in grams (optional)"
-                          />
-                        </div>
-                      </div>
+                          <Separator />
+
+                          {/* Images Section */}
+                          <div className="space-y-3">
+                            <div>
+                              <Label className="text-base font-medium flex items-center gap-1">
+                                Variant Images
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      <p className="text-xs">
+                                        Upload up to 5 high-quality images.
+                                        First image is the main display.
+                                        Recommended: 800x800px
+                                      </p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </Label>
+                              <p className="text-sm text-muted-foreground">
+                                Upload up to 5 images specific to this variant
+                              </p>
+                            </div>
+                            <MultiImageUpload
+                              images={variant.image_url || []}
+                              onChange={(images) =>
+                                updateVariant(variantIndex, "image_url", images)
+                              }
+                              maxImages={5}
+                              id={`variant-image-upload-${variantIndex}`}
+                            />
+                          </div>
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Card>
+                  </Collapsible>
+                ))
+              )}
+
+              {variants.length > 0 && (
+                <>
+                  <Separator />
+                  <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center pt-4">
+                    <div className="text-sm text-muted-foreground">
+                      {variants.length} variant
+                      {variants.length !== 1 ? "s" : ""} ready to save
                     </div>
-
-                    <Separator />
-
-                    {/* Images Section */}
-                    <div className="space-y-4">
-                      <div>
-                        <Label className="text-base font-medium">
-                          Variant Images
-                        </Label>
-                        <p className="text-sm text-muted-foreground">
-                          Upload up to 5 images specific to this variant
-                        </p>
-                      </div>
-                      <MultiImageUpload
-                        images={variant.image_url || []}
-                        onChange={(images) =>
-                          updateVariant(variantIndex, "image_url", images)
-                        }
-                        maxImages={5}
-                        id={`variant-image-upload-${variantIndex}`}
-                      />
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => setVariants([])}
+                        disabled={isLoading}
+                      >
+                        Clear All
+                      </Button>
+                      <Button
+                        onClick={handleSaveVariants}
+                        disabled={isLoading || !productId}
+                        className="min-w-[120px]"
+                      >
+                        {isLoading ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="mr-2 h-4 w-4" />
+                            Save Variants
+                          </>
+                        )}
+                      </Button>
                     </div>
-                  </CardContent>
-                </Card>
-              </div>
-            ))
-          )}
-
-          {variants.length > 0 && (
-            <>
-              <Separator />
-              <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center pt-4">
-                <div className="text-sm text-muted-foreground">
-                  {variants.length} variant{variants.length !== 1 ? "s" : ""}{" "}
-                  ready to save
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setVariants([])}
-                    disabled={isLoading}
-                  >
-                    Clear All
-                  </Button>
-                  <Button
-                    onClick={handleSaveVariants}
-                    disabled={isLoading || !productId}
-                    className="min-w-[120px]"
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="mr-2 h-4 w-4" />
-                        Save Variants
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
     </div>
   );
 }

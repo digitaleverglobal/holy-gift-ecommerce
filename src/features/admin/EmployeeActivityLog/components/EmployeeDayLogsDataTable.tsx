@@ -21,6 +21,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -31,6 +38,7 @@ import {
   Timer,
   Activity,
   User,
+  Eye,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -46,6 +54,9 @@ export function EmployeeDayLogsDataTable({
   loading = false,
 }: EmployeeDayLogsDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [selectedEmployee, setSelectedEmployee] =
+    useState<IEmployeeDayLogSummary | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Format duration from minutes to readable format
   const formatDuration = (minutes: number) => {
@@ -325,48 +336,68 @@ export function EmployeeDayLogsDataTable({
       header: "Session Details",
       cell: ({ row }) => {
         const sessions = row.original.sessions;
+        const lastSession = sessions[sessions.length - 1]; // Get the last session
+
         return (
           <div className="min-w-[200px]">
-            <div className="space-y-1">
-              {sessions.map((session, index) => (
-                <div
-                  key={session.sessionId}
-                  className="text-xs border rounded p-2 bg-muted/30"
-                >
+            {sessions.length > 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSelectedEmployee(row.original);
+                  setIsDialogOpen(true);
+                }}
+                className="h-auto p-2 cursor-pointer hover:bg-muted/50 w-full justify-start"
+              >
+                <div className="text-xs border rounded p-2 bg-muted/30 w-full">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-medium">#{index + 1}</span>
-                    <Badge
-                      className={cn(
-                        "text-xs",
-                        session.status === "completed"
-                          ? "bg-green-100 text-green-800"
-                          : session.status === "active"
-                          ? "bg-blue-100 text-blue-800"
-                          : "bg-yellow-100 text-yellow-800"
-                      )}
-                    >
-                      {session.status}
-                    </Badge>
+                    <span className="font-medium">#{sessions.length}</span>
+                    <div className="flex items-center gap-1">
+                      <Badge
+                        className={cn(
+                          "text-xs",
+                          lastSession.status === "completed"
+                            ? "bg-green-100 text-green-800"
+                            : lastSession.status === "active"
+                            ? "bg-blue-100 text-blue-800"
+                            : "bg-yellow-100 text-yellow-800"
+                        )}
+                      >
+                        {lastSession.status}
+                      </Badge>
+                      <Eye className="h-3 w-3 text-muted-foreground" />
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-4">
                       <span className="text-green-600">
-                        🔥 {formatTime(session.loginTime)}
+                        🔥 {formatTime(lastSession.loginTime)}
                       </span>
-                      {session.logoutTime && (
+                      {lastSession.logoutTime && (
                         <span className="text-red-600">
-                          🚪 {formatTime(session.logoutTime)}
+                          🚪 {formatTime(lastSession.logoutTime)}
                         </span>
                       )}
                     </div>
                     <span className="font-medium">
-                      {formatDuration(session.duration)}
+                      {formatDuration(lastSession.duration)}
                     </span>
                   </div>
+                  {sessions.length > 1 && (
+                    <div className="text-xs text-muted-foreground mt-1 text-center">
+                      +{sessions.length - 1} more session
+                      {sessions.length - 1 !== 1 ? "s" : ""}
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
+              </Button>
+            ) : (
+              <div className="text-xs text-muted-foreground text-center py-2">
+                No sessions
+              </div>
+            )}
           </div>
         );
       },
@@ -494,6 +525,115 @@ export function EmployeeDayLogsDataTable({
           </TableBody>
         </Table>
       </div>
+
+      {/* Session Details Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Activity className="h-5 w-5" />
+              Session Details - {selectedEmployee?.employee.name}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedEmployee &&
+                format(new Date(selectedEmployee.date), "MMMM dd, yyyy")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto max-h-[60vh] pr-2">
+            <div className="space-y-4">
+              {selectedEmployee?.sessions.map((session, index) => (
+                <div
+                  key={session.sessionId}
+                  className="border rounded-lg p-4 bg-card"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg font-semibold">
+                        Session #{index + 1}
+                      </span>
+                      <Badge
+                        className={cn(
+                          "text-sm",
+                          session.status === "completed"
+                            ? "bg-green-100 text-green-800"
+                            : session.status === "active"
+                            ? "bg-blue-100 text-blue-800"
+                            : "bg-yellow-100 text-yellow-800"
+                        )}
+                      >
+                        {session.status}
+                      </Badge>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-medium">
+                        Duration: {formatDuration(session.duration)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <LogIn className="h-4 w-4 text-green-600" />
+                        <span className="text-sm font-medium">Login Time:</span>
+                        <span className="text-green-600 font-mono">
+                          {formatTime(session.loginTime)}
+                        </span>
+                      </div>
+                      {session.logoutTime && (
+                        <div className="flex items-center gap-2">
+                          <LogOut className="h-4 w-4 text-red-600" />
+                          <span className="text-sm font-medium">
+                            Logout Time:
+                          </span>
+                          <span className="text-red-600 font-mono">
+                            {formatTime(session.logoutTime)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-blue-600" />
+                        <span className="text-sm font-medium">
+                          Session Duration:
+                        </span>
+                        <span className="text-blue-600 font-mono">
+                          {formatDuration(session.duration)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-purple-600" />
+                        <span className="text-sm font-medium">Date:</span>
+                        <span className="text-purple-600">
+                          {selectedEmployee &&
+                            format(
+                              new Date(selectedEmployee.date),
+                              "MMM dd, yyyy"
+                            )}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {session.status === "active" && (
+                    <div className="mt-3 p-2 bg-blue-50 border border-blue-200 rounded">
+                      <div className="flex items-center gap-2 text-blue-800">
+                        <Activity className="h-4 w-4" />
+                        <span className="text-sm font-medium">
+                          Currently Active Session
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

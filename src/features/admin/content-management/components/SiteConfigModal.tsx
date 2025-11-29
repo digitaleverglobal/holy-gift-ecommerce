@@ -32,6 +32,7 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
   onSave,
 }) => {
   const [formData, setFormData] = useState<ISiteConfig>({
+    site_name: "",
     logo: "",
     favicon: "",
     customer_support_number: "",
@@ -55,6 +56,7 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
   useEffect(() => {
     if (siteConfig) {
       setFormData({
+        site_name: siteConfig.site_name || "",
         logo: siteConfig.logo || "",
         favicon: siteConfig.favicon || "",
         customer_support_number: siteConfig.customer_support_number || "",
@@ -77,6 +79,7 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
       });
     } else {
       setFormData({
+        site_name: "",
         logo: "",
         favicon: "",
         customer_support_number: "",
@@ -278,6 +281,23 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Site Name */}
+          <div className="space-y-2">
+            <Label htmlFor="site_name">Site Name</Label>
+            <Input
+              id="site_name"
+              name="site_name"
+              type="text"
+              placeholder="Enter your site name"
+              value={formData.site_name || ""}
+              onChange={handleInputChange}
+              maxLength={100}
+            />
+            <p className="text-xs text-muted-foreground">
+              This name will appear in the navbar, footer, and browser title.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Logo Upload */}
             <ImageUploadField
