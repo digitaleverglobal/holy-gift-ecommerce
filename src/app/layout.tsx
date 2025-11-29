@@ -14,7 +14,7 @@ import { PermissionInitializer } from "@/components/PermissionInitializer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 
 // Force dynamic rendering for root layout since it uses cookies
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const inter = Inter({
@@ -49,8 +49,10 @@ export async function generateMetadata(): Promise<Metadata> {
         : null;
 
     return {
-      title: "Holy Gift",
-      description: "Holy Gift - Your One-Stop Shop for All Your Needs",
+      title: siteConfig?.site_name || "Holy Gift",
+      description: `${
+        siteConfig?.site_name || "Holy Gift"
+      } - Your One-Stop Shop for All Your Needs`,
       icons: {
         icon: siteConfig?.favicon || "/favicon.ico",
         shortcut: siteConfig?.favicon || "/favicon.ico",

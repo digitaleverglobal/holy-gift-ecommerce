@@ -49,7 +49,7 @@ export function Footer({
                 className="font-bold text-lg sm:text-xl"
                 style={{ color: footerTextPrimaryColor }}
               >
-                HOLY GIFT
+                {siteConfig?.site_name || "HOLY GIFT"}
               </span>
             </div>
 
@@ -65,7 +65,7 @@ export function Footer({
                 className="font-semibold text-base sm:text-lg"
                 style={{ color: footerTextPrimaryColor }}
               >
-                {siteConfig?.customer_support_number || "+880 17 195 50005"}
+                {siteConfig?.customer_support_number || ""}
               </p>
             </div>
 
@@ -172,7 +172,8 @@ export function Footer({
             className="text-xs sm:text-sm"
             style={{ color: footerTextSecondaryColor }}
           >
-            HOLY GIFT © {new Date().getFullYear()}. Develop by SOFT-HEXIS
+            {siteConfig?.site_name || ""} © {new Date().getFullYear()}. Develop
+            by SOFT-HEXIS
           </p>
         </div>
       </div>

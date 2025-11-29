@@ -360,7 +360,7 @@ export function OrderSuccess() {
               {orderDetails.coupon_code &&
                 orderDetails.coupon_discount_amount &&
                 orderDetails.coupon_discount_amount > 0 && (
-                  <div className="space-y-2 py-2 border-t border-gray-100">
+                  <div className="space-y-2 py-2 border-t border-b border-gray-100">
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center space-x-2">
                         <span className="text-green-600 font-medium">
@@ -383,21 +383,17 @@ export function OrderSuccess() {
                         -{formatPrice(orderDetails.coupon_discount_amount)}
                       </span>
                     </div>
-                    {orderDetails.coupon_amount &&
-                      orderDetails.coupon_amount !==
-                        orderDetails.coupon_discount_amount && (
-                        <div className="flex justify-between text-sm">
-                          <span className="text-green-600">
-                            Discounted Subtotal:
-                          </span>
-                          <span className="font-medium text-green-600">
-                            {formatPrice(
-                              orderDetails.subtotal -
-                                orderDetails.coupon_discount_amount
-                            )}
-                          </span>
-                        </div>
-                      )}
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-600 font-medium">
+                        Discounted Subtotal:
+                      </span>
+                      <span className="font-medium text-green-600">
+                        {formatPrice(
+                          orderDetails.subtotal -
+                            orderDetails.coupon_discount_amount
+                        )}
+                      </span>
+                    </div>
                   </div>
                 )}
 
@@ -411,7 +407,14 @@ export function OrderSuccess() {
               <div className="flex justify-between text-lg font-semibold">
                 <span className="text-gray-900">Total:</span>
                 <span className="text-blue-600">
-                  {formatPrice(orderDetails.total)}
+                  {formatPrice(
+                    orderDetails.coupon_discount_amount &&
+                      orderDetails.coupon_discount_amount > 0
+                      ? orderDetails.subtotal -
+                          orderDetails.coupon_discount_amount +
+                          orderDetails.delivery_charge
+                      : orderDetails.total
+                  )}
                 </span>
               </div>
             </div>
