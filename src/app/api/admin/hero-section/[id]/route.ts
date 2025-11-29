@@ -73,13 +73,37 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       updateHeroSectionSchema
     );
 
+    // Build update object - explicitly handle removal of featured products
+    const cleanedUpdateData: any = {};
+
+    if (updateData.banner_image !== undefined) {
+      cleanedUpdateData.banner_image = updateData.banner_image;
+    }
+    if (updateData.status !== undefined) {
+      cleanedUpdateData.status = updateData.status;
+    }
+
+    // Handle featured products - if undefined, remove them (set to null)
+    if (updateData.feature_product_1 !== undefined) {
+      cleanedUpdateData.feature_product_1 =
+        updateData.feature_product_1 || null;
+    }
+    if (updateData.feature_product_2 !== undefined) {
+      cleanedUpdateData.feature_product_2 =
+        updateData.feature_product_2 || null;
+    }
+    if (updateData.feature_product_3 !== undefined) {
+      cleanedUpdateData.feature_product_3 =
+        updateData.feature_product_3 || null;
+    }
+
     // Connect to database
     await connectToDatabase();
 
     // Update hero section
     const heroSection = await HeroSectionModel.findByIdAndUpdate(
       id,
-      updateData,
+      cleanedUpdateData,
       {
         new: true,
         runValidators: true,

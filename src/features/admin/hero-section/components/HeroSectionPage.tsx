@@ -117,9 +117,7 @@ export function HeroSectionPage() {
 
         const product = productsMap[productId];
         if (!product) {
-          return (
-            <span className="text-sm text-muted-foreground">Loading...</span>
-          );
+          return <span className="text-sm text-muted-foreground">-</span>;
         }
 
         return (
@@ -129,7 +127,9 @@ export function HeroSectionPage() {
               alt={product.title}
               className="w-8 h-8 object-cover rounded"
             />
-            <span className="text-sm font-medium">{product.title}</span>
+            <span className="text-sm font-medium text-wrap">
+              {product.title}
+            </span>
           </div>
         );
       },
@@ -157,7 +157,9 @@ export function HeroSectionPage() {
               alt={product.title}
               className="w-8 h-8 object-cover rounded"
             />
-            <span className="text-sm font-medium">{product.title}</span>
+            <span className="text-sm font-medium text-wrap">
+              {product.title}
+            </span>
           </div>
         );
       },
@@ -173,9 +175,7 @@ export function HeroSectionPage() {
 
         const product = productsMap[productId];
         if (!product) {
-          return (
-            <span className="text-sm text-muted-foreground">Loading...</span>
-          );
+          return <span className="text-sm text-muted-foreground">-</span>;
         }
 
         return (
@@ -185,7 +185,9 @@ export function HeroSectionPage() {
               alt={product.title}
               className="w-8 h-8 object-cover rounded"
             />
-            <span className="text-sm font-medium">{product.title}</span>
+            <span className="text-sm font-medium text-wrap">
+              {product.title}
+            </span>
           </div>
         );
       },
