@@ -12,6 +12,7 @@ interface Product {
   regular_price: number;
   special_price?: number;
   status: string;
+  is_campaigned_product: boolean;
 }
 
 interface HeroSectionData {
@@ -90,6 +91,7 @@ async function getProduct(productId: string): Promise<Product | null> {
       regular_price: raw.regular_price,
       special_price: raw.special_price,
       status: raw.status,
+      is_campaigned_product: raw.is_campaigned_product,
     };
     return product;
   } catch (e) {
@@ -149,7 +151,13 @@ async function FeaturedProductCard({
 
   const image = product.images?.[0];
   return (
-    <Link href={`/products/${product.slug}`}>
+    <Link
+      href={`${
+        product.is_campaigned_product
+          ? `/product/${product.slug}`
+          : `/products/${product.slug}`
+      }`}
+    >
       <div className="group bg-card rounded-md px-4 py-3 mb-2 border border-border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:border-primary/20">
         <div className="flex items-center space-x-4">
           {image && (
