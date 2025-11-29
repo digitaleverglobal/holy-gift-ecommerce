@@ -87,8 +87,8 @@ export const sslCommerzInit = async (
     formData.append("ship_state", "Shipping State");
     formData.append("ship_postcode", "54321");
     formData.append("ship_country", "Bangladesh");
-    formData.append("multi_card_name", "mastercard,visa");
-    formData.append("num_of_card", "1");
+    // formData.append("multi_card_name", "mastercard,visa");
+    // formData.append("num_of_card", "1");
     formData.append(
       "product_id",
       paymentOption.product_variant_id?.join(",") || ""
