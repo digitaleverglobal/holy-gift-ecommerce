@@ -48,7 +48,7 @@ export const sslCommerzInit = async (
       env.SSLCOMMERZ_MODE === "live"
         ? "https://securepay.sslcommerz.com/gwprocess/v4/api.php"
         : "https://sandbox.sslcommerz.com/gwprocess/v4/api.php";
-
+    console.log("SSL URL::=====>", init_url);
     const formData = new FormData();
 
     formData.append("store_id", store_id);
