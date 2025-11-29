@@ -68,10 +68,10 @@ export const sslCommerzInit = async (
     formData.append("product_category", "Electronics");
     formData.append("product_profile", "general");
     formData.append("cus_name", `${paymentOption.name}`);
-    formData.append(
-      "cus_email",
-      `${paymentOption.email || "johndoe@example.com"}`
-    );
+    // formData.append(
+    //   "cus_email",
+    //   `${paymentOption.email || "johndoe@example.com"}`
+    // );
     formData.append("cus_add1", `${paymentOption.address || ""}`);
     formData.append("cus_add2", "Customer Address 2");
     formData.append("cus_city", `${paymentOption.district || ""}`);
