@@ -1049,22 +1049,22 @@ export async function GET(request: NextRequest) {
     // Apply courier success rate filter if specified (post-aggregation filtering)
     let filteredOrders = ordersWithHistory;
     let filteredTotal = total;
-    
+
     if (merged.courierSuccessRate && merged.courierSuccessRate !== "All") {
       const rateFilter = merged.courierSuccessRate;
-      
+
       filteredOrders = ordersWithHistory.filter((order: any) => {
         const history = order.courier_history;
         if (!history) return false;
-        
+
         const delivered = history.total_delivered || 0;
         const cancelled = history.total_cancel || 0;
         const totalParcels = delivered + cancelled;
-        
+
         if (totalParcels === 0) return false;
-        
+
         const successRate = (delivered / totalParcels) * 100;
-        
+
         if (rateFilter === "100") {
           return successRate === 100;
         } else if (rateFilter.startsWith("lower-")) {
@@ -1075,17 +1075,17 @@ export async function GET(request: NextRequest) {
           return successRate >= threshold;
         }
       });
-      
+
       // When courier success rate filter is applied, we need to update the total
       // to reflect the filtered count for pagination to work correctly
       filteredTotal = filteredOrders.length;
     }
 
-    return createSuccessResponse({ 
-      data: filteredOrders, 
-      total: filteredTotal, 
-      page, 
-      limit 
+    return createSuccessResponse({
+      data: filteredOrders,
+      total: filteredTotal,
+      page,
+      limit,
     });
 
     // REMOVED: Blocking courier history fetch that slows down the API

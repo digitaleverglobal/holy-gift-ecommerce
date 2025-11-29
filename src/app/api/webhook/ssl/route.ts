@@ -2,6 +2,7 @@
 import { env } from "@/config";
 import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/features/admin/orders/schema/orderSchema";
+import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 
 export async function POST(request: Request) {
   try {
@@ -18,6 +19,17 @@ export async function POST(request: Request) {
       return new Response("Missing val_id", { status: 400 });
     }
 
+    // 🔍 Fetch SSLCommerz credentials from database
+    const sslGateway = await PaymentGatewayModel.findOne({
+      type: "sslcommerz",
+      status: "active",
+    });
+
+    if (!sslGateway || !sslGateway.store_id || !sslGateway.store_password) {
+      console.error("❌ SSLCommerz gateway not configured");
+      return new Response("Gateway not configured", { status: 500 });
+    }
+
     // 🔍 Validate transaction with SSLCommerz
     const validationUrl = new URL(
       env.SSLCOMMERZ_MODE === "live"
@@ -25,11 +37,8 @@ export async function POST(request: Request) {
         : "https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php"
     );
     validationUrl.searchParams.set("val_id", val_id);
-    validationUrl.searchParams.set("store_id", env.SSLCOMMERZ_STORE_ID);
-    validationUrl.searchParams.set(
-      "store_passwd",
-      env.SSLCOMMERZ_STORE_PASSWORD
-    );
+    validationUrl.searchParams.set("store_id", sslGateway.store_id);
+    validationUrl.searchParams.set("store_passwd", sslGateway.store_password);
     validationUrl.searchParams.set("format", "json");
 
     const sslRes = await fetch(validationUrl.toString());
