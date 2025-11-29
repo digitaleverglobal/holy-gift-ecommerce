@@ -26,9 +26,6 @@ export async function POST(request: NextRequest) {
     // Extract IP and User Agent using utility function
     const { ip, userAgent } = getClientInfo(request);
 
-    console.log("All headers:", Object.fromEntries(request.headers.entries()));
-    console.log("IP from login: ", ip);
-    // return
     // Get all active office IPs
     const activeOfficeIps = await OfficeIpModel.find({
       is_active: true,
