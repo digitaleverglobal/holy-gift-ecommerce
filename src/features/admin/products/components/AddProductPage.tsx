@@ -321,7 +321,7 @@ export default function AddProductPage({
 
   if (step === "variants") {
     return (
-      <div className="container mx-auto space-y-6">
+      <div className=" mx-auto space-y-6">
         <div className="flex items-center gap-4">
           <div>
             <h1 className="text-2xl font-semibold">Add Product Variants</h1>
@@ -352,7 +352,7 @@ export default function AddProductPage({
   }
 
   return (
-    <div className="container mx-auto space-y-6">
+    <div className=" mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -364,8 +364,8 @@ export default function AddProductPage({
             {createdProductId
               ? "Your product has been created. You can now add variants or finish."
               : watchType === "combo"
-                ? "Create a new combo product by bundling multiple products together"
-                : "Create a new product for your inventory"}
+              ? "Create a new combo product by bundling multiple products together"
+              : "Create a new product for your inventory"}
           </p>
         </div>
       </div>
