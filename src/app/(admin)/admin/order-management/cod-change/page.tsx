@@ -198,7 +198,6 @@ export default async function CODChangeOrdersPage({
       href: "/admin/order-management/cod-change",
     },
   ];
-  console.log("Orders API Data:", ordersApiData);
 
   return (
     <>

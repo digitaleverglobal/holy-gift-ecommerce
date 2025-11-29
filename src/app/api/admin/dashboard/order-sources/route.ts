@@ -63,8 +63,6 @@ export async function GET(request: NextRequest) {
       },
     ]);
 
-    console.log("Order source stats:", orderSourceStats);
-
     // Transform the data for the response
     const orderSourceDistribution = orderSourceStats.reduce((acc, stat) => {
       acc[stat._id] = stat.count;

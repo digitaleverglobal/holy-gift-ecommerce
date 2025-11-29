@@ -76,7 +76,6 @@ export async function DELETE(
   try {
     await connectToDatabase();
 
-    console.log("Deleting attribute item with ID:", params);
     // Authenticate and authorize
     const session = await getServerAuthSession();
     if (!session || !session.user) {

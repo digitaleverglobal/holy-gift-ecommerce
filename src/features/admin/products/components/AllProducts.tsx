@@ -429,32 +429,34 @@ export function AllProducts({
                         {/* Pricing Section */}
                         <div className="space-y-2 flex items-center justify-between flex-wrap ">
                           {product.special_price &&
-                            product.special_price < product.regular_price && (
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm text-muted-foreground line-through">
-                                  ৳ {product.regular_price}
-                                </span>
-                                <span className="text-lg font-semibold text-primary">
-                                  ৳ {product.special_price}
-                                </span>
-                                {product.special_price &&
-                                  product.special_price <
-                                    product.regular_price && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="text-xs font-medium"
-                                    >
-                                      {Math.round(
-                                        ((product.regular_price -
-                                          product.special_price) /
-                                          product.regular_price) *
-                                          100
-                                      )}
-                                      % OFF
-                                    </Badge>
-                                  )}
-                              </div>
-                            )}
+                          product.special_price < product.regular_price ? (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-lg font-semibold text-primary">
+                                ৳ {product.special_price}
+                              </span>
+                              <span className="text-sm text-muted-foreground line-through">
+                                ৳ {product.regular_price}
+                              </span>
+                              <Badge
+                                variant="secondary"
+                                className="text-xs font-medium"
+                              >
+                                {Math.round(
+                                  ((product.regular_price -
+                                    product.special_price) /
+                                    product.regular_price) *
+                                    100
+                                )}
+                                % OFF
+                              </Badge>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span className="text-xl font-bold text-foreground">
+                                ৳ {product.regular_price}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -602,30 +604,34 @@ export function AllProducts({
                             <div className="flex items-center gap-4 justify-between">
                               {/* Price */}
                               <div className="flex items-center gap-2">
-                                <span className="text-xl font-bold text-foreground">
-                                  ৳ {product.regular_price}
-                                </span>
                                 {product.special_price &&
-                                  product.special_price <
-                                    product.regular_price && (
-                                    <>
-                                      <span className="text-sm text-muted-foreground line-through">
-                                        ৳ {product.regular_price}
-                                      </span>
-                                      <Badge
-                                        variant="secondary"
-                                        className="text-xs font-medium"
-                                      >
-                                        {Math.round(
-                                          ((product.regular_price -
-                                            product.special_price) /
-                                            product.regular_price) *
-                                            100
-                                        )}
-                                        % OFF
-                                      </Badge>
-                                    </>
-                                  )}
+                                product.special_price <
+                                  product.regular_price ? (
+                                  <>
+                                    <span className="text-xl font-bold text-primary">
+                                      ৳ {product.special_price}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground line-through">
+                                      ৳ {product.regular_price}
+                                    </span>
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-xs font-medium"
+                                    >
+                                      {Math.round(
+                                        ((product.regular_price -
+                                          product.special_price) /
+                                          product.regular_price) *
+                                          100
+                                      )}
+                                      % OFF
+                                    </Badge>
+                                  </>
+                                ) : (
+                                  <span className="text-xl font-bold text-foreground">
+                                    ৳ {product.regular_price}
+                                  </span>
+                                )}
                               </div>
 
                               {/* Category */}

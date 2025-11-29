@@ -312,7 +312,7 @@ export function BrandDataTable({
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete
-                {brand.productCount && brand.productCount > 0 && (
+                {brand.productCount != null && brand.productCount > 0 && (
                   <span className="ml-auto text-xs text-muted-foreground">
                     ({brand.productCount} products)
                   </span>

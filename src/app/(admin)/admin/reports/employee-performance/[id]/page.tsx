@@ -34,7 +34,6 @@ export default async function Page({
         endDate: queryParams.endDate as string,
       }
     );
-    console.log(performanceDetailResponse);
     const breadcrumbsItems = [
       { label: "Dashboard", href: "/admin/dashboard" },
       { label: "Reports", href: "/admin/reports" },

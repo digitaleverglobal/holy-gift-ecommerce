@@ -13,7 +13,6 @@ export async function POST(request: NextRequest) {
 
     if (!session || !session.user) {
       // Still log the attempt even if session is not found
-      console.log("Logout attempt with no active session");
       return NextResponse.json(
         { success: true, message: "Logout processed (no active session)" },
         { status: StatusCodes.OK }

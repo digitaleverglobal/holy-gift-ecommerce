@@ -20,14 +20,11 @@ export default async function EditCustomerPage({ params }: PageProps) {
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
-  console.log(id, "<-id");
   try {
     const [customerResponse, tagsResponse] = await Promise.all([
       getCustomerByIdServer(id),
       getCustomerTagsServer(),
     ]);
-    console.log(customerResponse, "<customerResponse>");
-    console.log(tagsResponse, "<tagsResponse>");
     if (!customerResponse.status) {
       return (
         <div className="p-4">

@@ -18,7 +18,6 @@ export async function GET(request: NextRequest) {
   try {
     // Authenticate user
     const session = await getServerAuthSession();
-    console.log("Admin session:", session);
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
