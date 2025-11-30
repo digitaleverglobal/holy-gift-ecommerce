@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export interface Category {
   id: string;
@@ -27,7 +28,7 @@ const CategoryCard = ({ category }: { category: Category }) => {
             {/* Category Image */}
             <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
               <Image
-                src={category.banners[0] || "/placeholder.svg"}
+                src={getFullUrl(category.banners[0] || "/placeholder.svg")}
                 alt={category.title}
                 width={80}
                 height={80}

@@ -37,6 +37,7 @@ import { CampaignHeader } from "./CampaignHeader";
 import { IOrderFormData } from "../types/product";
 import { formatPrice, calculatePriceRange } from "../util";
 import ProductDetailsSkeleton from "./ProductDetailsSkeleton";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
@@ -639,7 +640,9 @@ export function ProductLanding({
                 {currentImages && currentImages.length > 0 ? (
                   <>
                     <img
-                      src={currentImages[selectedImage] || currentImages[0]}
+                      src={getFullUrl(
+                        currentImages[selectedImage] || currentImages[0]
+                      )}
                       alt={product.title}
                       className="w-full h-full object-cover"
                     />
@@ -678,7 +681,7 @@ export function ProductLanding({
                       }`}
                     >
                       <img
-                        src={image}
+                        src={getFullUrl(image)}
                         alt={`${product.title} ${index + 1}`}
                         className="w-full h-full object-cover"
                       />
@@ -913,7 +916,7 @@ export function ProductLanding({
                               {item.product_id.images &&
                               item.product_id.images.length > 0 ? (
                                 <img
-                                  src={item.product_id.images[0]}
+                                  src={getFullUrl(item.product_id.images[0])}
                                   alt={item.product_id.title}
                                   className="w-full h-full object-cover"
                                 />

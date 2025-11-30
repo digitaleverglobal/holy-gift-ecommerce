@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { unstable_noStore as noStore } from "next/cache";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Types for API data (shared with server component)
 interface Product {
@@ -154,7 +155,7 @@ function ProductCard({ product }: ProductCardProps) {
       <div className="flex items-center space-x-3 hover:bg-gray-50 rounded-md p-2 transition-colors duration-200 bg-white ">
         <div className="flex-shrink-0">
           <img
-            src={productImage}
+            src={getFullUrl(productImage)}
             alt={product.title}
             className="size-16 object-cover rounded border border-gray-200"
             loading="lazy"

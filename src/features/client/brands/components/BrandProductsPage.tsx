@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/Shared/ProductCard";
 import { Search, SlidersHorizontal, X, Grid, List } from "lucide-react";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface Product {
   id: string;
@@ -209,7 +210,7 @@ export function BrandProductsPage({
             <div className="flex items-center gap-6">
               {brand.image && (
                 <img
-                  src={brand.image}
+                  src={getFullUrl(brand.image)}
                   alt={brand.title}
                   className="w-24 h-24 rounded-lg object-cover bg-white p-2"
                 />

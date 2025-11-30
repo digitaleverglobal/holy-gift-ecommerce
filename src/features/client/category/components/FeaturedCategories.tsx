@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Define the category interface based on our API response
 export interface Category {
@@ -35,7 +36,8 @@ const CategoryCard = ({
             {/* Category Image */}
             <div className="rounded-full size-40 flex items-center justify-center overflow-hidden">
               <Image
-                src={category.banners[0] || "/placeholder.svg"}
+                // src={category.banners[0] || "/placeholder.svg"}
+                src={getFullUrl(category.banners[0] || "/placeholder.svg")}
                 alt={category.title}
                 width={64}
                 height={64}

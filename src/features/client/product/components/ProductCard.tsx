@@ -8,6 +8,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Star, ShoppingCart, Loader2 } from "lucide-react";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface Product {
   _id: string;
@@ -102,7 +103,7 @@ export function ProductCard({
                     }`}
                   >
                     <Image
-                      src={product.images?.[0] || "/placeholder.svg"}
+                      src={getFullUrl(product.images?.[0])}
                       alt={product.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       width={200}
@@ -213,7 +214,7 @@ export function ProductCard({
                 }`}
               >
                 <Image
-                  src={product.images?.[0] || "/placeholder.svg"}
+                  src={getFullUrl(product.images?.[0])}
                   alt={product.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   width={500}

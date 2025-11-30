@@ -27,6 +27,7 @@ import "swiper/css/pagination";
 import "swiper/css/effect-fade";
 import { Button } from "@/components/ui/button";
 import { FaCartPlus } from "react-icons/fa";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Custom styles for Swiper and animations
 const customStyles = `
@@ -259,7 +260,9 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
           <div className="relative mb-4">
             <div className="aspect-square overflow-hidden rounded-lg bg-muted">
               <img
-                src={product.product.images?.[0] || "/placeholder.svg"}
+                src={
+                  getFullUrl(product.product.images?.[0]) || "/placeholder.svg"
+                }
                 alt={product.product.title}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 loading="lazy"
@@ -337,7 +340,6 @@ function CampaignCard({
   // Check if campaign uses YouTube content
   const hasYouTubeContent =
     campaign.cover_content_type === "youtube" && campaignYouTubeUrls.length > 0;
-  console.log(campaign.products);
   return (
     <div className="bg-[url('/bg1.jpg')] bg-cover bg-center rounded-xl p-8 border border-border/30 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden relative">
       {/* Background Pattern */}
@@ -483,7 +485,7 @@ function CampaignCard({
                   {allImages.map((image, imgIndex) => (
                     <SwiperSlide key={imgIndex}>
                       <img
-                        src={image || "/placeholder.svg"}
+                        src={getFullUrl(image) || "/placeholder.svg"}
                         alt={`Campaign Image ${imgIndex + 1}`}
                         className="w-full h-full object-contain hover:scale-105 transition-transform duration-700"
                         loading={imgIndex === 0 ? "eager" : "lazy"}
@@ -494,7 +496,7 @@ function CampaignCard({
               ) : (
                 // Render single image
                 <img
-                  src={allImages?.[0] || "/placeholder.svg"}
+                  src={getFullUrl(allImages[0]) || "/placeholder.svg"}
                   alt="Campaign"
                   className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                   loading="lazy"

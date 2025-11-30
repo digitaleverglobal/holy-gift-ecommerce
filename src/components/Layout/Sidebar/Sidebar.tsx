@@ -270,7 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     expandedItems={expandedItems}
                     onToggleExpand={handleToggleExpand}
                     onItemClick={handleItemClick}
-                    currentPath={pathname}
+                    currentPath={pathname ?? ""}
                   />
                 ))
               ) : (
