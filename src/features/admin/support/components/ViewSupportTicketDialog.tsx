@@ -21,6 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { SupportTicket } from "../types/supportType";
 import Image from "next/image";
 import { url } from "inspector/promises";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 const statusColors = {
   pending: "bg-yellow-500 text-white",
@@ -138,7 +139,7 @@ export function ViewSupportTicketDialog({
                       className="relative w-32 h-32 block"
                     >
                       <Image
-                        src={`${process.env.NEXT_PUBLIC_BUCKET_URL}${path}`}
+                        src={getFullUrl(path)}
                         alt={`Attachment ${index + 1}`}
                         width={128}
                         height={128}

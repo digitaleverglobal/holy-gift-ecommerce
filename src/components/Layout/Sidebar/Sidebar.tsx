@@ -37,8 +37,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { data: session, status } = useSession();
   const { permissionsMap } = useUserPermissionsStore();
 
-  console.log("permissionsMap", permissionsMap);
-
   // Check if permissions are still loading
   const isLoadingPermissions =
     status === "loading" ||
@@ -74,11 +72,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           // For items without children, check permission
           if (item.permission) {
-            console.log(
-              "Checking permission for item:",
-              item.id,
-              item.permission
-            );
             // If user doesn't have permission, hide item
             if (!permissionsMap[item.permission]) {
               return null;
@@ -92,15 +85,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     [permissionsMap, session?.user?.role]
   );
 
-  console.log("filterMenuByPermissions", filterMenuByPermissions);
-
   // Apply permission filtering first, then search filtering
   const permissionFilteredMenu = useMemo(
     () => filterMenuByPermissions(menuItems),
     [filterMenuByPermissions]
   );
-
-  console.log("permissionFilteredMenu", permissionFilteredMenu);
 
   const handleToggleCollapse = () => {
     setIsCollapsed((prev) => !prev);
