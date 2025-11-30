@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar, ImageIcon, FileText, Hash } from "lucide-react";
 import Image from "next/image";
 import { ICategory } from "../types/categoryType";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ViewCategoryDialogProps {
   category: ICategory | null;
@@ -44,7 +45,7 @@ export function ViewCategoryDialog({
                   Image
                 </div>
                 <Image
-                  src={category.image_url || "/placeholder.svg"}
+                  src={getFullUrl(category.image_url) || "/placeholder.svg"}
                   alt={category.title}
                   width={200}
                   height={200}

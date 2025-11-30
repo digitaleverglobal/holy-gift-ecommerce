@@ -25,12 +25,11 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { ArrowLeft, Save, Package, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, Package, Loader2, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import JsBarcode from "jsbarcode";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
-import { MultiImageUpload } from "./MultiImageUpload";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
 import {
@@ -54,6 +53,7 @@ import {
 import { ProductValidation } from "../validation/product.validation";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
+type ProductFormInput = Omit<ProductInput, "images">;
 
 interface EditProductPageProps {
   attributes: Attribute[];
@@ -75,9 +75,13 @@ export default function EditProductPage({
   const [loadingComboItems, setLoadingComboItems] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
   const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [newImageFiles, setNewImageFiles] = useState<File[]>([]);
+  const [existingImages, setExistingImages] = useState<string[]>([]);
 
-  const form = useForm<ProductInput>({
-    resolver: zodResolver(ProductValidation.productValidationSchema),
+  const form = useForm<ProductFormInput>({
+    resolver: zodResolver(
+      ProductValidation.productValidationSchema.omit({ images: true })
+    ),
     defaultValues: {
       title: "",
       subtitle: "",
@@ -86,7 +90,6 @@ export default function EditProductPage({
       status: "active",
       short_description: "",
       long_description: "",
-      images: [],
       slug: "",
       // SKU: "",
       regular_price: "",
@@ -211,6 +214,9 @@ export default function EditProductPage({
           setCategories(categoriesData);
           setBrands(brandsData);
 
+          const productImages = foundProduct.images || [];
+          setExistingImages(productImages);
+
           // Fetch combo items if it's a combo product
           let fetchedComboItems: { product_id: string }[] = [];
           if (foundProduct.type === "combo") {
@@ -234,7 +240,6 @@ export default function EditProductPage({
             status: foundProduct.status,
             short_description: foundProduct.short_description || "",
             long_description: foundProduct.long_description || "",
-            images: foundProduct.images,
             slug: foundProduct.slug,
             // SKU: foundProduct.SKU,
             regular_price: foundProduct.regular_price.toString(),
@@ -263,7 +268,10 @@ export default function EditProductPage({
   }, [params.id, router]);
 
   // Helper function to update combo items
-  const updateComboItems = async (data: ProductInput, productId: string) => {
+  const updateComboItems = async (
+    data: ProductFormInput,
+    productId: string
+  ) => {
     try {
       // Get current combo items
       const currentResponse = await getProductCombos(productId);
@@ -321,35 +329,55 @@ export default function EditProductPage({
     }
   };
 
-  const handleSubmit = async (data: ProductInput) => {
+  const handleSubmit = async (data: ProductFormInput) => {
     setIsLoading(true);
 
     try {
-      // Prepare data for API
-      const updateData: UpdateProductData = {
-        title: data.title,
-        category_id: data.category_id,
-        brand: data.brand || undefined,
-        subtitle: data.subtitle || undefined,
-        short_description: data.short_description || undefined,
-        long_description: data.long_description || undefined,
-        images: data.images,
-        slug: data.slug,
-        // SKU: data.SKU || undefined,
-        regular_price: parseFloat(data.regular_price),
-        special_price: data.special_price
-          ? parseFloat(data.special_price)
-          : undefined,
-        barcode: data.barcode || undefined,
-        shipping_weight: data.shipping_weight
-          ? parseFloat(data.shipping_weight)
-          : undefined,
-        status: data.status,
-        type: data.type,
-      };
+      // Create FormData
+      const formData = new FormData();
 
-      // Update product via API
-      await updateProduct(params.id as string, updateData);
+      // Add all form fields
+      formData.append("title", data.title);
+      formData.append("category_id", data.category_id);
+      if (data.brand) formData.append("brand", data.brand);
+      if (data.subtitle) formData.append("subtitle", data.subtitle);
+      if (data.short_description)
+        formData.append("short_description", data.short_description);
+      if (data.long_description)
+        formData.append("long_description", data.long_description);
+      formData.append("slug", data.slug);
+      formData.append("regular_price", data.regular_price);
+      if (data.special_price)
+        formData.append("special_price", data.special_price);
+      if (data.barcode) formData.append("barcode", data.barcode);
+      if (data.shipping_weight)
+        formData.append("shipping_weight", data.shipping_weight);
+      formData.append("status", data.status);
+      formData.append("type", data.type);
+
+      // Add existing images to keep
+      formData.append("keepExistingImages", JSON.stringify(existingImages));
+
+      // Add new image files
+      newImageFiles.forEach((file, index) => {
+        formData.append(`image_file_${index}`, file);
+      });
+
+      // Add combo items if applicable
+      if (data.type === "combo" && data.combo_items) {
+        formData.append("combo_items", JSON.stringify(data.combo_items));
+      }
+
+      // Send FormData to API
+      const response = await fetch(`/api/admin/products/${params.id}`, {
+        method: "PUT",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || "Failed to update product");
+      }
 
       // Handle combo items updates if this is a combo product
       if (data.type === "combo" && product) {
@@ -357,7 +385,6 @@ export default function EditProductPage({
       }
 
       toast.success("Product updated successfully");
-
       router.push(`/admin/product-management/products/all`);
     } catch (error) {
       console.error("Error updating product:", error);
@@ -490,22 +517,110 @@ export default function EditProductPage({
                   <CardTitle>Product Images</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <FormField
-                    control={form.control}
-                    name="images"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <MultiImageUpload
-                            images={field.value}
-                            onChange={field.onChange}
-                            maxImages={6}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                  <div className="space-y-4">
+                    {/* Existing Images */}
+                    {existingImages.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-2">
+                          Current Images
+                        </h4>
+                        <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+                          {existingImages.map((image, index) => (
+                            <div key={index} className="relative group">
+                              <img
+                                src={`${process.env.NEXT_PUBLIC_BUCKET_URL}${image}`}
+                                alt={`Product ${index + 1}`}
+                                className="w-full aspect-square object-cover rounded-lg"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={() => {
+                                  const newExisting = existingImages.filter(
+                                    (_, i) => i !== index
+                                  );
+                                  setExistingImages(newExisting);
+                                }}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                              {index === 0 && (
+                                <div className="absolute bottom-1 left-1 bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded">
+                                  Main
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     )}
-                  />
+
+                    {/* New Images */}
+                    {newImageFiles.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-2">New Images</h4>
+                        <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+                          {newImageFiles.map((file, index) => (
+                            <div key={index} className="relative group">
+                              <img
+                                src={URL.createObjectURL(file)}
+                                alt={`New ${index + 1}`}
+                                className="w-full aspect-square object-cover rounded-lg"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={() => {
+                                  setNewImageFiles(
+                                    newImageFiles.filter((_, i) => i !== index)
+                                  );
+                                }}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Upload Button */}
+                    <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6">
+                      <div className="text-center">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files || []);
+                            setNewImageFiles([...newImageFiles, ...files]);
+                          }}
+                          className="hidden"
+                          id="product-images-edit"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            document
+                              .getElementById("product-images-edit")
+                              ?.click()
+                          }
+                        >
+                          <Upload className="mr-2 h-4 w-4" />
+                          Add More Images
+                        </Button>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Total: {existingImages.length + newImageFiles.length}{" "}
+                          images
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 

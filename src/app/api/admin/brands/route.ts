@@ -16,6 +16,7 @@ import {
 } from "@/features/admin/brands/validation/brand.validation";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
 import { StatusCodes } from "http-status-codes";
+import { uploadToSpaces } from "@/lib/uploadToCloud";
 
 export async function GET(request: NextRequest) {
   try {
@@ -154,8 +155,26 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Validate request body
-    const brandData = await validateRequestBody(request, createBrandSchema);
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract image file
+    const imageFile = formData.get("image_file") as File | null;
+
+    // Remove image file from formData and build brand data object
+    if (imageFile) {
+      formData.delete("image_file");
+    }
+
+    // Build brand data from remaining form fields
+    const brandData: any = {};
+    formData.forEach((value, key) => {
+      if (key === "priority") {
+        brandData[key] = Number.parseInt(value as string);
+      } else {
+        brandData[key] = value;
+      }
+    });
 
     // Connect to database
     await connectToDatabase();
@@ -178,6 +197,23 @@ export async function POST(request: NextRequest) {
       throw new BadRequestError(
         "Brand slug already exists. Please use a different slug."
       );
+    }
+
+    // Upload image to DigitalOcean Spaces if provided
+    if (imageFile) {
+      const uploadResult = await uploadToSpaces({
+        file: imageFile,
+        folderName: "brands",
+      });
+
+      if (!uploadResult.success) {
+        throw new BadRequestError(
+          `Failed to upload image: ${uploadResult.error}`
+        );
+      }
+
+      // Store relative path in database
+      brandData.image = uploadResult.relativePath;
     }
 
     // Create brand using Mongoose model

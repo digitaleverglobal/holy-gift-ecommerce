@@ -177,50 +177,42 @@ export function AddBrandDialog({
 
   const handleSubmit = async (data: BrandInput) => {
     setIsSubmitting(true);
-    let imageUrl: string | undefined;
 
     try {
-      // Upload image to Cloudinary if exists
-      if (brandImage) {
-        try {
-          imageUrl = await uploadToCloudinary(brandImage);
-        } catch (error) {
-          console.error("Image upload failed:", error);
-          toast.error("Failed to upload brand image. Please try again.");
-          return;
+      // Create FormData
+      const formData = new FormData();
+
+      // Add form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          formData.append(key, value.toString());
         }
+      });
+
+      // Add image file if selected
+      if (brandImage) {
+        formData.append("image_file", brandImage);
       }
 
-      const submitData: CreateBrandData = {
-        title: data.title,
-        slug: data.slug,
-        translation: data.translation || undefined,
-        priority: Number.parseInt(data.priority),
-        description: data.description || undefined,
-        image: imageUrl || undefined,
-        status: data.status,
-      };
+      // Send FormData to API
+      const response = await fetch("/api/admin/brands", {
+        method: "POST",
+        body: formData,
+      });
 
-      await createBrand(submitData);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || "Failed to create brand");
+      }
 
+      toast.success("Brand created successfully");
       form.reset();
       setDescription("");
       setBrandImage(null);
       onSubmit();
     } catch (error: any) {
       console.error("Error submitting brand:", error);
-      toast.error(
-        error.response?.data?.error?.message || "Failed to create brand"
-      );
-
-      // Cleanup uploaded image if creation fails
-      if (imageUrl) {
-        try {
-          await deleteFromCloudinaryByUrl(imageUrl);
-        } catch (cleanupError) {
-          console.error("Failed to cleanup image:", cleanupError);
-        }
-      }
+      toast.error(error.message || "Failed to create brand");
     } finally {
       setIsSubmitting(false);
     }

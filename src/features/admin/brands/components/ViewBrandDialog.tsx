@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { Brand } from "../types/brands.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ViewBrandDialogProps {
   brand: Brand | null;
@@ -55,7 +56,7 @@ export function ViewBrandDialog({
                 Brand Logo
               </div>
               <Image
-                src={brand.image || "/placeholder.svg"}
+                src={getFullUrl(brand.image) || "/placeholder.svg"}
                 height={100}
                 width={100}
                 alt={brand.title}

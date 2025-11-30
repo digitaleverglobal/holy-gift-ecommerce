@@ -56,9 +56,7 @@ export const createProductSchema = z
       .optional(),
     short_description: z.string().trim().optional(),
     long_description: z.string().trim().optional(),
-    images: z
-      .array(z.string().url("Each image must be a valid URL"))
-      .default([]),
+    images: z.array(z.string()).default([]),
     slug: z
       .string()
       .min(1, "Slug is required")

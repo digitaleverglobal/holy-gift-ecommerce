@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import productsData from "../data/products.json";
 import { toast } from "sonner";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface Product {
   _id: string;
@@ -144,7 +145,10 @@ export default function ProductViewPage() {
                 {/* Main Image */}
                 <div className="aspect-square rounded-lg overflow-hidden bg-gray-100">
                   <img
-                    src={product.images[selectedImage] || "/placeholder.svg"}
+                    src={
+                      getFullUrl(product.images[selectedImage]) ||
+                      "/placeholder.svg"
+                    }
                     alt={product.title}
                     className="w-full h-full object-cover"
                   />
@@ -164,7 +168,7 @@ export default function ProductViewPage() {
                         }`}
                       >
                         <img
-                          src={image || "/placeholder.svg"}
+                          src={getFullUrl(image) || "/placeholder.svg"}
                           alt={`${product.title} ${index + 1}`}
                           className="w-full h-full object-cover"
                         />

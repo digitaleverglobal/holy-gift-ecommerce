@@ -3,7 +3,10 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import { AuthorizationError } from "@/lib/errors/custom-errors";
+import {
+  AuthorizationError,
+  BadRequestError,
+} from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody, validateSearchParams } from "@/utils/validation";
@@ -12,6 +15,7 @@ import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { CategoryValidation } from "@/features/admin/categories/validation/categoryValidation";
 import { revalidatePath } from "next/cache";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { uploadToSpaces } from "@/lib/uploadToCloud";
 
 export async function GET(request: NextRequest) {
   try {
@@ -64,11 +68,24 @@ export async function POST(request: NextRequest) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
-    // Validate request body
-    const categoryData = await validateRequestBody(
-      request,
-      CategoryValidation.categoryValidationSchema
-    );
+
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract image file
+    const imageFile = formData.get("image_file") as File | null;
+
+    // Remove image file from formData and build category data object
+    if (imageFile) {
+      formData.delete("image_file");
+    }
+
+    // Build category data from remaining form fields
+    const categoryData: any = {};
+    formData.forEach((value, key) => {
+      categoryData[key] = value;
+    });
+
     // Connect to database
     await connectToDatabase();
     const isExist = await CategoryModel.findOne({
@@ -79,7 +96,24 @@ export async function POST(request: NextRequest) {
       throw new AlreadyExistsError("Category already exists");
     }
 
-    // Create user using Mongoose model
+    // Upload image to DigitalOcean Spaces if provided
+    if (imageFile) {
+      const uploadResult = await uploadToSpaces({
+        file: imageFile,
+        folderName: "categories",
+      });
+
+      if (!uploadResult.success) {
+        throw new BadRequestError(
+          `Failed to upload image: ${uploadResult.error}`
+        );
+      }
+
+      // Store relative path in database
+      categoryData.image_url = uploadResult.relativePath;
+    }
+
+    // Create category using Mongoose model
     const newCategory = new CategoryModel(categoryData);
     await newCategory.save();
     // Revalidate the path to update the cache

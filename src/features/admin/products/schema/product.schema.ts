@@ -58,19 +58,6 @@ const productSchema = new Schema<IProduct>(
     images: {
       type: [String],
       default: [],
-      validate: {
-        validator: function (images: string[]) {
-          return images.every((img) => {
-            try {
-              new URL(img);
-              return true;
-            } catch {
-              return false;
-            }
-          });
-        },
-        message: "All images must be valid URLs",
-      },
     },
     slug: {
       type: String,

@@ -61,6 +61,7 @@ import {
   Attribute,
   AttributeItem,
 } from "../../attributes/types/attribute.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ProductVariantsManagerProps {
   productId?: string;
@@ -72,6 +73,7 @@ interface ProductVariantsManagerProps {
 interface ExistingVariantWithAttributes extends ProductVariant {
   attributes?: (VariantAttributeData & { isEditing?: boolean })[];
   isEditing?: boolean;
+  newImageFiles?: File[];
 }
 
 export default function ProductVariantsManager({
@@ -371,24 +373,77 @@ export default function ProductVariantsManager({
   ) => {
     setLoadingVariantId(variant._id);
     try {
-      const updateData: UpdateVariantData = {
-        regular_price: variant.regular_price,
-        special_price: variant.special_price,
-        stock: variant.stock,
-        unit_price: variant.unit_price,
-        product_unit: variant.product_unit,
-        barcode: variant.barcode,
-        shipping_weight: variant.shipping_weight,
-        image_url: variant.image_url,
-      };
+      // Check if there are new image files to upload
+      const hasNewImages =
+        variant.newImageFiles && variant.newImageFiles.length > 0;
 
-      await updateProductVariant(variant._id, updateData);
+      if (hasNewImages) {
+        // Use FormData for image uploads
+        const formData = new FormData();
+
+        // Add all variant fields
+        formData.append("regular_price", variant.regular_price.toString());
+        if (variant.special_price)
+          formData.append("special_price", variant.special_price.toString());
+        formData.append("stock", variant.stock.toString());
+        formData.append("unit_price", variant.unit_price.toString());
+        formData.append("product_unit", variant.product_unit);
+        if (variant.barcode) formData.append("barcode", variant.barcode);
+        if (variant.shipping_weight)
+          formData.append(
+            "shipping_weight",
+            variant.shipping_weight.toString()
+          );
+
+        // Add existing images to keep (filter out the ones that should be kept)
+        const existingImages =
+          variant.image_url?.filter((img: string) => typeof img === "string") ||
+          [];
+        formData.append("keepExistingImages", JSON.stringify(existingImages));
+
+        // Add new image files
+        variant.newImageFiles.forEach((file: File, index: number) => {
+          formData.append(`image_file_${index}`, file);
+        });
+
+        // Send FormData to API
+        const response = await fetch(
+          `/api/admin/products/variants/${variant._id}`,
+          {
+            method: "PUT",
+            body: formData,
+          }
+        );
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(
+            errorData.error?.message || "Failed to update variant"
+          );
+        }
+      } else {
+        // Use JSON for regular updates without image changes
+        const updateData: UpdateVariantData = {
+          regular_price: variant.regular_price,
+          special_price: variant.special_price,
+          stock: variant.stock,
+          unit_price: variant.unit_price,
+          product_unit: variant.product_unit,
+          barcode: variant.barcode,
+          shipping_weight: variant.shipping_weight,
+          image_url: variant.image_url,
+        };
+
+        await updateProductVariant(variant._id, updateData);
+      }
 
       toast.success("Variant updated successfully");
       await fetchVariantsWithAttributes();
     } catch (error) {
       console.error("Error updating variant:", error);
-      toast.error("Failed to update variant");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update variant"
+      );
     } finally {
       setLoadingVariantId(null);
     }
@@ -1057,18 +1112,169 @@ export default function ProductVariantsManager({
                             </div>
 
                             {variant.isEditing ? (
-                              <MultiImageUpload
-                                images={variant.image_url || []}
-                                onChange={(images) =>
-                                  updateExistingVariant(
-                                    variant._id,
-                                    "image_url",
-                                    images
-                                  )
-                                }
-                                maxImages={5}
-                                id={`existing-variant-image-upload-${variant._id}`}
-                              />
+                              <div className="space-y-4">
+                                {/* Existing Images */}
+                                {variant.image_url &&
+                                  variant.image_url.length > 0 && (
+                                    <div>
+                                      <h4 className="text-sm font-medium mb-2">
+                                        Current Images
+                                      </h4>
+                                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                                        {variant.image_url.map(
+                                          (image: string, index: number) => (
+                                            <div
+                                              key={index}
+                                              className="relative group rounded-lg overflow-hidden border bg-muted/30"
+                                            >
+                                              <div className="aspect-square">
+                                                <img
+                                                  src={
+                                                    getFullUrl(image) ||
+                                                    "/placeholder.svg"
+                                                  }
+                                                  alt={`Existing image ${
+                                                    index + 1
+                                                  }`}
+                                                  className="w-full h-full object-cover"
+                                                />
+                                              </div>
+                                              <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="destructive"
+                                                className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                onClick={() => {
+                                                  const newImages =
+                                                    variant.image_url?.filter(
+                                                      (_: string, i: number) =>
+                                                        i !== index
+                                                    ) || [];
+                                                  updateExistingVariant(
+                                                    variant._id,
+                                                    "image_url",
+                                                    newImages
+                                                  );
+                                                }}
+                                              >
+                                                <X className="h-3 w-3" />
+                                              </Button>
+                                              {index === 0 && (
+                                                <Badge
+                                                  variant="default"
+                                                  className="absolute bottom-1 left-1 text-xs"
+                                                >
+                                                  Main
+                                                </Badge>
+                                              )}
+                                            </div>
+                                          )
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                {/* New Images Preview */}
+                                {variant.newImageFiles &&
+                                  variant.newImageFiles.length > 0 && (
+                                    <div>
+                                      <h4 className="text-sm font-medium mb-2">
+                                        New Images
+                                      </h4>
+                                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                                        {variant.newImageFiles.map(
+                                          (file: File, index: number) => (
+                                            <div
+                                              key={index}
+                                              className="relative group rounded-lg overflow-hidden border bg-muted/30"
+                                            >
+                                              <div className="aspect-square">
+                                                <img
+                                                  src={URL.createObjectURL(
+                                                    file
+                                                  )}
+                                                  alt={`New image ${index + 1}`}
+                                                  className="w-full h-full object-cover"
+                                                />
+                                              </div>
+                                              <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="destructive"
+                                                className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                onClick={() => {
+                                                  const newFiles =
+                                                    variant.newImageFiles?.filter(
+                                                      (_: File, i: number) =>
+                                                        i !== index
+                                                    ) || [];
+                                                  updateExistingVariant(
+                                                    variant._id,
+                                                    "newImageFiles",
+                                                    newFiles
+                                                  );
+                                                }}
+                                              >
+                                                <X className="h-3 w-3" />
+                                              </Button>
+                                            </div>
+                                          )
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                {/* Upload Button */}
+                                <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-4">
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    multiple
+                                    className="hidden"
+                                    id={`variant-image-upload-${variant._id}`}
+                                    onChange={(e) => {
+                                      const files = Array.from(
+                                        e.target.files || []
+                                      );
+                                      if (files.length > 0) {
+                                        const currentFiles =
+                                          variant.newImageFiles || [];
+                                        const totalImages =
+                                          (variant.image_url?.length || 0) +
+                                          currentFiles.length +
+                                          files.length;
+                                        if (totalImages > 5) {
+                                          toast.error(
+                                            "Maximum 5 images allowed per variant"
+                                          );
+                                          return;
+                                        }
+                                        updateExistingVariant(
+                                          variant._id,
+                                          "newImageFiles",
+                                          [...currentFiles, ...files]
+                                        );
+                                      }
+                                      e.target.value = "";
+                                    }}
+                                  />
+                                  <label
+                                    htmlFor={`variant-image-upload-${variant._id}`}
+                                    className="flex flex-col items-center justify-center cursor-pointer"
+                                  >
+                                    <Plus className="h-8 w-8 text-muted-foreground mb-2" />
+                                    <span className="text-sm text-muted-foreground">
+                                      Click to upload images (max 5)
+                                    </span>
+                                    <span className="text-xs text-muted-foreground mt-1">
+                                      {(variant.image_url?.length || 0) +
+                                        (variant.newImageFiles?.length ||
+                                          0)}{" "}
+                                      / 5 images
+                                    </span>
+                                  </label>
+                                </div>
+                              </div>
                             ) : (
                               variant.image_url &&
                               variant.image_url.length > 0 && (
@@ -1080,7 +1286,10 @@ export default function ProductVariantsManager({
                                     >
                                       <div className="aspect-square">
                                         <img
-                                          src={image}
+                                          src={
+                                            getFullUrl(image) ||
+                                            "/placeholder.svg"
+                                          }
                                           alt={`Variant image ${index + 1}`}
                                           className="w-full h-full object-cover transition-transform group-hover:scale-105"
                                         />
