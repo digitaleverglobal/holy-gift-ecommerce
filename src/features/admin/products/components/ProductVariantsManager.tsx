@@ -402,7 +402,7 @@ export default function ProductVariantsManager({
         formData.append("keepExistingImages", JSON.stringify(existingImages));
 
         // Add new image files
-        variant.newImageFiles.forEach((file: File, index: number) => {
+        variant.newImageFiles!.forEach((file: File, index: number) => {
           formData.append(`image_file_${index}`, file);
         });
 
