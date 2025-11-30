@@ -1,22 +1,24 @@
 import {
   S3Client,
   PutObjectCommand,
+  DeleteObjectCommand,
   ObjectCannedACL,
 } from "@aws-sdk/client-s3";
 import { v4 as uuidv4 } from "uuid";
 
 // DigitalOcean Spaces configuration
-const SPACE_NAME = "HolyGift"; // Replace with your actual space name
-const REGION = "nyc3"; // Replace with your region (e.g., nyc3, sfo3, sgp1, etc.)
+const SPACE_NAME = process.env.DO_SPACE_NAME || "HolyGift";
+const REGION = process.env.DO_REGION || "nyc3";
 const ENDPOINT = `https://${REGION}.digitaloceanspaces.com`;
+const CDN_ENDPOINT = process.env.DO_CDN_ENDPOINT; // Optional CDN endpoint
 
 // Initialize S3 Client for DigitalOcean Spaces
 const s3Client = new S3Client({
   endpoint: ENDPOINT,
   region: REGION,
   credentials: {
-    accessKeyId: "DO0078B6PJMZKYCPAR76",
-    secretAccessKey: "QKfogZWk4EJcaGqdRTya+ZofVszEQx1qruCjs1qy2SE",
+    accessKeyId: process.env.DO_SPACES_KEY!,
+    secretAccessKey: process.env.DO_SPACES_SECRET!,
   },
 });
 
@@ -30,6 +32,7 @@ interface UploadOptions {
 interface UploadResult {
   success: boolean;
   url?: string;
+  relativePath?: string;
   key?: string;
   error?: string;
 }
@@ -37,7 +40,7 @@ interface UploadResult {
 /**
  * Upload a file to DigitalOcean Spaces
  * @param options - Upload options including file, folder name, and custom file name
- * @returns Promise with upload result containing the public URL
+ * @returns Promise with upload result containing the relative path
  */
 export async function uploadToSpaces(
   options: UploadOptions
@@ -88,12 +91,18 @@ export async function uploadToSpaces(
     const command = new PutObjectCommand(uploadParams);
     await s3Client.send(command);
 
-    // Construct public URL
-    const publicUrl = `https://${SPACE_NAME}.${REGION}.digitaloceanspaces.com/${key}`;
+    // Construct full URL (for reference only)
+    const fullUrl = CDN_ENDPOINT
+      ? `${CDN_ENDPOINT}/${key}`
+      : `https://${SPACE_NAME}.${REGION}.digitaloceanspaces.com/${key}`;
+
+    // Return relative path for database storage
+    const relativePath = `/${key}`;
 
     return {
       success: true,
-      url: publicUrl,
+      url: fullUrl,
+      relativePath: relativePath,
       key: key,
     };
   } catch (error) {
@@ -122,48 +131,52 @@ export async function uploadMultipleToSpaces(
   return Promise.all(uploadPromises);
 }
 
-// Example usage in a Next.js API route or Express handler:
-/*
-// Next.js API Route Example
-export async function POST(request: Request) {
-  const formData = await request.formData();
-  const file = formData.get('file') as File;
-  
-  if (!file) {
-    return Response.json({ error: 'No file provided' }, { status: 400 });
-  }
+/**
+ * Delete a file from DigitalOcean Spaces
+ * @param relativePath - Relative path of the file (e.g., "/support/abc.png")
+ * @returns Promise with deletion result
+ */
+export async function deleteFromSpaces(
+  relativePath: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // Remove leading slash if present
+    const key = relativePath.startsWith("/")
+      ? relativePath.substring(1)
+      : relativePath;
 
-  const result = await uploadToSpaces({
-    file,
-    folderName: 'user-uploads',
-  });
+    const deleteParams = {
+      Bucket: SPACE_NAME,
+      Key: key,
+    };
 
-  if (result.success) {
-    return Response.json({ url: result.url });
-  } else {
-    return Response.json({ error: result.error }, { status: 500 });
+    const command = new DeleteObjectCommand(deleteParams);
+    await s3Client.send(command);
+
+    return { success: true };
+  } catch (error) {
+    console.error("Error deleting from DigitalOcean Spaces:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error occurred",
+    };
   }
 }
 
-// Express.js Example (with multer)
-import multer from 'multer';
-const upload = multer({ storage: multer.memoryStorage() });
+/**
+ * Get full URL from relative path
+ * @param relativePath - Relative path from database
+ * @returns Full URL to access the file
+ */
+export function getFullUrl(relativePath: string): string {
+  if (!relativePath) return "";
 
-app.post('/upload', upload.single('file'), async (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: 'No file provided' });
-  }
+  // Remove leading slash if present
+  const key = relativePath.startsWith("/")
+    ? relativePath.substring(1)
+    : relativePath;
 
-  const result = await uploadToSpaces({
-    file: req.file.buffer,
-    folderName: 'user-uploads',
-    fileName: req.file.originalname,
-  });
-
-  if (result.success) {
-    res.json({ url: result.url });
-  } else {
-    res.status(500).json({ error: result.error });
-  }
-});
-*/
+  return CDN_ENDPOINT
+    ? `${CDN_ENDPOINT}/${key}`
+    : `https://${SPACE_NAME}.${REGION}.digitaloceanspaces.com/${key}`;
+}
