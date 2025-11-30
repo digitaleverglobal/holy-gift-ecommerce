@@ -278,7 +278,7 @@ export async function HeroSection() {
           <div className={hasValidProducts ? "lg:col-span-2" : "w-full"}>
             <div className="relative w-full h-fit rounded-md overflow-hidden bg-muted shadow-none border border-slate-300 group">
               <Image
-                src={heroSection.banner_image || "/placeholder.svg"}
+                src={getFullUrl(heroSection.banner_image) || "/placeholder.svg"}
                 height={500}
                 width={1000}
                 alt="Hero Banner"
