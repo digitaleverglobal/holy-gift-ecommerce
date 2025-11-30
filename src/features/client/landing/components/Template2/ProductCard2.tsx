@@ -7,6 +7,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ShoppingCart, Loader2, Heart } from "lucide-react";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface Product {
   _id: string;
@@ -40,7 +41,7 @@ export function ProductCard2({
 }: ProductCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
-  console.log(product);
+
   useEffect(() => {
     if (isLoading) {
       const timer = setTimeout(() => setIsLoading(false), 2000);
@@ -83,7 +84,7 @@ export function ProductCard2({
                   }`}
                 >
                   <Image
-                    src={product.images?.[0] || "/placeholder.svg"}
+                    src={getFullUrl(product.images?.[0])}
                     alt={product.title}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                     width={128}
@@ -185,7 +186,7 @@ export function ProductCard2({
           <div className="relative aspect-square overflow-hidden bg-gray-700">
             <Link href={`/products/${product.slug}`}>
               <Image
-                src={product.images?.[0] || "/placeholder.svg"}
+                src={getFullUrl(product.images?.[0])}
                 alt={product.title}
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 width={400}

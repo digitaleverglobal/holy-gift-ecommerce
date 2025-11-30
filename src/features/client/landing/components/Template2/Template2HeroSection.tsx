@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export interface ICategory {
   _id: string;
@@ -209,7 +210,7 @@ function FeaturedProductCard({ product }: { product: Product }) {
           {image && (
             <div className="relative overflow-hidden rounded-lg flex-shrink-0">
               <Image
-                src={image || "/placeholder.svg"}
+                src={getFullUrl(image)}
                 alt={product.title}
                 width={60}
                 height={60}

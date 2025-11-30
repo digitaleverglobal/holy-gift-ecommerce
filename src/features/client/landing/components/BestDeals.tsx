@@ -10,6 +10,7 @@ interface Product {
   images: string[];
   regular_price: number;
   special_price?: number;
+  is_campaigned_product: boolean;
   category_id:
     | {
         _id: string;

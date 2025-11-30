@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Grid, List, ArrowLeft, X } from "lucide-react";
 import { ProductCard } from "../../product/components/ProductCard";
 import { useRouter } from "next/navigation";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface Product {
   id: string;
@@ -213,7 +214,7 @@ export function CategoryProductsPage({
             {category.image_url && (
               <div className="w-24 h-24 rounded-lg overflow-hidden bg-white shadow-sm">
                 <img
-                  src={category.image_url}
+                  src={getFullUrl(category.image_url || "/placeholder.svg")}
                   alt={category.title}
                   className="w-full h-full object-cover"
                 />

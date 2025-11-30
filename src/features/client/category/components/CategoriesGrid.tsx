@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Suspense } from "react";
 import { unstable_noStore as noStore } from "next/cache";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Types
 interface Category {
@@ -121,7 +122,7 @@ async function CategoriesContent() {
               <CardContent className="p-0">
                 <div className="relative overflow-hidden">
                   <img
-                    src={category.image_url || "/placeholder.svg"}
+                    src={getFullUrl(category.image_url || "/placeholder.svg")}
                     alt={category.title}
                     className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
                     loading="lazy"
@@ -152,7 +153,9 @@ async function CategoriesContent() {
                           >
                             <div className="aspect-square rounded-lg overflow-hidden bg-muted hover:opacity-80 transition-opacity">
                               <img
-                                src={product.images?.[0] || "/placeholder.svg"}
+                                src={getFullUrl(
+                                  product.images?.[0] || "/placeholder.svg"
+                                )}
                                 alt={product.title}
                                 className="w-full h-full object-cover"
                                 loading="lazy"

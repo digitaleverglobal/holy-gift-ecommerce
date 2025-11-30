@@ -50,7 +50,6 @@ export default function ProductSearch({
         undefined,
         searchTerm
       );
-      console.log("Fetched products:", response.data.variants);
       setProducts(
         response.data.variants.map((variant: any) => ({
           ...variant,

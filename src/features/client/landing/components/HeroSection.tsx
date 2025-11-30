@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { unstable_noStore as noStore } from "next/cache";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface Product {
   _id: string;
@@ -163,7 +164,7 @@ async function FeaturedProductCard({
           {image && (
             <div className="relative overflow-hidden rounded-xl">
               <img
-                src={image || "/placeholder.svg"}
+                src={getFullUrl(image)}
                 alt={product.title}
                 className="w-20 h-20 object-cover transition-transform duration-300 group-hover:scale-110"
                 loading="lazy"

@@ -21,7 +21,7 @@ export interface FilterState {
 
 export function SearchResults() {
   const searchParams = useSearchParams();
-  const query = searchParams.get("q") || "";
+  const query = searchParams?.get("q") || "";
 
   const [filters, setFilters] = useState<FilterState>({
     categories: [],

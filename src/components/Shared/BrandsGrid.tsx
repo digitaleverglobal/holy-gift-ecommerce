@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import Link from "next/link";
 import { Store, Package, ArrowRight, ShoppingBag } from "lucide-react";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface BrandsGridProps {
   brands: IBrandWithProducts[];
@@ -41,7 +42,7 @@ export function BrandsGrid({ brands }: BrandsGridProps) {
               <div className="relative mb-4 aspect-square rounded-lg bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden border-2 border-gray-200 group-hover:border-amber-500 transition-colors">
                 {brand.image ? (
                   <Image
-                    src={brand.image}
+                    src={getFullUrl(brand.image)}
                     alt={brand.title}
                     width={200}
                     height={200}
