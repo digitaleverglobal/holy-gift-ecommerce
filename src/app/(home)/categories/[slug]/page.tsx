@@ -60,8 +60,8 @@ async function fetchProductsForCategoryStrict(
   category: any,
   searchParams: any
 ) {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL_CLIENT;
-  if (!baseUrl) throw new Error("NEXT_PUBLIC_API_URL_CLIENT is not defined");
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!baseUrl) throw new Error("NEXT_PUBLIC_API_URL is not defined");
   const params = new URLSearchParams({
     category_id: category._id,
     status: "active",
