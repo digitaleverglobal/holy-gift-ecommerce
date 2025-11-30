@@ -47,7 +47,7 @@ export function RelatedProducts({
           if (targetCategory) {
             // Fetch products from the same category using admin products API
             const productsResponse = await fetch(
-              `/api/admin/products?category_id=${targetCategory._id}&limit=8&status=active`
+              `/api/products?category_id=${targetCategory._id}&limit=8&status=active`
             );
             const productsResult = await productsResponse.json();
 
