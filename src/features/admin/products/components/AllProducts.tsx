@@ -63,6 +63,7 @@ import {
   Attribute,
   AttributeItem,
 } from "../../attributes/types/attribute.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 const filterSchema = z.object({
   search: z.string(),
@@ -383,7 +384,9 @@ export function AllProducts({
                     {/* Image Container */}
                     <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                       <img
-                        src={product.images[0] || "/placeholder.svg"}
+                        src={
+                          getFullUrl(product.images[0]) || "/placeholder.svg"
+                        }
                         alt={product.title}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
@@ -559,7 +562,10 @@ export function AllProducts({
                         {/* Product Image */}
                         <div className="relative w-24 h-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
                           <img
-                            src={product.images[0] || "/placeholder.svg"}
+                            src={
+                              getFullUrl(product.images[0]) ||
+                              "/placeholder.svg"
+                            }
                             alt={product.title}
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                           />

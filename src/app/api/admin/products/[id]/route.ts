@@ -15,6 +15,7 @@ import { updateProductSchema } from "@/features/admin/products/validation/produc
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ensureModelsRegistered } from "@/database/models";
 import mongoose from "mongoose";
+import { uploadMultipleToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -65,11 +66,69 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       throw new BadRequestError("Invalid product ID format");
     }
 
-    // Validate request body
-    const updateData = await validateRequestBody(request, updateProductSchema);
-
     // Connect to database
     await connectToDatabase();
+
+    // Check if product exists
+    const existingProduct = await ProductModel.findById(id);
+    if (!existingProduct) {
+      throw new NotFoundError("Product not found");
+    }
+
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract new image files
+    const imageFiles: File[] = [];
+    formData.forEach((value, key) => {
+      if (key.startsWith("image_file_") && value instanceof File) {
+        imageFiles.push(value);
+      }
+    });
+
+    // Get existing images to keep (JSON stringified array)
+    const keepExistingImagesStr = formData.get("keepExistingImages") as string;
+    let keepExistingImages: string[] = [];
+    if (keepExistingImagesStr) {
+      try {
+        keepExistingImages = JSON.parse(keepExistingImagesStr);
+      } catch {
+        keepExistingImages = [];
+      }
+    }
+
+    // Remove image-related fields from formData
+    imageFiles.forEach((_, index) => {
+      formData.delete(`image_file_${index}`);
+    });
+    formData.delete("keepExistingImages");
+
+    // Build update data from remaining fields
+    const updateData: any = {};
+    formData.forEach((value, key) => {
+      if (
+        value !== undefined &&
+        value !== null &&
+        value !== "" &&
+        key !== "images"
+      ) {
+        if (
+          key === "regular_price" ||
+          key === "special_price" ||
+          key === "shipping_weight"
+        ) {
+          updateData[key] = value ? parseFloat(value as string) : undefined;
+        } else if (key === "combo_items") {
+          try {
+            updateData[key] = JSON.parse(value as string);
+          } catch {
+            updateData[key] = [];
+          }
+        } else {
+          updateData[key] = value;
+        }
+      }
+    });
 
     // Ensure all models are registered
     const { ProductVariantModel } = ensureModelsRegistered();
@@ -97,6 +156,47 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         throw new BadRequestError("Slug already exists");
       }
     }
+
+    // Handle image updates
+    let finalImages: string[] = keepExistingImages;
+
+    // Delete images that are not in keepExistingImages
+    const oldImages = (existingProduct.images as string[]) || [];
+    const imagesToDelete = oldImages.filter(
+      (img: string) => !keepExistingImages.includes(img)
+    );
+    for (const imageUrl of imagesToDelete) {
+      try {
+        await deleteFromSpaces(imageUrl);
+        console.log(`✅ Deleted old product image: ${imageUrl}`);
+      } catch (error) {
+        console.error(`❌ Failed to delete old image:`, error);
+      }
+    }
+
+    // Upload new images if provided
+    if (imageFiles.length > 0) {
+      const uploadResults = await uploadMultipleToSpaces(
+        imageFiles,
+        "products"
+      );
+
+      // Check if any upload failed
+      const failedUpload = uploadResults.find((result) => !result.success);
+      if (failedUpload) {
+        throw new BadRequestError(
+          `Failed to upload images: ${failedUpload.error}`
+        );
+      }
+
+      // Add new relative paths to existing images
+      const newPaths = uploadResults
+        .map((result) => result.relativePath)
+        .filter((path): path is string => !!path);
+      finalImages = [...finalImages, ...newPaths];
+    }
+
+    updateData.images = finalImages;
 
     // Update product
     const product = await ProductModel.findByIdAndUpdate(id, updateData, {
@@ -144,6 +244,12 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     // Connect to database
     await connectToDatabase();
+
+    // Get product to access images before deletion
+    const productToDelete = await ProductModel.findById(id);
+    if (!productToDelete) {
+      throw new NotFoundError("Product not found");
+    }
 
     // Ensure all models are registered
     const {
@@ -203,6 +309,18 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
           throw new NotFoundError("Product not found");
         }
       });
+
+      // Delete product images from Spaces after successful transaction
+      if (productToDelete.images && productToDelete.images.length > 0) {
+        for (const imageUrl of productToDelete.images) {
+          try {
+            await deleteFromSpaces(imageUrl);
+            console.log(`✅ Deleted product image: ${imageUrl}`);
+          } catch (error) {
+            console.error(`❌ Failed to delete product image:`, error);
+          }
+        }
+      }
 
       return createSuccessResponse({
         message: "Product and all associated data deleted successfully",

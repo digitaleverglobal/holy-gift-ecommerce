@@ -4,8 +4,6 @@ import {
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import { connectToDatabase } from "@/database/db";
-import { validateRequestBody } from "@/utils/validation";
-import { createComboProductSchema } from "@/features/admin/products/validation/productCombo.validation";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
@@ -18,6 +16,7 @@ import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { BrandModel } from "@/features/admin/brands/schema/brand.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { generateUniqueSKU } from "@/utils/skuGenerator";
+import { uploadMultipleToSpaces } from "@/lib/uploadToCloud";
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,17 +26,65 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Validate request body
-    const comboData = await validateRequestBody(
-      request,
-      createComboProductSchema
-    );
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract multiple image files
+    const imageFiles: File[] = [];
+    formData.forEach((value, key) => {
+      if (key.startsWith("image_file_") && value instanceof File) {
+        imageFiles.push(value);
+      }
+    });
+
+    // Build combo data from form fields
+    const comboData: any = {};
+    formData.forEach((value, key) => {
+      if (
+        key !== "images" &&
+        !key.startsWith("image_file_") &&
+        value !== undefined &&
+        value !== null &&
+        value !== ""
+      ) {
+        if (
+          key === "regular_price" ||
+          key === "special_price" ||
+          key === "shipping_weight"
+        ) {
+          comboData[key] = parseFloat(value as string);
+        } else if (key === "combo_items") {
+          comboData[key] = JSON.parse(value as string);
+        } else {
+          comboData[key] = value;
+        }
+      }
+    });
 
     // Connect to database
     await connectToDatabase();
 
-    // Auto-generate unique SKU (always generate new SKU for POST)
-    // const finalSKU = await generateUniqueSKU();
+    // Upload images to Spaces
+    let imageUrls: string[] = [];
+    if (imageFiles.length > 0) {
+      const uploadResults = await uploadMultipleToSpaces(
+        imageFiles,
+        "products"
+      );
+
+      // Check if any upload failed
+      const failedUpload = uploadResults.find((result) => !result.success);
+      if (failedUpload) {
+        throw new BadRequestError(
+          `Failed to upload images: ${failedUpload.error}`
+        );
+      }
+
+      // Store relative paths from successful uploads
+      imageUrls = uploadResults
+        .map((result) => result.relativePath)
+        .filter((path): path is string => !!path);
+    }
 
     // Check if slug already exists (if provided)
     if (comboData.slug) {
@@ -51,6 +98,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate that all combo items exist
+    if (!comboData.combo_items || comboData.combo_items.length === 0) {
+      throw new BadRequestError("Combo items are required");
+    }
+
     for (const item of comboData.combo_items) {
       const product = await ProductModel.findById(item.product_id);
       if (!product) {
@@ -68,12 +119,10 @@ export async function POST(request: NextRequest) {
       subtitle: comboData.subtitle,
       short_description: comboData.short_description,
       long_description: comboData.long_description,
-      images: comboData.images || [],
+      images: imageUrls,
       slug: comboData.slug,
-      // SKU: finalSKU,
       regular_price: comboData.regular_price,
       special_price: comboData.special_price,
-      // barcode: comboData.barcode,
       shipping_weight: comboData.shipping_weight,
       type: "combo",
       status: comboData.status || "active",
@@ -94,6 +143,7 @@ export async function POST(request: NextRequest) {
       unit_price: comboData.regular_price,
       product_unit: "piece",
       shipping_weight: comboData.shipping_weight,
+      image_url: imageUrls,
     };
 
     await ProductVariantModel.create(baseVariantData);

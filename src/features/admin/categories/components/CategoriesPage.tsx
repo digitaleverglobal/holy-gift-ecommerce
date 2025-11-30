@@ -13,6 +13,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  ImageIcon,
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,7 @@ import { toast } from "sonner";
 import { ICategoriesResponse, ICategory } from "../types/categoryType";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteCategoryById } from "../server/action/deleteCategory";
+import { getFullUrl } from "@/lib/uploadToCloud";
 import { useRouter } from "next/navigation";
 import { IUserSession, useHasPermission } from "@/hook/useHasPermission";
 
@@ -89,13 +91,13 @@ function CategoriesContent({ categoriesPromise, user }: CategoriesPageProps) {
         const imageUrl = row.getValue("image_url") as string;
         return imageUrl ? (
           <img
-            src={imageUrl}
+            src={getFullUrl(imageUrl)}
             alt={row.original.title}
             className="w-12 h-12 rounded-lg object-cover"
           />
         ) : (
-          <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
-            <span className="text-xs text-muted-foreground">No image</span>
+          <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center">
+            <ImageIcon className="w-6 h-6 text-gray-400" />
           </div>
         );
       },

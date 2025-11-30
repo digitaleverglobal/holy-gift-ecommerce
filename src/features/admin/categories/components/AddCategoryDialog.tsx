@@ -112,38 +112,44 @@ AddCategoryDialogProps) {
   const handleSubmit = async (data: CategoryInput) => {
     setIsSubmitting(true);
     try {
-      let imageUrl = "";
+      // Create FormData
+      const formData = new FormData();
 
-      // Upload files to Cloudinary if any files are selected
+      // Add form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          formData.append(key, value.toString());
+        }
+      });
+
+      // Add image file if selected
       if (files.length > 0) {
-        const uploadPromises = files.map((file) => uploadToCloudinary(file));
-        const uploadedUrls = await Promise.all(uploadPromises);
-        // Use the first uploaded image as the main image
-        imageUrl = uploadedUrls[0];
+        formData.append("image_file", files[0]);
       }
 
-      // Include image URL in the payload
-      const payload = {
-        ...data,
-        image_url: imageUrl,
-      };
+      // Send FormData to API
+      const response = await fetch("/api/admin/category", {
+        method: "POST",
+        body: formData,
+      });
 
-      const res = await createCategory(payload);
-      if (!res.success) {
-        toast.error(res.message || "Failed to create category");
-        return;
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to create category"
+        );
       }
+
       toast.success("Category created successfully");
-      // onSubmit(data);
       form.reset();
       setFiles([]);
-    } catch (error) {
-      console.error("Error submitting category:", error);
-      toast.error("Failed to create category");
-    } finally {
       router.refresh();
-      setIsSubmitting(false);
       onOpenChange(false);
+    } catch (error: any) {
+      console.error("Error submitting category:", error);
+      toast.error(error.message || "Failed to create category");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

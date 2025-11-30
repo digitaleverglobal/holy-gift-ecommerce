@@ -32,10 +32,7 @@ import { ICategory } from "../types/categoryType";
 import { toast } from "sonner";
 import { useCategoriesMutations } from "../lib/useUpdateCategory";
 import { useRouter } from "next/navigation";
-import {
-  uploadToCloudinary,
-  deleteFromCloudinaryByUrl,
-} from "@/lib/cloudinary";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Validation schema
 const categoryValidationSchema = z.object({
@@ -138,18 +135,13 @@ export function EditCategoryDialog({
     });
   };
 
-  const removeExistingImage = async () => {
+  const removeExistingImage = () => {
     if (!category || !existingImageUrl) return;
 
-    try {
-      await deleteFromCloudinaryByUrl(existingImageUrl);
-      setExistingImageUrl("");
-      form.setValue("image_url", "");
-      toast.success("Image removed successfully");
-    } catch (error) {
-      console.error("Failed to remove image:", error);
-      toast.error("Failed to remove image");
-    }
+    // Mark for removal - actual deletion will happen on form submit
+    setExistingImageUrl("");
+    form.setValue("image_url", "");
+    toast.success("Image marked for removal");
   };
 
   const handleSubmit = async (data: CategoryInput) => {
@@ -157,46 +149,52 @@ export function EditCategoryDialog({
 
     setIsSubmitting(true);
     try {
-      let imageUrl = existingImageUrl;
+      // Create FormData
+      const formData = new FormData();
 
-      // Upload new files to Cloudinary if any files are selected
+      // Add form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && key !== "image_url") {
+          formData.append(key, value.toString());
+        }
+      });
+
+      // Handle existing image
+      if (existingImageUrl) {
+        formData.append("keepExistingImage", "true");
+      } else {
+        formData.append("keepExistingImage", "false");
+      }
+
+      // Add new image file if selected
       if (files.length > 0) {
-        const uploadPromises = files.map((file) => uploadToCloudinary(file));
-        const uploadedUrls = await Promise.all(uploadPromises);
-        // Use the first uploaded image as the main image
-        imageUrl = uploadedUrls[0];
+        formData.append("image_file", files[0]);
       }
 
-      // Include image URL in the payload
-      const payload = {
-        ...data,
-        image_url: imageUrl,
-      };
+      // Send FormData to API
+      const response = await fetch(`/api/admin/category/${category._id}`, {
+        method: "PUT",
+        body: formData,
+      });
 
-      const res =
-        data &&
-        (await updateCategories(category._id as string, {
-          ...payload,
-        }));
-      if (!res.success) {
-        toast.error(
-          res.error || "Failed to update category. Please try again."
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to update category"
         );
-        return;
       }
-      if (res.success) {
-        toast.success("Category updated successfully");
-        router.refresh();
-      }
-    } catch (error) {
-      console.error("Error updating category:", error);
-      toast.error("Failed to update category");
-    } finally {
+
+      toast.success("Category updated successfully");
       form.reset();
-      onOpenChange(false);
-      setIsSubmitting(false);
       setFiles([]);
       setExistingImageUrl("");
+      router.refresh();
+      onOpenChange(false);
+    } catch (error: any) {
+      console.error("Error updating category:", error);
+      toast.error(error.message || "Failed to update category");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -289,7 +287,7 @@ export function EditCategoryDialog({
                 <div className="flex gap-4 flex-wrap mb-4">
                   <div className="relative w-32 h-32">
                     <img
-                      src={existingImageUrl}
+                      src={getFullUrl(existingImageUrl)}
                       alt="Current category image"
                       className="w-full h-full object-cover rounded-md border"
                     />

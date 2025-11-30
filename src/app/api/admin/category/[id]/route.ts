@@ -15,6 +15,7 @@ import { validateRequestBody } from "@/utils/validation";
 import CategoryModel from "@/features/admin/categories/schema/categorySchema";
 import { CategoryValidation } from "@/features/admin/categories/validation/categoryValidation";
 import { revalidatePath } from "next/cache";
+import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
 
 export async function GET(
   request: NextRequest,
@@ -47,12 +48,6 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    // Validate request body
-    const categoryData = await validateRequestBody(
-      request,
-      CategoryValidation.updateCategorySchema
-    );
-
     await connectToDatabase();
 
     // Authenticate and authorize
@@ -61,13 +56,32 @@ export async function PUT(
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Check if the admin exists
+    // Check if the category exists
     const existingCategory = await CategoryModel.findById(params.id);
     if (!existingCategory) {
       throw new NotFoundError("Category not found");
     }
 
-    // If updating email, check for uniqueness
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract new image file
+    const imageFile = formData.get("image_file") as File | null;
+    const keepExistingImage = formData.get("keepExistingImage") === "true";
+
+    // Remove image-related fields from formData
+    formData.delete("image_file");
+    formData.delete("keepExistingImage");
+
+    // Build category data from remaining form fields
+    const categoryData: any = {};
+    formData.forEach((value, key) => {
+      if (value !== undefined && value !== null && value !== "") {
+        categoryData[key] = value;
+      }
+    });
+
+    // If updating slug, check for uniqueness
     if (categoryData.slug && categoryData.slug !== existingCategory.slug) {
       const slugExists = await CategoryModel.findOne({
         slug: categoryData.slug,
@@ -75,6 +89,50 @@ export async function PUT(
       if (slugExists) {
         throw new AlreadyExistsError("Category with this slug already exists");
       }
+    }
+
+    // Handle image updates
+    if (!keepExistingImage && existingCategory.image_url) {
+      // Delete old image from Spaces
+      try {
+        await deleteFromSpaces(existingCategory.image_url);
+        console.log(
+          `✅ Deleted old category image: ${existingCategory.image_url}`
+        );
+      } catch (error) {
+        console.error(`❌ Failed to delete old image:`, error);
+        // Continue even if delete fails
+      }
+      categoryData.image_url = "";
+    }
+
+    // Upload new image if provided
+    if (imageFile) {
+      // Delete old image first if exists
+      if (existingCategory.image_url) {
+        try {
+          await deleteFromSpaces(existingCategory.image_url);
+          console.log(
+            `✅ Deleted old category image: ${existingCategory.image_url}`
+          );
+        } catch (error) {
+          console.error(`❌ Failed to delete old image:`, error);
+        }
+      }
+
+      // Upload new image
+      const uploadResult = await uploadToSpaces({
+        file: imageFile,
+        folderName: "categories",
+      });
+
+      if (!uploadResult.success) {
+        throw new BadRequestError(
+          `Failed to upload image: ${uploadResult.error}`
+        );
+      }
+
+      categoryData.image_url = uploadResult.relativePath;
     }
 
     // Update fields
@@ -117,7 +175,18 @@ export async function DELETE(
       );
     }
 
-    // Delete category
+    // Delete image from DigitalOcean Spaces if exists
+    if (category.image_url) {
+      try {
+        await deleteFromSpaces(category.image_url);
+        console.log(`✅ Deleted category image: ${category.image_url}`);
+      } catch (error) {
+        console.error(`❌ Failed to delete category image:`, error);
+        // Continue even if delete fails
+      }
+    }
+
+    // Delete category from database
     await CategoryModel.findByIdAndDelete(params.id);
     revalidatePath("/admin/product-management/categories");
     return createSuccessResponse(

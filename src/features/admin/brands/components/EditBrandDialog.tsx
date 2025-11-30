@@ -33,14 +33,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { updateBrand } from "../lib/api/brandService";
 import { useDropzone } from "react-dropzone";
 import { cn } from "@/lib/utils";
-import {
-  uploadToCloudinary,
-  deleteFromCloudinaryByUrl,
-} from "@/lib/cloudinary";
-import { Brand, UpdateBrandData } from "../types/brands.types";
+import { Brand } from "../types/brands.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Dynamically import JoditEditor to avoid SSR issues
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
@@ -203,58 +199,46 @@ export function EditBrandDialog({
     if (!brand) return;
 
     setIsSubmitting(true);
-    let imageUrl: string | undefined = existingBrandImage;
-    let imagesToDelete: string[] = [];
 
     try {
-      // Upload new image to Cloudinary if exists
+      // Create FormData
+      const formData = new FormData();
+
+      // Add form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && key !== "image") {
+          formData.append(key, value.toString());
+        }
+      });
+
+      // Handle existing image
+      if (existingBrandImage) {
+        formData.append("keepExistingImage", "true");
+      } else {
+        formData.append("keepExistingImage", "false");
+      }
+
+      // Add new image file if selected
       if (brandImage) {
-        try {
-          imageUrl = await uploadToCloudinary(brandImage);
-          if (existingBrandImage) {
-            imagesToDelete.push(existingBrandImage); // Queue old image for deletion
-          }
-        } catch (error) {
-          console.error("Image upload failed:", error);
-          toast.error("Failed to upload brand image. Please try again.");
-          return;
-        }
+        formData.append("image_file", brandImage);
       }
 
-      const submitData: UpdateBrandData = {
-        title: data.title,
-        slug: data.slug,
-        translation: data.translation || undefined,
-        priority: Number.parseInt(data.priority),
-        description: data.description || undefined,
-        image: imageUrl || undefined,
-        status: data.status,
-      };
+      // Send FormData to API
+      const response = await fetch(`/api/admin/brands/${brand._id}`, {
+        method: "PUT",
+        body: formData,
+      });
 
-      await updateBrand(brand._id, submitData);
-      // Delete old images from Cloudinary after successful update
-      for (const imageUrl of imagesToDelete) {
-        try {
-          await deleteFromCloudinaryByUrl(imageUrl);
-        } catch (cleanupError) {
-          console.error("Failed to cleanup old image:", cleanupError);
-        }
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || "Failed to update brand");
       }
+
+      toast.success("Brand updated successfully");
       onSubmit();
     } catch (error: any) {
       console.error("Error updating brand:", error);
-      toast.error(
-        error.response?.data?.error?.message || "Failed to update brand"
-      );
-
-      // Cleanup new uploaded image if update fails
-      if (imageUrl && imageUrl !== existingBrandImage) {
-        try {
-          await deleteFromCloudinaryByUrl(imageUrl);
-        } catch (cleanupError) {
-          console.error("Failed to cleanup image:", cleanupError);
-        }
-      }
+      toast.error(error.message || "Failed to update brand");
     } finally {
       setIsSubmitting(false);
     }
@@ -426,8 +410,9 @@ export function EditBrandDialog({
                   <img
                     src={
                       brandImage?.preview ||
-                      existingBrandImage ||
-                      "/placeholder.svg"
+                      (existingBrandImage
+                        ? getFullUrl(existingBrandImage)
+                        : "/placeholder.svg")
                     }
                     alt="Brand preview"
                     className="w-full h-48 object-cover rounded-lg border-2 border-purple-200"

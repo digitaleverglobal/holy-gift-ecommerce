@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadToSpaces, getFullUrl } from "@/lib/uploadToCloud";
 import {
   DragDropContext,
   Droppable,
@@ -56,12 +56,23 @@ export function MultiImageUpload({
         }
 
         setUploadingIndex(images.length + index);
-        const url = await uploadToCloudinary(file);
+        const uploadResult = await uploadToSpaces({
+          file,
+          folderName: "products",
+        });
         setUploadingIndex(null);
-        return url;
+
+        if (!uploadResult.success) {
+          throw new Error(
+            `Failed to upload ${file.name}: ${uploadResult.error}`
+          );
+        }
+
+        return uploadResult.relativePath;
       });
 
-      const uploadedUrls = await Promise.all(uploadPromises);
+      const uploadResults = await Promise.all(uploadPromises);
+      const uploadedUrls = uploadResults.filter((url): url is string => !!url);
       onChange([...images, ...uploadedUrls]);
 
       toast.success(`Successfully uploaded ${uploadedUrls.length} image(s).`);
@@ -184,7 +195,7 @@ export function MultiImageUpload({
                         >
                           <div className="aspect-square">
                             <img
-                              src={image || "/placeholder.svg"}
+                              src={getFullUrl(image) || "/placeholder.svg"}
                               alt={`Product image ${index + 1}`}
                               className="w-full h-full object-cover"
                             />

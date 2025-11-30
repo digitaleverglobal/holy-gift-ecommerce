@@ -17,6 +17,7 @@ import {
 import { ensureModelsRegistered } from "@/database/models";
 import { StatusCodes } from "http-status-codes";
 import { generateUniqueSKU } from "@/utils/skuGenerator";
+import { uploadMultipleToSpaces } from "@/lib/uploadToCloud";
 
 export async function GET(request: NextRequest) {
   try {
@@ -268,8 +269,42 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Validate request body
-    const productData = await validateRequestBody(request, createProductSchema);
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract image files
+    const imageFiles: File[] = [];
+    formData.forEach((value, key) => {
+      if (key.startsWith("image_file_") && value instanceof File) {
+        imageFiles.push(value);
+      }
+    });
+
+    // Remove image files from formData and build product data
+    imageFiles.forEach((_, index) => {
+      formData.delete(`image_file_${index}`);
+    });
+
+    // Build product data from remaining fields
+    const productData: any = {};
+    formData.forEach((value, key) => {
+      if (
+        key === "regular_price" ||
+        key === "special_price" ||
+        key === "shipping_weight"
+      ) {
+        productData[key] = value ? parseFloat(value as string) : undefined;
+      } else if (key === "combo_items") {
+        // Parse JSON array for combo items
+        try {
+          productData[key] = JSON.parse(value as string);
+        } catch {
+          productData[key] = [];
+        }
+      } else {
+        productData[key] = value;
+      }
+    });
 
     // Connect to database
     await connectToDatabase();
@@ -288,8 +323,31 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Upload images to DigitalOcean Spaces if provided
+    let imageUrls: string[] = [];
+    if (imageFiles.length > 0) {
+      const uploadResults = await uploadMultipleToSpaces(
+        imageFiles,
+        "products"
+      );
+
+      // Check if any upload failed
+      const failedUpload = uploadResults.find((result) => !result.success);
+      if (failedUpload) {
+        throw new BadRequestError(
+          `Failed to upload images: ${failedUpload.error}`
+        );
+      }
+
+      // Store relative paths from successful uploads
+      imageUrls = uploadResults
+        .map((result) => result.relativePath)
+        .filter((path): path is string => !!path);
+    }
+
     const productDataWithSKU = {
       ...productData,
+      images: imageUrls,
     };
     const createdProduct = await ProductModel.create(productDataWithSKU);
     console.log(`createdProduct`, createdProduct);

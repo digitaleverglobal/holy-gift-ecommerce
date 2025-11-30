@@ -38,6 +38,7 @@ import type {
   ComboProduct,
 } from "./ProductDetailsModalServer";
 import { BarcodeGeneratorModalEnhanced } from "./BarcodeGeneratorModalEnhanced";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Helper functions
 const formatDate = (date: string | Date) => {
@@ -133,7 +134,10 @@ export function ProductDetailsModal({
 
             <div className="max-h-[80vh] max-w-full flex items-center justify-center">
               <img
-                src={product.images?.[selectedImage] || "/placeholder.svg"}
+                src={
+                  getFullUrl(product.images?.[selectedImage]) ||
+                  "/placeholder.svg"
+                }
                 alt={`Full size image ${selectedImage + 1}`}
                 className="max-h-[80vh] max-w-full object-contain"
               />
@@ -234,7 +238,7 @@ export function ProductDetailsModal({
                         <div className="aspect-square rounded-lg overflow-hidden bg-muted">
                           <img
                             src={
-                              product.images?.[selectedImage] ||
+                              getFullUrl(product.images?.[selectedImage]) ||
                               "/placeholder.svg"
                             }
                             alt={`${product.title || "Product"} - Main Image`}
@@ -256,7 +260,7 @@ export function ProductDetailsModal({
                                 }`}
                               >
                                 <img
-                                  src={image || "/placeholder.svg"}
+                                  src={getFullUrl(image) || "/placeholder.svg"}
                                   alt={`${product.title || "Product"} ${
                                     index + 1
                                   }`}
@@ -652,9 +656,11 @@ export function ProductDetailsModal({
                                 <div className="aspect-square rounded-lg overflow-hidden bg-muted">
                                   <img
                                     src={
-                                      selectedVariant.image_url[
-                                        selectedVariantImage
-                                      ] || "/placeholder.svg"
+                                      getFullUrl(
+                                        selectedVariant.image_url[
+                                          selectedVariantImage
+                                        ]
+                                      ) || "/placeholder.svg"
                                     }
                                     alt={`${
                                       product.title || "Product"
@@ -680,7 +686,10 @@ export function ProductDetailsModal({
                                           }`}
                                         >
                                           <img
-                                            src={image || "/placeholder.svg"}
+                                            src={
+                                              getFullUrl(image) ||
+                                              "/placeholder.svg"
+                                            }
                                             alt={`Variant image ${index + 1}`}
                                             className="w-full h-full object-cover"
                                           />
@@ -1082,7 +1091,7 @@ export function ProductDetailsModal({
                         <div key={index} className="space-y-2">
                           <div className="aspect-square rounded-lg overflow-hidden bg-muted relative group">
                             <img
-                              src={image || "/placeholder.svg"}
+                              src={getFullUrl(image) || "/placeholder.svg"}
                               alt={`${product.title || "Product"} ${index + 1}`}
                               className="w-full h-full object-cover transition-transform group-hover:scale-105"
                             />
@@ -1161,7 +1170,9 @@ export function ProductDetailsModal({
                                     className="aspect-square rounded overflow-hidden bg-muted"
                                   >
                                     <img
-                                      src={image || "/placeholder.svg"}
+                                      src={
+                                        getFullUrl(image) || "/placeholder.svg"
+                                      }
                                       alt={`Variant ${variant.SKU} image ${
                                         index + 1
                                       }`}

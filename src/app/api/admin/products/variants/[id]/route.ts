@@ -70,11 +70,81 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       throw new BadRequestError("Invalid variant ID format");
     }
 
-    // Validate request body
-    const updateData = await validateRequestBody(
-      request,
-      updateProductVariantSchema
-    );
+    // Check if request is FormData (has files) or JSON
+    const contentType = request.headers.get("content-type") || "";
+    let updateData: any;
+
+    if (contentType.includes("multipart/form-data")) {
+      // Handle FormData for image uploads
+      const formData = await request.formData();
+
+      // Extract image files
+      const imageFiles: File[] = [];
+      formData.forEach((value, key) => {
+        if (key.startsWith("image_file_") && value instanceof File) {
+          imageFiles.push(value);
+        }
+      });
+
+      // Get existing images to keep
+      const keepExistingImages = formData.get("keepExistingImages");
+      let existingImages: string[] = [];
+      if (keepExistingImages) {
+        try {
+          existingImages = JSON.parse(keepExistingImages as string);
+        } catch {
+          existingImages = [];
+        }
+      }
+
+      // Build update data from formData
+      updateData = {};
+      formData.forEach((value, key) => {
+        if (!key.startsWith("image_file_") && key !== "keepExistingImages") {
+          if (
+            key === "regular_price" ||
+            key === "special_price" ||
+            key === "stock" ||
+            key === "unit_price" ||
+            key === "shipping_weight"
+          ) {
+            updateData[key] = value ? parseFloat(value as string) : undefined;
+          } else {
+            updateData[key] = value;
+          }
+        }
+      });
+
+      // Upload new images if any
+      if (imageFiles.length > 0) {
+        const { uploadMultipleToSpaces } = await import("@/lib/uploadToCloud");
+        const uploadResults = await uploadMultipleToSpaces(
+          imageFiles,
+          "products/variants"
+        );
+
+        const failedUpload = uploadResults.find((result) => !result.success);
+        if (failedUpload) {
+          throw new BadRequestError(
+            `Failed to upload images: ${failedUpload.error}`
+          );
+        }
+
+        const newPaths = uploadResults
+          .map((result) => result.relativePath)
+          .filter((path): path is string => !!path);
+
+        updateData.image_url = [...existingImages, ...newPaths];
+      } else {
+        updateData.image_url = existingImages;
+      }
+    } else {
+      // Handle JSON request
+      updateData = await validateRequestBody(
+        request,
+        updateProductVariantSchema
+      );
+    }
 
     // Connect to database
     await connectToDatabase();

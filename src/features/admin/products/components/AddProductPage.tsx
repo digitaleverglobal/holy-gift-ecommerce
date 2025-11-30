@@ -42,7 +42,6 @@ import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
 import { createProduct, createComboProduct } from "../lib/api/productService";
-import { uploadToCloudinary } from "@/lib/cloudinary";
 import { CreateProductData } from "../types/products.types";
 import { getCategories } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
@@ -233,64 +232,58 @@ export default function AddProductPage({
         return;
       }
 
-      // Upload images to Cloudinary first
-      setIsUploadingImages(true);
-      toast.info("Uploading product images...");
-      const uploadPromises = files.map(async (file) => {
-        try {
-          const url = await uploadToCloudinary(file);
-          return url;
-        } catch (error: any) {
-          console.error(`Failed to upload image ${file.name}:`, error);
-          throw new Error(
-            `Failed to upload image ${file.name}: ${error.message}`
-          );
+      // Create FormData
+      const formData = new FormData();
+
+      // Add form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (
+          value !== undefined &&
+          value !== null &&
+          value !== "" &&
+          key !== "images" &&
+          key !== "combo_items"
+        ) {
+          formData.append(key, value.toString());
         }
       });
 
-      const imageUrls = await Promise.all(uploadPromises);
-      setIsUploadingImages(false);
-      toast.success("Images uploaded successfully!");
-
-      // Prepare data for API with uploaded image URLs
-      const productData: CreateProductData = {
-        title: data.title,
-        subtitle: data.subtitle || undefined,
-        category_id: data.category_id,
-        brand: data.brand || undefined,
-        short_description: data.short_description || undefined,
-        long_description: data.long_description || undefined,
-        images: imageUrls, // Use uploaded image URLs
-        slug: data.slug,
-        // SKU: data.SKU || undefined,
-        regular_price: parseFloat(data.regular_price),
-        special_price: data.special_price
-          ? parseFloat(data.special_price)
-          : undefined,
-        barcode: data.barcode,
-        shipping_weight: data.shipping_weight
-          ? parseFloat(data.shipping_weight)
-          : undefined,
-        type: data.type,
-        status: data.status,
-      };
-      let response;
-
-      // Check if it's a combo product and has combo items
+      // Add combo items if present
       if (data.type === "combo") {
         if (!data.combo_items || data.combo_items.length === 0) {
           toast.error("Please select at least one product for the combo");
           return;
         }
-        response = await createComboProduct({
-          ...productData,
-          combo_items: data.combo_items,
-        });
-      } else {
-        response = await createProduct(productData);
+        formData.append("combo_items", JSON.stringify(data.combo_items));
       }
 
-      const productId = response.data._id;
+      // Add image files
+      files.forEach((file, index) => {
+        formData.append(`image_file_${index}`, file);
+      });
+      // Send FormData to API
+      setIsUploadingImages(true);
+      toast.info("Creating product...");
+
+      const endpoint =
+        data.type === "combo"
+          ? "/api/admin/products/combos/create-combo"
+          : "/api/admin/products";
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || "Failed to create product");
+      }
+
+      const result = await response.json();
+      setIsUploadingImages(false);
+
+      const productId = result.data._id;
       setCreatedProductId(productId);
 
       toast.success(

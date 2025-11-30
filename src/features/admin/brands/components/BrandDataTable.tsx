@@ -45,6 +45,7 @@ import { updateBrand } from "../lib/api/brandService";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { Brand } from "../types/brands.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface BrandDataTableProps {
   data: Brand[];
@@ -73,7 +74,7 @@ export function BrandDataTable({
         const imageUrl = row.getValue("image") as string;
         return imageUrl ? (
           <img
-            src={imageUrl || "/placeholder.svg"}
+            src={getFullUrl(imageUrl)}
             alt={row.original.title}
             className="w-12 h-12 rounded-lg object-cover cursor-pointer hover:scale-105 transition-transform"
           />
