@@ -33,10 +33,8 @@ import {
 } from "@/components/ui/select";
 import { Loader2, Upload, X } from "lucide-react";
 import { getSupportCategories } from "../lib/api/support-categories";
-import { createSupportTicket } from "../lib/api/support-tickets";
 import { toast } from "sonner";
 import { supportTicketValidationSchema } from "../validations/supportValidation";
-import { uploadToCloudinary } from "@/lib/cloudinary";
 import { SupportCategory } from "../types/supportCategoryTypes";
 
 type SupportTicketInput = z.infer<typeof supportTicketValidationSchema>;
@@ -120,27 +118,43 @@ export function AddSupportTicketDialog({
   const handleSubmit = async (data: SupportTicketInput) => {
     setIsSubmitting(true);
     try {
-      // Upload files to Cloudinary
-      const uploadPromises = files.map((file) => uploadToCloudinary(file));
-      const attachmentUrls = await Promise.all(uploadPromises);
+      // Create FormData to send files and data together
+      const formData = new FormData();
 
-      // Include attachment URLs in the payload
-      const payload = {
-        ...data,
-        attachments: attachmentUrls,
-      };
+      // Append all form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value.toString());
+        }
+      });
 
-      await createSupportTicket(payload);
+      // Append files
+      files.forEach((file, index) => {
+        formData.append(`file_${index}`, file);
+      });
 
+      // Send to API
+      const response = await fetch("/api/admin/supports", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to create support ticket"
+        );
+      }
+
+      const result = await response.json();
+
+      toast.success("Support ticket created successfully!");
       form.reset();
       setFiles([]);
       onSuccess();
     } catch (error: any) {
-      toast.error(
-        error.response?.data?.error.message ||
-          error.message ||
-          "Failed to create support ticket"
-      );
+      console.error("Error creating support ticket:", error);
+      toast.error(error.message || "Failed to create support ticket");
     } finally {
       setIsSubmitting(false);
     }

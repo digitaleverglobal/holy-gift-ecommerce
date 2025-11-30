@@ -4,7 +4,7 @@ import {
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import { connectToDatabase } from "@/database/db";
-import { validateRequestBody, validateSearchParams } from "@/utils/validation";
+import { validateSearchParams } from "@/utils/validation";
 import {
   createSupportSchema,
   paginationSchema,
@@ -12,19 +12,18 @@ import {
 import { SupportModel } from "@/features/admin/support/support/schema/support.schema";
 import { SupportTicketCategoryModel } from "@/features/admin/support/supportTicketCategory/schema/supportTicketCategory.schema";
 import { StatusCodes } from "http-status-codes";
-import { authOptions, getServerAuthSession } from "@/lib/authOptions";
+import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
-import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { UAParser } from "ua-parser-js";
 import axios from "axios";
+import { uploadMultipleToSpaces } from "@/lib/uploadToCloud";
 
 export async function GET(request: NextRequest) {
   try {
     // Authenticate user and require admin or superadmin role
     const session = await getServerAuthSession();
-    // const session = await getServerSession(authOptions);
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
@@ -222,15 +221,38 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Validate request body
-    const supportData = await validateRequestBody(request, createSupportSchema);
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract files
+    const files: File[] = [];
+    const fileKeys: string[] = [];
+    formData.forEach((value, key) => {
+      if (value instanceof File) {
+        files.push(value);
+        fileKeys.push(key);
+      }
+    });
+
+    // Remove files from formData and build support data object
+    fileKeys.forEach((key) => formData.delete(key));
+
+    // Build support data from remaining form fields
+    const supportData: any = {};
+    formData.forEach((value, key) => {
+      if (key === "attachments") return; // Skip old attachments field
+      supportData[key] = value;
+    });
+
+    // Validate support data
+    const validatedData = createSupportSchema.parse(supportData);
 
     // Connect to database
     await connectToDatabase();
 
     // Verify that the category exists
     const categoryExists = await SupportTicketCategoryModel.findById(
-      supportData.support_category
+      validatedData.support_category
     );
     if (!categoryExists) {
       return createSuccessResponse(
@@ -239,22 +261,44 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Upload files to DigitalOcean Spaces
+    let attachmentPaths: string[] = [];
+    if (files.length > 0) {
+      const uploadResults = await uploadMultipleToSpaces(files, "support");
+      // Check if all uploads were successful
+      const failedUploads = uploadResults.filter((result) => !result.success);
+      if (failedUploads.length > 0) {
+        throw new Error(
+          `Failed to upload ${failedUploads.length} file(s): ${failedUploads
+            .map((r) => r.error)
+            .join(", ")}`
+        );
+      }
+
+      // Extract relative paths
+      attachmentPaths = uploadResults
+        .map((result) => result.relativePath)
+        .filter((path): path is string => path !== undefined);
+    }
+
     // Generate unique ticket number
     const ticketNumber = await SupportModel.generateTicketNumber();
 
-    // Create support ticket
+    // Create support ticket with relative paths
     const support = new SupportModel({
-      ...supportData,
+      ...validatedData,
       ticket_number: ticketNumber,
-      assign_by: session.user._id, // Use user.id instead of user.userId
+      assign_by: session.user._id,
+      attachments: attachmentPaths, // Store relative paths
     });
     await support.save();
+
     // Parse device info from user-agent
     const userAgent = request.headers.get("user-agent") || "unknown";
     const parser = new UAParser(userAgent);
     const deviceResult = parser.getDevice();
     const device_info = {
-      type: deviceResult.type || "unknown", // mobile, tablet, desktop, or unknown
+      type: deviceResult.type || "unknown",
       brand: deviceResult.vendor || undefined,
       model: deviceResult.model || undefined,
     };
@@ -283,10 +327,7 @@ export async function POST(request: NextRequest) {
         }
       } catch (error) {
         console.error("Failed to fetch location info:", error);
-        // Fallback to empty location_info
       }
-    } else {
-      console.log("Skipping geolocation for non-routable IP:", ip_address);
     }
 
     await ActivityLogModel.create({
@@ -295,7 +336,7 @@ export async function POST(request: NextRequest) {
       action_type: "create",
       entity_type: "support-ticket",
       entity_id: support._id.toString(),
-      description: `${session.user.name} created support ticket ${ticketNumber} for ${supportData.customer_name}`,
+      description: `${session.user.name} created support ticket ${ticketNumber} for ${validatedData.customer_name}`,
       ip_address,
       user_agent: userAgent,
       device_info,
@@ -303,10 +344,12 @@ export async function POST(request: NextRequest) {
       status: "success",
       metadata: {
         ticket_number: ticketNumber,
-        customer_email: supportData.customer_email,
+        customer_email: validatedData.customer_email,
         support_category: categoryExists.category_name,
+        attachments_count: attachmentPaths.length,
       },
     });
+
     // Populate related fields before returning
     await support.populate([
       { path: "support_category", select: "category_name" },
@@ -318,6 +361,7 @@ export async function POST(request: NextRequest) {
         strictPopulate: false,
       },
     ]);
+
     revalidatePath("/admin/support");
     return createSuccessResponse(support.toJSON(), StatusCodes.CREATED);
   } catch (error) {

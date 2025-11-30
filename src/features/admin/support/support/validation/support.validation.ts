@@ -33,8 +33,9 @@ export const createSupportSchema = z.object({
     .string()
     .min(10, "Description must be at least 10 characters")
     .trim(),
+  // Changed: attachments now store relative paths instead of full URLs
   attachments: z
-    .array(z.string().url("Invalid attachment URL"))
+    .array(z.string().min(1, "Attachment path cannot be empty"))
     .optional()
     .default([]),
   status: SupportStatus.default("pending"),
@@ -72,7 +73,10 @@ export const updateSupportSchema = z.object({
     .min(10, "Description must be at least 10 characters")
     .trim()
     .optional(),
-  attachments: z.array(z.string().url("Invalid attachment URL")).optional(),
+  // Changed: attachments now store relative paths
+  attachments: z
+    .array(z.string().min(1, "Attachment path cannot be empty"))
+    .optional(),
   status: SupportStatus.optional(),
   priority: SupportPriority.optional(),
   assign_by: z.string().optional(),
