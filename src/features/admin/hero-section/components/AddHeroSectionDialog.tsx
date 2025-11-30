@@ -115,9 +115,7 @@ export function AddHeroSectionDialog({
 
   const fetchAvailableProducts = async () => {
     try {
-      const response = await fetch(
-        "/api/admin/products?limit=100&status=active"
-      );
+      const response = await fetch("/api/products?limit=100&status=active");
       const result = await response.json();
       if (result.success) {
         setAvailableProducts(result.data?.products || []);

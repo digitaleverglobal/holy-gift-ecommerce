@@ -94,7 +94,7 @@ export function FeaturedProducts() {
   const fetchFeaturedProducts = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/admin/products");
+      const response = await fetch("/api/products");
       const result = await response.json();
       if (result.success && result.data?.products) {
         setProducts(
