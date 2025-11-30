@@ -18,9 +18,11 @@ import { UAParser } from "ua-parser-js";
 import axios from "axios";
 import { ActivityLogModel } from "@/features/admin/activityLog/schema/activityLogSchema";
 import { SupportTicketCategoryModel } from "@/features/admin/support/supportTicketCategory/schema/supportTicketCategory.schema";
+import { uploadMultipleToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
+import { revalidatePath } from "next/cache";
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -30,9 +32,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+    const resolvedParams = await params;
 
     // Validate ObjectId format
-    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+    if (!mongoose.Types.ObjectId.isValid(resolvedParams.id)) {
       throw new BadRequestError("Invalid support ticket ID format");
     }
 
@@ -40,7 +43,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     await connectToDatabase();
 
     // Find support ticket by ID with populated fields (remove user populations)
-    const support = await SupportModel.findById(params.id)
+    const support = await SupportModel.findById(resolvedParams.id)
       .populate("support_category")
       .lean();
 
@@ -61,29 +64,108 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
+    const resolvedParams = await params;
 
     // Validate ObjectId format
-    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+    if (!mongoose.Types.ObjectId.isValid(resolvedParams.id)) {
       throw new BadRequestError("Invalid support ticket ID format");
     }
 
-    // Validate request body
-    const updateData = await validateRequestBody(request, updateSupportSchema);
-
     // Connect to database
     await connectToDatabase();
+
+    // Get existing support ticket
+    const existingSupport = await SupportModel.findById(resolvedParams.id);
+    if (!existingSupport) {
+      throw new NotFoundError("Support ticket not found");
+    }
+
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract new files
+    const files: File[] = [];
+    const fileKeys: string[] = [];
+    formData.forEach((value, key) => {
+      if (value instanceof File && key.startsWith("file_")) {
+        files.push(value);
+        fileKeys.push(key);
+      }
+    });
+
+    // Remove files from formData and build update data object
+    fileKeys.forEach((key) => formData.delete(key));
+
+    // Build update data from remaining form fields
+    const updateData: any = {};
+    formData.forEach((value, key) => {
+      if (key !== "existingAttachments") {
+        updateData[key] = value;
+      }
+    });
+
+    // Get existing attachments that should be kept
+    const existingAttachmentsStr = formData.get("existingAttachments");
+    const keptAttachments: string[] = existingAttachmentsStr
+      ? JSON.parse(existingAttachmentsStr as string)
+      : [];
+
+    // Find attachments to delete (those in DB but not in keptAttachments)
+    const attachmentsToDelete = existingSupport.attachments.filter(
+      (path: string) => !keptAttachments.includes(path)
+    );
+
+    // Delete removed attachments from DigitalOcean Spaces
+    if (attachmentsToDelete.length > 0) {
+      await Promise.all(
+        attachmentsToDelete.map(async (path: string) => {
+          try {
+            await deleteFromSpaces(path);
+            console.log(`✅ Deleted file from Spaces: ${path}`);
+          } catch (error) {
+            console.error(
+              `❌ Failed to delete file from Spaces: ${path}`,
+              error
+            );
+            // Continue even if delete fails
+          }
+        })
+      );
+    }
+
+    // Upload new files to DigitalOcean Spaces
+    let newAttachmentPaths: string[] = [];
+    if (files.length > 0) {
+      const uploadResults = await uploadMultipleToSpaces(files, "support");
+      const failedUploads = uploadResults.filter((result) => !result.success);
+
+      if (failedUploads.length > 0) {
+        throw new BadRequestError(
+          `Failed to upload ${failedUploads.length} file(s): ${failedUploads
+            .map((r) => r.error)
+            .join(", ")}`
+        );
+      }
+
+      newAttachmentPaths = uploadResults
+        .filter((result) => result.success && result.relativePath)
+        .map((result) => result.relativePath!);
+    }
+
+    // Combine kept existing attachments with new uploads
+    updateData.attachments = [...keptAttachments, ...newAttachmentPaths];
 
     // If status is being changed to resolved or closed, set completed_by
     if (
       updateData.status &&
       ["resolved", "closed"].includes(updateData.status)
     ) {
-      updateData.completed_by = session.user._id; // Use user.id instead of user.userId
+      updateData.completed_by = session.user._id;
     }
 
     // Update support ticket
     const support = await SupportModel.findByIdAndUpdate(
-      params.id,
+      resolvedParams.id,
       updateData,
       { new: true, runValidators: true }
     ).populate("support_category");
@@ -157,9 +239,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         updated_fields: {
           ...updateData,
         },
+        attachments_deleted: attachmentsToDelete.length,
+        attachments_added: newAttachmentPaths.length,
       },
     });
 
+    revalidatePath("/admin/support");
     return createSuccessResponse(support.toJSON());
   } catch (error) {
     return handleApiError(error);
@@ -173,21 +258,42 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     if (!session || !session.user) {
       throw new AuthorizationError("Unauthorized");
     }
-
+    const resolvedParams = await params;
     // Validate ObjectId format
-    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+    if (!mongoose.Types.ObjectId.isValid(resolvedParams.id)) {
       throw new BadRequestError("Invalid support ticket ID format");
     }
 
     // Connect to database
     await connectToDatabase();
 
-    // Delete support ticket
-    const support = await SupportModel.findByIdAndDelete(params.id);
+    // Get support ticket before deleting
+    const support = await SupportModel.findById(resolvedParams.id);
 
     if (!support) {
       throw new NotFoundError("Support ticket not found");
     }
+
+    // Delete all attachments from DigitalOcean Spaces
+    if (support.attachments && support.attachments.length > 0) {
+      await Promise.all(
+        support.attachments.map(async (path: string) => {
+          try {
+            await deleteFromSpaces(path);
+            console.log(`✅ Deleted file from Spaces: ${path}`);
+          } catch (error) {
+            console.error(
+              `❌ Failed to delete file from Spaces: ${path}`,
+              error
+            );
+            // Continue even if delete fails
+          }
+        })
+      );
+    }
+
+    // Delete support ticket from database
+    await SupportModel.findByIdAndDelete(resolvedParams.id);
     const supportCategory = await SupportTicketCategoryModel.findById(
       support.support_category
     );
@@ -248,9 +354,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
         ticket_number: support.ticket_number,
         customer_email: support.customer_email,
         support_category: supportCategory?.category_name || "Unknown",
+        attachments_deleted: support.attachments?.length || 0,
       },
     });
 
+    revalidatePath("/admin/support");
     return createSuccessResponse({
       message: "Support ticket deleted successfully",
     });
