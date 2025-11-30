@@ -284,7 +284,7 @@ export function FeaturedProducts({
   const fetchFeaturedProducts = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/admin/products?limit=${maxProducts}`);
+      const response = await fetch(`/api/products?limit=${maxProducts}`);
       const result = await response.json();
       if (result.success && result.data?.products) {
         setProducts(result.data.products);
@@ -302,7 +302,7 @@ export function FeaturedProducts({
       const category = categories.find((cat) => cat.slug === categorySlug);
       if (category) {
         const response = await fetch(
-          `/api/admin/products?status=active&limit=${maxProducts}&category_id=${category._id}`
+          `/api/products?status=active&limit=${maxProducts}&category_id=${category._id}`
         );
         const result = await response.json();
         if (result.success && result.data?.products) {

@@ -120,14 +120,37 @@ export const getProductsForSearch = async (params?: {
   category_id?: string;
   type?: string;
 }): Promise<ProductsResponse> => {
-  const response = await api.get("/products", {
-    params: {
-      limit: 100,
-      status: "active",
-      ...params,
+  const queryObj: Record<string, any> = {
+    limit: 100,
+    status: "active",
+    ...params,
+  };
+
+  const searchParams = new URLSearchParams();
+  Object.entries(queryObj).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    searchParams.append(key, String(value));
+  });
+
+  const url = `/api/products${
+    searchParams.toString() ? `?${searchParams.toString()}` : ""
+  }`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
     },
   });
-  return response.data;
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      `Failed to fetch products: ${res.status} ${res.statusText} ${text}`
+    );
+  }
+
+  const data = await res.json();
+  return data as ProductsResponse;
 };
 
 export const searchProducts = async (params?: {

@@ -61,14 +61,14 @@ interface CategoryProductsPageProps {
 
 export function CategoryProductsPage({
   category,
-  products: initialProducts,
+  products: [],
   pagination: initialPagination,
   searchParams,
 }: CategoryProductsPageProps) {
   const router = useRouter();
-  const [products, setProducts] = useState(initialProducts);
+  const [products, setProducts] = useState([] as Product[]);
   const [pagination, setPagination] = useState(initialPagination);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchTerm, setSearchTerm] = useState("");
   const [minPrice, setMinPrice] = useState(searchParams.min_price || "");
@@ -106,7 +106,7 @@ export function CategoryProductsPage({
         if (maxPrice) params.append("max_price", maxPrice);
       }
 
-      const response = await fetch(`/api/admin/products?${params.toString()}`);
+      const response = await fetch(`/api/products?${params.toString()}`);
       if (response.ok) {
         const result = await response.json();
         if (result.success) {
