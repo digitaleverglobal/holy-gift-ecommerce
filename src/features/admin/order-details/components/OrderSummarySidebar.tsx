@@ -240,8 +240,8 @@ export function OrderSummarySidebar({
   return (
     <div className="space-y-6">
       {/* Order Summary */}
-      <Card>
-        <CardHeader>
+      <Card className="gap-2">
+        <CardHeader className="">
           <CardTitle className="text-lg font-semibold text-gray-900 flex items-center gap-2">
             <Receipt className="h-5 w-5" />
             Order Summary
@@ -282,24 +282,28 @@ export function OrderSummarySidebar({
               <span>{formatCurrency(orderData.pricing.subtotal)}</span>
             </div>
 
-            {/* Editable Discount */}
-            <div className="flex justify-between items-center text-sm">
-              <span>Discount:</span>
-              {isEditingPricing ? (
-                <Input
-                  type="number"
-                  value={discount}
-                  onChange={(e) => setDiscount(e.target.value)}
-                  className="w-20 h-8 text-right text-sm"
-                  step="0.01"
-                  min="0"
-                />
-              ) : (
-                <span className="text-red-600">
-                  -{formatCurrency(orderData.pricing.discount)}
-                </span>
-              )}
-            </div>
+            {/* Editable Discount - Only show if discount > 0 */}
+            {(isEditingPricing ||
+              (orderData.pricing.discount != null &&
+                orderData.pricing.discount > 0)) && (
+              <div className="flex justify-between items-center text-sm">
+                <span>Discount:</span>
+                {isEditingPricing ? (
+                  <Input
+                    type="number"
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
+                    className="w-20 h-8 text-right text-sm"
+                    step="0.01"
+                    min="0"
+                  />
+                ) : (
+                  <span className="text-red-600">
+                    -{formatCurrency(orderData.pricing.discount)}
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Coupon Discount - Only show if coupon was applied */}
             {orderData.pricing.couponDiscount != null &&
@@ -370,14 +374,19 @@ export function OrderSummarySidebar({
             <div className="flex justify-between font-semibold">
               <span>Grand Total:</span>
               <span>
-                {isEditingPricing
-                  ? formatCurrency(
-                      orderData.pricing.subtotal -
-                        (parseFloat(discount) || 0) +
+                {formatCurrency(
+                  isEditingPricing
+                    ? orderData.pricing.subtotal -
+                        (parseFloat(discount) || 0) -
+                        (orderData.pricing.couponDiscount || 0) +
                         (parseFloat(shippingCharge) || 0) +
                         (parseFloat(courierCharge) || 0)
-                    )
-                  : formatCurrency(orderData.pricing.grandTotal)}
+                    : orderData.pricing.subtotal -
+                        (orderData.pricing.discount || 0) -
+                        (orderData.pricing.couponDiscount || 0) +
+                        orderData.pricing.shippingCharge +
+                        (parseFloat(courierCharge) || 0)
+                )}
               </span>
             </div>
             <div className="flex justify-between text-sm text-green-600">
@@ -387,15 +396,20 @@ export function OrderSummarySidebar({
             <div className="flex justify-between text-sm text-red-600">
               <span>Due Amount:</span>
               <span>
-                {isEditingPricing
-                  ? formatCurrency(
-                      orderData.pricing.subtotal -
-                        (parseFloat(discount) || 0) +
-                        (parseFloat(shippingCharge) || 0) +
-                        (parseFloat(courierCharge) || 0) -
-                        orderData.pricing.paidAmount
-                    )
-                  : formatCurrency(orderData.pricing.dueAmount)}
+                {formatCurrency(
+                  (isEditingPricing
+                    ? orderData.pricing.subtotal -
+                      (parseFloat(discount) || 0) -
+                      (orderData.pricing.couponDiscount || 0) +
+                      (parseFloat(shippingCharge) || 0) +
+                      (parseFloat(courierCharge) || 0)
+                    : orderData.pricing.subtotal -
+                      (orderData.pricing.discount || 0) -
+                      (orderData.pricing.couponDiscount || 0) +
+                      orderData.pricing.shippingCharge +
+                      (parseFloat(courierCharge) || 0)) -
+                    orderData.pricing.paidAmount
+                )}
               </span>
             </div>
           </div>

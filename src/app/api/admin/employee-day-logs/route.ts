@@ -67,9 +67,6 @@ export async function GET(request: NextRequest) {
       .sort({ created_at: 1 }) // Sort chronologically
       .lean();
 
-    console.log(activities);
-    console.log("Activities found:", activities.length);
-
     // ✅ Extract employee info from populated data or fetch if needed
     const employeeMap = new Map();
 
@@ -130,9 +127,6 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    console.log("Employee map size:", employeeMap.size);
-    console.log("Employee map keys:", Array.from(employeeMap.keys()));
-
     // ✅ Process activities by employee and date
     const dayLogsMap = new Map<string, IEmployeeDayLogSummary>();
 
@@ -160,17 +154,12 @@ export async function GET(request: NextRequest) {
       employeeDates.get(dateKey)!.push(activity);
     });
 
-    console.log(
-      "Activities by employee and date:",
-      activitiesByEmployeeAndDate.size
-    );
     for (const [empId, dates] of activitiesByEmployeeAndDate) {
       console.log(`Employee ${empId}:`, dates.size, "dates");
     }
 
     // Process each employee's activities
     for (const [employeeId, employeeDates] of activitiesByEmployeeAndDate) {
-      console.log("Processing employee:", employeeId);
       const employee = employeeMap.get(employeeId);
       if (!employee) {
         console.log("Employee not found in map:", employeeId);

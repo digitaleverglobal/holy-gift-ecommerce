@@ -42,8 +42,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       })
       .lean();
 
-    console.log(customer, "<customer>");
-
     if (!customer) {
       return NextResponse.json(
         { status: false, message: "Customer not found" },

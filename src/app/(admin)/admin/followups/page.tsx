@@ -45,7 +45,6 @@ export default async function Page({
 
   // Fetch follow-ups with filters (default: today's date)
   const followupsResult = await getAllFollowup(initialFilters);
-  console.log(`Followups result: `, followupsResult);
   // Fetch filter data (employees, products, tags)
   const filterDataResult = await getFollowupFilterData();
 

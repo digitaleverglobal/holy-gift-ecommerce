@@ -51,7 +51,6 @@ const manufacturingQueryKeysName = [
 //     const data = await api
 //       .get(`${process.env.NEXT_PUBLIC_API_URL}/manufacturing?${queryString}`)
 //       .catch((error) => {
-//         console.log("Error fetching manufacturing data:", error);
 //         throw error;
 //       });
 

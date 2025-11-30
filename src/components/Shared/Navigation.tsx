@@ -499,7 +499,7 @@ function Logo({ siteConfig }: { siteConfig?: ISiteConfig | null }) {
           className="font-bold text-2xl"
           style={{ color: navbarTextPrimaryColor }}
         >
-          HOLY GIFT
+          {siteConfig?.site_name || "HOLY GIFT"}
         </span>
       </div>
     </Link>

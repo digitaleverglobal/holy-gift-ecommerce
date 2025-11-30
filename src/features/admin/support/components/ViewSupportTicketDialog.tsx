@@ -20,6 +20,8 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { SupportTicket } from "../types/supportType";
 import Image from "next/image";
+import { url } from "inspector/promises";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 const statusColors = {
   pending: "bg-yellow-500 text-white",
@@ -128,27 +130,21 @@ export function ViewSupportTicketDialog({
                   Attachments ({ticket.attachments.length})
                 </h4>
                 <div className="flex flex-wrap gap-4">
-                  {ticket.attachments.map((url, index) => (
+                  {ticket.attachments.map((path, index) => (
                     <a
                       key={index}
-                      href={url}
+                      href={`${process.env.NEXT_PUBLIC_BUCKET_URL}${path}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="relative w-32 h-32 block"
                     >
-                      {/* {url.match(/\.(jpeg|jpg|png|gif)$/i) ? ( */}
                       <Image
-                        src={url}
+                        src={getFullUrl(path)}
                         alt={`Attachment ${index + 1}`}
                         width={128}
                         height={128}
                         className="w-full h-full object-cover rounded-md border border-gray-200 hover:opacity-80 transition-opacity"
                       />
-                      {/* ) : ( */}
-                      {/* <div className="w-full h-full bg-muted rounded-md border border-gray-200 flex items-center justify-center hover:bg-gray-100 transition-colors">
-                          <File className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                      )} */}
                     </a>
                   ))}
                 </div>

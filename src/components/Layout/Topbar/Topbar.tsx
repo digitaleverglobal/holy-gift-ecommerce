@@ -46,7 +46,8 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
     } finally {
       // Always proceed with NextAuth signOut
       // Use window.location.origin to ensure it redirects to the current domain
-      signOut({ callbackUrl: `${window.location.origin}/admin/login` });
+      // const callbackUrl = `${window.location.origin}/admin/login`;
+      signOut();
     }
   };
 
@@ -128,12 +129,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               className="h-9 px-1 sm:px-2 gap-1 sm:gap-2 hover:bg-transparent"
             >
               <Avatar className="h-10 w-10">
-                <AvatarImage
-                  src={
-                    user?.image ??
-                    "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg"
-                  }
-                />
+                <AvatarImage src={user?.image ?? "/noavatar.jpg"} />
                 <AvatarFallback className="bg-[#3b82f6] text-white">
                   {user?.name ? user.name.charAt(0).toUpperCase() : "U"}
                 </AvatarFallback>

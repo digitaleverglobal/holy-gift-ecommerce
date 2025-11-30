@@ -56,6 +56,7 @@ export interface SingleNavbarItemResponse {
 
 export interface ISiteConfig {
   id?: string;
+  site_name?: string;
   logo?: string;
   favicon?: string;
   customer_support_number?: string;
@@ -77,6 +78,7 @@ export interface ISiteConfig {
 }
 
 export interface ISiteConfigDocument extends Document {
+  site_name?: string;
   logo?: string;
   favicon?: string;
   customer_support_number?: string;

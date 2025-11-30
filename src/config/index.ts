@@ -4,8 +4,8 @@ export const env = {
   NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET as string,
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL as string,
   NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL as string,
-  SSLCOMMERZ_STORE_ID: process.env.SSLCOMMERZ_STORE_ID as string,
-  SSLCOMMERZ_STORE_PASSWORD: process.env.SSLCOMMERZ_STORE_PASSWORD as string,
+  // SSLCOMMERZ_STORE_ID: process.env.SSLCOMMERZ_STORE_ID as string,
+  // SSLCOMMERZ_STORE_PASSWORD: process.env.SSLCOMMERZ_STORE_PASSWORD as string,
   BASE_URL: process.env.NEXT_PUBLIC_BASE_URL as string,
   SSLCOMMERZ_MODE: process.env.SSLCOMMERZ_MODE as string,
 

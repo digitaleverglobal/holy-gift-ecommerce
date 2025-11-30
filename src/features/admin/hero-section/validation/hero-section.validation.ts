@@ -5,15 +5,24 @@ export const createHeroSectionSchema = z.object({
   feature_product_1: z
     .string()
     .regex(/^[0-9a-fA-F]{24}$/, "Feature product 1 must be a valid ObjectId")
-    .optional(),
+    .optional()
+    .or(z.literal(""))
+    .or(z.literal("none"))
+    .transform((val) => (val === "" || val === "none" ? undefined : val)),
   feature_product_2: z
     .string()
     .regex(/^[0-9a-fA-F]{24}$/, "Feature product 2 must be a valid ObjectId")
-    .optional(),
+    .optional()
+    .or(z.literal(""))
+    .or(z.literal("none"))
+    .transform((val) => (val === "" || val === "none" ? undefined : val)),
   feature_product_3: z
     .string()
     .regex(/^[0-9a-fA-F]{24}$/, "Feature product 3 must be a valid ObjectId")
-    .optional(),
+    .optional()
+    .or(z.literal(""))
+    .or(z.literal("none"))
+    .transform((val) => (val === "" || val === "none" ? undefined : val)),
   status: z.enum(["active", "inactive"]).default("active"),
 });
 

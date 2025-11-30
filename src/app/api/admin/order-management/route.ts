@@ -404,9 +404,24 @@ export async function GET(request: NextRequest) {
     const limit = Number(merged.limit) || 10;
     const skip = (page - 1) * limit;
 
-    // Build aggregation pipeline
-    const pipeline: any[] = [
-      // First populate customer for search functionality
+    // Build aggregation pipeline with early filtering for better performance
+    const pipeline: any[] = [];
+
+    // Apply basic filters FIRST to reduce document count before expensive lookups
+    const earlyFilters: any = {};
+    Object.keys(matchStage).forEach((key) => {
+      if (key !== "$or") {
+        earlyFilters[key] = matchStage[key];
+      }
+    });
+
+    if (Object.keys(earlyFilters).length > 0) {
+      pipeline.push({ $match: earlyFilters });
+    }
+
+    pipeline.push(
+      // Optimized customer lookup - removed expensive order stats calculation
+      // Use pre-calculated fields from customer document for better performance
       {
         $lookup: {
           from: "customers",
@@ -414,49 +429,6 @@ export async function GET(request: NextRequest) {
           foreignField: "_id",
           as: "customer",
           pipeline: [
-            {
-              $lookup: {
-                from: "orders",
-                let: { customerId: "$_id" },
-                pipeline: [
-                  {
-                    $match: {
-                      $expr: { $eq: ["$customer", "$$customerId"] },
-                    },
-                  },
-                  {
-                    $group: {
-                      _id: null,
-                      completed_orders: {
-                        $sum: {
-                          $cond: [
-                            { $eq: ["$order_status", "completed"] },
-                            1,
-                            0,
-                          ],
-                        },
-                      },
-                      cancelled_orders: {
-                        $sum: {
-                          $cond: [
-                            { $eq: ["$order_status", "cancelled"] },
-                            1,
-                            0,
-                          ],
-                        },
-                      },
-                    },
-                  },
-                ],
-                as: "order_stats",
-              },
-            },
-            {
-              $unwind: {
-                path: "$order_stats",
-                preserveNullAndEmptyArrays: true,
-              },
-            },
             {
               $project: {
                 name: 1,
@@ -467,12 +439,8 @@ export async function GET(request: NextRequest) {
                 customer_tag: 1,
                 total_order: 1,
                 total_completed_order: 1,
-                completed_orders: {
-                  $ifNull: ["$order_stats.completed_orders", 0],
-                },
-                cancelled_orders: {
-                  $ifNull: ["$order_stats.cancelled_orders", 0],
-                },
+                // Use existing fields instead of calculating on-the-fly
+                completed_orders: { $ifNull: ["$total_completed_order", 0] },
               },
             },
           ],
@@ -509,37 +477,55 @@ export async function GET(request: NextRequest) {
           ]
         : []),
 
-      // Lookup order items with product filtering
-      {
-        $lookup: {
-          from: "orderitems",
-          localField: "_id",
-          foreignField: "order_id",
-          as: "items",
-          pipeline: [
+      // Optimized order items lookup - only load if productIds filter is active
+      ...(!merged.productIds
+        ? [
             {
               $lookup: {
-                from: "productvariants",
-                localField: "product_variant_id",
-                foreignField: "_id",
-                as: "product_variant_id",
+                from: "orderitems",
+                localField: "_id",
+                foreignField: "order_id",
+                as: "items",
                 pipeline: [
                   {
                     $lookup: {
-                      from: "products",
-                      localField: "product_id",
+                      from: "productvariants",
+                      localField: "product_variant_id",
                       foreignField: "_id",
-                      as: "product_id",
+                      as: "product_variant_id",
                       pipeline: [
                         {
+                          $lookup: {
+                            from: "products",
+                            localField: "product_id",
+                            foreignField: "_id",
+                            as: "product_id",
+                            pipeline: [
+                              {
+                                $project: {
+                                  title: 1,
+                                  slug: 1,
+                                  images: { $slice: ["$images", 1] }, // Only first image
+                                  regular_price: 1,
+                                  special_price: 1,
+                                },
+                              },
+                            ],
+                          },
+                        },
+                        {
+                          $unwind: {
+                            path: "$product_id",
+                            preserveNullAndEmptyArrays: true,
+                          },
+                        },
+                        {
                           $project: {
-                            title: 1,
-                            slug: 1,
-                            images: 1,
+                            SKU: 1,
                             regular_price: 1,
                             special_price: 1,
-                            category_id: 1,
-                            brand: 1,
+                            image_url: 1,
+                            product_id: 1,
                           },
                         },
                       ],
@@ -547,43 +533,100 @@ export async function GET(request: NextRequest) {
                   },
                   {
                     $unwind: {
-                      path: "$product_id",
+                      path: "$product_variant_id",
                       preserveNullAndEmptyArrays: true,
                     },
                   },
                   {
                     $project: {
-                      SKU: 1,
-                      regular_price: 1,
-                      special_price: 1,
-                      stock: 1,
-                      image_url: 1,
-                      product_id: 1,
+                      quantity: 1,
+                      unit_price: 1,
+                      subtotal: 1,
+                      grand_total: 1,
+                      return_quantity: 1,
+                      return_status: 1,
+                      product_variant_id: 1,
+                    },
+                  },
+                  { $limit: 10 }, // Limit items per order for list view
+                ],
+              },
+            },
+          ]
+        : [
+            // Full lookup when filtering by product
+            {
+              $lookup: {
+                from: "orderitems",
+                localField: "_id",
+                foreignField: "order_id",
+                as: "items",
+                pipeline: [
+                  {
+                    $lookup: {
+                      from: "productvariants",
+                      localField: "product_variant_id",
+                      foreignField: "_id",
+                      as: "product_variant_id",
+                      pipeline: [
+                        {
+                          $lookup: {
+                            from: "products",
+                            localField: "product_id",
+                            foreignField: "_id",
+                            as: "product_id",
+                            pipeline: [
+                              {
+                                $project: {
+                                  title: 1,
+                                  slug: 1,
+                                  images: { $slice: ["$images", 1] },
+                                  regular_price: 1,
+                                  special_price: 1,
+                                },
+                              },
+                            ],
+                          },
+                        },
+                        {
+                          $unwind: {
+                            path: "$product_id",
+                            preserveNullAndEmptyArrays: true,
+                          },
+                        },
+                        {
+                          $project: {
+                            SKU: 1,
+                            regular_price: 1,
+                            special_price: 1,
+                            image_url: 1,
+                            product_id: 1,
+                          },
+                        },
+                      ],
+                    },
+                  },
+                  {
+                    $unwind: {
+                      path: "$product_variant_id",
+                      preserveNullAndEmptyArrays: true,
+                    },
+                  },
+                  {
+                    $project: {
+                      quantity: 1,
+                      unit_price: 1,
+                      subtotal: 1,
+                      grand_total: 1,
+                      return_quantity: 1,
+                      return_status: 1,
+                      product_variant_id: 1,
                     },
                   },
                 ],
               },
             },
-            {
-              $unwind: {
-                path: "$product_variant_id",
-                preserveNullAndEmptyArrays: true,
-              },
-            },
-            {
-              $project: {
-                quantity: 1,
-                unit_price: 1,
-                subtotal: 1,
-                grand_total: 1,
-                return_quantity: 1,
-                return_status: 1,
-                product_variant_id: 1,
-              },
-            },
-          ],
-        },
-      },
+          ]),
 
       // Enhanced staff_note lookup with date filtering support
       {
@@ -673,74 +716,11 @@ export async function GET(request: NextRequest) {
               },
             },
           ]
-        : []),
+        : [])
 
-      // Lookup latest activity log for the order
-      {
-        $lookup: {
-          from: "activitylogs",
-          let: { orderId: "$_id" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ["$entity_type", "Order"] },
-                    { $eq: ["$entity_id", { $toString: "$$orderId" }] },
-                  ],
-                },
-              },
-            },
-            {
-              $sort: { created_at: -1 }, // Sort by latest activity log
-            },
-            {
-              $limit: 1, // Get only the latest activity log
-            },
-            {
-              $lookup: {
-                from: "admins",
-                localField: "user_id",
-                foreignField: "_id",
-                as: "admin_details",
-                pipeline: [
-                  {
-                    $project: {
-                      name: 1,
-                      email: 1,
-                      role: 1,
-                    },
-                  },
-                ],
-              },
-            },
-            {
-              $unwind: {
-                path: "$admin_details",
-                preserveNullAndEmptyArrays: true,
-              },
-            },
-            {
-              $project: {
-                action_type: 1,
-                entity_type: 1,
-                entity_id: 1,
-                description: 1,
-                created_at: 1,
-                admin_details: 1,
-              },
-            },
-          ],
-          as: "activity_log",
-        },
-      },
-      {
-        $unwind: {
-          path: "$activity_log",
-          preserveNullAndEmptyArrays: true, // Keep orders without activity logs
-        },
-      },
-    ];
+      // REMOVED: Activity log lookup - expensive and not needed for list view
+      // Can be fetched separately on-demand when viewing order details
+    );
 
     // Add product filtering if productIds is provided
     if (merged.productIds) {
@@ -876,6 +856,9 @@ export async function GET(request: NextRequest) {
       }
     );
 
+    // Note: Courier success rate filter is applied after fetching actual courier history
+    // This is done post-aggregation for accurate filtering based on real courier data
+
     // Add customer level filter if specified
     if (merged.customerLevel && merged.customerLevel !== "all") {
       const levelFilter = parseInt(merged.customerLevel);
@@ -933,20 +916,9 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Apply main filters (order_status, payment_status, etc.) - must come after customer lookup
-    const earlyMatchStage: any = { ...matchStage };
-    delete earlyMatchStage.$or; // Remove search queries for late application
-
-    if (Object.keys(earlyMatchStage).length > 0) {
-      pipeline.push({ $match: earlyMatchStage });
-    }
-
-    // Apply remaining filters that depend on lookups (search queries, etc.)
-    const lateMatchStage: any = {};
-    if (matchStage.$or) lateMatchStage.$or = matchStage.$or; // Search queries that depend on customer lookup
-
-    if (Object.keys(lateMatchStage).length > 0) {
-      pipeline.push({ $match: lateMatchStage });
+    // Apply search filters that depend on customer lookup
+    if (matchStage.$or) {
+      pipeline.push({ $match: { $or: matchStage.$or } });
     }
 
     // assigned_to $lookup and $unwind must come after $match for correct population
@@ -1038,14 +1010,14 @@ export async function GET(request: NextRequest) {
     const orders = result[0]?.data || [];
     const total = result[0]?.totalCount[0]?.count || 0;
 
-    console.log("🚀 Aggregation Result:", {
-      ordersCount: orders.length,
-      total: total,
-      hasOrderSourceFilter: !!merged.orderSource,
-    });
+    // console.log("🚀 Aggregation Result:", {
+    //   ordersCount: orders.length,
+    //   total: total,
+    //   hasOrderSourceFilter: !!merged.orderSource,
+    // });
 
-    // Add courier history
-    const orderWith = await (async () => {
+    // Fetch courier history for all orders
+    const ordersWithHistory = await (async () => {
       // Step 1: collect unique phones
       const uniquePhones = Array.from(
         new Set(
@@ -1073,7 +1045,80 @@ export async function GET(request: NextRequest) {
           : order;
       });
     })();
-    return createSuccessResponse({ data: orderWith, total, page, limit });
+
+    // Apply courier success rate filter if specified (post-aggregation filtering)
+    let filteredOrders = ordersWithHistory;
+    let filteredTotal = total;
+
+    if (merged.courierSuccessRate && merged.courierSuccessRate !== "All") {
+      const rateFilter = merged.courierSuccessRate;
+
+      filteredOrders = ordersWithHistory.filter((order: any) => {
+        const history = order.courier_history;
+        if (!history) return false;
+
+        const delivered = history.total_delivered || 0;
+        const cancelled = history.total_cancel || 0;
+        const totalParcels = delivered + cancelled;
+
+        if (totalParcels === 0) return false;
+
+        const successRate = (delivered / totalParcels) * 100;
+
+        if (rateFilter === "100") {
+          return successRate === 100;
+        } else if (rateFilter.startsWith("lower-")) {
+          const threshold = parseInt(rateFilter.replace("lower-", ""));
+          return successRate < threshold;
+        } else {
+          const threshold = parseInt(rateFilter);
+          return successRate >= threshold;
+        }
+      });
+
+      // When courier success rate filter is applied, we need to update the total
+      // to reflect the filtered count for pagination to work correctly
+      filteredTotal = filteredOrders.length;
+    }
+
+    return createSuccessResponse({
+      data: filteredOrders,
+      total: filteredTotal,
+      page,
+      limit,
+    });
+
+    // REMOVED: Blocking courier history fetch that slows down the API
+    // Add courier history only if explicitly requested via query param
+    /* const orderWith = await (async () => {
+      // Step 1: collect unique phones
+      const uniquePhones = Array.from(
+        new Set(
+          orders.map((o: any) => o.customer?.phone).filter(Boolean) as string[]
+        )
+      );
+
+      // Step 2: fetch courier history in parallel, store in a map
+      const historyMap = new Map<string, any>();
+      await Promise.all(
+        uniquePhones.map(async (phone) => {
+          const history = await fetchCourierHistory(phone);
+          historyMap.set(phone, history);
+        })
+      );
+
+      // Step 3: map back to orders
+      return orders.map((order: any) => {
+        const phone = order.customer?.phone;
+        if (!phone) return order;
+
+        const courierHistory = historyMap.get(phone);
+        return courierHistory?.mobile_number
+          ? { ...order, courier_history: courierHistory }
+          : order;
+      });
+    })();
+    */
   } catch (error) {
     return handleApiError(error);
   }

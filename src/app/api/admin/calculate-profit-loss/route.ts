@@ -81,7 +81,6 @@ export async function POST(request: NextRequest) {
     // If exists, delete it first
     if (existingRecord) {
       await DailyProfitLossModel.findByIdAndDelete(existingRecord._id);
-      console.log(`Deleted existing record for date: ${date}`);
     }
 
     // Create new record

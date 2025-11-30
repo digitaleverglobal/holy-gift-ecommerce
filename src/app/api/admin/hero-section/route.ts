@@ -136,11 +136,27 @@ export async function POST(request: NextRequest) {
       createHeroSectionSchema
     );
 
+    // Clean up undefined featured products (remove fields that are undefined)
+    const cleanedData: any = {
+      banner_image: heroSectionData.banner_image,
+      status: heroSectionData.status,
+    };
+
+    if (heroSectionData.feature_product_1) {
+      cleanedData.feature_product_1 = heroSectionData.feature_product_1;
+    }
+    if (heroSectionData.feature_product_2) {
+      cleanedData.feature_product_2 = heroSectionData.feature_product_2;
+    }
+    if (heroSectionData.feature_product_3) {
+      cleanedData.feature_product_3 = heroSectionData.feature_product_3;
+    }
+
     // Connect to database
     await connectToDatabase();
 
     // Create hero section using Mongoose model
-    const heroSection = new HeroSectionModel(heroSectionData);
+    const heroSection = new HeroSectionModel(cleanedData);
     await heroSection.save();
 
     return createSuccessResponse(heroSection.toJSON(), StatusCodes.CREATED);

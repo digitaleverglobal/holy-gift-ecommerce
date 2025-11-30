@@ -213,7 +213,7 @@ function FeaturedProductCard({ product }: { product: Product }) {
                 alt={product.title}
                 width={60}
                 height={60}
-                className="object-cover transition-transform duration-300 group-hover:scale-110"
+                className="object-cover max-h-16 transition-transform duration-300 group-hover:scale-110"
                 loading="lazy"
               />
             </div>

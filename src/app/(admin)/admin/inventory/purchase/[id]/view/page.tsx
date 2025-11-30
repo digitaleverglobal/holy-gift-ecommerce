@@ -32,7 +32,6 @@ export default async function Page({ params }: PageProps) {
   if (!session?.user) {
     return <div className="p-4">Unauthorized</div>;
   }
-  console.log(purchaseResponse);
   return (
     <>
       <AccessWrapperNew

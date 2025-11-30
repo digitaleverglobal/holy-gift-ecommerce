@@ -42,6 +42,7 @@ import {
   deleteFromCloudinaryByUrl,
   uploadToCloudinary,
 } from "@/lib/cloudinary";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 type UpdateTicketInput = z.infer<typeof updateTicketValidationSchema>;
 
@@ -61,7 +62,7 @@ export function EditSupportTicketDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [categories, setCategories] = useState<SupportCategory[]>([]);
   const [files, setFiles] = useState<File[]>([]);
-  const [existingUrls, setExistingUrls] = useState<string[]>([]);
+  const [existingAttachments, setExistingAttachments] = useState<string[]>([]); // Store relative paths
 
   const form = useForm<UpdateTicketInput>({
     resolver: zodResolver(updateTicketValidationSchema),
@@ -94,7 +95,7 @@ export function EditSupportTicketDialog({
     }
   }, [open]);
 
-  // Update form and existing URLs when ticket changes
+  // Update form and existing attachments when ticket changes
   useEffect(() => {
     if (ticket) {
       form.reset({
@@ -107,7 +108,8 @@ export function EditSupportTicketDialog({
         priority: ticket.priority,
         status: ticket.status,
       });
-      setExistingUrls(ticket.attachments || []);
+      // Store relative paths from database
+      setExistingAttachments(ticket.attachments || []);
       setFiles([]);
     }
   }, [ticket, form]);
@@ -141,32 +143,10 @@ export function EditSupportTicketDialog({
     });
   };
 
-  const removeExistingUrl = async (index: number) => {
-    if (!ticket) return;
-
-    const url = existingUrls[index];
-    try {
-      // Extract public ID from Cloudinary URL
-      const publicId = url.split("/").pop()?.split(".")[0];
-      if (!publicId) throw new Error("Invalid Cloudinary URL");
-
-      // Delete from Cloudinary
-      await deleteFromCloudinaryByUrl(url);
-
-      // Update the ticket in the database with the new attachments list
-      const updatedAttachments = existingUrls.filter((_, i) => i !== index);
-      await updateSupportTicket(ticket.id, {
-        ...form.getValues(),
-        attachments: updatedAttachments,
-      });
-
-      // Update local state
-      setExistingUrls(updatedAttachments);
-      toast.success("Image removed successfully");
-    } catch (error) {
-      console.error("Failed to remove image:", error);
-      toast.error("Failed to remove image");
-    }
+  const removeExistingAttachment = (index: number) => {
+    // Remove from local state - actual deletion will happen on form submit
+    setExistingAttachments((prev) => prev.filter((_, i) => i !== index));
+    toast.success("Image marked for removal");
   };
 
   const handleSubmit = async (data: UpdateTicketInput) => {
@@ -174,31 +154,48 @@ export function EditSupportTicketDialog({
 
     setIsSubmitting(true);
     try {
-      // Upload new files to Cloudinary
-      const uploadPromises = files.map((file) => uploadToCloudinary(file));
-      const newAttachmentUrls = await Promise.all(uploadPromises);
+      // Create FormData
+      const formData = new FormData();
 
-      // Combine existing URLs (not removed) with new URLs
-      const allAttachments = [...existingUrls, ...newAttachmentUrls];
+      // Add form fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value.toString());
+        }
+      });
 
-      // Include attachments in the payload
-      const payload = {
-        ...data,
-        attachments: allAttachments,
-      };
+      // Add existing attachments that should be kept (relative paths)
+      formData.append(
+        "existingAttachments",
+        JSON.stringify(existingAttachments)
+      );
 
-      await updateSupportTicket(ticket.id, payload);
+      // Add new files
+      files.forEach((file, index) => {
+        formData.append(`file_${index}`, file);
+      });
+
+      // Send FormData to API
+      const response = await fetch(`/api/admin/supports/${ticket.id}`, {
+        method: "PUT",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to update support ticket"
+        );
+      }
+
       form.reset();
       setFiles([]);
-      setExistingUrls([]);
+      setExistingAttachments([]);
       toast.success("Support ticket updated successfully");
       onSuccess();
     } catch (error: any) {
-      toast.error(
-        error.response?.data?.error.message ||
-          error.message ||
-          "Failed to update support ticket"
-      );
+      toast.error(error.message || "Failed to update support ticket");
+      console.error("Update support ticket error:", error);
     } finally {
       setIsSubmitting(false);
     }
@@ -209,7 +206,7 @@ export function EditSupportTicketDialog({
       files.forEach((file) => URL.revokeObjectURL(URL.createObjectURL(file)));
       form.reset();
       setFiles([]);
-      setExistingUrls([]);
+      setExistingAttachments([]);
     }
     onOpenChange(newOpen);
   };
@@ -380,12 +377,12 @@ export function EditSupportTicketDialog({
                   <Upload className="h-4 w-4" />
                 </Button>
               </div>
-              {(existingUrls.length > 0 || files.length > 0) && (
+              {(existingAttachments.length > 0 || files.length > 0) && (
                 <div className="flex flex-wrap gap-4">
-                  {existingUrls.map((url, index) => (
+                  {existingAttachments.map((relativePath, index) => (
                     <div key={`url-${index}`} className="relative w-32 h-32">
                       <img
-                        src={url}
+                        src={getFullUrl(relativePath)}
                         alt={`Attachment ${index + 1}`}
                         className="w-full h-full object-cover rounded-md border"
                       />
@@ -394,7 +391,7 @@ export function EditSupportTicketDialog({
                         variant="destructive"
                         size="icon"
                         className="absolute top-1 right-1 h-6 w-6 rounded-full"
-                        onClick={() => removeExistingUrl(index)}
+                        onClick={() => removeExistingAttachment(index)}
                       >
                         <X className="h-4 w-4" />
                       </Button>

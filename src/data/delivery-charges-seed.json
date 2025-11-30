@@ -1,0 +1,14 @@
+[
+  {
+    "location": "inside_dhaka",
+    "amount": 70,
+    "refundable": false,
+    "status": "active"
+  },
+  {
+    "location": "outside_dhaka",
+    "amount": 130,
+    "refundable": true,
+    "status": "active"
+  }
+]

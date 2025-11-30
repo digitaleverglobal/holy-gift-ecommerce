@@ -1,4 +1,4 @@
-// Updated Invoice utilities with JsBarcode
+// Updated Invoice utilities with JsBarcode - A4 Version
 
 import { generateStyle1InvoiceHTML } from "../templates/style_1_Template";
 import { generateStyle2InvoiceHTML } from "../templates/style_2_Template";
@@ -109,18 +109,18 @@ export const generateTemplateHTML = (
     const headMatch = firstOrderHTML.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
     const headContent = headMatch ? headMatch[1] : "";
 
-    // Combine head and multi-page body with proper centering
+    // Combine head and multi-page body with A4 centering
     return `
       <!DOCTYPE html>
       <html>
         <head>
           ${headContent}
           <style>
-            /* Center alignment for multi-page printing */
+            /* Center alignment for multi-page A4 printing */
             body { 
               margin: 0 auto !important;
               display: block !important;
-              max-width: 80mm !important;
+              max-width: 210mm !important;
             }
             @media print {
               body { 
@@ -129,7 +129,7 @@ export const generateTemplateHTML = (
               }
               .invoice-page {
                 margin: 0 auto;
-                max-width: 80mm;
+                max-width: 210mm;
               }
               .page-break { 
                 page-break-before: always; 
@@ -137,7 +137,7 @@ export const generateTemplateHTML = (
             }
           </style>
         </head>
-        <body style="margin: 0 auto; max-width: 80mm;">
+        <body style="margin: 0 auto; max-width: 210mm;">
           ${multiPageHTML}
         </body>
       </html>

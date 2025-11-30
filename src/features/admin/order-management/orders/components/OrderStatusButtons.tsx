@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import { orderStatus } from "../utils/constant";
 import { useOrderQueryStore } from "../utils/order-query-store";
 import { IOrderStatusCount } from "../types";

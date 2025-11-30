@@ -686,8 +686,8 @@ export async function POST(request: NextRequest) {
 
       shipping_charge,
       subtotal,
-      discount_type: couponData ? "amount" : "none",
-      discount_amount: couponData?.coupon_discount_amount || 0,
+      discount_type: "none",
+      discount_amount: 0,
       grand_total,
       advance_payment,
       due_amount,

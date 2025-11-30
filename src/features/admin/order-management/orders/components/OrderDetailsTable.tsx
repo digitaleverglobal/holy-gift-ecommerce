@@ -1156,12 +1156,11 @@ Due: ${row.original.due_amount}
       accessorKey: "courier",
       header: "Courier",
       cell: ({ row }) => {
-        const success = row.original?.courier_history
-          ?.total_delivered as number;
-        const failed = row.original?.courier_history?.total_cancel as number;
+        const success = row.original?.courier_history?.total_delivered || 0;
+        const failed = row.original?.courier_history?.total_cancel || 0;
         const total = success + failed;
-        const successPercent = total ? (success / total) * 100 : 0;
-        const failedPercent = total ? (failed / total) * 100 : 0;
+        const successPercent = total > 0 ? (success / total) * 100 : 0;
+        const failedPercent = total > 0 ? (failed / total) * 100 : 0;
 
         return (
           <div className="flex flex-col gap-2 min-w-[200px]">
@@ -1728,10 +1727,7 @@ Due: ${row.original.due_amount}
           )}
 
           {/* Send to Steadfast Section - Only show when in confirmed tab or viewing confirmed orders */}
-          {(query.ref === "confirmed" ||
-            selectedRows.some(
-              (order) => order.order_status === "confirmed"
-            )) && (
+          {query.ref === "confirmed" && (
             <StrictUserPermissionsWrapper
               permission={PERMISSIONS.ORDER.BULK_COURIER_SUBMISSION}
             >

@@ -50,12 +50,7 @@ const supportSchema = new Schema<ISupport>(
     attachments: [
       {
         type: String,
-        validate: {
-          validator: function (url: string) {
-            return /^https?:\/\/.+/.test(url);
-          },
-          message: "Invalid attachment URL",
-        },
+        trim: true,
       },
     ],
     status: {

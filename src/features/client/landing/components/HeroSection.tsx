@@ -12,6 +12,7 @@ interface Product {
   regular_price: number;
   special_price?: number;
   status: string;
+  is_campaigned_product: boolean;
 }
 
 interface HeroSectionData {
@@ -90,6 +91,7 @@ async function getProduct(productId: string): Promise<Product | null> {
       regular_price: raw.regular_price,
       special_price: raw.special_price,
       status: raw.status,
+      is_campaigned_product: raw.is_campaigned_product,
     };
     return product;
   } catch (e) {
@@ -149,7 +151,13 @@ async function FeaturedProductCard({
 
   const image = product.images?.[0];
   return (
-    <Link href={`/products/${product.slug}`}>
+    <Link
+      href={`${
+        product.is_campaigned_product
+          ? `/product/${product.slug}`
+          : `/products/${product.slug}`
+      }`}
+    >
       <div className="group bg-card rounded-md px-4 py-3 mb-2 border border-border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:border-primary/20">
         <div className="flex items-center space-x-4">
           {image && (
@@ -261,7 +269,7 @@ export async function HeroSection() {
 
   return (
     <section>
-      <div className="w-full mx-auto px-4 py-6 md:py-12">
+      <div className="w-full mx-auto px-4 py-6 md:pb-16 md:px-0 ">
         <div
           className={`grid grid-cols-1 gap-8 ${
             hasValidProducts ? "lg:grid-cols-3" : ""
@@ -275,7 +283,7 @@ export async function HeroSection() {
                 height={500}
                 width={1000}
                 alt="Hero Banner"
-                className="w-full h-fit object-contain transition-transform duration-700 group-hover:scale-105"
+                className="w-full h-fit object-contain transition-transform duration-700"
                 loading="eager"
                 priority
               />

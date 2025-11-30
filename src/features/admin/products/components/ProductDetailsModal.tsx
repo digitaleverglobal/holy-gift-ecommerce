@@ -414,7 +414,7 @@ export function ProductDetailsModal({
                     <CardHeader className="py-3 px-4">
                       <CardTitle className="text-base">Quick Actions</CardTitle>
                     </CardHeader>
-                    <CardContent className="px-4 pb-4 space-y-2">
+                    <CardContent className="px-4 pb-4 grid grid-cols-2 gap-3">
                       <Button
                         className="w-full"
                         onClick={() => {

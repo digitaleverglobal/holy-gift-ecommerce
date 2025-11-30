@@ -39,13 +39,16 @@ export const sslCommerzInit = async (
         "SSLCommerz credentials are not set"
       );
     }
-    if (!env.NEXT_PUBLIC_BASE_URL) {
+    if (!env.BASE_URL) {
       return createSuccessResponse(null, 500, "Base URL is not set");
     }
-
+    console.log(`BASE URL from payment: ${process.env.BASE_URL}`);
     const tran_id = generateTranId("TXN");
-    const init_url = `https://sandbox.sslcommerz.com/gwprocess/v4/api.php`;
-
+    const init_url =
+      env.SSLCOMMERZ_MODE === "live"
+        ? "https://securepay.sslcommerz.com/gwprocess/v4/api.php"
+        : "https://sandbox.sslcommerz.com/gwprocess/v4/api.php";
+    console.log("SSL URL::=====>", init_url);
     const formData = new FormData();
 
     formData.append("store_id", store_id);
@@ -55,23 +58,20 @@ export const sslCommerzInit = async (
     formData.append("tran_id", tran_id);
     formData.append(
       "success_url",
-      `${env.NEXT_PUBLIC_BASE_URL}/api/payment/success?session_id=${tran_id}`
+      `${env.BASE_URL}/api/payment/success?session_id=${tran_id}`
     );
-    formData.append("fail_url", `${env.NEXT_PUBLIC_BASE_URL}/api/payment/fail`);
-    formData.append(
-      "cancel_url",
-      `${env.NEXT_PUBLIC_BASE_URL}/api/payment/cancel`
-    );
-    formData.append("ipn_url", `${env.NEXT_PUBLIC_BASE_URL}/api/webhook/ssl`);
+    formData.append("fail_url", `${env.BASE_URL}/api/payment/fail`);
+    formData.append("cancel_url", `${env.BASE_URL}/api/payment/cancel`);
+    formData.append("ipn_url", `${env.BASE_URL}/api/webhook/ssl`);
     formData.append("shipping_method", "Courier");
     formData.append("product_name", "Test Product");
     formData.append("product_category", "Electronics");
     formData.append("product_profile", "general");
     formData.append("cus_name", `${paymentOption.name}`);
-    formData.append(
-      "cus_email",
-      `${paymentOption.email || "johndoe@example.com"}`
-    );
+    // formData.append(
+    //   "cus_email",
+    //   `${paymentOption.email || "johndoe@example.com"}`
+    // );
     formData.append("cus_add1", `${paymentOption.address || ""}`);
     formData.append("cus_add2", "Customer Address 2");
     formData.append("cus_city", `${paymentOption.district || ""}`);
@@ -87,8 +87,8 @@ export const sslCommerzInit = async (
     formData.append("ship_state", "Shipping State");
     formData.append("ship_postcode", "54321");
     formData.append("ship_country", "Bangladesh");
-    formData.append("multi_card_name", "mastercard,visa");
-    formData.append("num_of_card", "1");
+    // formData.append("multi_card_name", "mastercard,visa");
+    // formData.append("num_of_card", "1");
     formData.append(
       "product_id",
       paymentOption.product_variant_id?.join(",") || ""

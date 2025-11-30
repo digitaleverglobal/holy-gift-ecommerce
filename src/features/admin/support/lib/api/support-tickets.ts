@@ -82,7 +82,6 @@ export const createSupportTicket = async (
   data: CreateSupportTicketData
 ): Promise<{ success: boolean; data: SupportTicket }> => {
   const response = await api.post("/supports", data);
-  console.log(response);
   return response.data;
 };
 
