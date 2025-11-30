@@ -88,7 +88,7 @@ export function NavigationLanding({
     setIsLoadingSuggestions(true);
     try {
       const response = await fetch(
-        `/api/admin/products?search=${encodeURIComponent(
+        `/api/products?search=${encodeURIComponent(
           query
         )}&limit=5&status=active`
       );

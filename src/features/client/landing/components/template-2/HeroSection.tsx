@@ -61,9 +61,7 @@ async function getActiveHeroSection(): Promise<HeroSectionData | null> {
 async function getProduct(productId: string): Promise<Product | null> {
   try {
     const res = await fetch(
-      `${
-        process.env.NEXT_PUBLIC_BASE_URL || ""
-      }/api/admin/products/${productId}`,
+      `${process.env.NEXT_PUBLIC_BASE_URL || ""}/api/products/${productId}`,
       {
         cache: "no-store",
       }
