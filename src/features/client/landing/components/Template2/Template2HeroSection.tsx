@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export interface ICategory {
   _id: string;
@@ -58,9 +59,7 @@ interface HeroSectionResponse {
 async function getProduct(productId: string): Promise<Product | null> {
   try {
     const res = await fetch(
-      `${
-        process.env.NEXT_PUBLIC_BASE_URL || ""
-      }/api/admin/products/${productId}`,
+      `${process.env.NEXT_PUBLIC_BASE_URL || ""}/api/products/${productId}`,
       {
         cache: "no-store",
       }
@@ -170,7 +169,7 @@ function CategoryListDisplay({ categories }: { categories: ICategory[] }) {
           >
             <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-200 flex-shrink-0">
               <Image
-                src={category.image_url || "/placeholder.svg"}
+                src={getFullUrl(category.image_url) || "/placeholder.svg"}
                 alt={category.title}
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-200"
@@ -209,7 +208,7 @@ function FeaturedProductCard({ product }: { product: Product }) {
           {image && (
             <div className="relative overflow-hidden rounded-lg flex-shrink-0">
               <Image
-                src={image || "/placeholder.svg"}
+                src={getFullUrl(image)}
                 alt={product.title}
                 width={60}
                 height={60}
@@ -282,7 +281,7 @@ function HeroBannerDisplay({
   return (
     <div className="relative w-full h-[170px] md:h-[400px] group">
       <Image
-        src={heroSection.banner_image || "/placeholder.svg"}
+        src={getFullUrl(heroSection.banner_image) || "/placeholder.svg"}
         alt="Hero Banner"
         fill
         className="object-contain"

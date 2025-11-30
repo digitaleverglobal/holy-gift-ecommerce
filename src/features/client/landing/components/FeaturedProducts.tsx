@@ -94,7 +94,7 @@ export function FeaturedProducts() {
   const fetchFeaturedProducts = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/admin/products");
+      const response = await fetch("/api/products");
       const result = await response.json();
       if (result.success && result.data?.products) {
         setProducts(
@@ -116,7 +116,7 @@ export function FeaturedProducts() {
       const category = categories.find((cat) => cat.slug === categorySlug);
       if (category) {
         const response = await fetch(
-          `/api/admin/products?status=active&limit=8&category_id=${category._id}`
+          `/api/products?status=active&limit=8&category_id=${category._id}`
         );
         const result = await response.json();
         if (result.success && result.data?.products) {

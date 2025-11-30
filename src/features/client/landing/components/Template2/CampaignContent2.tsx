@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { type HomeCampaign } from "@/lib/api/home-campaigns";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Utility function to extract YouTube video ID from URL
 function getYouTubeVideoId(url: string): string | null {
@@ -182,7 +183,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
           ) : (
             // Render image (default)
             <Image
-              src={campaign.cover_images?.[0] || "/placeholder.svg"}
+              src={getFullUrl(campaign.cover_images?.[0])}
               alt={campaign.titles?.[0] || "Campaign"}
               className="w-full h-60 md:h-72 object-cover"
               width={500}

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface RelatedProductsProps {
   currentProductId: string;
@@ -47,7 +48,7 @@ export function RelatedProducts({
           if (targetCategory) {
             // Fetch products from the same category using admin products API
             const productsResponse = await fetch(
-              `/api/admin/products?category_id=${targetCategory._id}&limit=8&status=active`
+              `/api/products?category_id=${targetCategory._id}&limit=8&status=active`
             );
             const productsResult = await productsResponse.json();
 
@@ -122,7 +123,9 @@ export function RelatedProducts({
                   <div className="relative overflow-hidden">
                     <Link href={`/products/${product.slug}`}>
                       <img
-                        src={product.images[0] || "/placeholder.svg"}
+                        src={
+                          getFullUrl(product.images?.[0]) || "/placeholder.svg"
+                        }
                         alt={product.name}
                         className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
                       />

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { unstable_noStore as noStore } from "next/cache";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface Product {
   _id: string;
@@ -70,9 +71,7 @@ async function getActiveHeroSection(): Promise<HeroSectionData | null> {
 async function getProduct(productId: string): Promise<Product | null> {
   try {
     const res = await fetch(
-      `${
-        process.env.NEXT_PUBLIC_BASE_URL || ""
-      }/api/admin/products/${productId}`,
+      `${process.env.NEXT_PUBLIC_BASE_URL || ""}/api/products/${productId}`,
       {
         cache: "no-store",
       }
@@ -163,7 +162,7 @@ async function FeaturedProductCard({
           {image && (
             <div className="relative overflow-hidden rounded-xl">
               <img
-                src={image || "/placeholder.svg"}
+                src={getFullUrl(image)}
                 alt={product.title}
                 className="w-20 h-20 object-cover transition-transform duration-300 group-hover:scale-110"
                 loading="lazy"
@@ -279,7 +278,7 @@ export async function HeroSection() {
           <div className={hasValidProducts ? "lg:col-span-2" : "w-full"}>
             <div className="relative w-full h-fit rounded-md overflow-hidden bg-muted shadow-none border border-slate-300 group">
               <Image
-                src={heroSection.banner_image || "/placeholder.svg"}
+                src={getFullUrl(heroSection.banner_image) || "/placeholder.svg"}
                 height={500}
                 width={1000}
                 alt="Hero Banner"

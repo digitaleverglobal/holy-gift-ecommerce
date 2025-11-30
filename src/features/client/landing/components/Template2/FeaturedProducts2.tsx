@@ -72,7 +72,7 @@ export function FeaturedProducts2() {
         for (const category of categories) {
           try {
             const productsResponse = await fetch(
-              `/api/admin/products?status=active&category_id=${category._id}`
+              `/api/products?status=active&category_id=${category._id}`
             );
             const productsResult = await productsResponse.json();
 

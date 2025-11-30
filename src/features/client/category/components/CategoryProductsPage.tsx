@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Grid, List, ArrowLeft, X } from "lucide-react";
 import { ProductCard } from "../../product/components/ProductCard";
 import { useRouter } from "next/navigation";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface Product {
   id: string;
@@ -60,14 +61,14 @@ interface CategoryProductsPageProps {
 
 export function CategoryProductsPage({
   category,
-  products: initialProducts,
+  products: [],
   pagination: initialPagination,
   searchParams,
 }: CategoryProductsPageProps) {
   const router = useRouter();
-  const [products, setProducts] = useState(initialProducts);
+  const [products, setProducts] = useState([] as Product[]);
   const [pagination, setPagination] = useState(initialPagination);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchTerm, setSearchTerm] = useState("");
   const [minPrice, setMinPrice] = useState(searchParams.min_price || "");
@@ -105,7 +106,7 @@ export function CategoryProductsPage({
         if (maxPrice) params.append("max_price", maxPrice);
       }
 
-      const response = await fetch(`/api/admin/products?${params.toString()}`);
+      const response = await fetch(`/api/products?${params.toString()}`);
       if (response.ok) {
         const result = await response.json();
         if (result.success) {
@@ -213,7 +214,7 @@ export function CategoryProductsPage({
             {category.image_url && (
               <div className="w-24 h-24 rounded-lg overflow-hidden bg-white shadow-sm">
                 <img
-                  src={category.image_url}
+                  src={getFullUrl(category.image_url || "/placeholder.svg")}
                   alt={category.title}
                   className="w-full h-full object-cover"
                 />
