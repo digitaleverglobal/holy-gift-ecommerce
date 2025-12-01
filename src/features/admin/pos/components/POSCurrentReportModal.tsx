@@ -13,7 +13,6 @@ import {
   FileText,
   Package,
   RotateCcw,
-  DollarSign,
   Clock,
   User,
   LogOut,
@@ -87,7 +86,9 @@ export function POSCurrentReportModal({
 
     setIsLoadingReport(true);
     try {
-      const response = await getCurrentSessionReport(activeSession._id);
+      const response = (await getCurrentSessionReport(
+        activeSession._id
+      )) as any;
       // console.log(response, "<-response");
       const reportData = response.data.report;
       // const reportData = data.data.report;

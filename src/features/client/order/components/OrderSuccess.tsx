@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { FaPrint, FaTruck } from "react-icons/fa";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Helper function for price formatting
 const formatPrice = (price: number | undefined | null) => {
@@ -93,7 +94,7 @@ interface OrderDetails {
 
 export function OrderSuccess() {
   const searchParams = useSearchParams();
-  const orderId = searchParams.get("order_id");
+  const orderId = searchParams?.get("order_id");
 
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -303,7 +304,9 @@ export function OrderSuccess() {
                       <div className="w-16 h-16 bg-gray-200 rounded-md overflow-hidden flex-shrink-0">
                         {item.product_variant_id.product_id.images?.[0] ? (
                           <img
-                            src={item.product_variant_id.product_id.images[0]}
+                            src={getFullUrl(
+                              item.product_variant_id.product_id.images?.[0]
+                            )}
                             alt={item.product_variant_id.product_id.title}
                             className="w-full h-full object-cover"
                           />

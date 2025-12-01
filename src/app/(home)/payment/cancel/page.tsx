@@ -69,13 +69,6 @@ export default function CancelPage() {
                 Explore More
               </Link>
             </Button>
-
-            {/* <Button variant="outline" asChild>
-              <Link href="/cart" className="flex items-center gap-2">
-                Return to Cart
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </Button> */}
           </div>
         </div>
 

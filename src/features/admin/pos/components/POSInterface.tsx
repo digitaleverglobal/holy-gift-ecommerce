@@ -81,7 +81,7 @@ export function POSInterface({
   const [closeNotes, setCloseNotes] = useState("");
 
   // Get current search from URL
-  const currentSearch = searchParams.get("search") || "";
+  const currentSearch = searchParams?.get("search") || "";
 
   // Update loaded variants when variants prop changes (for new search/filter)
   useEffect(() => {
@@ -117,7 +117,7 @@ export function POSInterface({
   // Update URL with new search params
   const updateQuery = useCallback(
     (key: string, value: string | null) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(searchParams?.toString());
       if (!value) {
         params.delete(key);
       } else {

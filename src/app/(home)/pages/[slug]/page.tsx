@@ -4,6 +4,7 @@ import { Calendar } from "lucide-react";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StaticPageImage } from "@/components/Shared/StaticPageImage";
 import { getVideoEmbedUrl } from "@/lib/video-utils";
+import { getFullUrl } from "@/lib/uploadToCloud";
 export const dynamic = "force-dynamic";
 async function getStaticPageBySlug(slug: string) {
   try {
@@ -126,7 +127,7 @@ export default async function StaticPageView({ params }: StaticPageProps) {
               {page.cover_image && (
                 <div className="relative rounded-md overflow-hidden shadow-none col-span-1">
                   <StaticPageImage
-                    src={page.cover_image}
+                    src={getFullUrl(page.cover_image)}
                     width={1200}
                     height={500}
                     alt={page.page_title}
