@@ -183,7 +183,7 @@ export async function GET(request: NextRequest) {
 
         // Redirect to order success page (same as COD)
         return Response.redirect(
-          `${process.env.NEXT_PUBLIC_BASE_URL}/payment/success?order_id=${order_id}&transaction_id=${paymentResult.trxID}`
+          `${process.env.NEXT_PUBLIC_BASE_URL}/order/success?order_id=${order_id}&transaction_id=${paymentResult.trxID}`
         );
       } else {
         // Payment execution failed

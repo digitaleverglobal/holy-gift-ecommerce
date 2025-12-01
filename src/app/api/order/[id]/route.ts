@@ -212,7 +212,7 @@ export async function GET(
         orderData.invoice_id || orderData.reference_no || orderData._id,
       delivery_charge: deliveryCharge,
       total: orderData.subtotal + deliveryCharge,
-      // Clean up populated fields we don't need in response
+      //  total: orderData.grand_total || orderData.subtotal + deliveryCharge,
       customer_details: undefined,
     };
 
