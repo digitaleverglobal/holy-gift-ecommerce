@@ -6,10 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useDropzone } from "react-dropzone";
 import { cn } from "@/lib/utils";
-import {
-  deleteFromCloudinaryByUrl,
-  uploadToCloudinary,
-} from "@/lib/cloudinary";
 
 import {
   Dialog,
@@ -48,11 +44,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, ImageIcon, X, Search } from "lucide-react";
 
-import { createHeroSection } from "../lib/api/heroSectionService";
 import { CreateHeroSectionRequest } from "../types/hero-section.types";
 import { createHeroSectionSchema } from "../validation/hero-section.validation";
 
@@ -161,65 +155,66 @@ export function AddHeroSectionDialog({
     }
 
     setIsSubmitting(true);
-    let imageUrl: string | undefined;
 
     try {
-      // Upload image to Cloudinary
-      try {
-        imageUrl = await uploadToCloudinary(bannerImage);
-      } catch (error) {
-        console.error("Image upload failed:", error);
-        toast.error("Failed to upload banner image. Please try again.");
-        setIsSubmitting(false);
-        return;
+      // Create FormData for file upload
+      const formData = new FormData();
+
+      // Add banner image file
+      formData.append("banner_image_file", bannerImage);
+
+      // Add featured products (only if selected)
+      if (
+        data.feature_product_1 &&
+        data.feature_product_1 !== "none" &&
+        data.feature_product_1.trim() !== ""
+      ) {
+        formData.append("feature_product_1", data.feature_product_1);
+      }
+      if (
+        data.feature_product_2 &&
+        data.feature_product_2 !== "none" &&
+        data.feature_product_2.trim() !== ""
+      ) {
+        formData.append("feature_product_2", data.feature_product_2);
+      }
+      if (
+        data.feature_product_3 &&
+        data.feature_product_3 !== "none" &&
+        data.feature_product_3.trim() !== ""
+      ) {
+        formData.append("feature_product_3", data.feature_product_3);
       }
 
-      const submitData: CreateHeroSectionRequest = {
-        banner_image: imageUrl,
-        feature_product_1:
-          data.feature_product_1 &&
-          data.feature_product_1 !== "none" &&
-          data.feature_product_1.trim() !== ""
-            ? data.feature_product_1
-            : undefined,
-        feature_product_2:
-          data.feature_product_2 &&
-          data.feature_product_2 !== "none" &&
-          data.feature_product_2.trim() !== ""
-            ? data.feature_product_2
-            : undefined,
-        feature_product_3:
-          data.feature_product_3 &&
-          data.feature_product_3 !== "none" &&
-          data.feature_product_3.trim() !== ""
-            ? data.feature_product_3
-            : undefined,
-        status: data.status,
-      };
+      // Add status (with default if not provided)
+      formData.append("status", data.status || "active");
 
-      const response = await createHeroSection(submitData);
+      // Send FormData to API
+      const response = await fetch("/api/admin/hero-section", {
+        method: "POST",
+        body: formData,
+      });
 
-      if (response.success) {
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to create hero section"
+        );
+      }
+
+      const result = await response.json();
+      if (result.success) {
         toast.success("Hero section created successfully");
         form.reset();
         setBannerImage(null);
         onSubmit();
         onOpenChange(false);
+      } else {
+        throw new Error(result.message || "Failed to create hero section");
       }
     } catch (error: any) {
       console.error("Error creating hero section:", error);
-      toast.error(
-        error.response?.data?.error?.message || "Failed to create hero section"
-      );
-
-      // Cleanup uploaded image if creation fails
-      if (imageUrl) {
-        try {
-          await deleteFromCloudinaryByUrl(imageUrl);
-        } catch (cleanupError) {
-          console.error("Failed to cleanup image:", cleanupError);
-        }
-      }
+      toast.error(error.message || "Failed to create hero section");
     } finally {
       setIsSubmitting(false);
     }

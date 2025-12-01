@@ -66,13 +66,14 @@ export const campaignsApi = {
 
   // Create new campaign
   create: async (
-    data: Partial<Campaign>
+    data: Partial<Campaign> | FormData
   ): Promise<{ success: boolean; data: Campaign; timestamp: string }> => {
+    const isFormData = data instanceof FormData;
     const res = await fetch(`/api/admin/campaigns`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: isFormData ? {} : { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify(data),
+      body: isFormData ? data : JSON.stringify(data),
     });
 
     const json = await res.json();
@@ -89,13 +90,14 @@ export const campaignsApi = {
   // Update campaign
   update: async (
     id: string,
-    data: Partial<Campaign>
+    data: Partial<Campaign> | FormData
   ): Promise<{ success: boolean; data: Campaign; timestamp: string }> => {
+    const isFormData = data instanceof FormData;
     const res = await fetch(`/api/admin/campaigns/${id}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: isFormData ? {} : { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify(data),
+      body: isFormData ? data : JSON.stringify(data),
     });
 
     const json = await res.json();

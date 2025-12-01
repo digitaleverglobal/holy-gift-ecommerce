@@ -44,12 +44,9 @@ import {
   EditCampaignFormInput,
 } from "../validation/campaign.validation";
 import { campaignsApi } from "../lib/api/campaign";
-import {
-  uploadToCloudinary,
-  deleteFromCloudinaryByUrl as deleteFromCloudinary,
-} from "@/lib/cloudinary";
 import ProductSearch from "../../purchase/components/ProductSearch";
 import { Campaign, PopulatedCampaign } from "../types/campaign.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface FileWithPreview extends File {
   preview: string;
@@ -334,143 +331,104 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
       return;
     }
 
-    // Cover content is now optional - no validation required
-    console.log("Cover content type:", data.cover_content_type);
-    console.log("Existing cover images:", existingCoverImages.length);
-    console.log("New cover images:", coverImages.length);
-    console.log("YouTube URLs:", coverYouTubeUrls);
-
-    // Optional validation - warn if content type is selected but no content provided
-    if (data.cover_content_type === "images") {
-      const totalCoverImages = existingCoverImages.length + coverImages.length;
-      if (totalCoverImages === 0) {
-        console.warn("No cover images provided for Images content type");
-      }
-    } else if (data.cover_content_type === "youtube") {
-      const validYouTubeUrls = coverYouTubeUrls.filter(
-        (url) => url.trim() !== ""
-      );
-      if (validYouTubeUrls.length === 0) {
-        console.warn("No YouTube URLs provided for YouTube content type");
-      }
-    } else if (!data.cover_content_type) {
-      console.log(
-        "No cover content type selected - using campaign without cover content"
-      );
-    }
-
     setIsSubmitting(true);
 
     try {
-      let finalCoverImages: string[] = [];
-      let finalGalleryImages: string[] = [];
+      toast.loading("Preparing campaign data...");
 
-      // Handle cover images upload if cover content type is images
-      if (
-        data.cover_content_type === "images" &&
-        (existingCoverImages.length > 0 || coverImages.length > 0)
-      ) {
-        // Upload new cover images
-        const newCoverImageUrls: string[] = [];
-        for (const image of coverImages) {
-          const imageUrl = await uploadToCloudinary(image);
-          newCoverImageUrls.push(imageUrl);
-        }
-        finalCoverImages = [...existingCoverImages, ...newCoverImageUrls];
+      // Prepare FormData
+      const formData = new FormData();
 
-        // Delete removed cover images from Cloudinary
-        const originalCoverImages = campaign.cover_images || [];
-        const removedCoverImages = originalCoverImages.filter(
-          (url: string) => !existingCoverImages.includes(url)
-        );
-        for (const imageUrl of removedCoverImages) {
-          try {
-            await deleteFromCloudinary(imageUrl);
-          } catch (error) {
-            console.warn(
-              "Failed to delete cover image from Cloudinary:",
-              imageUrl
-            );
-          }
-        }
+      // Add basic fields
+      validTitles.forEach((title) => {
+        formData.append("titles", title);
+      });
+
+      if (data.cover_content_type) {
+        formData.append("cover_content_type", data.cover_content_type);
+      }
+      formData.append("regular_price", data.regular_price.toString());
+      if (data.offer_price) {
+        formData.append("offer_price", data.offer_price.toString());
+      }
+      formData.append("is_show_home_page", data.is_show_home_page.toString());
+      if (data.ending_date) {
+        formData.append("ending_date", data.ending_date);
+      }
+      if (data.status) {
+        formData.append("status", data.status);
       }
 
-      // Process gallery sections
-      const processedGallerySections = [];
-      if (data.gallery_sections) {
-        for (let i = 0; i < data.gallery_sections.length; i++) {
-          const section = data.gallery_sections[i];
-          const localSection = gallerySections[i];
+      // Add product variants
+      selectedProducts.forEach((p) => {
+        formData.append("product_variants", p._id);
+      });
 
-          // Upload new images for this section
-          let sectionImages: string[] = [];
-          if (localSection?.images && localSection.images.length > 0) {
-            for (const image of localSection.images) {
-              const imageUrl = await uploadToCloudinary(image);
-              sectionImages.push(imageUrl);
-            }
+      // Handle cover content based on type
+      if (data.cover_content_type === "images") {
+        // Add existing cover images
+        existingCoverImages.forEach((imageUrl) => {
+          formData.append("existing_cover_images", imageUrl);
+        });
+
+        // Add new cover image files
+        coverImages.forEach((image) => {
+          formData.append("cover_image_files", image);
+        });
+      } else if (data.cover_content_type === "youtube") {
+        // Add YouTube URLs
+        coverYouTubeUrls.forEach((url) => {
+          if (url.trim()) {
+            formData.append("cover_youtube_urls", url);
           }
+        });
+      }
 
-          // Combine with existing images for this section
-          const existingImages = campaign.gallery_sections?.[i]?.images || [];
-          const finalSectionImages = [...existingImages, ...sectionImages];
+      // Add gallery sections
+      if (gallerySections.length > 0) {
+        gallerySections.forEach((section, sectionIndex) => {
+          const validTitles = section.titles.filter((title) => title.trim());
+          if (validTitles.length > 0) {
+            // Add section titles
+            validTitles.forEach((title) => {
+              formData.append(
+                `gallery_sections[${sectionIndex}][titles]`,
+                title
+              );
+            });
 
-          // Filter valid titles for this section
-          const validSectionTitles = section.titles.filter(
-            (title: string) => title.trim() !== ""
-          );
+            // Add existing images for this section
+            const existingImages = campaign.gallery_sections?.[sectionIndex]?.images || [];
+            existingImages.forEach((imageUrl) => {
+              formData.append(
+                `gallery_sections[${sectionIndex}][existing_images]`,
+                imageUrl
+              );
+            });
 
-          if (validSectionTitles.length > 0 && finalSectionImages.length > 0) {
-            processedGallerySections.push({
-              title: validSectionTitles[0], // Use first title for backward compatibility
-              titles: validSectionTitles,
-              images: finalSectionImages,
-              image_titles: [], // Add empty array for image_titles
+            // Add new section images
+            section.images.forEach((image) => {
+              formData.append(
+                `gallery_sections[${sectionIndex}][images]`,
+                image
+              );
             });
           }
-        }
+        });
       }
 
-      // Prepare campaign data
-      const campaignData = {
-        titles: validTitles,
-        cover_content_type: data.cover_content_type,
-        cover_images:
-          data.cover_content_type === "images" ? finalCoverImages : [],
-        cover_youtube_urls:
-          data.cover_content_type === "youtube"
-            ? coverYouTubeUrls.filter((url) => url.trim() !== "")
-            : [],
-        gallery_sections: processedGallerySections,
-        regular_price: data.regular_price,
-        offer_price: data.offer_price,
-        is_show_home_page: data.is_show_home_page,
-        ending_date: data.ending_date,
-        status: data.status,
-        product_variants: selectedProducts.map((p) => p._id),
-      };
+      toast.dismiss();
+      toast.loading("Updating campaign...");
 
-      console.log("Sending campaign data to API:", campaignData);
-      console.log(
-        "API Prices - Regular:",
-        campaignData.regular_price,
-        "Offer:",
-        campaignData.offer_price
-      );
-      console.log(
-        "Should validation apply?",
-        campaignData.offer_price !== undefined &&
-          campaignData.offer_price !== null &&
-          campaignData.offer_price > 0
-      );
+      // Update campaign with FormData
+      await campaignsApi.update(campaign._id, formData);
 
-      // Update campaign
-      await campaignsApi.update(campaign._id, campaignData);
-
+      toast.dismiss();
       toast.success("Campaign updated successfully!");
       router.push("/admin/promotion-management/campaign/campaign-list");
     } catch (error: any) {
       console.error("Error updating campaign:", error);
+      toast.dismiss();
       toast.error(error.message || "Failed to update campaign");
     } finally {
       setIsSubmitting(false);
@@ -622,7 +580,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                             {existingCoverImages.map((imageUrl, index) => (
                               <div key={imageUrl} className="relative group">
                                 <img
-                                  src={imageUrl}
+                                  src={getFullUrl(imageUrl)}
                                   alt={`Current cover ${index + 1}`}
                                   className="w-full h-24 object-cover rounded-lg border"
                                 />
@@ -906,7 +864,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                                     className="relative group"
                                   >
                                     <img
-                                      src={imageUrl}
+                                      src={getFullUrl(imageUrl)}
                                       alt={`Gallery ${sectionIndex + 1} - ${
                                         imageIndex + 1
                                       }`}
@@ -944,7 +902,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                                       className="relative group"
                                     >
                                       <img
-                                        src={image.preview}
+                                        src={getFullUrl(image.preview)}
                                         alt={`New gallery ${
                                           sectionIndex + 1
                                         } - ${imageIndex + 1}`}
@@ -1246,7 +1204,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                             {product.product_id.images &&
                               product.product_id.images.length > 0 && (
                                 <img
-                                  src={product.product_id.images[0]}
+                                  src={getFullUrl(product.product_id.images[0])}
                                   alt={product.product_id.title}
                                   className="w-10 h-10 object-cover rounded"
                                 />

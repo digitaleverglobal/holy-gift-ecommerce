@@ -55,6 +55,7 @@ import { preOrderEditValidationSchema } from "../validation/preOrderValidation";
 import { searchCustomerByPhone } from "@/features/admin/preOrder/lib/api/preOrderClient";
 import ProductSearch from "@/features/admin/purchase/components/ProductSearch";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Bangladesh districts - same as create form
 const districts = [
@@ -630,7 +631,10 @@ export default function PreOrderEditForm({
 
                                     return imageUrl ? (
                                       <Image
-                                        src={imageUrl}
+                                        src={
+                                          getFullUrl(imageUrl) ||
+                                          "/placeholder.jpg"
+                                        }
                                         alt={
                                           productDetails?.product_id?.title ||
                                           "Product"

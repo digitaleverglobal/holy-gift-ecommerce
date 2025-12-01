@@ -31,16 +31,6 @@ const staticPageSchema = new Schema<IStaticPage>(
     cover_image: {
       type: String,
       trim: true,
-      validate: {
-        validator: function (v: string) {
-          if (!v) return true; // Optional field
-          // Basic URL validation for image
-          return /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/.test(
-            v
-          );
-        },
-        message: "Please provide a valid image URL",
-      },
     },
     video_url: {
       type: String,

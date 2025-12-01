@@ -126,8 +126,15 @@ const campaignSchema = new Schema<ICampaign>(
       min: [0, "Offer price cannot be negative"],
       validate: {
         validator: function (this: ICampaign, price: number) {
-          if (price !== undefined && price !== null) {
-            return price < this.regular_price;
+          // Only validate if offer_price is provided and greater than 0
+          if (price !== undefined && price !== null && price > 0) {
+            // In updates, regular_price might not be in 'this' yet, so we need to check
+            const regularPrice = this.regular_price;
+            if (regularPrice !== undefined && regularPrice !== null) {
+              return price < regularPrice;
+            }
+            // If regular_price is not available yet, skip validation (will be validated on save)
+            return true;
           }
           return true;
         },
@@ -197,8 +204,27 @@ campaignSchema.pre("findOneAndUpdate", async function () {
   try {
     const update = this.getUpdate() as any;
 
+    // Validate offer_price vs regular_price for updates
+    if (update.offer_price !== undefined && update.regular_price !== undefined) {
+      if (update.offer_price > 0 && update.offer_price >= update.regular_price) {
+        throw new Error("Offer price must be less than regular price");
+      }
+    } else if (update.offer_price !== undefined && update.offer_price > 0) {
+      // If only offer_price is being updated, check against existing regular_price
+      const docToUpdate = await this.model.findOne(this.getQuery());
+      if (docToUpdate && update.offer_price >= docToUpdate.regular_price) {
+        throw new Error("Offer price must be less than regular price");
+      }
+    } else if (update.regular_price !== undefined) {
+      // If only regular_price is being updated, check against existing offer_price
+      const docToUpdate = await this.model.findOne(this.getQuery());
+      if (docToUpdate && docToUpdate.offer_price > 0 && docToUpdate.offer_price >= update.regular_price) {
+        throw new Error("Offer price must be less than regular price");
+      }
+    }
+
     // Only handle status updates
-    if (update.$set && update.$set.status) {
+    if (update.status) {
       const docToUpdate = await this.model.findOne(this.getQuery());
 
       if (
@@ -213,14 +239,14 @@ campaignSchema.pre("findOneAndUpdate", async function () {
 
         // If campaign is being deactivated, update product variant status
         if (
-          update.$set.status === "inactive" ||
-          update.$set.status === "expired"
+          update.status === "inactive" ||
+          update.status === "expired"
         ) {
           await removeCampaignedProductStatus(docToUpdate.product_variants);
         }
         // If campaign is being activated, mark products as campaigned
         else if (
-          update.$set.status === "active" &&
+          update.status === "active" &&
           docToUpdate.status !== "active"
         ) {
           const { updateCampaignedProductStatus } = await import(
@@ -232,7 +258,11 @@ campaignSchema.pre("findOneAndUpdate", async function () {
     }
   } catch (error) {
     console.error("Error in campaign pre-save middleware:", error);
-    // Don't throw error to prevent campaign update from failing
+    // Re-throw validation errors
+    if (error instanceof Error && error.message.includes("Offer price must be less than regular price")) {
+      throw error;
+    }
+    // Don't throw other errors to prevent campaign update from failing
   }
 });
 

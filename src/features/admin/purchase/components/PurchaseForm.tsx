@@ -37,6 +37,7 @@ import { createPaymentHistory } from "../../paymentHistory/lib/api/paymentHistor
 import HeaderPurchase from "./HeaderPurchase";
 import { getDefaultInvoiceNo } from "../utils/invoiceGenerator";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
@@ -406,7 +407,10 @@ export default function PurchaseForm({ suppliers }: { suppliers: Supplier[] }) {
                           <td className="p-4">
                             <div className="relative">
                               <Image
-                                src={field.image || "/productPlaceholder.png"}
+                                src={
+                                  getFullUrl(field.image!) ||
+                                  "/productPlaceholder.png"
+                                }
                                 alt={field.name || "Product Image"}
                                 height={60}
                                 width={60}

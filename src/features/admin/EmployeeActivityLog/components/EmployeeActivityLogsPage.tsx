@@ -82,7 +82,10 @@ export function EmployeeActivityLogsPage({
     } else {
       params.set(key, value);
     }
-    params.delete("page"); // Reset to page 1 on filter change
+    // Only reset to page 1 if we're not updating the page parameter itself
+    if (key !== "page") {
+      params.delete("page");
+    }
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });

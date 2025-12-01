@@ -13,6 +13,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ProductVariant {
   _id: string;
@@ -191,7 +192,7 @@ export default function ViewStockAdjustmentPage({
                   >
                     <img
                       src={
-                        item.product_variant_id.image_url?.[0] ||
+                        getFullUrl(item.product_variant_id.image_url?.[0]!) ||
                         "/productPlaceholder.png"
                       }
                       alt={item.product_variant_id.SKU}

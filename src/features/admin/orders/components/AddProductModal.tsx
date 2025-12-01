@@ -119,7 +119,6 @@ export function AddProductModal({
     setPage(1);
     onClose();
   };
-
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="w-full md:max-w-6xl max-h-[95vh] overflow-y-auto flex flex-col">
@@ -177,7 +176,9 @@ export function AddProductModal({
                           {/* Product Image */}
                           <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0">
                             <Image
-                              src={getProductImage(variant)}
+                              src={
+                                getProductImage(variant) || "/placeholder.svg"
+                              }
                               alt={
                                 variant.product?.title ||
                                 variant.SKU ||

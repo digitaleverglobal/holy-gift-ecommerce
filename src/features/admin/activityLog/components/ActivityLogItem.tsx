@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Clock, User, Activity } from "lucide-react";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ActivityLogItemProps {
   log: {
@@ -83,7 +84,10 @@ const ActivityLogItem: React.FC<ActivityLogItemProps> = ({ log }) => {
       <div className="flex items-start space-x-4 pl-12 w-full">
         {/* Avatar */}
         <Avatar className="h-8 w-8">
-          <AvatarImage src={log.user_id.image} alt={log.user_id.name} />
+          <AvatarImage
+            src={getFullUrl(log.user_id.image!)}
+            alt={log.user_id.name}
+          />
           <AvatarFallback className="bg-blue-100 text-blue-800">
             {getUserInitials(log.user_id.name)}
           </AvatarFallback>

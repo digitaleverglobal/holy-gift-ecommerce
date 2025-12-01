@@ -15,6 +15,7 @@ import { Search, ShoppingCart, Package } from "lucide-react";
 import Image from "next/image";
 import { getProductVariants } from "../lib/api/purchase.api";
 import { ProductWithVariant } from "../types/purchase.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ProductSearchProps {
   onSelect: (product: ProductWithVariant) => void;
@@ -294,7 +295,7 @@ export default function ProductSearch({
 
                         <Image
                           src={
-                            product?.product_id?.images?.[0] ||
+                            getFullUrl(product?.product_id?.images?.[0]) ||
                             "/productPlaceholder.png"
                           }
                           height={60}

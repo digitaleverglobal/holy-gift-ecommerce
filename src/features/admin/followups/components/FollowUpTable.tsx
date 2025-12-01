@@ -55,6 +55,7 @@ import {
 } from "lucide-react";
 import { IFollowUp, IFollowUpFilters, IPaginationData } from "../types";
 import { format } from "date-fns";
+import { getFullUrl } from "@/lib/uploadToCloud";
 import Pagination from "@/components/Shared/Pagination";
 import { toast } from "sonner";
 import { exportFollowups } from "../server/exportFollowups";
@@ -1178,8 +1179,10 @@ export function FollowUpTable({
                                   ?.images?.[0] && (
                                   <img
                                     src={
-                                      item.product_variant_id.product_id
-                                        .images[0]
+                                      getFullUrl(
+                                        item.product_variant_id.product_id
+                                          .images[0]
+                                      ) || "/placeholder.jpg"
                                     }
                                     alt={
                                       item.product_variant_id.product_id

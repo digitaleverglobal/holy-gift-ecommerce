@@ -22,24 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  ArrowLeft,
-  Save,
-  FileText,
-  Image,
-  Video,
-  CheckCircle,
-  Upload,
-  X,
-} from "lucide-react";
+import { Save, FileText, Video, CheckCircle, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { RichTextEditor } from "@/features/admin/categories/components/RichTextEditor";
-import { staticPageService } from "../lib/staticPageService";
 import { STATIC_PAGE_TEMPLATES } from "../types/static-page.types";
-import { uploadToCloudinary } from "@/lib/cloudinary";
-import { isValidVideoUrl, getVideoPlatform } from "@/lib/video-utils";
+import { isValidVideoUrl } from "@/lib/video-utils";
 
 // Form validation schema
 const createStaticPageSchema = z.object({
@@ -154,27 +143,44 @@ export default function CreateStaticPageForm() {
   const onSubmit = async (data: CreateStaticPageForm) => {
     setIsSubmitting(true);
     try {
-      let coverImageUrl = data.cover_image || "";
+      // Create FormData for file upload
+      const formData = new FormData();
 
-      // Upload cover image if file is selected
+      // Add form fields
+      formData.append("page_title", data.page_title);
+      formData.append("slug", data.slug || "");
+      formData.append("content", data.content);
+      formData.append("is_active", String(data.is_active));
+
+      // Add cover image file if selected
       if (coverImageFile) {
-        coverImageUrl = await uploadToCloudinary(coverImageFile);
+        formData.append("cover_image_file", coverImageFile);
       }
 
-      // Remove empty strings for optional fields
-      const submitData = {
-        ...data,
-        cover_image: coverImageUrl || undefined,
-        video_url: data.video_url || undefined,
-      };
+      // Add video URL if provided
+      if (data.video_url) {
+        formData.append("video_url", data.video_url);
+      }
 
-      const response = await staticPageService.create(submitData);
+      // Send FormData to API
+      const response = await fetch("/api/admin/static-pages", {
+        method: "POST",
+        body: formData,
+      });
 
-      if (response.success) {
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to create static page"
+        );
+      }
+
+      const result = await response.json();
+      if (result.success) {
         toast.success("Static page created successfully!");
         router.push("/admin/content-management/static-pages");
       } else {
-        toast.error(response.message || "Failed to create static page");
+        throw new Error(result.message || "Failed to create static page");
       }
     } catch (error: any) {
       toast.error(

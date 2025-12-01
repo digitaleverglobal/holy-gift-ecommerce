@@ -51,6 +51,7 @@ import { DeleteCampaignConfirmDialog } from "./DeleteCampaignConfirmDialog";
 import Image from "next/image";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export function CampaignsListPage({
   campaignsResponse,
@@ -184,7 +185,7 @@ export function CampaignsListPage({
               {primaryImage ? (
                 <div className="relative">
                   <Image
-                    src={primaryImage}
+                    src={getFullUrl(primaryImage)}
                     alt={primaryTitle}
                     width={80}
                     height={64}

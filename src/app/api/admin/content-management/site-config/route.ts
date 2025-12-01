@@ -6,6 +6,7 @@ import { SiteConfigModel as SiteConfig } from "@/database/models";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { sendResponse } from "@/utils/sendResponse";
 import { siteConfigSchema } from "@/features/admin/content-management/validation/navbar.validation";
+import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
 
 export async function GET() {
   try {
@@ -49,10 +50,32 @@ export async function POST(request: NextRequest) {
 
     await connectToDatabase();
 
-    const body = await request.json();
+    // Parse FormData
+    const formData = await request.formData();
 
-    // Validate the request body
-    const validationResult = siteConfigSchema.safeParse(body);
+    // Extract files
+    const logoFile = formData.get("logo_file") as File | null;
+    const faviconFile = formData.get("favicon_file") as File | null;
+
+    // Get existing image paths to keep
+    const existingLogo = (formData.get("existingLogo") as string) || "";
+    const existingFavicon = (formData.get("existingFavicon") as string) || "";
+
+    // Build data object from form fields
+    const siteConfigData: any = {};
+    formData.forEach((value, key) => {
+      if (
+        key !== "logo_file" &&
+        key !== "favicon_file" &&
+        key !== "existingLogo" &&
+        key !== "existingFavicon"
+      ) {
+        siteConfigData[key] = value;
+      }
+    });
+
+    // Validate the data
+    const validationResult = siteConfigSchema.safeParse(siteConfigData);
     if (!validationResult.success) {
       const errorMessages = validationResult.error.issues.map((issue) => ({
         path: issue.path.join("."),
@@ -65,10 +88,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Upload new logo if provided
+    let logoPath = existingLogo;
+    if (logoFile) {
+      const logoUploadResult = await uploadToSpaces({
+        file: logoFile,
+        folderName: "site-config",
+      });
+
+      if (!logoUploadResult.success) {
+        throw new Error("Failed to upload logo");
+      }
+
+      logoPath = logoUploadResult.relativePath || "";
+    }
+
+    // Upload new favicon if provided
+    let faviconPath = existingFavicon;
+    if (faviconFile) {
+      const faviconUploadResult = await uploadToSpaces({
+        file: faviconFile,
+        folderName: "site-config",
+      });
+
+      if (!faviconUploadResult.success) {
+        throw new Error("Failed to upload favicon");
+      }
+
+      faviconPath = faviconUploadResult.relativePath || "";
+    }
+
     const {
       site_name,
-      logo,
-      favicon,
       customer_support_number,
       whatsapp_number,
       footer_sub_header,
@@ -87,10 +138,22 @@ export async function POST(request: NextRequest) {
     let siteConfig = await SiteConfig.findOne();
 
     if (siteConfig) {
+      // Delete old images if they're being replaced
+      if (logoFile && siteConfig.logo && siteConfig.logo !== logoPath) {
+        await deleteFromSpaces(siteConfig.logo);
+      }
+      if (
+        faviconFile &&
+        siteConfig.favicon &&
+        siteConfig.favicon !== faviconPath
+      ) {
+        await deleteFromSpaces(siteConfig.favicon);
+      }
+
       // Update existing configuration
       siteConfig.site_name = site_name;
-      siteConfig.logo = logo;
-      siteConfig.favicon = favicon;
+      siteConfig.logo = logoPath;
+      siteConfig.favicon = faviconPath;
       siteConfig.customer_support_number = customer_support_number;
       siteConfig.whatsapp_number = whatsapp_number;
       siteConfig.footer_sub_header = footer_sub_header;
@@ -110,8 +173,8 @@ export async function POST(request: NextRequest) {
       // Create new configuration
       siteConfig = new SiteConfig({
         site_name,
-        logo,
-        favicon,
+        logo: logoPath,
+        favicon: faviconPath,
         customer_support_number,
         whatsapp_number,
         footer_sub_header,
@@ -160,10 +223,32 @@ export async function PUT(request: NextRequest) {
 
     await connectToDatabase();
 
-    const body = await request.json();
+    // Parse FormData
+    const formData = await request.formData();
 
-    // Validate the request body
-    const validationResult = siteConfigSchema.safeParse(body);
+    // Extract files
+    const logoFile = formData.get("logo_file") as File | null;
+    const faviconFile = formData.get("favicon_file") as File | null;
+
+    // Get existing image paths to keep
+    const existingLogo = (formData.get("existingLogo") as string) || "";
+    const existingFavicon = (formData.get("existingFavicon") as string) || "";
+
+    // Build data object from form fields
+    const siteConfigData: any = {};
+    formData.forEach((value, key) => {
+      if (
+        key !== "logo_file" &&
+        key !== "favicon_file" &&
+        key !== "existingLogo" &&
+        key !== "existingFavicon"
+      ) {
+        siteConfigData[key] = value;
+      }
+    });
+
+    // Validate the data
+    const validationResult = siteConfigSchema.safeParse(siteConfigData);
     if (!validationResult.success) {
       const errorMessages = validationResult.error.issues.map((issue) => ({
         path: issue.path.join("."),
@@ -176,10 +261,65 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // Get existing site config
+    const existingSiteConfig = await SiteConfig.findOne();
+
+    // Upload new logo if provided
+    let logoPath = existingLogo;
+    if (logoFile) {
+      const logoUploadResult = await uploadToSpaces({
+        file: logoFile,
+        folderName: "site-config",
+      });
+
+      if (!logoUploadResult.success) {
+        throw new Error("Failed to upload logo");
+      }
+
+      logoPath = logoUploadResult.relativePath || "";
+
+      // Delete old logo if it exists and is different
+      if (
+        existingSiteConfig?.logo &&
+        existingSiteConfig.logo !== existingLogo
+      ) {
+        await deleteFromSpaces(existingSiteConfig.logo);
+      }
+    } else if (!existingLogo && existingSiteConfig?.logo) {
+      // User removed the logo without replacing it
+      await deleteFromSpaces(existingSiteConfig.logo);
+      logoPath = "";
+    }
+
+    // Upload new favicon if provided
+    let faviconPath = existingFavicon;
+    if (faviconFile) {
+      const faviconUploadResult = await uploadToSpaces({
+        file: faviconFile,
+        folderName: "site-config",
+      });
+
+      if (!faviconUploadResult.success) {
+        throw new Error("Failed to upload favicon");
+      }
+
+      faviconPath = faviconUploadResult.relativePath || "";
+
+      // Delete old favicon if it exists and is different
+      if (
+        existingSiteConfig?.favicon &&
+        existingSiteConfig.favicon !== existingFavicon
+      ) {
+        await deleteFromSpaces(existingSiteConfig.favicon);
+      }
+    } else if (!existingFavicon && existingSiteConfig?.favicon) {
+      // User removed the favicon without replacing it
+      await deleteFromSpaces(existingSiteConfig.favicon);
+      faviconPath = "";
+    }
+
     const {
       site_name,
-      logo,
-      favicon,
       customer_support_number,
       whatsapp_number,
       footer_sub_header,
@@ -199,8 +339,8 @@ export async function PUT(request: NextRequest) {
       {},
       {
         site_name,
-        logo,
-        favicon,
+        logo: logoPath,
+        favicon: faviconPath,
         customer_support_number,
         whatsapp_number,
         footer_sub_header,

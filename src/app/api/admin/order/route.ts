@@ -31,6 +31,8 @@ import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSet
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { z } from "zod";
 
+import { uploadToSpaces } from "@/lib/uploadToCloud";
+
 async function generateInvoiceId(): Promise<string> {
   try {
     const invoiceSettings = await InvoiceSettingsModel.findOne();
@@ -120,7 +122,11 @@ const orderFormSchema = z.object({
 });
 
 // Transform form data to API schema format
-async function transformFormDataToOrderData(formData: any, session: any) {
+async function transformFormDataToOrderData(
+  formData: any,
+  session: any,
+  attachmentPath?: string
+) {
   // Normalize and validate Bangladeshi phone numbers
   const localMsisdn = formData.mobile.replace(/^\+88/, "");
   if (!/^(01[3-9]\d{8})$/.test(localMsisdn)) {
@@ -224,6 +230,8 @@ async function transformFormDataToOrderData(formData: any, session: any) {
     // Coupon fields - will be updated after coupon validation
     coupon_id: null,
     coupon_amount: formData.couponAmount || 0,
+    // Attachment path from DigitalOcean Spaces
+    attachment: attachmentPath || null,
   };
 
   // Transform items
@@ -403,7 +411,73 @@ export async function POST(request: NextRequest) {
     }
 
     await connectToDatabase();
-    const body = await request.json();
+
+    // Check if request contains FormData (for file uploads)
+    const contentType = request.headers.get("content-type");
+    let body: any;
+    let attachmentFile: File | null = null;
+
+    if (contentType?.includes("multipart/form-data")) {
+      const formData = await request.formData();
+
+      // Extract attachment file if present
+      attachmentFile = formData.get("attachment_file") as File | null;
+
+      // Parse JSON fields from FormData
+      body = {
+        mobile: formData.get("mobile") as string,
+        alternativeNumber: formData.get("alternativeNumber") as string,
+        name: formData.get("name") as string,
+        email: formData.get("email") as string,
+        address: formData.get("address") as string,
+        district: formData.get("district") as string,
+        thana: formData.get("thana") as string,
+        orderSource: formData.get("orderSource") as string,
+        orderTag: formData.get("orderTag") as string,
+        customerTag: formData.get("customerTag") as string,
+        products: JSON.parse(formData.get("products") as string),
+        orderStatus: formData.get("orderStatus") as string,
+        orderNote: formData.get("orderNote") as string,
+        staffNote: formData.get("staffNote") as string,
+        packingNote: formData.get("packingNote") as string,
+        date: formData.get("date") as string,
+        referenceNo: formData.get("referenceNo") as string,
+        subtotal: parseFloat(formData.get("subtotal") as string) || 0,
+        discountAmount:
+          parseFloat(formData.get("discountAmount") as string) || 0,
+        discountType: formData.get("discountType") as string,
+        shipping: parseFloat(formData.get("shipping") as string) || 0,
+        grandTotal: parseFloat(formData.get("grandTotal") as string) || 0,
+        advancePayment:
+          parseFloat(formData.get("advancePayment") as string) || 0,
+        courierChargedToMe:
+          parseFloat(formData.get("courierChargedToMe") as string) || 0,
+        couponCode: formData.get("couponCode") as string,
+        couponAmount: parseFloat(formData.get("couponAmount") as string) || 0,
+        couponType: formData.get("couponType") as string,
+        payments: JSON.parse((formData.get("payments") as string) || "[]"),
+      };
+    } else {
+      body = await request.json();
+    }
+
+    // Upload attachment to DigitalOcean Spaces if present
+    let attachmentPath: string | undefined;
+    if (attachmentFile && attachmentFile.size > 0) {
+      try {
+        const uploadResult = await uploadToSpaces({
+          file: attachmentFile,
+          folderName: "orders",
+        });
+
+        if (uploadResult.success && uploadResult.relativePath) {
+          attachmentPath = uploadResult.relativePath;
+        }
+      } catch (uploadError) {
+        console.error("Error uploading attachment:", uploadError);
+        // Continue without attachment rather than failing the entire order
+      }
+    }
 
     // Validate form data
     const formData = orderFormSchema.parse(body);
@@ -411,7 +485,8 @@ export async function POST(request: NextRequest) {
     // Transform form data to API schema format
     const transformedResult = await transformFormDataToOrderData(
       formData,
-      session
+      session,
+      attachmentPath
     );
     // If transformFormDataToOrderData returns an error response, return it early
     if ("status" in transformedResult && "json" in transformedResult) {

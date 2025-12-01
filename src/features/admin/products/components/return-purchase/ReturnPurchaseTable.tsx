@@ -60,6 +60,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import mongoose from "mongoose";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Types based on your return purchase schema
 export interface IReturnPurchase {
@@ -399,7 +400,7 @@ const ViewDetailsModal: React.FC<ViewDetailsModalProps> = ({
                     <div className="flex-shrink-0 w-16 h-16 relative bg-gray-100 rounded-lg overflow-hidden">
                       <Image
                         src={
-                          item.product_id.images?.[0] ||
+                          getFullUrl(item.product_id.images?.[0]) ||
                           "/placeholder-product.jpg"
                         }
                         alt={item.product_id.title}

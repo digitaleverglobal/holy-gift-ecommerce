@@ -75,6 +75,30 @@ const nextConfig: NextConfig = {
         port: "",
         pathname: "/**", // allow all paths
       },
+      {
+        protocol: "https",
+        hostname: "holygift.com.bd",
+        port: "",
+        pathname: "/**", // allow all paths
+      },
+      {
+        protocol: "https",
+        hostname: "holygiftbd.com",
+        port: "",
+        pathname: "/**", // allow all paths
+      },
+      {
+        protocol: "https",
+        hostname: "kafelamart.com",
+        port: "",
+        pathname: "/**", // allow all paths
+      },
+      {
+        // protocol: "https",
+        hostname: "u6mqr.sgp1.cdn.digitaloceanspaces.com",
+        port: "",
+        pathname: "/**", // allow all paths
+      },
     ],
   },
 

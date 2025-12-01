@@ -23,6 +23,7 @@ import {
   BadgeInfo,
 } from "lucide-react";
 import { IEmployeeActivityLog } from "../types/employeeActivity.type";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ViewActivityLogDialogProps {
   log: IEmployeeActivityLog | null;
@@ -134,7 +135,7 @@ export function ViewActivityLogDialog({
             <div className="flex items-center space-x-4 p-4 bg-emerald-50 rounded-lg">
               <Avatar className="h-12 w-12">
                 <AvatarImage
-                  src={log.user_id.image || "/placeholder.svg"}
+                  src={getFullUrl(log.user_id.image!) || "/placeholder.svg"}
                   alt={log.user_id.name || log.user_id.email}
                 />
                 <AvatarFallback>

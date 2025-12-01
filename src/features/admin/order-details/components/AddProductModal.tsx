@@ -174,7 +174,9 @@ export function AddProductModal({
                           {/* Product Image */}
                           <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0">
                             <Image
-                              src={getProductImage(variant)}
+                              src={
+                                getProductImage(variant) || "/placeholder.svg"
+                              }
                               alt={
                                 variant.product?.title ||
                                 variant.SKU ||
