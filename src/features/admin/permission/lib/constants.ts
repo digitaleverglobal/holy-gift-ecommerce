@@ -1,3 +1,5 @@
+import { Cal_Sans } from "next/font/google";
+
 // lib/permissions/constants.ts
 export const PERMISSIONS = {
   DASHBOARD: {
@@ -7,6 +9,9 @@ export const PERMISSIONS = {
   },
   PRODUCT: {
     VIEW: "PRODUCT_VIEW",
+    CREATE: "PRODUCT_CREATE",
+    EDIT: "PRODUCT_EDIT",
+    DELETE: "PRODUCT_DELETE",
   },
   CATEGORY: {
     VIEW: "CATEGORY_VIEW",
@@ -159,6 +164,7 @@ export const PERMISSIONS = {
   },
   DAILY_LOSS_PROFIT: {
     VIEW: "DAILY_LOSS_PROFIT_VIEW",
+    CALCULATED_VALUE: "LOSS_PROFIT_CALCULATED_VALUE",
   },
   SUPPORT: {
     MANAGE: "SUPPORT_MANAGE",

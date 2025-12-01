@@ -26,6 +26,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 interface ProfitLossRecord {
   _id: string;
@@ -140,7 +142,9 @@ export function ProfitLossHistoryTable({
   }
 
   return (
-    <>
+    <StrictUserPermissionsWrapper
+      permission={PERMISSIONS.DAILY_LOSS_PROFIT.CALCULATED_VALUE}
+    >
       <Card>
         <CardHeader>
           <CardTitle>Profit/Loss History</CardTitle>
@@ -402,6 +406,6 @@ export function ProfitLossHistoryTable({
           )}
         </DialogContent>
       </Dialog>
-    </>
+    </StrictUserPermissionsWrapper>
   );
 }

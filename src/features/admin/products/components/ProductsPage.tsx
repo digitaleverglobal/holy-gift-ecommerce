@@ -169,7 +169,7 @@ export default function ProductsPage({
             Manage your product catalog and inventory
           </p>
         </div>
-        <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.VIEW}>
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.PRODUCT.CREATE}>
           <Button asChild className="gap-2">
             <Link href="/admin/product-management/products/add">
               <Plus className="h-4 w-4" />

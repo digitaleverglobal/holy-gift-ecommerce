@@ -1,282 +1,617 @@
 [
   {
-    "feature_name": "Dashboard",
-    "permission_code": "VIEW_DASHBOARD",
-    "permission": "View Dashboard"
+    "feature_name": "Product",
+    "permission_code": "PRODUCT_VIEW",
+    "permission": "Product"
   },
   {
-    "feature_name": "Order Management",
-    "permission_code": "VIEW_ORDERS",
-    "permission": "View Orders"
+    "feature_name": "Category",
+    "permission_code": "CATEGORY_VIEW",
+    "permission": "Category"
   },
   {
-    "feature_name": "Order Management",
-    "permission_code": "CREATE_ORDER",
+    "feature_name": "Order",
+    "permission_code": "ORDER_CREATE",
     "permission": "Create Order"
   },
   {
-    "feature_name": "Order Management",
-    "permission_code": "UPDATE_ORDER",
-    "permission": "Update Order"
+    "feature_name": "Order",
+    "permission_code": "ORDER_EDIT",
+    "permission": "Edit Order"
   },
   {
-    "feature_name": "Order Management",
-    "permission_code": "DELETE_ORDER",
+    "feature_name": "Order",
+    "permission_code": "ORDER_ALL",
+    "permission": "All Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PENDING",
+    "permission": "Pending Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PROCESSING",
+    "permission": "Processing Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELIVERED",
+    "permission": "Delivered Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_COMPLETED",
+    "permission": "Completed Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_IN_COURIER",
+    "permission": "In Courier Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CANCELED",
+    "permission": "Canceled Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_RETURNED",
+    "permission": "Returned Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CONFIRMED",
+    "permission": "Confirmed Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_HOLD",
+    "permission": "Hold Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_HOLD_FOLLOWUPS",
+    "permission": "Hold Followups Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PENDING_RETURN",
+    "permission": "Pending Return Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_RETURN_PENDING",
+    "permission": "Everyone's Returned/Pending Return"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_CONFIRMED",
+    "permission": "Everyone's Confirmed"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_CANCELED",
+    "permission": "Everyone's Canceled"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_ALL",
+    "permission": "Everyone's Orders"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DAMAGE",
+    "permission": "Damage Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_HAND_DELIVERY",
+    "permission": "Hand Delivery Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_HAND_DELIVERY_COMPLETED",
+    "permission": "Hand Delivery Completed Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_OTHERS",
+    "permission": "Others Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_OTHERS_2",
+    "permission": "Others 2 Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_FAILED",
+    "permission": "Failed Orders"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_FAILED_BULK_PENDING",
+    "permission": "Failed Orders Bulk Pending"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "PRINT_SELECTED",
+    "permission": "Print Selected"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_BULK_COURIER_SUBMISSION",
+    "permission": "Bulk Courier Submission"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_RETURN_COLLECTION",
+    "permission": "Return Collection"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_POS",
+    "permission": "POS"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_COMPLETED_ADD_RETURN",
+    "permission": "Complected/Delivered Add/Return Option"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_COMPLETED_FROM_CREATE_PAGE",
+    "permission": "Make Complected/Delivered from Create Page"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DISCOUNT_OPTION",
+    "permission": "Discount Option"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DISCOUNT_REQUESTS",
+    "permission": "Discount Requests"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CUSTOMER_PRODUCT_PRICE",
+    "permission": "Customer Product Price"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_PRE_ORDER",
+    "permission": "Pre Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_EVERYONE_PRE_ORDER",
+    "permission": "Everyone's Pre Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELETE_PRE_ORDER",
+    "permission": "Delete Pre Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_CANCEL_PRE_ORDER",
+    "permission": "Cancel Pre Order"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_TRANSFER",
+    "permission": "Order Transfer"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELETE_NOTE",
+    "permission": "Delete Note"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELETE",
     "permission": "Delete Order"
   },
   {
-    "feature_name": "Order Management",
-    "permission_code": "MANAGE_ORDER_STATUS",
-    "permission": "Manage Order Status"
+    "feature_name": "Order",
+    "permission_code": "ORDER_DELETE_PRODUCT",
+    "permission": "Delete Order Product"
   },
   {
-    "feature_name": "Product Management",
-    "permission_code": "VIEW_PRODUCTS",
-    "permission": "View Products"
+    "feature_name": "Order",
+    "permission_code": "PRINT_BARCODE",
+    "permission": "Print Barcode"
   },
   {
-    "feature_name": "Product Management",
-    "permission_code": "CREATE_PRODUCT",
-    "permission": "Create Product"
+    "feature_name": "Order",
+    "permission_code": "ORDER_PAYMENTS",
+    "permission": "Order Payments"
   },
   {
-    "feature_name": "Product Management",
-    "permission_code": "UPDATE_PRODUCT",
-    "permission": "Update Product"
+    "feature_name": "Order",
+    "permission_code": "ORDER_COD_CHANGED",
+    "permission": "COD Changed Order"
   },
   {
-    "feature_name": "Product Management",
-    "permission_code": "DELETE_PRODUCT",
-    "permission": "Delete Product"
+    "feature_name": "Order",
+    "permission_code": "ORDER_COPY_INFORMATION",
+    "permission": "Copy Information"
   },
   {
-    "feature_name": "Category Management",
-    "permission_code": "VIEW_CATEGORIES",
-    "permission": "View Categories"
+    "feature_name": "Order",
+    "permission_code": "ORDER_ALLOW_CUSTOM_DATE",
+    "permission": "Allow Custom Date"
   },
   {
-    "feature_name": "Category Management",
-    "permission_code": "CREATE_CATEGORY",
-    "permission": "Create Category"
+    "feature_name": "Order",
+    "permission_code": "ORDER_SUMMARY",
+    "permission": "Order Summary"
   },
   {
-    "feature_name": "Category Management",
-    "permission_code": "UPDATE_CATEGORY",
-    "permission": "Update Category"
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_VIEW",
+    "permission": "Customer"
   },
   {
-    "feature_name": "Category Management",
-    "permission_code": "DELETE_CATEGORY",
-    "permission": "Delete Category"
-  },
-  {
-    "feature_name": "Brand Management",
-    "permission_code": "VIEW_BRANDS",
-    "permission": "View Brands"
-  },
-  {
-    "feature_name": "Brand Management",
-    "permission_code": "CREATE_BRAND",
-    "permission": "Create Brand"
-  },
-  {
-    "feature_name": "Brand Management",
-    "permission_code": "UPDATE_BRAND",
-    "permission": "Update Brand"
-  },
-  {
-    "feature_name": "Brand Management",
-    "permission_code": "DELETE_BRAND",
-    "permission": "Delete Brand"
-  },
-  {
-    "feature_name": "User Management",
-    "permission_code": "VIEW_USERS",
-    "permission": "View Users"
-  },
-  {
-    "feature_name": "User Management",
-    "permission_code": "CREATE_USER",
-    "permission": "Create User"
-  },
-  {
-    "feature_name": "User Management",
-    "permission_code": "UPDATE_USER",
-    "permission": "Update User"
-  },
-  {
-    "feature_name": "User Management",
-    "permission_code": "DELETE_USER",
-    "permission": "Delete User"
-  },
-  {
-    "feature_name": "Role Management",
-    "permission_code": "VIEW_ROLES",
-    "permission": "View Roles"
-  },
-  {
-    "feature_name": "Role Management",
-    "permission_code": "CREATE_ROLE",
-    "permission": "Create Role"
-  },
-  {
-    "feature_name": "Role Management",
-    "permission_code": "UPDATE_ROLE",
-    "permission": "Update Role"
-  },
-  {
-    "feature_name": "Role Management",
-    "permission_code": "DELETE_ROLE",
-    "permission": "Delete Role"
-  },
-  {
-    "feature_name": "Permission Management",
-    "permission_code": "VIEW_PERMISSIONS",
-    "permission": "View Permissions"
-  },
-  {
-    "feature_name": "Permission Management",
-    "permission_code": "CREATE_PERMISSION",
-    "permission": "Create Permission"
-  },
-  {
-    "feature_name": "Permission Management",
-    "permission_code": "UPDATE_PERMISSION",
-    "permission": "Update Permission"
-  },
-  {
-    "feature_name": "Permission Management",
-    "permission_code": "DELETE_PERMISSION",
-    "permission": "Delete Permission"
-  },
-  {
-    "feature_name": "Campaign Management",
-    "permission_code": "VIEW_CAMPAIGNS",
-    "permission": "View Campaigns"
-  },
-  {
-    "feature_name": "Campaign Management",
-    "permission_code": "CREATE_CAMPAIGN",
-    "permission": "Create Campaign"
-  },
-  {
-    "feature_name": "Campaign Management",
-    "permission_code": "UPDATE_CAMPAIGN",
-    "permission": "Update Campaign"
-  },
-  {
-    "feature_name": "Campaign Management",
-    "permission_code": "DELETE_CAMPAIGN",
-    "permission": "Delete Campaign"
-  },
-  {
-    "feature_name": "Customer Management",
-    "permission_code": "VIEW_CUSTOMERS",
-    "permission": "View Customers"
-  },
-  {
-    "feature_name": "Customer Management",
-    "permission_code": "CREATE_CUSTOMER",
-    "permission": "Create Customer"
-  },
-  {
-    "feature_name": "Customer Management",
-    "permission_code": "UPDATE_CUSTOMER",
-    "permission": "Update Customer"
-  },
-  {
-    "feature_name": "Customer Management",
-    "permission_code": "DELETE_CUSTOMER",
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_DELETE",
     "permission": "Delete Customer"
   },
   {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_FOLLOWUPS",
+    "permission": "Followups"
+  },
+  {
+    "feature_name": "Customer",
+    "permission_code": "CUSTOMER_EVERYONE_FOLLOWUPS",
+    "permission": "Everyone's Customer Followups"
+  },
+  {
+    "feature_name": "Notifications",
+    "permission_code": "NOTIFICATIONS_VIEW",
+    "permission": "Notifications"
+  },
+  {
+    "feature_name": "Notifications",
+    "permission_code": "NOTIFICATIONS_STEADFAST",
+    "permission": "Steadfast Notifications"
+  },
+  {
+    "feature_name": "Attribute",
+    "permission_code": "ATTRIBUTE_VIEW",
+    "permission": "Attribute"
+  },
+  {
+    "feature_name": "Coupons",
+    "permission_code": "COUPONS_VIEW",
+    "permission": "Coupons"
+  },
+  {
+    "feature_name": "Purchase",
+    "permission_code": "PURCHASE_CREATE_VIEW",
+    "permission": "Create/View"
+  },
+  {
+    "feature_name": "Purchase",
+    "permission_code": "PURCHASE_EDIT",
+    "permission": "Edit"
+  },
+  {
+    "feature_name": "Purchase",
+    "permission_code": "PURCHASE_DELETE",
+    "permission": "Delete"
+  },
+  {
+    "feature_name": "Purchase",
+    "permission_code": "PURCHASE_RETURN",
+    "permission": "Purchase Return"
+  },
+  {
+    "feature_name": "Manufacture",
+    "permission_code": "MANUFACTURE_VIEW",
+    "permission": "Manufacture"
+  },
+  {
+    "feature_name": "Mixer",
+    "permission_code": "MIXER_VIEW",
+    "permission": "Mixer"
+  },
+  {
+    "feature_name": "Stock Adjustment",
+    "permission_code": "STOCK_ADJUSTMENT_VIEW",
+    "permission": "Stock Adjustment"
+  },
+  {
     "feature_name": "Settings",
-    "permission_code": "VIEW_SETTINGS",
-    "permission": "View Settings"
+    "permission_code": "SETTINGS_GENERAL",
+    "permission": "General Settings"
   },
   {
     "feature_name": "Settings",
-    "permission_code": "UPDATE_SETTINGS",
-    "permission": "Update Settings"
+    "permission_code": "SETTINGS_COURIER",
+    "permission": "Courier"
   },
   {
-    "feature_name": "Reports",
-    "permission_code": "VIEW_REPORTS",
-    "permission": "View Reports"
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_SMS",
+    "permission": "SMS"
   },
   {
-    "feature_name": "Reports",
-    "permission_code": "EXPORT_REPORTS",
-    "permission": "Export Reports"
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_BULK_SMS",
+    "permission": "Bulk SMS"
   },
   {
-    "feature_name": "Inventory Management",
-    "permission_code": "VIEW_INVENTORY",
-    "permission": "View Inventory"
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_EMAIL",
+    "permission": "Email"
   },
   {
-    "feature_name": "Inventory Management",
-    "permission_code": "UPDATE_INVENTORY",
-    "permission": "Update Inventory"
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_IMPORT",
+    "permission": "Import"
   },
   {
-    "feature_name": "Supplier Management",
-    "permission_code": "VIEW_SUPPLIERS",
-    "permission": "View Suppliers"
+    "feature_name": "Report",
+    "permission_code": "REPORT_SUMMARY",
+    "permission": "Report Summary"
   },
   {
-    "feature_name": "Supplier Management",
-    "permission_code": "CREATE_SUPPLIER",
-    "permission": "Create Supplier"
+    "feature_name": "Report",
+    "permission_code": "REPORT_COURIER",
+    "permission": "Courier"
   },
   {
-    "feature_name": "Supplier Management",
-    "permission_code": "UPDATE_SUPPLIER",
-    "permission": "Update Supplier"
+    "feature_name": "Report",
+    "permission_code": "REPORT_ORDERS",
+    "permission": "Orders"
   },
   {
-    "feature_name": "Supplier Management",
-    "permission_code": "DELETE_SUPPLIER",
-    "permission": "Delete Supplier"
+    "feature_name": "Report",
+    "permission_code": "REPORT_REPEAT_CUSTOMERS",
+    "permission": "Repeat Customers"
   },
   {
-    "feature_name": "Support Ticket",
-    "permission_code": "VIEW_SUPPORT_TICKETS",
-    "permission": "View Support Tickets"
+    "feature_name": "Report",
+    "permission_code": "REPORT_PRODUCTS",
+    "permission": "Products"
   },
   {
-    "feature_name": "Support Ticket",
-    "permission_code": "CREATE_SUPPORT_TICKET",
-    "permission": "Create Support Ticket"
+    "feature_name": "Report",
+    "permission_code": "REPORT_POS",
+    "permission": "POS"
   },
   {
-    "feature_name": "Support Ticket",
-    "permission_code": "UPDATE_SUPPORT_TICKET",
-    "permission": "Update Support Ticket"
+    "feature_name": "Report",
+    "permission_code": "REPORT_PRODUCT_DAILY_SALES",
+    "permission": "Product Daily Sales"
   },
   {
-    "feature_name": "Support Ticket",
-    "permission_code": "DELETE_SUPPORT_TICKET",
-    "permission": "Delete Support Ticket"
+    "feature_name": "Report",
+    "permission_code": "REPORT_TOP_RETURN_PRODUCTS",
+    "permission": "Top Return Products"
   },
   {
-    "feature_name": "Stock Adjustment",
-    "permission_code": "VIEW_STOCK_ADJUSTMENTS",
-    "permission": "View Stock Adjustments"
+    "feature_name": "Report",
+    "permission_code": "REPORT_TOP_PURCHASED_PRODUCTS",
+    "permission": "Top Purchased Products"
   },
   {
-    "feature_name": "Stock Adjustment",
-    "permission_code": "CREATE_STOCK_ADJUSTMENT",
-    "permission": "Create Stock Adjustment"
+    "feature_name": "Report",
+    "permission_code": "REPORT_LOGIN_HISTORIES",
+    "permission": "Login Histories"
   },
   {
-    "feature_name": "Stock Adjustment",
-    "permission_code": "UPDATE_STOCK_ADJUSTMENT",
-    "permission": "Update Stock Adjustment"
+    "feature_name": "Report",
+    "permission_code": "REPORT_EMPLOYEE_ACTIVITY",
+    "permission": "Employee Activity"
   },
   {
-    "feature_name": "Stock Adjustment",
-    "permission_code": "DELETE_STOCK_ADJUSTMENT",
-    "permission": "Delete Stock Adjustment"
+    "feature_name": "Report",
+    "permission_code": "REPORT_ORDERS_BY_EMPLOYEE",
+    "permission": "Orders by Employee"
+  },
+  {
+    "feature_name": "Other Expense",
+    "permission_code": "OTHER_EXPENSE_VIEW",
+    "permission": "Other Expense"
+  },
+  {
+    "feature_name": "Other Incomes",
+    "permission_code": "OTHER_INCOMES_VIEW",
+    "permission": "Other Incomes"
+  },
+  {
+    "feature_name": "Role Permission",
+    "permission_code": "ROLE_PERMISSION_VIEW",
+    "permission": "Role Permission"
+  },
+  {
+    "feature_name": "Recycle Bin",
+    "permission_code": "RECYCLE_BIN_VIEW",
+    "permission": "Recycle Bin"
+  },
+  {
+    "feature_name": "Supplier",
+    "permission_code": "SUPPLIER_ADD",
+    "permission": "Add Supplier"
+  },
+  {
+    "feature_name": "Admin",
+    "permission_code": "ADMIN_MANAGE",
+    "permission": "Create/Edit/Delete"
+  },
+  {
+    "feature_name": "Admin",
+    "permission_code": "ADMIN_ANALYTICS",
+    "permission": "Analytics"
+  },
+  {
+    "feature_name": "Admin",
+    "permission_code": "ADMIN_ORDER_DISTRIBUTION_SWITCH",
+    "permission": "Order Distribution Switch"
+  },
+  {
+    "feature_name": "Billing",
+    "permission_code": "BILLING_VIEW",
+    "permission": "Billing"
+  },
+  {
+    "feature_name": "Dashboard",
+    "permission_code": "DASHBOARD_GRAPH",
+    "permission": "Dashboard Graphs"
+  },
+  {
+    "feature_name": "Dashboard",
+    "permission_code": "DASHBOARD_PROFIT",
+    "permission": "Dashboard Stats Card"
+  },
+  {
+    "feature_name": "Others",
+    "permission_code": "OTHERS_IP_MOBILE_BLOCKED",
+    "permission": "IP/Mobile Blocked"
+  },
+  {
+    "feature_name": "Others",
+    "permission_code": "OTHERS_DATA_EXPORT",
+    "permission": "Data Export"
+  },
+  {
+    "feature_name": "Brands",
+    "permission_code": "BRANDS_VIEW",
+    "permission": "View brands page"
+  },
+  {
+    "feature_name": "Campaign",
+    "permission_code": "CAMPAIGN_MANAGE",
+    "permission": "Campaign Manage"
+  },
+  {
+    "feature_name": "Collection",
+    "permission_code": "COLLECTION_MANAGE",
+    "permission": "Collection Manage"
+  },
+  {
+    "feature_name": "Support",
+    "permission_code": "SUPPORT_MANAGE",
+    "permission": "Support Manage"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_GATEWAY",
+    "permission": "Payment Gateway"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_INVOICE",
+    "permission": "Invoice Settings"
+  },
+  {
+    "feature_name": "Content Management",
+    "permission_code": "CONTENT_MANAGEMENT_MANAGE",
+    "permission": "Content Management"
+  },
+  {
+    "feature_name": "Loss Profit",
+    "permission_code": "DAILY_LOSS_PROFIT_VIEW",
+    "permission": "Loss Profit"
+  },
+  {
+    "feature_name": "Loss Profit",
+    "permission_code": "LOSS_PROFIT_CALCULATED_VALUE",
+    "permission": "See Calculated Value"
+  },
+  {
+    "feature_name": "Others",
+    "permission_code": "OTHERS_FRAUD_CHECKER",
+    "permission": "Fraud Checker"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "EXPORT_ORDER_DATA",
+    "permission": "Export Order Data"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ORDER_SEND_SMS",
+    "permission": "Order Send SMS"
+  },
+  {
+    "feature_name": "Incomplete Order",
+    "permission_code": "INCOMPLETE_ORDER_VIEW",
+    "permission": "Incomplete Order View"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "BLOCK_CUSTOMER_VIEW",
+    "permission": "Order Block Customer"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "WHITE_LIST_CUSTOMER_VIEW",
+    "permission": "Order White List View"
+  },
+  {
+    "feature_name": "Highlight",
+    "permission_code": "HIGHLIGHT_VIEW",
+    "permission": "Highlight View"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_ORDER_LIMITER",
+    "permission": "Order Limiter"
+  },
+  {
+    "feature_name": "Settings",
+    "permission_code": "SETTINGS_SITE",
+    "permission": "Site Settings"
+  },
+  {
+    "feature_name": "Dashboard",
+    "permission": "Dashboard",
+    "permission_code": "DASHBOARD_VIEW"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "UPDATE_STATUS",
+    "permission": "Bulk Update Status"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "UPDATE_STATUS_SINGLE",
+    "permission": "Single Order Status Update"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "APPROVED_COD_CHANGE",
+    "permission": "Approve COD Change"
+  },
+  {
+    "feature_name": "Order",
+    "permission_code": "ADD_PAYMENT",
+    "permission": "Add Payment"
+  },
+  {
+    "feature_name": "Follow Ups",
+    "permission_code": "FOLLOW_UPS",
+    "permission": "Product Follow Ups"
+  },
+  {
+    "feature_name": "Product",
+    "permission_code": "PRODUCT_CREATE",
+    "permission": "Product Create"
+  },
+  {
+    "feature_name": "Product",
+    "permission_code": "PRODUCT_EDIT",
+    "permission": "Product Edit"
+  },
+  {
+    "feature_name": "Product",
+    "permission_code": "PRODUCT_DELETE",
+    "permission": "Product Delete"
   }
 ]
