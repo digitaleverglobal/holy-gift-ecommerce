@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Package } from "lucide-react";
 import { ProductVariant } from "../types/pos.types";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ProductCardProps {
   variant: ProductVariant;
@@ -35,7 +36,9 @@ export function ProductCard({
             // variant.variant_wise_image.length > 0 ? (
             <Image
               // src={variant.variant_wise_image[0]}
-              src={variant.product_id?.images?.[0] || "/placeholder.svg"}
+              src={
+                getFullUrl(variant.product_id.images[0]) ?? "/placeholder.svg"
+              }
               alt={variant.product_id.title}
               height={200}
               width={200}

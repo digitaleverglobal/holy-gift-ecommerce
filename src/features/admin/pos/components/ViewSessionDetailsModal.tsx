@@ -102,11 +102,11 @@ export function ViewSessionDetailsModal({
   const fetchOrders = async (page: number) => {
     setLoading(true);
     try {
-      const response = await getPOSSessionOrders(
+      const response = (await getPOSSessionOrders(
         session._id.toString(),
         page,
         10
-      );
+      )) as { success: boolean; data: SessionOrdersData };
       if (response.success) {
         setOrdersData(response.data);
       }
