@@ -29,6 +29,7 @@ import {
   SearchIcon,
 } from "lucide-react";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface NavigationLink {
   href: string;
@@ -340,7 +341,7 @@ function MainNavigation({
                 {activeNavbarItems.map((item) => {
                   const isActive =
                     pathname === item.slug ||
-                    (item.slug !== "/" && pathname.startsWith(item.slug));
+                    (item.slug !== "/" && pathname?.startsWith(item.slug));
 
                   return (
                     <Link
@@ -379,19 +380,13 @@ function Logo({ siteConfig }: { siteConfig?: ISiteConfig | null }) {
       <div className="flex items-center">
         <div className="w-10 h-10 rounded flex items-center justify-center mr-2">
           <Image
-            src={siteConfig?.logo || "/logo.png"}
+            src={getFullUrl(siteConfig?.logo || "") || "/logo.png"}
             alt="Logo"
             width={40}
             height={40}
             className="w-full h-full object-contain"
           />
         </div>
-        {/* <span
-          className="font-bold text-2xl"
-          style={{ color: navbarTextPrimaryColor }}
-        >
-          HOLY GIFT
-        </span> */}
       </div>
     </Link>
   );
@@ -519,7 +514,10 @@ function DesktopSearchBar({
                             <div className="flex-shrink-0">
                               {suggestion.image ? (
                                 <img
-                                  src={suggestion.image}
+                                  src={
+                                    getFullUrl(suggestion.image || "") ||
+                                    "/logo.png"
+                                  }
                                   alt={suggestion.title}
                                   className="w-12 h-12 object-cover rounded-lg shadow-sm group-hover:shadow-md transition-shadow"
                                 />
@@ -682,7 +680,10 @@ function MobileSearch({
                             <div className="flex-shrink-0">
                               {suggestion.image ? (
                                 <img
-                                  src={suggestion.image}
+                                  src={
+                                    getFullUrl(suggestion.image || "") ||
+                                    "/logo.png"
+                                  }
                                   alt={suggestion.title}
                                   className="w-11 h-11 object-cover rounded-lg shadow-sm group-hover:shadow-md transition-shadow"
                                 />
