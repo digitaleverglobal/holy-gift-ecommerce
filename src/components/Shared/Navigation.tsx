@@ -19,6 +19,7 @@ import {
 
 import { Search, Menu, X, Package, SearchIcon } from "lucide-react";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface SearchSuggestion {
   id: string;
@@ -386,7 +387,7 @@ function MainNavigation({
               {activeNavbarItems.map((item) => {
                 const isActive =
                   pathname === item.slug ||
-                  (item.slug !== "/" && pathname.startsWith(item.slug));
+                  (item.slug !== "/" && pathname?.startsWith(item.slug));
 
                 return (
                   <Link
@@ -449,7 +450,7 @@ function MainNavigation({
                 {activeNavbarItems.map((item) => {
                   const isActive =
                     pathname === item.slug ||
-                    (item.slug !== "/" && pathname.startsWith(item.slug));
+                    (item.slug !== "/" && pathname?.startsWith(item.slug));
 
                   return (
                     <Link
@@ -488,7 +489,7 @@ function Logo({ siteConfig }: { siteConfig?: ISiteConfig | null }) {
       <div className="flex items-center">
         <div className="w-10 h-10 rounded flex items-center justify-center mr-2">
           <Image
-            src={siteConfig?.logo || "/logo.png"}
+            src={getFullUrl(siteConfig?.logo || "/logo.png")}
             alt="Logo"
             width={36}
             height={36}

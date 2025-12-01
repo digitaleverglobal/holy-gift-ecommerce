@@ -6,6 +6,7 @@ import { StaticPagesFooter } from "./StaticPagesFooter";
 import { ISocialLink } from "@/features/admin/content-management/types/social-links.types";
 import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 import SocialIcon from "./SocialIcon";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export function Footer({
   socialLinks,
@@ -38,7 +39,7 @@ export function Footer({
             <div className="flex items-center space-x-3">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded flex items-center justify-center">
                 <Image
-                  src={siteConfig?.logo || "/logo.png"}
+                  src={getFullUrl(siteConfig?.logo || "/logo.png")}
                   alt="Logo"
                   width={36}
                   height={36}
