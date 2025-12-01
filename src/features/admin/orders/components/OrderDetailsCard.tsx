@@ -43,6 +43,15 @@ export default function OrderDetailsCard({
   errors,
 }: OrderDetailsCardProps) {
   const [orderStatusOpen, setOrderStatusOpen] = useState(false);
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setAttachmentFile(file);
+      setValue("attachment", file);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -55,10 +64,15 @@ export default function OrderDetailsCard({
             type="file"
             accept="image/*,.pdf,.doc,.docx"
             className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium"
-            {...register("attachment")}
+            onChange={handleFileChange}
           />
           <Upload className="h-4 w-4 text-muted-foreground" />
         </div>
+        {attachmentFile && (
+          <p className="text-sm text-muted-foreground mt-1">
+            Selected: {attachmentFile.name}
+          </p>
+        )}
         {errors.attachment && (
           <p className="text-sm text-destructive mt-1">Attachment error</p>
         )}

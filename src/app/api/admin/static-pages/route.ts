@@ -13,6 +13,7 @@ import {
 } from "@/features/admin/static-page/validation/static-page.validation";
 import { StaticPageModel } from "@/features/admin/static-page/schema/static-page.schema";
 import { StatusCodes } from "http-status-codes";
+import { uploadToSpaces } from "@/lib/uploadToCloud";
 
 export async function GET(request: NextRequest) {
   try {
@@ -87,11 +88,27 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Validate request body
-    const staticPageData = await validateRequestBody(
-      request,
-      createStaticPageSchema
-    );
+    // Parse FormData
+    const formData = await request.formData();
+    const coverImageFile = formData.get("cover_image_file") as File | null;
+
+    // Extract other fields
+    const staticPageData: any = {
+      page_title: formData.get("page_title") as string,
+      slug: (formData.get("slug") as string) || undefined,
+      content: formData.get("content") as string,
+      is_active: formData.get("is_active") === "true",
+      video_url: (formData.get("video_url") as string) || undefined,
+    };
+
+    // Upload cover image if provided
+    if (coverImageFile) {
+      const uploadResult = await uploadToSpaces({
+        file: coverImageFile,
+        folderName: "static-pages",
+      });
+      staticPageData.cover_image = uploadResult.relativePath;
+    }
 
     // Connect to database
     await connectToDatabase();

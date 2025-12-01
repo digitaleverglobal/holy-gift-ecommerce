@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { IStaticPage } from "../types/static-page.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ViewStaticPageProps {
   pageData: IStaticPage;
@@ -108,7 +109,9 @@ export default function ViewStaticPage({ pageData }: ViewStaticPageProps) {
                     <h4 className="text-sm font-medium mb-2">Cover Image</h4>
                     <div className="border rounded-lg overflow-hidden">
                       <img
-                        src={pageData.cover_image}
+                        src={
+                          getFullUrl(pageData.cover_image) || "/placeholder.jpg"
+                        }
                         alt={pageData.page_title}
                         className="w-full h-48 object-cover"
                         onError={(e) => {

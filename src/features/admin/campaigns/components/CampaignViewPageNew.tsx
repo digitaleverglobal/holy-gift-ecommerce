@@ -29,6 +29,7 @@ import {
 import { Campaign } from "../types/campaign.types";
 import { campaignsApi } from "../lib/api/campaign";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface CampaignViewPageProps {
   campaign: Campaign;
@@ -357,7 +358,7 @@ export default function CampaignViewPageNew({
                         >
                           {variant.product_id?.images?.[0] ? (
                             <img
-                              src={variant.product_id.images[0]}
+                              src={getFullUrl(variant.product_id.images[0])}
                               alt={variant.product_id.title}
                               className="w-16 h-16 object-cover rounded-md"
                             />
@@ -439,7 +440,9 @@ export default function CampaignViewPageNew({
                     {/* Main Cover Image Display */}
                     <div className="relative">
                       <img
-                        src={campaign.cover_images[currentImageIndex]}
+                        src={getFullUrl(
+                          campaign.cover_images[currentImageIndex]
+                        )}
                         alt={`Cover image ${currentImageIndex + 1}`}
                         className="w-full h-48 object-cover rounded-lg"
                       />
@@ -483,7 +486,7 @@ export default function CampaignViewPageNew({
                             }`}
                           >
                             <img
-                              src={image}
+                              src={getFullUrl(image)}
                               alt={`Cover ${index + 1}`}
                               className="w-full h-full object-cover"
                             />
@@ -545,7 +548,9 @@ export default function CampaignViewPageNew({
                   {/* Main Gallery Image Display */}
                   <div className="relative">
                     <img
-                      src={campaign.gallery_images[currentGalleryIndex]}
+                      src={getFullUrl(
+                        campaign.gallery_images[currentGalleryIndex]
+                      )}
                       alt={`Gallery image ${currentGalleryIndex + 1}`}
                       className="w-full h-48 object-cover rounded-lg"
                     />
@@ -666,7 +671,7 @@ export default function CampaignViewPageNew({
                           {section.images.map((image, imageIndex) => (
                             <div key={imageIndex} className="space-y-2">
                               <img
-                                src={image}
+                                src={getFullUrl(image)}
                                 alt={`${section.title} image ${imageIndex + 1}`}
                                 className="w-full h-24 object-cover rounded-lg border"
                               />

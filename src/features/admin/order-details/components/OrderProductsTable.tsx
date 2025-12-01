@@ -33,6 +33,7 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { IProductVariantForModal } from "../types/product-variant";
 import { addFollowups } from "../server/addFollowups";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface OrderProductsTableProps {
   products: IOrderProduct[];
@@ -246,7 +247,7 @@ export function OrderProductsTable({
                     <TableCell>
                       <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200">
                         <Image
-                          src={product.image}
+                          src={getFullUrl(product.image)}
                           alt={product.name}
                           fill
                           className="object-cover"

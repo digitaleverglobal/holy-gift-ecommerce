@@ -16,6 +16,7 @@ import {
 } from "@/features/admin/hero-section/validation/hero-section.validation";
 import { HeroSectionModel } from "@/features/admin/hero-section/schema/hero-section.schema";
 import { StatusCodes } from "http-status-codes";
+import { uploadToSpaces } from "@/lib/uploadToCloud";
 
 export async function GET(request: NextRequest) {
   try {
@@ -130,33 +131,52 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Validate request body
-    const heroSectionData = await validateRequestBody(
-      request,
-      createHeroSectionSchema
-    );
+    // Parse FormData
+    const formData = await request.formData();
 
-    // Clean up undefined featured products (remove fields that are undefined)
-    const cleanedData: any = {
-      banner_image: heroSectionData.banner_image,
-      status: heroSectionData.status,
+    // Extract banner image file
+    const bannerImageFile = formData.get("banner_image_file") as File | null;
+
+    if (!bannerImageFile) {
+      throw new BadRequestError("Banner image is required");
+    }
+
+    // Upload banner image to DigitalOcean Spaces
+    const uploadResult = await uploadToSpaces({
+      file: bannerImageFile,
+      folderName: "hero-sections",
+    });
+
+    if (!uploadResult.success) {
+      throw new BadRequestError("Failed to upload banner image");
+    }
+
+    // Build hero section data from form fields
+    const heroSectionData: any = {
+      banner_image: uploadResult.relativePath,
+      status: formData.get("status") || "active",
     };
 
-    if (heroSectionData.feature_product_1) {
-      cleanedData.feature_product_1 = heroSectionData.feature_product_1;
+    // Add featured products if provided
+    const featureProduct1 = formData.get("feature_product_1") as string | null;
+    const featureProduct2 = formData.get("feature_product_2") as string | null;
+    const featureProduct3 = formData.get("feature_product_3") as string | null;
+
+    if (featureProduct1 && featureProduct1.trim() !== "") {
+      heroSectionData.feature_product_1 = featureProduct1;
     }
-    if (heroSectionData.feature_product_2) {
-      cleanedData.feature_product_2 = heroSectionData.feature_product_2;
+    if (featureProduct2 && featureProduct2.trim() !== "") {
+      heroSectionData.feature_product_2 = featureProduct2;
     }
-    if (heroSectionData.feature_product_3) {
-      cleanedData.feature_product_3 = heroSectionData.feature_product_3;
+    if (featureProduct3 && featureProduct3.trim() !== "") {
+      heroSectionData.feature_product_3 = featureProduct3;
     }
 
     // Connect to database
     await connectToDatabase();
 
     // Create hero section using Mongoose model
-    const heroSection = new HeroSectionModel(cleanedData);
+    const heroSection = new HeroSectionModel(heroSectionData);
     await heroSection.save();
 
     return createSuccessResponse(heroSection.toJSON(), StatusCodes.CREATED);

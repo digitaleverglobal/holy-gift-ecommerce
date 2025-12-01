@@ -50,6 +50,7 @@ import { toast } from "sonner";
 import { ProductWithVariant } from "../../purchase/types/purchase.types";
 import ProductSearch from "../../purchase/components/ProductSearch";
 import { createStockAdjustment } from "../lib/stockMutation";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 const stockAdjustmentSchema = z.object({
   note: z.string().optional(),
@@ -309,7 +310,10 @@ export default function CreateStockAdjustmentPage() {
                             <TableCell className="py-4">
                               <div className="relative">
                                 <Image
-                                  src={field.image || "/productPlaceholder.png"}
+                                  src={
+                                    getFullUrl(field.image!) ||
+                                    "/productPlaceholder.png"
+                                  }
                                   alt={field.name || "Product Image"}
                                   height={48}
                                   width={48}

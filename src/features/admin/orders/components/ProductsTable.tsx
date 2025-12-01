@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ProductsTableProps {
   register: UseFormRegister<OrderFormData>;
@@ -192,7 +193,10 @@ export default function ProductsTable({
                       <TableCell>
                         <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200">
                           <Image
-                            src={field.image || "/productPlaceholder.png"}
+                            src={
+                              getFullUrl(field.image!) ||
+                              "/productPlaceholder.png"
+                            }
                             alt={field.name || "Product"}
                             fill
                             className="object-cover"

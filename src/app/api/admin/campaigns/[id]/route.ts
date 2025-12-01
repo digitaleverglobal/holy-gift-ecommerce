@@ -17,10 +17,11 @@ import {
   updateCampaignedProductStatus,
   removeCampaignedProductStatus,
 } from "@/features/admin/campaigns/lib/utils/campaignProductUtils";
+import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
 import mongoose from "mongoose";
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -80,28 +81,178 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       throw new BadRequestError("Invalid campaign ID format");
     }
 
-    // Validate request body
-    const updateData = await validateRequestBody(request, updateCampaignSchema);
-
     // Connect to database
     await connectToDatabase();
 
+    // Get the existing campaign
+    const existingCampaign = await CampaignModel.findById(id);
+    if (!existingCampaign) {
+      throw new NotFoundError("Campaign not found");
+    }
+
+    // Check if request is FormData
+    const contentType = request.headers.get("content-type");
+    let updateData: any;
+
+    if (contentType?.includes("multipart/form-data")) {
+      const formData = await request.formData();
+
+      // Extract cover image files
+      const coverImageFiles = formData.getAll("cover_image_files") as File[];
+      const existingCoverImages = formData.getAll(
+        "existing_cover_images"
+      ) as string[];
+      const coverImageUrls: string[] = [...existingCoverImages];
+
+      // Delete removed cover images
+      const originalCoverImages = existingCampaign.cover_images || [];
+      const removedCoverImages = originalCoverImages.filter(
+        (url: string) => !existingCoverImages.includes(url)
+      );
+      for (const imageUrl of removedCoverImages) {
+        try {
+          await deleteFromSpaces(imageUrl);
+        } catch (error) {
+          console.warn("Failed to delete cover image:", imageUrl);
+        }
+      }
+
+      // Upload new cover images
+      if (coverImageFiles.length > 0) {
+        for (const file of coverImageFiles) {
+          if (file.size > 0) {
+            const uploadResult = await uploadToSpaces({
+              file,
+              folderName: "campaigns/covers",
+            });
+            if (uploadResult.success && uploadResult.relativePath) {
+              coverImageUrls.push(uploadResult.relativePath);
+            }
+          }
+        }
+      }
+
+      // Process gallery sections
+      const gallerySections: any[] = [];
+      const sectionMap = new Map<number, any>();
+
+      // Collect section data
+      for (const [key, value] of formData.entries()) {
+        const match = key.match(/gallery_sections\[(\d+)\]\[(\w+)\]/);
+        if (match) {
+          const sectionIndex = parseInt(match[1]);
+          const fieldName = match[2];
+
+          if (!sectionMap.has(sectionIndex)) {
+            sectionMap.set(sectionIndex, {
+              titles: [],
+              images: [],
+              imageFiles: [],
+              existingImages: [],
+            });
+          }
+
+          const section = sectionMap.get(sectionIndex);
+
+          if (fieldName === "titles") {
+            section.titles.push(value);
+          } else if (fieldName === "images" && value instanceof File) {
+            section.imageFiles.push(value);
+          } else if (fieldName === "existing_images") {
+            section.existingImages.push(value);
+          }
+        }
+      }
+
+      // Process each gallery section
+      for (const [sectionIndex, section] of sectionMap.entries()) {
+        const sectionImageUrls: string[] = [...section.existingImages];
+
+        // Delete removed gallery images for this section
+        const originalSection =
+          existingCampaign.gallery_sections?.[sectionIndex];
+        if (originalSection?.images) {
+          const removedImages = originalSection.images.filter(
+            (url: string) => !section.existingImages.includes(url)
+          );
+          for (const imageUrl of removedImages) {
+            try {
+              await deleteFromSpaces(imageUrl);
+            } catch (error) {
+              console.warn("Failed to delete gallery image:", imageUrl);
+            }
+          }
+        }
+
+        // Upload new images
+        for (const file of section.imageFiles) {
+          if (file.size > 0) {
+            const uploadResult = await uploadToSpaces({
+              file,
+              folderName: "campaigns/gallery",
+            });
+            if (uploadResult.success && uploadResult.relativePath) {
+              sectionImageUrls.push(uploadResult.relativePath);
+            }
+          }
+        }
+
+        if (section.titles.length > 0 && sectionImageUrls.length > 0) {
+          gallerySections.push({
+            title: section.titles[0],
+            titles: section.titles,
+            images: sectionImageUrls,
+            image_titles: [],
+          });
+        }
+      }
+
+      // Build update data from FormData
+      const regularPrice = parseFloat(formData.get("regular_price") as string);
+      const offerPriceStr = formData.get("offer_price") as string;
+      const offerPrice = offerPriceStr ? parseFloat(offerPriceStr) : undefined;
+
+      // Validate offer_price here before sending to Mongoose
+      if (
+        offerPrice !== undefined &&
+        offerPrice > 0 &&
+        offerPrice >= regularPrice
+      ) {
+        throw new BadRequestError(
+          "Offer price must be less than regular price"
+        );
+      }
+
+      updateData = {
+        titles: formData.getAll("titles"),
+        cover_content_type: formData.get("cover_content_type"),
+        cover_images: coverImageUrls,
+        cover_youtube_urls: formData.getAll("cover_youtube_urls"),
+        gallery_sections: gallerySections,
+        gallery_images: [],
+        gallery_image_titles: [],
+        regular_price: regularPrice,
+        offer_price: offerPrice,
+        is_show_home_page: formData.get("is_show_home_page") === "true",
+        ending_date: formData.get("ending_date"),
+        product_variants: formData.getAll("product_variants"),
+        status: formData.get("status") || "active",
+      };
+    } else {
+      // Handle JSON request (backward compatibility)
+      updateData = await validateRequestBody(request, updateCampaignSchema);
+    }
+
     // Check if titles are being updated and already exist
     if (updateData.titles) {
-      const existingCampaign = await CampaignModel.findOne({
+      const duplicateCampaign = await CampaignModel.findOne({
         titles: { $in: updateData.titles },
         _id: { $ne: id },
       });
 
-      if (existingCampaign) {
+      if (duplicateCampaign) {
         throw new BadRequestError("One or more campaign titles already exist");
       }
-    }
-
-    // Get the existing campaign to compare product variants
-    const existingCampaign = await CampaignModel.findById(id);
-    if (!existingCampaign) {
-      throw new NotFoundError("Campaign not found");
     }
 
     // Update campaign

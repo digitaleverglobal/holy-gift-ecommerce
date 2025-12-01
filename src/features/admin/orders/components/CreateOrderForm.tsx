@@ -259,62 +259,90 @@ export default function CreateOrderForm() {
       }
 
       // Prepare data for API
-      const orderData = {
-        mobile: values.mobile,
-        alternativeNumber: values.alternativeNumber,
-        name: values.name,
-        email: values.email,
-        address: values.address,
-        district: values.district,
-        thana: values.thana,
-        orderSource: values.orderSource,
-        orderTag: values.orderTag,
-        customerTag: values.customerTag,
-        products: values.products.map((product) => ({
-          productId: product.productId,
-          variantId: product.variantId,
-          name: product.name,
-          sku: product.sku,
-          quantity: product.quantity,
-          unitPrice: product.unitPrice,
-          discount: product.discount || 0,
-          discountType: product.discountType || "amount",
-          subtotal: product.subtotal || 0,
-        })),
-        orderStatus: values.orderStatus,
-        orderNote: values.orderNote,
-        staffNote: values.staffNote,
-        packingNote: values.packingNote,
-        date: values.date,
-        referenceNo: values.referenceNo,
-        subtotal: values.subtotal || 0,
-        discountAmount: values.discountAmount || 0,
-        discountType: values.discountType || "amount",
-        shipping: values.shipping || 0,
-        grandTotal: values.grandTotal || 0,
-        advancePayment: values.advancePayment || 0,
-        courierChargedToMe: values.courierChargedToMe || 0,
+      const formData = new FormData();
 
-        // Coupon fields
-        couponCode: values.couponCode,
-        couponAmount: values.couponAmount || 0,
-        couponType: values.couponType || "amount",
+      // Add basic fields
+      formData.append("mobile", values.mobile);
+      formData.append("alternativeNumber", values.alternativeNumber || "");
+      formData.append("name", values.name);
+      formData.append("email", values.email || "");
+      formData.append("address", values.address);
+      formData.append("district", values.district || "");
+      formData.append("thana", values.thana || "");
+      formData.append("orderSource", values.orderSource || "");
+      formData.append("orderTag", values.orderTag || "");
+      formData.append("customerTag", values.customerTag || "");
 
-        // Payments - transform to API format (remove id and date fields)
-        payments: (values.payments || []).map((payment) => ({
-          amount: payment.amount,
-          payment_method: payment.payment_method,
-          note: payment.note || "",
-        })),
-      };
+      // Add products as JSON string
+      formData.append(
+        "products",
+        JSON.stringify(
+          values.products.map((product) => ({
+            productId: product.productId,
+            variantId: product.variantId,
+            name: product.name,
+            sku: product.sku,
+            quantity: product.quantity,
+            unitPrice: product.unitPrice,
+            discount: product.discount || 0,
+            discountType: product.discountType || "amount",
+            subtotal: product.subtotal || 0,
+          }))
+        )
+      );
+
+      // Add order details
+      formData.append("orderStatus", values.orderStatus);
+      formData.append("orderNote", values.orderNote || "");
+      formData.append("staffNote", values.staffNote || "");
+      formData.append("packingNote", values.packingNote || "");
+      formData.append("date", values.date);
+      formData.append("referenceNo", values.referenceNo || "");
+
+      // Add financial fields
+      formData.append("subtotal", (values.subtotal || 0).toString());
+      formData.append(
+        "discountAmount",
+        (values.discountAmount || 0).toString()
+      );
+      formData.append("discountType", values.discountType || "amount");
+      formData.append("shipping", (values.shipping || 0).toString());
+      formData.append("grandTotal", (values.grandTotal || 0).toString());
+      formData.append(
+        "advancePayment",
+        (values.advancePayment || 0).toString()
+      );
+      formData.append(
+        "courierChargedToMe",
+        (values.courierChargedToMe || 0).toString()
+      );
+
+      // Add coupon fields
+      formData.append("couponCode", values.couponCode || "");
+      formData.append("couponAmount", (values.couponAmount || 0).toString());
+      formData.append("couponType", values.couponType || "amount");
+
+      // Add payments as JSON string
+      formData.append(
+        "payments",
+        JSON.stringify(
+          (values.payments || []).map((payment) => ({
+            amount: payment.amount,
+            payment_method: payment.payment_method,
+            note: payment.note || "",
+          }))
+        )
+      );
+
+      // Add attachment file if present
+      if (values.attachment && values.attachment instanceof File) {
+        formData.append("attachment_file", values.attachment);
+      }
 
       // Make API call
       const response = await fetch("/api/admin/order", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(orderData),
+        body: formData,
       });
 
       const result = await response.json();

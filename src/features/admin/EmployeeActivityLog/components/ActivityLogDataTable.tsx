@@ -40,6 +40,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IEmployeeActivityLog } from "../types/employeeActivity.type";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ActivityLogDataTableProps {
   data: IEmployeeActivityLog[];
@@ -163,7 +164,7 @@ export function ActivityLogDataTable({
           <div className="flex items-center space-x-2 cursor-pointer hover:bg-muted/50 p-1 rounded transition-colors">
             <Avatar className="h-8 w-8">
               <AvatarImage
-                src={user.image || "/placeholder.svg"}
+                src={getFullUrl(user.image!) || "/placeholder.svg"}
                 alt={user.name || user.email}
               />
               <AvatarFallback>

@@ -6,10 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useDropzone } from "react-dropzone";
 import { cn } from "@/lib/utils";
-import {
-  deleteFromCloudinaryByUrl,
-  uploadToCloudinary,
-} from "@/lib/cloudinary";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 import {
   Dialog,
@@ -197,73 +194,69 @@ export function EditHeroSectionDialog({
     if (!heroSectionId) return;
 
     setIsSubmitting(true);
-    let imageUrl: string | undefined;
 
     try {
-      // Upload new image if provided
+      // Create FormData for file upload
+      const formData = new FormData();
+
+      // Add existing banner image path if no new image
+      formData.append("existingBannerImage", currentImageUrl || "");
+
+      // Add new banner image file if provided
       if (bannerImage) {
-        try {
-          imageUrl = await uploadToCloudinary(bannerImage);
-          // Delete old image if exists
-          if (currentImageUrl) {
-            try {
-              await deleteFromCloudinaryByUrl(currentImageUrl);
-            } catch (cleanupError) {
-              console.error("Failed to cleanup old image:", cleanupError);
-            }
-          }
-        } catch (error) {
-          console.error("Image upload failed:", error);
-          toast.error("Failed to upload banner image. Please try again.");
-          setIsSubmitting(false);
-          return;
-        }
+        formData.append("banner_image_file", bannerImage);
       }
 
-      const submitData: UpdateHeroSectionRequest = {
-        banner_image: imageUrl || currentImageUrl,
-        feature_product_1:
-          data.feature_product_1 &&
-          data.feature_product_1 !== "none" &&
-          data.feature_product_1.trim() !== ""
-            ? data.feature_product_1
-            : undefined,
-        feature_product_2:
-          data.feature_product_2 &&
-          data.feature_product_2 !== "none" &&
-          data.feature_product_2.trim() !== ""
-            ? data.feature_product_2
-            : undefined,
-        feature_product_3:
-          data.feature_product_3 &&
-          data.feature_product_3 !== "none" &&
-          data.feature_product_3.trim() !== ""
-            ? data.feature_product_3
-            : undefined,
-        status: data.status,
-      };
+      // Add featured products (only if selected)
+      if (
+        data.feature_product_1 &&
+        data.feature_product_1 !== "none" &&
+        data.feature_product_1.trim() !== ""
+      ) {
+        formData.append("feature_product_1", data.feature_product_1);
+      }
+      if (
+        data.feature_product_2 &&
+        data.feature_product_2 !== "none" &&
+        data.feature_product_2.trim() !== ""
+      ) {
+        formData.append("feature_product_2", data.feature_product_2);
+      }
+      if (
+        data.feature_product_3 &&
+        data.feature_product_3 !== "none" &&
+        data.feature_product_3.trim() !== ""
+      ) {
+        formData.append("feature_product_3", data.feature_product_3);
+      }
 
-      const response = await updateHeroSection(heroSectionId, submitData);
+      // Add status (with default if not provided)
+      formData.append("status", data.status || "active");
 
-      if (response.success) {
+      // Send FormData to API
+      const response = await fetch(`/api/admin/hero-section/${heroSectionId}`, {
+        method: "PUT",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to update hero section"
+        );
+      }
+
+      const result = await response.json();
+      if (result.success) {
         toast.success("Hero section updated successfully");
         onSubmit();
         onOpenChange(false);
+      } else {
+        throw new Error(result.message || "Failed to update hero section");
       }
     } catch (error: any) {
       console.error("Error updating hero section:", error);
-      toast.error(
-        error.response?.data?.error?.message || "Failed to update hero section"
-      );
-
-      // Cleanup uploaded image if update fails
-      if (imageUrl) {
-        try {
-          await deleteFromCloudinaryByUrl(imageUrl);
-        } catch (cleanupError) {
-          console.error("Failed to cleanup image:", cleanupError);
-        }
-      }
+      toast.error(error.message || "Failed to update hero section");
     } finally {
       setIsSubmitting(false);
     }

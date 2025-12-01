@@ -22,6 +22,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Zod Schema Definition
 const returnPurchaseSchema = z
@@ -390,7 +391,7 @@ const ReturnPurchaseFormContent = ({
   const returnedAmountDifference = useMemo(() => {
     return supplierReturnedAmount - returnTotal;
   }, [supplierReturnedAmount, returnTotal]);
-
+  console.log("jjjj", selectedItems);
   return (
     <div className="grid gap-6 py-4">
       {/* Product Variant Selection */}
@@ -423,7 +424,7 @@ const ReturnPurchaseFormContent = ({
               >
                 <div className="flex-shrink-0 w-12 h-12 relative">
                   <Image
-                    src={variant.image}
+                    src={getFullUrl(variant.image) || "/placeholder-image.jpg"}
                     alt={variant.title}
                     fill
                     className="object-cover rounded"

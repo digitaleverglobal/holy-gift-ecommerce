@@ -17,6 +17,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export type SelectComboWithSearchOption = {
   value: string;
@@ -201,7 +202,7 @@ export function SelectComboWithSearch({
                         {opt.image && (
                           <div className="flex-shrink-0 w-12 h-12 rounded-md overflow-hidden bg-gray-100">
                             <img
-                              src={opt.image}
+                              src={getFullUrl(opt.image)}
                               alt={opt.label}
                               className="w-full h-full object-cover"
                               onError={(e) => {

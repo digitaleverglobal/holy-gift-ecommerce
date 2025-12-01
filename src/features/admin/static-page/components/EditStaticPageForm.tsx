@@ -38,10 +38,7 @@ import { useRouter } from "next/navigation";
 import { RichTextEditor } from "@/features/admin/categories/components/RichTextEditor";
 import { staticPageService } from "../lib/staticPageService";
 import { IStaticPage } from "../types/static-page.types";
-import {
-  uploadToCloudinary,
-  deleteFromCloudinaryByUrl,
-} from "@/lib/cloudinary";
+import { getFullUrl } from "@/lib/uploadToCloud";
 import { isValidVideoUrl, getVideoPlatform } from "@/lib/video-utils";
 
 // Form validation schema
@@ -119,17 +116,9 @@ export default function EditStaticPageForm({
     }
   };
 
-  const removeExistingCoverImage = async () => {
-    if (!existingCoverImage) return;
-
-    try {
-      await deleteFromCloudinaryByUrl(existingCoverImage);
-      setExistingCoverImage("");
-      toast.success("Cover image removed successfully");
-    } catch (error) {
-      console.error("Failed to remove cover image:", error);
-      toast.error("Failed to remove cover image");
-    }
+  const removeExistingCoverImage = () => {
+    setExistingCoverImage("");
+    toast.success("Cover image will be removed on save");
   };
 
   // Clean up object URLs
@@ -144,38 +133,47 @@ export default function EditStaticPageForm({
   const onSubmit = async (data: EditStaticPageForm) => {
     setIsSubmitting(true);
     try {
-      let coverImageUrl = existingCoverImage;
+      // Create FormData for file upload
+      const formData = new FormData();
 
-      // Upload new cover image if file is selected
+      // Add existing cover image path
+      formData.append("existingCoverImage", existingCoverImage || "");
+
+      // Add new cover image file if selected
       if (coverImageFile) {
-        // Delete existing image if present
-        if (existingCoverImage) {
-          try {
-            await deleteFromCloudinaryByUrl(existingCoverImage);
-          } catch (error) {
-            console.warn("Failed to delete existing image:", error);
-          }
-        }
-        coverImageUrl = await uploadToCloudinary(coverImageFile);
+        formData.append("cover_image_file", coverImageFile);
       }
 
-      // Remove empty strings for optional fields
-      const submitData = {
-        ...data,
-        cover_image: coverImageUrl || undefined,
-        video_url: data.video_url || undefined,
-      };
+      // Add form fields
+      formData.append("page_title", data.page_title);
+      formData.append("slug", data.slug);
+      formData.append("content", data.content);
+      formData.append("is_active", String(data.is_active));
 
-      const response = await staticPageService.update(
-        String(pageData._id),
-        submitData
-      );
+      // Add video URL if provided
+      if (data.video_url) {
+        formData.append("video_url", data.video_url);
+      }
 
-      if (response.success) {
+      // Send FormData to API
+      const response = await fetch(`/api/admin/static-pages/${pageData._id}`, {
+        method: "PUT",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to update static page"
+        );
+      }
+
+      const result = await response.json();
+      if (result.success) {
         toast.success("Static page updated successfully!");
         router.push("/admin/content-management/static-pages");
       } else {
-        toast.error(response.message || "Failed to update static page");
+        throw new Error(result.message || "Failed to update static page");
       }
     } catch (error: any) {
       toast.error(
@@ -288,7 +286,7 @@ export default function EditStaticPageForm({
                       {existingCoverImage && !coverImageFile && (
                         <div className="relative w-32 h-32">
                           <img
-                            src={existingCoverImage}
+                            src={getFullUrl(existingCoverImage)}
                             alt="Current cover"
                             className="w-full h-full object-cover rounded-md border"
                           />
