@@ -44,8 +44,8 @@ import {
   CreateCampaignFormInput,
 } from "../validation/campaign.validation";
 import { campaignsApi } from "../lib/api/campaign";
-import { uploadToCloudinary } from "@/lib/cloudinary";
 import ProductSearch from "../../purchase/components/ProductSearch";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface FileWithPreview extends File {
   preview: string;
@@ -221,74 +221,81 @@ export default function CreateCampaignPage() {
     setIsSubmitting(true);
 
     try {
-      toast.loading("Uploading cover images...");
+      toast.loading("Preparing campaign data...");
 
-      // Upload cover images to Cloudinary (only if cover_content_type is "images")
-      const coverImageUrls: string[] = [];
-      if (data.cover_content_type === "images") {
-        for (const image of coverImages) {
-          console.log("Uploading cover image:", image.name);
-          const imageUrl = await uploadToCloudinary(image);
-          coverImageUrls.push(imageUrl);
-          console.log("Cover image uploaded:", imageUrl);
-        }
+      // Prepare FormData
+      const formData = new FormData();
+
+      // Add basic fields
+      data.titles
+        .filter((title) => title.trim().length > 0)
+        .forEach((title) => {
+          formData.append("titles", title);
+        });
+
+      if (data.cover_content_type) {
+        formData.append("cover_content_type", data.cover_content_type);
+      }
+      formData.append("regular_price", data.regular_price.toString());
+      if (data.offer_price) {
+        formData.append("offer_price", data.offer_price.toString());
+      }
+      formData.append("is_show_home_page", data.is_show_home_page.toString());
+      if (data.ending_date) {
+        formData.append("ending_date", data.ending_date);
+      }
+      if (data.status) {
+        formData.append("status", data.status);
       }
 
-      // No longer uploading old gallery images (using gallery sections instead)
-      const galleryImageUrls: string[] = [];
+      // Add product variants
+      selectedProducts.forEach((p) => {
+        formData.append("product_variants", p._id);
+      });
+
+      // Add cover images if cover_content_type is "images"
+      if (data.cover_content_type === "images") {
+        coverImages.forEach((image) => {
+          formData.append("cover_image_files", image);
+        });
+      }
+
+      // Add cover YouTube URLs if cover_content_type is "youtube"
+      if (data.cover_content_type === "youtube") {
+        coverYouTubeUrls.forEach((url) => {
+          formData.append("cover_youtube_urls", url);
+        });
+      }
+
+      // Add gallery sections
+      if (gallerySections.length > 0) {
+        gallerySections.forEach((section, sectionIndex) => {
+          const validTitles = section.titles.filter((title) => title.trim());
+          if (validTitles.length > 0 && section.images.length > 0) {
+            // Add section titles
+            validTitles.forEach((title) => {
+              formData.append(
+                `gallery_sections[${sectionIndex}][titles]`,
+                title
+              );
+            });
+
+            // Add section images
+            section.images.forEach((image) => {
+              formData.append(
+                `gallery_sections[${sectionIndex}][images]`,
+                image
+              );
+            });
+          }
+        });
+      }
 
       toast.dismiss();
       toast.loading("Creating campaign...");
 
-      // Upload gallery section images
-      const processedGallerySections = [];
-      if (gallerySections.length > 0) {
-        for (const section of gallerySections) {
-          const validTitles = section.titles.filter((title) => title.trim());
-          if (validTitles.length > 0 && section.images.length > 0) {
-            const sectionImageUrls: string[] = [];
-
-            toast.dismiss();
-            toast.loading(`Uploading images for ${validTitles[0]}...`);
-            for (const image of section.images) {
-              const imageUrl = await uploadToCloudinary(image);
-              sectionImageUrls.push(imageUrl);
-            }
-
-            processedGallerySections.push({
-              title: validTitles[0], // Use first title for backward compatibility
-              titles: validTitles, // Store all titles
-              images: sectionImageUrls,
-              image_titles: [],
-            });
-          }
-        }
-      }
-
-      // Prepare campaign data
-      const campaignData = {
-        titles: data.titles.filter((title) => title.trim().length > 0),
-        cover_content_type: data.cover_content_type,
-        cover_images:
-          data.cover_content_type === "images" ? coverImageUrls : [],
-        cover_youtube_urls:
-          data.cover_content_type === "youtube" ? coverYouTubeUrls : [],
-        gallery_sections: processedGallerySections,
-        // Backward compatibility
-        gallery_images: galleryImageUrls,
-        gallery_image_titles: [],
-        regular_price: data.regular_price,
-        offer_price: data.offer_price,
-        is_show_home_page: data.is_show_home_page,
-        ending_date: data.ending_date,
-        product_variants: selectedProducts.map((p) => p._id),
-        status: data.status,
-      };
-
-      console.log("Campaign data to be sent:", campaignData);
-
-      // Create campaign
-      await campaignsApi.create(campaignData);
+      // Create campaign with FormData
+      await campaignsApi.create(formData);
 
       toast.dismiss();
       toast.success("Campaign created successfully!");
@@ -939,7 +946,7 @@ export default function CreateCampaignPage() {
                             {product.product_id.images &&
                               product.product_id.images.length > 0 && (
                                 <img
-                                  src={product.product_id.images[0]}
+                                  src={getFullUrl(product.product_id.images[0])}
                                   alt={product.product_id.title}
                                   className="w-10 h-10 object-cover rounded"
                                 />

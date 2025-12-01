@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Upload, X, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { ISiteConfig } from "../types/navbar.types";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface SiteConfigModalProps {
   isOpen: boolean;
@@ -50,8 +50,12 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
     footer_text_secondary_color: "#9ca3af",
   });
   const [isLoading, setIsLoading] = useState(false);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [uploadingFavicon, setUploadingFavicon] = useState(false);
+
+  // State for new image files and existing image URLs
+  const [newLogoFile, setNewLogoFile] = useState<File | null>(null);
+  const [newFaviconFile, setNewFaviconFile] = useState<File | null>(null);
+  const [existingLogo, setExistingLogo] = useState<string>("");
+  const [existingFavicon, setExistingFavicon] = useState<string>("");
 
   useEffect(() => {
     if (siteConfig) {
@@ -77,6 +81,11 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
         footer_text_secondary_color:
           siteConfig.footer_text_secondary_color || "#9ca3af",
       });
+      // Set existing images from database (relative paths)
+      setExistingLogo(siteConfig.logo || "");
+      setExistingFavicon(siteConfig.favicon || "");
+      setNewLogoFile(null);
+      setNewFaviconFile(null);
     } else {
       setFormData({
         site_name: "",
@@ -96,6 +105,10 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
         footer_text_primary_color: "#ffffff",
         footer_text_secondary_color: "#9ca3af",
       });
+      setExistingLogo("");
+      setExistingFavicon("");
+      setNewLogoFile(null);
+      setNewFaviconFile(null);
     }
   }, [siteConfig]);
 
@@ -106,32 +119,14 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleFileUpload = async (
-    file: File,
-    type: "logo" | "favicon"
-  ): Promise<void> => {
-    if (type === "logo") setUploadingLogo(true);
-    if (type === "favicon") setUploadingFavicon(true);
-
-    try {
-      const uploadedUrl = await uploadToCloudinary(file);
-
-      setFormData((prev) => ({
-        ...prev,
-        [type]: uploadedUrl,
-      }));
-
-      toast.success(
-        `${type === "logo" ? "Logo" : "Favicon"} uploaded successfully`
-      );
-    } catch (error) {
-      console.error("Upload error:", error);
-      toast.error(`Failed to upload ${type === "logo" ? "logo" : "favicon"}`);
-    } finally {
-      if (type === "logo") setUploadingLogo(false);
-      if (type === "favicon") setUploadingFavicon(false);
-    }
-  };
+  // Clean up object URLs when dialog closes or files change
+  useEffect(() => {
+    return () => {
+      if (newLogoFile) URL.revokeObjectURL(URL.createObjectURL(newLogoFile));
+      if (newFaviconFile)
+        URL.revokeObjectURL(URL.createObjectURL(newFaviconFile));
+    };
+  }, [newLogoFile, newFaviconFile]);
 
   const handleFileChange = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -142,24 +137,44 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
       // Validate file type
       if (!file.type.startsWith("image/")) {
         toast.error("Please select an image file");
+        e.target.value = "";
         return;
       }
 
       // Validate file size (max 2MB)
       if (file.size > 2 * 1024 * 1024) {
         toast.error("File size should be less than 2MB");
+        e.target.value = "";
         return;
       }
 
-      handleFileUpload(file, type);
+      // Store file for later upload
+      if (type === "logo") {
+        setNewLogoFile(file);
+      } else {
+        setNewFaviconFile(file);
+      }
+      e.target.value = "";
     }
   };
 
-  const removeImage = (type: "logo" | "favicon") => {
-    setFormData((prev) => ({
-      ...prev,
-      [type]: "",
-    }));
+  const removeExistingImage = (type: "logo" | "favicon") => {
+    if (type === "logo") {
+      setExistingLogo("");
+    } else {
+      setExistingFavicon("");
+    }
+  };
+
+  const removeNewImage = (type: "logo" | "favicon") => {
+    if (type === "logo") {
+      if (newLogoFile) URL.revokeObjectURL(URL.createObjectURL(newLogoFile));
+      setNewLogoFile(null);
+    } else {
+      if (newFaviconFile)
+        URL.revokeObjectURL(URL.createObjectURL(newFaviconFile));
+      setNewFaviconFile(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -167,26 +182,53 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
     setIsLoading(true);
 
     try {
+      // Create FormData for file uploads
+      const formDataToSend = new FormData();
+
+      // Add all text fields
+      Object.entries(formData).forEach(([key, value]) => {
+        if (
+          key !== "logo" &&
+          key !== "favicon" &&
+          value !== undefined &&
+          value !== null
+        ) {
+          formDataToSend.append(key, value.toString());
+        }
+      });
+
+      // Add existing images that should be kept (relative paths)
+      formDataToSend.append("existingLogo", existingLogo);
+      formDataToSend.append("existingFavicon", existingFavicon);
+
+      // Add new image files if present
+      if (newLogoFile) {
+        formDataToSend.append("logo_file", newLogoFile);
+      }
+      if (newFaviconFile) {
+        formDataToSend.append("favicon_file", newFaviconFile);
+      }
+
+      // Send FormData to API
       const response = await fetch(
         "/api/admin/content-management/site-config",
         {
           method: siteConfig ? "PUT" : "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
+          body: formDataToSend,
         }
       );
 
       if (!response.ok) {
-        throw new Error("Failed to save site configuration");
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error?.message || "Failed to save site configuration"
+        );
       }
 
       const result = await response.json();
-      console.log(result);
       if (result.status) {
         onSave(result.data.site_config);
-        // toast.success("Site configuration saved successfully");
+        toast.success("Site configuration saved successfully");
         onClose();
       } else {
         throw new Error(result.message || "Failed to save site configuration");
@@ -202,39 +244,73 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
   const ImageUploadField = ({
     label,
     name,
-    value,
-    uploading,
+    existingImage,
+    newFile,
     onFileChange,
-    onRemove,
+    onRemoveExisting,
+    onRemoveNew,
   }: {
     label: string;
     name: "logo" | "favicon";
-    value: string;
-    uploading: boolean;
+    existingImage: string;
+    newFile: File | null;
     onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    onRemove: () => void;
+    onRemoveExisting: () => void;
+    onRemoveNew: () => void;
   }) => (
     <div className="space-y-2">
       <Label htmlFor={name}>{label}</Label>
       <div className="space-y-3">
-        {value ? (
-          <div className="relative inline-block">
-            <img
-              src={value}
-              alt={label}
-              className="w-24 h-24 object-contain border rounded-md"
-            />
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              className="absolute -top-2 -right-2 h-6 w-6 p-0"
-              onClick={onRemove}
-            >
-              <X className="h-3 w-3" />
-            </Button>
+        {/* Existing Image */}
+        {existingImage && !newFile && (
+          <div>
+            <p className="text-xs text-muted-foreground mb-2">
+              Current {label}
+            </p>
+            <div className="relative inline-block">
+              <img
+                src={getFullUrl(existingImage) || "/placeholder.svg"}
+                alt={label}
+                className="w-24 h-24 object-contain border rounded-md"
+              />
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="absolute -top-2 -right-2 h-6 w-6 p-0"
+                onClick={onRemoveExisting}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
           </div>
-        ) : (
+        )}
+
+        {/* New Image Preview */}
+        {newFile && (
+          <div>
+            <p className="text-xs text-muted-foreground mb-2">New {label}</p>
+            <div className="relative inline-block">
+              <img
+                src={URL.createObjectURL(newFile)}
+                alt={`New ${label}`}
+                className="w-24 h-24 object-contain border rounded-md"
+              />
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="absolute -top-2 -right-2 h-6 w-6 p-0"
+                onClick={onRemoveNew}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Upload Button */}
+        {!newFile && (
           <div className="border-2 border-dashed border-gray-300 rounded-md p-6 text-center">
             <ImageIcon className="mx-auto h-12 w-12 text-gray-400" />
             <div className="mt-2">
@@ -242,7 +318,7 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
                 htmlFor={`${name}-upload`}
                 className="cursor-pointer text-sm text-blue-600 hover:text-blue-500"
               >
-                {uploading ? "Uploading..." : `Upload ${label}`}
+                {existingImage ? `Replace ${label}` : `Upload ${label}`}
               </Label>
               <input
                 id={`${name}-upload`}
@@ -250,18 +326,11 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
                 accept="image/*"
                 className="hidden"
                 onChange={onFileChange}
-                disabled={uploading}
               />
             </div>
             <p className="text-xs text-gray-500 mt-1">
               PNG, JPG, GIF up to 2MB
             </p>
-          </div>
-        )}
-        {uploading && (
-          <div className="flex items-center justify-center">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="ml-2 text-sm">Uploading...</span>
           </div>
         )}
       </div>
@@ -303,20 +372,22 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
             <ImageUploadField
               label="Site Logo"
               name="logo"
-              value={formData.logo || ""}
-              uploading={uploadingLogo}
+              existingImage={existingLogo}
+              newFile={newLogoFile}
               onFileChange={(e) => handleFileChange(e, "logo")}
-              onRemove={() => removeImage("logo")}
+              onRemoveExisting={() => removeExistingImage("logo")}
+              onRemoveNew={() => removeNewImage("logo")}
             />
 
             {/* Favicon Upload */}
             <ImageUploadField
               label="Favicon"
               name="favicon"
-              value={formData.favicon || ""}
-              uploading={uploadingFavicon}
+              existingImage={existingFavicon}
+              newFile={newFaviconFile}
               onFileChange={(e) => handleFileChange(e, "favicon")}
-              onRemove={() => removeImage("favicon")}
+              onRemoveExisting={() => removeExistingImage("favicon")}
+              onRemoveNew={() => removeNewImage("favicon")}
             />
           </div>
 
@@ -716,10 +787,7 @@ const SiteConfigModal: React.FC<SiteConfigModalProps> = ({
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={isLoading || uploadingLogo || uploadingFavicon}
-            >
+            <Button type="submit" disabled={isLoading}>
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />

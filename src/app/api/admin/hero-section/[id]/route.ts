@@ -10,10 +10,9 @@ import {
 } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
-import { validateRequestBody } from "@/utils/validation";
-import { updateHeroSectionSchema } from "@/features/admin/hero-section/validation/hero-section.validation";
 import { HeroSectionModel } from "@/features/admin/hero-section/schema/hero-section.schema";
 import mongoose from "mongoose";
+import { uploadToSpaces, deleteFromSpaces } from "@/lib/uploadToCloud";
 
 interface RouteParams {
   params: { id: string };
@@ -67,38 +66,67 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       throw new BadRequestError("Invalid hero section ID format");
     }
 
-    // Validate request body
-    const updateData = await validateRequestBody(
-      request,
-      updateHeroSectionSchema
-    );
-
-    // Build update object - explicitly handle removal of featured products
-    const cleanedUpdateData: any = {};
-
-    if (updateData.banner_image !== undefined) {
-      cleanedUpdateData.banner_image = updateData.banner_image;
-    }
-    if (updateData.status !== undefined) {
-      cleanedUpdateData.status = updateData.status;
-    }
-
-    // Handle featured products - if undefined, remove them (set to null)
-    if (updateData.feature_product_1 !== undefined) {
-      cleanedUpdateData.feature_product_1 =
-        updateData.feature_product_1 || null;
-    }
-    if (updateData.feature_product_2 !== undefined) {
-      cleanedUpdateData.feature_product_2 =
-        updateData.feature_product_2 || null;
-    }
-    if (updateData.feature_product_3 !== undefined) {
-      cleanedUpdateData.feature_product_3 =
-        updateData.feature_product_3 || null;
-    }
-
     // Connect to database
     await connectToDatabase();
+
+    // Get existing hero section
+    const existingHeroSection = await HeroSectionModel.findById(id);
+    if (!existingHeroSection) {
+      throw new NotFoundError("Hero section not found");
+    }
+
+    // Parse FormData
+    const formData = await request.formData();
+
+    // Extract banner image file
+    const bannerImageFile = formData.get("banner_image_file") as File | null;
+    const existingBannerImage =
+      (formData.get("existingBannerImage") as string) || "";
+
+    // Upload new banner image if provided
+    let bannerImagePath = existingBannerImage;
+    if (bannerImageFile) {
+      const uploadResult = await uploadToSpaces({
+        file: bannerImageFile,
+        folderName: "hero-sections",
+      });
+
+      if (!uploadResult.success) {
+        throw new BadRequestError("Failed to upload banner image");
+      }
+
+      bannerImagePath = uploadResult.relativePath || "";
+
+      // Delete old banner image if it exists and is different
+      if (
+        existingHeroSection.banner_image &&
+        existingHeroSection.banner_image !== existingBannerImage
+      ) {
+        await deleteFromSpaces(existingHeroSection.banner_image);
+      }
+    } else if (!existingBannerImage && existingHeroSection.banner_image) {
+      // User removed the banner without replacing it
+      await deleteFromSpaces(existingHeroSection.banner_image);
+      bannerImagePath = "";
+    }
+
+    // Build update object
+    const cleanedUpdateData: any = {
+      banner_image: bannerImagePath,
+      status: formData.get("status") || existingHeroSection.status,
+    };
+
+    // Handle featured products
+    const featureProduct1 = formData.get("feature_product_1") as string | null;
+    const featureProduct2 = formData.get("feature_product_2") as string | null;
+    const featureProduct3 = formData.get("feature_product_3") as string | null;
+
+    cleanedUpdateData.feature_product_1 =
+      featureProduct1 && featureProduct1.trim() !== "" ? featureProduct1 : null;
+    cleanedUpdateData.feature_product_2 =
+      featureProduct2 && featureProduct2.trim() !== "" ? featureProduct2 : null;
+    cleanedUpdateData.feature_product_3 =
+      featureProduct3 && featureProduct3.trim() !== "" ? featureProduct3 : null;
 
     // Update hero section
     const heroSection = await HeroSectionModel.findByIdAndUpdate(

@@ -293,6 +293,9 @@ export async function POST(request: NextRequest) {
         : undefined,
       followup_status: "pending",
       is_star_lead: false,
+      // Only include order_source and order_tag if they have valid values
+      order_source: preOrderData.order_source || undefined,
+      order_tag: preOrderData.order_tag || undefined,
     });
 
     await preOrder.save();

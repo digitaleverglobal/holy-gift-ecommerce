@@ -1,4 +1,5 @@
 // Shared interfaces for product variants across order details components
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export interface IProductVariantForModal {
   _id: string;
@@ -44,12 +45,8 @@ export const getProductImage = (variant: IProductVariantForModal): string => {
     variant.image_url.length > 0
   ) {
     const imageUrl = variant.image_url[0];
-    // Check if it's a full URL or relative path
-    if (imageUrl.startsWith("http") || imageUrl.startsWith("/")) {
-      return imageUrl;
-    }
-    // If it's just a filename, prepend with a base path
-    return `/images/products/${imageUrl}`;
+    // Use getFullUrl to convert relative paths to CDN URLs
+    return getFullUrl(imageUrl) || "/placeholder.svg";
   }
 
   // Then try product images
@@ -59,12 +56,8 @@ export const getProductImage = (variant: IProductVariantForModal): string => {
     variant.product.images.length > 0
   ) {
     const imageUrl = variant.product.images[0];
-    // Check if it's a full URL or relative path
-    if (imageUrl.startsWith("http") || imageUrl.startsWith("/")) {
-      return imageUrl;
-    }
-    // If it's just a filename, prepend with a base path
-    return `/images/products/${imageUrl}`;
+    // Use getFullUrl to convert relative paths to CDN URLs
+    return getFullUrl(imageUrl) || "/placeholder.svg";
   }
 
   // Final fallback

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { MoreHorizontal, ArrowUpDown, Loader2 } from "lucide-react";
+import { getFullUrl } from "@/lib/uploadToCloud";
 import {
   NavbarResponse,
   INavbarItem,
@@ -387,7 +388,7 @@ const NavbarPage: React.FC<NavbarPageProps> = ({
               {siteConfig?.logo ? (
                 <div className="w-8 h-8 rounded border overflow-hidden">
                   <img
-                    src={siteConfig.logo}
+                    src={getFullUrl(siteConfig.logo) || "/placeholder.svg"}
                     alt="Logo"
                     className="w-full h-full object-cover"
                   />
@@ -412,7 +413,7 @@ const NavbarPage: React.FC<NavbarPageProps> = ({
               {siteConfig?.favicon ? (
                 <div className="w-8 h-8 rounded border overflow-hidden">
                   <img
-                    src={siteConfig.favicon}
+                    src={getFullUrl(siteConfig.favicon) || "/placeholder.svg"}
                     alt="Favicon"
                     className="w-full h-full object-cover"
                   />

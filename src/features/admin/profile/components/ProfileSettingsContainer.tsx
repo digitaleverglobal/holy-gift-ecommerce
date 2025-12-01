@@ -49,7 +49,7 @@ import {
   passwordUpdateSchema,
 } from "../schema/profile.schema";
 import { profileClient, AdminProfile } from "../lib/profileClient";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { getFullUrl } from "@/lib/uploadToCloud";
 import { useRouter } from "next/navigation";
 
 interface ProfileSettingsContainerProps {
@@ -113,34 +113,42 @@ export const ProfileSettingsContainer: React.FC<
     try {
       setUpdating(true);
 
-      // Upload image to Cloudinary if a new file is selected
-      let imageUrl = data.image;
+      // Create FormData for file upload
+      const formData = new FormData();
+
+      // Add existing image path
+      formData.append("existingImage", data.image || "");
+
+      // Add new image file if selected
       if (imageFile) {
-        try {
-          imageUrl = await uploadToCloudinary(imageFile);
-          toast.success("Image uploaded successfully");
-        } catch (error) {
-          toast.error("Failed to upload image");
-          setUpdating(false);
-          return;
-        }
+        formData.append("image_file", imageFile);
       }
 
-      // Update the data with the new image URL
-      const updateData = {
-        ...data,
-        image: imageUrl,
-      };
+      // Add other form fields
+      formData.append("name", data.name || "");
+      formData.append("email", data.email || "");
+      if (data.phone) formData.append("phone", data.phone);
+      if (data.address) formData.append("address", data.address);
+      formData.append("type", "profile");
 
-      const response = await profileClient.updateProfile(updateData);
+      // Send FormData to API
+      const response = await fetch("/api/admin/profile", {
+        method: "PUT",
+        body: formData,
+      });
 
-      if (response.success) {
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to update profile");
+      }
+
+      const result = await response.json();
+      if (result.success) {
         toast.success("Profile updated successfully");
-        if (response.data) {
-          // setProfile(response.data);
+        if (result.data) {
           router.refresh();
           // Update form with new image URL
-          profileForm.setValue("image", response.data.image || "");
+          profileForm.setValue("image", result.data.image || "");
         }
         // Clear the file selection
         setImageFile(null);
@@ -149,10 +157,10 @@ export const ProfileSettingsContainer: React.FC<
         ) as HTMLInputElement;
         if (input) input.value = "";
       } else {
-        toast.error(response.message || "Failed to update profile");
+        throw new Error(result.message || "Failed to update profile");
       }
-    } catch (error) {
-      toast.error("Error updating profile");
+    } catch (error: any) {
+      toast.error(error.message || "Error updating profile");
     } finally {
       setUpdating(false);
     }
@@ -207,7 +215,7 @@ export const ProfileSettingsContainer: React.FC<
             <div className="relative">
               <Avatar className="h-24 w-24">
                 <AvatarImage
-                  src={profile.image}
+                  src={getFullUrl(profile.image || "") || undefined}
                   alt={profile.name || "Admin"}
                   className="object-cover"
                 />

@@ -10,8 +10,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, Package } from "lucide-react";
+import { Search } from "lucide-react";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ProductVariant {
   _id: string;
@@ -184,7 +185,7 @@ export function ProductSearch({
                   >
                     <Image
                       src={
-                        product?.product_id?.images?.[0] ||
+                        getFullUrl(product.product_id?.images?.[0]) ||
                         "/productPlaceholder.png"
                       }
                       height={60}

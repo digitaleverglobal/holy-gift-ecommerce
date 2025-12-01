@@ -48,6 +48,7 @@ import {
   searchCustomerByPhone,
 } from "../lib/api/preOrderClient";
 import { ProductSearch } from "./product-search";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Bangladesh districts - same as POS OrderModal
 const districts = [
@@ -666,7 +667,10 @@ export default function PreOrderForm({
                               <div className="h-10 w-10 rounded-md bg-gray-100 flex items-center justify-center">
                                 {productDetails?.image_url ? (
                                   <img
-                                    src={productDetails.image_url}
+                                    src={
+                                      getFullUrl(productDetails.image_url) ||
+                                      "/placeholder.jpg"
+                                    }
                                     alt={productDetails.product_id.title}
                                     className="h-10 w-10 rounded-md object-cover"
                                   />

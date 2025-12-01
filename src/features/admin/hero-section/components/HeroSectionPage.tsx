@@ -24,6 +24,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { getFullUrl } from "@/lib/uploadToCloud";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,13 +45,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 import { HeroSection } from "../types/hero-section.types";
 import {
@@ -98,7 +92,7 @@ export function HeroSectionPage() {
         return (
           <div className="w-16 h-16">
             <img
-              src={imageUrl}
+              src={getFullUrl(imageUrl) || "/placeholder.svg"}
               alt="Banner"
               className="w-full h-full object-cover rounded"
             />
@@ -123,7 +117,7 @@ export function HeroSectionPage() {
         return (
           <div className="flex items-center gap-2">
             <img
-              src={product.images[0] || "/placeholder.jpg"}
+              src={getFullUrl(product.images[0]) || "/placeholder.jpg"}
               alt={product.title}
               className="w-8 h-8 object-cover rounded"
             />
@@ -153,7 +147,7 @@ export function HeroSectionPage() {
         return (
           <div className="flex items-center gap-2">
             <img
-              src={product.images[0] || "/placeholder.jpg"}
+              src={getFullUrl(product.images[0]) || "/placeholder.jpg"}
               alt={product.title}
               className="w-8 h-8 object-cover rounded"
             />
@@ -181,7 +175,7 @@ export function HeroSectionPage() {
         return (
           <div className="flex items-center gap-2">
             <img
-              src={product.images[0] || "/placeholder.jpg"}
+              src={getFullUrl(product.images[0]) || "/placeholder.jpg"}
               alt={product.title}
               className="w-8 h-8 object-cover rounded"
             />
