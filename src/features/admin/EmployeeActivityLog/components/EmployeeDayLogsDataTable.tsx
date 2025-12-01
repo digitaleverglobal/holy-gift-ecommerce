@@ -43,6 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { IEmployeeDayLogSummary } from "../types/employeeDayLog.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface EmployeeDayLogsDataTableProps {
   data: IEmployeeDayLogSummary[];
@@ -164,7 +165,7 @@ export function EmployeeDayLogsDataTable({
           <div className="flex items-center space-x-3">
             <Avatar className="h-10 w-10">
               <AvatarImage
-                src={employee.image || "/placeholder.svg"}
+                src={getFullUrl(employee.image!) || "/placeholder.svg"}
                 alt={employee.name}
               />
               <AvatarFallback>

@@ -49,6 +49,7 @@ import { Loader2, Plus, ImageIcon, X, Search } from "lucide-react";
 
 import { CreateHeroSectionRequest } from "../types/hero-section.types";
 import { createHeroSectionSchema } from "../validation/hero-section.validation";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface FileWithPreview extends File {
   preview: string;
@@ -338,7 +339,8 @@ export function AddHeroSectionDialog({
                                   <div className="flex items-center gap-2">
                                     <img
                                       src={
-                                        (product.images && product.images[0]) ||
+                                        (product.images &&
+                                          getFullUrl(product.images[0])) ||
                                         "/placeholder.jpg"
                                       }
                                       alt={product.title || "Product"}

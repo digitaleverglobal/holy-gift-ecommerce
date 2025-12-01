@@ -309,7 +309,7 @@ export function EditHeroSectionDialog({
                     <img
                       src={
                         bannerImage?.preview ||
-                        currentImageUrl ||
+                        getFullUrl(currentImageUrl) ||
                         "/placeholder.svg"
                       }
                       alt="Banner preview"
@@ -405,7 +405,7 @@ export function EditHeroSectionDialog({
                                       <img
                                         src={
                                           (product.images &&
-                                            product.images[0]) ||
+                                            getFullUrl(product.images[0])) ||
                                           "/placeholder.jpg"
                                         }
                                         alt={product.title || "Product"}

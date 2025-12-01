@@ -19,6 +19,7 @@ import { formatCurrency } from "@/utils/formatCurrency";
 import { useDebounce } from "@/hook/useDebounce";
 import type { IProductVariantForModal } from "../types/product-variant";
 import { getEffectivePrice, getProductImage } from "../types/product-variant";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface IAddProductModalProps {
   isOpen: boolean;
@@ -175,7 +176,8 @@ export function AddProductModal({
                           <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0">
                             <Image
                               src={
-                                getProductImage(variant) || "/placeholder.svg"
+                                getFullUrl(getProductImage(variant)) ||
+                                "/placeholder.svg"
                               }
                               alt={
                                 variant.product?.title ||
@@ -257,7 +259,7 @@ export function AddProductModal({
                     {/* Product Image */}
                     <div className="relative w-full h-32 rounded-lg overflow-hidden border border-gray-200">
                       <Image
-                        src={getProductImage(selectedVariant)}
+                        src={getFullUrl(getProductImage(selectedVariant))}
                         alt={
                           selectedVariant.product?.title ||
                           selectedVariant.SKU ||
