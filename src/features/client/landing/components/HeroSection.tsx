@@ -71,7 +71,7 @@ async function getActiveHeroSection(): Promise<HeroSectionData | null> {
 async function getProduct(productId: string): Promise<Product | null> {
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_URL || ""}/api/products/${productId}`,
+      `${process.env.NEXT_PUBLIC_API_URL || ""}/products/${productId}`,
       {
         cache: "no-store",
       }
@@ -97,14 +97,6 @@ async function getProduct(productId: string): Promise<Product | null> {
     console.error("Failed to fetch product (server):", e);
     return null;
   }
-}
-
-function BannerSkeleton() {
-  return (
-    <div className="lg:col-span-2">
-      <div className="w-full h-[500px] bg-muted rounded-md animate-pulse" />
-    </div>
-  );
 }
 
 function ProductCardSkeleton() {

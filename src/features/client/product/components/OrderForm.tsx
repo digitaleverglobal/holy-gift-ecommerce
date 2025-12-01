@@ -790,7 +790,7 @@ export function OrderForm({
                       </div>
                     ) : (
                       <div className="space-y-2">
-                        <div className="flex space-x-2 flex-wrap">
+                        <div className="flex space-x-2 flex-wrap gap-1">
                           <input
                             type="text"
                             value={couponInput || ""}
