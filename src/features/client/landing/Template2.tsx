@@ -8,8 +8,6 @@ import TrustBadge2 from "./components/Template2/TrustBadge2";
 import { CampaignSection2 } from "./components/Template2/CampaignSection2";
 import { FeaturedProducts2 } from "./components/Template2/FeaturedProducts2";
 import { FeaturedCategories2 } from "./components/Template2/FeaturedCategories2";
-import OrderTrack2 from "./components/Template2/OrderTrack2";
-import { NewsletterSection2 } from "./components/Template2/NewsletterSection2";
 import ContactSupportCTA from "./components/ContactSupportCTA";
 
 const Template2: React.FC = async () => {

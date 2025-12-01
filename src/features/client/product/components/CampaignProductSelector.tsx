@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/product-campaigns";
 import { Package, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface CampaignProductSelectorProps {
   products: ProductCampaignProduct[];
@@ -118,7 +119,10 @@ export function CampaignProductSelector({
                 {/* Product Image - Small */}
                 <div className="relative w-16 h-16 flex-shrink-0 rounded-md overflow-hidden bg-gray-100">
                   <Image
-                    src={product.product.images?.[0] || "/placeholder.svg"}
+                    src={
+                      getFullUrl(product.product.images?.[0] || "") ||
+                      "/placeholder-image.png"
+                    }
                     alt={product.product.title}
                     fill
                     className="object-cover"

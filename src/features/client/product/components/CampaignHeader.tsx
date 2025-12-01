@@ -1,11 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Clock, ChevronLeft, ChevronRight } from "lucide-react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Pagination, Autoplay } from "swiper/modules";
-import type { Swiper as SwiperType } from "swiper";
+import { motion } from "framer-motion";
+import { Clock } from "lucide-react";
 import {
   ProductCampaign,
   trackCampaignView,
@@ -16,6 +13,7 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 import Image from "next/image";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Utility function to extract YouTube video ID from URL
 function getYouTubeVideoId(url: string): string | null {
@@ -333,7 +331,7 @@ export function CampaignHeader({
                     className="relative aspect-video overflow-hidden rounded-lg"
                   >
                     <Image
-                      src={image || "/placeholder.svg"}
+                      src={getFullUrl(image) || "/placeholder-image.png"}
                       alt={`Cover Image ${index + 1}`}
                       className="w-full h-full object-contain transition-transform duration-300"
                       layout="fill"
@@ -398,7 +396,7 @@ export function CampaignHeader({
                       className="relative aspect-square overflow-hidden rounded-lg shadow-md group cursor-pointer"
                     >
                       <img
-                        src={image || "/placeholder.svg"}
+                        src={getFullUrl(image) || "/placeholder-image.png"}
                         alt={`${section.title} - Image ${imageIndex + 1}`}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                       />
@@ -461,7 +459,7 @@ export function CampaignHeader({
                   className="relative aspect-square overflow-hidden rounded-lg shadow-md group cursor-pointer"
                 >
                   <img
-                    src={image || "/placeholder.svg"}
+                    src={getFullUrl(image) || "/placeholder-image.png"}
                     alt={`Gallery Image ${index + 1}`}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                   />
