@@ -64,6 +64,8 @@ import {
   AttributeItem,
 } from "../../attributes/types/attribute.types";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 const filterSchema = z.object({
   search: z.string(),
@@ -501,47 +503,55 @@ export function AllProducts({
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem
-                              asChild
-                              className="cursor-pointer"
+                            <StrictUserPermissionsWrapper
+                              permission={PERMISSIONS.PRODUCT.EDIT}
                             >
-                              <Link
-                                href={`/admin/product-management/products/${product._id}/edit`}
+                              <DropdownMenuItem
+                                asChild
+                                className="cursor-pointer"
                               >
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit Product
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleToggleStatus(product)}
-                              className="cursor-pointer"
+                                <Link
+                                  href={`/admin/product-management/products/${product._id}/edit`}
+                                >
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Edit Product
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => handleToggleStatus(product)}
+                                className="cursor-pointer"
+                              >
+                                {product.status === "active" ? (
+                                  <>
+                                    <ToggleLeft className="mr-2 h-4 w-4" />
+                                    Deactivate
+                                  </>
+                                ) : (
+                                  <>
+                                    <ToggleRight className="mr-2 h-4 w-4" />
+                                    Activate
+                                  </>
+                                )}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => handleOpenBarcodeModal(product)}
+                                className="cursor-pointer"
+                              >
+                                <Printer className="mr-2 h-4 w-4" />
+                                Print Barcode
+                              </DropdownMenuItem>
+                            </StrictUserPermissionsWrapper>
+                            <StrictUserPermissionsWrapper
+                              permission={PERMISSIONS.PRODUCT.DELETE}
                             >
-                              {product.status === "active" ? (
-                                <>
-                                  <ToggleLeft className="mr-2 h-4 w-4" />
-                                  Deactivate
-                                </>
-                              ) : (
-                                <>
-                                  <ToggleRight className="mr-2 h-4 w-4" />
-                                  Activate
-                                </>
-                              )}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleOpenBarcodeModal(product)}
-                              className="cursor-pointer"
-                            >
-                              <Printer className="mr-2 h-4 w-4" />
-                              Print Barcode
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => setDeleteProductId(product._id)}
-                              className="text-destructive focus:text-destructive cursor-pointer"
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Delete
-                            </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => setDeleteProductId(product._id)}
+                                className="text-destructive focus:text-destructive cursor-pointer"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </StrictUserPermissionsWrapper>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -670,51 +680,61 @@ export function AllProducts({
                                   align="end"
                                   className="w-48"
                                 >
-                                  <DropdownMenuItem
-                                    asChild
-                                    className="cursor-pointer"
+                                  <StrictUserPermissionsWrapper
+                                    permission={PERMISSIONS.PRODUCT.EDIT}
                                   >
-                                    <Link
-                                      href={`/admin/product-management/products/${product._id}/edit`}
+                                    <DropdownMenuItem
+                                      asChild
+                                      className="cursor-pointer"
                                     >
-                                      <Edit className="mr-2 h-4 w-4" />
-                                      Edit Product
-                                    </Link>
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    onClick={() => handleToggleStatus(product)}
-                                    className="cursor-pointer"
+                                      <Link
+                                        href={`/admin/product-management/products/${product._id}/edit`}
+                                      >
+                                        <Edit className="mr-2 h-4 w-4" />
+                                        Edit Product
+                                      </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        handleToggleStatus(product)
+                                      }
+                                      className="cursor-pointer"
+                                    >
+                                      {product.status === "active" ? (
+                                        <>
+                                          <ToggleLeft className="mr-2 h-4 w-4" />
+                                          Deactivate
+                                        </>
+                                      ) : (
+                                        <>
+                                          <ToggleRight className="mr-2 h-4 w-4" />
+                                          Activate
+                                        </>
+                                      )}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        handleOpenBarcodeModal(product)
+                                      }
+                                      className="cursor-pointer"
+                                    >
+                                      <Printer className="mr-2 h-4 w-4" />
+                                      Print Barcode
+                                    </DropdownMenuItem>
+                                  </StrictUserPermissionsWrapper>
+                                  <StrictUserPermissionsWrapper
+                                    permission={PERMISSIONS.PRODUCT.DELETE}
                                   >
-                                    {product.status === "active" ? (
-                                      <>
-                                        <ToggleLeft className="mr-2 h-4 w-4" />
-                                        Deactivate
-                                      </>
-                                    ) : (
-                                      <>
-                                        <ToggleRight className="mr-2 h-4 w-4" />
-                                        Activate
-                                      </>
-                                    )}
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    onClick={() =>
-                                      handleOpenBarcodeModal(product)
-                                    }
-                                    className="cursor-pointer"
-                                  >
-                                    <Printer className="mr-2 h-4 w-4" />
-                                    Print Barcode
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    onClick={() =>
-                                      setDeleteProductId(product._id)
-                                    }
-                                    className="text-destructive focus:text-destructive cursor-pointer"
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete
-                                  </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        setDeleteProductId(product._id)
+                                      }
+                                      className="text-destructive focus:text-destructive cursor-pointer"
+                                    >
+                                      <Trash2 className="mr-2 h-4 w-4" />
+                                      Delete
+                                    </DropdownMenuItem>
+                                  </StrictUserPermissionsWrapper>
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </div>
