@@ -37,8 +37,6 @@ import {
 import { Loader2, X, MessageSquare, Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SupportCategoriesResponse } from "@/features/admin/support/types/supportCategoryTypes";
-import { createSupportTicket } from "@/features/admin/support/lib/api/support-tickets";
-import { uploadToCloudinary } from "@/lib/cloudinary";
 import { supportTicketValidationSchema } from "@/features/admin/support/validations/supportValidation";
 
 type SupportTicketInput = z.infer<typeof supportTicketValidationSchema>;
@@ -102,30 +100,45 @@ export function CustomerSupportTicketForm({
   const handleSubmit = async (data: SupportTicketInput) => {
     setIsSubmitting(true);
     try {
-      // Step 1: Upload images to Cloudinary
-      const uploadedImageUrls: string[] = [];
-      for (const file of files) {
-        const imageUrl = await uploadToCloudinary(file);
-        uploadedImageUrls.push(imageUrl);
+      // Prepare FormData to send files directly to the API
+      const formData = new FormData();
+
+      // Add all form fields
+      formData.append("support_category", data.support_category);
+      formData.append("title", data.title);
+      formData.append("customer_name", data.customer_name);
+      formData.append("customer_number", data.customer_number);
+      formData.append("customer_email", data.customer_email);
+      formData.append("description", data.description);
+      formData.append("status", data.status);
+      formData.append("priority", data.priority);
+
+      // Add files directly to FormData
+      files.forEach((file) => {
+        formData.append("attachments", file);
+      });
+
+      // Send FormData to backend API (server will handle upload to DigitalOcean Spaces)
+      const response = await fetch("/api/admin/supports", {
+        method: "POST",
+        body: formData, // Send FormData directly (don't set Content-Type header)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error?.message || "Failed to create support ticket");
       }
 
-      // Step 2: Prepare data for the backend
-      const ticketData = {
-        ...data,
-        attachments: uploadedImageUrls, // Include Cloudinary URLs
-      };
-
-      // Step 3: Send data to your backend API
-      await createSupportTicket(ticketData);
-      // Step 4: Reset form and files on success
+      // Reset form and files on success
       form.reset();
       setFiles([]);
       onSuccess();
     } catch (error: any) {
       console.error("Failed to create support ticket", error);
-      // Optionally, set an error message in the form
+      // Set an error message in the form
       form.setError("root", {
-        message: "Failed to submit ticket. Please try again.",
+        message: error.message || "Failed to submit ticket. Please try again.",
       });
     } finally {
       setIsSubmitting(false);

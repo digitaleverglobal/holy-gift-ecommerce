@@ -46,7 +46,7 @@ export const getProductImage = (variant: IProductVariantForModal): string => {
   ) {
     const imageUrl = variant.image_url[0];
     // Use getFullUrl to convert relative paths to CDN URLs
-    return getFullUrl(imageUrl) || "/placeholder.svg";
+    return imageUrl || "/placeholder.svg";
   }
 
   // Then try product images

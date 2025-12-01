@@ -2,6 +2,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Package } from "lucide-react";
 import Image from "next/image";
 import { PurchaseItem } from "../types/purchase.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export default function ProductCardView({ items }: { items: PurchaseItem[] }) {
   return (
@@ -25,8 +26,9 @@ export default function ProductCardView({ items }: { items: PurchaseItem[] }) {
                 <div className="flex items-start gap-4">
                   <Image
                     src={
-                      item?.product_variant_id?.product_id?.images[0] ||
-                      "/placeholder.svg?height=60&width=60"
+                      getFullUrl(
+                        item?.product_variant_id?.product_id?.images[0]
+                      ) || "/placeholder.svg?height=60&width=60"
                     }
                     alt={item.product_variant_id.SKU}
                     height={60}

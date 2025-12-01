@@ -198,7 +198,7 @@ export function OrderProductsTable({
       toast.error("Failed to schedule follow-up");
     }
   };
-
+  console.log("Productsss:::", products);
   return (
     <Card>
       <CardHeader>

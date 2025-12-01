@@ -35,6 +35,7 @@ import { Supplier } from "../../suppliers/types/supplier.types";
 import { ProductWithVariant, PurchaseForView } from "../types/purchase.types";
 import { updatePurchase } from "../lib/api/purchase.api";
 import HeaderPurchase from "./HeaderPurchase";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
 
@@ -393,7 +394,10 @@ export default function EditPurchasePage({
                           <td className="p-4">
                             <div className="relative">
                               <Image
-                                src={field.image || "/productPlaceholder.png"}
+                                src={
+                                  getFullUrl(field.image!) ||
+                                  "/productPlaceholder.png"
+                                }
                                 alt={field.name || "Product Image"}
                                 height={60}
                                 width={60}

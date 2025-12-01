@@ -668,7 +668,7 @@ export default function PreOrderForm({
                                 {productDetails?.image_url ? (
                                   <img
                                     src={
-                                      getFullUrl(productDetails.image_url) ||
+                                      getFullUrl(productDetails.image_url[0]) ||
                                       "/placeholder.jpg"
                                     }
                                     alt={productDetails.product_id.title}
