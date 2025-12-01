@@ -11,7 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -38,6 +37,7 @@ import {
 } from "../lib/api/orderService";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ReturnModalProps {
   isOpen: boolean;
@@ -489,8 +489,10 @@ export function ReturnModal({ isOpen, onClose }: ReturnModalProps) {
                               {/* <Package className="h-6 w-6 text-gray-500" /> */}
                               <Image
                                 src={
-                                  item.product_variant_id?.image_url?.[0] ||
-                                  "/placeholder.png"
+                                  getFullUrl(
+                                    item.product_variant_id?.product_id
+                                      ?.images[0]
+                                  ) || "/placeholder.svg"
                                 }
                                 alt={"P. Image"}
                                 width={48}

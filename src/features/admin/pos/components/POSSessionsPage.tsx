@@ -50,7 +50,7 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const currentPage = sessionsResponse.pagination.page;
-  const currentStatus = searchParams.get("status") || "all";
+  const currentStatus = searchParams?.get("status") || "all";
 
   const handleViewSession = (session: POSSession) => {
     setSelectedSession(session);
@@ -74,14 +74,14 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
   };
 
   const handleStatusChange = (status: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString());
     params.set("status", status);
     params.set("page", "1");
     router.push(`?${params.toString()}`);
   };
 
   const handlePageChange = (page: number) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString());
     params.set("page", page.toString());
     router.push(`?${params.toString()}`);
   };
