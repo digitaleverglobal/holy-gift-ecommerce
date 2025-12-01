@@ -141,14 +141,14 @@ export async function POST(request: NextRequest) {
     // Check if request is FormData
     const contentType = request.headers.get("content-type");
     let campaignData: any;
-    
+
     if (contentType?.includes("multipart/form-data")) {
       const formData = await request.formData();
-      
+
       // Extract cover image files
       const coverImageFiles = formData.getAll("cover_image_files") as File[];
       const coverImageUrls: string[] = [];
-      
+
       if (coverImageFiles.length > 0) {
         for (const file of coverImageFiles) {
           if (file.size > 0) {
@@ -162,24 +162,28 @@ export async function POST(request: NextRequest) {
           }
         }
       }
-      
+
       // Process gallery sections
       const gallerySections: any[] = [];
       const sectionMap = new Map<number, any>();
-      
+
       // Collect section data
       for (const [key, value] of formData.entries()) {
         const match = key.match(/gallery_sections\[(\d+)\]\[(\w+)\]/);
         if (match) {
           const sectionIndex = parseInt(match[1]);
           const fieldName = match[2];
-          
+
           if (!sectionMap.has(sectionIndex)) {
-            sectionMap.set(sectionIndex, { titles: [], images: [], imageFiles: [] });
+            sectionMap.set(sectionIndex, {
+              titles: [],
+              images: [],
+              imageFiles: [],
+            });
           }
-          
+
           const section = sectionMap.get(sectionIndex);
-          
+
           if (fieldName === "titles") {
             section.titles.push(value);
           } else if (fieldName === "images" && value instanceof File) {
@@ -187,11 +191,11 @@ export async function POST(request: NextRequest) {
           }
         }
       }
-      
+
       // Upload gallery section images
       for (const [sectionIndex, section] of sectionMap.entries()) {
         const sectionImageUrls: string[] = [];
-        
+
         for (const file of section.imageFiles) {
           if (file.size > 0) {
             const uploadResult = await uploadToSpaces({
@@ -203,7 +207,7 @@ export async function POST(request: NextRequest) {
             }
           }
         }
-        
+
         if (section.titles.length > 0 && sectionImageUrls.length > 0) {
           gallerySections.push({
             title: section.titles[0],
@@ -213,7 +217,7 @@ export async function POST(request: NextRequest) {
           });
         }
       }
-      
+
       // Build campaign data from FormData
       campaignData = {
         titles: formData.getAll("titles"),
@@ -224,7 +228,9 @@ export async function POST(request: NextRequest) {
         gallery_images: [],
         gallery_image_titles: [],
         regular_price: parseFloat(formData.get("regular_price") as string),
-        offer_price: formData.get("offer_price") ? parseFloat(formData.get("offer_price") as string) : undefined,
+        offer_price: formData.get("offer_price")
+          ? parseFloat(formData.get("offer_price") as string)
+          : undefined,
         is_show_home_page: formData.get("is_show_home_page") === "true",
         ending_date: formData.get("ending_date"),
         product_variants: formData.getAll("product_variants"),

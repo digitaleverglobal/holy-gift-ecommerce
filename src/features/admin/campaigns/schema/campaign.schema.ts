@@ -205,8 +205,14 @@ campaignSchema.pre("findOneAndUpdate", async function () {
     const update = this.getUpdate() as any;
 
     // Validate offer_price vs regular_price for updates
-    if (update.offer_price !== undefined && update.regular_price !== undefined) {
-      if (update.offer_price > 0 && update.offer_price >= update.regular_price) {
+    if (
+      update.offer_price !== undefined &&
+      update.regular_price !== undefined
+    ) {
+      if (
+        update.offer_price > 0 &&
+        update.offer_price >= update.regular_price
+      ) {
         throw new Error("Offer price must be less than regular price");
       }
     } else if (update.offer_price !== undefined && update.offer_price > 0) {
@@ -218,7 +224,11 @@ campaignSchema.pre("findOneAndUpdate", async function () {
     } else if (update.regular_price !== undefined) {
       // If only regular_price is being updated, check against existing offer_price
       const docToUpdate = await this.model.findOne(this.getQuery());
-      if (docToUpdate && docToUpdate.offer_price > 0 && docToUpdate.offer_price >= update.regular_price) {
+      if (
+        docToUpdate &&
+        docToUpdate.offer_price > 0 &&
+        docToUpdate.offer_price >= update.regular_price
+      ) {
         throw new Error("Offer price must be less than regular price");
       }
     }
@@ -238,10 +248,7 @@ campaignSchema.pre("findOneAndUpdate", async function () {
         );
 
         // If campaign is being deactivated, update product variant status
-        if (
-          update.status === "inactive" ||
-          update.status === "expired"
-        ) {
+        if (update.status === "inactive" || update.status === "expired") {
           await removeCampaignedProductStatus(docToUpdate.product_variants);
         }
         // If campaign is being activated, mark products as campaigned
@@ -259,7 +266,10 @@ campaignSchema.pre("findOneAndUpdate", async function () {
   } catch (error) {
     console.error("Error in campaign pre-save middleware:", error);
     // Re-throw validation errors
-    if (error instanceof Error && error.message.includes("Offer price must be less than regular price")) {
+    if (
+      error instanceof Error &&
+      error.message.includes("Offer price must be less than regular price")
+    ) {
       throw error;
     }
     // Don't throw other errors to prevent campaign update from failing

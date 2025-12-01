@@ -398,7 +398,8 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
             });
 
             // Add existing images for this section
-            const existingImages = campaign.gallery_sections?.[sectionIndex]?.images || [];
+            const existingImages =
+              campaign.gallery_sections?.[sectionIndex]?.images || [];
             existingImages.forEach((imageUrl) => {
               formData.append(
                 `gallery_sections[${sectionIndex}][existing_images]`,
