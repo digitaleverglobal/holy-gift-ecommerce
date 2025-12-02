@@ -76,7 +76,37 @@ export const campaignsApi = {
       body: isFormData ? data : JSON.stringify(data),
     });
 
-    const json = await res.json();
+    // Be defensive: server may return non-JSON (HTML error page) on large
+    // uploads (413) or proxy errors. Check Content-Type before parsing JSON.
+    const contentType = res.headers.get("content-type") || "";
+    let json: any = null;
+
+    if (contentType.includes("application/json")) {
+      try {
+        json = await res.json();
+      } catch (e) {
+        // If JSON parsing fails, fall back to text for better error message
+        const text = await res.text().catch(() => "");
+        throw new Error(
+          `Failed to parse JSON response (${res.status} ${res.statusText}): ${text}`
+        );
+      }
+    } else {
+      // Non-JSON response (likely HTML error page). Read as text and include
+      // in the thrown error so callers don't see `Unexpected token '<'`.
+      const text = await res.text().catch(() => "");
+      if (!res.ok) {
+        throw new Error(
+          `Server error (${res.status} ${res.statusText}): ${text}`
+        );
+      }
+      // If OK but not JSON, return raw text wrapped for callers
+      return {
+        success: true,
+        data: text,
+        timestamp: new Date().toISOString(),
+      } as any;
+    }
 
     if (!res.ok) {
       const msg =
@@ -100,7 +130,31 @@ export const campaignsApi = {
       body: isFormData ? data : JSON.stringify(data),
     });
 
-    const json = await res.json();
+    const contentType = res.headers.get("content-type") || "";
+    let json: any = null;
+
+    if (contentType.includes("application/json")) {
+      try {
+        json = await res.json();
+      } catch (e) {
+        const text = await res.text().catch(() => "");
+        throw new Error(
+          `Failed to parse JSON response (${res.status} ${res.statusText}): ${text}`
+        );
+      }
+    } else {
+      const text = await res.text().catch(() => "");
+      if (!res.ok) {
+        throw new Error(
+          `Server error (${res.status} ${res.statusText}): ${text}`
+        );
+      }
+      return {
+        success: true,
+        data: text,
+        timestamp: new Date().toISOString(),
+      } as any;
+    }
 
     if (!res.ok) {
       const msg =

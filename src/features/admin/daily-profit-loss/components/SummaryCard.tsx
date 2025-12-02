@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "../../permission/lib/constants";
 
 interface SummaryCardProps {
   summary: ProfitLossSummary | null;
@@ -293,15 +295,19 @@ export function SummaryCard({
           Daily Summary - {new Date(summary.date).toLocaleDateString()}
         </CardTitle>
         <div className="flex gap-2">
-          <Button
-            onClick={onDownloadPDF}
-            disabled={isCalculating}
-            size="sm"
-            className="flex items-center gap-2"
+          <StrictUserPermissionsWrapper
+            permission={PERMISSIONS.DAILY_LOSS_PROFIT.CALCULATED_VALUE}
           >
-            <Download className="h-4 w-4" />
-            Download PDF
-          </Button>
+            <Button
+              onClick={onDownloadPDF}
+              disabled={isCalculating}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Download className="h-4 w-4" />
+              Download PDF
+            </Button>
+          </StrictUserPermissionsWrapper>
           <Button
             onClick={() => setOpen(true)}
             disabled={isCalculating}
@@ -314,148 +320,158 @@ export function SummaryCard({
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-          <div className="bg-blue-50 p-4 rounded-lg">
-            <div className="flex items-center gap-2 mb-2">
-              <Package className="h-5 w-5 text-blue-600" />
-              <span className="text-sm font-medium text-blue-800">
-                Products
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-blue-900">
-              {summary.totalProducts}
-            </p>
-          </div>
-
-          <div className="bg-green-50 p-4 rounded-lg">
-            <div className="flex items-center gap-2 mb-2">
-              <DollarSign className="h-5 w-5 text-green-600" />
-              <span className="text-sm font-medium text-green-800">
-                Total Revenue
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-green-900">
-              ৳{summary.totalRevenue.toFixed(2)}
-            </p>
-          </div>
-
-          {summary.returnPercentage > 0 && (
-            <div className="bg-red-50 p-4 rounded-lg">
+      <StrictUserPermissionsWrapper
+        permission={PERMISSIONS.DAILY_LOSS_PROFIT.CALCULATED_VALUE}
+      >
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+            <div className="bg-blue-50 p-4 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <DollarSign className="h-5 w-5 text-red-600" />
-                <span className="text-sm font-medium text-red-800">
-                  Returns ({summary.returnPercentage}%)
+                <Package className="h-5 w-5 text-blue-600" />
+                <span className="text-sm font-medium text-blue-800">
+                  Products
                 </span>
               </div>
-              <p className="text-2xl font-bold text-red-900">
-                ৳{summary.returnAmount.toFixed(2)}
+              <p className="text-2xl font-bold text-blue-900">
+                {summary.totalProducts}
               </p>
             </div>
-          )}
 
-          <div className="bg-emerald-50 p-4 rounded-lg">
-            <div className="flex items-center gap-2 mb-2">
-              <DollarSign className="h-5 w-5 text-emerald-600" />
-              <span className="text-sm font-medium text-emerald-800">
-                Adjusted Revenue
-              </span>
+            <div className="bg-green-50 p-4 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-5 w-5 text-green-600" />
+                <span className="text-sm font-medium text-green-800">
+                  Total Revenue
+                </span>
+              </div>
+              <p className="text-2xl font-bold text-green-900">
+                ৳{summary.totalRevenue.toFixed(2)}
+              </p>
             </div>
-            <p className="text-2xl font-bold text-emerald-900">
-              ৳{summary.adjustedRevenue.toFixed(2)}
-            </p>
-          </div>
 
-          <div className="bg-orange-50 p-4 rounded-lg">
-            <div className="flex items-center gap-2 mb-2">
-              <DollarSign className="h-5 w-5 text-orange-600" />
-              <span className="text-sm font-medium text-orange-800">Cost</span>
+            {summary.returnPercentage > 0 && (
+              <div className="bg-red-50 p-4 rounded-lg">
+                <div className="flex items-center gap-2 mb-2">
+                  <DollarSign className="h-5 w-5 text-red-600" />
+                  <span className="text-sm font-medium text-red-800">
+                    Returns ({summary.returnPercentage}%)
+                  </span>
+                </div>
+                <p className="text-2xl font-bold text-red-900">
+                  ৳{summary.returnAmount.toFixed(2)}
+                </p>
+              </div>
+            )}
+
+            <div className="bg-emerald-50 p-4 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-5 w-5 text-emerald-600" />
+                <span className="text-sm font-medium text-emerald-800">
+                  Adjusted Revenue
+                </span>
+              </div>
+              <p className="text-2xl font-bold text-emerald-900">
+                ৳{summary.adjustedRevenue.toFixed(2)}
+              </p>
             </div>
-            <p className="text-2xl font-bold text-orange-900">
-              ৳{summary.totalCost.toFixed(2)}
-            </p>
-          </div>
 
-          <div
-            className={`p-4 rounded-lg ${
-              isProfit ? "bg-green-50" : "bg-red-50"
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-2">
-              {isProfit ? (
-                <TrendingUp className="h-5 w-5 text-green-600" />
-              ) : (
-                <TrendingDown className="h-5 w-5 text-red-600" />
-              )}
-              <span
-                className={`text-sm font-medium ${
-                  isProfit ? "text-green-800" : "text-red-800"
+            <div className="bg-orange-50 p-4 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-5 w-5 text-orange-600" />
+                <span className="text-sm font-medium text-orange-800">
+                  Cost
+                </span>
+              </div>
+              <p className="text-2xl font-bold text-orange-900">
+                ৳{summary.totalCost.toFixed(2)}
+              </p>
+            </div>
+
+            <div
+              className={`p-4 rounded-lg ${
+                isProfit ? "bg-green-50" : "bg-red-50"
+              }`}
+            >
+              <div className="flex items-center gap-2 mb-2">
+                {isProfit ? (
+                  <TrendingUp className="h-5 w-5 text-green-600" />
+                ) : (
+                  <TrendingDown className="h-5 w-5 text-red-600" />
+                )}
+                <span
+                  className={`text-sm font-medium ${
+                    isProfit ? "text-green-800" : "text-red-800"
+                  }`}
+                >
+                  {isProfit ? "Profit" : "Loss"}
+                </span>
+              </div>
+              <p
+                className={`text-2xl font-bold ${
+                  isProfit ? "text-green-900" : "text-red-900"
                 }`}
               >
-                {isProfit ? "Profit" : "Loss"}
+                ৳{Math.abs(summary.totalProfit).toFixed(2)}
+              </p>
+            </div>
+          </div>
+
+          <div className="border-t pt-4">
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-muted-foreground">
+                Profit Margin
+              </span>
+              <span
+                className={`font-medium ${
+                  isProfit ? "text-green-600" : "text-red-600"
+                }`}
+              >
+                {summary.profitMargin.toFixed(2)}%
               </span>
             </div>
-            <p
-              className={`text-2xl font-bold ${
-                isProfit ? "text-green-900" : "text-red-900"
-              }`}
-            >
-              ৳{Math.abs(summary.totalProfit).toFixed(2)}
-            </p>
           </div>
-        </div>
 
-        <div className="border-t pt-4">
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-muted-foreground">Profit Margin</span>
-            <span
-              className={`font-medium ${
-                isProfit ? "text-green-600" : "text-red-600"
-              }`}
-            >
-              {summary.profitMargin.toFixed(2)}%
-            </span>
-          </div>
-        </div>
+          {/* Email Modal */}
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Send Summary via Email</DialogTitle>
+              </DialogHeader>
 
-        {/* Email Modal */}
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Send Summary via Email</DialogTitle>
-            </DialogHeader>
-
-            <div className="flex flex-col gap-3">
-              <label className="text-sm font-medium text-gray-700">
-                Recipient Email
-              </label>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter recipient email"
-              />
-              {sendError && <p className="text-red-600 text-sm">{sendError}</p>}
-              {sendSuccess && (
-                <p className="text-green-600 text-sm">{sendSuccess}</p>
-              )}
-            </div>
-            <DialogFooter className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSendEmail}
-                disabled={sending || !email}
-                className="flex items-center gap-2"
-              >
-                <Mail className="h-4 w-4" />
-                {sending ? "Sending..." : "Send Email"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
+              <div className="flex flex-col gap-3">
+                <label className="text-sm font-medium text-gray-700">
+                  Recipient Email
+                </label>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter recipient email"
+                />
+                {sendError && (
+                  <p className="text-red-600 text-sm">{sendError}</p>
+                )}
+                {sendSuccess && (
+                  <p className="text-green-600 text-sm">{sendSuccess}</p>
+                )}
+              </div>
+              <DialogFooter className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleSendEmail}
+                  disabled={sending || !email}
+                  className="flex items-center gap-2"
+                >
+                  <Mail className="h-4 w-4" />
+                  {sending ? "Sending..." : "Send Email"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </CardContent>
+      </StrictUserPermissionsWrapper>
     </Card>
   );
 }

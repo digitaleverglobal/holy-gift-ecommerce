@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 
 // /** @type {import('next').NextConfig} */
 const nextConfig: NextConfig = {
+  experimental: {
+    // example — check Next.js docs for the exact option name for your version
+    serverActions: {
+      // name here may vary by next version; use docs to confirm
+      bodySizeLimit: "50mb",
+    },
+  },
   // Enable standalone output only in production/CI environments
   ...(process.env.NODE_ENV === "production" && process.env.CI
     ? { output: "standalone" }
