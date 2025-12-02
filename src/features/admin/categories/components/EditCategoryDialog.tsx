@@ -26,7 +26,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 import { Loader2, Upload, X } from "lucide-react";
-import { ImageUpload } from "./ImageUpload";
 import { RichTextEditor } from "./RichTextEditor";
 import { ICategory } from "../types/categoryType";
 import { toast } from "sonner";
@@ -280,7 +279,7 @@ export function EditCategoryDialog({
             />
 
             <div className="space-y-2">
-              <FormLabel>Category Image</FormLabel>
+              <FormLabel>Category Image *</FormLabel>
 
               {/* Show existing image if available */}
               {existingImageUrl && (
