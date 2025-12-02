@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SiteConfig } from "../types/SiteSettings";
+import { SiteSettings } from "../types/SiteSettings";
 
 export default function SiteHeadScripts() {
-  const [config, setConfig] = useState<SiteConfig | null>(null);
+  const [config, setConfig] = useState<SiteSettings | null>(null);
 
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const response = await fetch("/api/admin/site-config");
+        const response = await fetch("/api/admin/site-setting");
         const result = await response.json();
 
         if (result.success) {
@@ -22,6 +22,8 @@ export default function SiteHeadScripts() {
 
     fetchConfig();
   }, []);
+
+  console.log("SiteHeadScripts config 123:", config);
 
   if (!config) return null;
 

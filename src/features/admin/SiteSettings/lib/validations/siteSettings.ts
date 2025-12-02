@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const siteConfigSchema = z.object({
+export const siteSettingsSchema = z.object({
   headerCode: z.string().optional().default(""),
   footerCode: z.string().optional().default(""),
   customCSS: z.string().optional().default(""),
@@ -44,4 +44,4 @@ export const siteConfigSchema = z.object({
     }),
 });
 
-export type SiteConfigInput = z.infer<typeof siteConfigSchema>;
+export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
