@@ -314,25 +314,119 @@ export default function ProductVariantsManager({
 
     setIsLoading(true);
     try {
-      const requestData = {
-        product_id: productId,
-        product_variants: variants,
-      };
-      console.log(
-        "Frontend sending data:",
-        JSON.stringify(requestData, null, 2)
+      // Check if any variant has File objects in image_url
+      const hasFileUploads = variants.some((variant) =>
+        variant.image_url.some((img) => img instanceof File)
       );
 
-      const response = await createProductVariants(requestData);
+      if (hasFileUploads) {
+        // Use FormData to send variants with images
+        const formData = new FormData();
+        formData.append("product_id", productId);
 
-      toast.success(response.data.message);
+        variants.forEach((variant, variantIndex) => {
+          // Add variant fields
+          formData.append(
+            `variants[${variantIndex}][regular_price]`,
+            variant.regular_price.toString()
+          );
+          if (variant.special_price !== undefined) {
+            formData.append(
+              `variants[${variantIndex}][special_price]`,
+              variant.special_price.toString()
+            );
+          }
+          formData.append(
+            `variants[${variantIndex}][stock]`,
+            variant.stock.toString()
+          );
+          formData.append(
+            `variants[${variantIndex}][unit_price]`,
+            variant.unit_price.toString()
+          );
+          formData.append(
+            `variants[${variantIndex}][product_unit]`,
+            variant.product_unit
+          );
+          if (variant.barcode) {
+            formData.append(
+              `variants[${variantIndex}][barcode]`,
+              variant.barcode
+            );
+          }
+          if (variant.shipping_weight !== undefined) {
+            formData.append(
+              `variants[${variantIndex}][shipping_weight]`,
+              variant.shipping_weight.toString()
+            );
+          }
+          formData.append(
+            `variants[${variantIndex}][variant_type]`,
+            variant.variant_type
+          );
+
+          // Add attributes
+          variant.attributes.forEach((attr, attrIndex) => {
+            formData.append(
+              `variants[${variantIndex}][attributes][${attrIndex}][attribute_id]`,
+              attr.attribute_id
+            );
+            formData.append(
+              `variants[${variantIndex}][attributes][${attrIndex}][items]`,
+              attr.items
+            );
+          });
+
+          // Add images (both File objects and string URLs)
+          variant.image_url.forEach((img, imgIndex) => {
+            if (img instanceof File) {
+              formData.append(
+                `variants[${variantIndex}][image_file_${imgIndex}]`,
+                img
+              );
+            } else {
+              formData.append(
+                `variants[${variantIndex}][existing_images][${imgIndex}]`,
+                img
+              );
+            }
+          });
+        });
+
+        // Send FormData to API
+        const response = await fetch("/api/admin/products/variants", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(
+            errorData.error?.message || "Failed to create variants"
+          );
+        }
+
+        const result = await response.json();
+        toast.success(result.data.message);
+      } else {
+        // Use JSON for variants without file uploads
+        const requestData = {
+          product_id: productId,
+          product_variants: variants,
+        };
+
+        const response = await createProductVariants(requestData);
+        toast.success(response.data.message);
+      }
 
       // Clear the variants form and fetch updated variants
       setVariants([]);
       await fetchVariantsWithAttributes();
     } catch (error) {
       console.error("Error creating variants:", error);
-      toast.error("Failed to create variants");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create variants"
+      );
     } finally {
       setIsLoading(false);
     }

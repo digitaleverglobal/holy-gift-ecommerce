@@ -2,19 +2,19 @@
 
 import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { uploadToSpaces, getFullUrl } from "@/lib/uploadToCloud";
+import { getFullUrl } from "@/lib/uploadToCloud";
 import {
   DragDropContext,
   Droppable,
   Draggable,
   type DropResult,
 } from "@hello-pangea/dnd";
-import { Upload, X, GripVertical, ImageIcon, Loader2 } from "lucide-react";
+import { Upload, X, GripVertical, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
 interface MultiImageUploadProps {
-  images: string[];
-  onChange: (images: string[]) => void;
+  images: (string | File)[];
+  onChange: (images: (string | File)[]) => void;
   maxImages?: number;
   id?: string; // Add unique ID prop
 }
@@ -25,10 +25,7 @@ export function MultiImageUpload({
   maxImages = 6,
   id = "image-upload",
 }: MultiImageUploadProps) {
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
-
-  const handleFileUpload = async (files: FileList | null) => {
+  const handleFileUpload = (files: FileList | null) => {
     if (!files) return;
 
     const remainingSlots = maxImages - images.length;
@@ -41,54 +38,33 @@ export function MultiImageUpload({
       return;
     }
 
-    setIsUploading(true);
+    // Validate files
+    for (const file of filesToUpload) {
+      // Validate file type
+      if (!file.type.startsWith("image/")) {
+        toast.error(`${file.name} is not an image file`);
+        return;
+      }
 
-    try {
-      const uploadPromises = filesToUpload.map(async (file, index) => {
-        // Validate file type
-        if (!file.type.startsWith("image/")) {
-          throw new Error(`${file.name} is not an image file`);
-        }
-
-        // Validate file size (max 5MB)
-        if (file.size > 5 * 1024 * 1024) {
-          throw new Error(`${file.name} is too large (max 5MB)`);
-        }
-
-        setUploadingIndex(images.length + index);
-        const uploadResult = await uploadToSpaces({
-          file,
-          folderName: "products",
-        });
-        setUploadingIndex(null);
-
-        if (!uploadResult.success) {
-          throw new Error(
-            `Failed to upload ${file.name}: ${uploadResult.error}`
-          );
-        }
-
-        return uploadResult.relativePath;
-      });
-
-      const uploadResults = await Promise.all(uploadPromises);
-      const uploadedUrls = uploadResults.filter((url): url is string => !!url);
-      onChange([...images, ...uploadedUrls]);
-
-      toast.success(`Successfully uploaded ${uploadedUrls.length} image(s).`);
-    } catch (error) {
-      console.error("Upload error:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to upload images"
-      );
-    } finally {
-      setIsUploading(false);
-      setUploadingIndex(null);
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error(`${file.name} is too large (max 5MB)`);
+        return;
+      }
     }
+
+    // Add files to the images array
+    onChange([...images, ...filesToUpload]);
+    toast.success(`Added ${filesToUpload.length} image(s)`);
   };
 
   const removeImage = (index: number) => {
     const newImages = images.filter((_, i) => i !== index);
+    // Revoke object URL if it's a File
+    const image = images[index];
+    if (image instanceof File) {
+      URL.revokeObjectURL(URL.createObjectURL(image));
+    }
     onChange(newImages);
   };
 
@@ -104,6 +80,14 @@ export function MultiImageUpload({
     },
     [images, onChange]
   );
+
+  // Helper to get image URL for display
+  const getImageUrl = (image: string | File): string => {
+    if (image instanceof File) {
+      return URL.createObjectURL(image);
+    }
+    return getFullUrl(image);
+  };
 
   return (
     <div className="space-y-4">
@@ -126,7 +110,7 @@ export function MultiImageUpload({
               accept="image/*"
               multiple
               onChange={(e) => handleFileUpload(e.target.files)}
-              disabled={isUploading || images.length >= maxImages}
+              disabled={images.length >= maxImages}
               className="hidden"
               id={id}
             />
@@ -134,23 +118,14 @@ export function MultiImageUpload({
               type="button"
               variant="outline"
               onClick={() => document.getElementById(id)?.click()}
-              disabled={isUploading || images.length >= maxImages}
+              disabled={images.length >= maxImages}
             >
-              {isUploading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Choose Images
-                </>
-              )}
+              <Upload className="mr-2 h-4 w-4" />
+              Choose Images
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            {images.length} of {maxImages} images uploaded
+            {images.length} of {maxImages} images selected
           </p>
         </div>
       </div>
@@ -173,68 +148,69 @@ export function MultiImageUpload({
                   ref={provided.innerRef}
                   className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4"
                 >
-                  {images.map((image, index) => (
-                    <Draggable
-                      key={`${image}-${index}`}
-                      draggableId={`${image}-${index}`}
-                      index={index}
-                    >
-                      {(provided, snapshot) => (
-                        <div
-                          ref={provided.innerRef}
-                          {...provided.draggableProps}
-                          className={`relative group rounded-lg overflow-hidden border-2 ${
-                            snapshot.isDragging
-                              ? "border-primary"
-                              : "border-border"
-                          } ${
-                            index === 0
-                              ? "ring-2 ring-primary ring-offset-2"
-                              : ""
-                          }`}
-                        >
-                          <div className="aspect-square">
-                            <img
-                              src={getFullUrl(image) || "/placeholder.svg"}
-                              alt={`Product image ${index + 1}`}
-                              className="w-full h-full object-cover"
-                            />
-                            {uploadingIndex === index && (
-                              <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                <Loader2 className="h-6 w-6 text-white animate-spin" />
+                  {images.map((image, index) => {
+                    const imageKey =
+                      image instanceof File
+                        ? `file-${index}-${image.name}`
+                        : `${image}-${index}`;
+                    return (
+                      <Draggable
+                        key={imageKey}
+                        draggableId={imageKey}
+                        index={index}
+                      >
+                        {(provided, snapshot) => (
+                          <div
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            className={`relative group rounded-lg overflow-hidden border-2 ${
+                              snapshot.isDragging
+                                ? "border-primary"
+                                : "border-border"
+                            } ${
+                              index === 0
+                                ? "ring-2 ring-primary ring-offset-2"
+                                : ""
+                            }`}
+                          >
+                            <div className="aspect-square">
+                              <img
+                                src={getImageUrl(image)}
+                                alt={`Product image ${index + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+
+                            {/* Drag Handle */}
+                            <div
+                              {...provided.dragHandleProps}
+                              className="absolute top-2 left-2 p-1 bg-black/50 rounded cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <GripVertical className="h-4 w-4 text-white" />
+                            </div>
+
+                            {/* Remove Button */}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={() => removeImage(index)}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+
+                            {/* Main Image Badge */}
+                            {index === 0 && (
+                              <div className="absolute bottom-2 left-2 bg-primary text-primary-foreground text-xs px-2 py-1 rounded">
+                                Main
                               </div>
                             )}
                           </div>
-
-                          {/* Drag Handle */}
-                          <div
-                            {...provided.dragHandleProps}
-                            className="absolute top-2 left-2 p-1 bg-black/50 rounded cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity"
-                          >
-                            <GripVertical className="h-4 w-4 text-white" />
-                          </div>
-
-                          {/* Remove Button */}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="destructive"
-                            className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => removeImage(index)}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-
-                          {/* Main Image Badge */}
-                          {index === 0 && (
-                            <div className="absolute bottom-2 left-2 bg-primary text-primary-foreground text-xs px-2 py-1 rounded">
-                              Main
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </Draggable>
-                  ))}
+                        )}
+                      </Draggable>
+                    );
+                  })}
                   {provided.placeholder}
                 </div>
               )}

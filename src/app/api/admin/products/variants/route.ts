@@ -297,7 +297,181 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Get the request body once
+    // Check if request is FormData (has files) or JSON
+    const contentType = request.headers.get("content-type") || "";
+
+    if (contentType.includes("multipart/form-data")) {
+      // Handle FormData for bulk variant creation with images
+      const formData = await request.formData();
+      const productId = formData.get("product_id") as string;
+
+      if (!productId) {
+        throw new BadRequestError("Product ID is required");
+      }
+
+      // Check if product exists
+      const product = await ProductModel.findById(productId);
+      if (!product) {
+        throw new BadRequestError("Product not found");
+      }
+
+      // Parse variants from FormData
+      const variantsMap = new Map<number, any>();
+
+      formData.forEach((value, key) => {
+        const match = key.match(/^variants\[(\d+)\]\[(.+)\]$/);
+        if (match) {
+          const variantIndex = parseInt(match[1]);
+          const fieldPath = match[2];
+
+          if (!variantsMap.has(variantIndex)) {
+            variantsMap.set(variantIndex, {
+              attributes: [],
+              image_files: [],
+              existing_images: [],
+            });
+          }
+
+          const variant = variantsMap.get(variantIndex);
+
+          // Handle nested attributes
+          const attrMatch = fieldPath.match(/^attributes\[(\d+)\]\[(.+)\]$/);
+          if (attrMatch) {
+            const attrIndex = parseInt(attrMatch[1]);
+            const attrField = attrMatch[2];
+
+            while (variant.attributes.length <= attrIndex) {
+              variant.attributes.push({});
+            }
+
+            variant.attributes[attrIndex][attrField] = value;
+          }
+          // Handle image files
+          else if (
+            fieldPath.startsWith("image_file_") &&
+            value instanceof File
+          ) {
+            variant.image_files.push(value);
+          }
+          // Handle existing images
+          else if (fieldPath.match(/^existing_images\[(\d+)\]$/)) {
+            variant.existing_images.push(value);
+          }
+          // Handle regular fields
+          else {
+            if (
+              fieldPath === "regular_price" ||
+              fieldPath === "special_price" ||
+              fieldPath === "stock" ||
+              fieldPath === "unit_price" ||
+              fieldPath === "shipping_weight"
+            ) {
+              variant[fieldPath] = value
+                ? parseFloat(value as string)
+                : undefined;
+            } else {
+              variant[fieldPath] = value;
+            }
+          }
+        }
+      });
+
+      // Process and create variants
+      const { uploadMultipleToSpaces } = await import("@/lib/uploadToCloud");
+      const createdVariants: any[] = [];
+      const createdAttributes: any[] = [];
+
+      for (const [, variantData] of variantsMap) {
+        // Upload images if any
+        let imageUrls: string[] = [...(variantData.existing_images || [])];
+
+        if (variantData.image_files && variantData.image_files.length > 0) {
+          const uploadResults = await uploadMultipleToSpaces(
+            variantData.image_files,
+            "products/variants"
+          );
+
+          const failedUpload = uploadResults.find((result) => !result.success);
+          if (failedUpload) {
+            throw new BadRequestError(
+              `Failed to upload images: ${failedUpload.error}`
+            );
+          }
+
+          const newPaths = uploadResults
+            .map((result) => result.relativePath)
+            .filter((path): path is string => !!path);
+
+          imageUrls = [...imageUrls, ...newPaths];
+        }
+
+        // Generate unique SKU
+        const generatedSKU = await generateUniqueSKU("variant");
+
+        // Create variant
+        const variantToCreate = {
+          product_id: productId,
+          SKU: generatedSKU,
+          regular_price: variantData.regular_price,
+          special_price: variantData.special_price,
+          stock: variantData.stock || 0,
+          unit_price: variantData.unit_price || 0,
+          product_unit: variantData.product_unit,
+          variant_type: variantData.variant_type || "variant",
+          image_url: imageUrls,
+          barcode: variantData.barcode,
+          shipping_weight: variantData.shipping_weight,
+        };
+
+        const createdVariant = await ProductVariantModel.create(
+          variantToCreate
+        );
+        createdVariants.push(createdVariant);
+
+        // Create variant attributes
+        for (const attribute of variantData.attributes) {
+          if (attribute.attribute_id && attribute.items) {
+            try {
+              const variantAttribute = await VariantAttributeModel.create({
+                variant_id: createdVariant._id,
+                attribute_id: attribute.attribute_id,
+                attribute_item_id: attribute.items,
+              });
+              createdAttributes.push(variantAttribute);
+            } catch (error: any) {
+              if (error.code === 11000) {
+                throw new BadRequestError(
+                  `Duplicate constraint violation: ${JSON.stringify(
+                    error.keyValue
+                  )}`
+                );
+              }
+              throw error;
+            }
+          }
+        }
+      }
+
+      // Populate the created variants
+      for (const variant of createdVariants) {
+        await variant.populate("product_id", "title category_id brand SKU");
+      }
+
+      const response = {
+        message: `Successfully created ${createdVariants.length} variants with ${createdAttributes.length} attributes`,
+        variants: createdVariants.map((v) => v.toJSON()),
+        total_variants: createdVariants.length,
+        total_attributes: createdAttributes.length,
+      };
+
+      return createSuccessResponse(
+        response,
+        StatusCodes.CREATED,
+        "Successfully created variants"
+      );
+    }
+
+    // Handle JSON request (existing logic)
     let body;
     try {
       const rawBody = await request.text();

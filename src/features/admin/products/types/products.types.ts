@@ -196,7 +196,7 @@ export interface CreateVariantData {
   special_price?: number;
   stock: number;
   variant_type: "variant";
-  image_url?: string[];
+  image_url: (string | File)[];
   barcode?: string;
   unit_price: number;
   product_unit: string;
