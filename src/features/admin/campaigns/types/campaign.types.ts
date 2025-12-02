@@ -10,6 +10,7 @@ export interface GallerySection {
 export interface ICampaign extends Document {
   _id: mongoose.Types.ObjectId;
   titles: string[];
+  slug: string;
   cover_content_type?: "images" | "youtube";
   cover_images: string[];
   cover_youtube_urls: string[];
@@ -48,6 +49,7 @@ export interface ICampaign extends Document {
 export interface Campaign {
   _id: string;
   titles: string[];
+  slug: string;
   cover_content_type: "images" | "youtube";
   cover_images: string[];
   cover_youtube_urls: string[];

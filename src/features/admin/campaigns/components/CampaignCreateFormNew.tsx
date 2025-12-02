@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,6 +37,9 @@ import {
   Trash2,
   DollarSign,
   Globe,
+  Eye,
+  Copy,
+  Check,
 } from "lucide-react";
 
 import {
@@ -46,6 +49,7 @@ import {
 import { campaignsApi } from "../lib/api/campaign";
 import ProductSearch from "../../purchase/components/ProductSearch";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { generateSlug } from "../lib/utils/slugGenerator";
 
 interface FileWithPreview extends File {
   preview: string;
@@ -81,11 +85,13 @@ export default function CreateCampaignPage() {
   );
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [slugCopied, setSlugCopied] = useState(false);
 
   const form = useForm<CreateCampaignFormInput>({
     resolver: zodResolver(createCampaignFormSchema),
     defaultValues: {
       titles: [""],
+      slug: "",
       cover_content_type: "images" as const,
       gallery_sections: [],
       regular_price: 0,
@@ -96,6 +102,80 @@ export default function CreateCampaignPage() {
     },
     mode: "onChange",
   });
+
+  // Load form data from localStorage on mount
+  useEffect(() => {
+    const savedData = localStorage.getItem("campaign-create-draft");
+    if (savedData) {
+      try {
+        const parsed = JSON.parse(savedData);
+        if (parsed.formData) {
+          form.reset(parsed.formData);
+        }
+        if (parsed.selectedProducts) {
+          setSelectedProducts(parsed.selectedProducts);
+        }
+        if (parsed.coverYouTubeUrls) {
+          setCoverYouTubeUrls(parsed.coverYouTubeUrls);
+        }
+        toast.success("Draft campaign data loaded");
+      } catch (error) {
+        console.error("Error loading draft:", error);
+      }
+    }
+  }, [form]);
+
+  // Save form data to localStorage on change
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      const draftData = {
+        formData: value,
+        selectedProducts,
+        coverYouTubeUrls,
+        timestamp: new Date().toISOString(),
+      };
+      localStorage.setItem("campaign-create-draft", JSON.stringify(draftData));
+    });
+    return () => subscription.unsubscribe();
+  }, [form, selectedProducts, coverYouTubeUrls]);
+
+  // Auto-generate slug from first title
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === "titles" && value.titles && value.titles[0]) {
+        const firstTitle = value.titles[0];
+        if (firstTitle && firstTitle.trim()) {
+          const autoSlug = generateSlug(firstTitle);
+          if (!form.getValues("slug") || form.formState.dirtyFields.titles) {
+            form.setValue("slug", autoSlug, { shouldValidate: true });
+          }
+        }
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
+
+  // Copy campaign URL to clipboard
+  const handleCopySlug = async () => {
+    const slug = form.getValues("slug");
+    if (slug) {
+      const baseUrl = window.location.origin;
+      const campaignUrl = `${baseUrl}/campaign/${slug}`;
+      try {
+        await navigator.clipboard.writeText(campaignUrl);
+        setSlugCopied(true);
+        toast.success("Campaign URL copied to clipboard!");
+        setTimeout(() => setSlugCopied(false), 2000);
+      } catch (error) {
+        toast.error("Failed to copy URL");
+      }
+    }
+  };
+
+  // Handle preview - warn if not created yet
+  const handlePreview = () => {
+    toast.warning("Please create the campaign first before previewing");
+  };
 
   // Debug form state
   const watchedValues = form.watch();
@@ -233,6 +313,11 @@ export default function CreateCampaignPage() {
           formData.append("titles", title);
         });
 
+      // Add slug
+      if (data.slug) {
+        formData.append("slug", data.slug);
+      }
+
       if (data.cover_content_type) {
         formData.append("cover_content_type", data.cover_content_type);
       }
@@ -299,6 +384,11 @@ export default function CreateCampaignPage() {
 
       toast.dismiss();
       toast.success("Campaign created successfully!");
+
+      // Clear localStorage draft
+      localStorage.removeItem("campaign-create-draft");
+      localStorage.removeItem("campaign-preview-draft");
+
       router.push("/admin/promotion-management/campaign/campaign-list");
     } catch (error: any) {
       console.error("Error creating campaign:", error);
@@ -312,13 +402,22 @@ export default function CreateCampaignPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold ">Create New Campaign</h1>
           <p className="text-muted-foreground text-sm">
             Create engaging marketing campaigns for your products
           </p>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handlePreview}
+          disabled={!form.getValues("slug")}
+        >
+          <Eye className="h-4 w-4 mr-2" />
+          Preview Campaign
+        </Button>
       </div>
 
       <Form {...form}>
@@ -395,6 +494,50 @@ export default function CreateCampaignPage() {
                             </Button>
                           )}
                         </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Campaign Slug */}
+                  <FormField
+                    control={form.control}
+                    name="slug"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Campaign Slug *</FormLabel>
+                        <div className="flex gap-2">
+                          <FormControl>
+                            <Input
+                              placeholder="campaign-slug"
+                              {...field}
+                              className="focus:ring-purple-500 focus:border-purple-500 font-mono text-sm"
+                            />
+                          </FormControl>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleCopySlug}
+                            disabled={!field.value}
+                            className="flex-shrink-0"
+                          >
+                            {slugCopied ? (
+                              <Check className="h-4 w-4 text-green-600" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Auto-generated from title. URL:{" "}
+                          <span className="font-mono">
+                            {typeof window !== "undefined"
+                              ? window.location.origin
+                              : ""}
+                            /campaign/{field.value || "slug"}
+                          </span>
+                        </p>
                         <FormMessage />
                       </FormItem>
                     )}

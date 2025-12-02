@@ -17,6 +17,14 @@ const campaignSchema = new Schema<ICampaign>(
           "At least one title is required and each title must be at least 2 characters long",
       },
     },
+    slug: {
+      type: String,
+      required: [true, "Campaign slug is required"],
+      unique: true,
+      trim: true,
+      lowercase: true,
+      index: true,
+    },
     // Cover content type and data
     cover_content_type: {
       type: String,

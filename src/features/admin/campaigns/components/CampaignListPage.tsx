@@ -32,6 +32,7 @@ import {
   ToggleRight,
   Megaphone,
   ArrowUpDown,
+  Copy,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -62,10 +63,10 @@ export function CampaignsListPage({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const statusFilter = searchParams.get("status") || "all";
-  const search = searchParams.get("search") || "";
-  const sortBy = searchParams.get("sort") || "created_at";
-  const order = searchParams.get("order") || "desc";
+  const statusFilter = searchParams?.get("status") || "all";
+  const search = searchParams?.get("search") || "";
+  const sortBy = searchParams?.get("sort") || "created_at";
+  const order = searchParams?.get("order") || "desc";
 
   // Dialog states
   const [deleteCampaign, setDeleteCampaign] = useState<Campaign | null>(null);
@@ -86,7 +87,7 @@ export function CampaignsListPage({
 
   // Helpers to update query params (for non-sorting filters)
   const updateQuery = (key: string, value: string | null) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString() || "");
     if (!value || value === "all") {
       params.delete(key);
     } else {
@@ -104,7 +105,7 @@ export function CampaignsListPage({
   }, [debouncedSearch]);
 
   // Pagination
-  const currentPage = Number(searchParams.get("page") || 1);
+  const currentPage = Number(searchParams?.get("page") || 1);
 
   const handleToggleStatus = async (campaign: Campaign) => {
     try {
@@ -119,6 +120,24 @@ export function CampaignsListPage({
       });
     } catch (error) {
       toast.error("Failed to update campaign status");
+    }
+  };
+
+  const handleCopySlug = async (campaign: Campaign) => {
+    const slug = (campaign as any).slug;
+    if (slug) {
+      try {
+        await navigator.clipboard.writeText(
+          `${
+            process.env.NEXT_PUBLIC_BASE_URL || window.location.origin
+          }/campaign/${slug}`
+        );
+        toast.success("Campaign URL copied to clipboard!");
+      } catch (err) {
+        toast.error("Failed to copy URL");
+      }
+    } else {
+      toast.error("Campaign slug not found");
     }
   };
 
@@ -401,6 +420,15 @@ export function CampaignsListPage({
                 >
                   <Eye className="mr-2 h-4 w-4" />
                   View Campaign
+                </DropdownMenuItem>
+              </StrictUserPermissionsWrapper>
+
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.CAMPAIGN.MANAGE}
+              >
+                <DropdownMenuItem onClick={() => handleCopySlug(campaign)}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copy Campaign URL
                 </DropdownMenuItem>
               </StrictUserPermissionsWrapper>
 

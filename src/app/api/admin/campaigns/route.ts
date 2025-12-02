@@ -221,6 +221,7 @@ export async function POST(request: NextRequest) {
       // Build campaign data from FormData
       campaignData = {
         titles: formData.getAll("titles"),
+        slug: formData.get("slug") as string,
         cover_content_type: formData.get("cover_content_type"),
         cover_images: coverImageUrls,
         cover_youtube_urls: formData.getAll("cover_youtube_urls"),
@@ -239,6 +240,18 @@ export async function POST(request: NextRequest) {
     } else {
       // Handle JSON request (backward compatibility)
       campaignData = await validateRequestBody(request, createCampaignSchema);
+    }
+
+    // Check if slug already exists
+    if (campaignData.slug) {
+      const existingSlug = await CampaignModel.findOne({
+        slug: campaignData.slug,
+      });
+      if (existingSlug) {
+        throw new BadRequestError(
+          "Campaign with this slug already exists. Please use a different slug."
+        );
+      }
     }
 
     // Check if all titles already exist in the same campaign

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,25 +10,24 @@ import { Label } from "@/components/ui/label";
 import {
   Calendar,
   Eye,
-  MousePointerClick,
-  TrendingUp,
   Image as ImageIcon,
   Clock,
   Globe,
   Package,
   Edit,
   Trash2,
-  ArrowLeft,
   ExternalLink,
   ChevronLeft,
   ChevronRight,
-  DollarSign,
+  Copy,
+  Check,
 } from "lucide-react";
 
 import { Campaign } from "../types/campaign.types";
 import { campaignsApi } from "../lib/api/campaign";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { FaWallet } from "react-icons/fa";
 
 interface CampaignViewPageProps {
   campaign: Campaign;
@@ -54,6 +52,7 @@ export default function CampaignViewPageNew({
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [slugCopied, setSlugCopied] = useState(false);
 
   // Format date
   const formatDate = (dateString: string | Date) => {
@@ -107,6 +106,37 @@ export default function CampaignViewPageNew({
     }
   };
 
+  // Handle copy slug URL
+  const handleCopySlug = async () => {
+    const slug = (campaign as any).slug;
+    if (slug) {
+      try {
+        await navigator.clipboard.writeText(
+          `${
+            process.env.NEXT_PUBLIC_BASE_URL || window.location.origin
+          }/campaign/${slug}`
+        );
+        setSlugCopied(true);
+        toast.success("Campaign URL copied to clipboard!");
+        setTimeout(() => setSlugCopied(false), 2000);
+      } catch (err) {
+        toast.error("Failed to copy URL");
+      }
+    } else {
+      toast.error("Campaign slug not found");
+    }
+  };
+
+  // Handle preview
+  const handlePreview = () => {
+    const slug = (campaign as any).slug;
+    if (slug) {
+      window.open(`/campaign/${slug}`, "_blank");
+    } else {
+      toast.error("Campaign slug not found");
+    }
+  };
+
   // Navigate to next/previous cover image
   const nextCoverImage = () => {
     if (campaign.cover_images && campaign.cover_images.length > 1) {
@@ -149,7 +179,7 @@ export default function CampaignViewPageNew({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+            <h1 className="text-2xl font-semibold ">
               {campaign.titles && campaign.titles.length > 0
                 ? campaign.titles[0]
                 : "Untitled Campaign"}
@@ -160,6 +190,29 @@ export default function CampaignViewPageNew({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopySlug}
+            disabled={!(campaign as any).slug}
+            className="border-purple-200 text-purple-700 hover:bg-purple-50"
+          >
+            {slugCopied ? (
+              <Check className="h-4 w-4 mr-2 text-green-600" />
+            ) : (
+              <Copy className="h-4 w-4 mr-2" />
+            )}
+            Copy URL
+          </Button>
+          <Button
+            variant="outline"
+            onClick={handlePreview}
+            disabled={!(campaign as any).slug}
+            className="border-green-200 text-green-700 hover:bg-green-50"
+          >
+            <Eye className="h-4 w-4 mr-2" />
+            Preview
+          </Button>
           <Button
             variant="outline"
             onClick={() =>
@@ -267,7 +320,7 @@ export default function CampaignViewPageNew({
           <Card className="border-2 border-emerald-100 dark:border-emerald-900">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-emerald-600" />
+                <FaWallet className="h-5 w-5 text-emerald-600" />
                 Campaign Pricing
               </CardTitle>
             </CardHeader>
@@ -277,8 +330,8 @@ export default function CampaignViewPageNew({
                   <Label className="text-sm font-medium text-muted-foreground">
                     Regular Price
                   </Label>
-                  <p className="text-xl font-bold text-emerald-600">
-                    ${campaign.regular_price?.toFixed(2) || "0.00"}
+                  <p className="text-md  text-emerald-600">
+                    ৳{campaign.regular_price?.toFixed(2) || "0.00"}
                   </p>
                 </div>
                 {campaign.offer_price && (
@@ -286,8 +339,8 @@ export default function CampaignViewPageNew({
                     <Label className="text-sm font-medium text-muted-foreground">
                       Offer Price
                     </Label>
-                    <p className="text-xl font-bold text-red-600">
-                      ${campaign.offer_price.toFixed(2)}
+                    <p className="text-md  text-red-600">
+                      ৳{campaign.offer_price.toFixed(2)}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       Save $
@@ -651,10 +704,7 @@ export default function CampaignViewPageNew({
                         {section.titles && section.titles.length > 0 ? (
                           <div className="space-y-1">
                             {section.titles.map((title, titleIndex) => (
-                              <h4
-                                key={titleIndex}
-                                className="font-semibold text-lg"
-                              >
+                              <h4 key={titleIndex} className=" text-sm">
                                 {title}
                               </h4>
                             ))}
@@ -696,7 +746,7 @@ export default function CampaignViewPageNew({
             )}
 
           {/* Campaign Analytics */}
-          <Card className="border-2 border-green-100 dark:border-green-900">
+          {/* <Card className="border-2 border-green-100 dark:border-green-900">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="h-5 w-5 text-green-600" />
@@ -728,7 +778,7 @@ export default function CampaignViewPageNew({
                 <p className="text-xs text-muted-foreground">Conversions</p>
               </div>
 
-              {/* Conversion Rate */}
+             
               {campaign.clicks && campaign.clicks > 0 ? (
                 <div className="text-center p-3 bg-orange-50 dark:bg-orange-950 rounded-lg">
                   <p className="text-2xl font-bold text-orange-600">
@@ -746,7 +796,7 @@ export default function CampaignViewPageNew({
                 ""
               )}
             </CardContent>
-          </Card>
+          </Card> */}
         </div>
       </div>
     </div>
