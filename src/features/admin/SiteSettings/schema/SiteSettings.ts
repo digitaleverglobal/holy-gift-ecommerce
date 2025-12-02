@@ -1,9 +1,9 @@
 import mongoose, { Schema, Document } from "mongoose";
-import { SiteConfig } from "../types/SiteSettings";
+import { SiteSettings } from "../types/SiteSettings";
 
-interface ISiteConfig extends Omit<SiteConfig, "_id">, Document {}
+interface ISiteSettings extends Omit<SiteSettings, "_id">, Document {}
 
-const SiteConfigSchema = new Schema<ISiteConfig>(
+const SiteSettingsSchema = new Schema<ISiteSettings>(
   {
     headerCode: {
       type: String,
@@ -46,12 +46,12 @@ const SiteConfigSchema = new Schema<ISiteConfig>(
   },
   {
     timestamps: true,
-    collection: "siteconfigs",
+    collection: "sitesettings",
   }
 );
 
-// Ensure only one site config document exists
-SiteConfigSchema.index({}, { unique: true });
+// Ensure only one site settings document exists
+SiteSettingsSchema.index({}, { unique: true });
 
-export default mongoose.models.SiteConfig ||
-  mongoose.model<ISiteConfig>("SiteConfig", SiteConfigSchema);
+export default mongoose.models.SiteSettings ||
+  mongoose.model<ISiteSettings>("SiteSettings", SiteSettingsSchema);

@@ -27,16 +27,16 @@ import {
 
 import { toast } from "sonner";
 import { useSiteConfig } from "../hooks/use-site-settings-config";
-import { SiteConfigFormData } from "../types/SiteSettings";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { SiteSettingsFormData } from "../types/SiteSettings";
 
 export default function SiteConfigForm() {
   const { config, loading, saving, error, saveConfig, resetConfig } =
     useSiteConfig();
   const [activeTab, setActiveTab] = useState("scripts");
 
-  const form = useForm<SiteConfigFormData>({
+  const form = useForm<SiteSettingsFormData>({
     defaultValues: {
       headerCode: "",
       footerCode: "",
@@ -89,7 +89,8 @@ export default function SiteConfigForm() {
     }
   }, [config, form]);
 
-  const onSubmit = async (data: SiteConfigFormData) => {
+  const onSubmit = async (data: SiteSettingsFormData) => {
+    console.log("Submitting data:", data);
     const result = await saveConfig(data);
 
     if (result.success) {

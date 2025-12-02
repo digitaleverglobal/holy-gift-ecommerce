@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { SiteConfig, SiteConfigFormData } from "../types/SiteSettings";
+import { SiteSettings, SiteSettingsFormData } from "../types/SiteSettings";
 
 export const useSiteConfig = () => {
-  const [config, setConfig] = useState<SiteConfig | null>(null);
+  const [config, setConfig] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -10,7 +10,7 @@ export const useSiteConfig = () => {
   const fetchConfig = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/admin/site-config");
+      const response = await fetch("/api/admin/site-setting");
       const result = await response.json();
 
       if (result.success) {
@@ -27,12 +27,12 @@ export const useSiteConfig = () => {
     }
   };
 
-  const saveConfig = async (data: Partial<SiteConfigFormData>) => {
+  const saveConfig = async (data: Partial<SiteSettingsFormData>) => {
     try {
       setSaving(true);
       setError(null);
 
-      const response = await fetch("/api/admin/site-config", {
+      const response = await fetch("/api/admin/site-setting", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -65,7 +65,7 @@ export const useSiteConfig = () => {
       setSaving(true);
       setError(null);
 
-      const response = await fetch("/api/admin/site-config", {
+      const response = await fetch("/api/admin/site-setting", {
         method: "DELETE",
       });
 

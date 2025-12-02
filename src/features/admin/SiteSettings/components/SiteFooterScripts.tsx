@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SiteConfig } from "../types/SiteSettings";
+import { SiteSettings } from "../types/SiteSettings";
 
 export default function SiteFooterScripts() {
-  const [config, setConfig] = useState<SiteConfig | null>(null);
+  const [config, setConfig] = useState<SiteSettings | null>(null);
 
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const response = await fetch("/api/admin/site-config");
+        const response = await fetch("/api/admin/site-setting");
         const result = await response.json();
 
         if (result.success) {

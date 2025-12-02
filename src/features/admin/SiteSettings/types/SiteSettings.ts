@@ -1,4 +1,4 @@
-export interface SiteConfig {
+export interface SiteSettings {
   _id?: string;
   headerCode?: string;
   footerCode?: string;
@@ -30,7 +30,7 @@ export interface SiteConfig {
   updatedAt?: Date;
 }
 
-export interface SiteConfigFormData {
+export interface SiteSettingsFormData {
   headerCode: string;
   footerCode: string;
   customCSS: string;
