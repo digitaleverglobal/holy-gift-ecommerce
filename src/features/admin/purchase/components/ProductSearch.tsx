@@ -51,6 +51,7 @@ export default function ProductSearch({
         undefined,
         searchTerm
       );
+      console.log("Fetched products:", response.data.variants);
       setProducts(
         response.data.variants.map((variant: any) => ({
           ...variant,
@@ -295,7 +296,7 @@ export default function ProductSearch({
 
                         <Image
                           src={
-                            getFullUrl(product?.product_id?.images?.[0]) ||
+                            getFullUrl(product?.image_url?.[0]) ||
                             "/productPlaceholder.png"
                           }
                           height={60}

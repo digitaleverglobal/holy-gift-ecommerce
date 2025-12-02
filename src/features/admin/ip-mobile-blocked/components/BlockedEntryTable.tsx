@@ -344,11 +344,11 @@ export default function BlockedEntryTable({
                         "Unknown"}
                     </TableCell>
                     <TableCell className="text-right">
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <StrictUserPermissionsWrapper
-                            permission={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
-                          >
+                      <StrictUserPermissionsWrapper
+                        permission={PERMISSIONS.OTHERS.IP_MOBILE_BLOCKED}
+                      >
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
                             <Button
                               variant="ghost"
                               size="sm"
@@ -357,36 +357,42 @@ export default function BlockedEntryTable({
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
-                          </StrictUserPermissionsWrapper>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Confirm Unblock</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Are you sure you want to unblock this{" "}
-                              {entry.type === "ip"
-                                ? "IP address"
-                                : "mobile number"}
-                              ?
-                              <br />
-                              <strong className="font-mono">
-                                {entry.value}
-                              </strong>
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() =>
-                                handleDelete(entry._id, entry.type, entry.value)
-                              }
-                              className="bg-destructive text-white hover:bg-destructive/90"
-                            >
-                              Unblock
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>
+                                Confirm Unblock
+                              </AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to unblock this{" "}
+                                {entry.type === "ip"
+                                  ? "IP address"
+                                  : "mobile number"}
+                                ?
+                                <br />
+                                <strong className="font-mono">
+                                  {entry.value}
+                                </strong>
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() =>
+                                  handleDelete(
+                                    entry._id,
+                                    entry.type,
+                                    entry.value
+                                  )
+                                }
+                                className="bg-destructive text-white hover:bg-destructive/90"
+                              >
+                                Unblock
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </StrictUserPermissionsWrapper>
                     </TableCell>
                   </TableRow>
                 ))
