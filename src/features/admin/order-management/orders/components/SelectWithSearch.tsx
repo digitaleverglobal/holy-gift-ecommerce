@@ -207,7 +207,7 @@ export function SelectComboWithSearch({
                               className="w-full h-full object-cover"
                               onError={(e) => {
                                 (e.target as HTMLImageElement).src =
-                                  "/placeholder-image.jpg";
+                                  "/placeholder-image.png";
                               }}
                             />
                           </div>
