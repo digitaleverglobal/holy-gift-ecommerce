@@ -157,7 +157,7 @@ export const TopProductsCard: React.FC = () => {
                       className="rounded-md object-cover"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src =
-                          "/placeholder-image.jpg";
+                          "/placeholder-image.png";
                       }}
                     />
                   </div>
