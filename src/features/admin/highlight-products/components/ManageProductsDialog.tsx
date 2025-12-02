@@ -39,6 +39,7 @@ import {
   deleteHighlightProduct,
 } from "../lib/api/highlightProductService";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ManageProductsDialogProps {
   open: boolean;
@@ -276,8 +277,10 @@ export function ManageProductsDialog({
                             <img
                               src={
                                 (highlightProduct.product_id?.images &&
-                                  highlightProduct.product_id.images[0]) ||
-                                "/placeholder.jpg"
+                                  getFullUrl(
+                                    highlightProduct.product_id.images[0]
+                                  )) ||
+                                "/placeholder-image.png"
                               }
                               alt={
                                 highlightProduct.product_id?.title || "Product"
@@ -367,8 +370,8 @@ export function ManageProductsDialog({
                                       <img
                                         src={
                                           (product.images &&
-                                            product.images[0]) ||
-                                          "/placeholder.jpg"
+                                            getFullUrl(product.images[0])) ||
+                                          "/placeholder-image.png"
                                         }
                                         alt={product.title || "Product"}
                                         className="w-8 h-8 object-cover rounded"
