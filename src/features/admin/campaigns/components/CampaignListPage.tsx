@@ -248,11 +248,11 @@ export function CampaignsListPage({
                 {campaign.regular_price && (
                   <div className="text-xs text-gray-600">
                     <span className="font-medium">
-                      ${campaign.regular_price}
+                      ৳{campaign.regular_price}
                     </span>
                     {campaign.offer_price && (
                       <span className="ml-1 text-green-600">
-                        (${campaign.offer_price})
+                        (৳{campaign.offer_price})
                       </span>
                     )}
                   </div>
