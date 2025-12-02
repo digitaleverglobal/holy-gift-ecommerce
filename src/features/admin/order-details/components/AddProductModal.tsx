@@ -117,7 +117,6 @@ export function AddProductModal({
     setPage(1);
     onClose();
   };
-
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="w-full md:max-w-6xl  max-h-[90vh] overflow-y-auto flex flex-col">
