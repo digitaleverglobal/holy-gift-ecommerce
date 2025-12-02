@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star, X, Package } from "lucide-react";
 import { FilterState } from "./SearchResults";
-import { Product } from "../types/product";
 import {
   useCategories,
   getCategoriesWithProducts,

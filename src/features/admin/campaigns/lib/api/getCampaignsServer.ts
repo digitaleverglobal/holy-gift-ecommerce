@@ -109,3 +109,27 @@ export const getCampaignById = async (
 
   return response.json();
 };
+
+export const getCampaignBySlug = async (
+  slug: string
+): Promise<CampaignByIdResponse> => {
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.toString();
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/campaigns/slug/${slug}`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader,
+      },
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch campaign by slug");
+  }
+
+  return response.json();
+};

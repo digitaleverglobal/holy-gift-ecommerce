@@ -42,6 +42,21 @@ export function ProductCard({
 }: ProductCardProps) {
   // console.log("Rendering ProductCard for:", product);
   const [isLoading, setIsLoading] = useState(false);
+  const [campaignSlug, setCampaignSlug] = useState<string | null>(null);
+
+  // Fetch campaign slug if product is campaigned
+  useEffect(() => {
+    if (product.is_campaigned_product) {
+      fetch(`/api/product-campaign-slug?productSlug=${product.slug}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.campaignSlug) {
+            setCampaignSlug(data.campaignSlug);
+          }
+        })
+        .catch((err) => console.error("Error fetching campaign slug:", err));
+    }
+  }, [product.is_campaigned_product, product.slug]);
 
   // Reset loading state after navigation
   useEffect(() => {
@@ -164,8 +179,8 @@ export function ProductCard({
 
                     <Link
                       href={`${
-                        product.is_campaigned_product
-                          ? `/product/${product.slug}`
+                        product.is_campaigned_product && campaignSlug
+                          ? `/campaign/${campaignSlug}`
                           : `/products/${product.slug}`
                       }`}
                     >
@@ -208,8 +223,8 @@ export function ProductCard({
             <div className="relative aspect-square mb-4 overflow-hidden rounded-lg bg-gray-100">
               <Link
                 href={`${
-                  product.is_campaigned_product
-                    ? `/product/${product.slug}`
+                  product.is_campaigned_product && campaignSlug
+                    ? `/campaign/${campaignSlug}`
                     : `/products/${product.slug}`
                 }`}
               >
@@ -237,8 +252,8 @@ export function ProductCard({
             <div className="space-y-2">
               <Link
                 href={`${
-                  product.is_campaigned_product
-                    ? `/product/${product.slug}`
+                  product.is_campaigned_product && campaignSlug
+                    ? `/campaign/${campaignSlug}`
                     : `/products/${product.slug}`
                 }`}
               >

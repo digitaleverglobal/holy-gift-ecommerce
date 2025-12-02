@@ -37,7 +37,8 @@ export default async function AdminLayout({
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-[url('https://res.cloudinary.com/dlhp1vm7x/image/upload/v1756536635/pattern_jjaesp.jpg')] bg-cover">
+      {/* <div className="flex-1 flex flex-col overflow-hidden bg-[url('https://res.cloudinary.com/dlhp1vm7x/image/upload/v1756536635/pattern_jjaesp.jpg')] bg-cover"> */}
+      <div className="flex-1 flex flex-col overflow-hidden bg-[#F1F3E0]  bg-cover">
         <Topbar user={session.user} />
 
         {/* Main Content Area */}

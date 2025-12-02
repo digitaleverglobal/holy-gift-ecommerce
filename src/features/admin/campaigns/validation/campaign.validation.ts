@@ -43,6 +43,15 @@ export const createCampaignSchema = z
       )
       .min(1, "At least one title is required")
       .max(5, "Maximum 5 titles allowed"),
+    slug: z
+      .string()
+      .min(3, "Campaign slug must be at least 3 characters long")
+      .max(200, "Campaign slug cannot exceed 200 characters")
+      .trim()
+      .regex(
+        /^[a-z0-9-]+$/,
+        "Campaign slug can only contain lowercase letters, numbers, and hyphens"
+      ),
     cover_content_type: z.enum(["images", "youtube"]).default("images"),
     cover_images: z
       .array(z.string().url("Each cover image must be a valid URL"))
@@ -130,6 +139,14 @@ export const createCampaignFormSchema = z
       )
       .min(1, { message: "At least one title is required" })
       .max(5, { message: "Maximum 5 titles allowed" }),
+    slug: z
+      .string()
+      .min(3, { message: "Campaign slug must be at least 3 characters" })
+      .max(200, { message: "Campaign slug must be less than 200 characters" })
+      .regex(/^[a-z0-9-]+$/, {
+        message:
+          "Campaign slug can only contain lowercase letters, numbers, and hyphens",
+      }),
     cover_content_type: z
       .enum(["images", "youtube"], {
         message: "Please select cover content type",

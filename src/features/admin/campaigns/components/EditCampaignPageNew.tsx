@@ -37,6 +37,9 @@ import {
   Trash2,
   DollarSign,
   Globe,
+  Eye,
+  Copy,
+  Check,
 } from "lucide-react";
 
 import {
@@ -99,6 +102,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   );
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [slugCopied, setSlugCopied] = useState(false);
 
   // Debug campaign data
   console.log("Campaign data for edit:", campaign);
@@ -217,6 +221,35 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
 
     loadExistingProducts();
   }, [campaign.product_variants]);
+
+  // Handle copy slug URL
+  const handleCopySlug = async () => {
+    const slug = (campaign as any).slug;
+    if (slug) {
+      try {
+        await navigator.clipboard.writeText(
+          `${
+            process.env.NEXT_PUBLIC_BASE_URL || window.location.origin
+          }/campaign/${slug}`
+        );
+        setSlugCopied(true);
+        toast.success("Campaign URL copied to clipboard!");
+        setTimeout(() => setSlugCopied(false), 2000);
+      } catch (err) {
+        toast.error("Failed to copy URL");
+      }
+    }
+  };
+
+  // Handle preview
+  const handlePreview = () => {
+    const slug = (campaign as any).slug;
+    if (slug) {
+      window.open(`/campaign/${slug}`, "_blank");
+    } else {
+      toast.error("Campaign slug not found");
+    }
+  };
 
   // Cover images dropzone
   const onCoverImagesDrop = useCallback((acceptedFiles: File[]) => {
@@ -439,12 +472,37 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold ">Edit Campaign</h1>
           <p className="text-muted-foreground text-sm">
             Update your marketing campaign details
           </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCopySlug}
+            disabled={!(campaign as any).slug}
+          >
+            {slugCopied ? (
+              <Check className="h-4 w-4 mr-2 text-green-600" />
+            ) : (
+              <Copy className="h-4 w-4 mr-2" />
+            )}
+            Copy URL
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handlePreview}
+            disabled={!(campaign as any).slug}
+          >
+            <Eye className="h-4 w-4 mr-2" />
+            Preview Campaign
+          </Button>
         </div>
       </div>
 
