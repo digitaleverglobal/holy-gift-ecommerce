@@ -216,7 +216,7 @@ export default function IPMobileBlockedManager({
       </div>
 
       {/* Tabs */}
-      {/* <Tabs
+      <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
         className="space-y-6"
@@ -253,9 +253,9 @@ export default function IPMobileBlockedManager({
             </div>
           )}
         </TabsContent>
-      </Tabs> */}
+      </Tabs>
 
-      {initialOfficeIpData ? (
+      {/* {initialOfficeIpData ? (
         <OfficeIpTable initialData={initialOfficeIpData} />
       ) : (
         <div className="flex items-center justify-center h-64">
@@ -268,7 +268,7 @@ export default function IPMobileBlockedManager({
             </p>
           </div>
         </div>
-      )}
+      )} */}
 
       {/* Office IP Create Dialog */}
       <OfficeIpCreateDialog
