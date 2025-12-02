@@ -216,8 +216,8 @@ export const StatsCards: React.FC = () => {
         </div>
 
         {/* Stats Cards Skeleton */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {Array.from({ length: 8 }).map((_, index) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          {Array.from({ length: 5 }).map((_, index) => (
             <StatCardSkeleton key={index} />
           ))}
         </div>

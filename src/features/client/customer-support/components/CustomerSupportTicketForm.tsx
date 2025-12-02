@@ -127,7 +127,9 @@ export function CustomerSupportTicketForm({
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error?.message || "Failed to create support ticket");
+        throw new Error(
+          result.error?.message || "Failed to create support ticket"
+        );
       }
 
       // Reset form and files on success

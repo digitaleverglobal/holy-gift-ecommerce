@@ -110,6 +110,12 @@ AddCategoryDialogProps) {
   };
 
   const handleSubmit = async (data: CategoryInput) => {
+    // Validate that an image file is selected
+    if (files.length === 0) {
+      toast.error("Please select a category image");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       // Create FormData
@@ -231,7 +237,7 @@ AddCategoryDialogProps) {
             />
 
             <div className="space-y-2">
-              <FormLabel>Category Image</FormLabel>
+              <FormLabel>Category Image *</FormLabel>
               <div className="flex gap-2">
                 <Input
                   type="file"
@@ -272,8 +278,8 @@ AddCategoryDialogProps) {
                 </div>
               )}
               <FormDescription>
-                Upload an image for the category. Only the first image will be
-                used as the main category image.
+                Upload an image for the category (required). Only the first
+                image will be used as the main category image.
               </FormDescription>
             </div>
 

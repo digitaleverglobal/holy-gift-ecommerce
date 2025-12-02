@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { IProductSummary } from "@/types/brands-client.types";
 import { ShoppingBag } from "lucide-react";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ProductCardProps {
   product: IProductSummary;
@@ -22,7 +23,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="relative w-full h-48 bg-gray-50 overflow-hidden">
             {product.images && product.images.length > 0 ? (
               <Image
-                src={product.images[0]}
+                src={getFullUrl(product.images[0])}
                 alt={product.title}
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-500"

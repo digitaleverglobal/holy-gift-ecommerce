@@ -192,7 +192,7 @@ const ReturnPurchaseFormContent = ({
       const variantImage =
         variant.image_url?.[0] ||
         product?.images?.[0] ||
-        "/placeholder-image.jpg";
+        "/placeholder-image.png";
 
       // Get variant attributes if populated
       const attributes: string[] = [];
@@ -269,7 +269,7 @@ const ReturnPurchaseFormContent = ({
         image:
           variant.image_url?.[0] ||
           product.images?.[0] ||
-          "/placeholder-image.jpg",
+          "/placeholder-image.png",
         regular_price: formType === "damage" ? 0 : variant.regular_price,
         return_unit: 1,
         subtotal: formType === "damage" ? 0 : variant.regular_price,
@@ -424,13 +424,13 @@ const ReturnPurchaseFormContent = ({
               >
                 <div className="flex-shrink-0 w-12 h-12 relative">
                   <Image
-                    src={getFullUrl(variant.image) || "/placeholder-image.jpg"}
+                    src={getFullUrl(variant.image) || "/placeholder-image.png"}
                     alt={variant.title}
                     fill
                     className="object-cover rounded"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src =
-                        "/placeholder-image.jpg";
+                        "/placeholder-image.png";
                     }}
                   />
                 </div>

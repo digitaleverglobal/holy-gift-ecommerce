@@ -107,9 +107,9 @@ export default function SiteHeadScripts() {
         <style dangerouslySetInnerHTML={{ __html: config.customCSS }} />
       )}
 
-      {/* Header Code */}
+      {/* Header Code - Note: Only valid head elements will work here */}
       {config.headerCode && (
-        <div dangerouslySetInnerHTML={{ __html: config.headerCode }} />
+        <script dangerouslySetInnerHTML={{ __html: config.headerCode }} />
       )}
 
       {/* SEO Meta Tags */}

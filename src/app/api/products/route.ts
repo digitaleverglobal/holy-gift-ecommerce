@@ -10,7 +10,6 @@ import { paginationSchema } from "@/features/admin/products/validation/product.v
 
 export async function GET(request: NextRequest) {
   try {
-    console.log("GET /api/admin/products called nowwwwwwwwwwwww");
     // Connect to database
     await connectToDatabase();
 
@@ -280,8 +279,6 @@ export async function GET(request: NextRequest) {
         max_price: max_price || null,
       },
     };
-
-    console.log("response:", response);
 
     return createSuccessResponse(response);
   } catch (error) {

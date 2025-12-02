@@ -289,15 +289,16 @@ export function AddHeroSectionDialog({
                   <p className="text-sm font-medium text-purple-600 dark:text-purple-400">
                     {isDragActive
                       ? "Drop the banner image here..."
-                      : "Drag & drop a banner image here, or click to select"}
+                      : "Upload 16:9 banner image or click to select"}
                   </p>
                   <p className="text-xs text-muted-foreground mt-2">
                     PNG, JPG, GIF up to 5MB
                   </p>
                 </div>
               )}
-              <FormDescription>
-                Upload a banner image for the hero section
+              <FormDescription className="text-red-600">
+                For best results, use a high-quality image with a 16:9 aspect
+                ratio.
               </FormDescription>
             </FormItem>
 
