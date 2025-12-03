@@ -83,8 +83,9 @@ export async function PUT(
 
     // If password is being updated, hash it
     if (adminData.password) {
-      const salt = await bcrypt.genSalt(12);
-      adminData.password = await bcrypt.hash(adminData.password, salt);
+      // const salt = await bcrypt.genSalt(12);
+      // adminData.password = await bcrypt.hash(adminData.password, salt);
+      adminData.password = adminData.password;
     }
 
     // Update fields

@@ -44,11 +44,14 @@ export async function POST(request: NextRequest) {
     }
 
     const admin = await AdminModel.findOne({ email }).select("+password");
-    if (!admin || !(await admin.comparePassword(password))) {
-      // return NextResponse.json(
-      //   { message: "Invalid email or password" },
-      //   { status: StatusCodes.UNAUTHORIZED }
-      // );
+
+    if (!admin) {
+      throw new AuthorizationError("Invalid email or password");
+    }
+
+    const isPasswordValid = await admin.comparePassword(password);
+
+    if (!isPasswordValid) {
       throw new AuthorizationError("Invalid email or password");
     }
 
@@ -58,12 +61,6 @@ export async function POST(request: NextRequest) {
         "You are not authorized for login. Please contact administration."
       );
     }
-
-    // const token = jwt.sign(
-    //   { _id: admin._id, email: admin.email, role: admin.role },
-    //   env.JWT_SECRET,
-    //   { expiresIn: "7d" }
-    // );
 
     // Update last login timestamp using updateOne to avoid re-hashing password
     await AdminModel.updateOne(
