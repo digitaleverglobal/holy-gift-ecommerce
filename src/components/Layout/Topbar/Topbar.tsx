@@ -48,10 +48,11 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
       // Always proceed with NextAuth signOut
       // Use window.location.origin to ensure it redirects to the current domain
       // const callbackUrl = `${window.location.origin}/admin/login`;
-      signOut({
-        callbackUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/admin/login`,
-        redirect: true,
+      const data = await signOut({
+        callbackUrl: `/admin/login`,
+        redirect: false,
       });
+      router.push(data.url);
     }
   };
 
