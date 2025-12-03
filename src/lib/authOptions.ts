@@ -16,7 +16,7 @@ export const authOptions: NextAuthOptions = {
           email: string;
           password: string;
         };
-
+        console.log("Input Password:", password);
         // Extract IP and user agent from request headers
         const forwarded = req?.headers?.["x-forwarded-for"];
         const ip = forwarded
