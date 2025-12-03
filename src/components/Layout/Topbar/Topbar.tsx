@@ -50,6 +50,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
       // const callbackUrl = `${window.location.origin}/admin/login`;
       signOut({
         callbackUrl: `${process.env.NEXT_PUBLIC_BASE_URL}/admin/login`,
+        redirect: true,
       });
     }
   };
