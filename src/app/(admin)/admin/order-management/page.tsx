@@ -192,6 +192,8 @@ export default async function OrdersPage({
       href: "/admin/order-management",
     },
   ];
+
+  console.log("OrdersPage render with ordersApiData:", ordersApiData);
   return (
     <>
       <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.ALL}>
