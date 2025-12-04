@@ -69,7 +69,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .lean();
 
     if (campaigns.length === 0) {
-      console.log("No campaigns found for product:", slug);
       return createSuccessResponse({
         campaigns: [],
         product: {
@@ -80,12 +79,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         message: "No active campaigns found for this product",
       });
     }
-
-    console.log("Found campaigns for product:", slug, campaigns.length);
-    console.log(
-      "First campaign structure:",
-      JSON.stringify(campaigns[0], null, 2)
-    );
 
     // Transform campaigns data for frontend consumption
     const transformedCampaigns = campaigns.map((campaign: any) => ({
@@ -149,11 +142,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const immediateCampaign =
       transformedCampaigns.length > 0 ? transformedCampaigns[0] : null;
 
-    console.log(
-      "Transformed immediate campaign:",
-      JSON.stringify(immediateCampaign, null, 2)
-    );
-
     const response = {
       campaigns: transformedCampaigns,
       immediate_campaign: immediateCampaign,
@@ -172,8 +160,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         },
       },
     };
-
-    console.log("Final API response:", JSON.stringify(response, null, 2));
 
     return createSuccessResponse(response);
   } catch (error) {

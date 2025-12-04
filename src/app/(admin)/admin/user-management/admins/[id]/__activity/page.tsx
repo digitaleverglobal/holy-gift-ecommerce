@@ -22,13 +22,13 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
   }
   return (
     <>
-      <AccessWrapperNew
+      <StrictUserPermissionsWrapper
         permissionCode={PERMISSIONS.ADMIN.ANALYTICS}
         loader={<EmployeesListPageSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <EmployeesActivityPage adminDetails={adminDetails.data} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

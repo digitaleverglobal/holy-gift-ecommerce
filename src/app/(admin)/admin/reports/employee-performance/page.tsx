@@ -66,7 +66,7 @@ export default async function Page({
 
     return (
       <>
-        <AccessWrapperNew
+        <StrictUserPermissionsWrapper
           permissionCode={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
           loader={<EmployeePerformanceSkeleton />}
         >
@@ -75,7 +75,7 @@ export default async function Page({
             performanceData={performanceResponse.data}
             employeesData={employeesResponse.data?.users || []}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

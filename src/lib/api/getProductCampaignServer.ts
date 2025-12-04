@@ -12,8 +12,6 @@ export const getProductCampaignServer = async (
     const timestamp = new Date().getTime();
     const url = `${process.env.NEXT_PUBLIC_BASE_URL}/api/products/${productSlug}/campaigns?t=${timestamp}`;
 
-    console.log("Fetching campaign data from:", url);
-
     const response = await fetch(url, {
       method: "GET",
       headers: {
@@ -28,13 +26,6 @@ export const getProductCampaignServer = async (
     }
 
     const data = await response.json();
-
-    console.log("Server-side campaign fetch result:", {
-      success: data.success,
-      campaignCount: data.data?.campaigns?.length || 0,
-      immediateCampaign: data.data?.immediate_campaign?._id || "none",
-      immediateCampaignTitles: data.data?.immediate_campaign?.titles,
-    });
 
     if (!data.success) {
       throw new Error(

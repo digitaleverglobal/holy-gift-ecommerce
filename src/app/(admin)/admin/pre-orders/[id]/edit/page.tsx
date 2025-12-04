@@ -44,14 +44,16 @@ async function EditPreOrderContent({ params }: PageProps) {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}>
+        <StrictUserPermissionsWrapper
+          permissionCode={PERMISSIONS.ORDER.PRE_ORDER}
+        >
           <PreOrderEditForm
             preOrderData={preOrderDetailsData.data}
             orderSources={orderSourcesData.data || []}
             orderTags={orderTagsData.data || []}
             admins={adminsData.data?.users || []}
           />
-        </AccessWrapperNew>
+        </StrictUserPermissionsWrapper>
       </>
     );
   } catch (error) {

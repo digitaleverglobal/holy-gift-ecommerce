@@ -33,13 +33,13 @@ export default async function Page({ params }: PageProps) {
   }
   return (
     <>
-      <AccessWrapperNew
+      <StrictUserPermissionsWrapper
         permissionCode={PERMISSIONS.STOCK_ADJUSTMENT.VIEW}
         loader={<PurchaseFormSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <ViewStockAdjustmentPage adjustment={adjustment} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

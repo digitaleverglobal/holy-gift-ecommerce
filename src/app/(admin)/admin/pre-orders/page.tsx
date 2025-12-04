@@ -71,7 +71,7 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        {/* <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}> */}
+        {/* <StrictUserPermissionsWrapper permissionCode={PERMISSIONS.ORDER.PRE_ORDER}> */}
         <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}>
           <PreOrderPage
             initialData={preOrdersData.data}
@@ -80,7 +80,7 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
             admins={adminsData.data?.users || []}
           />
         </StrictUserPermissionsWrapper>
-        {/* </AccessWrapperNew> */}
+        {/* </StrictUserPermissionsWrapper> */}
       </>
     );
   } catch (error) {
