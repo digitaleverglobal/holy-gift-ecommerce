@@ -6,11 +6,11 @@ import React from "react";
 const page = () => {
   return (
     <>
-      {/* <AccessWrapperNew permissionCode={PERMISSIONS.DASHBOARD.VIEW}> */}
+      {/* <StrictUserPermissionsWrapper permissionCode={PERMISSIONS.DASHBOARD.VIEW}> */}
       <StrictUserPermissionsWrapper permission={PERMISSIONS.DASHBOARD.VIEW}>
         <DashboardOverview />
       </StrictUserPermissionsWrapper>
-      {/* </AccessWrapperNew> */}
+      {/* </StrictUserPermissionsWrapper> */}
     </>
   );
 };

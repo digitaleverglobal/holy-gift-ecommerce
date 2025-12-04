@@ -28,14 +28,14 @@ async function CreatePreOrderContent() {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        {/* <AccessWrapperNew permissionCode={PERMISSIONS.ORDER.PRE_ORDER}> */}
+        {/* <StrictUserPermissionsWrapper permissionCode={PERMISSIONS.ORDER.PRE_ORDER}> */}
         <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}>
           <PreOrderForm
             orderSources={orderSourcesData.data || []}
             orderTags={orderTagsData.data || []}
           />
         </StrictUserPermissionsWrapper>
-        {/* </AccessWrapperNew> */}
+        {/* </StrictUserPermissionsWrapper> */}
       </>
     );
   } catch (error) {

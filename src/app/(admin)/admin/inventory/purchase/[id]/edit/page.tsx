@@ -36,7 +36,7 @@ export default async function Page({ params }: PageProps) {
   }
   return (
     <>
-      <AccessWrapperNew
+      <StrictUserPermissionsWrapper
         permissionCode={PERMISSIONS.PURCHASE.EDIT}
         loader={<PurchaseFormSkeleton />}
       >
@@ -45,7 +45,7 @@ export default async function Page({ params }: PageProps) {
           purchase={purchaseResponse.data}
           suppliers={suppliersResponse.data.suppliers}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

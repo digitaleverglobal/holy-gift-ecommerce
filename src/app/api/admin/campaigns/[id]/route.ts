@@ -136,8 +136,19 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       const gallerySections: any[] = [];
       const sectionMap = new Map<number, any>();
 
-      // Collect section data
+      // Collect section data with debug logging
+      console.log("=== Processing Gallery Sections ===");
       for (const [key, value] of formData.entries()) {
+        if (key.startsWith("gallery_sections")) {
+          console.log(
+            `Key: ${key}, Value type: ${typeof value}, Is File: ${
+              value instanceof File
+            }, Constructor: ${value.constructor.name}, Value: ${
+              value instanceof File ? value.name : value
+            }`
+          );
+        }
+
         const match = key.match(/gallery_sections\[(\d+)\]\[(\w+)\]/);
         if (match) {
           const sectionIndex = parseInt(match[1]);
@@ -146,7 +157,6 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
           if (!sectionMap.has(sectionIndex)) {
             sectionMap.set(sectionIndex, {
               titles: [],
-              images: [],
               imageFiles: [],
               existingImages: [],
             });
@@ -156,16 +166,27 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
           if (fieldName === "titles") {
             section.titles.push(value);
-          } else if (fieldName === "images" && value instanceof File) {
+          } else if (fieldName === "image_files" && value instanceof File) {
+            console.log(
+              `Adding image file for section ${sectionIndex}: ${value.name}, size: ${value.size}, type: ${value.type}`
+            );
             section.imageFiles.push(value);
           } else if (fieldName === "existing_images") {
             section.existingImages.push(value);
           }
         }
       }
+      console.log("Section map:", Array.from(sectionMap.entries()));
 
       // Process each gallery section
+      console.log("Processing sections from map...");
       for (const [sectionIndex, section] of sectionMap.entries()) {
+        console.log(`Section ${sectionIndex}:`, {
+          titles: section.titles,
+          existingImages: section.existingImages,
+          newImageFiles: section.imageFiles.map((f: File) => f.name),
+        });
+
         const sectionImageUrls: string[] = [...section.existingImages];
 
         // Delete removed gallery images for this section
@@ -174,6 +195,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         if (originalSection?.images) {
           const removedImages = originalSection.images.filter(
             (url: string) => !section.existingImages.includes(url)
+          );
+          console.log(
+            `Removed images for section ${sectionIndex}:`,
+            removedImages
           );
           for (const imageUrl of removedImages) {
             try {
@@ -185,27 +210,48 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         }
 
         // Upload new images
+        console.log(
+          `Uploading ${section.imageFiles.length} new images for section ${sectionIndex}`
+        );
         for (const file of section.imageFiles) {
           if (file.size > 0) {
+            console.log(`Uploading file: ${file.name}, size: ${file.size}`);
             const uploadResult = await uploadToSpaces({
               file,
               folderName: "campaigns/gallery",
             });
+            console.log(`Upload result:`, uploadResult);
             if (uploadResult.success && uploadResult.relativePath) {
               sectionImageUrls.push(uploadResult.relativePath);
             }
           }
         }
 
-        if (section.titles.length > 0 && sectionImageUrls.length > 0) {
-          gallerySections.push({
-            title: section.titles[0],
-            titles: section.titles,
-            images: sectionImageUrls,
-            image_titles: [],
-          });
+        console.log(
+          `Final images for section ${sectionIndex}:`,
+          sectionImageUrls
+        );
+
+        if (section.titles.length > 0) {
+          if (sectionImageUrls.length > 0) {
+            gallerySections.push({
+              title: section.titles[0],
+              titles: section.titles,
+              images: sectionImageUrls,
+              image_titles: [],
+            });
+            console.log(`✓ Added section ${sectionIndex} to gallerySections`);
+          } else {
+            console.log(`✗ Skipped section ${sectionIndex} - no images`);
+          }
+        } else {
+          console.log(`✗ Skipped section ${sectionIndex} - no titles`);
         }
       }
+      console.log(
+        "=== Final gallery sections ===",
+        JSON.stringify(gallerySections, null, 2)
+      );
 
       // Build update data from FormData
       const regularPrice = parseFloat(formData.get("regular_price") as string);

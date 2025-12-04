@@ -34,13 +34,13 @@ export default async function Page({ params }: PageProps) {
   }
   return (
     <>
-      <AccessWrapperNew
+      <StrictUserPermissionsWrapper
         permissionCode={PERMISSIONS.PURCHASE.CREATE_VIEW}
         loader={<PurchaseFormSkeleton />}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <ViewPurchasePage purchase={purchaseResponse.data} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }

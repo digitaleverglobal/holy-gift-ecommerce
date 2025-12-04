@@ -25,7 +25,7 @@ const page = async () => {
   const deliveryCharges = await getDeliveryCharges();
   return (
     <>
-      <AccessWrapperNew
+      <StrictUserPermissionsWrapper
         permissionCode={PERMISSIONS.SETTINGS.COURIER}
         loader={<DeliveryPartnersPageSkeleton />}
       >
@@ -35,7 +35,7 @@ const page = async () => {
           deliveryPartners={deliveryPartners.data.delivery_partners}
         />
         <DeliveryChargeManager deliveryCharges={deliveryCharges.data} />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 };

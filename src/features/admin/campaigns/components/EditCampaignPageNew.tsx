@@ -50,6 +50,7 @@ import { campaignsApi } from "../lib/api/campaign";
 import ProductSearch from "../../purchase/components/ProductSearch";
 import { Campaign, PopulatedCampaign } from "../types/campaign.types";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { getProductVariants } from "../../purchase/lib/api/purchase.api";
 
 interface FileWithPreview extends File {
   preview: string;
@@ -84,11 +85,13 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
     {
       titles: string[];
       images: FileWithPreview[];
+      existingImages: string[]; // Track existing image URLs
     }[]
   >(
     campaign.gallery_sections?.map((section) => ({
       titles: section.titles || [section.title].filter(Boolean),
       images: [],
+      existingImages: section.images || [], // Initialize with existing images
     })) || []
   );
   const [existingCoverImages, setExistingCoverImages] = useState<string[]>(
@@ -103,11 +106,6 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [slugCopied, setSlugCopied] = useState(false);
-
-  // Debug campaign data
-  console.log("Campaign data for edit:", campaign);
-  console.log("Campaign regular_price:", (campaign as any).regular_price);
-  console.log("Campaign offer_price:", (campaign as any).offer_price);
 
   const form = useForm<EditCampaignFormInput>({
     resolver: zodResolver(editCampaignFormSchema),
@@ -143,19 +141,19 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
   const regularPrice = form.watch("regular_price");
   const offerPrice = form.watch("offer_price");
 
-  console.log("Current form values:", watchedValues);
-  console.log("Form errors:", formErrors);
-  console.log("Form is valid:", form.formState.isValid);
-  console.log("Regular price:", regularPrice, "Type:", typeof regularPrice);
-  console.log("Offer price:", offerPrice, "Type:", typeof offerPrice);
-  console.log(
-    "Offer price > 0?",
-    offerPrice !== undefined && offerPrice !== null && offerPrice > 0
-  );
-  console.log(
-    "Validation should apply?",
-    offerPrice !== undefined && offerPrice !== null && offerPrice > 0
-  );
+  // console.log("Current form values:", watchedValues);
+  // console.log("Form errors:", formErrors);
+  // console.log("Form is valid:", form.formState.isValid);
+  // console.log("Regular price:", regularPrice, "Type:", typeof regularPrice);
+  // console.log("Offer price:", offerPrice, "Type:", typeof offerPrice);
+  // console.log(
+  //   "Offer price > 0?",
+  //   offerPrice !== undefined && offerPrice !== null && offerPrice > 0
+  // );
+  // console.log(
+  //   "Validation should apply?",
+  //   offerPrice !== undefined && offerPrice !== null && offerPrice > 0
+  // );
   if (offerPrice !== undefined && offerPrice !== null && offerPrice > 0) {
     console.log(
       "Price comparison:",
@@ -188,9 +186,6 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
             setSelectedProducts(campaign.product_variants as ProductVariant[]);
           } else {
             // Product variants are just IDs, need to fetch the data
-            const { getProductVariants } = await import(
-              "../../purchase/lib/api/purchase.api"
-            );
 
             const response = await getProductVariants(
               1,
@@ -208,7 +203,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   (campaign.product_variants as string[]).includes(variant._id)
               );
 
-              console.log("Found campaign products:", campaignProducts);
+              // console.log("Found campaign products:", campaignProducts);
               setSelectedProducts(campaignProducts);
             }
           }
@@ -418,9 +413,17 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
       }
 
       // Add gallery sections
+      // console.log("=== Frontend: Preparing gallery sections ===");
+      // console.log("gallerySections state:", gallerySections);
       if (gallerySections.length > 0) {
         gallerySections.forEach((section, sectionIndex) => {
           const validTitles = section.titles.filter((title) => title.trim());
+          console.log(`Section ${sectionIndex}:`, {
+            validTitles,
+            existingImagesCount: section.existingImages?.length || 0,
+            newImagesCount: section.images?.length || 0,
+          });
+
           if (validTitles.length > 0) {
             // Add section titles
             validTitles.forEach((title) => {
@@ -430,23 +433,39 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
               );
             });
 
-            // Add existing images for this section
-            const existingImages =
-              campaign.gallery_sections?.[sectionIndex]?.images || [];
-            existingImages.forEach((imageUrl) => {
-              formData.append(
-                `gallery_sections[${sectionIndex}][existing_images]`,
-                imageUrl
-              );
-            });
+            // Add existing images for this section from state
+            if (section.existingImages && section.existingImages.length > 0) {
+              // console.log(
+              //   `Adding ${section.existingImages.length} existing images for section ${sectionIndex}`
+              // );
+              section.existingImages.forEach((imageUrl) => {
+                formData.append(
+                  `gallery_sections[${sectionIndex}][existing_images]`,
+                  imageUrl
+                );
+              });
+            }
 
-            // Add new section images
-            section.images.forEach((image) => {
-              formData.append(
-                `gallery_sections[${sectionIndex}][images]`,
-                image
-              );
-            });
+            // Add new section images (File objects)
+            if (section.images && section.images.length > 0) {
+              // console.log(
+              //   `Adding ${section.images.length} new image files for section ${sectionIndex}`
+              // );
+              section.images.forEach((image, idx) => {
+                console.log(`Image ${idx}:`, {
+                  name: image.name,
+                  type: image.type,
+                  size: image.size,
+                  isFile: image instanceof File,
+                });
+                // Just append the original File object directly
+                formData.append(
+                  `gallery_sections[${sectionIndex}][image_files]`,
+                  image as File,
+                  image.name
+                );
+              });
+            }
           }
         });
       }
@@ -459,7 +478,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
 
       toast.dismiss();
       toast.success("Campaign updated successfully!");
-      router.push("/admin/promotion-management/campaign/campaign-list");
+      // router.push("/admin/promotion-management/campaign/campaign-list");
     } catch (error: any) {
       console.error("Error updating campaign:", error);
       toast.dismiss();
@@ -907,17 +926,17 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                         </Label>
 
                         {/* Existing images for this section */}
-                        {campaign.gallery_sections?.[sectionIndex]?.images &&
-                          campaign.gallery_sections[sectionIndex].images
-                            .length > 0 && (
+                        {gallerySections[sectionIndex]?.existingImages &&
+                          gallerySections[sectionIndex].existingImages.length >
+                            0 && (
                             <div className="space-y-2">
                               <Label className="text-xs text-gray-500">
                                 Current Images
                               </Label>
                               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {campaign.gallery_sections[
+                                {gallerySections[
                                   sectionIndex
-                                ].images.map((imageUrl, imageIndex) => (
+                                ].existingImages.map((imageUrl, imageIndex) => (
                                   <div
                                     key={imageUrl}
                                     className="relative group"
@@ -935,7 +954,17 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                                       size="sm"
                                       className="absolute top-1 right-1 h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                                       onClick={() => {
-                                        // Remove existing image logic would go here
+                                        const newSections = [
+                                          ...gallerySections,
+                                        ];
+                                        newSections[
+                                          sectionIndex
+                                        ].existingImages = newSections[
+                                          sectionIndex
+                                        ].existingImages.filter(
+                                          (_, i) => i !== imageIndex
+                                        );
+                                        setGallerySections(newSections);
                                       }}
                                     >
                                       <X className="h-3 w-3" />
@@ -961,7 +990,7 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                                       className="relative group"
                                     >
                                       <img
-                                        src={getFullUrl(image.preview)}
+                                        src={image.preview}
                                         alt={`New gallery ${
                                           sectionIndex + 1
                                         } - ${imageIndex + 1}`}
@@ -1007,17 +1036,22 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                               const files = Array.from(
                                 (e.target as HTMLInputElement).files || []
                               );
-                              const newImages = files.map((file) => ({
-                                ...file,
-                                preview: URL.createObjectURL(file),
-                                id: Math.random().toString(36).substring(7),
-                              })) as FileWithPreview[];
+                              const newImages = files.map((file) => {
+                                const id = Math.random()
+                                  .toString(36)
+                                  .substring(7);
+                                return Object.assign(file, {
+                                  preview: URL.createObjectURL(file),
+                                  id,
+                                });
+                              }) as FileWithPreview[];
 
                               const newSections = [...gallerySections];
                               if (!newSections[sectionIndex]) {
                                 newSections[sectionIndex] = {
                                   titles: [],
                                   images: [],
+                                  existingImages: [],
                                 };
                               }
                               newSections[sectionIndex].images = [

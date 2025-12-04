@@ -24,12 +24,12 @@ export default async function Page() {
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />
-      <AccessWrapperNew permissionCode={PERMISSIONS.SETTINGS.SMS}>
+      <StrictUserPermissionsWrapper permissionCode={PERMISSIONS.SETTINGS.SMS}>
         <SMSPage
           initialConfig={smsConfig.data}
           smsTemplates={smsTemplates ?? []}
         />
-      </AccessWrapperNew>
+      </StrictUserPermissionsWrapper>
     </>
   );
 }
