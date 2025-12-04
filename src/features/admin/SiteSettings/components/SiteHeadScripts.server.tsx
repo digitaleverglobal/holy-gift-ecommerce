@@ -1,14 +1,28 @@
-import React from "react";
-import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
+import { cookies } from "next/headers";
 
 export default async function SiteHeadScripts() {
   try {
-    const res = await getCachedSiteConfig();
-    const config =
-      res?.status && res?.data?.site_config ? res.data.site_config : null;
-    if (!config) return null;
+    const cookieStore = await cookies();
+    const cookieHeader = cookieStore.toString();
 
-    const cfg = config as any;
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/site-setting`,
+      {
+        headers: {
+          Cookie: cookieHeader,
+        },
+        cache: "no-store",
+      }
+    );
+
+    if (!response.ok) {
+      console.error("Failed to fetch site-setting, status:", response.status);
+      return null;
+    }
+
+    const result = await response.json();
+    const cfg = result?.data || null;
+    if (!cfg) return null;
 
     return (
       <>
