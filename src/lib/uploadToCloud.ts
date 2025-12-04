@@ -10,7 +10,14 @@ import { v4 as uuidv4 } from "uuid";
 const SPACE_NAME = process.env.DO_SPACE_NAME || "HolyGift";
 const REGION = process.env.DO_REGION || "nyc3";
 const ENDPOINT = `https://${REGION}.digitaloceanspaces.com`;
-const CDN_ENDPOINT = process.env.NEXT_PUBLIC_BUCKET_URL; // Optional CDN endpoint
+// Optional CDN endpoint (sanitize to avoid invisible/control characters)
+const RAW_CDN_ENDPOINT = process.env.NEXT_PUBLIC_BUCKET_URL || "";
+const CDN_ENDPOINT = RAW_CDN_ENDPOINT.replace(
+  /^[\u0000-\u001F\u007F]+|[\u0000-\u001F\u007F]+$/g,
+  ""
+)
+  .trim()
+  .replace(/\/+$/, "");
 
 // Initialize S3 Client for DigitalOcean Spaces
 const s3Client = new S3Client({
@@ -178,5 +185,5 @@ export function getFullUrl(relativePath: string): string {
 
   return CDN_ENDPOINT
     ? `${CDN_ENDPOINT}${relativePath}`
-    : `https://${SPACE_NAME}.${REGION}.digitaloceanspaces.com/${relativePath}`;
+    : `https://${SPACE_NAME}.${REGION}.digitaloceanspaces.com${relativePath}`;
 }
