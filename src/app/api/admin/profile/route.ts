@@ -179,12 +179,6 @@ export async function PUT(request: NextRequest) {
 
       const { currentPassword, newPassword } = validation.data;
 
-      console.log("=== PASSWORD UPDATE DEBUG ===");
-      console.log("Current password received:", currentPassword);
-      console.log("New password received:", newPassword);
-      console.log("New password length:", newPassword.length);
-      console.log("New password chars:", Array.from(newPassword).map(c => c.charCodeAt(0)));
-
       // Verify current password
       const adminWithPassword = await AdminModel.findById(
         session.user.id
@@ -202,10 +196,8 @@ export async function PUT(request: NextRequest) {
 
       // Update password using .save() to trigger pre-save middleware for hashing
       if (adminWithPassword) {
-        console.log("Before save - password:", newPassword);
         adminWithPassword.password = newPassword;
         await adminWithPassword.save();
-        console.log("After save - password hash:", adminWithPassword.password);
       }
 
       return NextResponse.json({
