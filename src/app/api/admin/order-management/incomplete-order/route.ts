@@ -17,6 +17,9 @@ import { Types } from "mongoose";
 import { NextRequest } from "next/server";
 import z from "zod";
 import { fetchCourierHistory } from "../route";
+import { getToken } from "next-auth/jwt";
+import { env } from "@/config";
+import { AuthorizationError } from "@/lib/errors/custom-errors";
 
 // ---------------- Validation Schema ----------------
 const orderValidationSchema = z.object({
@@ -162,11 +165,85 @@ export async function POST(request: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     await connectToDatabase();
+
+    // Authenticate user for role-based access control
+    // Try default getToken first, then fallback to alternate cookie name or Authorization header
+    let token: any = await getToken({
+      req: req as any,
+      secret: env.NEXTAUTH_SECRET,
+    });
+
+    console.log("getToken initial:", !!token);
+    // Log cookies header for debugging when token is null
+    if (!token) {
+      console.log("Request cookies:", req.headers.get("cookie"));
+      // Retry without secure cookie inference
+      try {
+        token = await getToken({
+          req: req as any,
+          secret: env.NEXTAUTH_SECRET,
+          secureCookie: false,
+        });
+        console.log("getToken retry secureCookie=false:", !!token);
+      } catch (e) {
+        console.warn("getToken retry secureCookie failed", e);
+      }
+    }
+
+    // If still not found, try extracting from Authorization header (Bearer token)
+    if (!token) {
+      const auth = req.headers.get("authorization");
+      if (auth && auth.startsWith("Bearer ")) {
+        const raw = auth.split(" ")[1];
+        try {
+          token = await getToken({
+            token: raw,
+            secret: env.NEXTAUTH_SECRET,
+          } as any);
+          console.log("getToken from Authorization header:", !!token);
+        } catch (e) {
+          console.warn("getToken from Authorization failed", e);
+        }
+      }
+    }
+
+    if (!token || !token.user) {
+      console.log("getToken final: null -> throwing AuthorizationError");
+      throw new AuthorizationError("Unauthorized");
+    }
+    const currentUser = token.user as any;
+    console.log("Current User:", currentUser);
+    const isSuperAdmin = currentUser.role === "superadmin";
+    console.log("Is Super Admin:", isSuperAdmin);
     const url = new URL(req.url);
     const params = url.searchParams;
+
     await IncompleteOrderNoteModel.find();
     // ------------------ Filters ------------------
     const filter: any = {};
+
+    // If current user is NOT superadmin, restrict results to orders assigned to them
+    if (!isSuperAdmin) {
+      // Use $in to match either stored ObjectId or string representation
+      try {
+        console.log("Current User ID:", currentUser._id);
+        const oid = new Types.ObjectId(currentUser._id);
+        console.log("Current User ObjectId:", oid);
+        filter.assign_to = { $in: [oid, String(currentUser._id)] };
+        console.log("Filter assign_to set to:", filter.assign_to);
+      } catch {
+        filter.assign_to = String(currentUser._id);
+      }
+      console.log(
+        "🔒 Access Control: Regular admin - only assigned incomplete orders visible"
+      );
+    } else {
+      console.log(
+        "✅ Access Control: Super admin - all incomplete orders visible"
+      );
+    }
+
+    console.log("Initial incomplete-order filter:", JSON.stringify(filter));
 
     // Date range filter for createdAt
     const from = params.get("from");
@@ -204,15 +281,9 @@ export async function GET(req: NextRequest) {
       filter.status = { $regex: new RegExp(`^${status}$`, "i") };
     }
 
-    // Employee filter
-    const employee = params.get("employee");
-    if (employee && employee.toLowerCase() !== "all") {
-      if (employee.toLowerCase() === "unassigned") {
-        filter.assign_to = null;
-      } else {
-        filter.assign_to = employee;
-      }
-    }
+    // No employee query param is expected. Use token to determine access:
+    // - non-superadmin: `filter.assign_to` already set to current user id above
+    // - superadmin: no assign_to filter so all records are returned
 
     // ------------------ Pagination ------------------
     const page = Math.max(1, parseInt(params.get("page") || "1", 10));
@@ -468,6 +539,8 @@ export async function GET(req: NextRequest) {
     }
 
     // ------------------ Query Execution (No Search) ------------------
+    console.log("Final incomplete-order filter:", JSON.stringify(filter));
+
     const [allOrdersRaw, totalCount] = await Promise.all([
       IncompleteOrderModel.find(filter)
         .populate("customer")
@@ -541,6 +614,8 @@ export async function GET(req: NextRequest) {
           : null,
       };
     });
+
+    console.log("Retrieved incomplete orders count:", allOrders);
 
     return createSuccessResponse({
       data: allOrders,

@@ -3,7 +3,7 @@ import "./globals.css";
 import { Poppins } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
-import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts";
+import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts.server";
 import SiteFooterScripts from "@/features/admin/SiteSettings/components/SiteFooterScripts";
 import { PermissionInitializer } from "@/components/PermissionInitializer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
