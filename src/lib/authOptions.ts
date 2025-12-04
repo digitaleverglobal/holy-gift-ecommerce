@@ -16,7 +16,7 @@ export const authOptions: NextAuthOptions = {
           email: string;
           password: string;
         };
-
+        console.log("Input Password:", password);
         // Extract IP and user agent from request headers
         const forwarded = req?.headers?.["x-forwarded-for"];
         const ip = forwarded
@@ -96,6 +96,13 @@ export const authOptions: NextAuthOptions = {
       session.accessToken =
         typeof token.accessToken === "string" ? token.accessToken : "";
       return session;
+    },
+    async redirect({ url, baseUrl }) {
+      // Allows relative callback URLs
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      // Allows callback URLs on the same origin
+      else if (new URL(url).origin === baseUrl) return url;
+      return baseUrl;
     },
   },
 };
