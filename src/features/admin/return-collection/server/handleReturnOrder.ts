@@ -4,6 +4,8 @@ import { connectToDatabase } from "@/database/db";
 import { OrderModel } from "@/database/models";
 import { OrderItemModel } from "@/features/admin/orders/schema/orderSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
@@ -42,7 +44,7 @@ async function restoreOrderStock(
     try {
       const productVariant = await ProductVariantModel.findById(
         item.product_variant_id
-      );
+      ).populate("product_id");
 
       if (!productVariant) {
         console.warn(
@@ -51,43 +53,176 @@ async function restoreOrderStock(
         continue;
       }
 
-      const oldStock = productVariant.stock;
-      productVariant.stock += item.quantity;
-      await productVariant.save();
+      const product = await ProductModel.findById(productVariant.product_id);
 
-      const result = {
-        variantId: productVariant._id.toString(),
-        sku: productVariant.SKU,
-        quantity: item.quantity,
-        oldStock,
-        newStock: productVariant.stock,
-      };
+      if (!product) {
+        console.warn(
+          `Product not found for variant ${item.product_variant_id}`
+        );
+        continue;
+      }
 
-      stockUpdateResults.push(result);
+      // Check if this is a combo product
+      if (product.type === "combo") {
+        // Find all products/variants that are part of this combo
+        const comboItems = await ProductComboModel.find({
+          combo_product_id: product._id,
+        });
 
-      console.log(
-        `Stock restored: ${productVariant.SKU} - ${oldStock} → ${productVariant.stock} (Order returned)`
-      );
+        console.log(
+          `🔄 Restoring stock for combo product: ${product.title} with ${comboItems.length} items`
+        );
 
-      // 🔹 LOG STOCK UPDATE ACTIVITY for each product variant
-      await logUserActivity(mockReq, {
-        userId,
-        role: userRole,
-        actionType: "update",
-        entityType: "Order",
-        entityId: orderId,
-        description: `Restored stock for ${productVariant.SKU} (${item.quantity} units) - Order returned`,
-        metadata: {
-          productVariantId: productVariant._id.toString(),
+        // Restore stock for each product in the combo
+        for (const comboItem of comboItems) {
+          try {
+            let targetVariant = null;
+
+            // If combo has specific variant_id, use that variant
+            if (comboItem.variant_id) {
+              targetVariant = await ProductVariantModel.findById(
+                comboItem.variant_id
+              );
+            } else {
+              // If no specific variant, find the base variant of the product
+              targetVariant = await ProductVariantModel.findOne({
+                product_id: comboItem.product_id,
+                variant_type: "base",
+              });
+            }
+
+            if (!targetVariant) {
+              console.warn(
+                `Target variant not found for combo item in product ${product.title}`
+              );
+              continue;
+            }
+
+            const oldStock = targetVariant.stock;
+            targetVariant.stock += item.quantity;
+            await targetVariant.save();
+
+            const comboResult = {
+              variantId: targetVariant._id.toString(),
+              sku: targetVariant.SKU,
+              quantity: item.quantity,
+              oldStock,
+              newStock: targetVariant.stock,
+              isComboItem: true,
+              comboProductId: product._id.toString(),
+              comboProductTitle: product.title,
+            };
+
+            stockUpdateResults.push(comboResult);
+
+            console.log(
+              `✅ Restored stock for combo item: ${targetVariant.SKU} - ${oldStock} → ${targetVariant.stock} (Order returned)`
+            );
+
+            // Log stock update activity for combo item
+            await logUserActivity(mockReq, {
+              userId,
+              role: userRole,
+              actionType: "update",
+              entityType: "Order",
+              entityId: orderId,
+              description: `Restored stock for combo item ${targetVariant.SKU} (${item.quantity} units) from combo product "${product.title}" - Order returned`,
+              metadata: {
+                productVariantId: targetVariant._id.toString(),
+                sku: targetVariant.SKU,
+                operation: "restore",
+                quantity: item.quantity,
+                oldStock,
+                newStock: targetVariant.stock,
+                reason: "Order returned",
+                orderId,
+                isComboItem: true,
+                comboProductId: product._id.toString(),
+                comboProductTitle: product.title,
+              },
+            });
+          } catch (comboError) {
+            console.error(
+              `Error restoring stock for combo item in ${product.title}:`,
+              comboError
+            );
+
+            stockUpdateResults.push({
+              comboProductId: product._id.toString(),
+              comboProductTitle: product.title,
+              error:
+                comboError instanceof Error
+                  ? comboError.message
+                  : "Unknown error",
+              isComboItem: true,
+            });
+
+            // Log combo item stock restoration error
+            await logUserActivity(mockReq, {
+              userId,
+              role: userRole,
+              actionType: "update",
+              entityType: "Order",
+              entityId: orderId,
+              description: `Failed to restore stock for combo item in product "${product.title}" - Order returned`,
+              metadata: {
+                comboProductId: product._id.toString(),
+                comboProductTitle: product.title,
+                operation: "restore",
+                quantity: item.quantity,
+                error:
+                  comboError instanceof Error
+                    ? comboError.message
+                    : "Unknown error",
+                reason: "Order returned",
+                orderId,
+                isComboItem: true,
+              },
+            });
+          }
+        }
+      } else {
+        // Regular product - restore stock normally
+        const oldStock = productVariant.stock;
+        productVariant.stock += item.quantity;
+        await productVariant.save();
+
+        const result = {
+          variantId: productVariant._id.toString(),
           sku: productVariant.SKU,
-          operation: "restore",
           quantity: item.quantity,
           oldStock,
           newStock: productVariant.stock,
-          reason: "Order returned",
-          orderId,
-        },
-      });
+          isComboItem: false,
+        };
+
+        stockUpdateResults.push(result);
+
+        console.log(
+          `✅ Stock restored: ${productVariant.SKU} - ${oldStock} → ${productVariant.stock} (Order returned)`
+        );
+
+        // 🔹 LOG STOCK UPDATE ACTIVITY for each product variant
+        await logUserActivity(mockReq, {
+          userId,
+          role: userRole,
+          actionType: "update",
+          entityType: "Order",
+          entityId: orderId,
+          description: `Restored stock for ${productVariant.SKU} (${item.quantity} units) - Order returned`,
+          metadata: {
+            productVariantId: productVariant._id.toString(),
+            sku: productVariant.SKU,
+            operation: "restore",
+            quantity: item.quantity,
+            oldStock,
+            newStock: productVariant.stock,
+            reason: "Order returned",
+            orderId,
+            isComboItem: false,
+          },
+        });
+      }
     } catch (error) {
       console.error(
         `Error restoring stock for product variant ${item.product_variant_id}:`,

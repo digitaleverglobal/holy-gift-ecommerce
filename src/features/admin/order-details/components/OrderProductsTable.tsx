@@ -457,7 +457,7 @@ export function OrderProductsTable({
                       <TableCell>
                         <div className="relative w-12 h-12 rounded-lg overflow-hidden border-2 border-orange-300 opacity-70">
                           <Image
-                            src={product.image}
+                            src={getFullUrl(product.image)}
                             alt={product.name}
                             fill
                             className="object-cover grayscale"
