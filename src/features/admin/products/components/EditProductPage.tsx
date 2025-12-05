@@ -51,6 +51,7 @@ import {
   AttributeItem,
 } from "../../attributes/types/attribute.types";
 import { ProductValidation } from "../validation/product.validation";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
 type ProductFormInput = Omit<ProductInput, "images">;
@@ -190,7 +191,7 @@ export default function EditProductPage({
   useEffect(() => {
     const fetchData = async () => {
       try {
-        if (!params.id) {
+        if (!params || !params.id) {
           setIsFetchingData(false);
           return;
         }
@@ -265,7 +266,7 @@ export default function EditProductPage({
     };
 
     fetchData();
-  }, [params.id, router]);
+  }, [params, router]);
 
   // Helper function to update combo items
   const updateComboItems = async (
@@ -330,6 +331,11 @@ export default function EditProductPage({
   };
 
   const handleSubmit = async (data: ProductFormInput) => {
+    if (!params || !params.id) {
+      toast.error("Product ID is missing");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -528,7 +534,7 @@ export default function EditProductPage({
                           {existingImages.map((image, index) => (
                             <div key={index} className="relative group">
                               <img
-                                src={`${process.env.NEXT_PUBLIC_BUCKET_URL}${image}`}
+                                src={getFullUrl(`${image}`)}
                                 alt={`Product ${index + 1}`}
                                 className="w-full aspect-square object-cover rounded-lg"
                               />
