@@ -18,13 +18,34 @@ import {
 } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Product } from "../types/products.types";
-import { getProductsForCombo } from "../lib/api/productService";
+import { getVariantsForCombo } from "../lib/api/productService";
 import { toast } from "sonner";
+
+interface ProductVariantForCombo {
+  _id: string;
+  SKU: string;
+  regular_price: number;
+  special_price?: number;
+  stock: number;
+  variant_type: string;
+  barcode?: string;
+  product_id: {
+    _id: string;
+    title: string;
+    SKU: string;
+    images?: string[];
+    slug?: string;
+  };
+  attributes?: Array<{
+    attribute_name?: string;
+    attribute_item_name?: string;
+  }>;
+  display_name: string;
+}
 
 interface ProductSelectorProps {
   selectedProducts: string[];
-  onSelectionChange: (productIds: string[]) => void;
+  onSelectionChange: (variantIds: string[]) => void;
   excludeId?: string;
 }
 
@@ -35,25 +56,25 @@ export default function ProductSelector({
 }: ProductSelectorProps) {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [products, setProducts] = useState<Product[]>([]);
-  const [selectedProductsData, setSelectedProductsData] = useState<Product[]>(
-    []
-  );
+  const [variants, setVariants] = useState<ProductVariantForCombo[]>([]);
+  const [selectedVariantsData, setSelectedVariantsData] = useState<
+    ProductVariantForCombo[]
+  >([]);
   const [loading, setLoading] = useState(false);
 
-  // Fetch products for selection
-  const fetchProducts = async (search?: string) => {
+  // Fetch variants for selection
+  const fetchVariants = async (search?: string) => {
     setLoading(true);
     try {
-      const response = await getProductsForCombo({
+      const response = await getVariantsForCombo({
         search,
-        limit: 50,
+        limit: 100,
         excludeId,
       });
-      setProducts(response.data.products);
+      setVariants(response.data.variants);
     } catch (error) {
-      console.error("Error fetching products:", error);
-      toast.error("Failed to fetch products");
+      console.error("Error fetching variants:", error);
+      toast.error("Failed to fetch product variants");
     } finally {
       setLoading(false);
     }
@@ -61,69 +82,71 @@ export default function ProductSelector({
 
   // Initial fetch
   useEffect(() => {
-    fetchProducts();
+    fetchVariants();
   }, [excludeId]);
 
-  // Fetch products for selected IDs to show their names
+  // Fetch variants for selected IDs to show their names
   useEffect(() => {
-    const fetchSelectedProducts = async () => {
+    const fetchSelectedVariants = async () => {
       if (selectedProducts.length === 0) {
-        setSelectedProductsData([]);
+        setSelectedVariantsData([]);
         return;
       }
 
       try {
-        const response = await getProductsForCombo({ limit: 100 });
-        const allProducts = response.data.products;
-        const selected = allProducts.filter((p) =>
-          selectedProducts.includes(p._id)
+        const response = await getVariantsForCombo({ limit: 200 });
+        const allVariants = response.data.variants;
+        const selected = allVariants.filter((v) =>
+          selectedProducts.includes(v._id)
         );
-        setSelectedProductsData(selected);
+        setSelectedVariantsData(selected);
       } catch (error) {
-        console.error("Error fetching selected products:", error);
+        console.error("Error fetching selected variants:", error);
       }
     };
 
-    fetchSelectedProducts();
+    fetchSelectedVariants();
   }, [selectedProducts]);
 
-  const handleSelect = (productId: string) => {
-    const newSelection = selectedProducts.includes(productId)
-      ? selectedProducts.filter((id) => id !== productId)
-      : [...selectedProducts, productId];
+  const handleSelect = (variantId: string) => {
+    const newSelection = selectedProducts.includes(variantId)
+      ? selectedProducts.filter((id) => id !== variantId)
+      : [...selectedProducts, variantId];
 
     onSelectionChange(newSelection);
   };
 
-  const handleRemove = (productId: string) => {
-    onSelectionChange(selectedProducts.filter((id) => id !== productId));
+  const handleRemove = (variantId: string) => {
+    onSelectionChange(selectedProducts.filter((id) => id !== variantId));
   };
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);
-    fetchProducts(value);
+    fetchVariants(value);
   };
 
   return (
     <div className="space-y-4">
-      {/* Selected Products Display */}
-      {selectedProductsData.length > 0 && (
+      {/* Selected Variants Display */}
+      {selectedVariantsData.length > 0 && (
         <div className="space-y-2">
           <label className="text-sm font-medium">Selected Products:</label>
           <div className="flex flex-wrap gap-2">
-            {selectedProductsData.map((product) => (
+            {selectedVariantsData.map((variant) => (
               <Badge
-                key={product._id}
+                key={variant._id}
                 variant="secondary"
                 className="flex items-center gap-2 px-3 py-1"
               >
-                <span className="truncate max-w-[200px]">{product.title}</span>
+                <span className="truncate max-w-[200px]">
+                  {variant.display_name}
+                </span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   className="h-4 w-4 p-0 hover:bg-destructive hover:text-destructive-foreground"
-                  onClick={() => handleRemove(product._id)}
+                  onClick={() => handleRemove(variant._id)}
                 >
                   <X className="h-3 w-3" />
                 </Button>
@@ -133,7 +156,7 @@ export default function ProductSelector({
         </div>
       )}
 
-      {/* Product Selector */}
+      {/* Variant Selector */}
       <div className="space-y-2">
         <label className="text-sm font-medium">Add Products to Combo:</label>
         <Popover open={open} onOpenChange={setOpen}>
@@ -164,23 +187,32 @@ export default function ProductSelector({
               </CommandEmpty>
               <CommandGroup>
                 <ScrollArea className="h-60">
-                  {products.map((product) => (
+                  {variants.map((variant) => (
                     <CommandItem
-                      key={product._id}
-                      value={product.title}
-                      onSelect={() => handleSelect(product._id)}
+                      key={variant._id}
+                      value={variant.display_name}
+                      onSelect={() => handleSelect(variant._id)}
                       className="flex items-center justify-between cursor-pointer"
                     >
                       <div className="flex-1">
-                        <div className="font-medium">{product.title}</div>
+                        <div className="font-medium">
+                          {variant.display_name}
+                        </div>
                         <div className="text-sm text-muted-foreground">
-                          SKU: {product.SKU} | $
-                          {Number(product.regular_price).toFixed(2)}
+                          {variant.SKU} | ৳
+                          {variant.special_price || variant.regular_price}
+                          {variant.special_price && (
+                            <span className="line-through ml-1 text-xs">
+                              ৳{variant.regular_price}
+                            </span>
+                          )}
+                          {" | Stock: "}
+                          {variant.stock}
                         </div>
                       </div>
                       <Check
                         className={`ml-2 h-4 w-4 ${
-                          selectedProducts.includes(product._id)
+                          selectedProducts.includes(variant._id)
                             ? "opacity-100"
                             : "opacity-0"
                         }`}

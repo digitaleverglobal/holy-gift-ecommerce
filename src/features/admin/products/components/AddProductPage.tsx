@@ -105,10 +105,11 @@ export default function AddProductPage({
     if (watchTitle && !form.formState.dirtyFields.slug) {
       const slug = watchTitle
         .toLowerCase()
+        .trim()
         .replace(/[^a-z0-9\s-]/g, "")
         .replace(/\s+/g, "-")
         .replace(/-+/g, "-")
-        .trim();
+        .replace(/^-+|-+$/g, "");
       form.setValue("slug", slug);
     }
   }, [watchTitle, form]);

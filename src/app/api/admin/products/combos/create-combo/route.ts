@@ -102,13 +102,21 @@ export async function POST(request: NextRequest) {
       throw new BadRequestError("Combo items are required");
     }
 
+    // Validate variants and get their product IDs
     for (const item of comboData.combo_items) {
-      const product = await ProductModel.findById(item.product_id);
-      if (!product) {
-        throw new BadRequestError(
-          `Product with ID ${item.product_id} not found`
-        );
+      // combo_items now contain variant_id instead of product_id
+      const variantId = item.product_id || item.variant_id;
+      const variant = await ProductVariantModel.findById(variantId).populate(
+        "product_id"
+      );
+
+      if (!variant) {
+        throw new BadRequestError(`Variant with ID ${variantId} not found`);
       }
+
+      // Store the actual product_id for reference
+      item.actual_product_id = variant.product_id._id;
+      item.variant_id = variant._id;
     }
 
     // Create combo product
@@ -148,12 +156,13 @@ export async function POST(request: NextRequest) {
 
     await ProductVariantModel.create(baseVariantData);
 
-    // Create combo items
+    // Create combo items with variant information
     const comboItems = [];
     for (const item of comboData.combo_items) {
       const comboItem = await ProductComboModel.create({
         combo_product_id: createdComboProduct._id,
-        product_id: item.product_id,
+        product_id: item.actual_product_id,
+        variant_id: item.variant_id,
       });
       comboItems.push(comboItem);
     }
