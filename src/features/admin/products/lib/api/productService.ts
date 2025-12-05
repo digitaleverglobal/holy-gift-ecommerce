@@ -106,9 +106,45 @@ export const getProductsForCombo = async (params?: {
   const response = await api.get("/products", {
     params: {
       ...params,
-      type: "single", // Only get single products for combo
-      status: "active", // Only active products
+      type: "single",
+      status: "active",
     },
+  });
+  return response.data;
+};
+
+// New function to get variants for combo selection
+export const getVariantsForCombo = async (params?: {
+  search?: string;
+  limit?: number;
+  excludeId?: string;
+}): Promise<{
+  success: boolean;
+  data: {
+    variants: Array<{
+      _id: string;
+      SKU: string;
+      regular_price: number;
+      special_price?: number;
+      stock: number;
+      variant_type: string;
+      barcode?: string;
+      product_id: {
+        _id: string;
+        title: string;
+        SKU: string;
+        images?: string[];
+        slug?: string;
+      };
+      display_name: string;
+    }>;
+    total: number;
+    limit: number;
+    showing: number;
+  };
+}> => {
+  const response = await api.get("/products/variants/for-combo", {
+    params,
   });
   return response.data;
 };

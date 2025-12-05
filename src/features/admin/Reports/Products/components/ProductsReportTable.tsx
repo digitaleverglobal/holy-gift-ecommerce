@@ -40,10 +40,10 @@ export function ProductsReportTable({
 }: ProductsReportTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const currentPage = Number(searchParams.get("page") || 1);
+  const currentPage = Number(searchParams?.get("page") || 1);
 
   const updateQuery = (key: string, value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString());
     params.set(key, value);
     router.push(`/admin/reports/products?${params.toString()}`, {
       scroll: false,
@@ -51,7 +51,7 @@ export function ProductsReportTable({
   };
 
   const handleViewDetails = (variantId: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString());
     const queryString = params.toString();
     const url = queryString
       ? `/admin/reports/products/${variantId}?${queryString}`
@@ -60,7 +60,7 @@ export function ProductsReportTable({
   };
 
   const handleStockStatusChange = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString());
 
     if (value !== "all") {
       params.set("stock_status", value);
@@ -85,7 +85,7 @@ export function ProductsReportTable({
 
   const stockStatusFilter = (
     <Select
-      value={searchParams.get("stock_status") || "all"}
+      value={searchParams?.get("stock_status") || "all"}
       onValueChange={handleStockStatusChange}
     >
       <SelectTrigger className="w-[180px]">
