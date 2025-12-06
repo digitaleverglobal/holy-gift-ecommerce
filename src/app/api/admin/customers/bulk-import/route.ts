@@ -16,7 +16,10 @@ const bulkImportSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string().min(1, "Name is required").max(100),
-      phone: z.string().min(10, "Phone must be at least 10 digits").max(20),
+      phone: z
+        .union([z.string(), z.number()])
+        .transform((val) => String(val))
+        .pipe(z.string().min(10, "Phone must be at least 10 digits").max(20)),
       email: z
         .string()
         .email("Invalid email format")
@@ -98,11 +101,22 @@ export async function POST(request: NextRequest) {
     // Process each customer
     for (const customer of customersToProcess) {
       try {
+        // Normalize phone number - ensure it starts with +880
+        let normalizedPhone = customer.phone.trim();
+
+        // If doesn't start with +880, add it
+        if (!normalizedPhone.startsWith("+880")) {
+          // Remove any existing + or 0 prefix
+          normalizedPhone = normalizedPhone.replace(/^\+?0*/, "");
+          // Add +880 prefix
+          normalizedPhone = `+880${normalizedPhone}`;
+        }
+
         // Check if phone already exists
-        if (existingPhones.has(customer.phone)) {
+        if (existingPhones.has(normalizedPhone)) {
           result.skipped++;
           result.details.skipped.push({
-            phone: customer.phone,
+            phone: normalizedPhone,
             name: customer.name,
             reason: "Phone number already exists",
           });
@@ -117,7 +131,7 @@ export async function POST(request: NextRequest) {
           if (emailExists) {
             result.skipped++;
             result.details.skipped.push({
-              phone: customer.phone,
+              phone: normalizedPhone,
               name: customer.name,
               reason: `Email already exists (${customer.email})`,
             });
@@ -128,7 +142,7 @@ export async function POST(request: NextRequest) {
         // Create new customer
         const newCustomerData: any = {
           name: customer.name,
-          phone: customer.phone,
+          phone: normalizedPhone,
         };
 
         // Add optional fields if they exist and are not empty
@@ -148,12 +162,12 @@ export async function POST(request: NextRequest) {
 
         result.created++;
         result.details.created.push({
-          phone: customer.phone,
+          phone: normalizedPhone,
           name: customer.name,
         });
 
         // Add to existing phones set to prevent duplicates within the same batch
-        existingPhones.add(customer.phone);
+        existingPhones.add(normalizedPhone);
       } catch (error: any) {
         result.failed++;
         result.details.failed.push({

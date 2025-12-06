@@ -16,6 +16,8 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { ProductComboModel } from "@/features/admin/products/schema/productCombo.schema";
 
 // Status transition mapping for validation
 const STATUS_TRANSITIONS: Record<string, string[]> = {
@@ -158,6 +160,7 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
 
 /**
  * Helper function to update product variant stock with user activity logging
+ * Handles both regular products and combo products
  * @param req - Request object for logging
  * @param session - User session for logging
  * @param orderId - The order ID
@@ -178,7 +181,8 @@ async function updateOrderItemsStock(
     try {
       const productVariant = await ProductVariantModel.findById(
         item.product_variant_id
-      );
+      ).populate("product_id");
+
       if (!productVariant) {
         console.warn(
           `Product variant ${item.product_variant_id} not found for order item ${item._id}`
@@ -186,53 +190,176 @@ async function updateOrderItemsStock(
         continue;
       }
 
-      const oldStock = productVariant.stock;
-
-      if (operation === "restore") {
-        productVariant.stock += item.quantity;
-      } else if (operation === "reduce") {
-        // Allow negative stock
-        productVariant.stock -= item.quantity;
+      const product = await ProductModel.findById(productVariant.product_id);
+      console.log(product);
+      if (!product) {
+        console.warn(
+          `Product not found for variant ${item.product_variant_id}`
+        );
+        continue;
       }
 
-      await productVariant.save();
+      // Check if this is a combo product
+      if (product.type === "combo") {
+        // Find all products/variants that are part of this combo
+        const comboItems = await ProductComboModel.find({
+          combo_product_id: product._id,
+        });
 
-      const result = {
-        variantId: productVariant._id.toString(),
-        sku: productVariant.SKU,
-        quantity: item.quantity,
-        oldStock,
-        newStock: productVariant.stock,
-        operation,
-        reason,
-      };
+        console.log(
+          `Processing combo product: ${product.title} with ${comboItems.length} items (${operation})`
+        );
 
-      stockUpdateResults.push(result);
-      console.log(
-        `Stock ${operation}: ${productVariant.SKU} - ${oldStock} → ${productVariant.stock} (${reason})`
-      );
+        // Update stock for each product in the combo
+        for (const comboItem of comboItems) {
+          try {
+            let targetVariant = null;
 
-      // 🔹 LOG STOCK UPDATE ACTIVITY for each product variant
-      await logUserActivity(req, {
-        userId: session.user._id,
-        role: session.user.role,
-        actionType: "update",
-        entityType: "ProductVariant",
-        entityId: orderId, // Using order ID as the main entity reference
-        description: `${
-          operation === "restore" ? "Restored" : "Reduced"
-        } stock for ${productVariant.SKU} (${item.quantity} units) - ${reason}`,
-        metadata: {
-          productVariantId: productVariant._id.toString(),
+            // If combo has specific variant_id, use that variant
+            if (comboItem.variant_id) {
+              targetVariant = await ProductVariantModel.findById(
+                comboItem.variant_id
+              );
+            } else {
+              // If no specific variant, find the base variant of the product
+              targetVariant = await ProductVariantModel.findOne({
+                product_id: comboItem.product_id,
+                variant_type: "base",
+              });
+            }
+
+            if (!targetVariant) {
+              console.warn(
+                `Target variant not found for combo item in product ${product.title}`
+              );
+              continue;
+            }
+
+            const oldStock = targetVariant.stock;
+
+            if (operation === "restore") {
+              targetVariant.stock += item.quantity;
+            } else if (operation === "reduce") {
+              targetVariant.stock -= item.quantity;
+            }
+
+            await targetVariant.save();
+
+            const comboResult = {
+              variantId: targetVariant._id.toString(),
+              sku: targetVariant.SKU,
+              quantity: item.quantity,
+              oldStock,
+              newStock: targetVariant.stock,
+              operation,
+              reason: `${reason} (Combo: ${product.title})`,
+              isComboItem: true,
+              comboProductId: product._id.toString(),
+              comboProductTitle: product.title,
+            };
+
+            stockUpdateResults.push(comboResult);
+            console.log(
+              `Stock ${operation} for combo item: ${targetVariant.SKU} - ${oldStock} → ${targetVariant.stock} (${reason})`
+            );
+
+            // Log stock update activity for combo item
+            await logUserActivity(req, {
+              userId: session.user._id,
+              role: session.user.role,
+              actionType: "update",
+              entityType: "ProductVariant",
+              entityId: orderId,
+              description: `${
+                operation === "restore" ? "Restored" : "Reduced"
+              } stock for combo item ${targetVariant.SKU} (${
+                item.quantity
+              } units) from combo product "${product.title}" - ${reason}`,
+              metadata: {
+                productVariantId: targetVariant._id.toString(),
+                sku: targetVariant.SKU,
+                operation,
+                quantity: item.quantity,
+                oldStock,
+                newStock: targetVariant.stock,
+                reason,
+                orderId,
+                isComboItem: true,
+                comboProductId: product._id.toString(),
+                comboProductTitle: product.title,
+              },
+            });
+          } catch (comboError) {
+            console.error(
+              `Error updating stock for combo item in ${product.title}:`,
+              comboError
+            );
+            stockUpdateResults.push({
+              comboProductId: product._id.toString(),
+              comboProductTitle: product.title,
+              error:
+                comboError instanceof Error
+                  ? comboError.message
+                  : "Unknown error",
+              operation,
+              reason,
+              isComboItem: true,
+            });
+          }
+        }
+      } else {
+        // Regular product - update stock normally
+        const oldStock = productVariant.stock;
+
+        if (operation === "restore") {
+          productVariant.stock += item.quantity;
+        } else if (operation === "reduce") {
+          productVariant.stock -= item.quantity;
+        }
+
+        await productVariant.save();
+
+        const result = {
+          variantId: productVariant._id.toString(),
           sku: productVariant.SKU,
-          operation,
           quantity: item.quantity,
           oldStock,
           newStock: productVariant.stock,
+          operation,
           reason,
-          orderId,
-        },
-      });
+          isComboItem: false,
+        };
+
+        stockUpdateResults.push(result);
+        console.log(
+          `Stock ${operation}: ${productVariant.SKU} - ${oldStock} → ${productVariant.stock} (${reason})`
+        );
+
+        // Log stock update activity for regular product
+        await logUserActivity(req, {
+          userId: session.user._id,
+          role: session.user.role,
+          actionType: "update",
+          entityType: "ProductVariant",
+          entityId: orderId,
+          description: `${
+            operation === "restore" ? "Restored" : "Reduced"
+          } stock for ${productVariant.SKU} (${
+            item.quantity
+          } units) - ${reason}`,
+          metadata: {
+            productVariantId: productVariant._id.toString(),
+            sku: productVariant.SKU,
+            operation,
+            quantity: item.quantity,
+            oldStock,
+            newStock: productVariant.stock,
+            reason,
+            orderId,
+            isComboItem: false,
+          },
+        });
+      }
     } catch (error) {
       console.error(
         `Error updating stock for product variant ${item.product_variant_id}:`,
@@ -245,7 +372,7 @@ async function updateOrderItemsStock(
         reason,
       });
 
-      // 🔹 LOG STOCK UPDATE ERROR
+      // Log stock update error
       await logUserActivity(req, {
         userId: session.user._id,
         role: session.user.role,

@@ -17,6 +17,7 @@ import { Package, AlertTriangle } from "lucide-react";
 import Image from "next/image";
 import { formatCurrency } from "../utils/orderDetailsUtil";
 import type { IOrderProduct } from "../types/order-details";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface ReturnQuantityModalProps {
   isOpen: boolean;
@@ -98,7 +99,7 @@ export function ReturnQuantityModal({
             <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
               <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0">
                 <Image
-                  src={product.image}
+                  src={getFullUrl(product.image)}
                   alt={product.name}
                   fill
                   className="object-cover"

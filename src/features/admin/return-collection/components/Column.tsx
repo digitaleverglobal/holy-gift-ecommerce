@@ -2,6 +2,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { ReturnCollectionItem } from "../types/returnCollection.types";
 import { Badge } from "@/components/ui/badge";
 import ColumnAction from "./ColumnAction";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 const getStatusColor = (status: string) => {
   switch (status.toLowerCase()) {
@@ -55,7 +56,7 @@ export const getColumns = ({
               >
                 {item.product_variant_id?.image_url?.[0] && (
                   <img
-                    src={item.product_variant_id.image_url[0]}
+                    src={getFullUrl(item.product_variant_id.image_url[0])}
                     alt={productTitle || item.product_variant_id.SKU}
                     className="w-10 h-10 object-cover rounded"
                   />
