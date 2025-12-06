@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
 import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
@@ -36,10 +37,7 @@ export default async function Page({ params }: PageProps) {
   }
   return (
     <>
-      <StrictUserPermissionsWrapper
-        permissionCode={PERMISSIONS.PURCHASE.EDIT}
-        loader={<PurchaseFormSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.PURCHASE.EDIT}>
         <Breadcrumbs items={breadcrumbsItems} />
         <EditPurchasePage
           purchase={purchaseResponse.data}

@@ -1,6 +1,5 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import PurchaseFormSkeleton from "@/features/admin/purchase/components/PurchaseFormSkeleton";
 import ViewPurchasePage from "@/features/admin/purchase/components/ViewPurchasePage";
@@ -35,8 +34,7 @@ export default async function Page({ params }: PageProps) {
   return (
     <>
       <StrictUserPermissionsWrapper
-        permissionCode={PERMISSIONS.PURCHASE.CREATE_VIEW}
-        loader={<PurchaseFormSkeleton />}
+        permission={PERMISSIONS.PURCHASE.CREATE_VIEW}
       >
         <Breadcrumbs items={breadcrumbsItems} />
         <ViewPurchasePage purchase={purchaseResponse.data} />

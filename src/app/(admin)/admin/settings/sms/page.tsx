@@ -1,7 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-import SMSConfigForm from "@/features/admin/sms/components/SMSConfigForm";
 import SMSPage from "@/features/admin/sms/components/SMSPage";
 import { getSMSConfig } from "@/features/admin/sms/lib/api/smsConfigServer";
 import { getSmsTemplates } from "@/features/admin/sms/lib/api/smsTemplateServer";
@@ -24,7 +23,7 @@ export default async function Page() {
   return (
     <>
       <Breadcrumbs items={breadcrumbsItems} />
-      <StrictUserPermissionsWrapper permissionCode={PERMISSIONS.SETTINGS.SMS}>
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.SMS}>
         <SMSPage
           initialConfig={smsConfig.data}
           smsTemplates={smsTemplates ?? []}

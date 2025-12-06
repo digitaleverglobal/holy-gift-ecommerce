@@ -1,10 +1,10 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { DeliveryChargeManager } from "@/features/admin/deliveryPartners/components/deliveryCharges/DeliveryChargeManager";
 import { DeliveryPartnerManager } from "@/features/admin/deliveryPartners/components/DeliveryPartnerManager";
 import DeliveryPartnersPageSkeleton from "@/features/admin/deliveryPartners/components/DeliveryPartnersPageSkeleton";
 import { getDeliveryCharges } from "@/features/admin/deliveryPartners/lib/api/delivery-charge";
 import { getDeliveryPartners } from "@/features/admin/deliveryPartners/lib/api/delivery-partner";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
@@ -25,10 +25,7 @@ const page = async () => {
   const deliveryCharges = await getDeliveryCharges();
   return (
     <>
-      <StrictUserPermissionsWrapper
-        permissionCode={PERMISSIONS.SETTINGS.COURIER}
-        loader={<DeliveryPartnersPageSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.SETTINGS.COURIER}>
         <Breadcrumbs items={breadcrumbsItems} />
 
         <DeliveryPartnerManager
