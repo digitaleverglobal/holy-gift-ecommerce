@@ -82,7 +82,7 @@ interface SelectedProduct {
 export default function EditStockAdjustmentPage() {
   const params = useParams();
   const router = useRouter();
-  const adjustmentId = params.id as string;
+  const adjustmentId = params?.id as string;
 
   const adjustment = mockStockAdjustments.find(
     (adj) => adj.id === adjustmentId

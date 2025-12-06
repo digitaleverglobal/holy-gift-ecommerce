@@ -55,6 +55,8 @@ import { toast } from "sonner";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
+import { getFullUrl } from "@/lib/uploadToCloud";
+import { Badge } from "@/components/ui/badge";
 
 export function StockAdjustmentDataTable({
   data,
@@ -69,8 +71,8 @@ export function StockAdjustmentDataTable({
 
   // Initialize date range from query params with validation
   const initialDateRange = (() => {
-    const startDate = searchParams.get("start_date");
-    const endDate = searchParams.get("end_date");
+    const startDate = searchParams?.get("start_date");
+    const endDate = searchParams?.get("end_date");
     if (startDate && endDate) {
       const from = new Date(startDate);
       const to = new Date(endDate);
@@ -86,7 +88,7 @@ export function StockAdjustmentDataTable({
     initialDateRange
   );
   const [typeFilter, setTypeFilter] = React.useState<string>(
-    searchParams.get("type") || "all"
+    searchParams?.get("type") || "all"
   );
   const [sorting, setSorting] = React.useState<SortingState>([]);
 
@@ -123,7 +125,8 @@ export function StockAdjustmentDataTable({
       enableSorting: true,
     },
     {
-      accessorKey: "items",
+      accessorFn: (row) => row.items,
+      id: "product_info",
       header: ({ column }) => {
         return (
           <Button
@@ -131,7 +134,7 @@ export function StockAdjustmentDataTable({
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="cursor-pointer hover:bg-muted"
           >
-            Product SKU
+            Product Information
             {column.getIsSorted() === "desc" ? (
               <ArrowDown className="h-4 w-4" />
             ) : column.getIsSorted() === "asc" ? (
@@ -143,17 +146,63 @@ export function StockAdjustmentDataTable({
         );
       },
       cell: ({ row }) => {
-        const items = row.getValue("items") as any[];
+        const items = row.original.items as any[];
+        const variant = items?.[0]?.product_variant_id;
+        const product = variant?.product_id;
+        const attributes = variant?.attributes || [];
+
         return (
-          <div className="cursor-pointer hover:text-primary transition-colors">
-            {items[0]?.product_variant_id?.SKU || "N/A"}
+          <div className="flex items-start gap-2 md:gap-3 min-w-[250px] md:min-w-[300px]">
+            {/* Product Image */}
+            <div className="flex-shrink-0">
+              {variant?.image_url && variant.image_url.length > 0 ? (
+                <img
+                  src={getFullUrl(variant.image_url[0])}
+                  alt={product?.title || "Product"}
+                  className="w-10 h-10 md:w-12 md:h-12 object-cover rounded border"
+                />
+              ) : (
+                <div className="w-10 h-10 md:w-12 md:h-12 bg-gray-200 rounded border flex items-center justify-center text-xs text-gray-500">
+                  No Image
+                </div>
+              )}
+            </div>
+
+            {/* Product Details */}
+            <div className="flex-1 min-w-0">
+              {/* Product Title */}
+              <p className="font-medium text-xs md:text-sm truncate">
+                {product?.title || "N/A"}
+              </p>
+
+              {/* SKU */}
+              <p className="text-[10px] md:text-xs text-gray-500 mt-0.5">
+                SKU: {variant?.SKU || "N/A"}
+              </p>
+
+              {/* Attributes */}
+              {attributes.length > 0 && (
+                <div className="flex flex-wrap gap-0.5 md:gap-1 mt-1">
+                  {attributes.map((attr: any, index: number) => (
+                    <Badge
+                      key={index}
+                      variant="outline"
+                      className="text-[10px] md:text-xs py-0 px-1 md:px-1.5"
+                    >
+                      {attr.attribute_id?.name}:{" "}
+                      {attr.attribute_item_id?.item_name}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         );
       },
       enableSorting: true,
     },
     {
-      accessorKey: "items",
+      accessorFn: (row) => row.items,
       id: "adjustment_type",
       header: ({ column }) => {
         return (
@@ -174,10 +223,10 @@ export function StockAdjustmentDataTable({
         );
       },
       cell: ({ row }) => {
-        const items = row.getValue("items") as any[];
+        const items = row.original.items as any[];
         return (
           <div className="cursor-pointer hover:text-primary transition-colors ">
-            {items[0]?.adjustment_type
+            {items?.[0]?.adjustment_type
               ? items[0].adjustment_type.charAt(0).toUpperCase() +
                 items[0].adjustment_type.slice(1)
               : "N/A"}
@@ -187,7 +236,7 @@ export function StockAdjustmentDataTable({
       enableSorting: true,
     },
     {
-      accessorKey: "items",
+      accessorFn: (row) => row.items,
       id: "adjustment_quantity",
       header: ({ column }) => {
         return (
@@ -208,10 +257,10 @@ export function StockAdjustmentDataTable({
         );
       },
       cell: ({ row }) => {
-        const items = row.getValue("items") as any[];
+        const items = row.original.items as any[];
         return (
           <div className="text-left cursor-pointer hover:text-primary transition-colors">
-            {items[0]?.adjustment_quantity || 0}
+            {items?.[0]?.adjustment_quantity || 0}
           </div>
         );
       },
@@ -301,7 +350,7 @@ export function StockAdjustmentDataTable({
   const updateSearchParams = (
     newParams: Record<string, string | number | undefined>
   ) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString() || "");
     Object.entries(newParams).forEach(([key, value]) => {
       if (value === undefined || value === "") {
         params.delete(key);
@@ -402,18 +451,18 @@ export function StockAdjustmentDataTable({
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-4 md:flex-row md:items-end">
-              <div className="space-y-2">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+              <div className="space-y-2 w-full sm:w-auto">
                 <label className="text-sm font-medium text-gray-700">
                   Date Range
                 </label>
                 <DatePickerWithRange
                   date={dateRange}
                   setDate={handleDateRangeChange}
-                  className="w-auto"
+                  className="w-full sm:w-auto"
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 w-full sm:w-auto">
                 <label className="text-sm font-medium text-gray-700">
                   Type
                 </label>
@@ -426,7 +475,7 @@ export function StockAdjustmentDataTable({
                     });
                   }}
                 >
-                  <SelectTrigger className="w-[200px] cursor-pointer">
+                  <SelectTrigger className="w-full sm:w-[200px] cursor-pointer">
                     <SelectValue placeholder="All" />
                   </SelectTrigger>
                   <SelectContent>
@@ -442,11 +491,11 @@ export function StockAdjustmentDataTable({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex items-end">
+              <div className="flex items-end w-full sm:w-auto">
                 <Button
                   variant="outline"
                   onClick={resetFilters}
-                  className="w-full bg-white border-purple-200 text-purple-700 hover:bg-purple-50 cursor-pointer"
+                  className="w-full sm:w-auto bg-white border-purple-200 text-purple-700 hover:bg-purple-50 cursor-pointer"
                 >
                   Reset Filter
                 </Button>
@@ -455,8 +504,8 @@ export function StockAdjustmentDataTable({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
-            <Table>
+          <div className="rounded-md border overflow-x-auto">
+            <Table className="min-w-[800px]">
               <TableHeader className="bg-muted/60">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -509,8 +558,8 @@ export function StockAdjustmentDataTable({
               </TableBody>
             </Table>
           </div>
-          <div className="flex items-center justify-between px-4 py-3">
-            <div className="text-sm text-gray-600">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3">
+            <div className="text-xs sm:text-sm text-gray-600 text-center sm:text-left">
               Showing {(page - 1) * limit + 1} to{" "}
               {Math.min(page * limit, total)} of {total} entries
             </div>

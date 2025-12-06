@@ -26,6 +26,17 @@ interface ProductVariant {
   regular_price: number;
   special_price: number;
   unit_price: number;
+  attributes?: Array<{
+    _id: string;
+    attribute_id: {
+      _id: string;
+      name: string;
+    };
+    attribute_item_id: {
+      _id: string;
+      item_name: string;
+    };
+  }>;
 }
 
 interface AdjustmentItem {
@@ -185,81 +196,119 @@ export default function ViewStockAdjustmentPage({
           {isProductsOpen && (
             <div className="px-6 pb-6">
               <div className="space-y-4">
-                {adjustment.items.map((item) => (
-                  <div
-                    key={item._id}
-                    className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-all duration-200"
-                  >
-                    <img
-                      src={
-                        getFullUrl(item.product_variant_id.image_url?.[0]!) ||
-                        "/productPlaceholder.png"
-                      }
-                      alt={item.product_variant_id.SKU}
-                      className="w-16 h-16 object-cover rounded-md border border-gray-200 sm:w-20 sm:h-20"
-                    />
-                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                      <div>
-                        <p className="text-sm text-gray-500">SKU</p>
-                        <p className="text-base font-medium text-gray-900">
-                          {item.product_variant_id.SKU}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-500">Variation</p>
-                        <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200">
-                          {item.product_variant_id.variant_type || "Simple"}
-                        </Badge>
-                      </div>
-                      {/* <div>
-                        <p className="text-sm text-gray-500">Unit Price</p>
-                        <p className="text-base font-medium text-gray-900">
-                          ৳
-                          {(item.product_variant_id.unit_price / 1000).toFixed(
-                            2
+                {adjustment.items.map((item) => {
+                  const productTitle =
+                    typeof item.product_variant_id.product_id === "object"
+                      ? item.product_variant_id.product_id.title
+                      : "N/A";
+                  const attributes = item.product_variant_id.attributes || [];
+
+                  return (
+                    <div
+                      key={item._id}
+                      className="flex flex-col sm:flex-row sm:items-start gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-all duration-200"
+                    >
+                      <img
+                        src={
+                          getFullUrl(item.product_variant_id.image_url?.[0]!) ||
+                          "/productPlaceholder.png"
+                        }
+                        alt={item.product_variant_id.SKU}
+                        className="w-16 h-16 object-cover rounded-md border border-gray-200 sm:w-20 sm:h-20"
+                      />
+                      <div className="flex-1 space-y-3">
+                        {/* Product Title */}
+                        <div>
+                          <p className="text-sm text-gray-500">Product</p>
+                          <p className="text-base font-medium text-gray-900">
+                            {productTitle}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                          <div>
+                            <p className="text-sm text-gray-500">SKU</p>
+                            <p className="text-base font-medium text-gray-900">
+                              {item.product_variant_id.SKU}
+                            </p>
+                          </div>
+
+                          {/* Attributes */}
+                          {attributes.length > 0 && (
+                            <div className="sm:col-span-2">
+                              <p className="text-sm text-gray-500 mb-1">
+                                Attributes
+                              </p>
+                              <div className="flex flex-wrap gap-1">
+                                {attributes.map((attr, index) => (
+                                  <Badge
+                                    key={index}
+                                    variant="outline"
+                                    className="text-xs"
+                                  >
+                                    {attr.attribute_id?.name}:{" "}
+                                    {attr.attribute_item_id?.item_name}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
                           )}
-                        </p>
-                      </div> */}
-                      <div>
-                        <p className="text-sm text-gray-500">Available Stock</p>
-                        <p
-                          className={cn(
-                            "text-base font-medium",
-                            item.product_variant_id.stock < 0
-                              ? "text-red-600"
-                              : "text-green-600"
-                          )}
-                        >
-                          {item.product_variant_id.stock}{" "}
-                          {item.product_variant_id.product_unit}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-500">
-                          Adjustment Quantity
-                        </p>
-                        <p className="text-base font-medium text-blue-600">
-                          {item.adjustment_quantity}{" "}
-                          {item.product_variant_id.product_unit}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-500">Adjustment Type</p>
-                        <Badge
-                          className={cn(
-                            item.adjustment_type === "increase"
-                              ? "bg-green-100 text-green-800 hover:bg-green-200"
-                              : "bg-red-100 text-red-800 hover:bg-red-200"
-                          )}
-                        >
-                          {item.adjustment_type === "increase"
-                            ? "Addition"
-                            : "Subtraction"}
-                        </Badge>
+
+                          <div>
+                            <p className="text-sm text-gray-500">Variation</p>
+                            <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200">
+                              {item.product_variant_id.variant_type || "Simple"}
+                            </Badge>
+                          </div>
+
+                          <div>
+                            <p className="text-sm text-gray-500">
+                              Available Stock
+                            </p>
+                            <p
+                              className={cn(
+                                "text-base font-medium",
+                                item.product_variant_id.stock < 0
+                                  ? "text-red-600"
+                                  : "text-green-600"
+                              )}
+                            >
+                              {item.product_variant_id.stock}{" "}
+                              {item.product_variant_id.product_unit}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="text-sm text-gray-500">
+                              Adjustment Quantity
+                            </p>
+                            <p className="text-base font-medium text-blue-600">
+                              {item.adjustment_quantity}{" "}
+                              {item.product_variant_id.product_unit}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="text-sm text-gray-500">
+                              Adjustment Type
+                            </p>
+                            <Badge
+                              className={cn(
+                                item.adjustment_type === "increase"
+                                  ? "bg-green-100 text-green-800 hover:bg-green-200"
+                                  : "bg-red-100 text-red-800 hover:bg-red-200"
+                              )}
+                            >
+                              {item.adjustment_type === "increase"
+                                ? "Addition"
+                                : "Subtraction"}
+                            </Badge>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

@@ -20,6 +20,10 @@ import {
 import { paginationSchema } from "@/features/auth/validation/user.validation";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
+import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
+import { AttributeModel } from "@/features/admin/attributes/schema/attribute.schema";
 
 export async function GET(request: NextRequest) {
   try {
@@ -96,6 +100,11 @@ export async function GET(request: NextRequest) {
           path: "product_variant_id",
           model: ProductVariantModel,
           select: "-__v",
+          populate: {
+            path: "product_id",
+            model: ProductModel,
+            select: "title",
+          },
         },
       })
       .populate({
@@ -108,6 +117,32 @@ export async function GET(request: NextRequest) {
       .skip(skip)
       .limit(limit)
       .lean();
+
+    // ✅ Populate variant attributes for each item
+    for (const adjustment of adjustments) {
+      if (adjustment.items && adjustment.items.length > 0) {
+        for (const item of adjustment.items as any[]) {
+          if (item.product_variant_id && item.product_variant_id._id) {
+            const variantAttributes = await VariantAttributeModel.find({
+              variant_id: item.product_variant_id._id,
+            })
+              .populate({
+                path: "attribute_id",
+                model: AttributeModel,
+                select: "name",
+              })
+              .populate({
+                path: "attribute_item_id",
+                model: AttributeItemModel,
+                select: "item_name",
+              })
+              .lean();
+
+            item.product_variant_id.attributes = variantAttributes;
+          }
+        }
+      }
+    }
 
     // Filter out adjustments that have no items after match
     const filteredAdjustments = adjustments.filter(

@@ -8,6 +8,12 @@ import {
 } from "@/lib/errors/error-handler";
 import { StatusCodes } from "http-status-codes";
 import { NextRequest } from "next/server";
+import { StockAdjustmentItemModel } from "@/features/admin/stock-adjustment/schema/stockAdjustmentItemModel";
+import { ProductVariantModel } from "@/database/models";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
+import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
+import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
+import { AttributeModel } from "@/features/admin/attributes/schema/attribute.schema";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -22,9 +28,15 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     const stockAdjustment = await StockAdjustmentModel.findById(id)
       .populate({
         path: "items", // ✅ Virtual population
+        model: StockAdjustmentItemModel,
         populate: {
           path: "product_variant_id", // Adjust field name based on StockAdjustmentItem schema
-          model: "ProductVariant",
+          model: ProductVariantModel,
+          populate: {
+            path: "product_id",
+            model: ProductModel,
+            select: "title",
+          },
         },
       })
       .populate("deleted_by", "name email") // optional
@@ -32,6 +44,31 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
     if (!stockAdjustment) {
       throw new NotFoundError("Stock adjustment not found");
+    }
+
+    // ✅ Populate variant attributes for each item
+    const adjustmentData = stockAdjustment as any;
+    if (adjustmentData.items && adjustmentData.items.length > 0) {
+      for (const item of adjustmentData.items) {
+        if (item.product_variant_id && item.product_variant_id._id) {
+          const variantAttributes = await VariantAttributeModel.find({
+            variant_id: item.product_variant_id._id,
+          })
+            .populate({
+              path: "attribute_id",
+              model: AttributeModel,
+              select: "name",
+            })
+            .populate({
+              path: "attribute_item_id",
+              model: AttributeItemModel,
+              select: "item_name",
+            })
+            .lean();
+
+          item.product_variant_id.attributes = variantAttributes;
+        }
+      }
     }
 
     return createSuccessResponse(stockAdjustment, StatusCodes.OK);
