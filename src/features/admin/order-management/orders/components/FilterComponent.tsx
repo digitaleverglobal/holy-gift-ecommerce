@@ -317,10 +317,28 @@ const FilterComponent = ({
                     to: query.to ? new Date(query.to) : undefined,
                   }}
                   setDate={(data) => {
-                    updateQuery({
-                      from: data?.from || "",
-                      to: data?.to || "",
-                    });
+                    // If same day is selected, expand to full 24 hours
+                    if (
+                      data?.from &&
+                      data?.to &&
+                      data.from.toDateString() === data.to.toDateString()
+                    ) {
+                      const from = new Date(data.from);
+                      from.setHours(0, 0, 0, 0); // Start of day
+
+                      const to = new Date(data.to);
+                      to.setHours(23, 59, 59, 999); // End of day
+
+                      updateQuery({
+                        from: from.toISOString(),
+                        to: to.toISOString(),
+                      });
+                    } else {
+                      updateQuery({
+                        from: data?.from ? data.from.toISOString() : "",
+                        to: data?.to ? data.to.toISOString() : "",
+                      });
+                    }
                   }}
                   className="w-full"
                   buttonClassName="w-full"
@@ -340,10 +358,28 @@ const FilterComponent = ({
                       : undefined,
                   }}
                   setDate={(data) => {
-                    updateQuery({
-                      courierSubmittedAtFrom: data?.from || "",
-                      courierSubmittedAtTo: data?.to || "",
-                    });
+                    // If same day is selected, expand to full 24 hours
+                    if (
+                      data?.from &&
+                      data?.to &&
+                      data.from.toDateString() === data.to.toDateString()
+                    ) {
+                      const from = new Date(data.from);
+                      from.setHours(0, 0, 0, 0); // Start of day
+
+                      const to = new Date(data.to);
+                      to.setHours(23, 59, 59, 999); // End of day
+
+                      updateQuery({
+                        courierSubmittedAtFrom: from.toISOString(),
+                        courierSubmittedAtTo: to.toISOString(),
+                      });
+                    } else {
+                      updateQuery({
+                        courierSubmittedAtFrom: data?.from ? data.from.toISOString() : "",
+                        courierSubmittedAtTo: data?.to ? data.to.toISOString() : "",
+                      });
+                    }
                   }}
                   buttonClassName="w-full"
                   className="w-full"
@@ -555,12 +591,30 @@ const FilterComponent = ({
                       : undefined,
                   }}
                   setDate={(data) => {
-                    updateQuery({
-                      noteAddedAtFrom: data?.from
-                        ? data.from.toISOString()
-                        : "",
-                      noteAddedAtTo: data?.to ? data.to.toISOString() : "",
-                    });
+                    // If same day is selected, expand to full 24 hours
+                    if (
+                      data?.from &&
+                      data?.to &&
+                      data.from.toDateString() === data.to.toDateString()
+                    ) {
+                      const from = new Date(data.from);
+                      from.setHours(0, 0, 0, 0); // Start of day
+
+                      const to = new Date(data.to);
+                      to.setHours(23, 59, 59, 999); // End of day
+
+                      updateQuery({
+                        noteAddedAtFrom: from.toISOString(),
+                        noteAddedAtTo: to.toISOString(),
+                      });
+                    } else {
+                      updateQuery({
+                        noteAddedAtFrom: data?.from
+                          ? data.from.toISOString()
+                          : "",
+                        noteAddedAtTo: data?.to ? data.to.toISOString() : "",
+                      });
+                    }
                   }}
                   buttonClassName="w-full"
                   className="w-full"
@@ -581,10 +635,28 @@ const FilterComponent = ({
                         : undefined,
                     }}
                     setDate={(data) => {
-                      updateQuery({
-                        holdFollowUpFrom: data?.from || "",
-                        holdFollowUpTo: data?.to || "",
-                      });
+                      // If same day is selected, expand to full 24 hours
+                      if (
+                        data?.from &&
+                        data?.to &&
+                        data.from.toDateString() === data.to.toDateString()
+                      ) {
+                        const from = new Date(data.from);
+                        from.setHours(0, 0, 0, 0); // Start of day
+
+                        const to = new Date(data.to);
+                        to.setHours(23, 59, 59, 999); // End of day
+
+                        updateQuery({
+                          holdFollowUpFrom: from.toISOString(),
+                          holdFollowUpTo: to.toISOString(),
+                        });
+                      } else {
+                        updateQuery({
+                          holdFollowUpFrom: data?.from ? data.from.toISOString() : "",
+                          holdFollowUpTo: data?.to ? data.to.toISOString() : "",
+                        });
+                      }
                     }}
                     buttonClassName="w-full"
                     className="w-full"
