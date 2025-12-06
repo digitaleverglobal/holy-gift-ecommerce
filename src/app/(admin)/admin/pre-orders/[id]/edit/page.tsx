@@ -11,11 +11,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import PreOrderEditForm from "@/features/admin/preOrder/components/pre-order-edit-form";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 interface PageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 async function EditPreOrderContent({ params }: PageProps) {
@@ -44,9 +44,7 @@ async function EditPreOrderContent({ params }: PageProps) {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        <StrictUserPermissionsWrapper
-          permissionCode={PERMISSIONS.ORDER.PRE_ORDER}
-        >
+        <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}>
           <PreOrderEditForm
             preOrderData={preOrderDetailsData.data}
             orderSources={orderSourcesData.data || []}

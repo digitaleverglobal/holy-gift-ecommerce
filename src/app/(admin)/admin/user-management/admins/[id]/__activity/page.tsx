@@ -1,9 +1,8 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import EmployeesActivityPage from "@/features/admin/employees/components/EmployeeActivityPage";
 import EmployeesListPageSkeleton from "@/features/admin/employees/components/EmployeeListPageSkeleton";
 import { getSingleAdmin } from "@/features/admin/employees/lib/getEmployee";
-import AccessWrapper from "@/features/admin/permission/components/AccessWrapper";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 
@@ -22,10 +21,7 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
   }
   return (
     <>
-      <StrictUserPermissionsWrapper
-        permissionCode={PERMISSIONS.ADMIN.ANALYTICS}
-        loader={<EmployeesListPageSkeleton />}
-      >
+      <StrictUserPermissionsWrapper permission={PERMISSIONS.ADMIN.ANALYTICS}>
         <Breadcrumbs items={breadcrumbsItems} />
         <EmployeesActivityPage adminDetails={adminDetails.data} />
       </StrictUserPermissionsWrapper>

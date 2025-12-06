@@ -6,7 +6,7 @@ import React from "react";
 const page = () => {
   return (
     <>
-      {/* <StrictUserPermissionsWrapper permissionCode={PERMISSIONS.DASHBOARD.VIEW}> */}
+      {/* <StrictUserPermissionsWrapper permission={PERMISSIONS.DASHBOARD.VIEW}> */}
       <StrictUserPermissionsWrapper permission={PERMISSIONS.DASHBOARD.VIEW}>
         <DashboardOverview />
       </StrictUserPermissionsWrapper>

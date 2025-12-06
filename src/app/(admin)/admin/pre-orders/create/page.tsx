@@ -28,7 +28,7 @@ async function CreatePreOrderContent() {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        {/* <StrictUserPermissionsWrapper permissionCode={PERMISSIONS.ORDER.PRE_ORDER}> */}
+        {/* <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}> */}
         <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}>
           <PreOrderForm
             orderSources={orderSourcesData.data || []}

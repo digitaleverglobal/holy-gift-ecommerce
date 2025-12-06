@@ -4,9 +4,9 @@ import { EmployeePerformancePage } from "@/features/admin/employee-performance/c
 import { EmployeePerformanceSkeleton } from "@/features/admin/employee-performance/components/EmployeePerformanceSkeleton";
 import { getEmployeePerformanceServer } from "@/features/admin/employee-performance/lib/api/getEmployeePerformanceServer";
 import getAdmins from "@/features/admin/employees/lib/getEmployee";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
 export default async function Page({
   searchParams,
@@ -67,8 +67,7 @@ export default async function Page({
     return (
       <>
         <StrictUserPermissionsWrapper
-          permissionCode={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
-          loader={<EmployeePerformanceSkeleton />}
+          permission={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
         >
           <Breadcrumbs items={breadcrumbsItems} />
           <EmployeePerformancePage

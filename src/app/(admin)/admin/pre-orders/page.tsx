@@ -10,7 +10,6 @@ import {
 import PreOrderPage from "@/features/admin/preOrder/components/pre-order-page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 
@@ -71,7 +70,7 @@ async function PreOrdersPageContent({ searchParams }: PageProps) {
     return (
       <>
         <Breadcrumbs items={breadcrumbsItems} />
-        {/* <StrictUserPermissionsWrapper permissionCode={PERMISSIONS.ORDER.PRE_ORDER}> */}
+        {/* <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}> */}
         <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.PRE_ORDER}>
           <PreOrderPage
             initialData={preOrdersData.data}

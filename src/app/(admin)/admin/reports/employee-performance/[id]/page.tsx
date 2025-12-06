@@ -3,13 +3,9 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { EmployeePerformanceDetailPage } from "@/features/admin/employee-performance/components/EmployeePerformanceDetailPage";
 import { EmployeePerformanceSkeleton } from "@/features/admin/employee-performance/components/EmployeePerformanceSkeleton";
 import { getEmployeePerformanceDetailServer } from "@/features/admin/employee-performance/lib/api/getEmployeePerformanceServer";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
-
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 export default async function Page({
   params,
   searchParams,
@@ -82,8 +78,7 @@ export default async function Page({
     return (
       <>
         <StrictUserPermissionsWrapper
-          permissionCode={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
-          loader={<EmployeePerformanceSkeleton />}
+          permission={PERMISSIONS.REPORT.EMPLOYEE_ACTIVITY}
         >
           <Breadcrumbs items={breadcrumbsItems} />
 
