@@ -1,3 +1,5 @@
+"use client";
+
 import {
   IOrderSelectorProps,
   IOrderStatusCount,
@@ -7,6 +9,7 @@ import { IInvoiceSettings } from "@/features/admin/invoice/types/invoice.types";
 import FilterComponent from "./FilterComponent";
 import { OrderDetailsTable } from "./OrderDetailsTable";
 import OrderStatusButtons from "./OrderStatusButtons";
+import { useEffect, useState } from "react";
 
 const OrderPage = ({
   data,
@@ -31,8 +34,18 @@ const OrderPage = ({
   invoiceSettings?: IInvoiceSettings;
   siteConfig?: any;
 }) => {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
-    <div>
+    <div
+      className={`transition-opacity duration-200 ${
+        mounted ? "opacity-100" : "opacity-0"
+      }`}
+    >
       <FilterComponent
         employee={employee}
         allProductOptions={allProductOptions}

@@ -325,4 +325,5 @@ export const orderManagementQueryKeysName = [
   "customerLevel",
   "ref",
   "thana",
+  "includeCourierHistory", // Optional: fetch courier history (expensive external API call)
 ];
