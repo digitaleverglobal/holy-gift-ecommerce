@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
 import { SelectComboWithSearch } from "./SelectWithSearch";
 import { MultiSelect } from "./MultiSelect";
@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import UtilButtons from "./UtilButtons";
+import { Loader2 } from "lucide-react";
 
 // Helper function to get today's default dates
 // Helper function to get today's default dates - FULL 24 HOURS
@@ -144,6 +145,7 @@ const FilterComponent = ({
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
   // Local state for debounced amount inputs
   const [localAmountMin, setLocalAmountMin] = useState("");
@@ -228,9 +230,9 @@ const FilterComponent = ({
     if (isInitializing) return;
 
     const str = buildQueryString(query);
-    router.push(`?${str}`, { scroll: false });
-    // Force server component refresh to re-fetch data
-    router.refresh();
+    startTransition(() => {
+      router.push(`?${str}`, { scroll: false });
+    });
   }, [query, router, isInitializing]);
 
   // Update available thanas when district changes
@@ -262,7 +264,17 @@ const FilterComponent = ({
   const isHoldFollowUp = query.ref === "hold_follow_up";
 
   return (
-    <div>
+    <div className="relative">
+      {/* Loading overlay */}
+      {isPending && (
+        <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-50 flex items-center justify-center rounded-lg">
+          <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg shadow-lg border">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <span className="text-sm font-medium">Loading orders...</span>
+          </div>
+        </div>
+      )}
+
       <Accordion
         type="single"
         collapsible
@@ -376,8 +388,12 @@ const FilterComponent = ({
                       });
                     } else {
                       updateQuery({
-                        courierSubmittedAtFrom: data?.from ? data.from.toISOString() : "",
-                        courierSubmittedAtTo: data?.to ? data.to.toISOString() : "",
+                        courierSubmittedAtFrom: data?.from
+                          ? data.from.toISOString()
+                          : "",
+                        courierSubmittedAtTo: data?.to
+                          ? data.to.toISOString()
+                          : "",
                       });
                     }
                   }}
@@ -653,7 +669,9 @@ const FilterComponent = ({
                         });
                       } else {
                         updateQuery({
-                          holdFollowUpFrom: data?.from ? data.from.toISOString() : "",
+                          holdFollowUpFrom: data?.from
+                            ? data.from.toISOString()
+                            : "",
                           holdFollowUpTo: data?.to ? data.to.toISOString() : "",
                         });
                       }
