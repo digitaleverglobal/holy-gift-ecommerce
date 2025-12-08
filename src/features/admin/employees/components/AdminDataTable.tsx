@@ -338,7 +338,7 @@ export function AdminDataTable({
                       onClick={() =>
                         handleToggleStatus(admin._id, admin.isActive)
                       }
-                      disabled={isProcessing}
+                      disabled={isProcessing || admin.role === "superadmin"}
                     >
                       {admin.isActive ? (
                         <>
@@ -357,6 +357,7 @@ export function AdminDataTable({
                         setAdminToDelete(admin._id);
                         setIsDeleteDialogOpen(true);
                       }}
+                      disabled={admin.role === "superadmin"}
                       className="text-red-600"
                     >
                       <Trash2 className="mr-2 h-4 w-4" />

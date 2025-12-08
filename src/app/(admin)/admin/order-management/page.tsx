@@ -13,6 +13,8 @@ import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrappe
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Suspense } from "react";
 import { OrderManagementSkeleton } from "@/features/admin/order-management/orders/components/OrderManagementSkeleton";
+import { getServerAuthSession } from "@/lib/authOptions";
+import mongoose from "mongoose";
 
 export const metadata: Metadata = {
   title: "Order Management - Orders",
@@ -34,6 +36,11 @@ async function fetchOrdersData(
   searchParams: Record<string, string | string[] | undefined>
 ): Promise<OrdersData> {
   try {
+    // Get session to check user role
+    const session = await getServerAuthSession();
+    const userRole = session?.user?.role;
+    const userId = session?.user?._id;
+
     // Connect to database
     await connectToDatabase();
 
@@ -109,22 +116,47 @@ async function fetchOrdersData(
       // Fetch order sources - cache
       OrderSourceModel.find().select("name _id").lean(),
 
-      // Fetch order status count
-      OrderModel.aggregate([
-        {
-          $group: {
-            _id: "$order_status", // group by status
-            count: { $sum: 1 }, // count orders
+      // Fetch order status count - role-based filtering with 30-day filter
+      (async () => {
+        const pipeline: any[] = [];
+
+        // Calculate date 30 days ago
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+        // Build match conditions
+        const matchConditions: any = {
+          createdAt: { $gte: thirtyDaysAgo },
+        };
+
+        // If not superadmin, filter by assigned orders
+        if (userRole !== "superadmin" && userId) {
+          matchConditions.assigned_to = new mongoose.Types.ObjectId(userId);
+        }
+
+        pipeline.push({
+          $match: matchConditions,
+        });
+
+        // Group by order status and count
+        pipeline.push(
+          {
+            $group: {
+              _id: "$order_status",
+              count: { $sum: 1 },
+            },
           },
-        },
-        {
-          $project: {
-            _id: 0,
-            order_status: "$_id",
-            count: 1,
-          },
-        },
-      ]),
+          {
+            $project: {
+              _id: 0,
+              order_status: "$_id",
+              count: 1,
+            },
+          }
+        );
+
+        return OrderModel.aggregate(pipeline);
+      })(),
 
       // Fetch invoice settings
       getOrCreateInvoiceSettings(),
