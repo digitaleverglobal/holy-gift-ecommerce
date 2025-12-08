@@ -129,7 +129,10 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       featureProduct3 && featureProduct3.trim() !== "" ? featureProduct3 : null;
 
     // Check if trying to set status to active when another active section exists
-    if (cleanedUpdateData.status === "active" && existingHeroSection.status !== "active") {
+    if (
+      cleanedUpdateData.status === "active" &&
+      existingHeroSection.status !== "active"
+    ) {
       const existingActiveSection = await HeroSectionModel.findOne({
         status: "active",
         _id: { $ne: id },
