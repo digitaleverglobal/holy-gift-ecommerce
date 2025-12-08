@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { connectToDatabase } from "@/database/db";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
@@ -93,10 +94,15 @@ const BlockedCustomerPage = async ({ searchParams }: OrderLimiterPageProps) => {
   const blockedCustomers = JSON.parse(
     JSON.stringify(customers)
   ) as ICustomerDoc[];
+  const breadcrumbsItems = [
+    { label: "Dashboard", href: "/admin/dashboard" },
+    { label: "Blocked Customers", href: "" },
+  ];
   return (
     <StrictUserPermissionsWrapper
       permission={PERMISSIONS.ORDER.BLOCK_CUSTOMER_VIEW}
     >
+      <Breadcrumbs items={breadcrumbsItems} />
       <BlockedCustomersComponent
         blockedCustomers={blockedCustomers}
         pagination={pagination}
