@@ -50,13 +50,13 @@ export const generateStyle2InvoiceHTML = (
 <style>
 body{
   font-family:Arial,sans-serif;
-  font-size:6px;
+  font-size:7px;
   max-width:50mm;
   margin:0 auto;
-  padding:2mm;
+  padding:3mm 3mm;
   background:#fff;
   color:#333;
-  line-height:1.2;
+  line-height:1.35;
 }
 .pos-header{
   text-align:center;
@@ -65,7 +65,7 @@ body{
   padding-bottom:1.5mm;
 }
 .pos-title{
-  font-size:8px;
+  font-size:9px;
   font-weight:bold;
   margin:0 0 1mm 0;
   text-transform:uppercase;
@@ -76,13 +76,13 @@ body{
 }
 .company-name{
   font-weight:bold;
-  font-size:7px;
+  font-size:8px;
   margin-bottom:0.5mm;
 }
 .invoice-details{
   text-align:left;
   margin-bottom:1.5mm;
-  font-size:5px;
+  font-size:6px;
 }
 .invoice-details div{
   margin-bottom:0.3mm;
@@ -101,20 +101,20 @@ body{
   padding:0.8mm 0.5mm;
   text-align:center;
   font-weight:bold;
-  font-size:5px;
+  font-size:6px;
 }
 .products-table td{
   border:1px solid #333;
   padding:0.6mm 0.5mm;
   text-align:center;
-  font-size:5px;
+  font-size:6px;
 }
 .product-name{
   text-align:left !important;
   font-weight:bold;
 }
 .product-price{
-  font-size:4.5px;
+  font-size:5.5px;
   color:#666;
   text-align:left !important;
   margin-top:0.3mm;
@@ -124,7 +124,7 @@ body{
   text-align:right;
   border-top:1px solid #333;
   padding-top:1mm;
-  font-size:5.5px;
+  font-size:6.2px;
 }
 .total-row{
   margin:0.3mm 0;
@@ -133,7 +133,7 @@ body{
 }
 .total-row.final{
   font-weight:bold;
-  font-size:6.5px;
+  font-size:7.2px;
   border-top:1px solid #333;
   padding-top:0.5mm;
   margin-top:1mm;
@@ -145,7 +145,7 @@ body{
   border-top:1px solid #333;
   font-style:italic;
   color:#666;
-  font-size:5px;
+  font-size:6px;
 }
 .footer p{
   margin:0.5mm 0;
@@ -159,12 +159,11 @@ body{
   max-width:45mm;
 }
 @media print{
-  @page{size:50mm 75mm;margin:1mm}
-  body{padding:1mm}
+  @page { size: 50mm 75mm; margin: 0mm; }
+  body { padding: 3mm 3mm !important; }
 }
 </style></head><body>
 <div class="pos-header">
-  <div class="pos-title">POS Invoice</div>
   
   <div class="company-info">
     <div class="company-name">${settings.header_text || "Holy Gift"}</div>

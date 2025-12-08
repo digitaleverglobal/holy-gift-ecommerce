@@ -48,6 +48,7 @@ import {
 import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { ManualBlockModal } from "./ManualBlockModal";
 import Pagination from "@/components/Shared/Pagination";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -265,7 +266,9 @@ const BlockedCustomersComponent = ({
 
         return (
           <span
-            className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusStyle(blockStatus)}`}
+            className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusStyle(
+              blockStatus
+            )}`}
           >
             {blockStatus.replace(/_/g, " ")}
           </span>
@@ -305,7 +308,9 @@ const BlockedCustomersComponent = ({
 
         return (
           <div
-            className={`text-sm ${isExpired ? "text-green-600 font-medium" : "text-orange-600"}`}
+            className={`text-sm ${
+              isExpired ? "text-green-600 font-medium" : "text-orange-600"
+            }`}
           >
             {unblockDate.toLocaleString("en-US", {
               year: "numeric",
@@ -430,8 +435,8 @@ const BlockedCustomersComponent = ({
   });
 
   return (
-    <div className="w-full p-4">
-      <div className="flex items-center justify-between mb-6">
+    <div className="w-full">
+      <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
             Blocked Customers
@@ -440,12 +445,13 @@ const BlockedCustomersComponent = ({
             Manage customer block status and whitelist
           </p>
         </div>
+        <ManualBlockModal onSuccess={() => router.refresh()} />
       </div>
 
       <div className="flex items-center gap-3 py-4">
         {/* 🔍 Search Filter */}
         <Input
-          placeholder="Filter by name or phone..."
+          placeholder="Search by name or phone..."
           value={searchValue}
           onChange={(event) => {
             const value = event.target.value;
@@ -468,7 +474,7 @@ const BlockedCustomersComponent = ({
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="auto_blocked">Auto Blocked</SelectItem>
-            {/* <SelectItem value="manually_blocked">Manually Blocked</SelectItem> */}
+            <SelectItem value="manually_blocked">Manually Blocked</SelectItem>
             <SelectItem value="permanent">Permanent</SelectItem>
           </SelectContent>
         </Select>

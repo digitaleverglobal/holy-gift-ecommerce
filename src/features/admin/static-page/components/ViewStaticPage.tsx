@@ -62,7 +62,7 @@ export default function ViewStaticPage({ pageData }: ViewStaticPageProps) {
           {pageData.is_active && (
             <Button variant="outline" asChild>
               <a
-                href={`/${pageData.slug}`}
+                href={`/pages/${pageData.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -1,9 +1,7 @@
 // app/admin/support/page.tsx
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-import SupportLoading from "@/features/admin/support/components/skeletons/SupportLoading";
 import SupportPage from "@/features/admin/support/components/SupportPage";
 import getSupports, {
   getSupportCategoriesSummaryV2,
