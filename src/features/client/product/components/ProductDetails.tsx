@@ -37,6 +37,7 @@ import { IOrderFormData } from "../types/product";
 import { formatPrice, calculatePriceRange } from "../util";
 import ProductDetailsSkeleton from "./ProductDetailsSkeleton";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { trackProductView, trackPurchase } from "@/lib/gtm-events";
 
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
@@ -228,6 +229,13 @@ export function ProductDetails({
       setLoadingVariants(false);
     }
   };
+
+  // Track product view when variant is selected or product loads
+  useEffect(() => {
+    if (product && selectedVariant) {
+      trackProductView(product, selectedVariant, activeCampaign);
+    }
+  }, [product, selectedVariant, activeCampaign]);
 
   // handleIncompleOrder function
   const handleIncompleOrder = async () => {
@@ -642,6 +650,23 @@ export function ProductDetails({
         if (activeCampaign) {
           await trackCampaignConversion(activeCampaign._id);
         }
+
+        // Track purchase event for Google Analytics
+        const courierFee =
+          orderForm.courierOption === "outside_dhaka" ? 120 : 60;
+        trackPurchase({
+          orderData: {
+            ...orderForm,
+            quantity,
+            customer_type: undefined, // Set to 'new' or 'returning' if you track this
+          },
+          product,
+          variant: selectedVariant,
+          totalPrice: unitPrice * quantity,
+          deliveryFee: courierFee,
+          coupon: appliedCoupon,
+          transactionId: data.order_id,
+        });
 
         // For COD orders, redirect to success page
         if (orderForm.paymentMethod === "cod") {

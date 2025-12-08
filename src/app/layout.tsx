@@ -3,8 +3,7 @@ import "./globals.css";
 import { Poppins } from "next/font/google";
 import GlobalToaster from "@/components/ToastContainer/ToastContainer";
 import AuthProvider from "@/context/AuthProvider";
-import SiteHeadScripts from "@/features/admin/SiteSettings/components/SiteHeadScripts.server";
-import SiteFooterScripts from "@/features/admin/SiteSettings/components/SiteFooterScripts.server";
+import SiteGoogleTagManager from "@/features/admin/SiteSettings/components/SiteGoogleTagManager";
 import { PermissionInitializer } from "@/components/PermissionInitializer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import { getFullUrl } from "@/lib/uploadToCloud";
@@ -55,14 +54,9 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <head>
-        <SiteHeadScripts />
+        <SiteGoogleTagManager />
       </head>
       <body className={`${poppins.className} no-scrollbar antialiased`}>
-        {/* Footer noscript and footer scripts must be rendered immediately after
-            the opening <body> so things like Google Tag Manager's noscript
-            iframe appear in the correct place. */}
-        <SiteFooterScripts />
-
         <AuthProvider>
           <PermissionInitializer />
           {children}
