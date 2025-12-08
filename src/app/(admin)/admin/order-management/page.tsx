@@ -11,6 +11,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { cookies } from "next/headers";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { Suspense } from "react";
+import { OrderManagementSkeleton } from "@/features/admin/order-management/orders/components/OrderManagementSkeleton";
 
 export const metadata: Metadata = {
   title: "Order Management - Orders",
@@ -90,17 +92,22 @@ async function fetchOrdersData(
         }
       })(),
 
-      // Fetch employees
-      AdminModel.find().select("name _id"),
+      // Fetch employees - cache and limit to active only
+      AdminModel.find({ status: { $ne: "inactive" } })
+        .select("name _id")
+        .lean(),
 
-      // Fetch products
-      ProductModel.find().select("title _id"),
+      // Fetch products - limit to active products only
+      ProductModel.find({ status: "active" })
+        .select("title _id")
+        .limit(1000)
+        .lean(),
 
-      // Fetch order tags
-      OrderTagModel.find().select("name _id"),
+      // Fetch order tags - cache
+      OrderTagModel.find().select("name _id").lean(),
 
-      // Fetch order sources
-      OrderSourceModel.find().select("name _id"),
+      // Fetch order sources - cache
+      OrderSourceModel.find().select("name _id").lean(),
 
       // Fetch order status count
       OrderModel.aggregate([
@@ -129,19 +136,19 @@ async function fetchOrdersData(
     // Transform data for component props
     return {
       ordersApiData: apiResponse,
-      employees: employees.map((emp) => ({
+      employees: employees.map((emp: any) => ({
         label: emp?.name as string,
         value: emp._id.toString(),
       })),
-      products: products.map((product) => ({
+      products: products.map((product: any) => ({
         label: product.title,
         value: product._id.toString(),
       })),
-      orderTags: orderTags.map((tag) => ({
+      orderTags: orderTags.map((tag: any) => ({
         label: tag.name,
         value: tag._id.toString(),
       })),
-      orderSources: orderSources.map((source) => ({
+      orderSources: orderSources.map((source: any) => ({
         label: source.name,
         value: source._id.toString(),
       })),
@@ -166,14 +173,12 @@ async function fetchOrdersData(
   }
 }
 
-export default async function OrdersPage({
+// Separate component for the actual data fetching
+async function OrdersContent({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Record<string, string | string[] | undefined>;
 }) {
-  // Await the searchParams promise
-  const resolvedSearchParams = await searchParams;
-
   // Fetch all required data
   const {
     ordersApiData,
@@ -184,7 +189,32 @@ export default async function OrdersPage({
     orderStatusCount,
     invoiceSettings,
     siteConfig,
-  } = await fetchOrdersData(resolvedSearchParams);
+  } = await fetchOrdersData(searchParams);
+
+  return (
+    <OrderPage
+      data={ordersApiData?.data?.data || []}
+      total={ordersApiData?.data?.total || 0}
+      page={ordersApiData?.data?.page || 1}
+      orderStatusCount={orderStatusCount}
+      employee={employees}
+      allProductOptions={products}
+      allOrderTag={orderTags}
+      allOrderSources={orderSources}
+      invoiceSettings={invoiceSettings}
+      siteConfig={siteConfig}
+    />
+  );
+}
+
+export default async function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  // Await the searchParams promise
+  const resolvedSearchParams = await searchParams;
+
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
     {
@@ -193,24 +223,12 @@ export default async function OrdersPage({
     },
   ];
 
-  console.log("OrdersPage render with ordersApiData:", ordersApiData);
   return (
-    <>
-      <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.ALL}>
-        <Breadcrumbs items={breadcrumbsItems} />
-        <OrderPage
-          data={ordersApiData?.data?.data || []}
-          total={ordersApiData?.data?.total || 0}
-          page={ordersApiData?.data?.page || 1}
-          orderStatusCount={orderStatusCount}
-          employee={employees}
-          allProductOptions={products}
-          allOrderTag={orderTags}
-          allOrderSources={orderSources}
-          invoiceSettings={invoiceSettings}
-          siteConfig={siteConfig}
-        />
-      </StrictUserPermissionsWrapper>
-    </>
+    <StrictUserPermissionsWrapper permission={PERMISSIONS.ORDER.ALL}>
+      <Breadcrumbs items={breadcrumbsItems} />
+      <Suspense fallback={<OrderManagementSkeleton />}>
+        <OrdersContent searchParams={resolvedSearchParams} />
+      </Suspense>
+    </StrictUserPermissionsWrapper>
   );
 }

@@ -12,6 +12,15 @@ import { getToken } from "next-auth/jwt";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
 
+// ⚡ PERFORMANCE TIP: Ensure these MongoDB indexes exist for optimal performance:
+// db.orders.createIndex({ "order_status": 1, "createdAt": -1 })
+// db.orders.createIndex({ "assigned_to": 1, "createdAt": -1 })
+// db.orders.createIndex({ "customer": 1 })
+// db.orders.createIndex({ "courier_status": 1 })
+// db.orders.createIndex({ "order_source": 1 })
+// db.orders.createIndex({ "district": 1 })
+// db.orders.createIndex({ "customer_phone": 1 })
+
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;
   const d = new Date(dateStr);
@@ -22,9 +31,18 @@ export const fetchCourierHistory = async (
   mobileNumber: string
 ): Promise<FraudCheckResult> => {
   try {
-    await new Promise((resolve) => setTimeout(resolve, 15));
+    // Reduced delay for better performance
+    await new Promise((resolve) => setTimeout(resolve, 10));
 
-    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`);
+    // Add timeout to prevent hanging requests
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout
+
+    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`, {
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       throw new Error(`API request failed with status ${response.status}`);
@@ -522,8 +540,6 @@ export async function GET(request: NextRequest) {
                         {
                           $project: {
                             SKU: 1,
-                            regular_price: 1,
-                            special_price: 1,
                             image_url: 1,
                             product_id: 1,
                           },
@@ -543,12 +559,10 @@ export async function GET(request: NextRequest) {
                       unit_price: 1,
                       subtotal: 1,
                       grand_total: 1,
-                      return_quantity: 1,
-                      return_status: 1,
                       product_variant_id: 1,
                     },
                   },
-                  { $limit: 10 }, // Limit items per order for list view
+                  { $limit: 5 }, // Limit items per order for list view - reduced for performance
                 ],
               },
             },
@@ -1016,7 +1030,8 @@ export async function GET(request: NextRequest) {
     //   hasOrderSourceFilter: !!merged.orderSource,
     // });
 
-    // Fetch courier history for all orders
+    // ⚡ PERFORMANCE OPTIMIZATION: Fetch courier history in optimized batches
+    // Use Promise.allSettled to prevent one failure from blocking all fetches
     const ordersWithHistory = await (async () => {
       // Step 1: collect unique phones
       const uniquePhones = Array.from(
@@ -1025,14 +1040,26 @@ export async function GET(request: NextRequest) {
         )
       );
 
-      // Step 2: fetch courier history in parallel, store in a map
+      // Step 2: fetch courier history in parallel with controlled concurrency
       const historyMap = new Map<string, any>();
-      await Promise.all(
-        uniquePhones.map(async (phone) => {
-          const history = await fetchCourierHistory(phone);
-          historyMap.set(phone, history);
-        })
-      );
+      const batchSize = 20; // Process 20 phones at a time for better performance
+
+      for (let i = 0; i < uniquePhones.length; i += batchSize) {
+        const batch = uniquePhones.slice(i, i + batchSize);
+        const results = await Promise.allSettled(
+          batch.map(async (phone) => {
+            const history = await fetchCourierHistory(phone);
+            return { phone, history };
+          })
+        );
+
+        // Store successful results
+        results.forEach((result) => {
+          if (result.status === "fulfilled" && result.value.history) {
+            historyMap.set(result.value.phone, result.value.history);
+          }
+        });
+      }
 
       // Step 3: map back to orders
       return orders.map((order: any) => {
