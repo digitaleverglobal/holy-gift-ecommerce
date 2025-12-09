@@ -666,6 +666,7 @@ export function ProductDetails({
           deliveryFee: courierFee,
           coupon: appliedCoupon,
           transactionId: data.order_id,
+          customerId: data.customer_id, // Pass customer ID if available from API response
         });
 
         // For COD orders, redirect to success page
