@@ -69,20 +69,30 @@ const editAdminSchema = z
     password: z
       .string()
       .optional()
+      .or(z.literal(""))
       .refine(
-        (value) => !value || value.length >= 8,
+        (value) => !value || value.length === 0 || value.length >= 8,
         "Password must be at least 8 characters"
       )
       .refine(
-        (value) => !value || /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(value),
+        (value) =>
+          !value ||
+          value.length === 0 ||
+          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(value),
         "Password must contain at least one uppercase letter, one lowercase letter, and one number"
       ),
-    confirmPassword: z.string().optional(),
+    confirmPassword: z.string().optional().or(z.literal("")),
   })
-  .refine((data) => !data.password || data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ["confirmPassword"],
-  });
+  .refine(
+    (data) =>
+      !data.password ||
+      data.password.length === 0 ||
+      data.password === data.confirmPassword,
+    {
+      message: "Passwords don't match",
+      path: ["confirmPassword"],
+    }
+  );
 
 type EditAdminForm = z.infer<typeof editAdminSchema>;
 
@@ -101,6 +111,7 @@ export default function EditEmployeePage({
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const router = useRouter();
+  const isSuperAdmin = adminData.role === "superadmin";
 
   const form = useForm<EditAdminForm>({
     resolver: zodResolver(editAdminSchema),
@@ -111,8 +122,8 @@ export default function EditEmployeePage({
       address: adminData.address || "",
       admin_role: (adminData.admin_role as any)?.id || "",
       isActive: adminData.isActive ?? true,
-      password: adminData.password || "",
-      confirmPassword: adminData.password || "",
+      password: "",
+      confirmPassword: "",
     },
   });
 
@@ -160,10 +171,20 @@ export default function EditEmployeePage({
   };
 
   const onSubmit = async (data: EditAdminForm) => {
-    const formData = {
-      ...data,
+    const formData: any = {
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      address: data.address,
+      admin_role: data.admin_role,
+      isActive: data.isActive,
       ...(profileImage && { image: profileImage }),
     };
+
+    // Only include password if it's not empty
+    if (data.password && data.password.trim().length > 0) {
+      formData.password = data.password;
+    }
 
     try {
       const response = await adminService.update(adminData.id, formData);
@@ -211,7 +232,14 @@ export default function EditEmployeePage({
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col items-center space-y-2">
-                      <Label htmlFor="profile-image" className="cursor-pointer">
+                      <Label
+                        htmlFor="profile-image"
+                        className={
+                          isSuperAdmin
+                            ? "cursor-not-allowed opacity-50"
+                            : "cursor-pointer"
+                        }
+                      >
                         <div className="flex items-center gap-2 px-3 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors">
                           <Camera className="h-4 w-4" />
                           <span>
@@ -225,7 +253,7 @@ export default function EditEmployeePage({
                         accept="image/*"
                         className="hidden"
                         onChange={handleImageUpload}
-                        disabled={uploading}
+                        disabled={uploading || isSuperAdmin}
                       />
                       {profileImage && (
                         <Button
@@ -234,6 +262,7 @@ export default function EditEmployeePage({
                           size="sm"
                           className="text-red-600 hover:text-red-700 border-red-300"
                           onClick={removeImage}
+                          disabled={isSuperAdmin}
                         >
                           <X className="h-4 w-4 mr-1" />
                           Remove
@@ -262,6 +291,7 @@ export default function EditEmployeePage({
                                 <Input
                                   placeholder="Enter full name"
                                   className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  disabled={isSuperAdmin}
                                   {...field}
                                 />
                               </div>
@@ -285,10 +315,16 @@ export default function EditEmployeePage({
                                 <Input
                                   placeholder="Enter email address"
                                   className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  disabled={isSuperAdmin}
                                   {...field}
                                 />
                               </div>
                             </FormControl>
+                            {isSuperAdmin && (
+                              <p className="text-xs text-gray-500 mt-1">
+                                Superadmin email cannot be changed
+                              </p>
+                            )}
                             <FormMessage className="text-xs text-red-600" />
                           </FormItem>
                         )}
@@ -310,6 +346,7 @@ export default function EditEmployeePage({
                                 <Input
                                   placeholder="+8801234567891"
                                   className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  disabled={isSuperAdmin}
                                   {...field}
                                 />
                               </div>
@@ -330,6 +367,7 @@ export default function EditEmployeePage({
                             <Select
                               onValueChange={field.onChange}
                               defaultValue={field.value}
+                              disabled={isSuperAdmin}
                             >
                               <FormControl>
                                 <SelectTrigger className="border-gray-200 w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md">
@@ -371,6 +409,7 @@ export default function EditEmployeePage({
                                 field.onChange(value === "true")
                               }
                               defaultValue={field.value ? "true" : "false"}
+                              disabled={isSuperAdmin}
                             >
                               <FormControl>
                                 <SelectTrigger className="border-gray-200 w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md">
@@ -415,6 +454,7 @@ export default function EditEmployeePage({
                               <Textarea
                                 placeholder="Enter full address"
                                 className="pl-10 min-h-[80px] border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                disabled={isSuperAdmin}
                                 {...field}
                               />
                             </div>
@@ -440,13 +480,15 @@ export default function EditEmployeePage({
                                   type="password"
                                   placeholder="Enter new password (optional)"
                                   className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  disabled={isSuperAdmin}
                                   {...field}
                                 />
                               </div>
                             </FormControl>
                             <p className="text-xs text-gray-600 mt-1">
-                              To save please enter a new password or previous
-                              password
+                              {isSuperAdmin
+                                ? "Superadmin password cannot be changed"
+                                : "To save please enter a new password or previous password"}
                             </p>
                             <FormMessage className="text-xs text-red-600" />
                           </FormItem>
@@ -468,6 +510,7 @@ export default function EditEmployeePage({
                                   type="password"
                                   placeholder="Confirm new password"
                                   className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  disabled={isSuperAdmin}
                                   {...field}
                                 />
                               </div>
@@ -496,7 +539,9 @@ export default function EditEmployeePage({
               <Button
                 type="submit"
                 className="bg-blue-600 text-white hover:bg-blue-700 rounded-md px-4 py-2 transition-colors"
-                disabled={form.formState.isSubmitting || uploading}
+                disabled={
+                  form.formState.isSubmitting || uploading || isSuperAdmin
+                }
               >
                 <Save className="w-4 h-4 mr-2" />
                 {form.formState.isSubmitting ? "Updating..." : "Update Admin"}

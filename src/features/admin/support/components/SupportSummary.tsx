@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import React, { use } from "react";
 import { SupportTicketsSummaryResponse } from "../types/supportType";
-import { Ticket, AlertTriangle, Clock, Flag } from "lucide-react";
+import { Ticket, AlertTriangle, Clock, Flag, CheckCircle } from "lucide-react";
 
 const SupportSummary = ({
   supportSummaryResponse,
@@ -14,7 +14,7 @@ const SupportSummary = ({
   const summary = initialSummary.data;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
       <Card className="border-l-4 border-l-blue-500">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Total Tickets</CardTitle>
@@ -56,6 +56,21 @@ const SupportSummary = ({
           </div>
           <p className="text-xs text-muted-foreground">
             Tickets currently being handled
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="border-l-4 border-l-green-500">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">Resolved</CardTitle>
+          <CheckCircle className="h-4 w-4 text-green-500" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-green-600">
+            {summary?.resolved_tickets}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Successfully resolved tickets
           </p>
         </CardContent>
       </Card>

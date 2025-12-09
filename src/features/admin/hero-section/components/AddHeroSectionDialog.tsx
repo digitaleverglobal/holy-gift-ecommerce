@@ -411,7 +411,8 @@ export function AddHeroSectionDialog({
                                   <div className="flex items-center gap-2">
                                     <img
                                       src={
-                                        (product.images && product.images[0]) ||
+                                        (product.images &&
+                                          getFullUrl(product.images[0])) ||
                                         "/placeholder.jpg"
                                       }
                                       alt={product.title || "Product"}
@@ -494,7 +495,7 @@ export function AddHeroSectionDialog({
                                   <div className="flex items-center gap-2">
                                     <img
                                       src={
-                                        product.images?.[0] ||
+                                        getFullUrl(product.images?.[0]) ||
                                         "/placeholder.jpg"
                                       }
                                       alt={product.title || "Product"}

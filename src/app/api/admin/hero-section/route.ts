@@ -175,6 +175,19 @@ export async function POST(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
+    // Check if an active hero section already exists
+    if (heroSectionData.status === "active") {
+      const existingActiveSection = await HeroSectionModel.findOne({
+        status: "active",
+      });
+
+      if (existingActiveSection) {
+        throw new BadRequestError(
+          "An active hero section already exists. Please set the existing one to inactive before creating a new active section, or create this section as inactive."
+        );
+      }
+    }
+
     // Create hero section using Mongoose model
     const heroSection = new HeroSectionModel(heroSectionData);
     await heroSection.save();
