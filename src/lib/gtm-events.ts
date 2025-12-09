@@ -13,48 +13,38 @@ export const trackProductView = (
 ) => {
   try {
     const item = {
+      id: variant?.SKU || product.SKU || product._id,
       item_id: variant?.SKU || product.SKU || product._id,
       item_name: product.title,
-      item_brand:
-        typeof product.brand_id === "object"
-          ? product.brand_id?.title
-          : undefined,
-      item_category:
-        typeof product.category_id === "object"
-          ? product.category_id?.title
-          : undefined,
+      currency: "BDT",
       price:
         variant?.special_price ||
         variant?.regular_price ||
         product.regular_price,
-      quantity: 1,
+      item_category:
+        typeof product.category_id === "object"
+          ? product.category_id?.title
+          : undefined,
+      item_brand:
+        typeof product.brand_id === "object"
+          ? product.brand_id?.title
+          : undefined,
       item_variant:
         variant?.attributes
           ?.map((attr: any) => attr.attribute_item_id?.item_name)
           .join(", ") || undefined,
-      discount: variant
-        ? variant.regular_price -
-          (variant.special_price || variant.regular_price)
-        : product.regular_price -
-          (product.special_price || product.regular_price),
+      quantity: 1,
     };
 
-    // Add campaign information if available
-    // if (campaign) {
-    //   sendGTMEvent({
-    //     event: "select_item",
-    //     item_list_id: `campaign_${campaign._id}`,
-    //     item_list_name: campaign.titles?.[0] || "Campaign Products",
-    //     items: [item],
-    //   });
-    // } else {
     sendGTMEvent({
       event: "select_item",
-      item_list_id: "product_detail",
-      item_list_name: "Product Detail",
-      items: [item],
+      pageType: "product-detail",
+      ecommerce: {
+        item_list_id: campaign ? `campaign_${campaign._id}` : "product_detail",
+        item_list_name: campaign?.titles?.[0] || "Product Detail",
+        items: [item],
+      },
     });
-    // }
 
     console.log("GTM Event - select_item:", { item, campaign: !!campaign });
   } catch (error) {
@@ -79,6 +69,7 @@ export const trackPurchase = ({
   deliveryFee,
   coupon,
   transactionId,
+  customerId,
 }: {
   orderData: any;
   product: any;
@@ -87,6 +78,7 @@ export const trackPurchase = ({
   deliveryFee: number;
   coupon?: any;
   transactionId: string;
+  customerId?: string;
 }) => {
   try {
     const quantity = orderData.quantity || 1;
@@ -98,38 +90,77 @@ export const trackPurchase = ({
         (product.special_price || product.regular_price);
 
     const item = {
+      id: variant?.SKU || product.SKU || product._id,
       item_id: variant?.SKU || product.SKU || product._id,
       item_name: product.title,
-      item_brand:
-        typeof product.brand_id === "object"
-          ? product.brand_id?.title
-          : undefined,
+      currency: "BDT",
+      price: unitPrice,
       item_category:
         typeof product.category_id === "object"
           ? product.category_id?.title
           : undefined,
-      price: unitPrice,
-      quantity: quantity,
+      item_brand:
+        typeof product.brand_id === "object"
+          ? product.brand_id?.title
+          : undefined,
       item_variant:
         variant?.attributes
           ?.map((attr: any) => attr.attribute_item_id?.item_name)
           .join(", ") || undefined,
-      discount: discount * quantity,
-      coupon: coupon?.code || undefined,
+      quantity: quantity,
     };
 
     // Calculate total value (sum of price * quantity for all items, excluding shipping)
     const value = unitPrice * quantity;
 
+    // Calculate tax (if applicable, set to 0 for now)
+    const tax = 0;
+
+    // Hash email and phone for privacy (SHA-256)
+    const hashString = async (str: string) => {
+      const msgBuffer = new TextEncoder().encode(str);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    };
+
+    // Create customer object
+    const customer = {
+      id: customerId || undefined,
+      first_name: orderData.userName?.split(" ")[0] || "",
+      last_name: orderData.userName?.split(" ").slice(1).join(" ") || "",
+      billing_first_name: orderData.userName?.split(" ")[0] || "",
+      billing_last_name:
+        orderData.userName?.split(" ").slice(1).join(" ") || "",
+      billing_address_1: orderData.address || "",
+      billing_city: orderData.district || "",
+      billing_state: orderData.thana || "",
+      billing_country: "BD",
+      billing_phone: orderData.phoneNumber || "",
+      shipping_first_name: orderData.userName?.split(" ")[0] || "",
+      shipping_last_name:
+        orderData.userName?.split(" ").slice(1).join(" ") || "",
+      shipping_address_1: orderData.address || "",
+      shipping_city: orderData.district || "",
+      shipping_state: orderData.thana || "",
+      shipping_country: "BD",
+    };
+
+    // Send event with ecommerce object structure
     sendGTMEvent({
       event: "purchase",
-      transaction_id: transactionId,
-      value: value,
-      currency: "BDT",
-      shipping: deliveryFee,
-      coupon: coupon?.code || undefined,
-      customer_type: orderData.customer_type || undefined,
-      items: [item],
+      pageType: "order-received",
+      ecommerce: {
+        transaction_id: transactionId,
+        value: value,
+        tax: tax,
+        shipping: deliveryFee,
+        currency: "BDT",
+        coupon: coupon?.coupon_code || undefined,
+        items: [item],
+        customer: customer,
+      },
+      new_customer: orderData.customer_type === "new" || undefined,
     });
 
     console.log("GTM Event - purchase:", {
@@ -159,36 +190,36 @@ export const trackBeginCheckout = (
   try {
     const unitPrice =
       variant?.special_price || variant?.regular_price || product.regular_price;
-    const discount = variant
-      ? variant.regular_price - (variant.special_price || variant.regular_price)
-      : product.regular_price -
-        (product.special_price || product.regular_price);
 
     const item = {
+      id: variant?.SKU || product.SKU || product._id,
       item_id: variant?.SKU || product.SKU || product._id,
       item_name: product.title,
-      item_brand:
-        typeof product.brand_id === "object"
-          ? product.brand_id?.title
-          : undefined,
+      currency: "BDT",
+      price: unitPrice,
       item_category:
         typeof product.category_id === "object"
           ? product.category_id?.title
           : undefined,
-      price: unitPrice,
-      quantity: quantity,
+      item_brand:
+        typeof product.brand_id === "object"
+          ? product.brand_id?.title
+          : undefined,
       item_variant:
         variant?.attributes
           ?.map((attr: any) => attr.attribute_item_id?.item_name)
           .join(", ") || undefined,
-      discount: discount * quantity,
+      quantity: quantity,
     };
 
     sendGTMEvent({
       event: "begin_checkout",
-      currency: "BDT",
-      value: totalPrice,
-      items: [item],
+      pageType: "product-detail",
+      ecommerce: {
+        currency: "BDT",
+        value: totalPrice,
+        items: [item],
+      },
     });
 
     console.log("GTM Event - begin_checkout:", { value: totalPrice, item });
@@ -217,18 +248,23 @@ export const trackAddPaymentInfo = (
       variant?.special_price || variant?.regular_price || product.regular_price;
 
     const item = {
+      id: variant?.SKU || product.SKU || product._id,
       item_id: variant?.SKU || product.SKU || product._id,
       item_name: product.title,
+      currency: "BDT",
       price: unitPrice,
       quantity: quantity,
     };
 
     sendGTMEvent({
       event: "add_payment_info",
-      currency: "BDT",
-      value: totalPrice,
-      payment_type: paymentMethod,
-      items: [item],
+      pageType: "product-detail",
+      ecommerce: {
+        currency: "BDT",
+        value: totalPrice,
+        payment_type: paymentMethod,
+        items: [item],
+      },
     });
 
     console.log("GTM Event - add_payment_info:", {
