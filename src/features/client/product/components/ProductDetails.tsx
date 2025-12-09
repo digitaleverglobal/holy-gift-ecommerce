@@ -38,6 +38,7 @@ import { formatPrice, calculatePriceRange } from "../util";
 import ProductDetailsSkeleton from "./ProductDetailsSkeleton";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { trackProductView, trackPurchase } from "@/lib/gtm-events";
+import { storePendingPurchase } from "@/lib/gtm-purchase-storage";
 
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
@@ -651,10 +652,11 @@ export function ProductDetails({
           await trackCampaignConversion(activeCampaign._id);
         }
 
-        // Track purchase event for Google Analytics
+        // Store purchase data for GTM event on success page
         const courierFee =
           orderForm.courierOption === "outside_dhaka" ? 120 : 60;
-        trackPurchase({
+        storePendingPurchase({
+          orderId: data.order_id,
           orderData: {
             ...orderForm,
             quantity,
@@ -666,7 +668,7 @@ export function ProductDetails({
           deliveryFee: courierFee,
           coupon: appliedCoupon,
           transactionId: data.order_id,
-          customerId: data.customer_id, // Pass customer ID if available from API response
+          customerId: data.customer_id,
         });
 
         // For COD orders, redirect to success page
