@@ -18,6 +18,13 @@ import {
 import Link from "next/link";
 import { FaPrint, FaTruck } from "react-icons/fa";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { trackPurchase } from "@/lib/gtm-events";
+import {
+  getPendingPurchase,
+  clearPendingPurchase,
+  hasOrderTriggered,
+  markOrderAsTriggered,
+} from "@/lib/gtm-purchase-storage";
 
 // Helper function for price formatting
 const formatPrice = (price: number | undefined | null) => {
@@ -99,6 +106,44 @@ export function OrderSuccess() {
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Trigger GTM purchase event once per order
+  useEffect(() => {
+    if (!orderId) return;
+
+    // Check if this order has already triggered a purchase event
+    if (hasOrderTriggered(orderId)) {
+      console.log("GTM purchase event already triggered for order:", orderId);
+      return;
+    }
+
+    // Get pending purchase data from localStorage
+    const pendingPurchase = getPendingPurchase();
+
+    if (pendingPurchase && pendingPurchase.orderId === orderId) {
+      // Trigger the purchase event
+      trackPurchase({
+        orderData: pendingPurchase.orderData,
+        product: pendingPurchase.product,
+        variant: pendingPurchase.variant,
+        totalPrice: pendingPurchase.totalPrice,
+        deliveryFee: pendingPurchase.deliveryFee,
+        coupon: pendingPurchase.coupon,
+        transactionId: pendingPurchase.transactionId,
+        customerId: pendingPurchase.customerId,
+      });
+
+      // Clear the pending purchase data
+      clearPendingPurchase();
+
+      // Mark this order as triggered to prevent duplicate events
+      markOrderAsTriggered(orderId);
+
+      console.log("GTM purchase event triggered for order:", orderId);
+    } else {
+      console.log("No pending purchase data found for order:", orderId);
+    }
+  }, [orderId]);
 
   useEffect(() => {
     if (!orderId) {
