@@ -64,9 +64,9 @@ export const sslCommerzInit = async (
     formData.append("cancel_url", `${env.BASE_URL}/api/payment/cancel`);
     formData.append("ipn_url", `${env.BASE_URL}/api/webhook/ssl`);
     formData.append("shipping_method", "Courier");
-    formData.append("product_name", "Test Product");
-    formData.append("product_category", "Electronics");
-    formData.append("product_profile", "general");
+    // formData.append("product_name", "Test Product");
+    // formData.append("product_category", "Electronics");
+    // formData.append("product_profile", "general");
     formData.append("cus_name", `${paymentOption.name}`);
     // formData.append(
     //   "cus_email",

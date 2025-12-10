@@ -227,6 +227,7 @@ export function OrderDetailsTable({
       if (selectedRows.length === 1) {
         // Single order - use normal invoice printing
         const order = selectedRows[0];
+        console.log("Selected Order: ", order);
         const invoiceData: IPrintInvoiceData = {
           orderNumber: order.invoice_id || "N/A",
           invoiceNumber: order.invoice_id || "N/A",
@@ -238,16 +239,19 @@ export function OrderDetailsTable({
           customer: {
             name: order.customer?.name || "N/A",
             phone: order.customer?.phone || "N/A",
-            email: (order.customer as any)?.email || undefined,
+            email: order.customer?.email || undefined,
             address: order.shipping_address || "N/A",
-            district: (order.customer as any)?.district || undefined,
+            district: order.district || undefined,
           },
           items:
             order.items?.map((item) => {
               const variant = item.product_variant_id;
               const product = variant?.product_id;
               const unitPrice =
-                variant?.special_price || variant?.regular_price || 0;
+                item?.unit_price ||
+                variant?.special_price ||
+                variant?.regular_price ||
+                0;
               const quantity = item.quantity || 1;
 
               return {
@@ -263,10 +267,10 @@ export function OrderDetailsTable({
           discount: parseFloat((order.discount_amount || 0).toString()),
           total: parseFloat((order.grand_total || 0).toString()),
           paymentMethod:
-            (order as any).payment_gateway?.title ||
-            (order as any).payment_gateway?.type ||
+            order.payment_gateway?.title ||
+            order.payment_gateway?.type ||
             "COD",
-          paymentStatus: (order as any).payment_status || "Pending",
+          paymentStatus: order.payment_status || "Pending",
           paid: parseFloat((order.paid_amount || 0).toString()),
           orderNote: (order as any).customer_note || undefined,
           staffNote: order.staff_note?.content || undefined,
@@ -302,17 +306,20 @@ export function OrderDetailsTable({
           customer: {
             name: order.customer?.name || "N/A",
             phone: order.customer?.phone || "N/A",
-            email: (order.customer as any)?.email || undefined,
+            email: order.customer?.email || undefined,
             address: order.shipping_address || "N/A",
-            district: (order.customer as any)?.district || undefined,
-            thana: (order.customer as any)?.thana || undefined,
+            district: order.district || undefined,
+            thana: order.thana || undefined,
           },
           items:
             order.items?.map((item) => {
               const variant = item.product_variant_id;
               const product = variant?.product_id;
               const unitPrice =
-                variant?.special_price || variant?.regular_price || 0;
+                item?.unit_price ||
+                variant?.special_price ||
+                variant?.regular_price ||
+                0;
               const quantity = item.quantity || 1;
 
               return {
@@ -328,10 +335,10 @@ export function OrderDetailsTable({
           discount: parseFloat((order.discount_amount || 0).toString()),
           total: parseFloat((order.grand_total || 0).toString()),
           paymentMethod:
-            (order as any).payment_gateway?.title ||
-            (order as any).payment_gateway?.type ||
+            order.payment_gateway?.title ||
+            order.payment_gateway?.type ||
             "COD",
-          paymentStatus: (order as any).payment_status || "Pending",
+          paymentStatus: order.payment_status || "Pending",
           paid: parseFloat((order.paid_amount || 0).toString()),
           orderNote: (order as any).customer_note || undefined,
           staffNote: order.staff_note?.content || undefined,

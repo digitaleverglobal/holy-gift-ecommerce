@@ -34,6 +34,217 @@ const formatDate = (dateString: string): string => {
   return `${day} ${month}, ${year} ${hours}:${minutes}${ampm}`;
 };
 
+// export const generateStyle2InvoiceHTML = (
+//   data: IPrintInvoiceData,
+//   settings: IInvoiceSettings
+// ): string => {
+//   console.log("Generate POS:", data);
+//   const barcodeId = `barcode-${data.invoiceNumber.replace(
+//     /[^a-zA-Z0-9]/g,
+//     ""
+//   )}`;
+
+//   return `<!DOCTYPE html>
+// <html>
+// <head>
+// <meta charset="utf-8" />
+// <title>Invoice ${data.invoiceNumber}</title>
+
+// <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+// <style>
+// /* === GLOBAL === */
+// body {
+//   font-family: Arial, sans-serif;
+//   max-width: 50mm;
+//   font-size: 10px;
+//   margin: 0 auto;
+//   padding: 2.5mm;
+//   color: #000;
+//   background: #fff;
+//   line-height: 1.38;
+// }
+
+// /* === HEADER === */
+// .top-row {
+//   display: flex;
+//   justify-content: space-between;
+//   align-items: flex-start;
+// }
+
+// .header-left {
+//   font-size: 12px;
+//   font-weight: bold;
+// }
+
+// .header-right {
+//   font-size: 10px;
+//   font-weight: bold;
+//   text-align: right;
+// }
+
+// /* === CUSTOMER INFO === */
+// .customer-phone {
+//   font-size: 10px;
+//   margin-top: 0.5mm;
+// }
+
+// .customer-address {
+//   margin-top: 1mm;
+//   font-size: 9px;
+//   white-space: pre-line;
+// }
+
+// /* === PRODUCT BOX (Replica Image02) === */
+// .product-box {
+//   border: 1px solid #000;
+//   padding: 1.2mm;
+//   margin-top: 2mm;
+//   position: relative;
+// }
+
+// .product-title {
+//   font-size: 10px;
+//   font-weight: bold;
+//   margin-bottom: 1mm;
+// }
+
+// .product-meta {
+//   font-size: 9px;
+//   margin-bottom: 0.8mm;
+// }
+
+// .product-right {
+//   text-align: right;
+//   font-size: 10px;
+//   font-weight: bold;
+// }
+
+// /* === BARCODE === */
+// .barcode-section {
+//   text-align: center;
+//   margin: 2mm 0 1mm 0;
+// }
+
+// .barcode-section canvas {
+//   max-width: 45mm;
+// }
+
+// .barcode-number {
+//   font-size: 9px;
+//   margin-top: 0.4mm;
+// }
+
+// /* === TOTALS === */
+// .totals {
+//   margin-top: 2mm;
+//   font-size: 10px;
+// }
+
+// .total-row {
+//   display: flex;
+//   justify-content: space-between;
+//   margin: 0.8mm 0;
+// }
+
+// .cod-amount {
+//   font-size: 12px;
+//   font-weight: bold;
+// }
+
+// /* === PRINT === */
+// @media print {
+//   @page { size: 50mm 75mm; margin: 0; }
+//   body { padding: 2mm !important; }
+// }
+// </style>
+// </head>
+
+// <body>
+
+// <!-- ===== HEADER ===== -->
+// <div class="top-row">
+//   <div class="header-left">${data.customer.name}</div>
+//   <div class="header-right">${settings.order_prefix}${data.invoiceNumber}</div>
+// </div>
+
+// <div class="customer-phone">${data.customer.phone}</div>
+
+// <div class="customer-address">${data.customer.address}</div>
+
+// <!-- ===== PRODUCT BOX ===== -->
+// <div class="product-box">
+//   <div class="product-title">${data.items[0].name}</div>
+
+//   <div class="product-meta">
+//     Price: ৳${data.items[0].unitPrice.toFixed(2)}
+//   </div>
+
+//   <div class="product-right">
+//     Qty: ${data.items[0].quantity}<br>
+//     ৳${data.items[0].total.toFixed(2)}
+//   </div>
+// </div>
+
+// <!-- ===== BARCODE (kept in your position) ===== -->
+// ${
+//   settings.enable_barcode
+//     ? `
+// <div class="barcode-section">
+//   <canvas id="${barcodeId}"></canvas>
+//   ${
+//     settings.enable_barcode_number
+//       ? `<div class="barcode-number">${data.invoiceNumber}</div>`
+//       : ""
+//   }
+// </div>
+// `
+//     : ""
+// }
+
+// <!-- ===== TOTALS (Image02 replica) ===== -->
+// <div class="totals">
+//   <div class="total-row">
+//     <span>Subtotal:</span>
+//     <span>৳${data.subtotal.toFixed(2)}</span>
+//   </div>
+//   <div class="total-row">
+//     <span>Shipping:</span>
+//     <span>৳${data.shippingCharge.toFixed(2)}</span>
+//   </div>
+
+//   <div class="total-row">
+//     <span>Paid:</span>
+//     <span>৳${(data.paid ?? 0).toFixed(2)}</span>
+//   </div>
+
+//   <div class="total-row cod-amount">
+//     <span>COD:</span>
+//     <span>৳${data.total.toFixed(2)}</span>
+//   </div>
+// </div>
+
+// <script>
+// document.addEventListener("DOMContentLoaded", function () {
+//   if (typeof JsBarcode !== "undefined") {
+//     const canvas = document.getElementById("${barcodeId}");
+//     if (canvas) {
+//       JsBarcode(canvas, "${data.invoiceNumber}", {
+//         format: "CODE128",
+//         width: 1,
+//         height: 25,
+//         displayValue: false,
+//         margin: 0
+//       });
+//     }
+//   }
+// });
+// </script>
+
+// </body>
+// </html>`;
+// };
+
 export const generateStyle2InvoiceHTML = (
   data: IPrintInvoiceData,
   settings: IInvoiceSettings
@@ -43,261 +254,226 @@ export const generateStyle2InvoiceHTML = (
     ""
   )}`;
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>POS Invoice - ${
-    data.invoiceNumber
-  }</title>
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Invoice ${data.invoiceNumber}</title>
+
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
 <style>
-body{
-  font-family:Arial,sans-serif;
-  font-size:7px;
-  max-width:50mm;
-  margin:0 auto;
-  padding:3mm 3mm;
-  background:#fff;
-  color:#333;
-  line-height:1.35;
+/* ===== GLOBAL ===== */
+body {
+  font-family: Arial, sans-serif;
+  max-width: 50mm;
+  font-size: 10px;
+  margin: 0 auto;
+  padding: 2.5mm;
+  color: #000;
+  background: #fff;
+  line-height: 1.38;
 }
-.pos-header{
-  text-align:center;
-  margin-bottom:2mm;
-  border-bottom:1px solid #333;
-  padding-bottom:1.5mm;
+
+/* ===== HEADER ===== */
+.top-row {
+  display: flex;
+  justify-content: space-between;
 }
-.pos-title{
-  font-size:9px;
-  font-weight:bold;
-  margin:0 0 1mm 0;
-  text-transform:uppercase;
+.header-left {
+  font-size: 12px;
+  font-weight: bold;
 }
-.company-info{
-  margin-bottom:1mm;
-  line-height:1.3;
+.header-right {
+  font-size: 10px;
+  font-weight: bold;
 }
-.company-name{
-  font-weight:bold;
-  font-size:8px;
-  margin-bottom:0.5mm;
+
+/* ===== CUSTOMER INFO ===== */
+.customer-phone {
+  font-size: 10px;
+  margin-top: 0.6mm;
 }
-.invoice-details{
-  text-align:left;
-  margin-bottom:1.5mm;
-  font-size:6px;
+.customer-address {
+  font-size: 9px;
+  margin-top: 1mm;
+  white-space: pre-line;
 }
-.invoice-details div{
-  margin-bottom:0.3mm;
+
+/* ===== PRODUCT TABLE ===== */
+.products-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 2mm;
+  font-size: 9px;
 }
-.products-section{
-  margin:1.5mm 0;
+
+.products-table th {
+  border: 1px solid #000;
+  padding: 0.6mm;
+  background: #f1f1f1;
+  text-align: center;
+  font-size: 9px;
+  font-weight: bold;
 }
-.products-table{
-  width:100%;
-  border-collapse:collapse;
-  border:1px solid #333;
+
+.products-table td {
+  border: 1px solid #000;
+  padding: 0.6mm;
+  font-size: 9px;
 }
-.products-table th{
-  background:#f0f0f0;
-  border:1px solid #333;
-  padding:0.8mm 0.5mm;
-  text-align:center;
-  font-weight:bold;
-  font-size:6px;
+
+.product-name {
+  font-weight: bold;
+  font-size: 9px;
 }
-.products-table td{
-  border:1px solid #333;
-  padding:0.6mm 0.5mm;
-  text-align:center;
-  font-size:6px;
+
+.unit-price {
+  font-size: 8px;
+  color: #444;
 }
-.product-name{
-  text-align:left !important;
-  font-weight:bold;
+
+/* ===== BOTTOM SECTION ===== */
+.bottom-section {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2mm;
 }
-.product-price{
-  font-size:5.5px;
-  color:#666;
-  text-align:left !important;
-  margin-top:0.3mm;
+
+/* ===== BARCODE + STEADFAST ===== */
+.barcode-section {
+  font-size: 9px;
 }
-.totals-section{
-  margin-top:1.5mm;
-  text-align:right;
-  border-top:1px solid #333;
-  padding-top:1mm;
-  font-size:6.2px;
+
+.barcode-section canvas {
+  max-width: 45mm;
 }
-.total-row{
-  margin:0.3mm 0;
-  display:flex;
-  justify-content:space-between;
+.barcode-title {
+  font-weight: bold;
+  margin-bottom: 0.5mm;
 }
-.total-row.final{
-  font-weight:bold;
-  font-size:7.2px;
-  border-top:1px solid #333;
-  padding-top:0.5mm;
-  margin-top:1mm;
+.barcode-number {
+  margin-top: 0.4mm;
 }
-.footer{
-  text-align:center;
-  margin-top:2mm;
-  padding-top:1.5mm;
-  border-top:1px solid #333;
-  font-style:italic;
-  color:#666;
-  font-size:6px;
+
+/* ===== TOTALS ===== */
+.totals {
+  font-size: 10px;
 }
-.footer p{
-  margin:0.5mm 0;
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.8mm 0;
 }
-.barcode-section{
-  text-align:center;
-  margin:1.5mm 0;
-  padding:1mm;
+.cod-amount {
+  font-size: 12px;
+  font-weight: bold;
 }
-.barcode-section canvas{
-  max-width:45mm;
+
+/* ===== PRINT ===== */
+@media print {
+  @page { size: 50mm 75mm; margin: 0; }
+  body { padding: 2mm !important; }
 }
-@media print{
-  @page { size: 50mm 75mm; margin: 0mm; }
-  body { padding: 3mm 3mm !important; }
-}
-</style></head><body>
-<div class="pos-header">
-  
-  <div class="company-info">
-    <div class="company-name">${settings.header_text || "Holy Gift"}</div>
-    <div style="font-size:5px;"><strong>Phone:</strong> ${
-      data.siteConfig?.customer_support_number || "+880 17 195 50005"
-    }</div>
-  </div>
+</style>
+</head>
+
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="top-row">
+  <div class="header-left">${data.customer.name}</div>
+  <div class="header-right">${settings.order_prefix}${data.invoiceNumber}</div>
 </div>
 
-<div class="invoice-details">
-  <div><strong>Customer:</strong> ${data.customer.name}</div>
-  ${
-    data.customer.district
-      ? `<div><strong>District:</strong> ${data.customer.district}</div>`
-      : ""
-  }
-  ${
-    data.customer.thana
-      ? `<div><strong>Thana:</strong> ${data.customer.thana}</div>`
-      : ""
-  }
-  <div><strong>Address:</strong> ${data.customer.address}</div>
-  <div><strong>Date:</strong> ${formatDate(data.orderDate)}</div>
-  <div><strong>Invoice #:</strong> ${settings.order_prefix}${
-    data.invoiceNumber
-  }</div>
-  ${data.courier ? `<div><strong>Courier:</strong> ${data.courier}</div>` : ""}
-  ${
-    data.courierInvId
-      ? `<div><strong>Courier Invoice:</strong> ${data.courierInvId}</div>`
-      : ""
-  }
-  ${
-    data.steadfastConsignmentId
-      ? `<div><strong>Consignment ID:</strong> ${data.steadfastConsignmentId}</div>`
-      : ""
-  }
-  ${
-    data.steadfastTrackingCode
-      ? `<div><strong>Tracking Code:</strong> ${data.steadfastTrackingCode}</div>`
-      : ""
-  }
-</div>
+<div class="customer-phone">${data.customer.phone}</div>
+<div class="customer-address">${data.customer.address}</div>
 
-${
-  settings.enable_barcode
-    ? `<div class="barcode-section">
-         <canvas id="${barcodeId}"></canvas>
-         ${
-           settings.enable_barcode_number
-             ? `<div style="margin-top:0.5mm;font-size:5px;">${data.invoiceNumber}</div>`
-             : ""
-         }
-       </div>`
-    : ""
-}
-
-<div class="products-section">
-  <table class="products-table">
-    <thead>
+<!-- ===== PRODUCT TABLE ===== -->
+<table class="products-table">
+  <thead>
+    <tr>
+      <th>Product</th>
+      <th>Qty</th>
+      <th>Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${data.items
+      .map(
+        (item) => `
       <tr>
-        <th>Product</th>
-        <th>Qty</th>
-        <th>Total</th>
+        <td>
+          <div class="product-name">${item.name}</div>
+          <div class="unit-price">৳${item.unitPrice.toFixed(2)}</div>
+        </td>
+        <td style="text-align:center;">${item.quantity}</td>
+        <td style="text-align:center;">৳${item.total.toFixed(2)}</td>
       </tr>
-    </thead>
-    <tbody>
-      ${data.items
-        .map(
-          (item) =>
-            `<tr>
-              <td class="product-name">
-                ${item.name}
-                <div class="product-price">৳${item.unitPrice.toFixed(2)}</div>
-              </td>
-              <td>${item.quantity}</td>
-              <td>৳${item.total.toFixed(2)}</td>
-            </tr>`
-        )
-        .join("")}
-    </tbody>
-  </table>
-</div>
+    `
+      )
+      .join("")}
+  </tbody>
+</table>
 
-<div class="totals-section">
-  <div class="total-row">
-    <span><strong>Subtotal:</strong></span>
-    <span>৳${data.subtotal.toFixed(2)}</span>
-  </div>
+<!-- ===== BOTTOM SECTION ===== -->
+<div class="bottom-section">
+
+  <!-- LEFT: BARCODE + STEADFAST -->
   ${
-    data.shippingCharge > 0
-      ? `<div class="total-row">
-           <span><strong>Shipping:</strong></span>
-           <span>৳${data.shippingCharge.toFixed(2)}</span>
+    settings.enable_barcode
+      ? `<div class="barcode-section">
+      ${
+        data.steadfastConsignmentId
+          ? `<div class="barcode-title">Steadfast</div>`
+          : ""
+      }
+           
+           ${
+             data.steadfastConsignmentId
+               ? `<div class="barcode-number">${data.steadfastConsignmentId}</div>`
+               : ""
+           }
+           <canvas id="${barcodeId}"></canvas>
          </div>`
       : ""
   }
-  ${
-    data.discount > 0
-      ? `<div class="total-row">
-           <span><strong>Discount:</strong></span>
-           <span>-৳${data.discount.toFixed(2)}</span>
-         </div>`
-      : ""
-  }
-  <div class="total-row">
-    <span><strong>Paid:</strong></span>
-    <span>৳${(data.paid ?? 0).toFixed(2)}</span>
-  </div>
-  <div class="total-row final">
-    <span><strong>Due:</strong></span>
-    <span>৳${(data.total - (data.paid ?? 0)).toFixed(2)}</span>
-  </div>
-</div>
 
-<div class="footer">
-  <p>Thank you for shopping with us!</p>
-  ${settings.footer_text ? `<p>${settings.footer_text}</p>` : ""}
+  <!-- RIGHT: TOTALS -->
+  <div class="totals">
+    <div class="total-row">
+      <span>Subtotal:</span>
+      <span>৳${data.subtotal.toFixed(2)}</span>
+    </div>
+    <div class="total-row">
+      <span>Shipping:</span>
+      <span>৳${data.shippingCharge.toFixed(2)}</span>
+    </div>
+    <div class="total-row cod-amount">
+      <span>COD:</span>
+      <span>৳${data.total.toFixed(2)}</span>
+    </div>
+  </div>
+
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-  if (typeof JsBarcode !== 'undefined') {
-    const canvas = document.getElementById('${barcodeId}');
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof JsBarcode !== "undefined") {
+    const canvas = document.getElementById("${barcodeId}");
     if (canvas) {
       JsBarcode(canvas, "${data.invoiceNumber}", {
-        format: "CODE128", 
-        width: 1, 
-        height: 25, 
+        format: "CODE128",
+        width: 1,
+        height: 25,
         displayValue: false,
         margin: 0
       });
     }
   }
 });
-</script></body></html>`;
+</script>
+
+</body>
+</html>`;
 };
