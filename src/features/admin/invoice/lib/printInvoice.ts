@@ -8,6 +8,7 @@ export const printInvoice = (
   settings: IInvoiceSettings,
   feature: "invoice" | "pos" = "invoice"
 ): void => {
+  console.log("Print Invoice Data:", invoiceData);
   loadJsBarcode()
     .then(() => {
       let htmlContent = "";
