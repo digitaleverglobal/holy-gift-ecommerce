@@ -267,7 +267,11 @@ export function OrderDetailsTable({
             }) || [],
           subtotal: parseFloat((order.subtotal || 0).toString()),
           shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
-          discount: parseFloat((order.discount_amount || 0).toString()),
+          discount: parseFloat(
+            (
+              (order.discount_amount || 0) + (order.coupon_discount_amount || 0)
+            ).toString()
+          ),
           total: parseFloat((order.grand_total || 0).toString()),
           dueAmount: parseFloat((order.due_amount || 0).toString()),
           packagingNote: packagingNotes?.data?.content || "",
@@ -337,7 +341,11 @@ export function OrderDetailsTable({
             }) || [],
           subtotal: parseFloat((order.subtotal || 0).toString()),
           shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
-          discount: parseFloat((order.discount_amount || 0).toString()),
+          discount: parseFloat(
+            (
+              (order.discount_amount || 0) + (order.coupon_discount_amount || 0)
+            ).toString()
+          ),
           total: parseFloat((order.grand_total || 0).toString()),
           paymentMethod:
             order.payment_gateway?.title ||
@@ -1618,7 +1626,7 @@ Due: ${row.original.due_amount}
             >
               <Button
                 variant="ghost"
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className="bg-blue-600 hover:bg-blue-700 text-white hover:text-white"
                 onClick={() =>
                   handleActionClick("printSelected", handlePrintSelected)
                 }
