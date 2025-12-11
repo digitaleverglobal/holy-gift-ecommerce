@@ -105,8 +105,8 @@ export function OrderDetailsTable({
 
   // Initialize from URL on mount only
   useEffect(() => {
-    const urlLimit = searchParams.get("limit");
-    const urlQuery = searchParams.get("query") || "";
+    const urlLimit = searchParams?.get("limit");
+    const urlQuery = searchParams?.get("query") || "";
     const newLimit = urlLimit ? Number(urlLimit) : 10;
 
     setQuery({ limit: newLimit, query: urlQuery });
@@ -116,7 +116,7 @@ export function OrderDetailsTable({
 
   // Handle subsequent search param changes (sync all states)
   useEffect(() => {
-    const urlQuery = searchParams.get("query") || "";
+    const urlQuery = searchParams?.get("query") || "";
     setSearchValue(urlQuery);
     setLocalSearchValue(urlQuery);
     setQuery({ query: urlQuery }); // Sync with order query store
@@ -1290,14 +1290,19 @@ Due: ${row.original.due_amount}
       accessorKey: "summary",
       header: "Summary",
       cell: ({ row }) => {
+        // Calculate total discount (regular discount + coupon discount)
+        const discountAmount = row?.original?.discount_amount || 0;
+        const couponDiscountAmount = row?.original?.coupon_discount_amount || 0;
+        const totalDiscount = discountAmount + couponDiscountAmount;
+
         return (
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-blue-600">
               Total: {row?.original?.grand_total}
             </span>
-            <span className="text-orange-500">
-              Less: {row?.original?.discount_amount}
-            </span>
+            {totalDiscount > 0 && (
+              <span className="text-orange-500">Less: {totalDiscount}</span>
+            )}
             <span className="text-green-600">
               Paid: {row?.original?.paid_amount}
             </span>
