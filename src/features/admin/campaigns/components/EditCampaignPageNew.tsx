@@ -173,6 +173,47 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
     }
   }, [coverContentType, coverYouTubeUrls.length]);
 
+  // Sync gallerySections state with form's gallery_sections field array
+  useEffect(() => {
+    const formSections = form.watch("gallery_sections") || [];
+
+    // Sync when section count changes OR when titles within sections change
+    const shouldSync =
+      formSections.length !== gallerySections.length ||
+      formSections.some((formSection, index) => {
+        const stateSection = gallerySections[index];
+        if (!stateSection) return true;
+
+        // Check if titles array has changed
+        const formTitles = formSection.titles || [];
+        const stateTitles = stateSection.titles || [];
+
+        return (
+          formTitles.length !== stateTitles.length ||
+          formTitles.some((title, i) => title !== stateTitles[i])
+        );
+      });
+
+    if (shouldSync) {
+      const newGallerySections = formSections.map((formSection, index) => {
+        // Preserve existing section data if available
+        if (gallerySections[index]) {
+          return {
+            ...gallerySections[index],
+            titles: formSection.titles || gallerySections[index].titles,
+          };
+        }
+        // Create new section entry
+        return {
+          titles: formSection.titles || [""],
+          images: [],
+          existingImages: [],
+        };
+      });
+      setGallerySections(newGallerySections);
+    }
+  }, [form.watch("gallery_sections")]);
+
   // Load existing products on component mount
   useEffect(() => {
     const loadExistingProducts = async () => {
@@ -413,19 +454,27 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
       }
 
       // Add gallery sections
-      // console.log("=== Frontend: Preparing gallery sections ===");
-      // console.log("gallerySections state:", gallerySections);
-      if (gallerySections.length > 0) {
-        gallerySections.forEach((section, sectionIndex) => {
-          const validTitles = section.titles.filter((title) => title.trim());
+      // Get gallery sections from FORM state (for titles) and React state (for images)
+      const formGallerySections = data.gallery_sections || [];
+
+      if (formGallerySections.length > 0) {
+        formGallerySections.forEach((formSection, sectionIndex) => {
+          // Get titles from FORM state
+          const validTitles = (formSection.titles || []).filter((title) =>
+            title.trim()
+          );
+
+          // Get images from REACT state
+          const reactSection = gallerySections[sectionIndex];
+
           console.log(`Section ${sectionIndex}:`, {
             validTitles,
-            existingImagesCount: section.existingImages?.length || 0,
-            newImagesCount: section.images?.length || 0,
+            existingImagesCount: reactSection?.existingImages?.length || 0,
+            newImagesCount: reactSection?.images?.length || 0,
           });
 
           if (validTitles.length > 0) {
-            // Add section titles
+            // Add section titles from form state
             validTitles.forEach((title) => {
               formData.append(
                 `gallery_sections[${sectionIndex}][titles]`,
@@ -433,12 +482,12 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
               );
             });
 
-            // Add existing images for this section from state
-            if (section.existingImages && section.existingImages.length > 0) {
-              // console.log(
-              //   `Adding ${section.existingImages.length} existing images for section ${sectionIndex}`
-              // );
-              section.existingImages.forEach((imageUrl) => {
+            // Add existing images for this section from React state
+            if (
+              reactSection?.existingImages &&
+              reactSection.existingImages.length > 0
+            ) {
+              reactSection.existingImages.forEach((imageUrl) => {
                 formData.append(
                   `gallery_sections[${sectionIndex}][existing_images]`,
                   imageUrl
@@ -446,12 +495,9 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
               });
             }
 
-            // Add new section images (File objects)
-            if (section.images && section.images.length > 0) {
-              // console.log(
-              //   `Adding ${section.images.length} new image files for section ${sectionIndex}`
-              // );
-              section.images.forEach((image, idx) => {
+            // Add new section images (File objects) from React state
+            if (reactSection?.images && reactSection.images.length > 0) {
+              reactSection.images.forEach((image, idx) => {
                 console.log(`Image ${idx}:`, {
                   name: image.name,
                   type: image.type,
@@ -807,7 +853,6 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                       size="sm"
                       onClick={() =>
                         appendGallerySection({
-                          title: "",
                           titles: [""],
                           images: [],
                           image_titles: [],
@@ -1086,7 +1131,6 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                         variant="outline"
                         onClick={() =>
                           appendGallerySection({
-                            title: "",
                             titles: [""],
                             images: [],
                             image_titles: [],

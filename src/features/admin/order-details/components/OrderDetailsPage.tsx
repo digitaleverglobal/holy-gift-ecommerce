@@ -39,6 +39,7 @@ import { fetchNextOrderId } from "../server/nextOrder";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
 import { copyToClipboard } from "@/utils/copyUtils";
+import { getLastPackagingNoteForInvoice } from "../../invoice/server/getLastPackagingNoteForInvoice";
 
 export function OrderDetailsPage({
   orderId,
@@ -558,7 +559,11 @@ export function OrderDetailsPage({
       toast.error("Order data not available for printing");
       return;
     }
-
+    const packagingNotes = await getLastPackagingNoteForInvoice(
+      orderData.invoiceId || ""
+    );
+    console.log("Packing note::", packagingNotes);
+    console.log("Order Data:", orderData);
     const invoiceData: IPrintInvoiceData = {
       orderNumber: orderData.invoiceId || "N/A",
       invoiceNumber: orderData.invoiceId || "N/A",
@@ -569,6 +574,7 @@ export function OrderDetailsPage({
         email: orderData.shippingAddress?.email || undefined,
         address: orderData.shippingAddress?.address || "N/A",
         district: orderData.shippingAddress?.district || undefined,
+        thana: orderData.shippingAddress?.thana || undefined,
       },
       items:
         orderData.products?.map((item) => ({
@@ -584,6 +590,7 @@ export function OrderDetailsPage({
       shippingCharge: orderData.orderSummary?.shippingCharge || 0,
       discount: orderData.orderSummary?.discountAmount || 0,
       total: orderData.orderSummary?.grandTotal || 0,
+      dueAmount: orderData.orderSummary?.dueAmount || 0,
       paymentMethod:
         orderData.orderSummary?.dueAmount === 0
           ? "Paid"
@@ -595,6 +602,7 @@ export function OrderDetailsPage({
           ? "Partial"
           : "Unpaid",
       paid: orderData.orderSummary?.paidAmount || 0,
+      packagingNote: packagingNotes?.data?.content || "",
       orderNote:
         orderData.notes?.orderNotes?.length > 0
           ? orderData.notes.orderNotes[orderData.notes.orderNotes.length - 1]
@@ -606,9 +614,16 @@ export function OrderDetailsPage({
               ?.content
           : orderData.orderSummary?.salesNote || undefined,
       courierName: orderData.courier || "Standard Delivery",
+      // Courier tracking information
+      courier: (orderData as any).courier || undefined,
+      courierInvId: (orderData as any).courier_inv_id || undefined,
+      steadfastConsignmentId:
+        (orderData as any).steadfast_consignment_id || undefined,
+      steadfastTrackingCode:
+        (orderData as any).steadfast_tracking_code || undefined,
     };
 
-    // Update print status in database
+    // Update print status in databased
     try {
       const response = await fetch("/api/admin/orders/print-status", {
         method: "PUT",

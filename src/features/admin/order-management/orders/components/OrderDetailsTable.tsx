@@ -54,6 +54,7 @@ import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrappe
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { sendToSteadFast } from "@/features/admin/order-details/actions/sendToSteadFast";
 import { copyWithFeedback } from "@/utils/copyUtils";
+import { getLastPackagingNoteForInvoice } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
 
 interface DataTableProps {
   employee: IOrderSelectorProps[];
@@ -227,7 +228,9 @@ export function OrderDetailsTable({
       if (selectedRows.length === 1) {
         // Single order - use normal invoice printing
         const order = selectedRows[0];
-        console.log("Selected Order: ", order);
+        const packagingNotes = await getLastPackagingNoteForInvoice(
+          order.invoice_id || ""
+        );
         const invoiceData: IPrintInvoiceData = {
           orderNumber: order.invoice_id || "N/A",
           invoiceNumber: order.invoice_id || "N/A",
@@ -266,6 +269,8 @@ export function OrderDetailsTable({
           shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
           discount: parseFloat((order.discount_amount || 0).toString()),
           total: parseFloat((order.grand_total || 0).toString()),
+          dueAmount: parseFloat((order.due_amount || 0).toString()),
+          packagingNote: packagingNotes?.data?.content || "",
           paymentMethod:
             order.payment_gateway?.title ||
             order.payment_gateway?.type ||

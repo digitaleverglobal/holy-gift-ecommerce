@@ -5,7 +5,8 @@ const gallerySectionSchema = z.object({
     .string()
     .min(2, "Gallery section title must be at least 2 characters long")
     .max(100, "Gallery section title cannot exceed 100 characters")
-    .trim(),
+    .trim()
+    .optional(),
   titles: z
     .array(
       z
@@ -162,7 +163,8 @@ export const createCampaignFormSchema = z
             })
             .max(100, {
               message: "Gallery section title must be less than 100 characters",
-            }),
+            })
+            .optional(),
           titles: z
             .array(
               z
@@ -177,9 +179,7 @@ export const createCampaignFormSchema = z
             )
             .min(1, { message: "At least one section title is required" })
             .max(5, { message: "Maximum 5 titles per gallery section" }),
-          images: z.array(z.string()).min(1, {
-            message: "At least one image is required for each gallery section",
-          }),
+          images: z.array(z.string()).optional(),
           image_titles: z.array(z.string()).optional(),
         })
       )
@@ -258,7 +258,8 @@ export const editCampaignFormSchema = z
             })
             .max(100, {
               message: "Gallery section title must be less than 100 characters",
-            }),
+            })
+            .optional(),
           titles: z
             .array(
               z
@@ -273,9 +274,7 @@ export const editCampaignFormSchema = z
             )
             .min(1, { message: "At least one section title is required" })
             .max(5, { message: "Maximum 5 titles per gallery section" }),
-          images: z.array(z.string()).min(1, {
-            message: "At least one image is required for each gallery section",
-          }),
+          images: z.array(z.string()).optional(),
           image_titles: z.array(z.string()).optional(),
         })
       )

@@ -27,12 +27,14 @@ export interface IPrintInvoiceData {
   shippingCharge: number;
   discount: number;
   total: number;
+  dueAmount: number;
   paymentMethod: string;
-  paid?: number;
+  paid: number;
   paymentStatus: string;
   orderNote?: string;
   staffNote?: string;
   courierName?: string;
+  packagingNote?: string;
   // Courier tracking information
   courier?: string;
   courierInvId?: string;

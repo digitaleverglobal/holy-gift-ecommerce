@@ -50,6 +50,7 @@ import { CODStaffNotesSection } from "./CODStaffNotesSection";
 import { CODOrderSummarySidebar } from "./CODOrderSummarySidebar";
 import { CODOrderPaymentsSection } from "./CODOrderPaymentsSection";
 import { CODEmployeeActivitySectionContainer } from "./CODEmployeeActivitySectionContainer";
+import { getLastPackagingNoteForInvoice } from "../../invoice/server/getLastPackagingNoteForInvoice";
 
 export function CODChangeDetailsPage({
   orderId,
@@ -428,9 +429,11 @@ export function CODChangeDetailsPage({
     return false;
   };
 
-  const handlePrintInvoice = () => {
+  const handlePrintInvoice = async () => {
     if (!orderData) return;
-
+    const packagingNotes = await getLastPackagingNoteForInvoice(
+      orderData.invoiceId || ""
+    );
     const invoiceData: IPrintInvoiceData = {
       orderNumber: orderData.invoiceId || "N/A",
       invoiceNumber: orderData.invoiceId || "N/A",
@@ -441,6 +444,7 @@ export function CODChangeDetailsPage({
         email: orderData.shippingAddress?.email || undefined,
         address: orderData.shippingAddress?.address || "N/A",
         district: orderData.shippingAddress?.district || undefined,
+        thana: orderData.shippingAddress?.thana || undefined,
       },
       items:
         orderData.products?.map((item) => ({
@@ -456,6 +460,7 @@ export function CODChangeDetailsPage({
       shippingCharge: orderData.orderSummary?.shippingCharge || 0,
       discount: orderData.orderSummary?.discountAmount || 0,
       total: orderData.orderSummary?.grandTotal || 0,
+      dueAmount: orderData.orderSummary?.dueAmount || 0,
       paymentMethod:
         orderData.orderSummary?.dueAmount === 0
           ? "Paid"
@@ -467,6 +472,7 @@ export function CODChangeDetailsPage({
           ? "Partial"
           : "Unpaid",
       paid: orderData.orderSummary?.paidAmount || 0,
+      packagingNote: packagingNotes?.data?.content || "",
       orderNote:
         orderData.notes?.orderNotes?.length > 0
           ? orderData.notes.orderNotes[orderData.notes.orderNotes.length - 1]
@@ -478,6 +484,13 @@ export function CODChangeDetailsPage({
               ?.content
           : orderData.orderSummary?.salesNote || undefined,
       courierName: orderData.courier || "Standard Delivery",
+      // Courier tracking information
+      courier: (orderData as any).courier || undefined,
+      courierInvId: (orderData as any).courier_inv_id || undefined,
+      steadfastConsignmentId:
+        (orderData as any).steadfast_consignment_id || undefined,
+      steadfastTrackingCode:
+        (orderData as any).steadfast_tracking_code || undefined,
     };
 
     setTimeout(() => {
