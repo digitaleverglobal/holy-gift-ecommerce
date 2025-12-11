@@ -588,7 +588,7 @@ export function OrderDetailsPage({
         })) || [],
       subtotal: orderData.orderSummary?.subTotal || 0,
       shippingCharge: orderData.orderSummary?.shippingCharge || 0,
-      discount: orderData.orderSummary?.discountAmount || 0,
+      discount: (orderData.orderSummary?.discountAmount || 0) + ((orderData.orderSummary as any)?.couponDiscount || 0),
       total: orderData.orderSummary?.grandTotal || 0,
       dueAmount: orderData.orderSummary?.dueAmount || 0,
       paymentMethod:
