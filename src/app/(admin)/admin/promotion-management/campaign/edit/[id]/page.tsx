@@ -6,12 +6,12 @@ import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { getServerAuthSession } from "@/lib/authOptions";
 import React from "react";
 interface PageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 const page = async ({ params }: PageProps) => {
-  const { id } = params;
+  const { id } = await params;
   const response = await getCampaignById(id);
   const breadcrumbsItems = [
     { label: "Dasboard", href: "/admin/dashboard" },

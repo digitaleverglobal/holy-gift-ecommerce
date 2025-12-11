@@ -269,7 +269,7 @@ body {
   max-width: 50mm;
   font-size: 10px;
   margin: 0 auto;
-  padding: 2.5mm;
+  padding: 1.5mm;
   color: #000;
   background: #fff;
   line-height: 1.38;
@@ -304,7 +304,7 @@ body {
 .products-table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 2mm;
+  margin-top: 1mm;
   font-size: 9px;
 }
 
@@ -343,10 +343,15 @@ body {
 /* ===== BARCODE + STEADFAST ===== */
 .barcode-section {
   font-size: 9px;
+  line-height: 1;
 }
 
 .barcode-section canvas {
   max-width: 45mm;
+  margin: 0;
+  padding: 0;
+  display: block;
+  line-height: 0;
 }
 .barcode-title {
   font-weight: bold;
@@ -354,6 +359,19 @@ body {
 }
 .barcode-number {
   margin-top: 0.4mm;
+}
+.left-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5mm; /* remove large spacing */
+}
+.packaging-note {
+  font-size: 9px;
+  margin: 0;
+  padding: 0;
+  line-height: 1.2;
+  white-space: pre-line;
 }
 
 /* ===== TOTALS ===== */
@@ -369,6 +387,12 @@ body {
   font-size: 12px;
   font-weight: bold;
 }
+.header-text, .footer-text {
+  text-align: center;
+  font-size: 9px;
+  font-weight: bold;
+  margin-bottom: 1mm;
+}
 
 /* ===== PRINT ===== */
 @media print {
@@ -381,9 +405,15 @@ body {
 <body>
 
 <!-- ===== HEADER ===== -->
+${
+  settings.header_text &&
+  `<div class="header-text">
+    ${settings.header_text}
+    </div>`
+}
 <div class="top-row">
   <div class="header-left">${data.customer.name}</div>
-  <div class="header-right">${settings.order_prefix}${data.invoiceNumber}</div>
+  <div class="header-right">${data.invoiceNumber}</div>
 </div>
 
 <div class="customer-phone">${data.customer.phone}</div>
@@ -420,6 +450,7 @@ body {
 <div class="bottom-section">
 
   <!-- LEFT: BARCODE + STEADFAST -->
+  <div class="left-side">
   ${
     settings.enable_barcode
       ? `<div class="barcode-section">
@@ -438,6 +469,15 @@ body {
          </div>`
       : ""
   }
+  ${
+    data.packagingNote
+      ? `<div class="packaging-note">
+      <strong>Packaging Note:</strong><br/>
+      ${data.packagingNote}
+    </div>`
+      : ""
+  }
+  </div>
 
   <!-- RIGHT: TOTALS -->
   <div class="totals">
@@ -449,13 +489,36 @@ body {
       <span>Shipping:</span>
       <span>৳${data.shippingCharge.toFixed(2)}</span>
     </div>
+    ${
+      data.discount > 0
+        ? `<div class="total-row">
+      <span>Discount:</span>
+      <span>৳${data.discount.toFixed(2)}</span> 
+    </div>`
+        : ""
+    }
+    ${
+      data?.paid > 0
+        ? `<div class="total-row">
+      <span>Paid:</span>
+      <span>৳${data?.paid.toFixed(2)}</span> 
+    </div>`
+        : ""
+    }
+
     <div class="total-row cod-amount">
       <span>COD:</span>
-      <span>৳${data.total.toFixed(2)}</span>
+      <span>৳${data.dueAmount.toFixed(2)}</span>
     </div>
   </div>
 
 </div>
+${
+  settings.footer_text &&
+  `<div class="footer-text">
+    ${settings.footer_text}
+    </div>`
+}
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {

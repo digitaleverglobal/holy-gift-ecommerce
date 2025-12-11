@@ -44,6 +44,7 @@ import { printInvoice } from "../../invoice/lib/printInvoice";
 import { IPrintInvoiceData } from "../../invoice/lib/invoiceUtils";
 import { useRouter } from "next/navigation";
 import { districts } from "../../customers/utils/customer";
+import { getLastPackagingNoteForInvoice } from "../../invoice/server/getLastPackagingNoteForInvoice";
 
 interface OrderModalProps {
   isOpen: boolean;
@@ -218,6 +219,9 @@ export function OrderModal({
       if (response.success) {
         // toast.success("Order created successfully!");
         router.refresh();
+        const packagingNotes = await getLastPackagingNoteForInvoice(
+          response.data.order.invoice_id || ""
+        );
         // Prepare invoice data for printing
         const invoiceData: IPrintInvoiceData = {
           orderNumber: response.data.order.invoice_id || "N/A",
@@ -258,6 +262,13 @@ export function OrderModal({
           shippingCharge: 0, // POS orders typically don't have shipping
           discount: paymentData.totalDiscount || 0,
           total: totals.payableAmount,
+          dueAmount: parseFloat(
+            Math.max(
+              0,
+              totals.payableAmount - (paymentData.amountPaid || 0)
+            ).toFixed(2)
+          ),
+          packagingNote: packagingNotes?.data?.content || "",
           paymentMethod:
             paymentData.method === "cod"
               ? "Cash on Delivery"
@@ -268,6 +279,11 @@ export function OrderModal({
           orderNote: customerData.notes.trim() || undefined,
           staffNote: staffNote.trim() || undefined,
           courierName: "POS Sale",
+          // Courier tracking information - POS orders don't have courier tracking
+          courier: undefined,
+          courierInvId: undefined,
+          steadfastConsignmentId: undefined,
+          steadfastTrackingCode: undefined,
         };
 
         // Print the invoice with POS feature
