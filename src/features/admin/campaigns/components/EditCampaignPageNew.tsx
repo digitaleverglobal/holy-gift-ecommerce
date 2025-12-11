@@ -258,21 +258,46 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
     loadExistingProducts();
   }, [campaign.product_variants]);
 
-  // Handle copy slug URL
+  // Handle copy slug URL with fallback for production
   const handleCopySlug = async () => {
     const slug = (campaign as any).slug;
     if (slug) {
+      const url = `${
+        process.env.NEXT_PUBLIC_BASE_URL || window.location.origin
+      }/campaign/${slug}`;
+
       try {
-        await navigator.clipboard.writeText(
-          `${
-            process.env.NEXT_PUBLIC_BASE_URL || window.location.origin
-          }/campaign/${slug}`
-        );
-        setSlugCopied(true);
-        toast.success("Campaign URL copied to clipboard!");
-        setTimeout(() => setSlugCopied(false), 2000);
+        // Modern Clipboard API (preferred)
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(url);
+          setSlugCopied(true);
+          toast.success("Campaign URL copied to clipboard!");
+          setTimeout(() => setSlugCopied(false), 2000);
+        } else {
+          // Fallback for older browsers or non-secure contexts
+          const textArea = document.createElement("textarea");
+          textArea.value = url;
+          textArea.style.position = "fixed";
+          textArea.style.left = "-999999px";
+          textArea.style.top = "-999999px";
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+
+          const successful = document.execCommand("copy");
+          textArea.remove();
+
+          if (successful) {
+            setSlugCopied(true);
+            toast.success("Campaign URL copied to clipboard!");
+            setTimeout(() => setSlugCopied(false), 2000);
+          } else {
+            throw new Error("Copy command failed");
+          }
+        }
       } catch (err) {
-        toast.error("Failed to copy URL");
+        console.error("Copy failed:", err);
+        toast.error("Failed to copy URL. Please copy manually.");
       }
     }
   };

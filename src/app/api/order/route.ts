@@ -568,8 +568,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const due_amount = grand_total;
-
     // Capture client IP
     // const clientIp =
     //   request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -660,6 +658,14 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+
+    // Calculate due amount: grand_total - discount_amount - coupon_discount_amount
+    const discount_amount = 0; // Currently no regular discount applied
+    const coupon_discount_amount = couponData?.coupon_discount_amount || 0;
+    const due_amount = Math.max(
+      0,
+      grand_total - discount_amount - coupon_discount_amount
+    );
 
     // Generate invoice ID
     const invoiceId = await generateInvoiceId();

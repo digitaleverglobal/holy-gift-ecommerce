@@ -540,6 +540,9 @@ export async function GET(request: NextRequest) {
                         {
                           $project: {
                             SKU: 1,
+                            special_price: 1,
+                            regular_price: 1,
+                            stock: 1,
                             image_url: 1,
                             product_id: 1,
                           },

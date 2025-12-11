@@ -105,8 +105,8 @@ export function OrderDetailsTable({
 
   // Initialize from URL on mount only
   useEffect(() => {
-    const urlLimit = searchParams.get("limit");
-    const urlQuery = searchParams.get("query") || "";
+    const urlLimit = searchParams?.get("limit");
+    const urlQuery = searchParams?.get("query") || "";
     const newLimit = urlLimit ? Number(urlLimit) : 10;
 
     setQuery({ limit: newLimit, query: urlQuery });
@@ -116,7 +116,7 @@ export function OrderDetailsTable({
 
   // Handle subsequent search param changes (sync all states)
   useEffect(() => {
-    const urlQuery = searchParams.get("query") || "";
+    const urlQuery = searchParams?.get("query") || "";
     setSearchValue(urlQuery);
     setLocalSearchValue(urlQuery);
     setQuery({ query: urlQuery }); // Sync with order query store
@@ -267,7 +267,11 @@ export function OrderDetailsTable({
             }) || [],
           subtotal: parseFloat((order.subtotal || 0).toString()),
           shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
-          discount: parseFloat((order.discount_amount || 0).toString()),
+          discount: parseFloat(
+            (
+              (order.discount_amount || 0) + (order.coupon_discount_amount || 0)
+            ).toString()
+          ),
           total: parseFloat((order.grand_total || 0).toString()),
           dueAmount: parseFloat((order.due_amount || 0).toString()),
           packagingNote: packagingNotes?.data?.content || "",
@@ -337,7 +341,11 @@ export function OrderDetailsTable({
             }) || [],
           subtotal: parseFloat((order.subtotal || 0).toString()),
           shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
-          discount: parseFloat((order.discount_amount || 0).toString()),
+          discount: parseFloat(
+            (
+              (order.discount_amount || 0) + (order.coupon_discount_amount || 0)
+            ).toString()
+          ),
           total: parseFloat((order.grand_total || 0).toString()),
           paymentMethod:
             order.payment_gateway?.title ||
@@ -1290,14 +1298,19 @@ Due: ${row.original.due_amount}
       accessorKey: "summary",
       header: "Summary",
       cell: ({ row }) => {
+        // Calculate total discount (regular discount + coupon discount)
+        const discountAmount = row?.original?.discount_amount || 0;
+        const couponDiscountAmount = row?.original?.coupon_discount_amount || 0;
+        const totalDiscount = discountAmount + couponDiscountAmount;
+
         return (
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-blue-600">
               Total: {row?.original?.grand_total}
             </span>
-            <span className="text-orange-500">
-              Less: {row?.original?.discount_amount}
-            </span>
+            {totalDiscount > 0 && (
+              <span className="text-orange-500">Less: {totalDiscount}</span>
+            )}
             <span className="text-green-600">
               Paid: {row?.original?.paid_amount}
             </span>
@@ -1613,7 +1626,7 @@ Due: ${row.original.due_amount}
             >
               <Button
                 variant="ghost"
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className="bg-blue-600 hover:bg-blue-700 text-white hover:text-white"
                 onClick={() =>
                   handleActionClick("printSelected", handlePrintSelected)
                 }
