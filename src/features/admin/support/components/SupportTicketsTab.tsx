@@ -78,9 +78,9 @@ export function SupportTicketsTab({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const statusFilter = searchParams.get("status") || "all";
-  const priorityFilter = searchParams.get("priority") || "all";
-  const search = searchParams.get("search") || "";
+  const statusFilter = searchParams?.get("status") || "all";
+  const priorityFilter = searchParams?.get("priority") || "all";
+  const search = searchParams?.get("search") || "";
 
   // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -97,7 +97,7 @@ export function SupportTicketsTab({
 
   // Helpers to update query params
   const updateQuery = (key: string, value: string | null) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString());
     if (!value || value === "all") {
       params.delete(key);
     } else {
@@ -120,13 +120,12 @@ export function SupportTicketsTab({
   }, [debouncedSearch]);
 
   // Pagination
-  const currentPage = Number(searchParams.get("page") || 1);
+  const currentPage = Number(searchParams?.get("page") || 1);
 
   const handleAddTicket = () => {
     // fetchTickets();
     router.refresh();
     setIsAddDialogOpen(false);
-    toast.success("Support ticket created successfully");
   };
 
   const handleEditTicket = () => {

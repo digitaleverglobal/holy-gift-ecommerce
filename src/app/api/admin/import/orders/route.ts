@@ -122,6 +122,7 @@ interface ImportOrderRow {
   prices: string;
   shipping_charge: string;
   discount?: string;
+  due_amount?: string;
   status: string;
   source?: string;
   payment_method?: string;
@@ -484,14 +485,14 @@ export async function POST(request: NextRequest) {
           deliveryLocation = "inside_dhaka";
         }
 
-        // Calculate payment amounts based on order status
-        // For pending, processing, confirmed - keep as unpaid
-        // For all other statuses - mark as fully paid
-        const unpaidStatuses = ["pending", "processing", "confirmed"];
-        const isPaidOrder = !unpaidStatuses.includes(normalizedStatus);
-        const paidAmount = isPaidOrder ? grandTotal : 0;
-        const dueAmount = isPaidOrder ? 0 : grandTotal;
-        const paymentStatus = isPaidOrder ? "paid" : "unpaid";
+        // Calculate payment amounts based on due_amount from Excel
+        // If due_amount is not provided or is 0, mark as fully paid
+        // Otherwise, set due_amount and calculate paid_amount
+        const dueAmountFromExcel = parseFloat(orderData.due_amount || "0");
+        const dueAmount = dueAmountFromExcel > 0 ? dueAmountFromExcel : 0;
+        const paidAmount = dueAmount > 0 ? grandTotal - dueAmount : grandTotal;
+        const paymentStatus =
+          dueAmount > 0 ? (paidAmount > 0 ? "partial" : "unpaid") : "paid";
 
         // Create order within a transaction
         const mongoSession = await mongoose.startSession();

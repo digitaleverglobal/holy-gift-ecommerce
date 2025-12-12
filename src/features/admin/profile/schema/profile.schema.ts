@@ -21,11 +21,6 @@ export const profileUpdateSchema = z.object({
     .max(200, "Address cannot exceed 200 characters")
     .optional()
     .or(z.literal("")),
-  image: z
-    .string()
-    .url("Please enter a valid image URL")
-    .optional()
-    .or(z.literal("")),
 });
 
 export const passwordUpdateSchema = z
