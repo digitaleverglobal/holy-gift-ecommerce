@@ -72,7 +72,6 @@ export const ProfileSettingsContainer: React.FC<
       email: "",
       phone: "",
       address: "",
-      image: "",
     },
   });
 
@@ -94,7 +93,6 @@ export const ProfileSettingsContainer: React.FC<
         email: profile.email || "",
         phone: profile.phone || "",
         address: profile.address || "",
-        image: profile.image || "",
       });
     }
   }, [profile, profileForm]);
@@ -117,7 +115,7 @@ export const ProfileSettingsContainer: React.FC<
       const formData = new FormData();
 
       // Add existing image path
-      formData.append("existingImage", data.image || "");
+      formData.append("existingImage", profile.image || "");
 
       // Add new image file if selected
       if (imageFile) {
@@ -147,8 +145,6 @@ export const ProfileSettingsContainer: React.FC<
         toast.success("Profile updated successfully");
         if (result.data) {
           router.refresh();
-          // Update form with new image URL
-          profileForm.setValue("image", result.data.image || "");
         }
         // Clear the file selection
         setImageFile(null);
@@ -358,117 +354,104 @@ export const ProfileSettingsContainer: React.FC<
                       )}
                     />
 
-                    <FormField
-                      control={profileForm.control}
-                      name="image"
-                      render={({ field }) => (
-                        <FormItem className="col-span-full">
-                          <FormLabel className="text-sm font-medium text-gray-700">
-                            Profile Image
-                          </FormLabel>
-                          <FormControl>
-                            <div className="space-y-4">
-                              {/* Upload Area */}
-                              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 transition-colors hover:border-gray-400 bg-gray-50/50">
-                                {imageFile ? (
-                                  /* New Image Preview */
-                                  <div className="relative">
-                                    <div className="w-full max-w-xs mx-auto">
-                                      <img
-                                        src={URL.createObjectURL(imageFile)}
-                                        alt="New profile preview"
-                                        className="w-full h-48 object-cover rounded-lg border-2 border-gray-200 shadow-sm"
-                                      />
-                                      <Button
-                                        type="button"
-                                        variant="destructive"
-                                        size="icon"
-                                        className="absolute -top-2 -right-2 h-8 w-8 rounded-full shadow-lg"
-                                        onClick={() => {
-                                          URL.revokeObjectURL(
-                                            URL.createObjectURL(imageFile)
-                                          );
-                                          setImageFile(null);
-                                          const input = document.getElementById(
-                                            "profile-image-input"
-                                          ) as HTMLInputElement;
-                                          if (input) input.value = "";
-                                        }}
-                                      >
-                                        <X className="h-4 w-4" />
-                                      </Button>
-                                    </div>
-                                    <div className="text-center mt-4">
-                                      <Badge
-                                        variant="default"
-                                        className="bg-green-600"
-                                      >
-                                        New Image Selected
-                                      </Badge>
-                                      <p className="text-xs text-gray-500 mt-2">
-                                        Click save to update your profile image
-                                      </p>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  /* Upload Interface */
-                                  <div className="text-center space-y-3">
-                                    <div className="mx-auto w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                                      <Upload className="h-6 w-6 text-blue-600" />
-                                    </div>
-                                    <div>
-                                      <p className="text-sm font-medium text-gray-900 mb-1">
-                                        Click to upload or drag and drop
-                                      </p>
-                                      <p className="text-xs text-gray-500">
-                                        PNG, JPG, GIF up to 10MB
-                                      </p>
-                                    </div>
-                                    <div className="flex gap-2 justify-center">
-                                      <Button
-                                        type="button"
-                                        onClick={() =>
-                                          document
-                                            .getElementById(
-                                              "profile-image-input"
-                                            )
-                                            ?.click()
-                                        }
-                                        size="sm"
-                                        className="h-9"
-                                      >
-                                        <Upload className="h-4 w-4 mr-2" />
-                                        Choose File
-                                      </Button>
-                                    </div>
-                                  </div>
-                                )}
-                                <Input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) {
-                                      if (file.type.startsWith("image/")) {
-                                        setImageFile(file);
-                                      } else {
-                                        toast.error(
-                                          "Only image files are allowed"
-                                        );
-                                        e.target.value = "";
-                                      }
-                                    }
-                                  }}
-                                  className="hidden"
-                                  id="profile-image-input"
+                    <div className="col-span-full">
+                      <FormLabel className="text-sm font-medium text-gray-700">
+                        Profile Image
+                      </FormLabel>
+                      <div className="space-y-4">
+                        {/* Upload Area */}
+                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 transition-colors hover:border-gray-400 bg-gray-50/50">
+                          {imageFile ? (
+                            /* New Image Preview */
+                            <div className="relative">
+                              <div className="w-full max-w-xs mx-auto">
+                                <img
+                                  src={URL.createObjectURL(imageFile)}
+                                  alt="New profile preview"
+                                  className="w-full h-48 object-cover rounded-lg border-2 border-gray-200 shadow-sm"
                                 />
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="icon"
+                                  className="absolute -top-2 -right-2 h-8 w-8 rounded-full shadow-lg"
+                                  onClick={() => {
+                                    URL.revokeObjectURL(
+                                      URL.createObjectURL(imageFile)
+                                    );
+                                    setImageFile(null);
+                                    const input = document.getElementById(
+                                      "profile-image-input"
+                                    ) as HTMLInputElement;
+                                    if (input) input.value = "";
+                                  }}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                              <div className="text-center mt-4">
+                                <Badge
+                                  variant="default"
+                                  className="bg-green-600"
+                                >
+                                  New Image Selected
+                                </Badge>
+                                <p className="text-xs text-gray-500 mt-2">
+                                  Click save to update your profile image
+                                </p>
                               </div>
                             </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                          ) : (
+                            /* Upload Interface */
+                            <div className="text-center space-y-3">
+                              <div className="mx-auto w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+                                <Upload className="h-6 w-6 text-blue-600" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-gray-900 mb-1">
+                                  Click to upload or drag and drop
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  PNG, JPG, GIF up to 10MB
+                                </p>
+                              </div>
+                              <div className="flex gap-2 justify-center">
+                                <Button
+                                  type="button"
+                                  onClick={() =>
+                                    document
+                                      .getElementById("profile-image-input")
+                                      ?.click()
+                                  }
+                                  size="sm"
+                                  className="h-9"
+                                >
+                                  <Upload className="h-4 w-4 mr-2" />
+                                  Choose File
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                          <Input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                if (file.type.startsWith("image/")) {
+                                  setImageFile(file);
+                                } else {
+                                  toast.error("Only image files are allowed");
+                                  e.target.value = "";
+                                }
+                              }
+                            }}
+                            className="hidden"
+                            id="profile-image-input"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <FormField
