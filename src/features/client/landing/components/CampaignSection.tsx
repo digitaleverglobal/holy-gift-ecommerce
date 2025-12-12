@@ -137,50 +137,33 @@ function CountdownTimer({ endDate }: CountdownProps) {
   }
 
   return (
-    <div className="bg-gradient-to-r from-orange-100 via-red-50 to-red-100 dark:from-orange-900/20 dark:via-red-900/10 dark:to-red-900/20 p-4 rounded-xl border border-orange-200 dark:border-orange-800 shadow-sm">
-      <div className="flex items-center justify-center space-x-2 mb-3">
-        <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-        <span className="text-sm font-medium text-orange-700 dark:text-orange-300">
+    <div className="bg-gradient-to-r from-blue-50 via-white to-pink-100 dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm max-w-xs mx-auto">
+      <div className="flex items-center justify-center space-x-2 mb-2">
+        <Clock className="w-4 h-4 text-gray-600 dark:text-gray-300" />
+        <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
           Campaign Ends In
         </span>
       </div>
-      <div className="grid grid-cols-4 gap-3 text-center">
+
+      <div className="grid grid-cols-4 gap-2 text-center">
         {[
-          {
-            label: "Days",
-            value: timeLeft.days,
-            color: "from-blue-500 to-blue-600",
-          },
-          {
-            label: "Hours",
-            value: timeLeft.hours,
-            color: "from-green-500 to-green-600",
-          },
-          {
-            label: "Mins",
-            value: timeLeft.minutes,
-            color: "from-yellow-500 to-yellow-600",
-          },
-          {
-            label: "Secs",
-            value: timeLeft.seconds,
-            color: "from-red-500 to-red-600",
-          },
-        ].map((item, index) => (
-          <div key={item.label} className="relative">
+          { label: "Days", value: timeLeft.days, emoji: "📆" },
+          { label: "Hours", value: timeLeft.hours, emoji: "⏰" },
+          { label: "Mins", value: timeLeft.minutes, emoji: "🕒" },
+          { label: "Secs", value: timeLeft.seconds, emoji: "⏱️" },
+        ].map((item) => (
+          <div key={item.label} className="flex flex-col items-center">
             <div
-              className={`bg-gradient-to-br ${item.color} rounded-lg p-3 shadow-lg text-white relative overflow-hidden transition-all duration-300`}
+              key={item.value}
+              className="text-lg font-semibold text-gray-900 dark:text-white"
             >
-              <div
-                key={item.value} // This key forces re-animation on value change
-                className="text-xl font-bold relative z-10 transition-all duration-200"
-              >
-                {item.value.toString().padStart(2, "0")}
-              </div>
-              <div className="text-xs opacity-90 font-medium relative z-10">
-                {item.label}
-              </div>
+              {item.value.toString().padStart(2, "0")}
             </div>
+
+            <span className="text-[10px] text-gray-500 dark:text-gray-400 flex items-center gap-1">
+              <span>{item.emoji}</span>
+              {item.label}
+            </span>
           </div>
         ))}
       </div>
@@ -352,7 +335,7 @@ function CampaignCard({
           {/* Campaign Info */}
           <div className="space-y-6">
             <div>
-              <motion.div
+              {/* <motion.div
                 initial={{ opacity: 0, x: -30 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.2 + 0.3 }}
@@ -360,7 +343,7 @@ function CampaignCard({
               >
                 <Star className="w-4 h-4 fill-current" />
                 <span>Featured Campaign</span>
-              </motion.div>
+              </motion.div> */}
 
               {/* Multiple Titles with Bengali Support */}
               <div className="space-y-3 mb-4">
