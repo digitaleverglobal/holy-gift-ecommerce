@@ -19,33 +19,49 @@ import {
   Trash2,
   RotateCcw,
   AlertCircle,
-  ShoppingCart,
+  Loader2,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface OrderRow {
   id: string;
-  customerName: string;
-  customerPhone: string;
-  customerEmail?: string;
-  shippingAddress: string;
-  productTitle: string;
-  quantity: number;
-  unitPrice: number;
-  totalAmount: number;
-  orderStatus: string;
-  paymentMethod: string;
-  paymentStatus: string;
-  orderDate?: string;
+  invoice_id: string;
+  date: string;
+  customer_mobile: string;
+  customer_name: string;
+  customer_address: string;
+  sku: string;
+  products: string;
+  quantities: string;
+  prices: string;
+  shipping_charge: string;
+  discount?: string;
+  status: string;
+  source?: string;
+  payment_method?: string;
+  packing_note?: string;
+  delivery_note?: string;
+  staff_note?: string;
   district?: string;
   thana?: string;
   isRemoved: boolean;
+  errors?: Array<{ field: string; message: string }>;
 }
 
 export function ImportOrders() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -63,7 +79,7 @@ export function ImportOrders() {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = XLSX.read(data, { type: "array" });
+        const workbook = XLSX.read(data, { type: "array", cellDates: true });
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
         const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
@@ -73,21 +89,26 @@ export function ImportOrders() {
         const processedOrders: OrderRow[] = rows
           .filter((row) => row.length > 0 && row[0]) // Filter out empty rows
           .map((row, index) => ({
-            id: `order-${index}`,
-            customerName: row[0] || "",
-            customerPhone: row[1] || "",
-            customerEmail: row[2] || "",
-            shippingAddress: row[3] || "",
-            productTitle: row[4] || "",
-            quantity: row[5] ? parseInt(row[5]) : 1,
-            unitPrice: row[6] ? parseFloat(row[6]) : 0,
-            totalAmount: row[7] ? parseFloat(row[7]) : 0,
-            orderStatus: row[8] || "pending",
-            paymentMethod: row[9] || "cod",
-            paymentStatus: row[10] || "unpaid",
-            orderDate: row[11] || "",
-            district: row[12] || "",
-            thana: row[13] || "",
+            id: `order-${Date.now()}-${index}`,
+            invoice_id: row[0]?.toString() || "",
+            date: row[1] ? formatExcelDate(row[1]) : "",
+            customer_mobile: row[2]?.toString() || "",
+            customer_name: row[3]?.toString() || "",
+            customer_address: row[4]?.toString() || "",
+            sku: row[5]?.toString() || "",
+            products: row[6]?.toString() || "",
+            quantities: row[7]?.toString() || "",
+            prices: row[8]?.toString() || "",
+            shipping_charge: row[9]?.toString() || "0",
+            discount: row[10]?.toString() || "0",
+            status: row[11]?.toString() || "pending",
+            source: row[12]?.toString() || "",
+            payment_method: row[13]?.toString() || "",
+            packing_note: row[14]?.toString() || "",
+            delivery_note: row[15]?.toString() || "",
+            staff_note: row[16]?.toString() || "",
+            district: row[17]?.toString() || "",
+            thana: row[18]?.toString() || "",
             isRemoved: false,
           }));
 
@@ -104,59 +125,139 @@ export function ImportOrders() {
     reader.readAsArrayBuffer(file);
   };
 
+  // Helper function to format Excel date
+  const formatExcelDate = (value: any): string => {
+    if (value instanceof Date) {
+      return value.toLocaleDateString("en-GB"); // DD/MM/YYYY format
+    }
+
+    // If it's a string, return as is
+    if (typeof value === "string") {
+      return value;
+    }
+
+    // If it's an Excel serial number
+    if (typeof value === "number") {
+      const date = new Date((value - 25569) * 86400 * 1000);
+      return date.toLocaleDateString("en-GB");
+    }
+
+    return value?.toString() || "";
+  };
+
   const downloadExample = () => {
     const exampleData = [
       [
+        "Invoice ID*",
+        "Date*",
+        "Customer Mobile Number*",
         "Customer Name*",
-        "Customer Phone*",
-        "Customer Email",
-        "Shipping Address*",
-        "Product Title*",
-        "Quantity*",
-        "Unit Price*",
-        "Total Amount*",
-        "Order Status",
+        "Customer Address*",
+        "SKU*",
+        "Products*",
+        "Quantities*",
+        "Prices*",
+        "Shipping Charge*",
+        "Discount",
+        "Status*",
+        "Source",
         "Payment Method",
-        "Payment Status",
-        "Order Date",
+        "Packing Note",
+        "Delivery Note",
+        "Staff Note",
         "District",
         "Thana",
       ],
       [
-        "John Doe",
-        "+8801712345678",
-        "john@example.com",
-        "123 Main St, Dhaka",
-        "White T-Shirt",
-        2,
-        500,
-        1000,
-        "pending",
-        "cod",
-        "unpaid",
-        "2024-01-15",
+        "HG-809983",
+        "1/12/2024",
+        "01500000000",
+        "MD Setu",
+        "Uttara, Dhaka",
+        "SKU-BASE-62430",
+        "Test Product",
+        "1",
+        "100",
+        "100",
+        "",
+        "Pending",
+        "",
+        "bkash",
+        "",
+        "",
+        "",
         "Dhaka",
-        "Dhanmondi",
+        "Uttara",
       ],
       [
-        "Jane Smith",
-        "+8801798765432",
-        "jane@example.com",
-        "456 Oak Ave, Chittagong",
-        "Blue Jeans",
-        1,
-        1200,
-        1200,
-        "confirmed",
-        "bkash",
-        "paid",
-        "2024-01-16",
-        "Chittagong",
-        "Panchlaish",
+        "HG-809984",
+        "15/12/2024",
+        "01511111111",
+        "Monir",
+        "Bonani, Dhaka",
+        "SKU-87806",
+        "Test Another Product",
+        "3",
+        "250",
+        "0",
+        "",
+        "Confirmed",
+        "Wordpress",
+        "cod",
+        "",
+        "",
+        "",
+        "Dhaka",
+        "Banani",
+      ],
+      [
+        "HG-809985",
+        "25/1/2025",
+        "01522222222",
+        "Fahmida",
+        "Badda, Dhaka",
+        "SKU-99383|SKU-99385",
+        "Test Product|Test Product Variable",
+        "1|3",
+        "266|100",
+        "60",
+        "",
+        "Completed",
+        "Landing Page",
+        "sslcommerz",
+        "",
+        "",
+        "",
+        "Dhaka",
+        "Badda",
       ],
     ];
 
     const ws = XLSX.utils.aoa_to_sheet(exampleData);
+
+    // Set column widths
+    ws["!cols"] = [
+      { wch: 15 }, // Invoice ID
+      { wch: 12 }, // Date
+      { wch: 18 }, // Mobile
+      { wch: 15 }, // Name
+      { wch: 25 }, // Address
+      { wch: 20 }, // SKU
+      { wch: 30 }, // Products
+      { wch: 12 }, // Quantities
+      { wch: 12 }, // Prices
+      { wch: 15 }, // Shipping
+      { wch: 10 }, // Discount
+      { wch: 12 }, // Status
+      { wch: 15 }, // Source
+      { wch: 15 }, // Payment
+      { wch: 20 }, // Packing Note
+      { wch: 20 }, // Delivery Note
+      { wch: 20 }, // Staff Note
+      { wch: 12 }, // District
+      { wch: 12 }, // Thana
+    ];
+
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Orders");
     XLSX.writeFile(wb, "order_import_example.xlsx");
@@ -179,241 +280,348 @@ export function ImportOrders() {
     );
   };
 
-  const handleUpload = () => {
+  const clearAll = () => {
+    setOrders([]);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    toast.success("All orders cleared");
+  };
+
+  const handleUpload = async () => {
     const validOrders = orders.filter((order) => !order.isRemoved);
-    console.log("Uploading orders:", validOrders);
-    toast.success(`Ready to upload ${validOrders.length} orders`);
+
+    if (validOrders.length === 0) {
+      toast.error("No orders to upload");
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const response = await fetch("/api/admin/import/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ orders: validOrders }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to import orders");
+      }
+
+      // Handle partial success
+      if (result.failed > 0) {
+        toast.warning(
+          `Imported ${result.imported} orders. ${result.failed} orders failed.`,
+          { duration: 5000 }
+        );
+
+        // Update orders with errors
+        const errorMap = new Map(
+          result.errors.map((err: any) => [err.row - 2, err.errors])
+        );
+
+        setOrders((prev) =>
+          prev.map((order, index) => {
+            const errors = errorMap.get(index);
+            return errors
+              ? {
+                  ...order,
+                  errors: errors as Array<{ field: string; message: string }>,
+                  isRemoved: false,
+                }
+              : order;
+          })
+        );
+
+        // Remove successfully imported orders
+        setOrders((prev) =>
+          prev.filter((order) => {
+            const index = validOrders.findIndex((o) => o.id === order.id);
+            return errorMap.has(index) || order.isRemoved;
+          })
+        );
+      } else {
+        toast.success(`Successfully imported ${result.imported} orders!`);
+        setOrders([]);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+    } catch (error: any) {
+      console.error("Upload error:", error);
+      toast.error(error.message || "Failed to upload orders");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const activeOrders = orders.filter((order) => !order.isRemoved);
   const removedOrders = orders.filter((order) => order.isRemoved);
 
   const getStatusBadgeVariant = (status: string) => {
-    switch (status.toLowerCase()) {
+    const normalized = status.toLowerCase().replace(/\s+/g, "_");
+    switch (normalized) {
       case "confirmed":
-        return "default";
-      case "pending":
-        return "secondary";
-      case "cancelled":
-        return "destructive";
+      case "completed":
       case "delivered":
         return "default";
-      default:
+      case "pending":
+      case "processing":
         return "secondary";
-    }
-  };
-
-  const getPaymentStatusBadgeVariant = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "paid":
-        return "default";
-      case "unpaid":
+      case "cancelled":
+      case "returned":
         return "destructive";
-      case "partial":
-        return "secondary";
       default:
-        return "secondary";
+        return "outline";
     }
   };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShoppingCart className="h-5 w-5" />
-          Import Orders
-        </CardTitle>
-        <p className="text-sm text-gray-600">
-          Upload an Excel file to import order data. Required fields: Customer
-          Name, Phone, Address, Product Title, Quantity, Unit Price, Total
-          Amount
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center gap-4">
-          <div className="flex-1">
-            <Input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={handleFileUpload}
-              disabled={isLoading}
-            />
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Import Orders from Excel</CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">
+              Upload an Excel file to import multiple orders at once
+            </p>
           </div>
           <Button
             variant="outline"
+            className="bg-gradient-to-bl from-blue-100 to-purple-50"
             onClick={downloadExample}
-            className="flex items-center gap-2"
           >
-            <Download className="h-4 w-4" />
+            <Download className=" h-4 w-4" />
             Download Example
           </Button>
         </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* File Upload Section */}
+        <div className="flex items-center gap-4">
+          <Input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.xls"
+            onChange={handleFileUpload}
+            disabled={isLoading || isUploading}
+            className="flex-1"
+          />
+          <Button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isLoading || isUploading}
+            variant="secondary"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Loading...
+              </>
+            ) : (
+              <>
+                <Upload className="mr-2 h-4 w-4" />
+                Choose File
+              </>
+            )}
+          </Button>
+        </div>
 
-        {orders.length > 0 && (
-          <>
+        {/* Instructions */}
+        <Alert className="bg-gradient-to-br from-yellow-50 to-white">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Import Instructions</AlertTitle>
+          <AlertDescription className="text-sm space-y-1 mt-2">
+            <ul className="list-disc list-inside space-y-1">
+              <li>
+                <strong>Multiple Products:</strong> Use pipe-separated SKUs
+                (e.g., SKU-123|SKU-456)
+              </li>
+              <li>
+                <strong>Quantities & Prices:</strong> Use pipe-separated values
+                for multiple products (e.g., 1|3 and 100|200)
+              </li>
+              <li>
+                <strong>Date Format:</strong> Use DD/MM/YYYY format (e.g.,
+                15/12/2024)
+              </li>
+              <li>
+                <strong>Phone Number:</strong> 10 or 11 digits (will be
+                automatically formatted to +880 format)
+              </li>
+              <li>
+                <strong>Status:</strong> Use: Pending, Confirmed, Processing,
+                Delivered, Completed, etc.
+              </li>
+            </ul>
+          </AlertDescription>
+        </Alert>
+
+        {/* Active Orders Table */}
+        {activeOrders.length > 0 && (
+          <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Badge variant="default">Total: {orders.length}</Badge>
-                <Badge variant="secondary">Active: {activeOrders.length}</Badge>
-                {removedOrders.length > 0 && (
-                  <Badge variant="destructive">
-                    Removed: {removedOrders.length}
-                  </Badge>
-                )}
+              <h3 className="text-lg font-semibold">
+                Orders to Import ({activeOrders.length})
+              </h3>
+              <div className="flex gap-2">
+                <Button
+                  onClick={clearAll}
+                  disabled={isUploading}
+                  variant="outline"
+                  className="bg-red-600 text-white"
+                >
+                  <XCircle className=" h-4 w-4" />
+                  Clear All
+                </Button>
+                <Button
+                  onClick={handleUpload}
+                  disabled={isUploading || activeOrders.length === 0}
+                  className="min-w-[120px] bg-emerald-600 text-white"
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2 className=" h-4 w-4 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className=" h-4 w-4" />
+                      Upload Orders
+                    </>
+                  )}
+                </Button>
               </div>
-              <Button
-                onClick={handleUpload}
-                disabled={activeOrders.length === 0}
-                className="flex items-center gap-2"
-              >
-                <Upload className="h-4 w-4" />
-                Upload ({activeOrders.length})
-              </Button>
             </div>
 
             <div className="border rounded-lg overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead>Invoice ID</TableHead>
+                    <TableHead>Date</TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>Phone</TableHead>
-                    <TableHead>Address</TableHead>
-                    <TableHead>Product</TableHead>
+                    <TableHead>SKU</TableHead>
                     <TableHead>Qty</TableHead>
-                    <TableHead>Unit Price</TableHead>
-                    <TableHead>Total</TableHead>
+                    <TableHead>Amount</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Payment</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead className="w-24">Actions</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {orders.map((order) => (
+                  {activeOrders.map((order) => (
                     <TableRow
                       key={order.id}
-                      className={order.isRemoved ? "opacity-50 bg-red-50" : ""}
+                      className={order.errors ? "bg-destructive/10" : ""}
                     >
                       <TableCell className="font-medium">
-                        <div className="max-w-32 truncate">
-                          {order.customerName}
-                          {!order.customerName && (
-                            <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="max-w-32 truncate">
-                          {order.customerPhone}
-                          {!order.customerPhone && (
-                            <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="max-w-48 truncate text-sm">
-                          {order.shippingAddress}
-                          {!order.shippingAddress && (
-                            <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="max-w-32 truncate">
-                          {order.productTitle}
-                          {!order.productTitle && (
-                            <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {order.quantity}
-                        {!order.quantity && (
-                          <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
+                        {order.invoice_id}
+                        {order.errors && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <AlertCircle className="ml-2 h-4 w-4 text-destructive inline" />
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">
+                                <div className="space-y-1">
+                                  {order.errors.map((err, idx) => (
+                                    <div key={idx} className="text-xs">
+                                      <strong>{err.field}:</strong>{" "}
+                                      {err.message}
+                                    </div>
+                                  ))}
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
                         )}
                       </TableCell>
+                      <TableCell>{order.date}</TableCell>
+                      <TableCell>{order.customer_name}</TableCell>
+                      <TableCell>{order.customer_mobile}</TableCell>
                       <TableCell>
-                        ৳{order.unitPrice}
-                        {!order.unitPrice && (
-                          <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
-                        )}
+                        <span className="text-xs">{order.sku}</span>
                       </TableCell>
-                      <TableCell className="font-medium">
-                        ৳{order.totalAmount}
-                        {!order.totalAmount && (
-                          <AlertCircle className="inline h-4 w-4 text-red-500 ml-1" />
-                        )}
-                      </TableCell>
+                      <TableCell>{order.quantities}</TableCell>
+                      <TableCell>৳{order.prices}</TableCell>
                       <TableCell>
-                        <Badge
-                          variant={getStatusBadgeVariant(order.orderStatus)}
-                        >
-                          {order.orderStatus}
+                        <Badge variant={getStatusBadgeVariant(order.status)}>
+                          {order.status}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="text-sm">{order.paymentMethod}</div>
-                          <Badge
-                            variant={getPaymentStatusBadgeVariant(
-                              order.paymentStatus
-                            )}
-                            className="text-xs"
-                          >
-                            {order.paymentStatus}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {order.orderDate}
-                      </TableCell>
-                      <TableCell>
-                        {order.isRemoved ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => undoRemove(order.id)}
-                            className="text-green-600 hover:text-green-700"
-                          >
-                            <RotateCcw className="h-4 w-4" />
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeRow(order.id)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeRow(order.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
+          </div>
+        )}
 
-            <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
-                <div>
-                  <p className="font-medium text-blue-800">Instructions:</p>
-                  <ul className="list-disc list-inside mt-1 space-y-1 text-blue-700">
-                    <li>Fields marked with * are required</li>
-                    <li>Phone numbers should be in format: +8801XXXXXXXXX</li>
-                    <li>
-                      Order Status: pending, confirmed, cancelled, delivered
-                    </li>
-                    <li>Payment Method: cod, bkash, nagad, sslcommerz</li>
-                    <li>Payment Status: paid, unpaid, partial</li>
-                    <li>Date format: YYYY-MM-DD</li>
-                  </ul>
-                </div>
-              </div>
+        {/* Removed Orders Section */}
+        {removedOrders.length > 0 && (
+          <div className="space-y-4 mt-6">
+            <h3 className="text-lg font-semibold text-muted-foreground">
+              Removed Orders ({removedOrders.length})
+            </h3>
+            <div className="border rounded-lg overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Invoice ID</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Phone</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {removedOrders.map((order) => (
+                    <TableRow key={order.id} className="opacity-50">
+                      <TableCell className="font-medium">
+                        {order.invoice_id}
+                      </TableCell>
+                      <TableCell>{order.customer_name}</TableCell>
+                      <TableCell>{order.customer_mobile}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{order.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => undoRemove(order.id)}
+                        >
+                          <RotateCcw className="h-4 w-4 text-blue-500" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
-          </>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {orders.length === 0 && !isLoading && (
+          <div className="text-center py-12 text-muted-foreground">
+            <Upload className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p>No orders loaded. Upload an Excel file to get started.</p>
+          </div>
         )}
       </CardContent>
     </Card>
