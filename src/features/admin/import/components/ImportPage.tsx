@@ -18,9 +18,15 @@ export function ImportPage() {
 
       <Tabs defaultValue="customers" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="customers">Import Customers</TabsTrigger>
-          <TabsTrigger value="products">Import Products</TabsTrigger>
-          <TabsTrigger value="orders">Import Orders</TabsTrigger>
+          <TabsTrigger className="cursor-pointer" value="customers">
+            Import Customers
+          </TabsTrigger>
+          <TabsTrigger className="cursor-pointer " value="products">
+            Import Products
+          </TabsTrigger>
+          <TabsTrigger className="cursor-pointer" value="orders">
+            Import Orders
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="customers" className="space-y-6">

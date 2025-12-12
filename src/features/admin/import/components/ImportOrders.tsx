@@ -22,6 +22,7 @@ import {
   Loader2,
   CheckCircle2,
   XCircle,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -32,6 +33,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 interface OrderRow {
   id: string;
@@ -62,6 +71,7 @@ export function ImportOrders() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isInstructionsOpen, setIsInstructionsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -163,7 +173,7 @@ export function ImportOrders() {
         "Source",
         "Payment Method",
         "Packing Note",
-        "Delivery Note",
+        "Order Notes",
         "Staff Note",
         "District",
         "Thana",
@@ -186,7 +196,7 @@ export function ImportOrders() {
         "",
         "",
         "",
-        "Dhaka",
+        "Dhaka City",
         "Uttara",
       ],
       [
@@ -207,7 +217,7 @@ export function ImportOrders() {
         "",
         "",
         "",
-        "Dhaka",
+        "Dhaka City",
         "Banani",
       ],
       [
@@ -228,7 +238,7 @@ export function ImportOrders() {
         "",
         "",
         "",
-        "Dhaka",
+        "Dhaka City",
         "Badda",
       ],
     ];
@@ -391,14 +401,107 @@ export function ImportOrders() {
               Upload an Excel file to import multiple orders at once
             </p>
           </div>
-          <Button
-            variant="outline"
-            className="bg-gradient-to-bl from-blue-100 to-purple-50"
-            onClick={downloadExample}
-          >
-            <Download className=" h-4 w-4" />
-            Download Example
-          </Button>
+          <div className="flex gap-2">
+            <Dialog
+              open={isInstructionsOpen}
+              onOpenChange={setIsInstructionsOpen}
+            >
+              <DialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="bg-gradient-to-br from-blue-50 to-indigo-50"
+                >
+                  <Info className="h-4 w-4" />
+                  📋 Important Instructions
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <AlertCircle className="h-5 w-5 text-blue-600" />
+                    Import Instructions
+                  </DialogTitle>
+                  <DialogDescription>
+                    Follow these guidelines to ensure successful order import
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <div className="flex gap-3 p-3 bg-blue-50 rounded-lg">
+                      <span className="text-2xl">🛍️</span>
+                      <div>
+                        <strong className="text-sm">Multiple Products:</strong>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Use pipe-separated SKUs (e.g., SKU-123|SKU-456)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3 p-3 bg-purple-50 rounded-lg">
+                      <span className="text-2xl">🔢</span>
+                      <div>
+                        <strong className="text-sm">
+                          Quantities & Prices:
+                        </strong>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Use pipe-separated values for multiple products (e.g.,
+                          1|3 and 100|200)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3 p-3 bg-green-50 rounded-lg">
+                      <span className="text-2xl">📅</span>
+                      <div>
+                        <strong className="text-sm">Date Format:</strong>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Use DD/MM/YYYY format (e.g., 15/12/2024)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3 p-3 bg-yellow-50 rounded-lg">
+                      <span className="text-2xl">📱</span>
+                      <div>
+                        <strong className="text-sm">Phone Number:</strong>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          10 or 11 digits (will be automatically formatted to
+                          +880 format)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3 p-3 bg-orange-50 rounded-lg">
+                      <span className="text-2xl">✅</span>
+                      <div>
+                        <strong className="text-sm">Status:</strong>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Use: Pending, Confirmed, Processing, Delivered,
+                          Completed, etc.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3 p-3 bg-red-50 rounded-lg">
+                      <span className="text-2xl">🚫</span>
+                      <div>
+                        <strong className="text-sm">
+                          Duplicate Invoice IDs:
+                        </strong>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Each Invoice ID must be unique. Orders with existing
+                          Invoice IDs will be rejected.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+            <Button
+              variant="outline"
+              className="bg-gradient-to-bl from-blue-100 to-purple-50"
+              onClick={downloadExample}
+            >
+              <Download className="h-4 w-4" />
+              Download Example
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -430,36 +533,6 @@ export function ImportOrders() {
             )}
           </Button>
         </div>
-
-        {/* Instructions */}
-        <Alert className="bg-gradient-to-br from-yellow-50 to-white">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Import Instructions</AlertTitle>
-          <AlertDescription className="text-sm space-y-1 mt-2">
-            <ul className="list-disc list-inside space-y-1">
-              <li>
-                <strong>Multiple Products:</strong> Use pipe-separated SKUs
-                (e.g., SKU-123|SKU-456)
-              </li>
-              <li>
-                <strong>Quantities & Prices:</strong> Use pipe-separated values
-                for multiple products (e.g., 1|3 and 100|200)
-              </li>
-              <li>
-                <strong>Date Format:</strong> Use DD/MM/YYYY format (e.g.,
-                15/12/2024)
-              </li>
-              <li>
-                <strong>Phone Number:</strong> 10 or 11 digits (will be
-                automatically formatted to +880 format)
-              </li>
-              <li>
-                <strong>Status:</strong> Use: Pending, Confirmed, Processing,
-                Delivered, Completed, etc.
-              </li>
-            </ul>
-          </AlertDescription>
-        </Alert>
 
         {/* Active Orders Table */}
         {activeOrders.length > 0 && (
@@ -498,19 +571,36 @@ export function ImportOrders() {
               </div>
             </div>
 
-            <div className="border rounded-lg overflow-x-auto">
+            <div className="border rounded-lg overflow-x-auto max-w-full">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Invoice ID</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Qty</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="min-w-[120px]">Invoice ID</TableHead>
+                    <TableHead className="min-w-[100px]">Date</TableHead>
+                    <TableHead className="min-w-[150px]">
+                      Customer Name
+                    </TableHead>
+                    <TableHead className="min-w-[130px]">Phone</TableHead>
+                    <TableHead className="min-w-[200px]">Address</TableHead>
+                    <TableHead className="min-w-[150px]">SKU</TableHead>
+                    <TableHead className="min-w-[200px]">Products</TableHead>
+                    <TableHead className="min-w-[80px]">Qty</TableHead>
+                    <TableHead className="min-w-[100px]">Prices</TableHead>
+                    <TableHead className="min-w-[120px]">Shipping</TableHead>
+                    <TableHead className="min-w-[100px]">Discount</TableHead>
+                    <TableHead className="min-w-[100px]">Status</TableHead>
+                    <TableHead className="min-w-[120px]">Source</TableHead>
+                    <TableHead className="min-w-[130px]">Payment</TableHead>
+                    <TableHead className="min-w-[100px]">District</TableHead>
+                    <TableHead className="min-w-[100px]">Thana</TableHead>
+                    <TableHead className="min-w-[150px]">
+                      Packing Note
+                    </TableHead>
+                    <TableHead className="min-w-[150px]">Order Notes</TableHead>
+                    <TableHead className="min-w-[150px]">Staff Note</TableHead>
+                    <TableHead className="text-right sticky right-0 bg-background min-w-[80px]">
+                      Actions
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -519,7 +609,7 @@ export function ImportOrders() {
                       key={order.id}
                       className={order.errors ? "bg-destructive/10" : ""}
                     >
-                      <TableCell className="font-medium">
+                      <TableCell className="font-medium min-w-[120px]">
                         {order.invoice_id}
                         {order.errors && (
                           <TooltipProvider>
@@ -541,20 +631,73 @@ export function ImportOrders() {
                           </TooltipProvider>
                         )}
                       </TableCell>
-                      <TableCell>{order.date}</TableCell>
-                      <TableCell>{order.customer_name}</TableCell>
-                      <TableCell>{order.customer_mobile}</TableCell>
-                      <TableCell>
+                      <TableCell className="min-w-[100px]">
+                        {order.date}
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        {order.customer_name}
+                      </TableCell>
+                      <TableCell className="min-w-[130px]">
+                        {order.customer_mobile}
+                      </TableCell>
+                      <TableCell className="min-w-[200px]">
+                        <span className="text-xs">
+                          {order.customer_address}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
                         <span className="text-xs">{order.sku}</span>
                       </TableCell>
-                      <TableCell>{order.quantities}</TableCell>
-                      <TableCell>৳{order.prices}</TableCell>
-                      <TableCell>
+                      <TableCell className="min-w-[200px]">
+                        <span className="text-xs">{order.products}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[80px]">
+                        {order.quantities}
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        ৳{order.prices}
+                      </TableCell>
+                      <TableCell className="min-w-[120px]">
+                        ৳{order.shipping_charge}
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        ৳{order.discount || "0"}
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
                         <Badge variant={getStatusBadgeVariant(order.status)}>
                           {order.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="min-w-[120px]">
+                        <span className="text-xs">{order.source || "-"}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[130px]">
+                        <span className="text-xs">
+                          {order.payment_method || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        <span className="text-xs">{order.district || "-"}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        <span className="text-xs">{order.thana || "-"}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        <span className="text-xs">
+                          {order.packing_note || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        <span className="text-xs">
+                          {order.delivery_note || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        <span className="text-xs">
+                          {order.staff_note || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right sticky right-0 bg-background min-w-[80px]">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -577,29 +720,109 @@ export function ImportOrders() {
             <h3 className="text-lg font-semibold text-muted-foreground">
               Removed Orders ({removedOrders.length})
             </h3>
-            <div className="border rounded-lg overflow-x-auto">
+            <div className="border rounded-lg overflow-x-auto max-w-full">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Invoice ID</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="min-w-[120px]">Invoice ID</TableHead>
+                    <TableHead className="min-w-[100px]">Date</TableHead>
+                    <TableHead className="min-w-[150px]">
+                      Customer Name
+                    </TableHead>
+                    <TableHead className="min-w-[130px]">Phone</TableHead>
+                    <TableHead className="min-w-[200px]">Address</TableHead>
+                    <TableHead className="min-w-[150px]">SKU</TableHead>
+                    <TableHead className="min-w-[200px]">Products</TableHead>
+                    <TableHead className="min-w-[80px]">Qty</TableHead>
+                    <TableHead className="min-w-[100px]">Prices</TableHead>
+                    <TableHead className="min-w-[120px]">Shipping</TableHead>
+                    <TableHead className="min-w-[100px]">Discount</TableHead>
+                    <TableHead className="min-w-[100px]">Status</TableHead>
+                    <TableHead className="min-w-[120px]">Source</TableHead>
+                    <TableHead className="min-w-[130px]">Payment</TableHead>
+                    <TableHead className="min-w-[100px]">District</TableHead>
+                    <TableHead className="min-w-[100px]">Thana</TableHead>
+                    <TableHead className="min-w-[150px]">
+                      Packing Note
+                    </TableHead>
+                    <TableHead className="min-w-[150px]">Order Notes</TableHead>
+                    <TableHead className="min-w-[150px]">Staff Note</TableHead>
+                    <TableHead className="text-right sticky right-0 bg-background min-w-[80px]">
+                      Actions
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {removedOrders.map((order) => (
                     <TableRow key={order.id} className="opacity-50">
-                      <TableCell className="font-medium">
+                      <TableCell className="font-medium min-w-[120px]">
                         {order.invoice_id}
                       </TableCell>
-                      <TableCell>{order.customer_name}</TableCell>
-                      <TableCell>{order.customer_mobile}</TableCell>
-                      <TableCell>
+                      <TableCell className="min-w-[100px]">
+                        {order.date}
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        {order.customer_name}
+                      </TableCell>
+                      <TableCell className="min-w-[130px]">
+                        {order.customer_mobile}
+                      </TableCell>
+                      <TableCell className="min-w-[200px]">
+                        <span className="text-xs">
+                          {order.customer_address}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        <span className="text-xs">{order.sku}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[200px]">
+                        <span className="text-xs">{order.products}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[80px]">
+                        {order.quantities}
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        ৳{order.prices}
+                      </TableCell>
+                      <TableCell className="min-w-[120px]">
+                        ৳{order.shipping_charge}
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        ৳{order.discount || "0"}
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
                         <Badge variant="outline">{order.status}</Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="min-w-[120px]">
+                        <span className="text-xs">{order.source || "-"}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[130px]">
+                        <span className="text-xs">
+                          {order.payment_method || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        <span className="text-xs">{order.district || "-"}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        <span className="text-xs">{order.thana || "-"}</span>
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        <span className="text-xs">
+                          {order.packing_note || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        <span className="text-xs">
+                          {order.delivery_note || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="min-w-[150px]">
+                        <span className="text-xs">
+                          {order.staff_note || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right sticky right-0 bg-background min-w-[80px]">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -619,7 +842,6 @@ export function ImportOrders() {
         {/* Empty State */}
         {orders.length === 0 && !isLoading && (
           <div className="text-center py-12 text-muted-foreground">
-            <Upload className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>No orders loaded. Upload an Excel file to get started.</p>
           </div>
         )}
