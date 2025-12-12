@@ -12,6 +12,10 @@ import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
 import mongoose from "mongoose";
 import { connectToDatabase } from "@/database/db";
 import { env } from "@/config";
+import {
+  bangladeshCities,
+  thanasByCity,
+} from "@/features/client/product/lib/bangladesh-locations";
 
 // Helper function to normalize phone number
 function normalizePhoneNumber(phone: string): string {
@@ -190,6 +194,18 @@ export async function POST(request: NextRequest) {
             field: "invoice_id",
             message: "Invoice ID is required",
           });
+        } else {
+          // Check if invoice ID already exists
+          const existingOrder = await OrderModel.findOne({
+            invoice_id: orderData.invoice_id.trim(),
+          });
+          if (existingOrder) {
+            rowErrors.push({
+              row: rowNumber,
+              field: "invoice_id",
+              message: `Invoice ID ${orderData.invoice_id} already exists in the system`,
+            });
+          }
         }
         if (!orderData.date?.trim()) {
           rowErrors.push({
@@ -246,6 +262,35 @@ export async function POST(request: NextRequest) {
             field: "status",
             message: "Status is required",
           });
+        }
+
+        // Validate district and thana if provided
+        if (orderData.district?.trim()) {
+          const district = orderData.district.trim();
+          const validDistrict = bangladeshCities.find(
+            (city) => city.toLowerCase() === district.toLowerCase()
+          );
+          if (!validDistrict) {
+            rowErrors.push({
+              row: rowNumber,
+              field: "district",
+              message: `Invalid district: ${district}. Please use a valid district from Bangladesh.`,
+            });
+          } else if (orderData.thana?.trim()) {
+            // Validate thana if district is valid
+            const thana = orderData.thana.trim();
+            const validThanas = thanasByCity[validDistrict] || [];
+            const isValidThana = validThanas.some(
+              (t) => t.toLowerCase() === thana.toLowerCase()
+            );
+            if (!isValidThana) {
+              rowErrors.push({
+                row: rowNumber,
+                field: "thana",
+                message: `Invalid thana: ${thana} for district ${validDistrict}.`,
+              });
+            }
+          }
         }
 
         if (rowErrors.length > 0) {
@@ -430,9 +475,23 @@ export async function POST(request: NextRequest) {
 
         // Determine delivery location based on district
         let deliveryLocation = "outside_dhaka";
-        if (orderData.district?.toLowerCase().includes("dhaka")) {
+        const normalizedDistrict = orderData.district?.trim() || "";
+        if (
+          normalizedDistrict.toLowerCase().includes("dhaka") ||
+          normalizedDistrict === "Dhaka City" ||
+          normalizedDistrict === "Dhaka Sub-Urban"
+        ) {
           deliveryLocation = "inside_dhaka";
         }
+
+        // Calculate payment amounts based on order status
+        // For pending, processing, confirmed - keep as unpaid
+        // For all other statuses - mark as fully paid
+        const unpaidStatuses = ["pending", "processing", "confirmed"];
+        const isPaidOrder = !unpaidStatuses.includes(normalizedStatus);
+        const paidAmount = isPaidOrder ? grandTotal : 0;
+        const dueAmount = isPaidOrder ? 0 : grandTotal;
+        const paymentStatus = isPaidOrder ? "paid" : "unpaid";
 
         // Create order within a transaction
         const mongoSession = await mongoose.startSession();
@@ -447,7 +506,7 @@ export async function POST(request: NextRequest) {
                 customer: customer._id,
                 shipping_address: orderData.customer_address,
                 address: orderData.customer_address,
-                district: orderData.district || "",
+                district: normalizedDistrict,
                 thana: orderData.thana || "",
                 order_status: normalizedStatus,
                 order_type: "dashboard" as
@@ -456,12 +515,14 @@ export async function POST(request: NextRequest) {
                   | "pre_order"
                   | "dashboard",
                 payment_method: null,
-                payment_status: "unpaid",
+                payment_status: paymentStatus as "paid" | "unpaid" | "partial",
                 subtotal,
                 shipping_charge: shippingCharge,
                 discount_type: "none" as "percentage" | "amount" | "none",
                 discount_amount: discount,
                 grand_total: grandTotal,
+                paid_amount: paidAmount,
+                due_amount: dueAmount,
                 delivery_location: deliveryLocation as
                   | "inside_dhaka"
                   | "outside_dhaka",

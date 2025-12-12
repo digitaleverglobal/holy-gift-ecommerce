@@ -12,7 +12,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Phone, Mail, MapPin, User, Copy } from "lucide-react";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Phone,
+  Mail,
+  MapPin,
+  User,
+  Copy,
+  Check,
+  ChevronsUpDown,
+} from "lucide-react";
 import { copyToClipboard } from "@/utils/copyUtils";
 import {
   ShippingInformationCardRef,
@@ -23,6 +44,7 @@ import {
   bangladeshCities,
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
+import { cn } from "@/lib/utils";
 
 // API response interfaces
 
@@ -77,6 +99,8 @@ export const ShippingInformationCard = forwardRef<
     dropdownData.orderTags
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [districtOpen, setDistrictOpen] = useState(false);
+  const [thanaOpen, setThanaOpen] = useState(false);
 
   // Helper function to extract ID from object or return string
   const extractId = (value: any): string => {
@@ -259,80 +283,119 @@ export const ShippingInformationCard = forwardRef<
             <Label className="text-sm font-medium text-gray-700">
               District
             </Label>
-            <Select
-              value={formData.shippingAddress.district}
-              onValueChange={(value) =>
-                handleInputChange("shippingAddress", "district", value)
-              }
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select district" />
-              </SelectTrigger>
-              <SelectContent>
-                {bangladeshCities.map((city) => (
-                  <SelectItem key={city} value={city}>
-                    {city}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={districtOpen}
+                  className="w-full justify-between"
+                >
+                  {formData.shippingAddress.district || "Select district..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[300px] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Search district..." />
+                  <CommandList>
+                    <CommandEmpty>No district found.</CommandEmpty>
+                    <CommandGroup>
+                      {bangladeshCities.map((city) => (
+                        <CommandItem
+                          key={city}
+                          value={city}
+                          onSelect={(currentValue) => {
+                            handleInputChange(
+                              "shippingAddress",
+                              "district",
+                              currentValue ===
+                                formData.shippingAddress.district.toLowerCase()
+                                ? ""
+                                : city
+                            );
+                            setDistrictOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              formData.shippingAddress.district === city
+                                ? "opacity-100"
+                                : "opacity-0"
+                            )}
+                          />
+                          {city}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Thana */}
           <div className="space-y-2">
             <Label className="text-sm font-medium text-gray-700">Thana</Label>
-            <Select
-              value={formData.shippingAddress.thana}
-              onValueChange={(value) =>
-                handleInputChange("shippingAddress", "thana", value)
-              }
-              disabled={
-                !formData.shippingAddress.district ||
-                availableThanas.length === 0
-              }
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue
-                  placeholder={
-                    formData.shippingAddress.district
-                      ? "Select thana"
-                      : "Select district first"
+            <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={thanaOpen}
+                  className="w-full justify-between"
+                  disabled={
+                    !formData.shippingAddress.district ||
+                    availableThanas.length === 0
                   }
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {availableThanas.map((thana) => (
-                  <SelectItem key={thana} value={thana}>
-                    {thana}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                >
+                  {formData.shippingAddress.thana ||
+                    (formData.shippingAddress.district
+                      ? "Select thana..."
+                      : "Select district first")}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[300px] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Search thana..." />
+                  <CommandList>
+                    <CommandEmpty>No thana found.</CommandEmpty>
+                    <CommandGroup>
+                      {availableThanas.map((thana) => (
+                        <CommandItem
+                          key={thana}
+                          value={thana}
+                          onSelect={(currentValue) => {
+                            handleInputChange(
+                              "shippingAddress",
+                              "thana",
+                              currentValue ===
+                                formData.shippingAddress.thana.toLowerCase()
+                                ? ""
+                                : thana
+                            );
+                            setThanaOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              formData.shippingAddress.thana === thana
+                                ? "opacity-100"
+                                : "opacity-0"
+                            )}
+                          />
+                          {thana}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
-
-          {/* District */}
-          {/* <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">
-              District
-            </Label>
-            <Select
-              value={formData.shippingAddress.district}
-              onValueChange={(value) =>
-                handleInputChange("shippingAddress", "district", value)
-              }
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select district" />
-              </SelectTrigger>
-              <SelectContent>
-                {BANGLADESH_DISTRICTS.map((district) => (
-                  <SelectItem key={district} value={district}>
-                    {district}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div> */}
 
           {/* Total Orders */}
           <div className="space-y-2">
