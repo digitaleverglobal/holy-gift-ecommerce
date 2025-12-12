@@ -132,9 +132,10 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
               variant="ghost"
               className="h-9 px-1 sm:px-2 gap-1 sm:gap-2 hover:bg-transparent"
             >
-              <Avatar className="h-10 w-10">
+              <Avatar className="h-9 w-9">
                 <AvatarImage
-                  src={getFullUrl(user?.image ?? "") ?? "/noavatar.jpg"}
+                  src={user?.image ? getFullUrl(user.image) : "/noavatar.jpg"}
+                  className="object-cover border-2 border-white rounded-full"
                 />
                 <AvatarFallback className="bg-[#3b82f6] text-white">
                   {user?.name ? user.name.charAt(0).toUpperCase() : "U"}

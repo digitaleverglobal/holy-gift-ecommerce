@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface SidebarProps {
   user: IUserSession;
@@ -292,10 +293,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex items-center gap-2">
               <Avatar className="h-7 w-7">
                 <AvatarImage
-                  src={
-                    user?.image ??
-                    "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg"
-                  }
+                  src={user?.image ? getFullUrl(user.image) : "/noavatar.jpg"}
+                  className="object-cover border-2 border-white rounded-full"
                 />
                 <AvatarFallback className="bg-[#3b82f6] text-white">
                   {user?.name ? user.name.charAt(0).toUpperCase() : "U"}

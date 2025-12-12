@@ -55,6 +55,7 @@ interface OrderRow {
   prices: string;
   shipping_charge: string;
   discount?: string;
+  due_amount?: string;
   status: string;
   source?: string;
   payment_method?: string;
@@ -89,7 +90,7 @@ export function ImportOrders() {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = XLSX.read(data, { type: "array", cellDates: true });
+        const workbook = XLSX.read(data, { type: "array", cellDates: false });
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
         const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
@@ -111,14 +112,15 @@ export function ImportOrders() {
             prices: row[8]?.toString() || "",
             shipping_charge: row[9]?.toString() || "0",
             discount: row[10]?.toString() || "0",
-            status: row[11]?.toString() || "pending",
-            source: row[12]?.toString() || "",
-            payment_method: row[13]?.toString() || "",
-            packing_note: row[14]?.toString() || "",
-            delivery_note: row[15]?.toString() || "",
-            staff_note: row[16]?.toString() || "",
-            district: row[17]?.toString() || "",
-            thana: row[18]?.toString() || "",
+            due_amount: row[11]?.toString() || "0",
+            status: row[12]?.toString() || "pending",
+            source: row[13]?.toString() || "",
+            payment_method: row[14]?.toString() || "",
+            packing_note: row[15]?.toString() || "",
+            delivery_note: row[16]?.toString() || "",
+            staff_note: row[17]?.toString() || "",
+            district: row[18]?.toString() || "",
+            thana: row[19]?.toString() || "",
             isRemoved: false,
           }));
 
@@ -137,10 +139,6 @@ export function ImportOrders() {
 
   // Helper function to format Excel date
   const formatExcelDate = (value: any): string => {
-    if (value instanceof Date) {
-      return value.toLocaleDateString("en-GB"); // DD/MM/YYYY format
-    }
-
     // If it's a string, return as is
     if (typeof value === "string") {
       return value;
@@ -148,8 +146,20 @@ export function ImportOrders() {
 
     // If it's an Excel serial number
     if (typeof value === "number") {
-      const date = new Date((value - 25569) * 86400 * 1000);
-      return date.toLocaleDateString("en-GB");
+      // Excel date serial number to UTC date
+      const utcDate = new Date(Math.round((value - 25569) * 86400 * 1000));
+      const day = String(utcDate.getUTCDate()).padStart(2, "0");
+      const month = String(utcDate.getUTCMonth() + 1).padStart(2, "0");
+      const year = utcDate.getUTCFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    if (value instanceof Date) {
+      // Extract date components using UTC to avoid timezone shifts
+      const day = String(value.getUTCDate()).padStart(2, "0");
+      const month = String(value.getUTCMonth() + 1).padStart(2, "0");
+      const year = value.getUTCFullYear();
+      return `${day}/${month}/${year}`;
     }
 
     return value?.toString() || "";
@@ -169,6 +179,7 @@ export function ImportOrders() {
         "Prices*",
         "Shipping Charge*",
         "Discount",
+        "Due Amount",
         "Status*",
         "Source",
         "Payment Method",
@@ -190,6 +201,7 @@ export function ImportOrders() {
         "100",
         "100",
         "",
+        "200",
         "Pending",
         "",
         "bkash",
@@ -210,6 +222,7 @@ export function ImportOrders() {
         "3",
         "250",
         "0",
+        "",
         "",
         "Confirmed",
         "Wordpress",
@@ -232,6 +245,7 @@ export function ImportOrders() {
         "266|100",
         "60",
         "",
+        "0",
         "Completed",
         "Landing Page",
         "sslcommerz",
@@ -258,11 +272,12 @@ export function ImportOrders() {
       { wch: 12 }, // Prices
       { wch: 15 }, // Shipping
       { wch: 10 }, // Discount
+      { wch: 12 }, // Due Amount
       { wch: 12 }, // Status
       { wch: 15 }, // Source
       { wch: 15 }, // Payment
       { wch: 20 }, // Packing Note
-      { wch: 20 }, // Delivery Note
+      { wch: 20 }, // Order Notes
       { wch: 20 }, // Staff Note
       { wch: 12 }, // District
       { wch: 12 }, // Thana
@@ -588,6 +603,7 @@ export function ImportOrders() {
                     <TableHead className="min-w-[100px]">Prices</TableHead>
                     <TableHead className="min-w-[120px]">Shipping</TableHead>
                     <TableHead className="min-w-[100px]">Discount</TableHead>
+                    <TableHead className="min-w-[100px]">Due Amount</TableHead>
                     <TableHead className="min-w-[100px]">Status</TableHead>
                     <TableHead className="min-w-[120px]">Source</TableHead>
                     <TableHead className="min-w-[130px]">Payment</TableHead>
@@ -664,6 +680,9 @@ export function ImportOrders() {
                         ৳{order.discount || "0"}
                       </TableCell>
                       <TableCell className="min-w-[100px]">
+                        ৳{order.due_amount || "0"}
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
                         <Badge variant={getStatusBadgeVariant(order.status)}>
                           {order.status}
                         </Badge>
@@ -737,6 +756,7 @@ export function ImportOrders() {
                     <TableHead className="min-w-[100px]">Prices</TableHead>
                     <TableHead className="min-w-[120px]">Shipping</TableHead>
                     <TableHead className="min-w-[100px]">Discount</TableHead>
+                    <TableHead className="min-w-[100px]">Due Amount</TableHead>
                     <TableHead className="min-w-[100px]">Status</TableHead>
                     <TableHead className="min-w-[120px]">Source</TableHead>
                     <TableHead className="min-w-[130px]">Payment</TableHead>
@@ -789,6 +809,9 @@ export function ImportOrders() {
                       </TableCell>
                       <TableCell className="min-w-[100px]">
                         ৳{order.discount || "0"}
+                      </TableCell>
+                      <TableCell className="min-w-[100px]">
+                        ৳{order.due_amount || "0"}
                       </TableCell>
                       <TableCell className="min-w-[100px]">
                         <Badge variant="outline">{order.status}</Badge>
