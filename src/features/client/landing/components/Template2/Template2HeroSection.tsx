@@ -207,18 +207,20 @@ function FeaturedProductCard({ product }: { product: Product }) {
     <Link href={`/products/${product.slug}`}>
       <div className="group bg-white/90 backdrop-blur-sm rounded-lg p-3 border border-gray-300 hover:border-amber-500 hover:shadow-md transition-all duration-300 cursor-pointer">
         <div className="flex items-center space-x-3">
-          {image && (
-            <div className="relative overflow-hidden rounded-lg flex-shrink-0">
+          <div className="relative overflow-hidden rounded-lg flex-shrink-0 w-16 h-16 bg-gray-100 flex items-center justify-center">
+            {image ? (
               <Image
                 src={getFullUrl(image)}
                 alt={product.title}
-                width={60}
-                height={60}
-                className="object-cover max-h-16 transition-transform duration-300 group-hover:scale-110"
+                width={64}
+                height={64}
+                className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-110"
                 loading="lazy"
               />
-            </div>
-          )}
+            ) : (
+              <Package className="w-6 h-6 text-gray-300" />
+            )}
+          </div>
           <div className="flex-1 min-w-0">
             <h3 className="font-medium text-gray-800 line-clamp-2 text-sm mb-1 group-hover:text-amber-600 transition-colors">
               {product.title}
@@ -281,19 +283,20 @@ function HeroBannerDisplay({
   const hasProducts = product1 || product2 || product3;
 
   return (
-    <div className="relative w-full h-[170px] md:h-[400px] group">
+    <div className="relative w-full h-auto md:h-[400px] group p-2 overflow-hidden">
       <Image
         src={getFullUrl(heroSection.banner_image) || "/placeholder.svg"}
         alt="Hero Banner"
-        fill
-        className="object-contain"
+        width={1200}
+        height={400}
+        className="w-full h-auto md:h-full object-cover rounded-lg"
         priority
         sizes="(max-width: 768px) 100vw, 60vw"
       />
 
       {hasProducts && (
-        <div className="absolute bottom-[-150px] md:bottom-[-40px] left-6 right-6 z-10">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="md:absolute md:bottom-0 left-0 md:left-6 right-0 md:right-6 z-10 px-4 md:px-0 mt-4 md:mt-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {product1 && <FeaturedProductCard product={product1} />}
             {product2 && <FeaturedProductCard product={product2} />}
             {product3 && <FeaturedProductCard product={product3} />}

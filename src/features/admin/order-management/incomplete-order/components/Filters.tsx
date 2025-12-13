@@ -13,6 +13,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ReusableSelect } from "../../orders/components/ReusableSelect";
 import { useIncompleteOrderFilterStore } from "../utils/incomplete-filter-store";
 import { incompleteOrderStatusEnums } from "../utils/constants";
+import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
 const incompleteStatus = ["all", ...incompleteOrderStatusEnums];
 const incompleteStatusObj = incompleteStatus.map((val) => ({
@@ -144,20 +146,24 @@ const Filters = ({ employee }: { employee: any[] }) => {
                 />
               </div>
               {/* Employee Filter */}
-              <div>
-                <h5>Employee</h5>
-                <ReusableSelect
-                  options={[
-                    { value: "all", label: "All" },
-                    { value: "unassigned", label: "Unassigned" },
-                    ...employee,
-                  ]}
-                  value={selectedEmployee}
-                  className="w-full"
-                  onChange={(data) => setEmployee(data)}
-                  placeholder="Select Employee"
-                />
-              </div>
+              <StrictUserPermissionsWrapper
+                permission={PERMISSIONS.INCOMPLETE_ORDER.SEARCH_BY_EMPLOYEE}
+              >
+                <div>
+                  <h5>Employee</h5>
+                  <ReusableSelect
+                    options={[
+                      { value: "all", label: "All" },
+                      { value: "unassigned", label: "Unassigned" },
+                      ...employee,
+                    ]}
+                    value={selectedEmployee}
+                    className="w-full"
+                    onChange={(data) => setEmployee(data)}
+                    placeholder="Select Employee"
+                  />
+                </div>
+              </StrictUserPermissionsWrapper>
             </div>
           </AccordionContent>
         </AccordionItem>
