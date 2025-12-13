@@ -570,7 +570,9 @@ function CampaignCard({
                     campaign.description,
                     "description"
                   )}`}
-                  dangerouslySetInnerHTML={{ __html: campaign.description }}
+                  dangerouslySetInnerHTML={{
+                    __html: String(campaign.description),
+                  }}
                 />
               )}
 
@@ -815,7 +817,9 @@ function CampaignCard({
                         campaign.description,
                         "description"
                       )}`}
-                      dangerouslySetInnerHTML={{ __html: campaign.description }}
+                      dangerouslySetInnerHTML={{
+                        __html: String(campaign.description),
+                      }}
                     />
                   )}
 
@@ -1678,7 +1682,9 @@ function CampaignCard({
                         campaign.description,
                         "description"
                       )}`}
-                      dangerouslySetInnerHTML={{ __html: campaign.description }}
+                      dangerouslySetInnerHTML={{
+                        __html: String(campaign.description),
+                      }}
                     />
                   )}
 

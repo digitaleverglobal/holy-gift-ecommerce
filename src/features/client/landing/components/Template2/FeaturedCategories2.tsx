@@ -44,7 +44,7 @@ const CategoryCard = ({ category }: { category: Category }) => {
               <p
                 className="text-sm text-gray-600 truncate"
                 dangerouslySetInnerHTML={{
-                  __html: category.description || "Explore products",
+                  __html: String(category.description || "Explore products"),
                 }}
               />
             </div>

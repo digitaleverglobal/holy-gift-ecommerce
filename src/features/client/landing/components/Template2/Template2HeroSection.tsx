@@ -182,7 +182,9 @@ function CategoryListDisplay({ categories }: { categories: ICategory[] }) {
               </h3>
               <div
                 className="text-sm text-gray-600 line-clamp-1 overflow-hidden"
-                dangerouslySetInnerHTML={{ __html: category.description }}
+                dangerouslySetInnerHTML={{
+                  __html: String(category.description || ""),
+                }}
               />
             </div>
             <ChevronRight className="w-4 h-4 text-gray-600 group-hover:text-amber-600 group-hover:translate-x-1 transition-all duration-200" />
