@@ -9,6 +9,7 @@ import TrustBadge from "./components/TrustBadge";
 import WhatsAppFloat from "@/components/Shared/WhatsAppFloat";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import ContactSupportCTA from "./components/ContactSupportCTA";
+import { CampaignSection2 } from "./components/Template2/CampaignSection2";
 
 const Template1: React.FC = async () => {
   // Fetch site configuration for WhatsApp number
@@ -39,7 +40,8 @@ const Template1: React.FC = async () => {
           </div>
         </div>
         <div className="w-full md:max-w-5/6 mx-auto">
-          <CampaignSection />
+          {/* <CampaignSection /> */}
+          <CampaignSection2 />
 
           <BestDeals />
 

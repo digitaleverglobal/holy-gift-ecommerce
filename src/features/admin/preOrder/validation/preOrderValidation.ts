@@ -7,6 +7,7 @@ export const preOrderValidationSchema = z.object({
     alternative_phone: z.string().optional(),
     address: z.string().min(1, "Address is required"),
     district: z.string().min(1, "District is required"),
+    thana: z.string().optional(),
   }),
   items: z
     .array(
@@ -50,6 +51,7 @@ export const preOrderEditValidationSchema = z.object({
     alternative_phone: z.string().optional(),
     address: z.string().min(1, "Address is required"),
     district: z.string().min(1, "District is required"),
+    thana: z.string().optional(),
   }),
   items: z
     .array(

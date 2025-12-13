@@ -3,11 +3,7 @@ import {
   handleApiError,
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
-import {
-  AuthorizationError,
-  BadRequestError,
-  NotFoundError,
-} from "@/lib/errors/custom-errors";
+import { AuthorizationError, NotFoundError } from "@/lib/errors/custom-errors";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
@@ -19,7 +15,6 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { UserModel } from "@/features/auth/schema/user.schema";
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
-import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import handleZodError from "@/utils/handleZodError";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
@@ -34,6 +29,7 @@ const updatePreOrderSchema = z.object({
       alternative_phone: z.string().optional(),
       address: z.string().min(1, "Address is required"),
       district: z.string().min(1, "District is required"),
+      thana: z.string().optional(),
     })
     .optional(),
   items: z
@@ -78,7 +74,7 @@ export async function GET(
         path: "customer",
         model: CustomerModel,
         select:
-          "name phone alternative_phone email address district total_order total_completed_order",
+          "name phone alternative_phone email address district thana total_order total_completed_order",
       })
       .populate({
         path: "assigned_to",
@@ -140,10 +136,15 @@ export async function PUT(
     const { id } = params;
     const body = await request.json();
 
+    console.log("PUT Request Body:", JSON.stringify(body, null, 2));
+    console.log("Customer Data from body:", body.customer);
+
     const validated = await validateRequestBody(
       { json: async () => body } as any,
       updatePreOrderSchema
     );
+
+    console.log("Validated Data:", JSON.stringify(validated, null, 2));
 
     const preOrder = await PreOrderModel.findById(id);
     if (!preOrder) {
@@ -174,10 +175,18 @@ export async function PUT(
         });
       } else {
         // Update customer info
+        console.log("Updating customer with data:", {
+          name: customerData.name,
+          address: customerData.address,
+          district: customerData.district,
+          thana: customerData.thana,
+          alternative_phone: customerData.alternative_phone,
+        });
         await CustomerModel.findByIdAndUpdate(customer._id, {
           name: customerData.name,
           address: customerData.address,
           district: customerData.district,
+          thana: customerData.thana,
           alternative_phone: customerData.alternative_phone,
         });
       }
@@ -186,6 +195,7 @@ export async function PUT(
       updateData.customer = customer._id;
       updateData.shipping_address = customerData.address;
       updateData.district = customerData.district;
+      updateData.thana = customerData.thana;
     }
 
     // Handle items updates
@@ -243,7 +253,7 @@ export async function PUT(
       .populate({
         path: "customer",
         model: CustomerModel,
-        select: "name phone alternative_phone email address district",
+        select: "name phone alternative_phone email address district thana",
       })
       .populate({
         path: "assigned_to",

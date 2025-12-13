@@ -15,6 +15,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Table,
   TableBody,
   TableCell,
@@ -35,6 +48,8 @@ import {
   Phone,
   MapPin,
   Loader2,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -49,6 +64,7 @@ import {
 } from "../lib/api/preOrderClient";
 import { ProductSearch } from "./product-search";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
 
 // Bangladesh districts - same as POS OrderModal
 const districts = [
@@ -140,6 +156,7 @@ interface Customer {
   email?: string;
   address: string;
   district: string;
+  thana?: string;
   total_order: number;
   total_completed_order: number;
   notes?: string;
@@ -161,6 +178,8 @@ export default function PreOrderForm({
   );
   const [phoneSearchValue, setPhoneSearchValue] = useState("");
   const [showProductSearch, setShowProductSearch] = useState(false);
+  const [districtOpen, setDistrictOpen] = useState(false);
+  const [thanaOpen, setThanaOpen] = useState(false);
   const router = useRouter();
 
   const form = useForm({
@@ -172,6 +191,7 @@ export default function PreOrderForm({
         alternative_phone: "",
         address: "",
         district: "",
+        thana: "",
       },
       items: [],
       followup_date: "",
@@ -225,6 +245,7 @@ export default function PreOrderForm({
           );
           form.setValue("customer.address", foundCustomer.address);
           form.setValue("customer.district", foundCustomer.district);
+          form.setValue("customer.thana", foundCustomer.thana || "");
 
           toast.success("Customer found!");
         } else {
@@ -234,6 +255,7 @@ export default function PreOrderForm({
           form.setValue("customer.alternative_phone", "");
           form.setValue("customer.address", "");
           form.setValue("customer.district", "");
+          form.setValue("customer.thana", "");
         }
       } catch (error: any) {
         console.error("Error searching customer:", error);
@@ -329,7 +351,7 @@ export default function PreOrderForm({
 
   return (
     <div className="min-h-full  py-4">
-      <div className="max-w-7x space-y-8">
+      <div className="max-w-7x space-y-4">
         {/* Header Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center justify-between">
@@ -359,7 +381,7 @@ export default function PreOrderForm({
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           {/* Customer Information */}
-          <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden">
+          <Card className="bg-white shadow-none border rounded-xl overflow-hidden">
             <CardHeader className=" border-b border-slate-200">
               <CardTitle className="flex items-center gap-3 text-slate-800">
                 <div className="p-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white">
@@ -481,29 +503,136 @@ export default function PreOrderForm({
                   >
                     District *
                   </Label>
-                  <Select
-                    value={form.watch("customer.district")}
-                    onValueChange={(value) =>
-                      form.setValue("customer.district", value)
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select District" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {districts.map((district) => (
-                        <SelectItem key={district} value={district}>
-                          {district}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={districtOpen}
+                        className="w-full justify-between"
+                      >
+                        {form.watch("customer.district")
+                          ? districts.find(
+                              (district) =>
+                                district === form.watch("customer.district")
+                            )
+                          : "Select District"}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search district..." />
+                        <CommandList>
+                          <CommandEmpty>No district found.</CommandEmpty>
+                          <CommandGroup>
+                            {districts.map((district) => (
+                              <CommandItem
+                                key={district}
+                                value={district}
+                                onSelect={(currentValue) => {
+                                  form.setValue(
+                                    "customer.district",
+                                    currentValue ===
+                                      form.watch("customer.district")
+                                      ? ""
+                                      : district
+                                  );
+                                  setDistrictOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={`mr-2 h-4 w-4 ${
+                                    form.watch("customer.district") === district
+                                      ? "opacity-100"
+                                      : "opacity-0"
+                                  }`}
+                                />
+                                {district}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                   {form.formState.errors.customer?.district && (
                     <p className="text-sm text-red-600">
                       {form.formState.errors.customer.district.message}
                     </p>
                   )}
                 </div>
+
+                {form.watch("customer.district") && (
+                  <div>
+                    <Label htmlFor="thana" className="text-sm font-medium mb-1">
+                      Thana
+                    </Label>
+                    <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={thanaOpen}
+                          className="w-full justify-between"
+                        >
+                          {form.watch("customer.thana")
+                            ? thanasByCity[
+                                form.watch("customer.district")
+                              ]?.find(
+                                (thana) =>
+                                  thana === form.watch("customer.thana")
+                              )
+                            : "Select Thana"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0">
+                        <Command>
+                          <CommandInput placeholder="Search thana..." />
+                          <CommandList>
+                            <CommandEmpty>No thana found.</CommandEmpty>
+                            <CommandGroup>
+                              {(
+                                thanasByCity[form.watch("customer.district")] ||
+                                []
+                              ).map((thana) => (
+                                <CommandItem
+                                  key={thana}
+                                  value={thana}
+                                  onSelect={(currentValue) => {
+                                    form.setValue(
+                                      "customer.thana",
+                                      currentValue ===
+                                        form.watch("customer.thana")
+                                        ? ""
+                                        : thana
+                                    );
+                                    setThanaOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={`mr-2 h-4 w-4 ${
+                                      form.watch("customer.thana") === thana
+                                        ? "opacity-100"
+                                        : "opacity-0"
+                                    }`}
+                                  />
+                                  {thana}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    {form.formState.errors.customer?.thana && (
+                      <p className="text-sm text-red-600">
+                        {form.formState.errors.customer.thana.message}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {existingCustomer && (
                   <div>
@@ -523,7 +652,7 @@ export default function PreOrderForm({
           </Card>
 
           {/* Pre-order Details */}
-          <Card className="bg-white shadow-lg border rounded-xl overflow-hidden">
+          <Card className="bg-gradient-to-br from-yellow-50 to-white shadow-none border rounded-xl overflow-hidden">
             <CardHeader className=" border-b border-slate-200">
               <CardTitle className="flex items-center gap-3 text-slate-800">
                 <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-600 text-white">
@@ -609,7 +738,7 @@ export default function PreOrderForm({
           </Card>
 
           {/* Products */}
-          <Card className="bg-white shadow-lg border rounded-xl overflow-hidden">
+          <Card className="bg-white shadow-none border rounded-xl overflow-hidden">
             <CardHeader className=" border-b border-slate-200">
               <CardTitle className="flex items-center justify-between">
                 <div className="flex items-center gap-3 text-slate-800">

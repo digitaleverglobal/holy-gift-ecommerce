@@ -17,6 +17,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
   Form,
   FormControl,
   FormField,
@@ -33,22 +46,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
   Save,
-  ArrowLeft,
   Loader2,
   User,
   Package,
   Calendar,
-  FileText,
   Search,
   Trash2,
   Phone,
   MapPin,
-  Plus,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
 import { updatePreOrder } from "../lib/api/preOrderClient";
 import { preOrderEditValidationSchema } from "../validation/preOrderValidation";
@@ -56,74 +67,10 @@ import { searchCustomerByPhone } from "@/features/admin/preOrder/lib/api/preOrde
 import ProductSearch from "@/features/admin/purchase/components/ProductSearch";
 import Image from "next/image";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
+import { districts } from "../../orders/data/order";
 
 // Bangladesh districts - same as create form
-const districts = [
-  "Dhaka",
-  "Chittagong",
-  "Rajshahi",
-  "Sylhet",
-  "Barisal",
-  "Khulna",
-  "Rangpur",
-  "Mymensingh",
-  "Comilla",
-  "Feni",
-  "Brahmanbaria",
-  "Rangamati",
-  "Noakhali",
-  "Chandpur",
-  "Lakshmipur",
-  "Chattogram",
-  "Coxs Bazar",
-  "Bandarban",
-  "Khagrachhari",
-  "Bogura",
-  "Joypurhat",
-  "Naogaon",
-  "Natore",
-  "Nawabganj",
-  "Pabna",
-  "Sirajganj",
-  "Dinajpur",
-  "Gaibandha",
-  "Kurigram",
-  "Lalmonirhat",
-  "Nilphamari",
-  "Panchagarh",
-  "Thakurgaon",
-  "Habiganj",
-  "Moulvibazar",
-  "Sunamganj",
-  "Narsingdi",
-  "Gazipur",
-  "Shariatpur",
-  "Narayanganj",
-  "Tangail",
-  "Kishoreganj",
-  "Manikganj",
-  "Munshiganj",
-  "Faridpur",
-  "Gopalganj",
-  "Madaripur",
-  "Rajbari",
-  "Jhalokati",
-  "Patuakhali",
-  "Pirojpur",
-  "Barguna",
-  "Bagerhat",
-  "Chuadanga",
-  "Jessore",
-  "Jhenaidah",
-  "Kushtia",
-  "Magura",
-  "Meherpur",
-  "Narail",
-  "Satkhira",
-  "Jamalpur",
-  "Netrokona",
-  "Sherpur",
-];
 
 interface PreOrderEditFormProps {
   preOrderData: {
@@ -146,8 +93,18 @@ export default function PreOrderEditForm({
   const [existingCustomer, setExistingCustomer] = useState<any>(null);
   const [phoneSearchValue, setPhoneSearchValue] = useState("");
   const [showProductSearch, setShowProductSearch] = useState(false);
+  const [districtOpen, setDistrictOpen] = useState(false);
+  const [thanaOpen, setThanaOpen] = useState(false);
   const router = useRouter();
   const { preOrder, items } = preOrderData;
+
+  // Debug: Log preOrder data to check if thana is present
+  useEffect(() => {
+    console.log("PreOrder Data:", preOrder);
+    console.log("PreOrder Customer:", preOrder.customer);
+    console.log("PreOrder Thana:", preOrder.thana);
+    console.log("PreOrder District:", preOrder.district);
+  }, [preOrder]);
 
   const form = useForm({
     resolver: zodResolver(preOrderEditValidationSchema),
@@ -156,8 +113,9 @@ export default function PreOrderEditForm({
         name: preOrder.customer?.name || "",
         phone: preOrder.customer?.phone || "",
         alternative_phone: preOrder.customer?.alternative_phone || "",
-        address: preOrder.customer?.address || "",
-        district: preOrder.customer?.district || "",
+        address: preOrder.customer?.address || preOrder.shipping_address || "",
+        district: preOrder.district || preOrder.customer?.district || "",
+        thana: preOrder.thana || preOrder.customer?.thana || "",
       },
       items: items.map((item: any) => ({
         product_variant_id: item.product_variant_id._id,
@@ -227,6 +185,7 @@ export default function PreOrderEditForm({
           );
           form.setValue("customer.address", foundCustomer.address);
           form.setValue("customer.district", foundCustomer.district);
+          form.setValue("customer.thana", foundCustomer.thana || "");
 
           toast.success("Customer found!");
         } else {
@@ -236,6 +195,7 @@ export default function PreOrderEditForm({
           form.setValue("customer.alternative_phone", "");
           form.setValue("customer.address", "");
           form.setValue("customer.district", "");
+          form.setValue("customer.thana", "");
         }
       } catch (error: any) {
         console.error("Error searching customer:", error);
@@ -359,7 +319,7 @@ export default function PreOrderEditForm({
 
   return (
     <div className="min-h-full py-4">
-      <div className="max-w-7x space-y-8">
+      <div className="max-w-7x space-y-4">
         {/* Header Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center justify-between">
@@ -387,7 +347,7 @@ export default function PreOrderEditForm({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {/* Customer Information */}
-            <Card className="bg-white shadow-lg border-0 rounded-xl overflow-hidden">
+            <Card className="bg-white shadow border rounded-xl overflow-hidden">
               <CardHeader className=" border-b border-slate-200">
                 <CardTitle className="flex items-center gap-3 text-slate-800">
                   <div className="p-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white">
@@ -494,27 +454,152 @@ export default function PreOrderEditForm({
                         <FormLabel className="text-sm font-medium mb-1">
                           District *
                         </FormLabel>
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
+                        <Popover
+                          open={districtOpen}
+                          onOpenChange={setDistrictOpen}
                         >
-                          <FormControl>
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Select District" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {districts.map((district) => (
-                              <SelectItem key={district} value={district}>
-                                {district}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={districtOpen}
+                                className="w-full justify-between"
+                              >
+                                {form.watch("customer.district")
+                                  ? districts.find(
+                                      (district) =>
+                                        district ===
+                                        form.watch("customer.district")
+                                    )
+                                  : "Select District"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-full p-0">
+                            <Command>
+                              <CommandInput placeholder="Search district..." />
+                              <CommandList>
+                                <CommandEmpty>No district found.</CommandEmpty>
+                                <CommandGroup>
+                                  {districts.map((district) => (
+                                    <CommandItem
+                                      key={district}
+                                      value={district}
+                                      onSelect={(currentValue) => {
+                                        form.setValue(
+                                          "customer.district",
+                                          currentValue ===
+                                            form.watch("customer.district")
+                                            ? ""
+                                            : district
+                                        );
+                                        form.setValue("customer.thana", "");
+                                        setDistrictOpen(false);
+                                      }}
+                                    >
+                                      <Check
+                                        className={`mr-2 h-4 w-4 ${
+                                          form.watch("customer.district") ===
+                                          district
+                                            ? "opacity-100"
+                                            : "opacity-0"
+                                        }`}
+                                      />
+                                      {district}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+
+                  {form.watch("customer.district") && (
+                    <FormField
+                      control={form.control}
+                      name="customer.thana"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium mb-1">
+                            Thana
+                          </FormLabel>
+                          <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant="outline"
+                                  role="combobox"
+                                  aria-expanded={thanaOpen}
+                                  className="w-full justify-between"
+                                >
+                                  {form.watch("customer.thana")
+                                    ? thanasByCity[
+                                        form.watch(
+                                          "customer.district"
+                                        ) as keyof typeof thanasByCity
+                                      ]?.find(
+                                        (thana) =>
+                                          thana === form.watch("customer.thana")
+                                      )
+                                    : "Select Thana"}
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-full p-0">
+                              <Command>
+                                <CommandInput placeholder="Search thana..." />
+                                <CommandList>
+                                  <CommandEmpty>No thana found.</CommandEmpty>
+                                  <CommandGroup>
+                                    {(
+                                      thanasByCity[
+                                        form.watch(
+                                          "customer.district"
+                                        ) as keyof typeof thanasByCity
+                                      ] || []
+                                    ).map((thana: string) => (
+                                      <CommandItem
+                                        key={thana}
+                                        value={thana}
+                                        onSelect={(currentValue) => {
+                                          form.setValue(
+                                            "customer.thana",
+                                            currentValue ===
+                                              form.watch("customer.thana")
+                                              ? ""
+                                              : thana
+                                          );
+                                          setThanaOpen(false);
+                                        }}
+                                      >
+                                        <Check
+                                          className={`mr-2 h-4 w-4 ${
+                                            form.watch("customer.thana") ===
+                                            thana
+                                              ? "opacity-100"
+                                              : "opacity-0"
+                                          }`}
+                                        />
+                                        {thana}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </div>
 
                 <div className="md:col-span-2">
@@ -559,7 +644,7 @@ export default function PreOrderEditForm({
             </Card>
 
             {/* Order Items */}
-            <Card className="bg-white shadow-lg border rounded-xl overflow-hidden">
+            <Card className="bg-gradient-to-r from-emerald-50 to-white shadow-none border rounded-xl overflow-hidden">
               <CardHeader className=" border-b border-slate-200">
                 <CardTitle className="flex items-center justify-between">
                   <div className="flex items-center gap-3 text-slate-800">
@@ -736,7 +821,7 @@ export default function PreOrderEditForm({
             </Card>
 
             {/* Pre-order Details */}
-            <Card className="bg-white shadow-lg border rounded-xl overflow-hidden">
+            <Card className="bg-white shadow border rounded-xl overflow-hidden">
               <CardHeader className=" border-b border-slate-200">
                 <CardTitle className="flex items-center gap-3 text-slate-800">
                   <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-600 text-white">

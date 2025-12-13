@@ -56,6 +56,7 @@ export const generateTemplateHTML = (
   invoiceData: IPrintInvoiceData,
   settings: IInvoiceSettings
 ): string => {
+  console.log(templateName);
   // Handle multi-page invoice generation
   if (invoiceData.isMultiPage && invoiceData.multiPageOrders) {
     const multiPageHTML = invoiceData.multiPageOrders
@@ -118,20 +119,25 @@ export const generateTemplateHTML = (
         <head>
           ${headContent}
           <style>
-            /* Center alignment for multi-page A4 printing */
+            /* Preserve margins for multi-page printing */
             body { 
               margin: 0 auto !important;
               display: block !important;
               max-width: 210mm !important;
             }
+            .invoice-page {
+              padding: 2mm;
+              box-sizing: border-box;
+            }
             @media print {
               body { 
                 margin: 0 auto !important;
-                padding: 0 !important;
               }
               .invoice-page {
                 margin: 0 auto;
                 max-width: 210mm;
+                padding: 2mm;
+                box-sizing: border-box;
               }
               .page-break { 
                 page-break-before: always; 
