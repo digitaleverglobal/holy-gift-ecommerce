@@ -8,6 +8,7 @@ import {
 import { Suspense } from "react";
 import NavigationSkeleton from "@/components/Shared/Skeletons/NavigationSkeleton";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
+import { connectToDatabase } from "@/database/db";
 
 // Force dynamic rendering for all home pages
 export const dynamic = "force-dynamic";
@@ -70,10 +71,13 @@ async function FooterWrapper() {
 export default async function HomeLayout({
   children,
 }: Readonly<HomeLayoutProps>) {
+  await connectToDatabase();
   const currentTemplate = await TemplateSelectionModel.findOne();
 
   let themeName;
-  switch (currentTemplate.template_number) {
+  let templateNumber = currentTemplate?.template_number ?? 1;
+
+  switch (templateNumber) {
     case 1:
       themeName = "template-1";
       break;
@@ -94,7 +98,7 @@ export default async function HomeLayout({
 
         <div
           className={` ${
-            currentTemplate.template_number === 1
+            templateNumber === 1
               ? "bg-[#F6F4ED]"
               : "bg-[url('/bg2.jpg')] bg-repeat bg-contain"
           }`}
