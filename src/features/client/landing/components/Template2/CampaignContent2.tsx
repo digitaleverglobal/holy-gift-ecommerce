@@ -236,7 +236,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
                   className="flex items-center gap-3 bg-gray-100 p-2.5 rounded-lg"
                 >
                   <img
-                    src={product.product.images?.[0] || "/placeholder.svg"}
+                    src={getFullUrl(product.product.images?.[0])}
                     alt="product"
                     className="w-10 h-10 object-cover rounded"
                   />
