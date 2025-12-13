@@ -289,18 +289,6 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       updateData = await validateRequestBody(request, updateCampaignSchema);
     }
 
-    // Check if titles are being updated and already exist
-    if (updateData.titles) {
-      const duplicateCampaign = await CampaignModel.findOne({
-        titles: { $in: updateData.titles },
-        _id: { $ne: id },
-      });
-
-      if (duplicateCampaign) {
-        throw new BadRequestError("One or more campaign titles already exist");
-      }
-    }
-
     // Update campaign
     const campaign = await CampaignModel.findByIdAndUpdate(id, updateData, {
       new: true,
