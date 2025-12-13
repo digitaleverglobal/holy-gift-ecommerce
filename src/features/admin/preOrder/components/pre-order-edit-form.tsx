@@ -60,8 +60,9 @@ import {
   MapPin,
   Check,
   ChevronsUpDown,
+  CheckCircle,
 } from "lucide-react";
-import { updatePreOrder } from "../lib/api/preOrderClient";
+import { updatePreOrder, confirmPreOrder } from "../lib/api/preOrderClient";
 import { preOrderEditValidationSchema } from "../validation/preOrderValidation";
 import { searchCustomerByPhone } from "@/features/admin/preOrder/lib/api/preOrderClient";
 import ProductSearch from "@/features/admin/purchase/components/ProductSearch";
@@ -89,6 +90,7 @@ export default function PreOrderEditForm({
   admins,
 }: PreOrderEditFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [customerLoading, setCustomerLoading] = useState(false);
   const [existingCustomer, setExistingCustomer] = useState<any>(null);
   const [phoneSearchValue, setPhoneSearchValue] = useState("");
@@ -317,6 +319,27 @@ export default function PreOrderEditForm({
     }).format(amount);
   };
 
+  const handleConfirmOrder = async () => {
+    try {
+      setIsConfirming(true);
+      const response = await confirmPreOrder(preOrder._id);
+
+      if (response.success) {
+        toast.success(
+          "Pre-order confirmed and converted to regular order successfully"
+        );
+        router.push("/admin/pre-orders");
+      } else {
+        toast.error("Failed to confirm pre-order");
+      }
+    } catch (error: any) {
+      console.error("Error confirming pre-order:", error);
+      toast.error(error.message || "Failed to confirm pre-order");
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
   return (
     <div className="min-h-full py-4">
       <div className="max-w-7x space-y-4">
@@ -337,10 +360,35 @@ export default function PreOrderEditForm({
                 </p>
               </div>
             </div>
-            <Badge variant="outline" className="text-sm">
-              {preOrder.followup_status?.charAt(0).toUpperCase() +
-                preOrder.followup_status?.slice(1)}
-            </Badge>
+            <div className="flex items-center gap-3">
+              {/* <Badge variant="outline" className="text-sm">
+                {preOrder.followup_status?.charAt(0).toUpperCase() +
+                  preOrder.followup_status?.slice(1)}
+              </Badge> */}
+              <Button
+                type="button"
+                onClick={handleConfirmOrder}
+                disabled={isConfirming || preOrder.followup_status === "closed"}
+                className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isConfirming ? (
+                  <>
+                    <Loader2 className="h-4 w-4  animate-spin" />
+                    Confirming...
+                  </>
+                ) : preOrder.followup_status === "closed" ? (
+                  <>
+                    <CheckCircle className="h-4 w-4 " />
+                    Already Confirmed
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="h-4 w-4 " />
+                    Confirm Order
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </div>
 
