@@ -154,6 +154,8 @@ export async function GET(request: NextRequest) {
         {
           $match: {
             ...filter,
+            // only include variants whose parent product is active
+            "product_info.status": "active",
             $or: [
               { SKU: { $regex: searchRegex } },
               { "product_info.title": { $regex: searchRegex } },
@@ -204,6 +206,51 @@ export async function GET(request: NextRequest) {
           .lean(),
         ProductVariantModel.countDocuments(filter),
       ]);
+
+      // Filter out variants whose parent product is inactive.
+      // Collect product IDs from the returned variants and query ProductModel for active ones.
+      try {
+        const productIds = Array.from(
+          new Set(
+            variants
+              .map((v: any) => {
+                const pid =
+                  v.product_id && v.product_id._id
+                    ? v.product_id._id
+                    : v.product_id;
+                return pid ? String(pid) : null;
+              })
+              .filter(Boolean)
+          )
+        );
+
+        if (productIds.length > 0) {
+          const activeProducts = await ProductModel.find({
+            _id: { $in: productIds },
+            status: "active",
+          }).select("_id");
+
+          const activeIdSet = new Set(
+            activeProducts.map((p: any) => String(p._id))
+          );
+
+          variants = variants.filter((v: any) => {
+            const pid =
+              v.product_id && v.product_id._id
+                ? String(v.product_id._id)
+                : String(v.product_id);
+            return activeIdSet.has(pid);
+          });
+
+          // Adjust total to reflect only active-product variants
+          total = variants.length;
+        }
+      } catch (err) {
+        console.error(
+          "Error filtering variants by active product status:",
+          err
+        );
+      }
     }
 
     // Enrich variants with attribute items

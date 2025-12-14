@@ -200,7 +200,7 @@ export function AllProducts({
       toast.success("Product deleted successfully");
     } catch (error) {
       console.error("Error deleting product:", error);
-      toast.error("Failed to delete product");
+      toast.error((error as Error)?.message || "Failed to delete product");
     }
   };
 
@@ -234,7 +234,9 @@ export function AllProducts({
       if (viewProduct && viewProduct._id === product._id) {
         setViewProduct(product);
       }
-      toast.error("Failed to update product status");
+      toast.error(
+        (error as Error)?.message || "Failed to update product status"
+      );
     }
   };
 

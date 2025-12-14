@@ -55,23 +55,28 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     // Connect to database
     await connectToDatabase();
-
-    // Update product status
-    const product = await ProductModel.findByIdAndUpdate(
-      id,
-      { status },
-      {
-        new: true,
-        runValidators: true,
-      }
-    ).populate([
-      { path: "category_id", select: "title" },
-      { path: "brand", select: "title" },
-    ]);
+    // Fetch product first so we can check campaign flag before changing status
+    const product = await ProductModel.findById(id);
 
     if (!product) {
       throw new NotFoundError("Product not found");
     }
+
+    // Prevent deactivating a product that is part of a campaign
+    if (status === "inactive" && product.is_campaigned_product) {
+      throw new BadRequestError(
+        "Cannot deactivate this product because it is currently part of a campaign"
+      );
+    }
+
+    // Safe to update
+    product.status = status;
+    await product.save();
+
+    await product.populate([
+      { path: "category_id", select: "title" },
+      { path: "brand", select: "title" },
+    ]);
 
     return createSuccessResponse(product.toJSON(), 200);
   } catch (error) {
