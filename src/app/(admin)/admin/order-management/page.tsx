@@ -40,6 +40,7 @@ async function fetchOrdersData(
     const session = await getServerAuthSession();
     const userRole = session?.user?.role;
     const userId = session?.user?._id;
+    const currentUser = session?.user;
 
     // Connect to database
     await connectToDatabase();
@@ -131,7 +132,22 @@ async function fetchOrdersData(
 
         // If not superadmin, filter by assigned orders
         if (userRole !== "superadmin" && userId) {
-          matchConditions.assigned_to = new mongoose.Types.ObjectId(userId);
+          // check the employee has permission to see all orders
+
+          const user = await AdminModel.findOne({ email: session?.user?.email })
+            .populate({
+              path: "admin_role",
+              populate: { path: "permissions", model: "Permission" },
+            })
+            .exec();
+          // console.log("Current User Permissions:", user?.admin_role?.permissions);
+
+          const hasPermission = user?.admin_role?.permissions.find(
+            (p: any) => p.permission_code === PERMISSIONS.ORDER.EVERYONE_ALL
+          );
+          if (!hasPermission) {
+            matchConditions.assigned_to = new mongoose.Types.ObjectId(userId);
+          }
         }
 
         pipeline.push({
