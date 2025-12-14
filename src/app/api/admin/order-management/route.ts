@@ -11,6 +11,10 @@ import mongoose from "mongoose";
 import { getToken } from "next-auth/jwt";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
+import { useUserPermissionsStore } from "@/store/user-permission-store";
+import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { Console } from "console";
+import { AdminModel } from "@/database/models";
 
 // ⚡ PERFORMANCE TIP: Ensure these MongoDB indexes exist for optimal performance:
 // db.orders.createIndex({ "order_status": 1, "createdAt": -1 })
@@ -178,10 +182,30 @@ export async function GET(request: NextRequest) {
     // If user is NOT super_admin, restrict to only orders assigned to them
     // This filter is applied early and will be combined with other filters
     if (!isSuperAdmin) {
-      matchStage.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
       console.log(
-        "🔒 Access Control: Regular admin - only assigned orders visible"
+        "Not super admin user, checking has permision to seel all order....."
       );
+
+      // check the employee has permission to see all orders
+      const user = await AdminModel.findOne({ email: currentUser.email })
+        .populate({
+          path: "admin_role",
+          populate: { path: "permissions", model: "Permission" },
+        })
+        .exec();
+      // console.log("Current User Permissions:", user?.admin_role?.permissions);
+
+      const hasPermission = user?.admin_role?.permissions.find(
+        (p: any) => p.permission_code === PERMISSIONS.ORDER.EVERYONE_ALL
+      );
+
+      console.log("check permission:", hasPermission);
+      if (!hasPermission) {
+        matchStage.assigned_to = new mongoose.Types.ObjectId(currentUser._id);
+        console.log(
+          "🔒 Access Control: Regular admin - only assigned orders visible"
+        );
+      }
     } else {
       console.log("✅ Access Control: Super admin - all orders visible");
     }

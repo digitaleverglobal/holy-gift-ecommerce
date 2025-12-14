@@ -251,6 +251,13 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new NotFoundError("Product not found");
     }
 
+    // Prevent deletion if product is part of a campaign
+    if (productToDelete.is_campaigned_product) {
+      throw new BadRequestError(
+        "Cannot delete this product because it is currently part of a campaign"
+      );
+    }
+
     // Ensure all models are registered
     const {
       ProductVariantModel,
