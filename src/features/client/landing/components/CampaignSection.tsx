@@ -221,20 +221,12 @@ function ProductCard({ product }: { product: HomeCampaignProduct }) {
     product.variant_price.special
   );
 
-  // Debug logging
-  console.log("campaign product:", product);
-  console.log("is_campaigned_product:", product.product.is_campaigned_product);
-  console.log("product slug:", product.product.slug);
-
   // Determine the correct URL path
   // Default to regular products route if is_campaigned_product is undefined or false
   const isCampaignedProduct = Boolean(product.product.is_campaigned_product);
   const productUrl = isCampaignedProduct
     ? `/product/${product.product.slug}`
     : `/products/${product.product.slug}`;
-
-  console.log("Is campaigned product:", isCampaignedProduct);
-  console.log("Generated URL:", productUrl);
 
   return (
     <div className="group">

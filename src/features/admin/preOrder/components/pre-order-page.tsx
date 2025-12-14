@@ -40,25 +40,25 @@ export default function PreOrderPage({
 
   // Create filters object from URL params for PreOrderFilters component
   const filters = {
-    search: searchParams.get("search") || "",
-    created_from: searchParams.get("created_from") || "",
-    created_to: searchParams.get("created_to") || "",
-    confirmed_from: searchParams.get("confirmed_from") || "",
-    confirmed_to: searchParams.get("confirmed_to") || "",
-    followup_from: searchParams.get("followup_from") || "",
-    followup_to: searchParams.get("followup_to") || "",
-    followup_status: searchParams.get("followup_status") || "",
-    is_star_lead: searchParams.get("is_star_lead") || "",
-    assigned_to: searchParams.get("assigned_to") || "",
-    order_source: searchParams.get("order_source") || "",
-    order_tag: searchParams.get("order_tag") || "",
-    min_order_count: searchParams.get("min_order_count") || "",
+    search: searchParams?.get("search") || "",
+    created_from: searchParams?.get("created_from") || "",
+    created_to: searchParams?.get("created_to") || "",
+    confirmed_from: searchParams?.get("confirmed_from") || "",
+    confirmed_to: searchParams?.get("confirmed_to") || "",
+    followup_from: searchParams?.get("followup_from") || "",
+    followup_to: searchParams?.get("followup_to") || "",
+    followup_status: searchParams?.get("followup_status") || "",
+    is_star_lead: searchParams?.get("is_star_lead") || "",
+    assigned_to: searchParams?.get("assigned_to") || "",
+    order_source: searchParams?.get("order_source") || "",
+    order_tag: searchParams?.get("order_tag") || "",
+    min_order_count: searchParams?.get("min_order_count") || "",
   };
 
   // Update URL with new search params
   const updateQuery = useCallback(
     (key: string, value: string | null | undefined) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(searchParams?.toString());
 
       if (!value || value === null || value === undefined) {
         params.delete(key);
@@ -137,7 +137,7 @@ export default function PreOrderPage({
           </p>
         </div>
         <Button onClick={handleCreatePreOrder}>
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 " />
           Create Pre-Order
         </Button>
       </div>

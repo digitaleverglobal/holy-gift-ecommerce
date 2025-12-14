@@ -15,6 +15,7 @@ export interface IPreOrderDoc extends Document {
   // Core order fields
   shipping_address: string;
   district?: string;
+  thana?: string;
   user_ip?: string;
   order_type: "online" | "pos" | "pre_order" | "dashboard";
   pos_id?: mongoose.Types.ObjectId;
@@ -174,6 +175,7 @@ const PreOrderSchema = new Schema<IPreOrderDoc>(
     },
     shipping_address: { type: String, required: true },
     district: { type: String },
+    thana: { type: String },
     user_ip: { type: String },
     order_type: {
       type: String,

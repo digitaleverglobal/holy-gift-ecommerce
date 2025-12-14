@@ -5,8 +5,9 @@ import { Clock, ShoppingCart } from "lucide-react";
 import { useState, useEffect } from "react";
 import { type HomeCampaign } from "@/lib/api/home-campaigns";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { useRouter } from "next/navigation";
 
 // Utility function to extract YouTube video ID from URL
 function getYouTubeVideoId(url: string): string | null {
@@ -236,7 +237,7 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
                   className="flex items-center gap-3 bg-gray-100 p-2.5 rounded-lg"
                 >
                   <img
-                    src={product.product.images?.[0] || "/placeholder.svg"}
+                    src={getFullUrl(product.product.images?.[0])}
                     alt="product"
                     className="w-10 h-10 object-cover rounded"
                   />
@@ -283,17 +284,32 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
           transition={{ duration: 0.6, delay: 0.2 }}
           className=" flex  gap-2"
         >
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => {
-              router.push(`/products/${campaign.products?.[0]?.product.slug}`);
-            }}
-            className="w-fit bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <ShoppingCart className="w-4 h-4" />
-            Buy Now
-          </motion.button>
+          {(() => {
+            const firstProduct = campaign.products?.[0];
+            if (!firstProduct) return null;
+
+            const isCampaignedProduct = Boolean(
+              firstProduct.product.is_campaigned_product
+            );
+            const productUrl = isCampaignedProduct
+              ? `/product/${firstProduct.product.slug}`
+              : `/products/${firstProduct.product.slug}`;
+
+            return (
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <Link
+                  href={productUrl}
+                  className="w-fit bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <ShoppingCart className="w-4 h-4" />
+                  Buy Now
+                </Link>
+              </motion.div>
+            );
+          })()}
         </motion.div>
       </motion.div>
     </motion.div>

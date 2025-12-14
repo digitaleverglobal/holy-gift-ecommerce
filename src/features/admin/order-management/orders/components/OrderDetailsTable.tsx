@@ -347,6 +347,7 @@ export function OrderDetailsTable({
             ).toString()
           ),
           total: parseFloat((order.grand_total || 0).toString()),
+          dueAmount: parseFloat((order.due_amount || 0).toString()),
           paymentMethod:
             order.payment_gateway?.title ||
             order.payment_gateway?.type ||

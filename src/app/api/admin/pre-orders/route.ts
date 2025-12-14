@@ -19,11 +19,30 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
 import { UserModel } from "@/features/auth/schema/user.schema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
+import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import mongoose from "mongoose";
 import handleZodError from "@/utils/handleZodError";
+
+// Generate invoice ID with prefix from settings
+async function generateInvoiceId(): Promise<string> {
+  try {
+    const invoiceSettings = await InvoiceSettingsModel.findOne();
+    const orderPrefix = invoiceSettings?.order_prefix || "";
+    const timestamp = Date.now().toString().slice(-6);
+
+    if (orderPrefix && orderPrefix.trim() !== "") {
+      return `${orderPrefix}-${timestamp}`;
+    }
+
+    return timestamp;
+  } catch (error) {
+    console.error("Error fetching invoice settings:", error);
+    return Date.now().toString().slice(-6);
+  }
+}
 
 const createPreOrderSchema = z.object({
   customer: z.object({
@@ -32,6 +51,7 @@ const createPreOrderSchema = z.object({
     alternative_phone: z.string().optional(),
     address: z.string().min(1, "Address is required"),
     district: z.string().min(1, "District is required"),
+    thana: z.string().optional(),
   }),
   items: z
     .array(
@@ -226,6 +246,7 @@ export async function POST(request: NextRequest) {
         name: customerData.name,
         address: customerData.address,
         district: customerData.district,
+        thana: customerData.thana,
         alternative_phone: customerData.alternative_phone,
       });
     }
@@ -271,18 +292,22 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Generate invoice ID using settings
+    const invoiceId = await generateInvoiceId();
+
     // Create pre-order
     const preOrder = new PreOrderModel({
       ...preOrderData,
       customer: customer._id,
       assigned_to: session.user.id,
-      invoice_id: `PRE-${Date.now()}`,
+      invoice_id: invoiceId,
       reference_no: `REF-${Date.now()}`,
       order_status: "pending",
       payment_method: defaultPaymentGateway._id, // Required field
       payment_status: preOrderData.paid_amount > 0 ? "partial" : "unpaid",
       shipping_address: customerData.address, // Required field
       district: customerData.district,
+      thana: customerData.thana,
       order_type: "pre_order", // Specify order type
       subtotal,
       grand_total: subtotal,
