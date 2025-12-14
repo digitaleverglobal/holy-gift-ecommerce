@@ -189,8 +189,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     return createSuccessResponse(
       createdVariantAttribute.toJSON(),
-      "Variant attribute created successfully",
-      StatusCodes.CREATED
+      StatusCodes.CREATED,
+      "Variant attribute created successfully"
     );
   } catch (error) {
     return handleApiError(error);

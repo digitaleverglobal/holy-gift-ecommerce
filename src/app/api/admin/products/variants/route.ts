@@ -381,8 +381,8 @@ export async function POST(request: NextRequest) {
 
           const variant = variantsMap.get(variantIndex);
 
-          // Handle nested attributes
-          const attrMatch = fieldPath.match(/^attributes\[(\d+)\]\[(.+)\]$/);
+          // Handle nested attributes - fix the regex to match the actual fieldPath
+          const attrMatch = fieldPath.match(/^attributes\]\[(\d+)\]\[(.+)$/);
           if (attrMatch) {
             const attrIndex = parseInt(attrMatch[1]);
             const attrField = attrMatch[2];
@@ -484,9 +484,11 @@ export async function POST(request: NextRequest) {
                 attribute_id: attribute.attribute_id,
                 attribute_item_id: attribute.items,
               });
+
               createdAttributes.push(variantAttribute);
             } catch (error: any) {
               if (error.code === 11000) {
+                console.error("Duplicate key error details:", error.keyValue);
                 throw new BadRequestError(
                   `Duplicate constraint violation: ${JSON.stringify(
                     error.keyValue
