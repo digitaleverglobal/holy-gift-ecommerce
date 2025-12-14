@@ -162,7 +162,7 @@ export default function ProductVariantsManager({
       setExistingVariants(variantsWithAttributes);
       onVariantsChange?.(variantsData);
     } catch (error) {
-      console.error("Error fetching variants:", error);
+      console.error("❌ Error fetching variants:", error);
       toast.error("Failed to load variants");
     } finally {
       setLoadingAttributes(false);
