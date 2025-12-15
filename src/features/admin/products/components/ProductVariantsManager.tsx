@@ -235,8 +235,23 @@ export default function ProductVariantsManager({
 
   const addAttribute = (variantIndex: number) => {
     const updatedVariants = [...variants];
-    updatedVariants[variantIndex].attributes.push({
-      attribute_id: "",
+    const current = updatedVariants[variantIndex];
+    const usedAttributeIds = current.attributes
+      .map((a) => a.attribute_id)
+      .filter(Boolean);
+
+    // pick the first attribute that is not already used in this variant
+    const available = attributes.find((a) => !usedAttributeIds.includes(a._id));
+
+    if (!available) {
+      toast.error(
+        "All available attributes have already been added to this variant"
+      );
+      return;
+    }
+
+    current.attributes.push({
+      attribute_id: available._id,
       items: "",
     });
     setVariants(updatedVariants);
@@ -1734,14 +1749,23 @@ export default function ProductVariantsManager({
                                             <SelectValue placeholder="🔖 Select attribute" />
                                           </SelectTrigger>
                                           <SelectContent>
-                                            {attributes.map((attr) => (
-                                              <SelectItem
-                                                key={attr._id}
-                                                value={attr._id}
-                                              >
-                                                {attr.attribute_name}
-                                              </SelectItem>
-                                            ))}
+                                            {attributes.map((attr) => {
+                                              const isUsed =
+                                                variant.attributes.some(
+                                                  (a) =>
+                                                    a.attribute_id === attr._id
+                                                );
+                                              return (
+                                                <SelectItem
+                                                  key={attr._id}
+                                                  value={attr._id}
+                                                  disabled={isUsed}
+                                                >
+                                                  {attr.attribute_name}
+                                                  {isUsed ? " (Added)" : ""}
+                                                </SelectItem>
+                                              );
+                                            })}
                                           </SelectContent>
                                         </Select>
                                       </div>
