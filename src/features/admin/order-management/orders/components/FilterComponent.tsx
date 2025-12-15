@@ -34,6 +34,20 @@ import UtilButtons from "./UtilButtons";
 import { Loader2 } from "lucide-react";
 
 // Helper function to get today's default dates
+// Helper function to convert date to BDT timezone ISO string (preserves local time)
+const toLocalISOString = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  const milliseconds = String(date.getMilliseconds()).padStart(3, "0");
+
+  // Return in ISO format but with local time (not UTC)
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}.${milliseconds}`;
+};
+
 // Helper function to get today's default dates - FULL 24 HOURS
 const getTodayHoldFollowUpDates = () => {
   const today = new Date();
@@ -44,8 +58,8 @@ const getTodayHoldFollowUpDates = () => {
   to.setHours(23, 59, 59, 999); // 23:59:59.999 PM (end of day)
 
   return {
-    from: from.toISOString(),
-    to: to.toISOString(),
+    from: toLocalISOString(from),
+    to: toLocalISOString(to),
   };
 };
 const parseQueryParams = (params: URLSearchParams) => {
@@ -342,13 +356,13 @@ const FilterComponent = ({
                       to.setHours(23, 59, 59, 999); // End of day
 
                       updateQuery({
-                        from: from.toISOString(),
-                        to: to.toISOString(),
+                        from: toLocalISOString(from),
+                        to: toLocalISOString(to),
                       });
                     } else {
                       updateQuery({
-                        from: data?.from ? data.from.toISOString() : "",
-                        to: data?.to ? data.to.toISOString() : "",
+                        from: data?.from ? toLocalISOString(data.from) : "",
+                        to: data?.to ? toLocalISOString(data.to) : "",
                       });
                     }
                   }}
@@ -383,16 +397,16 @@ const FilterComponent = ({
                       to.setHours(23, 59, 59, 999); // End of day
 
                       updateQuery({
-                        courierSubmittedAtFrom: from.toISOString(),
-                        courierSubmittedAtTo: to.toISOString(),
+                        courierSubmittedAtFrom: toLocalISOString(from),
+                        courierSubmittedAtTo: toLocalISOString(to),
                       });
                     } else {
                       updateQuery({
                         courierSubmittedAtFrom: data?.from
-                          ? data.from.toISOString()
+                          ? toLocalISOString(data.from)
                           : "",
                         courierSubmittedAtTo: data?.to
-                          ? data.to.toISOString()
+                          ? toLocalISOString(data.to)
                           : "",
                       });
                     }
@@ -620,15 +634,17 @@ const FilterComponent = ({
                       to.setHours(23, 59, 59, 999); // End of day
 
                       updateQuery({
-                        noteAddedAtFrom: from.toISOString(),
-                        noteAddedAtTo: to.toISOString(),
+                        noteAddedAtFrom: toLocalISOString(from),
+                        noteAddedAtTo: toLocalISOString(to),
                       });
                     } else {
                       updateQuery({
                         noteAddedAtFrom: data?.from
-                          ? data.from.toISOString()
+                          ? toLocalISOString(data.from)
                           : "",
-                        noteAddedAtTo: data?.to ? data.to.toISOString() : "",
+                        noteAddedAtTo: data?.to
+                          ? toLocalISOString(data.to)
+                          : "",
                       });
                     }
                   }}
@@ -664,15 +680,17 @@ const FilterComponent = ({
                         to.setHours(23, 59, 59, 999); // End of day
 
                         updateQuery({
-                          holdFollowUpFrom: from.toISOString(),
-                          holdFollowUpTo: to.toISOString(),
+                          holdFollowUpFrom: toLocalISOString(from),
+                          holdFollowUpTo: toLocalISOString(to),
                         });
                       } else {
                         updateQuery({
                           holdFollowUpFrom: data?.from
-                            ? data.from.toISOString()
+                            ? toLocalISOString(data.from)
                             : "",
-                          holdFollowUpTo: data?.to ? data.to.toISOString() : "",
+                          holdFollowUpTo: data?.to
+                            ? toLocalISOString(data.to)
+                            : "",
                         });
                       }
                     }}
@@ -708,16 +726,16 @@ const FilterComponent = ({
                       to.setHours(23, 59, 59, 999); // End of day
 
                       updateQuery({
-                        orderStatusAddedAtFrom: from.toISOString(),
-                        orderStatusAddedAtTo: to.toISOString(),
+                        orderStatusAddedAtFrom: toLocalISOString(from),
+                        orderStatusAddedAtTo: toLocalISOString(to),
                       });
                     } else {
                       updateQuery({
                         orderStatusAddedAtFrom: data?.from
-                          ? data.from.toISOString()
+                          ? toLocalISOString(data.from)
                           : "",
                         orderStatusAddedAtTo: data?.to
-                          ? data.to.toISOString()
+                          ? toLocalISOString(data.to)
                           : "",
                       });
                     }
