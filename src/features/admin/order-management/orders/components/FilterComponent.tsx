@@ -343,12 +343,7 @@ const FilterComponent = ({
                     to: query.to ? new Date(query.to) : undefined,
                   }}
                   setDate={(data) => {
-                    // If same day is selected, expand to full 24 hours
-                    if (
-                      data?.from &&
-                      data?.to &&
-                      data.from.toDateString() === data.to.toDateString()
-                    ) {
+                    if (data?.from && data?.to) {
                       const from = new Date(data.from);
                       from.setHours(0, 0, 0, 0); // Start of day
 
@@ -384,12 +379,7 @@ const FilterComponent = ({
                       : undefined,
                   }}
                   setDate={(data) => {
-                    // If same day is selected, expand to full 24 hours
-                    if (
-                      data?.from &&
-                      data?.to &&
-                      data.from.toDateString() === data.to.toDateString()
-                    ) {
+                    if (data?.from && data?.to) {
                       const from = new Date(data.from);
                       from.setHours(0, 0, 0, 0); // Start of day
 
@@ -621,12 +611,7 @@ const FilterComponent = ({
                       : undefined,
                   }}
                   setDate={(data) => {
-                    // If same day is selected, expand to full 24 hours
-                    if (
-                      data?.from &&
-                      data?.to &&
-                      data.from.toDateString() === data.to.toDateString()
-                    ) {
+                    if (data?.from && data?.to) {
                       const from = new Date(data.from);
                       from.setHours(0, 0, 0, 0); // Start of day
 
@@ -667,12 +652,7 @@ const FilterComponent = ({
                         : undefined,
                     }}
                     setDate={(data) => {
-                      // If same day is selected, expand to full 24 hours
-                      if (
-                        data?.from &&
-                        data?.to &&
-                        data.from.toDateString() === data.to.toDateString()
-                      ) {
+                      if (data?.from && data?.to) {
                         const from = new Date(data.from);
                         from.setHours(0, 0, 0, 0); // Start of day
 
@@ -713,12 +693,7 @@ const FilterComponent = ({
                       : undefined,
                   }}
                   setDate={(data) => {
-                    // If both dates are the same (user selected a single day), expand to full day
-                    if (
-                      data?.from &&
-                      data?.to &&
-                      data.from.toDateString() === data.to.toDateString()
-                    ) {
+                    if (data?.from && data?.to) {
                       const from = new Date(data.from);
                       from.setHours(0, 0, 0, 0); // Start of day
 
