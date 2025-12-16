@@ -179,11 +179,16 @@ export default function CampaignViewPageNew({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div>
-            <h1 className="text-2xl font-semibold ">
+            {/* <h1 className="text-2xl font-semibold ">
               {campaign.titles && campaign.titles.length > 0
                 ? campaign.titles[0]
                 : "Untitled Campaign"}
-            </h1>
+            </h1> */}
+            {campaign.titles && campaign.titles.length > 0 ? (
+              <p dangerouslySetInnerHTML={{ __html: campaign.titles[0] }} />
+            ) : (
+              "Untitled Campaign"
+            )}
             <p className="text-muted-foreground">
               Campaign details and analytics
             </p>
@@ -304,7 +309,10 @@ export default function CampaignViewPageNew({
                           Title {index + 1}
                         </span>
                       </div>
-                      <p className="text-sm leading-relaxed">{title}</p>
+                      <p
+                        className="text-sm leading-relaxed"
+                        dangerouslySetInnerHTML={{ __html: title }}
+                      />
                     </div>
                   ))}
                 </div>
@@ -704,9 +712,13 @@ export default function CampaignViewPageNew({
                         {section.titles && section.titles.length > 0 ? (
                           <div className="space-y-1">
                             {section.titles.map((title, titleIndex) => (
-                              <h4 key={titleIndex} className=" text-sm">
-                                {title}
-                              </h4>
+                              <h4
+                                key={titleIndex}
+                                className=" text-sm"
+                                dangerouslySetInnerHTML={{ __html: title }}
+                              />
+                              //   {title}
+                              // </h4>
                             ))}
                           </div>
                         ) : (
