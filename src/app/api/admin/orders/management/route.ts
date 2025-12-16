@@ -38,6 +38,8 @@ import {
  */
 
 export async function GET(request: NextRequest) {
+  const startTime = Date.now(); // Performance monitoring
+
   try {
     // Authentication check
     const session = await getServerAuthSession();
@@ -60,8 +62,11 @@ export async function GET(request: NextRequest) {
     const limit = filters.limit || 20;
 
     // Build and execute MongoDB aggregation pipeline
+    const pipelineStartTime = Date.now();
     const pipeline = buildExtendedOrdersPipeline(filters);
+    console.log(`Pipeline build time: ${Date.now() - pipelineStartTime}ms`);
 
+    const queryStartTime = Date.now();
     const [orders, countResult, tabCounts, filterOptions] = await Promise.all([
       // Main orders query with pagination
       OrderModel.aggregate([
@@ -76,6 +81,7 @@ export async function GET(request: NextRequest) {
       // Filter options for dropdowns
       getFilterOptions(),
     ]);
+    console.log(`Database query time: ${Date.now() - queryStartTime}ms`);
 
     // Calculate pagination metadata
     const totalItems = countResult[0]?.total || 0;
@@ -83,7 +89,13 @@ export async function GET(request: NextRequest) {
     const currentPage = filters.page || 1;
 
     // Transform order data for frontend consumption
+    const transformStartTime = Date.now();
     const transformedOrders = transformOrderData(orders);
+    console.log(
+      `Data transformation time: ${Date.now() - transformStartTime}ms`
+    );
+
+    console.log(`Total API request time: ${Date.now() - startTime}ms`);
 
     // Build successful response
     const response: OrderManagementApiResponse = {
@@ -107,6 +119,7 @@ export async function GET(request: NextRequest) {
     return createSuccessResponse(response, StatusCodes.OK);
   } catch (error) {
     console.error("Order Management API Error:", error);
+    console.error(`Failed request time: ${Date.now() - startTime}ms`);
     return handleApiError(error);
   }
 }

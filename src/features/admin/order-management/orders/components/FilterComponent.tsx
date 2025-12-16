@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useState } from "react";
 import { DatePickerWithRange } from "@/components/Shared/DatePickerWithRange";
 import { SelectComboWithSearch } from "./SelectWithSearch";
 import { MultiSelect } from "./MultiSelect";
@@ -31,7 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import UtilButtons from "./UtilButtons";
-import { Loader2 } from "lucide-react";
 
 // Helper function to get today's default dates
 // Helper function to convert date to BDT timezone ISO string (preserves local time)
@@ -159,7 +158,6 @@ const FilterComponent = ({
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
 
   // Local state for debounced amount inputs
   const [localAmountMin, setLocalAmountMin] = useState("");
@@ -238,15 +236,14 @@ const FilterComponent = ({
     return () => clearTimeout(timer);
   }, [localAmountMax]);
 
-  // When query changes, update URL and refresh data (but not during initial load)
+  // When query changes, update URL (but not during initial load)
   useEffect(() => {
     // Skip navigation during initial load
     if (isInitializing) return;
 
     const str = buildQueryString(query);
-    startTransition(() => {
-      router.push(`?${str}`, { scroll: false });
-    });
+    // Use replace to update URL without reload and without adding to history on every change
+    router.replace(`?${str}`, { scroll: false });
   }, [query, router, isInitializing]);
 
   // Update available thanas when district changes
@@ -279,16 +276,6 @@ const FilterComponent = ({
 
   return (
     <div className="relative">
-      {/* Loading overlay */}
-      {isPending && (
-        <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-50 flex items-center justify-center rounded-lg">
-          <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg shadow-lg border">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
-            <span className="text-sm font-medium">Loading orders...</span>
-          </div>
-        </div>
-      )}
-
       <Accordion
         type="single"
         collapsible
