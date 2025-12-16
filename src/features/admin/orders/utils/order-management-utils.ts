@@ -155,24 +155,45 @@ export function buildBasicOrdersPipeline(
   const pipeline: PipelineStage[] = [
     { $match: matchConditions },
 
-    // Populate customer
+    // Populate customer with field selection
     {
       $lookup: {
         from: "customers",
         localField: "customer",
         foreignField: "_id",
         as: "customer",
+        pipeline: [
+          {
+            $project: {
+              name: 1,
+              phone: 1,
+              email: 1,
+              completed_orders: 1,
+              cancelled_orders: 1,
+              district: 1,
+              thana: 1,
+            },
+          },
+        ],
       },
     } as PipelineStage,
     { $unwind: "$customer" } as PipelineStage,
 
-    // Populate assigned employee
+    // Populate assigned employee with field selection
     {
       $lookup: {
         from: "admins",
         localField: "assigned_to",
         foreignField: "_id",
         as: "assigned_to",
+        pipeline: [
+          {
+            $project: {
+              name: 1,
+              email: 1,
+            },
+          },
+        ],
       },
     } as PipelineStage,
     {
@@ -182,13 +203,20 @@ export function buildBasicOrdersPipeline(
       },
     } as PipelineStage,
 
-    // Populate order source
+    // Populate order source with field selection
     {
       $lookup: {
         from: "ordersources",
         localField: "order_source",
         foreignField: "_id",
         as: "order_source",
+        pipeline: [
+          {
+            $project: {
+              name: 1,
+            },
+          },
+        ],
       },
     } as PipelineStage,
     {

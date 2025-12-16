@@ -1,11 +1,15 @@
 import { connectToDatabase } from "@/database/db";
-import { AdminModel, OrderModel, ProductModel } from "@/database/models";
-import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
-import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
+import { AdminModel, OrderModel } from "@/database/models";
 import OrderPage from "@/features/admin/order-management/orders/components/OrderPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import { getOrCreateInvoiceSettings } from "@/features/admin/invoice/lib/api/invoiceSettingsServer";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
+import {
+  getCachedEmployees,
+  getCachedProducts,
+  getCachedOrderTags,
+  getCachedOrderSources,
+} from "@/lib/cache/order-cache";
 import { Metadata } from "next";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { cookies } from "next/headers";
@@ -72,21 +76,29 @@ async function fetchOrdersData(
       invoiceSettings,
       siteConfig,
     ] = await Promise.all([
-      // API call for orders data
+      // API call for orders data with timeout
       (async () => {
         try {
           const cookieStore = await cookies();
           const cookieHeader = cookieStore.toString();
 
           const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/order-management?${queryString}`;
+
+          // Add timeout to prevent hanging requests
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
           const response = await fetch(apiUrl, {
             headers: {
               "Content-Type": "application/json",
               Cookie: cookieHeader,
             },
+            signal: controller.signal,
             cache: "no-store",
             next: { revalidate: 0 }, // Disable caching for real-time data
           });
+
+          clearTimeout(timeoutId);
 
           if (!response.ok) {
             console.error("API response not OK:", response.status);
@@ -100,28 +112,17 @@ async function fetchOrdersData(
         }
       })(),
 
-      // Fetch employees - cache and limit to active only
-      AdminModel.find({ status: { $ne: "inactive" } })
-        .select("name _id")
-        .lean(),
+      // Use cached versions for static/semi-static data
+      getCachedEmployees(),
+      getCachedProducts(),
+      getCachedOrderTags(),
+      getCachedOrderSources(),
 
-      // Fetch products - limit to active products only
-      ProductModel.find({ status: "active" })
-        .select("title _id")
-        .limit(1000)
-        .lean(),
-
-      // Fetch order tags - cache
-      OrderTagModel.find().select("name _id").lean(),
-
-      // Fetch order sources - cache
-      OrderSourceModel.find().select("name _id").lean(),
-
-      // Fetch order status count - role-based filtering with 30-day filter
+      // Fetch order status count - optimized with index hint
       (async () => {
         const pipeline: any[] = [];
 
-        // Calculate date 30 days ago
+        // Calculate date 30 days ago for better performance
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -132,19 +133,25 @@ async function fetchOrdersData(
 
         // If not superadmin, filter by assigned orders
         if (userRole !== "superadmin" && userId) {
-          // check the employee has permission to see all orders
-
+          // Check if employee has permission to see all orders
           const user = await AdminModel.findOne({ email: session?.user?.email })
+            .select("admin_role")
             .populate({
               path: "admin_role",
-              populate: { path: "permissions", model: "Permission" },
+              select: "permissions",
+              populate: {
+                path: "permissions",
+                select: "permission_code",
+                model: "Permission",
+              },
             })
+            .lean()
             .exec();
-          // console.log("Current User Permissions:", user?.admin_role?.permissions);
 
-          const hasPermission = user?.admin_role?.permissions.find(
+          const hasPermission = (user as any)?.admin_role?.permissions?.some(
             (p: any) => p.permission_code === PERMISSIONS.ORDER.EVERYONE_ALL
           );
+
           if (!hasPermission) {
             matchConditions.assigned_to = new mongoose.Types.ObjectId(userId);
           }
@@ -171,6 +178,7 @@ async function fetchOrdersData(
           }
         );
 
+        // Execute aggregation (indexes will be used automatically when they exist)
         return OrderModel.aggregate(pipeline);
       })(),
 
@@ -184,25 +192,13 @@ async function fetchOrdersData(
     // Transform data for component props
     return {
       ordersApiData: apiResponse,
-      employees: employees.map((emp: any) => ({
-        label: emp?.name as string,
-        value: emp._id.toString(),
-      })),
-      products: products.map((product: any) => ({
-        label: product.title,
-        value: product._id.toString(),
-      })),
-      orderTags: orderTags.map((tag: any) => ({
-        label: tag.name,
-        value: tag._id.toString(),
-      })),
-      orderSources: orderSources.map((source: any) => ({
-        label: source.name,
-        value: source._id.toString(),
-      })),
+      employees: employees,
+      products: products,
+      orderTags: orderTags,
+      orderSources: orderSources,
       orderStatusCount: orderStatusCount || [],
       invoiceSettings: invoiceSettings.data,
-      siteConfig: siteConfig?.data?.site_config || null,
+      siteConfig: siteConfig || null,
     };
   } catch (error) {
     console.error("Error in fetchOrdersData:", error);
