@@ -311,12 +311,12 @@ export function CampaignHeader({
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.5, delay: titleIndex * 0.05 }}
-                      className={`bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg px-3 py-2 ${getFontClass(
+                      className={`bg-gradient-to-br from-blue-50 to-white border border-blue-200 rounded-lg px-3 py-2 ${getFontClass(
                         title,
                         "description"
                       )}`}
                     >
-                      <span className="text-blue-800 font-medium text-sm">
+                      <span className="text-blue-800 font-medium text-xl md:text-2xl">
                         {title}
                       </span>
                     </motion.div>
