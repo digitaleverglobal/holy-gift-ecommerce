@@ -130,7 +130,6 @@ export const createCampaignFormSchema = z
         z
           .string()
           .min(3, { message: "Each title must be at least 3 characters" })
-          .max(500, { message: "Each title must be less than 500 characters" })
       )
       .min(1, { message: "At least one title is required" })
       .max(5, { message: "Maximum 5 titles allowed" }),
@@ -224,7 +223,6 @@ export const editCampaignFormSchema = z
         z
           .string()
           .min(3, { message: "Each title must be at least 3 characters" })
-          .max(500, { message: "Each title must be less than 500 characters" })
       )
       .min(1, { message: "At least one title is required" })
       .max(5, { message: "Maximum 5 titles allowed" }),

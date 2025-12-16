@@ -83,6 +83,11 @@ export function FormattedTextInput({
         const range = selection.getRangeAt(0);
         const span = document.createElement("span");
         span.style.fontSize = `${newSize}px`;
+        // Keep line-height equal to font-size and make span inline-block
+        // to avoid extra vertical gap at the top when font size changes.
+        span.style.lineHeight = `${newSize}px`;
+        span.style.display = "inline-block";
+        span.style.verticalAlign = "middle";
         try {
           range.surroundContents(span);
         } catch (e) {
@@ -105,6 +110,11 @@ export function FormattedTextInput({
         const range = selection.getRangeAt(0);
         const span = document.createElement("span");
         span.style.fontSize = `${newSize}px`;
+        // Keep line-height equal to font-size and make span inline-block
+        // to avoid extra vertical gap at the top when font size changes.
+        span.style.lineHeight = `${newSize}px`;
+        span.style.display = "inline-block";
+        span.style.verticalAlign = "middle";
         try {
           range.surroundContents(span);
         } catch (e) {
@@ -227,6 +237,7 @@ export function FormattedTextInput({
         style={{
           whiteSpace: "pre-wrap",
           wordBreak: "break-word",
+          lineHeight: 1.25,
         }}
       />
 
