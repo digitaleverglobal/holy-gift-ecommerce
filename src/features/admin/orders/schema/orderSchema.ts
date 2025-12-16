@@ -235,9 +235,32 @@ OrderSchema.virtual("items", {
   foreignField: "order_id",
 });
 
-// Indexes
+// Indexes for performance optimization
 OrderSchema.index({ createdAt: -1 });
 OrderSchema.index({ phone: 1, createdAt: -1 });
+
+// Status and assignment indexes for filtering
+OrderSchema.index({ order_status: 1, createdAt: -1 });
+OrderSchema.index({ assigned_to: 1, createdAt: -1 });
+OrderSchema.index({ assigned_to: 1, order_status: 1, createdAt: -1 }); // Compound for common queries
+
+// Location and courier indexes
+OrderSchema.index({ district: 1 });
+OrderSchema.index({ thana: 1 });
+OrderSchema.index({ courier: 1 });
+OrderSchema.index({ courier_status: 1 });
+
+// Payment and status tracking
+OrderSchema.index({ payment_status: 1 });
+OrderSchema.index({ is_printed: 1 });
+OrderSchema.index({ order_source: 1 });
+OrderSchema.index({ order_tag: 1 });
+
+// Date range queries
+OrderSchema.index({ courier_submitted_at: -1 });
+OrderSchema.index({ steadfast_sent_at: -1 });
+OrderSchema.index({ delivered_at: -1 });
+OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries
 
 export const OrderModel: Model<IOrderDoc> =
   mongoose.models.Order || mongoose.model<IOrderDoc>("Order", OrderSchema);
