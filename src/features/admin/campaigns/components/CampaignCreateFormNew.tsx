@@ -50,6 +50,8 @@ import { campaignsApi } from "../lib/api/campaign";
 import ProductSearch from "../../purchase/components/ProductSearch";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { generateSlug } from "../lib/utils/slugGenerator";
+import { FormattedTextInput } from "@/components/ui/formatted-text-input";
+import { Label } from "@/components/ui/label";
 
 interface FileWithPreview extends File {
   preview: string;
@@ -352,12 +354,17 @@ export default function CreateCampaignPage() {
         });
       }
 
-      // Add gallery sections
+      // Add gallery sections (use titles from RHF form values to stay in sync)
       if (gallerySections.length > 0) {
         gallerySections.forEach((section, sectionIndex) => {
-          const validTitles = section.titles.filter((title) => title.trim());
+          const formTitles: string[] =
+            form.getValues(`gallery_sections.${sectionIndex}.titles`) || [];
+          const validTitles = formTitles.filter((title) =>
+            (title || "").trim()
+          );
+
           if (validTitles.length > 0 && section.images.length > 0) {
-            // Add section titles
+            // Add section titles from form-controlled values
             validTitles.forEach((title) => {
               formData.append(
                 `gallery_sections[${sectionIndex}][titles]`,
@@ -365,7 +372,7 @@ export default function CreateCampaignPage() {
               );
             });
 
-            // Add section images
+            // Add section images (from local state)
             section.images.forEach((image) => {
               formData.append(
                 `gallery_sections[${sectionIndex}][images]`,
@@ -448,7 +455,7 @@ export default function CreateCampaignPage() {
                         <div className="space-y-2">
                           {field.value.map((title, index) => (
                             <div key={index} className="flex gap-2">
-                              <FormControl>
+                              {/* <FormControl>
                                 <Input
                                   placeholder={`Enter campaign title ${
                                     index + 1
@@ -461,7 +468,19 @@ export default function CreateCampaignPage() {
                                   }}
                                   className="focus:ring-purple-500 focus:border-purple-500"
                                 />
-                              </FormControl>
+                              </FormControl> */}
+                              <FormattedTextInput
+                                value={title}
+                                onChange={(newValue) => {
+                                  const newTitles = [...field.value];
+                                  newTitles[index] = newValue;
+                                  field.onChange(newTitles);
+                                }}
+                                placeholder={`Enter campaign title ${
+                                  index + 1
+                                }`}
+                                className="w-full"
+                              />
                               {field.value.length > 1 && (
                                 <Button
                                   type="button"
@@ -740,61 +759,94 @@ export default function CreateCampaignPage() {
                       </div>
 
                       {/* Section Titles */}
-                      <div>
-                        <label className="text-sm font-medium">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">
                           Section Titles *
-                        </label>
-                        <div className="space-y-2 mt-1">
-                          {section.titles.map((title, titleIndex) => (
-                            <div key={titleIndex} className="flex gap-2">
-                              <Input
-                                placeholder={`Enter section title ${
-                                  titleIndex + 1
-                                }`}
-                                value={title}
-                                onChange={(e) => {
-                                  const newSections = [...gallerySections];
-                                  newSections[sectionIndex].titles[titleIndex] =
-                                    e.target.value;
-                                  setGallerySections(newSections);
-                                }}
-                              />
-                              {section.titles.length > 1 && (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    const newSections = [...gallerySections];
-                                    newSections[sectionIndex].titles =
-                                      newSections[sectionIndex].titles.filter(
+                        </Label>
+                        {form
+                          .watch(`gallery_sections.${sectionIndex}.titles`)
+                          ?.map((_, titleIndex) => (
+                            <div key={titleIndex} className="space-y-2">
+                              {/* Title label and delete button */}
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs text-muted-foreground">
+                                  Title {titleIndex + 1}
+                                </span>
+                                {(
+                                  form.watch(
+                                    `gallery_sections.${sectionIndex}.titles`
+                                  ) || []
+                                ).length > 1 && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      const currentTitles =
+                                        form.watch(
+                                          `gallery_sections.${sectionIndex}.titles`
+                                        ) || [];
+                                      const newTitles = currentTitles.filter(
                                         (_, i) => i !== titleIndex
                                       );
-                                    setGallerySections(newSections);
-                                  }}
-                                >
-                                  <X className="h-4 w-4" />
-                                </Button>
-                              )}
+                                      form.setValue(
+                                        `gallery_sections.${sectionIndex}.titles`,
+                                        newTitles
+                                      );
+                                    }}
+                                    className="h-7"
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+
+                              {/* FormattedTextInput instead of Input */}
+                              <FormField
+                                control={form.control}
+                                name={`gallery_sections.${sectionIndex}.titles.${titleIndex}`}
+                                render={({ field }) => (
+                                  <FormItem className="flex-1">
+                                    <FormControl>
+                                      <FormattedTextInput
+                                        value={field.value || ""}
+                                        onChange={field.onChange}
+                                        placeholder={`Section title ${
+                                          titleIndex + 1
+                                        }`}
+                                        className="focus:ring-blue-500 focus:border-blue-500"
+                                      />
+                                    </FormControl>
+                                  </FormItem>
+                                )}
+                              />
                             </div>
                           ))}
-                          {section.titles.length < 5 && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const newSections = [...gallerySections];
-                                newSections[sectionIndex].titles.push("");
-                                setGallerySections(newSections);
-                              }}
-                              className="w-full"
-                            >
-                              <Plus className="h-4 w-4 mr-2" />
-                              Add Section Title
-                            </Button>
-                          )}
-                        </div>
+                        {/* Add Title button remains the same */}
+                        {(
+                          form.watch(
+                            `gallery_sections.${sectionIndex}.titles`
+                          ) || []
+                        ).length < 5 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const currentTitles =
+                                form.watch(
+                                  `gallery_sections.${sectionIndex}.titles`
+                                ) || [];
+                              form.setValue(
+                                `gallery_sections.${sectionIndex}.titles`,
+                                [...currentTitles, ""]
+                              );
+                            }}
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add Title
+                          </Button>
+                        )}
                       </div>
 
                       {/* Section Images */}

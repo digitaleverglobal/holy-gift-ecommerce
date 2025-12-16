@@ -72,13 +72,7 @@ export const createCampaignSchema = z
       .max(20, "Maximum 20 gallery images allowed")
       .default([]),
     gallery_image_titles: z
-      .array(
-        z
-          .string()
-          .min(1, "Gallery image title cannot be empty")
-          .max(100, "Gallery image title cannot exceed 100 characters")
-          .trim()
-      )
+      .array(z.string().min(1, "Gallery image title cannot be empty").trim())
       .max(20, "Maximum 20 gallery image titles allowed")
       .default([]),
     regular_price: z
@@ -161,21 +155,12 @@ export const createCampaignFormSchema = z
             .min(2, {
               message: "Gallery section title must be at least 2 characters",
             })
-            .max(100, {
-              message: "Gallery section title must be less than 100 characters",
-            })
             .optional(),
           titles: z
             .array(
-              z
-                .string()
-                .min(2, {
-                  message: "Each section title must be at least 2 characters",
-                })
-                .max(100, {
-                  message:
-                    "Each section title must be less than 100 characters",
-                })
+              z.string().min(2, {
+                message: "Each section title must be at least 2 characters",
+              })
             )
             .min(1, { message: "At least one section title is required" })
             .max(5, { message: "Maximum 5 titles per gallery section" }),
@@ -256,21 +241,12 @@ export const editCampaignFormSchema = z
             .min(2, {
               message: "Gallery section title must be at least 2 characters",
             })
-            .max(100, {
-              message: "Gallery section title must be less than 100 characters",
-            })
             .optional(),
           titles: z
             .array(
-              z
-                .string()
-                .min(2, {
-                  message: "Each section title must be at least 2 characters",
-                })
-                .max(100, {
-                  message:
-                    "Each section title must be less than 100 characters",
-                })
+              z.string().min(2, {
+                message: "Each section title must be at least 2 characters",
+              })
             )
             .min(1, { message: "At least one section title is required" })
             .max(5, { message: "Maximum 5 titles per gallery section" }),
@@ -282,12 +258,7 @@ export const editCampaignFormSchema = z
     // Backward compatibility - deprecated
     gallery_image_titles: z
       .array(
-        z
-          .string()
-          .min(1, { message: "Gallery image title cannot be empty" })
-          .max(100, {
-            message: "Gallery image title must be less than 100 characters",
-          })
+        z.string().min(1, { message: "Gallery image title cannot be empty" })
       )
       .optional(),
     regular_price: z
@@ -327,7 +298,6 @@ export const updateCampaignSchema = z
         z
           .string()
           .min(2, "Each title must be at least 2 characters long")
-          .max(200, "Each title cannot exceed 200 characters")
           .trim()
       )
       .min(1, "At least one title is required")
@@ -352,13 +322,7 @@ export const updateCampaignSchema = z
       .max(20, "Maximum 20 gallery images allowed")
       .optional(),
     gallery_image_titles: z
-      .array(
-        z
-          .string()
-          .min(1, "Gallery image title cannot be empty")
-          .max(100, "Gallery image title cannot exceed 100 characters")
-          .trim()
-      )
+      .array(z.string().min(1, "Gallery image title cannot be empty").trim())
       .max(20, "Maximum 20 gallery image titles allowed")
       .optional(),
     regular_price: z

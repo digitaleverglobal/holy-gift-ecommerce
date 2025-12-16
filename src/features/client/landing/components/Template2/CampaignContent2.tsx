@@ -214,12 +214,20 @@ function CampaignCard({ campaign }: { campaign: HomeCampaign }) {
         className="md:col-span-3 flex flex-col gap-3"
       >
         <div>
-          <h3 className="text-base md:text-lg font-bold text-gray-800 leading-snug line-clamp-2">
+          {/* <h3 className="text-base md:text-lg font-bold text-gray-800 leading-snug line-clamp-2">
             {campaign.titles?.[0] || "Special Campaign"}
-          </h3>
-          <p className="text-xs md:text-sm text-gray-600 mt-2 line-clamp-2 leading-relaxed">
+          </h3> */}
+          <div
+            className="text-base md:text-lg font-bold text-gray-800 leading-snug line-clamp-2"
+            dangerouslySetInnerHTML={{ __html: campaign.titles?.[0] }}
+          />
+          {/* <p className="text-xs md:text-sm text-gray-600 mt-2 line-clamp-2 leading-relaxed">
             {campaign.titles?.[1] || "Limited time offer"}
-          </p>
+          </p> */}
+          <div
+            className="text-xs md:text-sm text-gray-600 mt-2 line-clamp-2 leading-relaxed"
+            dangerouslySetInnerHTML={{ __html: campaign.titles?.[1] }}
+          />
         </div>
 
         {/* Products Display */}
