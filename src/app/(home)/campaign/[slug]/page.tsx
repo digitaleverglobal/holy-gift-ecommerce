@@ -23,6 +23,18 @@ async function getCampaign(slug: string) {
   }
 }
 
+function stripHtml(html: string | undefined) {
+  if (!html) return "";
+  const withoutTags = html.replace(/<[^>]*>/g, "");
+  return withoutTags
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
 export async function generateMetadata({ params }: CampaignPageProps) {
   const { slug } = await params;
   const campaign = await getCampaign(slug);
@@ -33,7 +45,8 @@ export async function generateMetadata({ params }: CampaignPageProps) {
     };
   }
 
-  const title = campaign.titles[0] || "Campaign";
+  const rawTitle = campaign.titles[0] || "Campaign";
+  const title = stripHtml(rawTitle).trim() || "Campaign";
 
   return {
     title: `${title} - HolyGift Campaign`,

@@ -227,9 +227,10 @@ export function CampaignsListPage({
               <p
                 className="font-medium text-sm text-wrap max-w-[500px]"
                 title={primaryTitle}
-              >
-                {primaryTitle}
-              </p>
+                dangerouslySetInnerHTML={{ __html: primaryTitle }}
+              />
+              {/* {primaryTitle}
+              </p> */}
               {campaign.titles && campaign.titles.length > 1 && (
                 <p className="text-xs text-muted-foreground mb-1">
                   +{campaign.titles.length - 1} more title

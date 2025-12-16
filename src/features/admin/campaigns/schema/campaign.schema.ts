@@ -76,10 +76,6 @@ const campaignSchema = new Schema<ICampaign>(
               2,
               "Gallery section title must be at least 2 characters long",
             ],
-            maxlength: [
-              100,
-              "Gallery section title cannot exceed 100 characters",
-            ],
           },
           titles: {
             type: [String],

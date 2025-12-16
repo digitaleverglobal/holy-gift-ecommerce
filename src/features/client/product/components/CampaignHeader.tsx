@@ -177,7 +177,19 @@ export function CampaignHeader({
                   wordBreak: "break-word",
                 }}
               >
-                {title}
+                {/* {title} */}
+                <div
+                  className={`
+                  ${getFontClass(title, "title")}
+                  ${
+                    index === 0
+                      ? "text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold text-[#333333] bg-yellow-100/50 px-3 sm:px-4 py-2 sm:py-3 rounded-lg mx-2"
+                      : "text-sm sm:text-base md:text-lg lg:text-xl font-semibold text-[#333333] bg-violet-100/50 px-2 sm:px-3 py-1 sm:py-2 rounded-md mx-1"
+                  }
+                  leading-relaxed break-words hyphens-auto
+                `}
+                  dangerouslySetInnerHTML={{ __html: title }}
+                />
               </motion.h1>
             </div>
           ))
@@ -304,7 +316,7 @@ export function CampaignHeader({
             >
               {/* Section Additional Titles */}
               {section.titles && section.titles.length > 0 && (
-                <div className="flex flex-wrap justify-center gap-2">
+                <div className="flex flex-col flex-wrap justify-center items-center gap-2">
                   {section.titles.map((title, titleIndex) => (
                     <motion.div
                       key={titleIndex}
@@ -316,9 +328,12 @@ export function CampaignHeader({
                         "description"
                       )}`}
                     >
-                      <span className="text-blue-800 font-medium text-xl md:text-2xl">
-                        {title}
-                      </span>
+                      <span
+                        dangerouslySetInnerHTML={{ __html: title }}
+                        // className="text-blue-800 font-medium text-sm"
+                      />
+                      {/* {title}
+                      </span> */}
                     </motion.div>
                   ))}
                 </div>
