@@ -179,7 +179,7 @@ export function Footer({
               href="https://softhexis.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline text-blue-300"
+              className=" text-blue-300"
             >
               SOFT-HEXIS
             </Link>

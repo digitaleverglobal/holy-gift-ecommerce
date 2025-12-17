@@ -28,14 +28,31 @@ export function CampaignProductSelector({
   className = "",
 }: CampaignProductSelectorProps) {
   // Auto-select the current product if it exists in the campaign
+
+  console.log("CampaignProductSelector rendered with products:", products);
+  // Group incoming products by parent product _id so variants are grouped together
+  const groupedProductsMap = products.reduce((acc: any, p) => {
+    const pid = p.product?._id
+      ? String(p.product._id)
+      : p.product?.slug || p.variant_id;
+    if (!acc[pid]) acc[pid] = { product: p.product, variants: [] };
+    acc[pid].variants.push(p);
+    return acc;
+  }, {} as Record<string, { product: any; variants: typeof products }>);
+
+  const groupedProducts = Object.values(groupedProductsMap);
+
+  console.log("Grouped campaign products:", groupedProducts);
+
   useEffect(() => {
     if (currentProductSlug && !selectedProduct) {
-      const currentProduct = products.find(
-        (p) => p.product.slug === currentProductSlug
+      // find a variant that belongs to the current product slug and select it
+      const currentVariant = products.find(
+        (v) => v.product?.slug === currentProductSlug
       );
 
-      if (currentProduct) {
-        onProductSelect(currentProduct);
+      if (currentVariant) {
+        onProductSelect(currentVariant as any);
       }
     }
   }, [currentProductSlug, products, selectedProduct, onProductSelect]);
@@ -74,7 +91,7 @@ export function CampaignProductSelector({
   }
 
   // If only one product, show a simplified view
-  const isMultiProduct = products.length > 1;
+  const isMultiProduct = groupedProducts.length > 1;
 
   return (
     <div className={`space-y-4 ${className}`}>
@@ -86,112 +103,114 @@ export function CampaignProductSelector({
         </h3>
         <p className="text-sm text-gray-600 mt-1">
           {isMultiProduct
-            ? `${products.length} products in this campaign`
+            ? `${groupedProducts.length} products in this campaign`
             : "Special campaign pricing available"}
         </p>
       </div>
 
       {/* Product List - Adaptive layout */}
       <div className={`space-y-3`}>
-        {products.map((product, index) => {
-          const badge = getProductBadge(product);
-          const isSelected = selectedProduct?.variant_id === product.variant_id;
-
-          const discount = getDiscountPercentage(
-            product.variant_price.regular,
-            product.variant_price.special
+        {groupedProducts.map((group: any, gIndex) => {
+          const groupVariants = group.variants || [];
+          // representative price: minimum of variant special/reg
+          const groupMinPrice = Math.min(
+            ...groupVariants.map(
+              (v: any) => v.variant_price.special || v.variant_price.regular
+            )
           );
 
-          return (
-            <motion.div
-              key={product.variant_id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: index * 0.05 }}
-              className={`relative border h-full rounded-lg p-3 cursor-pointer transition-all duration-200 ${
-                isSelected
-                  ? "border-amber-500 bg-[#333333] text-white"
-                  : "border-gray-200 hover:border-gray-300 bg-white"
-              } `}
-              onClick={() => handleProductSelect(product)}
-            >
-              <div className="flex items-center gap-3">
-                {/* Product Image - Small */}
-                <div className="relative w-16 h-16 flex-shrink-0 rounded-md overflow-hidden bg-gray-100">
-                  <Image
-                    src={
-                      getFullUrl(product.product.images?.[0] || "") ||
-                      "/placeholder-image.png"
-                    }
-                    alt={product.product.title}
-                    fill
-                    className="object-cover"
-                  />
+          const groupSelected = groupVariants.some(
+            (v: any) => v.variant_id === selectedProduct?.variant_id
+          );
 
-                  {/* Selection Indicator */}
-                  {isSelected && (
-                    <div className="absolute inset-0 bg-amber-500/20 flex items-center justify-center">
-                      <CheckCircle2 className="w-6 h-6 text-amber-500" />
-                    </div>
-                  )}
+          // Determine displayed price: if a variant in this group is selected, show its price; otherwise show group min
+          const selectedVariantInGroup = groupVariants.find(
+            (v: any) => v.variant_id === selectedProduct?.variant_id
+          );
+          const displayedPrice = selectedVariantInGroup
+            ? selectedVariantInGroup.variant_price.special ||
+              selectedVariantInGroup.variant_price.regular
+            : groupMinPrice;
+
+          return (
+            <div
+              key={group.product._id || gIndex}
+              className={`border rounded-lg p-3 transition ${
+                groupSelected
+                  ? "border-amber-400 bg-amber-50 shadow-sm"
+                  : "bg-white"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative w-14 h-14 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+                    <Image
+                      src={
+                        getFullUrl(group.product.images?.[0] || "") ||
+                        "/placeholder-image.png"
+                      }
+                      alt={group.product.title}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+
+                  <div className="min-w-0">
+                    <h4 className="font-medium truncate text-gray-900">
+                      {group.product.title}
+                    </h4>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {groupVariants.length} variant
+                      {groupVariants.length > 1 ? "s" : ""}
+                    </p>
+                  </div>
                 </div>
 
-                {/* Product Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <h4
-                        className={`font-medium   truncate ${
-                          isSelected ? "text-white" : "text-[#333333]"
-                        }`}
-                      >
-                        {product.product.title}
-                      </h4>
-                      <p
-                        className={`text-xs mt-1 ${
-                          isSelected ? "text-gray-200" : "text-gray-500"
-                        }`}
-                      >
-                        SKU: {product.sku}
-                      </p>
-                    </div>
-
-                    {/* Price and Badges */}
-                    <div className="text-right ml-3">
-                      <div className="flex items-center gap-1 mb-1">
-                        <span
-                          className={`text-sm font-semibold ${
-                            isSelected ? "text-white" : "text-gray-900"
-                          }`}
-                        >
-                          ৳{effectivePrice(product)}
-                        </span>
-                        {product.variant_price.special && (
-                          <span
-                            className={`text-xs line-through ${
-                              isSelected ? "text-gray-200" : "text-gray-500"
-                            }`}
-                          >
-                            ৳{product.variant_price.regular}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Badges */}
-                      <div className="flex flex-col items-end gap-1">
-                        <div className="flex items-center gap-1">
-                          {discount > 0 && (
-                            <span className="text-xs bg-red-100 text-red-700 px-1.5 py-0.5 rounded">
-                              {discount}% OFF
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                <div className="text-right">
+                  <div className="text-sm font-semibold text-gray-900">
+                    ৳{displayedPrice}
                   </div>
                 </div>
               </div>
-            </motion.div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {groupVariants.map((variant: any, vIndex: number) => {
+                  const isSelected =
+                    selectedProduct?.variant_id === variant.variant_id;
+                  const attrs = (variant.attribute || []).join(" • ");
+
+                  return (
+                    <button
+                      key={variant.variant_id}
+                      onClick={() => handleProductSelect(variant)}
+                      aria-pressed={isSelected}
+                      className={`flex items-center gap-3 px-3 py-2 rounded-md border text-sm text-left transition-all ${
+                        isSelected
+                          ? "bg-amber-500/95 text-white border-amber-600 shadow-md scale-105 ring-2 ring-amber-300"
+                          : "bg-white text-gray-800 border-gray-200 hover:border-gray-300"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {isSelected ? (
+                          <CheckCircle2 className="w-5 h-5 text-white flex-shrink-0" />
+                        ) : (
+                          <div className="w-5 h-5 rounded-sm bg-gray-100 flex-shrink-0" />
+                        )}
+
+                        <div className="min-w-0">
+                          <div className="font-medium truncate">
+                            {attrs || variant.sku}
+                          </div>
+                          <div className="text-xs text-gray-500 mt-0.5">
+                            SKU: {variant.sku}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
       </div>
