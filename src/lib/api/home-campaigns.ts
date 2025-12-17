@@ -5,6 +5,9 @@ export interface GallerySection {
   titles: string[];
   images: string[];
   image_titles: string[];
+  button_enabled?: boolean;
+  button_text?: string;
+  button_position?: "top" | "bottom";
 }
 
 export interface HomeCampaignProduct {
@@ -40,6 +43,7 @@ export interface HomeCampaign {
   gallery_images: string[]; // Legacy - Added gallery images
   gallery_image_titles: string[]; // Legacy - Added gallery image titles
   ending_date: string;
+  countdown_duration?: string; // Countdown timer duration
   status: string;
   views: number;
   clicks: number;

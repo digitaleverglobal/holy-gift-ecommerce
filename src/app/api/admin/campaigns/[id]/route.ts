@@ -159,6 +159,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
               titles: [],
               imageFiles: [],
               existingImages: [],
+              button_enabled: false,
+              button_text: "",
+              button_position: "bottom",
             });
           }
 
@@ -173,6 +176,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
             section.imageFiles.push(value);
           } else if (fieldName === "existing_images") {
             section.existingImages.push(value);
+          } else if (fieldName === "button_enabled") {
+            section.button_enabled = value === "true";
+          } else if (fieldName === "button_text") {
+            section.button_text = value as string;
+          } else if (fieldName === "button_position") {
+            section.button_position = value as string;
           }
         }
       }
@@ -239,6 +248,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
               titles: section.titles,
               images: sectionImageUrls,
               image_titles: [],
+              button_enabled: section.button_enabled || false,
+              button_text: section.button_text || "",
+              button_position: section.button_position || "bottom",
             });
             console.log(`✓ Added section ${sectionIndex} to gallerySections`);
           } else {
@@ -283,6 +295,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         ending_date: formData.get("ending_date"),
         product_variants: formData.getAll("product_variants"),
         status: formData.get("status") || "active",
+        countdown_duration:
+          (formData.get("countdown_duration") as string) || "",
       };
     } else {
       // Handle JSON request (backward compatibility)

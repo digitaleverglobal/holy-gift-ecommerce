@@ -290,6 +290,20 @@ export default function CampaignViewPageNew({
                     </p>
                   </div>
                 )}
+                {(campaign as any).countdown_duration && (
+                  <div>
+                    <Label className="text-sm font-medium text-muted-foreground">
+                      Countdown Timer Duration
+                    </Label>
+                    <p className="text-sm flex items-center gap-2">
+                      <Clock className="h-4 w-4" />
+                      {(campaign as any).countdown_duration}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Timer loops when it reaches zero
+                    </p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -750,6 +764,27 @@ export default function CampaignViewPageNew({
                         <p className="text-sm text-muted-foreground italic">
                           No images in this section
                         </p>
+                      )}
+
+                      {/* Button Settings */}
+                      {section.button_enabled && (
+                        <div className="mt-3 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                          <Label className="text-sm font-medium">
+                            Order Button Settings
+                          </Label>
+                          <div className="mt-2 space-y-1 text-sm">
+                            <p>
+                              <span className="font-medium">Text:</span>{" "}
+                              {section.button_text || "অর্ডার করুন"}
+                            </p>
+                            <p>
+                              <span className="font-medium">Position:</span>{" "}
+                              {section.button_position === "top"
+                                ? "Top of Gallery"
+                                : "Bottom of Gallery"}
+                            </p>
+                          </div>
+                        </div>
                       )}
                     </div>
                   ))}

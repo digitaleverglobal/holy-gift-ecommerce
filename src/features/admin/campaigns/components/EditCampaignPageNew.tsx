@@ -121,6 +121,21 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
       ending_date: (campaign as any).ending_date
         ? new Date(campaign.ending_date).toISOString().slice(0, 16)
         : "",
+      countdown_days: (() => {
+        const duration = (campaign as any).countdown_duration || "";
+        const daysMatch = duration.match(/(\d+)d/);
+        return daysMatch ? parseInt(daysMatch[1]) : 0;
+      })(),
+      countdown_hours: (() => {
+        const duration = (campaign as any).countdown_duration || "";
+        const hoursMatch = duration.match(/(\d+)h/);
+        return hoursMatch ? parseInt(hoursMatch[1]) : 0;
+      })(),
+      countdown_minutes: (() => {
+        const duration = (campaign as any).countdown_duration || "";
+        const minutesMatch = duration.match(/(\d+)m/);
+        return minutesMatch ? parseInt(minutesMatch[1]) : 0;
+      })(),
       status: (campaign as any).status || "active",
     },
     mode: "onChange",
@@ -450,6 +465,18 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
       if (data.ending_date) {
         formData.append("ending_date", data.ending_date);
       }
+      // Build countdown_duration string from separate fields
+      const days = data.countdown_days || 0;
+      const hours = data.countdown_hours || 0;
+      const minutes = data.countdown_minutes || 0;
+      if (days > 0 || hours > 0 || minutes > 0) {
+        const durationParts = [];
+        if (days > 0) durationParts.push(`${days}d`);
+        if (hours > 0) durationParts.push(`${hours}h`);
+        if (minutes > 0) durationParts.push(`${minutes}m`);
+        const countdownDuration = durationParts.join(" ");
+        formData.append("countdown_duration", countdownDuration);
+      }
       if (data.status) {
         formData.append("status", data.status);
       }
@@ -537,6 +564,30 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                   image.name
                 );
               });
+            }
+
+            // Add button settings
+            const buttonEnabled = formSection.button_enabled;
+            const buttonText = formSection.button_text;
+            const buttonPosition = formSection.button_position;
+
+            if (buttonEnabled) {
+              formData.append(
+                `gallery_sections[${sectionIndex}][button_enabled]`,
+                "true"
+              );
+              if (buttonText) {
+                formData.append(
+                  `gallery_sections[${sectionIndex}][button_text]`,
+                  buttonText
+                );
+              }
+              if (buttonPosition) {
+                formData.append(
+                  `gallery_sections[${sectionIndex}][button_position]`,
+                  buttonPosition
+                );
+              }
             }
           }
         });
@@ -1232,6 +1283,87 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                           </p>
                         </div>
                       </div>
+
+                      {/* Button Settings */}
+                      <div className="space-y-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-sm font-medium">
+                            Order Button
+                          </Label>
+                          <FormField
+                            control={form.control}
+                            name={`gallery_sections.${sectionIndex}.button_enabled`}
+                            render={({ field }) => (
+                              <FormItem className="flex items-center space-x-2">
+                                <FormControl>
+                                  <Switch
+                                    checked={field.value || false}
+                                    onCheckedChange={field.onChange}
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        {form.watch(
+                          `gallery_sections.${sectionIndex}.button_enabled`
+                        ) && (
+                          <>
+                            <FormField
+                              control={form.control}
+                              name={`gallery_sections.${sectionIndex}.button_text`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">
+                                    Button Text
+                                  </FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      {...field}
+                                      placeholder="e.g., অর্ডার করুন"
+                                      maxLength={50}
+                                      className="text-sm"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+
+                            <FormField
+                              control={form.control}
+                              name={`gallery_sections.${sectionIndex}.button_position`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">
+                                    Button Position
+                                  </FormLabel>
+                                  <Select
+                                    onValueChange={field.onChange}
+                                    defaultValue={field.value || "bottom"}
+                                  >
+                                    <FormControl>
+                                      <SelectTrigger className="text-sm">
+                                        <SelectValue placeholder="Select position" />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="top">
+                                        Top of Gallery
+                                      </SelectItem>
+                                      <SelectItem value="bottom">
+                                        Bottom of Gallery
+                                      </SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </>
+                        )}
+                      </div>
                     </div>
                   ))}
 
@@ -1362,6 +1494,88 @@ export default function EditCampaignPage({ campaign }: EditCampaignPageProps) {
                       </FormItem>
                     )}
                   />
+
+                  <div className="space-y-2">
+                    <FormLabel>Countdown Timer Duration (Optional)</FormLabel>
+                    <div className="grid grid-cols-3 gap-3">
+                      <FormField
+                        control={form.control}
+                        name="countdown_days"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs">Days</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                max="365"
+                                placeholder="0"
+                                {...field}
+                                value={field.value || 0}
+                                onChange={(e) =>
+                                  field.onChange(parseInt(e.target.value) || 0)
+                                }
+                                className="focus:ring-indigo-500 focus:border-indigo-500"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="countdown_hours"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs">Hours</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                max="23"
+                                placeholder="0"
+                                {...field}
+                                value={field.value || 0}
+                                onChange={(e) =>
+                                  field.onChange(parseInt(e.target.value) || 0)
+                                }
+                                className="focus:ring-indigo-500 focus:border-indigo-500"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="countdown_minutes"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs">Minutes</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                max="59"
+                                placeholder="0"
+                                {...field}
+                                value={field.value || 0}
+                                onChange={(e) =>
+                                  field.onChange(parseInt(e.target.value) || 0)
+                                }
+                                className="focus:ring-indigo-500 focus:border-indigo-500"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Timer will loop when it reaches zero. Set all to 0 to
+                      disable.
+                    </p>
+                  </div>
 
                   <FormField
                     control={form.control}

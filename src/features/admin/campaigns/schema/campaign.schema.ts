@@ -106,6 +106,19 @@ const campaignSchema = new Schema<ICampaign>(
             type: [String],
             default: [],
           },
+          button_enabled: {
+            type: Boolean,
+            default: false,
+          },
+          button_text: {
+            type: String,
+            trim: true,
+          },
+          button_position: {
+            type: String,
+            enum: ["top", "bottom"],
+            default: "bottom",
+          },
         },
       ],
       default: [],
@@ -157,6 +170,20 @@ const campaignSchema = new Schema<ICampaign>(
           return date > new Date();
         },
         message: "Campaign ending date must be in the future",
+      },
+    },
+    countdown_duration: {
+      type: String,
+      trim: true,
+      validate: {
+        validator: function (duration: string) {
+          if (!duration) return true; // Optional field
+          // Validate format like "2d 3h" or "12h" or "5d" or "30m"
+          const regex = /^(\d+d\s*)?(\d+h\s*)?(\d+m)?$/;
+          return regex.test(duration.trim());
+        },
+        message:
+          "Invalid countdown duration format. Use format like '2d 3h' or '12h' or '5d' or '30m'",
       },
     },
     product_variants: {

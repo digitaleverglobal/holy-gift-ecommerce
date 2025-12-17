@@ -30,6 +30,12 @@ const gallerySectionSchema = z.object({
         .trim()
     )
     .default([]),
+  button_enabled: z.boolean().optional().default(false),
+  button_text: z
+    .string()
+    .max(50, "Button text cannot exceed 50 characters")
+    .optional(),
+  button_position: z.enum(["top", "bottom"]).optional().default("bottom"),
 });
 
 export const createCampaignSchema = z
@@ -84,6 +90,21 @@ export const createCampaignSchema = z
     ending_date: z.string().refine((date) => new Date(date) > new Date(), {
       message: "Campaign ending date must be in the future",
     }),
+    countdown_days: z
+      .number()
+      .min(0, "Days cannot be negative")
+      .max(365, "Days cannot exceed 365")
+      .optional(),
+    countdown_hours: z
+      .number()
+      .min(0, "Hours cannot be negative")
+      .max(23, "Hours cannot exceed 23")
+      .optional(),
+    countdown_minutes: z
+      .number()
+      .min(0, "Minutes cannot be negative")
+      .max(59, "Minutes cannot exceed 59")
+      .optional(),
     product_variants: z
       .array(z.string())
       .min(1, "At least one product variant is required"),
@@ -165,6 +186,9 @@ export const createCampaignFormSchema = z
             .max(5, { message: "Maximum 5 titles per gallery section" }),
           images: z.array(z.string()).optional(),
           image_titles: z.array(z.string()).optional(),
+          button_enabled: z.boolean().optional(),
+          button_text: z.string().max(50).optional(),
+          button_position: z.enum(["top", "bottom"]).optional(),
         })
       )
       .optional(),
@@ -193,6 +217,9 @@ export const createCampaignFormSchema = z
       .refine((date) => new Date(date) > new Date(), {
         message: "Campaign ending date must be in the future",
       }),
+    countdown_days: z.number().min(0).max(365).optional(),
+    countdown_hours: z.number().min(0).max(23).optional(),
+    countdown_minutes: z.number().min(0).max(59).optional(),
     status: z.enum(["active", "inactive", "expired"], {
       message: "Please select a status",
     }),
@@ -250,6 +277,9 @@ export const editCampaignFormSchema = z
             .max(5, { message: "Maximum 5 titles per gallery section" }),
           images: z.array(z.string()).optional(),
           image_titles: z.array(z.string()).optional(),
+          button_enabled: z.boolean().optional(),
+          button_text: z.string().max(50).optional(),
+          button_position: z.enum(["top", "bottom"]).optional(),
         })
       )
       .optional(),
@@ -268,6 +298,9 @@ export const editCampaignFormSchema = z
       .optional(),
     is_show_home_page: z.boolean(),
     ending_date: z.string().min(1, { message: "Ending date is required" }),
+    countdown_days: z.number().min(0).max(365).optional(),
+    countdown_hours: z.number().min(0).max(23).optional(),
+    countdown_minutes: z.number().min(0).max(59).optional(),
     status: z.enum(["active", "inactive", "expired"], {
       message: "Please select a status",
     }),
@@ -336,6 +369,9 @@ export const updateCampaignSchema = z
         message: "Campaign ending date must be in the future",
       })
       .optional(),
+    countdown_days: z.number().min(0).max(365).optional(),
+    countdown_hours: z.number().min(0).max(23).optional(),
+    countdown_minutes: z.number().min(0).max(59).optional(),
     product_variants: z
       .array(z.string())
       .min(1, "At least one product variant is required")
