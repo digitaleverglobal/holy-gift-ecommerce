@@ -31,6 +31,11 @@ function parseDate(dateStr: string | null | undefined, fallback: Date) {
   return isNaN(d.getTime()) ? fallback : d;
 }
 
+// Helper function to escape special regex characters
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export const fetchCourierHistory = async (
   mobileNumber: string
 ): Promise<FraudCheckResult> => {
@@ -420,10 +425,11 @@ export async function GET(request: NextRequest) {
 
     // Handle search query
     if (merged.query) {
-      const keyword = merged.query.trim();
+      const keyword = escapeRegex(merged.query.trim());
       matchStage.$or = [
         { "customer.name": { $regex: keyword, $options: "i" } },
         { "customer.phone": { $regex: keyword, $options: "i" } },
+        { "customer.alternative_phone": { $regex: keyword, $options: "i" } },
         { invoice_id: { $regex: keyword, $options: "i" } },
         { shipping_address: { $regex: keyword, $options: "i" } },
       ];
