@@ -186,10 +186,6 @@ export default function CreateCampaignPage() {
   const watchedValues = form.watch();
   const formErrors = form.formState.errors;
 
-  console.log("Current form values:", watchedValues);
-  console.log("Form errors:", formErrors);
-  console.log("Form is valid:", form.formState.isValid);
-
   // Cover images dropzone
   const onCoverImagesDrop = useCallback((acceptedFiles: File[]) => {
     const newImages = acceptedFiles.map((file) => {
@@ -271,16 +267,6 @@ export default function CreateCampaignPage() {
 
   // Handle form submission
   const onSubmit = async (data: CreateCampaignFormInput) => {
-    console.log("Form submitted with data:", data);
-    console.log("Cover images:", coverImages.length);
-    console.log("Gallery images:", galleryImages.length);
-    console.log("Selected products:", selectedProducts.length);
-
-    // Validation checks - Cover images are now optional
-    console.log("Cover content type:", data.cover_content_type);
-    console.log("Cover images count:", coverImages.length);
-    console.log("Cover YouTube URLs:", coverYouTubeUrls);
-
     // Optional validation - warn if content type is selected but no content provided
     if (data.cover_content_type === "images" && coverImages.length === 0) {
       console.warn("No cover images provided for Images content type");
