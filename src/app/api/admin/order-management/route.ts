@@ -5,7 +5,6 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
-import { FraudCheckResult } from "@/features/admin/fraud-checker/components/FraudCheckerPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import mongoose from "mongoose";
 import { getToken } from "next-auth/jwt";
@@ -36,118 +35,10 @@ function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export const fetchCourierHistory = async (
-  mobileNumber: string
-): Promise<FraudCheckResult> => {
-  try {
-    // Reduced delay for better performance
-    await new Promise((resolve) => setTimeout(resolve, 10));
+// ⚡ COURIER HISTORY MOVED TO FRONTEND
+// fetchCourierHistory has been moved to frontend for better API performance
+// See: src/lib/api/courier-history.ts and src/hooks/useCourierHistory.ts
 
-    // Add timeout to prevent hanging requests
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout
-
-    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`, {
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      throw new Error(`API request failed with status ${response.status}`);
-    }
-
-    const details = await response.json();
-
-    const Summaries = details?.data?.Summaries || {};
-
-    // Safely extract values with fallbacks
-    const steadfast = Summaries.Steadfast || {};
-    const redx = Summaries.RedX || {};
-    const pathao = Summaries.Pathao || {};
-    const paperfly = Summaries.Paperfly || {};
-
-    // Calculate totals
-    const totalParcels =
-      (steadfast["Total Parcels"] || 0) +
-      (redx["Total Parcels"] || 0) +
-      (pathao["Total Delivery"] || 0) +
-      (paperfly["Total Parcels"] || 0);
-
-    const totalDelivered =
-      (steadfast["Delivered Parcels"] || 0) +
-      (redx["Delivered Parcels"] || 0) +
-      (pathao["Successful Delivery"] || 0) +
-      (paperfly["Delivered Parcels"] || 0);
-
-    const totalCancel =
-      (steadfast["Canceled Parcels"] || 0) +
-      (redx["Canceled Parcels"] || 0) +
-      (pathao["Canceled Delivery"] || 0) +
-      (paperfly["Canceled Parcels"] || 0);
-
-    return {
-      mobile_number: mobileNumber,
-      total_parcels: totalParcels,
-      total_delivered: totalDelivered,
-      total_cancel: totalCancel,
-      apis: {
-        Pathao: {
-          total_parcels: pathao["Total Delivery"] || 0,
-          total_delivered_parcels: pathao["Successful Delivery"] || 0,
-          total_cancelled_parcels: pathao["Canceled Delivery"] || 0,
-        },
-        Steadfast: {
-          total_parcels: steadfast["Total Parcels"] || 0,
-          total_delivered_parcels: steadfast["Delivered Parcels"] || 0,
-          total_cancelled_parcels: steadfast["Canceled Parcels"] || 0,
-        },
-        RedX: {
-          total_parcels: redx["Total Parcels"] || 0,
-          total_delivered_parcels: redx["Delivered Parcels"] || 0,
-          total_cancelled_parcels: redx["Canceled Parcels"] || 0,
-        },
-        Paperfly: {
-          total_parcels: paperfly["Total Parcels"] || 0,
-          total_delivered_parcels: paperfly["Delivered Parcels"] || 0,
-          total_cancelled_parcels: paperfly["Canceled Parcels"] || 0,
-        },
-      },
-    };
-  } catch (error) {
-    console.error("Error fetching courier history:", error);
-
-    // Return fallback data in case of error
-    return {
-      mobile_number: mobileNumber,
-      total_parcels: 0,
-      total_delivered: 0,
-      total_cancel: 0,
-      apis: {
-        Pathao: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        Steadfast: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        RedX: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        Paperfly: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-      },
-    };
-  }
-};
 export async function GET(request: NextRequest) {
   try {
     await connectToDatabase();
@@ -1063,87 +954,13 @@ export async function GET(request: NextRequest) {
     //   hasOrderSourceFilter: !!merged.orderSource,
     // });
 
-    // ⚡ PERFORMANCE OPTIMIZATION: Fetch courier history in optimized batches
-    // Use Promise.allSettled to prevent one failure from blocking all fetches
-    const ordersWithHistory = await (async () => {
-      // Step 1: collect unique phones
-      const uniquePhones = Array.from(
-        new Set(
-          orders.map((o: any) => o.customer?.phone).filter(Boolean) as string[]
-        )
-      );
-
-      // Step 2: fetch courier history in parallel with controlled concurrency
-      const historyMap = new Map<string, any>();
-      const batchSize = 20; // Process 20 phones at a time for better performance
-
-      for (let i = 0; i < uniquePhones.length; i += batchSize) {
-        const batch = uniquePhones.slice(i, i + batchSize);
-        const results = await Promise.allSettled(
-          batch.map(async (phone) => {
-            const history = await fetchCourierHistory(phone);
-            return { phone, history };
-          })
-        );
-
-        // Store successful results
-        results.forEach((result) => {
-          if (result.status === "fulfilled" && result.value.history) {
-            historyMap.set(result.value.phone, result.value.history);
-          }
-        });
-      }
-
-      // Step 3: map back to orders
-      return orders.map((order: any) => {
-        const phone = order.customer?.phone;
-        if (!phone) return order;
-
-        const courierHistory = historyMap.get(phone);
-        return courierHistory?.mobile_number
-          ? { ...order, courier_history: courierHistory }
-          : order;
-      });
-    })();
-
-    // Apply courier success rate filter if specified (post-aggregation filtering)
-    let filteredOrders = ordersWithHistory;
-    let filteredTotal = total;
-
-    if (merged.courierSuccessRate && merged.courierSuccessRate !== "All") {
-      const rateFilter = merged.courierSuccessRate;
-
-      filteredOrders = ordersWithHistory.filter((order: any) => {
-        const history = order.courier_history;
-        if (!history) return false;
-
-        const delivered = history.total_delivered || 0;
-        const cancelled = history.total_cancel || 0;
-        const totalParcels = delivered + cancelled;
-
-        if (totalParcels === 0) return false;
-
-        const successRate = (delivered / totalParcels) * 100;
-
-        if (rateFilter === "100") {
-          return successRate === 100;
-        } else if (rateFilter.startsWith("lower-")) {
-          const threshold = parseInt(rateFilter.replace("lower-", ""));
-          return successRate < threshold;
-        } else {
-          const threshold = parseInt(rateFilter);
-          return successRate >= threshold;
-        }
-      });
-
-      // When courier success rate filter is applied, we need to update the total
-      // to reflect the filtered count for pagination to work correctly
-      filteredTotal = filteredOrders.length;
-    }
+    // ⚡ PERFORMANCE OPTIMIZATION: Courier history removed from backend
+    // Now fetched on-demand in the frontend for better API performance
+    // Courier success rate filter also removed - to be implemented on frontend if needed
 
     return createSuccessResponse({
-      data: filteredOrders,
-      total: filteredTotal,
+      data: orders,
+      total,
       page,
       limit,
     });

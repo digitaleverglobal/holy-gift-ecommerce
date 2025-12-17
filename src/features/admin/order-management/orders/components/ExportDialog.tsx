@@ -180,12 +180,10 @@ const ExportDialog: React.FC<ExportDialogProps> = ({
           formattedData["Assign to"] = order.assigned_to?.name || "";
           break;
         case "courier_score":
-          const success = order.courier_history?.total_delivered || 0;
-          const failed = order.courier_history?.total_cancel || 0;
-          const total = success + failed;
-          const score =
-            total > 0 ? ((success / total) * 100).toFixed(1) + "%" : "N/A";
-          formattedData["Courier Score"] = score;
+          // Note: Courier history is now fetched on-demand in frontend
+          // Export will show "N/A" for courier score since it's not pre-loaded
+          // To include courier score in export, fetch courier history first
+          formattedData["Courier Score"] = "N/A";
           break;
         default:
           break;
