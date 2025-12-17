@@ -79,9 +79,11 @@ export const createProductVariantSchema = z
   );
 
 export const updateProductVariantSchema = createProductVariantSchema
-  .omit({ variant_type: true })
+  .omit({ variant_type: true, image_url: true })
   .extend({
     variant_type: z.enum(["base", "variant"]).optional(), // No default for updates
+    // Allow both full URLs and relative paths for updates (e.g., /products/variants/filename.webp)
+    image_url: z.array(z.string()).optional(),
   })
   .partial();
 
