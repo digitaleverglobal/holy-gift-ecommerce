@@ -6,6 +6,9 @@ export interface GallerySection {
   titles: string[];
   images: string[];
   image_titles: string[];
+  button_enabled?: boolean;
+  button_text?: string;
+  button_position?: "top" | "bottom";
 }
 
 export interface ProductCampaignProduct {
@@ -47,6 +50,7 @@ export interface ProductCampaign {
   gallery_images: string[]; // Legacy - backward compatibility
   gallery_image_titles: string[]; // Legacy - backward compatibility
   ending_date: string;
+  countdown_duration?: string; // Countdown timer duration
   status: string;
   is_show_home_page: boolean;
   views: number;

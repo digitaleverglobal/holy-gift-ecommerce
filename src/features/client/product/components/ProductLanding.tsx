@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import {
   ImageIcon,
@@ -20,7 +19,6 @@ import {
   ProductVariant as AdminProductVariant,
   VariantAttributeData,
 } from "@/features/admin/products/types/products.types";
-import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import {
   getProductVariants,
   getVariantAttributes,

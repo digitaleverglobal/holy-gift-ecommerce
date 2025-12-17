@@ -179,6 +179,9 @@ export async function POST(request: NextRequest) {
               titles: [],
               images: [],
               imageFiles: [],
+              button_enabled: false,
+              button_text: "",
+              button_position: "bottom",
             });
           }
 
@@ -188,6 +191,12 @@ export async function POST(request: NextRequest) {
             section.titles.push(value);
           } else if (fieldName === "images" && value instanceof File) {
             section.imageFiles.push(value);
+          } else if (fieldName === "button_enabled") {
+            section.button_enabled = value === "true";
+          } else if (fieldName === "button_text") {
+            section.button_text = value as string;
+          } else if (fieldName === "button_position") {
+            section.button_position = value as string;
           }
         }
       }
@@ -214,6 +223,9 @@ export async function POST(request: NextRequest) {
             titles: section.titles,
             images: sectionImageUrls,
             image_titles: [],
+            button_enabled: section.button_enabled || false,
+            button_text: section.button_text || "",
+            button_position: section.button_position || "bottom",
           });
         }
       }
@@ -236,6 +248,8 @@ export async function POST(request: NextRequest) {
         ending_date: formData.get("ending_date"),
         product_variants: formData.getAll("product_variants"),
         status: formData.get("status") || "active",
+        countdown_duration:
+          (formData.get("countdown_duration") as string) || "",
       };
     } else {
       // Handle JSON request (backward compatibility)

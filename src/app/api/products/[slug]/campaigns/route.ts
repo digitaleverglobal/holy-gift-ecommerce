@@ -7,6 +7,8 @@ import { connectToDatabase } from "@/database/db";
 import { CampaignModel } from "@/features/admin/campaigns/schema/campaign.schema";
 import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { ProductVariantModel } from "@/features/admin/products/schema/productVariant.schema";
+import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
+import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
 import { NotFoundError } from "@/lib/errors/custom-errors";
 
 interface RouteParams {
@@ -80,63 +82,94 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       });
     }
 
-    // Transform campaigns data for frontend consumption
-    const transformedCampaigns = campaigns.map((campaign: any) => ({
-      _id: campaign._id,
-      titles: campaign.titles || [],
-      cover_content_type: campaign.cover_content_type,
-      cover_images: campaign.cover_images || [],
-      cover_youtube_urls: campaign.cover_youtube_urls || [],
-      gallery_sections: campaign.gallery_sections || [],
-      gallery_images: campaign.gallery_images || [],
-      gallery_image_titles: campaign.gallery_image_titles || [],
-      ending_date: campaign.ending_date,
-      status: campaign.status,
-      is_show_home_page: campaign.is_show_home_page,
-      views: campaign.views || 0,
-      clicks: campaign.clicks || 0,
-      conversion_count: campaign.conversion_count || 0,
-      created_at: campaign.created_at,
-      updated_at: campaign.updated_at,
-      products: (campaign.product_variants || [])
-        .map((variant: any) => {
-          if (!variant.product_id) return null;
+    // Transform campaigns data for frontend consumption (include attributes)
+    const transformedCampaigns = await Promise.all(
+      campaigns.map(async (campaign: any) => {
+        const products = await Promise.all(
+          (campaign.product_variants || []).map(async (variant: any) => {
+            if (!variant.product_id) return null;
 
-          return {
-            variant_id: variant._id,
-            sku: variant.SKU,
-            variant_price: {
-              regular: variant.regular_price,
-              special: variant.special_price,
-            },
-            stock: variant.stock,
-            product: {
-              _id: variant.product_id._id,
-              title: variant.product_id.title,
-              slug: variant.product_id.slug,
-              images: variant.product_id.images || [],
-              category: variant.product_id.category_id
-                ? {
-                    _id: variant.product_id.category_id._id,
-                    title: variant.product_id.category_id.title,
-                    slug: variant.product_id.category_id.slug,
-                  }
-                : null,
-              brand: variant.product_id.brand
-                ? {
-                    _id: variant.product_id.brand._id,
-                    title: variant.product_id.brand.title,
-                  }
-                : null,
-              price: {
-                regular: variant.product_id.regular_price,
-                special: variant.product_id.special_price,
+            // Find variant attribute mappings for this variant
+            const variantAttributes = await VariantAttributeModel.find({
+              variant_id: variant._id,
+            }).lean();
+
+            const attributeItemIds = (variantAttributes || [])
+              .map((va: any) => va.attribute_item_id)
+              .filter(Boolean);
+
+            let attributeNames: string[] = [];
+            if (attributeItemIds.length > 0) {
+              const attributeItems = await AttributeItemModel.find({
+                _id: { $in: attributeItemIds },
+              })
+                .select("item_name")
+                .lean();
+
+              attributeNames = (attributeItems || []).map(
+                (ai: any) => ai.item_name
+              );
+            }
+
+            return {
+              variant_id: variant._id,
+              sku: variant.SKU,
+              variant_price: {
+                regular: variant.regular_price,
+                special: variant.special_price,
               },
-            },
-          };
-        })
-        .filter((product: any) => product !== null), // Remove any null products
-    }));
+              stock: variant.stock,
+              attribute: attributeNames,
+              product: {
+                _id: variant.product_id._id,
+                title: variant.product_id.title,
+                slug: variant.product_id.slug,
+                images: variant.product_id.images || [],
+                category: variant.product_id.category_id
+                  ? {
+                      _id: variant.product_id.category_id._id,
+                      title: variant.product_id.category_id.title,
+                      slug: variant.product_id.category_id.slug,
+                    }
+                  : null,
+                brand: variant.product_id.brand
+                  ? {
+                      _id: variant.product_id.brand._id,
+                      title: variant.product_id.brand.title,
+                    }
+                  : null,
+                price: {
+                  regular: variant.product_id.regular_price,
+                  special: variant.product_id.special_price,
+                },
+              },
+            };
+          })
+        );
+
+        return {
+          _id: campaign._id,
+          titles: campaign.titles || [],
+          cover_content_type: campaign.cover_content_type,
+          cover_images: campaign.cover_images || [],
+          cover_youtube_urls: campaign.cover_youtube_urls || [],
+          gallery_sections: campaign.gallery_sections || [],
+          gallery_images: campaign.gallery_images || [],
+          gallery_image_titles: campaign.gallery_image_titles || [],
+          ending_date: campaign.ending_date,
+          status: campaign.status,
+          is_show_home_page: campaign.is_show_home_page,
+          views: campaign.views || 0,
+          clicks: campaign.clicks || 0,
+          conversion_count: campaign.conversion_count || 0,
+          created_at: campaign.created_at,
+          updated_at: campaign.updated_at,
+          products: (products || []).filter((product: any) => product !== null), // Remove any null products
+        };
+      })
+    );
+
+    console.log("Transformed Campaigns:", transformedCampaigns[0].products);
 
     // Find the "immediate" campaign (most recent one)
     const immediateCampaign =
