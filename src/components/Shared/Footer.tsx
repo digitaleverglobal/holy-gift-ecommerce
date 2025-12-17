@@ -174,7 +174,15 @@ export function Footer({
             style={{ color: footerTextSecondaryColor }}
           >
             {siteConfig?.site_name || ""} © {new Date().getFullYear()}. Develop
-            by SOFT-HEXIS
+            by{" "}
+            <Link
+              href="https://softhexis.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className=" text-blue-300"
+            >
+              SOFT-HEXIS
+            </Link>
           </p>
         </div>
       </div>
