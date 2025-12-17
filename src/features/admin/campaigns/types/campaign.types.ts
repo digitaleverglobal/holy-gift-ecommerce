@@ -5,6 +5,9 @@ export interface GallerySection {
   titles: string[];
   images: string[];
   image_titles: string[];
+  button_enabled?: boolean;
+  button_text?: string;
+  button_position?: "top" | "bottom";
 }
 
 export interface ICampaign extends Document {
@@ -22,6 +25,7 @@ export interface ICampaign extends Document {
   offer_price?: number;
   is_show_home_page: boolean;
   ending_date: Date;
+  countdown_duration?: string; // Duration format: "2d 3h" or "12h"
   product_variants: mongoose.Types.ObjectId[];
   status: "active" | "inactive" | "expired";
   views: number;
@@ -61,6 +65,7 @@ export interface Campaign {
   offer_price?: number;
   is_show_home_page: boolean;
   ending_date: string;
+  countdown_duration?: string; // Duration format: "2d 3h" or "12h"
   product_variants: string[];
   status: "active" | "inactive" | "expired";
   views: number;
