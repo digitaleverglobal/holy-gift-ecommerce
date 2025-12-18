@@ -45,6 +45,8 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { updateOrderSummary } from "../server/updateOrderSummary";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
+import { useSession } from "next-auth/react";
+import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { PERMISSIONS } from "../../permission/lib/constants";
 
 // Define order status update rules
@@ -127,6 +129,59 @@ export function OrderSummarySidebar({
         return "bg-gray-100 text-gray-800";
     }
   };
+
+  // Permission helpers
+  const { data: session } = useSession();
+  const { permissionsMap } = useUserPermissionsStore();
+  const isSuperAdmin = session?.user?.role === "superadmin";
+
+  const requiredPermissionForStatus = (status: string) => {
+    switch (status.toLowerCase()) {
+      case "pending":
+        return PERMISSIONS.ORDER.PENDING as string;
+      case "processing":
+        return PERMISSIONS.ORDER.PROCESSING as string;
+      case "confirmed":
+        return PERMISSIONS.ORDER.CONFIRMED as string;
+      case "hold":
+        return PERMISSIONS.ORDER.HOLD as string;
+      case "cancelled":
+      case "canceled":
+        return PERMISSIONS.ORDER.CANCELED as string;
+      case "not_responding":
+        return PERMISSIONS.ORDER.NOT_RESPONDING as string;
+      case "in_courier":
+        return PERMISSIONS.ORDER.IN_COURIER as string;
+      case "delivered":
+        return PERMISSIONS.ORDER.DELIVERED as string;
+      case "completed":
+        return PERMISSIONS.ORDER.COMPLETED as string;
+      case "returned":
+        return PERMISSIONS.ORDER.RETURNED as string;
+      case "pending_return":
+        return PERMISSIONS.ORDER.PENDING_RETURN as string;
+      case "cod_changed":
+        return PERMISSIONS.ORDER.COD_CHANGED as string;
+      case "hand_delivery":
+        return PERMISSIONS.ORDER.HAND_DELIVERY as string;
+      case "damaged":
+        return PERMISSIONS.ORDER.DAMAGE as string;
+      case "hand_delivery_completed":
+        return PERMISSIONS.ORDER.HAND_DELIVERY_COMPLETED as string;
+      case "other":
+        return PERMISSIONS.ORDER.OTHERS as string;
+      default:
+        return PERMISSIONS.ORDER.SINGLE_UPDATE_STATUS as string;
+    }
+  };
+
+  const availableStatusOptions = getAvailableStatusOptions(
+    orderData.status
+  ).filter((opt) => {
+    if (isSuperAdmin) return true;
+    const perm = requiredPermissionForStatus(opt.value);
+    return permissionsMap[perm] === true;
+  });
 
   const handleStatusUpdate = () => {
     // Validate hold reason if status is "hold"
@@ -445,12 +500,15 @@ export function OrderSummarySidebar({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {getAvailableStatusOptions(orderData.status).map(
-                      (option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      )
+                    {availableStatusOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                    {availableStatusOptions.length === 0 && (
+                      <SelectItem value={orderData.status}>
+                        {orderData.status}
+                      </SelectItem>
                     )}
                   </SelectContent>
                 </Select>
@@ -568,7 +626,7 @@ export function OrderSummarySidebar({
                   size="sm"
                   className="flex-1"
                   disabled={
-                    getAvailableStatusOptions(orderData.status).length === 0 ||
+                    availableStatusOptions.length === 0 ||
                     (newStatus === "hold" && !holdReason.trim()) ||
                     (newStatus === "cancelled" && !selectedCancelReason)
                   }
@@ -593,12 +651,10 @@ export function OrderSummarySidebar({
                 variant="outline"
                 onClick={() => setIsEditingStatus(true)}
                 className="w-full"
-                disabled={
-                  getAvailableStatusOptions(orderData.status).length === 0
-                }
+                disabled={availableStatusOptions.length === 0}
               >
                 <Edit3 className="h-4 w-4 mr-2" />
-                {getAvailableStatusOptions(orderData.status).length === 0
+                {availableStatusOptions.length === 0
                   ? "Status Locked (No Updates Allowed)"
                   : "Update Status"}
               </Button>
