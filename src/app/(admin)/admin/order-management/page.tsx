@@ -119,21 +119,48 @@ async function fetchOrdersData(
       getCachedOrderSources(),
 
       // Fetch order status count - optimized with index hint
+      // Apply all current filters EXCEPT ref (order_status) to get accurate counts per status
       (async () => {
         const pipeline: any[] = [];
 
-        // Calculate date 30 days ago for better performance
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-        // Build match conditions
-        const matchConditions: any = {
-          createdAt: { $gte: thirtyDaysAgo },
+        // Helper function to escape special regex characters
+        const escapeRegex = (str: string): string => {
+          return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         };
 
-        // If not superadmin, filter by assigned orders
+        // Helper to parse date strings
+        const parseDate = (
+          dateStr: string | null | undefined,
+          fallback: Date
+        ) => {
+          if (!dateStr) return fallback;
+          const d = new Date(dateStr);
+          return isNaN(d.getTime()) ? fallback : d;
+        };
+
+        // Build match conditions based on ALL filters (except ref/order_status)
+        const matchConditions: any = {};
+
+        // Apply date range filter if provided, otherwise use last 30 days
+        if (searchParams.from || searchParams.to) {
+          const from = parseDate(
+            typeof searchParams.from === "string" ? searchParams.from : null,
+            new Date(0)
+          );
+          const to = parseDate(
+            typeof searchParams.to === "string" ? searchParams.to : null,
+            new Date()
+          );
+          matchConditions.createdAt = { $gte: from, $lte: to };
+        } else {
+          // Default: last 30 days
+          const thirtyDaysAgo = new Date();
+          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+          matchConditions.createdAt = { $gte: thirtyDaysAgo };
+        }
+
+        // Role-based filtering
         if (userRole !== "superadmin" && userId) {
-          // Check if employee has permission to see all orders
           const user = await AdminModel.findOne({ email: session?.user?.email })
             .select("admin_role")
             .populate({
@@ -157,9 +184,130 @@ async function fetchOrdersData(
           }
         }
 
-        pipeline.push({
-          $match: matchConditions,
-        });
+        // Employee filter (only for superadmin)
+        if (searchParams.employee && userRole === "superadmin") {
+          const employeeParam =
+            typeof searchParams.employee === "string"
+              ? searchParams.employee
+              : null;
+
+          if (employeeParam && employeeParam !== "All Employee") {
+            matchConditions.assigned_to = new mongoose.Types.ObjectId(
+              employeeParam
+            );
+          }
+        }
+
+        // Payment status filter
+        if (
+          searchParams.paymentStatus &&
+          searchParams.paymentStatus !== "all"
+        ) {
+          matchConditions.payment_status = searchParams.paymentStatus;
+        }
+
+        // District filter
+        if (searchParams.district && searchParams.district !== "All District") {
+          matchConditions.district = searchParams.district;
+        }
+
+        // Thana filter
+        if (searchParams.thana) {
+          matchConditions.thana = searchParams.thana;
+        }
+
+        // Courier filter
+        if (
+          searchParams.orderCourier &&
+          searchParams.orderCourier !== "All Courier"
+        ) {
+          matchConditions.courier = searchParams.orderCourier;
+        }
+
+        // Courier status filter
+        if (searchParams.courierStatus) {
+          const courierStatuses =
+            typeof searchParams.courierStatus === "string"
+              ? searchParams.courierStatus.split(",")
+              : searchParams.courierStatus;
+          matchConditions.courier_status = { $in: courierStatuses };
+        }
+
+        // Print status filter
+        if (searchParams.printStatus) {
+          if (searchParams.printStatus === "printed") {
+            matchConditions.is_printed = true;
+          } else if (searchParams.printStatus === "not_printed") {
+            matchConditions.is_printed = { $ne: true };
+          }
+        }
+
+        // Duplicate order filter
+        if (searchParams.duplicateOrder === "true") {
+          matchConditions.is_duplicate_order = true;
+        }
+
+        // Search query filter
+        if (searchParams.query && typeof searchParams.query === "string") {
+          const searchTerm = escapeRegex(searchParams.query);
+          matchConditions.$or = [
+            { invoice_id: { $regex: searchTerm, $options: "i" } },
+            { "customer.name": { $regex: searchTerm, $options: "i" } },
+            { "customer.phone": { $regex: searchTerm, $options: "i" } },
+            {
+              "customer.alternative_phone": {
+                $regex: searchTerm,
+                $options: "i",
+              },
+            },
+            { shipping_address: { $regex: searchTerm, $options: "i" } },
+          ];
+        }
+
+        // Order amount filters
+        if (searchParams.orderAmountMin || searchParams.orderAmountMax) {
+          const min = searchParams.orderAmountMin
+            ? Number(searchParams.orderAmountMin)
+            : 0;
+          const max = searchParams.orderAmountMax
+            ? Number(searchParams.orderAmountMax)
+            : Infinity;
+
+          if (min > 0 && max < Infinity) {
+            matchConditions.grand_total = { $gte: min, $lte: max };
+          } else if (min > 0) {
+            matchConditions.grand_total = { $gte: min };
+          } else if (max < Infinity) {
+            matchConditions.grand_total = { $lte: max };
+          }
+        }
+
+        // Courier submitted at filter
+        if (
+          searchParams.courierSubmittedAtFrom ||
+          searchParams.courierSubmittedAtTo
+        ) {
+          const from = parseDate(
+            typeof searchParams.courierSubmittedAtFrom === "string"
+              ? searchParams.courierSubmittedAtFrom
+              : null,
+            new Date(0)
+          );
+          const to = parseDate(
+            typeof searchParams.courierSubmittedAtTo === "string"
+              ? searchParams.courierSubmittedAtTo
+              : null,
+            new Date()
+          );
+          matchConditions.courier_submitted_at = { $gte: from, $lte: to };
+        }
+
+        // Add match stage if there are any conditions
+        if (Object.keys(matchConditions).length > 0) {
+          pipeline.push({
+            $match: matchConditions,
+          });
+        }
 
         // Group by order status and count
         pipeline.push(
@@ -178,7 +326,7 @@ async function fetchOrdersData(
           }
         );
 
-        // Execute aggregation (indexes will be used automatically when they exist)
+        // Execute aggregation
         return OrderModel.aggregate(pipeline);
       })(),
 

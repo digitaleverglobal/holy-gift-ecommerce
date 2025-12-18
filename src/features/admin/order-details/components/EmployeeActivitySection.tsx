@@ -93,7 +93,7 @@ export function EmployeeActivitySection({
                           <div className="flex items-center gap-2 mb-1">
                             <User className="w-4 h-4 text-gray-400" />
                             <span className="font-medium text-gray-900">
-                              {activity.user_id.name}
+                              {activity.user_id?.name}
                             </span>
                             <span
                               className={`text-xs px-2 py-0.5 rounded-full font-medium ${getRoleBadgeColor(

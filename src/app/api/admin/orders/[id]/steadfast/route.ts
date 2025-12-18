@@ -334,8 +334,19 @@ export async function POST(
     const steadfastService = await SteadfastService.getInstance();
     const response = await steadfastService.createOrder(steadfastOrderData);
 
-    // Handle Steadfast response
-    if (response.status === 200 && response.consignment) {
+    console.log("Steadfast API response for order", orderId, ":", {
+      status: response.status,
+      hasConsignment: !!response.consignment,
+      consignmentId: response.consignment?.consignment_id,
+      message: response.message,
+    });
+
+    // Handle Steadfast response - ONLY update order if we have valid consignment data
+    if (
+      response.status === 200 &&
+      response.consignment &&
+      response.consignment.consignment_id
+    ) {
       // Reduce stock for order items (combo products handled automatically)
       const headerList = await headers();
       const req = { headers: headerList };
@@ -389,6 +400,13 @@ export async function POST(
       );
     } else {
       // Handle Steadfast API errors
+      console.error("Steadfast API failed for order", orderId, ":", {
+        status: response.status,
+        message: response.message,
+        errors: response.errors,
+        hasConsignment: !!response.consignment,
+      });
+
       const errorMessage =
         response.message || "Failed to create Steadfast consignment";
       const errors = response.errors;
@@ -432,11 +450,26 @@ export async function POST(
       );
     }
   } catch (error: any) {
-    console.error("Error sending order to Steadfast:", error);
-    return NextResponse.json(
-      sendResponse(false, error.message || "Internal server error"),
-      { status: 500 }
-    );
+    const orderId = (await params).id;
+
+    console.error("Error sending order to Steadfast:", {
+      orderId,
+      error: error.message,
+      code: error.code,
+      isTimeout:
+        error.code === "ECONNABORTED" || error.message?.includes("timeout"),
+      stack: error.stack,
+    });
+
+    // Provide specific error message for timeouts
+    const errorMessage =
+      error.code === "ECONNABORTED" || error.message?.includes("timeout")
+        ? "Steadfast API request timed out. Please try again or contact support if the issue persists."
+        : error.message || "Internal server error";
+
+    return NextResponse.json(sendResponse(false, errorMessage), {
+      status: error.code === "ECONNABORTED" ? 504 : 500,
+    });
   }
 }
 

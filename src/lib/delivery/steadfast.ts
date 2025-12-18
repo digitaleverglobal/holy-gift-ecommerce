@@ -157,6 +157,55 @@ export class SteadfastService {
   }
 
   /**
+   * Sleep helper for retry delays
+   */
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  /**
+   * Retry logic with exponential backoff
+   */
+  private async retryWithBackoff<T>(
+    fn: () => Promise<T>,
+    maxRetries: number = 2,
+    baseDelay: number = 1000
+  ): Promise<T> {
+    let lastError: any;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        return await fn();
+      } catch (error: any) {
+        lastError = error;
+
+        // Don't retry on auth errors or validation errors
+        if (
+          error.response?.status === 401 ||
+          error.response?.status === 400 ||
+          error.response?.status === 422
+        ) {
+          throw error;
+        }
+
+        // Don't retry if this was the last attempt
+        if (attempt === maxRetries) {
+          break;
+        }
+
+        // Calculate delay with exponential backoff
+        const delay = baseDelay * Math.pow(2, attempt);
+        console.log(
+          `Retry attempt ${attempt + 1}/${maxRetries} after ${delay}ms delay...`
+        );
+        await this.sleep(delay);
+      }
+    }
+
+    throw lastError;
+  }
+
+  /**
    * Create order in Steadfast
    */
   async createOrder(
@@ -195,13 +244,21 @@ export class SteadfastService {
         });
 
         try {
-          const response = await axios.post<SteadfastResponse>(
-            `${SteadfastService.BASE_URL}/create_order`,
-            orderData,
-            {
-              headers,
-              timeout: 30000, // 30 second timeout
-            }
+          // Use retry logic with exponential backoff for timeout resilience
+          const response = await this.retryWithBackoff(
+            async () => {
+              return await axios.post<SteadfastResponse>(
+                `${SteadfastService.BASE_URL}/create_order`,
+                orderData,
+                {
+                  headers,
+                  timeout: 60000, // 60 second timeout for bulk operations
+                  maxRedirects: 5,
+                }
+              );
+            },
+            2, // Max 2 retries (total 3 attempts)
+            2000 // Start with 2 second delay
           );
 
           console.log(`Success with auth format ${i + 1}`);
@@ -247,7 +304,7 @@ export class SteadfastService {
       }
 
       // Handle network/timeout errors
-      if (error.code === "ECONNABORTED") {
+      if (error.code === "ECONNABORTED" || error.message?.includes("timeout")) {
         return {
           status: 408,
           message: "Request timeout - please try again",
