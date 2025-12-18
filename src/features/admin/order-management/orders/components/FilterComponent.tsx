@@ -397,7 +397,10 @@ const FilterComponent = ({
               <div>
                 <h5 className="mb-1">Employee</h5>
                 <SelectComboWithSearch
-                  options={employee}
+                  options={[
+                    { value: "unassigned", label: "Not Assigned" },
+                    ...employee,
+                  ]}
                   placeholder="Select an Employee"
                   value={query.employee || undefined}
                   onChange={(data) => updateQuery({ employee: data })}
