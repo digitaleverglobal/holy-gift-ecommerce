@@ -719,8 +719,24 @@ export function OrderDetailsTable({
     setIsSendingToSteadfast(true);
 
     try {
-      // Process all confirmed orders
-      const promises = confirmedOrders.map(async (order) => {
+      // Process orders SEQUENTIALLY to avoid overwhelming Steadfast API
+      // and to provide better error tracking
+      const results: Array<{
+        orderId: string;
+        invoiceId: string;
+        success: boolean;
+        error?: string;
+      }> = [];
+
+      let processedCount = 0;
+
+      for (const order of confirmedOrders) {
+        processedCount++;
+
+        toast.info(
+          `Processing ${processedCount} of ${confirmedOrders.length}: ${order.invoice_id}`
+        );
+
         try {
           const steadfastData = {
             invoice: order.invoice_id,
@@ -745,30 +761,36 @@ export function OrderDetailsTable({
 
           const response = await sendToSteadFast(order._id, steadfastData);
 
-          if (response && response.data) {
-            return {
+          if (response && response.data && response.data.status) {
+            results.push({
               orderId: order._id,
               invoiceId: order.invoice_id,
               success: true,
-            };
+            });
           } else {
-            throw new Error("Failed to send to Steadfast");
+            throw new Error(
+              response?.data?.message || "Failed to send to Steadfast"
+            );
           }
         } catch (error) {
           console.error(
             `Error sending order ${order._id} to Steadfast:`,
             error
           );
-          return {
+          results.push({
             orderId: order._id,
             invoiceId: order.invoice_id,
             success: false,
             error: error instanceof Error ? error.message : "Unknown error",
-          };
+          });
         }
-      });
 
-      const results = await Promise.all(promises);
+        // Add small delay between requests to avoid rate limiting
+        if (processedCount < confirmedOrders.length) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
+
       const successCount = results.filter((r) => r.success).length;
       const failedCount = results.length - successCount;
 
