@@ -16,7 +16,6 @@ import { StatusCodes } from "http-status-codes";
 import { Types } from "mongoose";
 import { NextRequest } from "next/server";
 import z from "zod";
-import { fetchCourierHistory } from "../route";
 import { getToken } from "next-auth/jwt";
 import { env } from "@/config";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
@@ -568,54 +567,16 @@ export async function GET(req: NextRequest) {
       IncompleteOrderModel.countDocuments(filter),
     ]);
 
-    // Calculate courier history for each customer using external API
-    const courierHistoryMap = new Map();
+    // ⚡ COURIER HISTORY MOVED TO FRONTEND
+    // Courier history is now fetched on the frontend for better performance
+    // See: CourierHistoryDisplay component in the UI
 
-    // Fetch courier history for each unique customer phone number
-    const uniquePhones = new Set(
-      allOrdersRaw.map((order: any) => order.customer?.phone).filter(Boolean)
-    );
+    const allOrders = allOrdersRaw.map((order: any) => ({
+      ...order,
+      order_source: order.order_source?.name || null,
+    }));
 
-    if (uniquePhones.size > 0) {
-      const courierHistoryPromises = Array.from(uniquePhones).map(
-        async (phone) => {
-          const history = await fetchCourierHistory(phone as string);
-          return { phone, history };
-        }
-      );
-
-      const courierHistoryResults = await Promise.all(courierHistoryPromises);
-
-      courierHistoryResults.forEach(({ phone, history }) => {
-        courierHistoryMap.set(phone, {
-          total_delivered: history.total_delivered,
-          total_cancel: history.total_cancel,
-        });
-      });
-    }
-
-    const allOrders = allOrdersRaw.map((order: any) => {
-      const customerPhone = order.customer?.phone;
-      const courierHistory = customerPhone
-        ? courierHistoryMap.get(customerPhone)
-        : null;
-
-      return {
-        ...order,
-        order_source: order.order_source?.name || null,
-        customer: order.customer
-          ? {
-              ...order.customer,
-              courier_history: courierHistory || {
-                total_delivered: 0,
-                total_cancel: 0,
-              },
-            }
-          : null,
-      };
-    });
-
-    console.log("Retrieved incomplete orders count:", allOrders);
+    console.log("Retrieved incomplete orders count:", allOrders.length);
 
     return createSuccessResponse({
       data: allOrders,
