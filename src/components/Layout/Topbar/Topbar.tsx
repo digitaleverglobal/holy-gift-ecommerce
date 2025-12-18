@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Search, User, LogOut, ChevronDown, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -18,6 +18,7 @@ import { signOut, useSession } from "next-auth/react";
 import { IUserSession } from "@/hook/useHasPermission";
 import { Sidebar } from "../Sidebar/Sidebar";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { useDebounce } from "@/hook/useDebounce";
 
 interface TopbarProps {
   className?: string;
@@ -28,6 +29,12 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { data: session } = useSession();
   const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedQuery = useDebounce(searchQuery, 450);
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
 
   const handleMobileToggle = () => setIsMobileOpen((prev) => !prev);
   const handleMobileClose = () => setIsMobileOpen(false);
@@ -54,6 +61,60 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
       });
     }
   };
+
+  useEffect(() => {
+    if (!debouncedQuery || debouncedQuery.trim().length < 2) {
+      setSearchResults([]);
+      setShowDropdown(false);
+      return;
+    }
+
+    let mounted = true;
+    const fetchResults = async () => {
+      setSearchLoading(true);
+      try {
+        const q = encodeURIComponent(debouncedQuery.trim());
+        const res = await fetch(
+          `/api/admin/order-management?query=${q}&limit=6&page=1`
+        );
+        const json = await res.json();
+        // API wraps payload in `data` property
+        const payload = json?.data;
+        const orders = payload?.data ?? [];
+        if (!mounted) return;
+        setSearchResults(orders);
+        setShowDropdown(orders.length > 0);
+      } catch (err) {
+        console.error("Order search failed:", err);
+        if (mounted) {
+          setSearchResults([]);
+          setShowDropdown(false);
+        }
+      } finally {
+        if (mounted) setSearchLoading(false);
+      }
+    };
+
+    fetchResults();
+
+    return () => {
+      mounted = false;
+    };
+  }, [debouncedQuery]);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        wrapperRef.current &&
+        !wrapperRef.current.contains(e.target as Node)
+      ) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   return (
     <header
@@ -92,6 +153,55 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
 
       {/* Right Section */}
       <div className="flex items-center gap-1 sm:gap-2">
+        {/* Search (desktop) */}
+        <div ref={wrapperRef} className="relative hidden md:block">
+          <div className="flex items-center bg-white/10 hover:bg-white/20 transition-colors rounded px-2 py-1 h-9 mr-2 w-80">
+            <Search className="h-4 w-4 text-white/80 mr-2" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => {
+                if (searchResults.length) setShowDropdown(true);
+              }}
+              placeholder="Search order by invoice or phone..."
+              className="bg-transparent outline-none placeholder:text-white/60 text-sm text-white w-full"
+            />
+            {searchLoading && (
+              <div className="text-xs text-white/60 ml-2">...</div>
+            )}
+          </div>
+
+          {showDropdown && (
+            <div className="absolute right-0 left-0 mt-1 bg-slate-500 backdrop-blur-md border border-white/10 rounded shadow-lg z-50 max-h-64 overflow-auto">
+              {searchResults.map((o) => (
+                <button
+                  key={o._id}
+                  onClick={() => {
+                    setShowDropdown(false);
+                    setSearchQuery("");
+                    router.push(`/admin/order-management/${o._id}`);
+                  }}
+                  className="w-full text-left px-3 py-2 hover:bg-white/10 flex flex-col cursor-pointer border-b-2 border-gray-200"
+                >
+                  <span className="text-sm font-medium text-white">
+                    {o.invoice_id ?? "#"}
+                  </span>
+                  <span className="text-xs text-white/70">
+                    {o.customer?.name ?? "Unknown"} • {o.customer?.phone ?? "-"}
+                  </span>
+                  <span className="capitalize">
+                    {o.order_status.replace("_", " ")}
+                  </span>
+                </button>
+              ))}
+              {searchResults.length === 0 && (
+                <div className="px-3 py-2 text-sm text-white/60">
+                  No results
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         {/* Order Management Button */}
         <Button
           variant="ghost"

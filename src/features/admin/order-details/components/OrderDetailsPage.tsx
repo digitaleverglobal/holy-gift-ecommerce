@@ -588,7 +588,9 @@ export function OrderDetailsPage({
         })) || [],
       subtotal: orderData.orderSummary?.subTotal || 0,
       shippingCharge: orderData.orderSummary?.shippingCharge || 0,
-      discount: (orderData.orderSummary?.discountAmount || 0) + ((orderData.orderSummary as any)?.couponDiscount || 0),
+      discount:
+        (orderData.orderSummary?.discountAmount || 0) +
+        ((orderData.orderSummary as any)?.couponDiscount || 0),
       total: orderData.orderSummary?.grandTotal || 0,
       dueAmount: orderData.orderSummary?.dueAmount || 0,
       paymentMethod:
@@ -696,7 +698,7 @@ export function OrderDetailsPage({
                 <h1 className="text-2xl font-semibold text-gray-900">
                   Order Details - {orderData.invoiceId}
                 </h1>
-                <CopyButton
+                {/* <CopyButton
                   text={`
 ${orderData.shippingAddress?.name || ""} 
 ${orderData.shippingAddress?.address || ""} 
@@ -715,6 +717,11 @@ Total: ${orderData.orderSummary?.grandTotal ?? "N/A"}
 Paid: ${orderData.orderSummary?.paidAmount ?? "N/A"}
 Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
 `}
+                  itemId={`order-details-${orderData.id}`}
+                  size={16}
+                /> */}
+                <CopyButton
+                  text={orderData.invoiceId || ""}
                   itemId={`order-details-${orderData.id}`}
                   size={16}
                 />

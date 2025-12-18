@@ -41,6 +41,7 @@ function escapeRegex(str: string): string {
 
 export async function GET(request: NextRequest) {
   try {
+    console.log("🔍 Received GET request for order management");
     await connectToDatabase();
 
     // Get current user session using getToken for API routes
@@ -150,23 +151,34 @@ export async function GET(request: NextRequest) {
     // Regular admins can only see their assigned orders (already filtered above)
     // Super admins can filter by specific employee(s) if provided
     if (merged.employee && isSuperAdmin) {
-      let assignedToId: any = merged.employee;
-      if (Array.isArray(assignedToId)) {
-        assignedToId = assignedToId.map((id: string) => {
-          try {
-            return new mongoose.Types.ObjectId(id);
-          } catch {
-            return id;
-          }
-        });
-        matchStage.assigned_to = { $in: assignedToId };
+      // Support special token 'unassigned' to fetch orders without assigned_to
+      if (merged.employee === "unassigned") {
+        // Match documents where assigned_to is missing or null
+        matchStage.$or = matchStage.$or || [];
+        matchStage.$or.push(
+          { assigned_to: { $exists: false } },
+          { assigned_to: null }
+        );
+        console.log("🔍 Super admin filtering: Unassigned orders");
       } else {
-        try {
-          assignedToId = new mongoose.Types.ObjectId(assignedToId);
-        } catch {}
-        matchStage.assigned_to = assignedToId;
+        let assignedToId: any = merged.employee;
+        if (Array.isArray(assignedToId)) {
+          assignedToId = assignedToId.map((id: string) => {
+            try {
+              return new mongoose.Types.ObjectId(id);
+            } catch {
+              return id;
+            }
+          });
+          matchStage.assigned_to = { $in: assignedToId };
+        } else {
+          try {
+            assignedToId = new mongoose.Types.ObjectId(assignedToId);
+          } catch {}
+          matchStage.assigned_to = assignedToId;
+        }
+        console.log("🔍 Super admin filtering by employee:", merged.employee);
       }
-      console.log("🔍 Super admin filtering by employee:", merged.employee);
     }
 
     if (merged.courierStatus)
