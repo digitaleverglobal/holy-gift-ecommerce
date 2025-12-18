@@ -34,7 +34,8 @@ import {
   Check,
   ChevronsUpDown,
 } from "lucide-react";
-import { copyToClipboard } from "@/utils/copyUtils";
+import { copyToClipboard, copyWithToast } from "@/utils/copyUtils";
+import { toast } from "sonner";
 import {
   ShippingInformationCardRef,
   ShippingInformationProps,
@@ -101,6 +102,8 @@ export const ShippingInformationCard = forwardRef<
   const [isLoading, setIsLoading] = useState(false);
   const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
 
   // Helper function to extract ID from object or return string
   const extractId = (value: any): string => {
@@ -207,10 +210,21 @@ export const ShippingInformationCard = forwardRef<
                 variant="ghost"
                 size="sm"
                 className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
-                onClick={() => copyToClipboard(formData.customer.phone)}
+                onClick={async () => {
+                  const text = formData.customer.phone || "";
+                  const success = await copyWithToast(text, "Mobile number copied!");
+                  if (success) {
+                    setCopiedPhone(true);
+                    setTimeout(() => setCopiedPhone(false), 2000);
+                  }
+                }}
                 title="Copy mobile number"
               >
-                <Copy className="h-3 w-3" />
+                {copiedPhone ? (
+                  <Check className="h-3 w-3 text-green-600" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
               </Button>
             </div>
           </div>
@@ -537,12 +551,21 @@ export const ShippingInformationCard = forwardRef<
                 variant="ghost"
                 size="sm"
                 className="absolute right-1 top-1 h-8 w-8 p-0 hover:bg-gray-100"
-                onClick={() =>
-                  copyToClipboard(formData.shippingAddress.address)
-                }
+                onClick={async () => {
+                  const text = formData.shippingAddress.address || "";
+                  const success = await copyWithToast(text, "Address copied!");
+                  if (success) {
+                    setCopiedAddress(true);
+                    setTimeout(() => setCopiedAddress(false), 2000);
+                  }
+                }}
                 title="Copy address"
               >
-                <Copy className="h-3 w-3" />
+                {copiedAddress ? (
+                  <Check className="h-3 w-3 text-green-600" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
               </Button>
             </div>
           </div>
