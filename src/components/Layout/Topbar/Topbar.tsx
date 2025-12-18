@@ -181,13 +181,16 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
                     setSearchQuery("");
                     router.push(`/admin/order-management/${o._id}`);
                   }}
-                  className="w-full text-left px-3 py-2 hover:bg-white/10 flex flex-col cursor-pointer"
+                  className="w-full text-left px-3 py-2 hover:bg-white/10 flex flex-col cursor-pointer border-b-2 border-gray-200"
                 >
                   <span className="text-sm font-medium text-white">
                     {o.invoice_id ?? "#"}
                   </span>
                   <span className="text-xs text-white/70">
                     {o.customer?.name ?? "Unknown"} • {o.customer?.phone ?? "-"}
+                  </span>
+                  <span className="capitalize">
+                    {o.order_status.replace("_", " ")}
                   </span>
                 </button>
               ))}
