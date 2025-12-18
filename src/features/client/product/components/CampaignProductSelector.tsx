@@ -173,7 +173,7 @@ export function CampaignProductSelector({
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex gap-5 items-center justify-between">
                 {groupVariants.map((variant: any, vIndex: number) => {
                   const isSelected =
                     selectedProduct?.variant_id === variant.variant_id;
@@ -184,7 +184,7 @@ export function CampaignProductSelector({
                       key={variant.variant_id}
                       onClick={() => handleProductSelect(variant)}
                       aria-pressed={isSelected}
-                      className={`flex items-center gap-3 px-3 py-2 rounded-md border text-sm text-left transition-all ${
+                      className={`flex w-full cursor-pointer items-center border gap-3 px-3 py-2 rounded-md  text-sm text-left transition-all ${
                         isSelected
                           ? "bg-amber-500/95 text-white border-amber-600 shadow-md scale-105 ring-2 ring-amber-300"
                           : "bg-white text-gray-800 border-gray-200 hover:border-gray-300"
@@ -201,7 +201,7 @@ export function CampaignProductSelector({
                           <div className="font-medium truncate">
                             {attrs || variant.sku}
                           </div>
-                          <div className="text-xs text-gray-500 mt-0.5">
+                          <div className="text-xs text-gray-700 mt-0.5">
                             SKU: {variant.sku}
                           </div>
                         </div>

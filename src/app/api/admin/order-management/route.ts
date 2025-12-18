@@ -41,6 +41,7 @@ function escapeRegex(str: string): string {
 
 export async function GET(request: NextRequest) {
   try {
+    console.log("🔍 Received GET request for order management");
     await connectToDatabase();
 
     // Get current user session using getToken for API routes
