@@ -56,13 +56,10 @@ const fetchCourierHistory = async (
   mobileNumber: string
 ): Promise<FraudCheckResult> => {
   try {
-    const response = await fetch("/api/admin/fraud-checker", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ phone_number: mobileNumber }),
-    });
+    // Use the centralized courier history proxy API
+    const response = await fetch(
+      `/api/courier-history?phone=${encodeURIComponent(mobileNumber)}`
+    );
 
     if (!response.ok) {
       throw new Error(`API request failed with status ${response.status}`);

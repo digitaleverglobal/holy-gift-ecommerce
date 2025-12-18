@@ -40,160 +40,77 @@ interface FraudCheckResult {
   };
 }
 
-// Fetch courier history from external API
+// Fetch courier history from proxy API (avoid direct third-party calls)
 const fetchCourierHistory = async (
   mobileNumber: string
 ): Promise<FraudCheckResult> => {
   try {
-    await new Promise((resolve) => setTimeout(resolve, 15));
-
-    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`);
+    // Use the centralized proxy API instead of direct third-party call
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+    const response = await fetch(
+      `${baseUrl}/api/courier-history?phone=${encodeURIComponent(mobileNumber)}`
+    );
 
     if (!response.ok) {
       throw new Error(`API request failed with status ${response.status}`);
     }
 
-    const details = await response.json();
+    const result = await response.json();
 
-    const Summaries = details?.data?.Summaries || {};
+    if (!result.success) {
+      throw new Error(result.error || "Failed to fetch courier history");
+    }
 
-    // Safely extract values with fallbacks
-    const steadfast = Summaries.Steadfast || {};
-    const redx = Summaries.RedX || {};
-    const pathao = Summaries.Pathao || {};
-    const paperfly = Summaries.Paperfly || {};
-
-    // Calculate totals
-    const totalParcels =
-      (steadfast["Total Parcels"] || 0) +
-      (redx["Total Parcels"] || 0) +
-      (pathao["Total Delivery"] || 0) +
-      (paperfly["Total Parcels"] || 0);
-
-    const totalDelivered =
-      (steadfast["Delivered Parcels"] || 0) +
-      (redx["Delivered Parcels"] || 0) +
-      (pathao["Successful Delivery"] || 0) +
-      (paperfly["Delivered Parcels"] || 0);
-
-    const totalCancel =
-      (steadfast["Canceled Parcels"] || 0) +
-      (redx["Canceled Parcels"] || 0) +
-      (pathao["Canceled Delivery"] || 0) +
-      (paperfly["Canceled Parcels"] || 0);
-
-    // Helper function to calculate safe percentage
-    const calculatePercentage = (value: number, total: number) => {
-      return total > 0 ? Math.round((value / total) * 100) : 0;
-    };
-
-    return {
-      mobile_number: mobileNumber,
-      total_parcels: totalParcels,
-      total_delivered: totalDelivered,
-      total_cancel: totalCancel,
-      // Add calculated percentages for easier frontend usage
-      success_rate: calculatePercentage(totalDelivered, totalParcels),
-      cancel_rate: calculatePercentage(totalCancel, totalParcels),
-      apis: {
-        Pathao: {
-          total_parcels: pathao["Total Delivery"] || 0,
-          total_delivered_parcels: pathao["Successful Delivery"] || 0,
-          total_cancelled_parcels: pathao["Canceled Delivery"] || 0,
-          success_rate: calculatePercentage(
-            pathao["Successful Delivery"] || 0,
-            pathao["Total Delivery"] || 0
-          ),
-          cancel_rate: calculatePercentage(
-            pathao["Canceled Delivery"] || 0,
-            pathao["Total Delivery"] || 0
-          ),
-        },
-        Steadfast: {
-          total_parcels: steadfast["Total Parcels"] || 0,
-          total_delivered_parcels: steadfast["Delivered Parcels"] || 0,
-          total_cancelled_parcels: steadfast["Canceled Parcels"] || 0,
-          success_rate: calculatePercentage(
-            steadfast["Delivered Parcels"] || 0,
-            steadfast["Total Parcels"] || 0
-          ),
-          cancel_rate: calculatePercentage(
-            steadfast["Canceled Parcels"] || 0,
-            steadfast["Total Parcels"] || 0
-          ),
-        },
-        RedX: {
-          total_parcels: redx["Total Parcels"] || 0,
-          total_delivered_parcels: redx["Delivered Parcels"] || 0,
-          total_cancelled_parcels: redx["Canceled Parcels"] || 0,
-          success_rate: calculatePercentage(
-            redx["Delivered Parcels"] || 0,
-            redx["Total Parcels"] || 0
-          ),
-          cancel_rate: calculatePercentage(
-            redx["Canceled Parcels"] || 0,
-            redx["Total Parcels"] || 0
-          ),
-        },
-        Paperfly: {
-          total_parcels: paperfly["Total Parcels"] || 0,
-          total_delivered_parcels: paperfly["Delivered Parcels"] || 0,
-          total_cancelled_parcels: paperfly["Canceled Parcels"] || 0,
-          success_rate: calculatePercentage(
-            paperfly["Delivered Parcels"] || 0,
-            paperfly["Total Parcels"] || 0
-          ),
-          cancel_rate: calculatePercentage(
-            paperfly["Canceled Parcels"] || 0,
-            paperfly["Total Parcels"] || 0
-          ),
-        },
-      },
-    };
+    return result.data;
   } catch (error) {
     console.error("Error fetching courier history:", error);
 
-    // Return fallback data in case of error
-    return {
-      mobile_number: mobileNumber,
-      total_parcels: 0,
-      total_delivered: 0,
-      total_cancel: 0,
-      success_rate: 0,
-      cancel_rate: 0,
-      apis: {
-        Pathao: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-          success_rate: 0,
-          cancel_rate: 0,
-        },
-        Steadfast: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-          success_rate: 0,
-          cancel_rate: 0,
-        },
-        RedX: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-          success_rate: 0,
-          cancel_rate: 0,
-        },
-        Paperfly: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-          success_rate: 0,
-          cancel_rate: 0,
-        },
-      },
-    };
+    // Return fallback data
+    return getEmptyCourierHistory(mobileNumber);
   }
 };
+
+// Helper function to return empty courier history
+function getEmptyCourierHistory(mobileNumber: string): FraudCheckResult {
+  return {
+    mobile_number: mobileNumber,
+    total_parcels: 0,
+    total_delivered: 0,
+    total_cancel: 0,
+    success_rate: 0,
+    cancel_rate: 0,
+    apis: {
+      Pathao: {
+        total_parcels: 0,
+        total_delivered_parcels: 0,
+        total_cancelled_parcels: 0,
+        success_rate: 0,
+        cancel_rate: 0,
+      },
+      Steadfast: {
+        total_parcels: 0,
+        total_delivered_parcels: 0,
+        total_cancelled_parcels: 0,
+        success_rate: 0,
+        cancel_rate: 0,
+      },
+      RedX: {
+        total_parcels: 0,
+        total_delivered_parcels: 0,
+        total_cancelled_parcels: 0,
+        success_rate: 0,
+        cancel_rate: 0,
+      },
+      Paperfly: {
+        total_parcels: 0,
+        total_delivered_parcels: 0,
+        total_cancelled_parcels: 0,
+        success_rate: 0,
+        cancel_rate: 0,
+      },
+    },
+  };
+}
 
 export async function POST(req: NextRequest) {
   try {

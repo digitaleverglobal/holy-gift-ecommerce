@@ -5,122 +5,21 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/errors/error-handler";
-import { FraudCheckResult } from "@/features/admin/fraud-checker/components/FraudCheckerPage";
 import { orderManagementQueryKeysName } from "@/features/admin/order-management/orders/utils/constant";
 import mongoose from "mongoose";
 import { getToken } from "next-auth/jwt";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
+import {
+  fetchCourierHistoryFromAPI,
+  type FraudCheckResult,
+} from "@/lib/courier-history/fetchCourierHistory";
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;
   const d = new Date(dateStr);
   return isNaN(d.getTime()) ? fallback : d;
 }
-
-export const fetchCourierHistory = async (
-  mobileNumber: string
-): Promise<FraudCheckResult> => {
-  try {
-    await new Promise((resolve) => setTimeout(resolve, 15));
-
-    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`);
-
-    if (!response.ok) {
-      throw new Error(`API request failed with status ${response.status}`);
-    }
-
-    const details = await response.json();
-
-    const Summaries = details?.data?.Summaries || {};
-
-    // Safely extract values with fallbacks
-    const steadfast = Summaries.Steadfast || {};
-    const redx = Summaries.RedX || {};
-    const pathao = Summaries.Pathao || {};
-    const paperfly = Summaries.Paperfly || {};
-
-    // Calculate totals
-    const totalParcels =
-      (steadfast["Total Parcels"] || 0) +
-      (redx["Total Parcels"] || 0) +
-      (pathao["Total Delivery"] || 0) +
-      (paperfly["Total Parcels"] || 0);
-
-    const totalDelivered =
-      (steadfast["Delivered Parcels"] || 0) +
-      (redx["Delivered Parcels"] || 0) +
-      (pathao["Successful Delivery"] || 0) +
-      (paperfly["Delivered Parcels"] || 0);
-
-    const totalCancel =
-      (steadfast["Canceled Parcels"] || 0) +
-      (redx["Canceled Parcels"] || 0) +
-      (pathao["Canceled Delivery"] || 0) +
-      (paperfly["Canceled Parcels"] || 0);
-
-    return {
-      mobile_number: mobileNumber,
-      total_parcels: totalParcels,
-      total_delivered: totalDelivered,
-      total_cancel: totalCancel,
-      apis: {
-        Pathao: {
-          total_parcels: pathao["Total Delivery"] || 0,
-          total_delivered_parcels: pathao["Successful Delivery"] || 0,
-          total_cancelled_parcels: pathao["Canceled Delivery"] || 0,
-        },
-        Steadfast: {
-          total_parcels: steadfast["Total Parcels"] || 0,
-          total_delivered_parcels: steadfast["Delivered Parcels"] || 0,
-          total_cancelled_parcels: steadfast["Canceled Parcels"] || 0,
-        },
-        RedX: {
-          total_parcels: redx["Total Parcels"] || 0,
-          total_delivered_parcels: redx["Delivered Parcels"] || 0,
-          total_cancelled_parcels: redx["Canceled Parcels"] || 0,
-        },
-        Paperfly: {
-          total_parcels: paperfly["Total Parcels"] || 0,
-          total_delivered_parcels: paperfly["Delivered Parcels"] || 0,
-          total_cancelled_parcels: paperfly["Canceled Parcels"] || 0,
-        },
-      },
-    };
-  } catch (error) {
-    console.error("Error fetching courier history:", error);
-
-    // Return fallback data in case of error
-    return {
-      mobile_number: mobileNumber,
-      total_parcels: 0,
-      total_delivered: 0,
-      total_cancel: 0,
-      apis: {
-        Pathao: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        Steadfast: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        RedX: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        Paperfly: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-      },
-    };
-  }
-};
 
 export async function GET(request: NextRequest) {
   try {
@@ -973,7 +872,7 @@ export async function GET(request: NextRequest) {
       const historyMap = new Map<string, any>();
       await Promise.all(
         uniquePhones.map(async (phone) => {
-          const history = await fetchCourierHistory(phone);
+          const history = await fetchCourierHistoryFromAPI(phone);
           historyMap.set(phone, history);
         })
       );

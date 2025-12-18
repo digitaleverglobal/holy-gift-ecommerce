@@ -11,8 +11,6 @@ import { OrderNoteModel } from "@/features/admin/orders/schema/noteSchema";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
 import { OrderTagModel } from "@/features/admin/generalSettings/orderTag/schema/ordertagModel";
 import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/schema/customerTagModel";
-// import { PaymentGatewayModel } from "@/features/admin/payment-gateway/schema/paymentGatewayModel";
-// import { DeliveryPartnerModel } from "@/features/admin/deliveryPartner/schema/deliveryPartnerSchema";
 import {
   createSuccessResponse,
   handleApiError,
@@ -22,141 +20,10 @@ import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { env } from "@/config";
 import { checkUserPermission } from "@/lib/permissions/checkPermission";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-
-// Types for fraud check result
-interface FraudCheckResult {
-  mobile_number: string;
-  total_parcels: number;
-  total_delivered: number;
-  total_cancel: number;
-  apis: {
-    Pathao: {
-      total_parcels: number;
-      total_delivered_parcels: number;
-      total_cancelled_parcels: number;
-    };
-    Steadfast: {
-      total_parcels: number;
-      total_delivered_parcels: number;
-      total_cancelled_parcels: number;
-    };
-    RedX: {
-      total_parcels: number;
-      total_delivered_parcels: number;
-      total_cancelled_parcels: number;
-    };
-    Paperfly: {
-      total_parcels: number;
-      total_delivered_parcels: number;
-      total_cancelled_parcels: number;
-    };
-  };
-}
-
-// Fetch courier history from external API
-const fetchCourierHistory = async (
-  mobileNumber: string
-): Promise<FraudCheckResult> => {
-  try {
-    await new Promise((resolve) => setTimeout(resolve, 15));
-
-    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`);
-
-    if (!response.ok) {
-      throw new Error(`API request failed with status ${response.status}`);
-    }
-
-    const details = await response.json();
-
-    const Summaries = details?.data?.Summaries || {};
-
-    // Safely extract values with fallbacks
-    const steadfast = Summaries.Steadfast || {};
-    const redx = Summaries.RedX || {};
-    const pathao = Summaries.Pathao || {};
-    const paperfly = Summaries.Paperfly || {};
-
-    // Calculate totals
-    const totalParcels =
-      (steadfast["Total Parcels"] || 0) +
-      (redx["Total Parcels"] || 0) +
-      (pathao["Total Delivery"] || 0) +
-      (paperfly["Total Parcels"] || 0);
-
-    const totalDelivered =
-      (steadfast["Delivered Parcels"] || 0) +
-      (redx["Delivered Parcels"] || 0) +
-      (pathao["Successful Delivery"] || 0) +
-      (paperfly["Delivered Parcels"] || 0);
-
-    const totalCancel =
-      (steadfast["Canceled Parcels"] || 0) +
-      (redx["Canceled Parcels"] || 0) +
-      (pathao["Canceled Delivery"] || 0) +
-      (paperfly["Canceled Parcels"] || 0);
-
-    return {
-      mobile_number: mobileNumber,
-      total_parcels: totalParcels,
-      total_delivered: totalDelivered,
-      total_cancel: totalCancel,
-      apis: {
-        Pathao: {
-          total_parcels: pathao["Total Delivery"] || 0,
-          total_delivered_parcels: pathao["Successful Delivery"] || 0,
-          total_cancelled_parcels: pathao["Canceled Delivery"] || 0,
-        },
-        Steadfast: {
-          total_parcels: steadfast["Total Parcels"] || 0,
-          total_delivered_parcels: steadfast["Delivered Parcels"] || 0,
-          total_cancelled_parcels: steadfast["Canceled Parcels"] || 0,
-        },
-        RedX: {
-          total_parcels: redx["Total Parcels"] || 0,
-          total_delivered_parcels: redx["Delivered Parcels"] || 0,
-          total_cancelled_parcels: redx["Canceled Parcels"] || 0,
-        },
-        Paperfly: {
-          total_parcels: paperfly["Total Parcels"] || 0,
-          total_delivered_parcels: paperfly["Delivered Parcels"] || 0,
-          total_cancelled_parcels: paperfly["Canceled Parcels"] || 0,
-        },
-      },
-    };
-  } catch (error) {
-    console.error("Error fetching courier history:", error);
-
-    // Return fallback data in case of error
-    return {
-      mobile_number: mobileNumber,
-      total_parcels: 0,
-      total_delivered: 0,
-      total_cancel: 0,
-      apis: {
-        Pathao: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        Steadfast: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        RedX: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-        Paperfly: {
-          total_parcels: 0,
-          total_delivered_parcels: 0,
-          total_cancelled_parcels: 0,
-        },
-      },
-    };
-  }
-};
+import {
+  fetchCourierHistoryFromAPI,
+  type FraudCheckResult,
+} from "@/lib/courier-history/fetchCourierHistory";
 
 // GET - Get single COD change order details
 export async function GET(
@@ -312,7 +179,7 @@ export async function GET(
 
     if (customerPhone) {
       try {
-        courierHistory = await fetchCourierHistory(customerPhone);
+        courierHistory = await fetchCourierHistoryFromAPI(customerPhone);
       } catch (error) {
         console.error("Failed to fetch courier history:", error);
       }

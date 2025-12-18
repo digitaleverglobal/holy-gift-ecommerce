@@ -66,6 +66,7 @@ import { addCustomerNote } from "../server/addCustomerNote";
 import { updateFollowupStatus } from "../server/updateFollowupStatus";
 import { useRouter } from "next/navigation";
 import { BulkFollowupModal } from "./BulkFollowupModal";
+import { CourierHistoryDisplay } from "@/features/admin/order-management/orders/components/CourierHistoryDisplay";
 
 interface FollowUpTableProps {
   followups: IFollowUp[];
@@ -1044,36 +1045,13 @@ export function FollowUpTable({
                       </TableCell>
                       <TableCell>{followup.phone}</TableCell>
                       <TableCell>
-                        {followup.courier_history ? (
-                          <div className="flex flex-col gap-1 text-xs">
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium text-gray-700">
-                                Total:
-                              </span>
-                              <span className="font-semibold">
-                                {followup.courier_history.total_parcels}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-green-600 font-medium">
-                                Delivered:
-                              </span>
-                              <span className="font-semibold text-green-700">
-                                {followup.courier_history.total_delivered}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-red-600 font-medium">
-                                Cancelled:
-                              </span>
-                              <span className="font-semibold text-red-700">
-                                {followup.courier_history.total_cancel}
-                              </span>
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-gray-400 text-xs">-</span>
-                        )}
+                        <CourierHistoryDisplay
+                          phone={
+                            typeof followup.customer_id === "object"
+                              ? followup.customer_id.phone
+                              : followup.phone
+                          }
+                        />
                       </TableCell>
                       <TableCell className="max-w-[200px]">
                         <div className="flex items-center gap-2">
