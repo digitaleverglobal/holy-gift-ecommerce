@@ -46,32 +46,6 @@ export async function POST(request: NextRequest) {
     // Read PDF file as buffer
     const pdfBuffer = Buffer.from(await pdfFile.arrayBuffer());
 
-    // Configure nodemailer transport using database SMTP config
-    const transporter = nodemailer.createTransport({
-      host: smtpConfig.host,
-      port: smtpConfig.port,
-      secure: smtpConfig.secure,
-      auth: {
-        user: smtpConfig.auth.user,
-        pass: smtpConfig.auth.pass,
-      },
-    });
-
-    // Verify SMTP connection before sending
-    try {
-      await transporter.verify();
-    } catch (verifyError: any) {
-      console.error("SMTP verification failed:", verifyError);
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            "SMTP configuration is invalid. Please check your email settings.",
-        },
-        { status: 400 }
-      );
-    }
-
     // Parse summary if it's a string
     let parsedSummary = null;
     try {
@@ -296,28 +270,51 @@ Holy Gift Team`
       ],
     };
 
-    // Send email
-    await transporter.sendMail(mailOptions);
+    // Configure nodemailer transport using database SMTP config
+    const transporter = nodemailer.createTransport({
+      host: smtpConfig.host,
+      port: smtpConfig.port,
+      secure: smtpConfig.secure,
+      auth: {
+        user: smtpConfig.auth.user,
+        pass: smtpConfig.auth.pass,
+      },
+      // Add connection timeout settings for production
+      connectionTimeout: 10000, // 10 seconds
+      greetingTimeout: 10000,
+      socketTimeout: 30000, // 30 seconds
+    });
 
+    // Send email in background (fire and forget) to avoid timeout
+    const sendEmailAsync = async () => {
+      try {
+        await transporter.sendMail(mailOptions);
+        console.log(`✅ Email sent successfully to: ${email}`);
+      } catch (error: any) {
+        console.error("❌ Background email send failed:", error);
+        console.error("Email:", email);
+        console.error("Error details:", {
+          code: error.code,
+          message: error.message,
+        });
+      }
+    };
+
+    // Start sending email in background without awaiting
+    sendEmailAsync();
+
+    // Return success immediately without waiting for email to send
     return NextResponse.json({
       success: true,
-      message: "Email sent successfully!",
+      message: "Email is being sent. You will receive it shortly!",
     });
   } catch (error: any) {
-    console.error("Failed to send email:", error);
+    console.error("Failed to process email request:", error);
 
     // More detailed error handling
-    let errorMessage = "Failed to send email";
+    let errorMessage = "Failed to process email request";
 
-    if (error.code === "EAUTH") {
-      errorMessage =
-        "SMTP authentication failed. Please check your email credentials.";
-    } else if (error.code === "ECONNECTION") {
-      errorMessage =
-        "Could not connect to SMTP server. Please check your SMTP settings.";
-    } else if (error.code === "ETIMEDOUT") {
-      errorMessage = "SMTP connection timed out. Please try again.";
-    } else if (error.message) {
+    if (error.message) {
       errorMessage = error.message;
     }
 
