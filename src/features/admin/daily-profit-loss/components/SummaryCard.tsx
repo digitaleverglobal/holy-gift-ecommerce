@@ -98,7 +98,7 @@ export function SummaryCard({
             // === Header Section ===
             doc.setFont("helvetica", "bold");
             doc.setFontSize(22);
-            safeText("📊 Daily Profit/Loss Report", 105, 20, {
+            safeText("Daily Profit/Loss Report", 105, 20, {
               align: "center",
             });
 
@@ -130,12 +130,12 @@ export function SummaryCard({
 
             const summaryData = [
               ["Total Products", String(summary.totalProducts)],
-              ["Total Revenue", `৳${summary.totalRevenue.toFixed(2)}`],
+              ["Total Revenue", `BDT ${summary.totalRevenue.toLocaleString()}`],
               ...(summary.returnPercentage > 0
                 ? [
                     [
                       "Returns (" + summary.returnPercentage + "%)",
-                      `৳${summary.returnAmount.toFixed(2)}`,
+                      `BDT ${summary.returnAmount.toLocaleString()}`,
                     ],
                   ]
                 : []),
@@ -143,14 +143,14 @@ export function SummaryCard({
                 ? [
                     [
                       "Adjusted Revenue",
-                      `৳${summary.adjustedRevenue.toFixed(2)}`,
+                      `BDT ${summary.adjustedRevenue.toLocaleString()}`,
                     ],
                   ]
                 : []),
-              ["Total Cost", `৳${summary.totalCost.toFixed(2)}`],
+              ["Total Cost", `BDT ${summary.totalCost.toLocaleString()}`],
               [
                 summary.totalProfit >= 0 ? "Total Profit" : "Total Loss",
-                `৳${Math.abs(summary.totalProfit).toFixed(2)}`,
+                `BDT ${Math.abs(summary.totalProfit).toLocaleString()}`,
               ],
               ["Profit Margin", `${summary.profitMargin.toFixed(2)}%`],
             ];
@@ -176,7 +176,7 @@ export function SummaryCard({
             yPos += 10;
             doc.setFontSize(10);
 
-            // Table headers
+            // Table headers with better spacing
             const headers = [
               "Product",
               "SKU",
@@ -186,7 +186,7 @@ export function SummaryCard({
               "Revenue",
               "Profit/Loss",
             ];
-            const colX = [10, 55, 85, 110, 135, 155, 180];
+            const colX = [12, 55, 80, 105, 130, 150, 175];
 
             doc.setFillColor(230, 230, 230);
             doc.rect(10, yPos - 5, 190, 8, "F");
@@ -207,32 +207,36 @@ export function SummaryCard({
 
               // Ensure all values are strings and handle undefined/null values
               safeText(
-                (product.title || "N/A").substring(0, 20),
+                (product.title || "N/A").substring(0, 18),
                 colX[0],
                 yPos
               );
-              safeText(product.SKU || "N/A", colX[1], yPos);
+              safeText((product.SKU || "N/A").substring(0, 10), colX[1], yPos);
               safeText(
-                `৳${(product.costPrice || 0).toFixed(2)}`,
+                `${(product.costPrice || 0).toLocaleString()}`,
                 colX[2],
                 yPos
               );
               safeText(
-                `৳${(
+                `${(
                   product.sellingPrice ||
                   product.special_price ||
                   0
-                ).toFixed(2)}`,
+                ).toLocaleString()}`,
                 colX[3],
                 yPos
               );
               safeText(String(product.unitsSold || 0), colX[4], yPos);
               safeText(
-                `৳${(product.totalRevenue || 0).toFixed(2)}`,
+                `${(product.totalRevenue || 0).toLocaleString()}`,
                 colX[5],
                 yPos
               );
-              safeText(`৳${(product.profit || 0).toFixed(2)}`, colX[6], yPos);
+              safeText(
+                `${(product.profit || 0).toLocaleString()}`,
+                colX[6],
+                yPos
+              );
 
               yPos += 8;
             });
