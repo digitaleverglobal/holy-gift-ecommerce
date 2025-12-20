@@ -159,6 +159,27 @@ async function fetchOrdersData(
           matchConditions.createdAt = { $gte: thirtyDaysAgo };
         }
 
+        // Hold follow-up date filter (for hold_follow_up status)
+        if (searchParams.holdFollowUpFrom || searchParams.holdFollowUpTo) {
+          matchConditions.follow_up_date = {};
+          if (searchParams.holdFollowUpFrom) {
+            matchConditions.follow_up_date.$gte = parseDate(
+              typeof searchParams.holdFollowUpFrom === "string"
+                ? searchParams.holdFollowUpFrom
+                : null,
+              new Date(0)
+            );
+          }
+          if (searchParams.holdFollowUpTo) {
+            matchConditions.follow_up_date.$lte = parseDate(
+              typeof searchParams.holdFollowUpTo === "string"
+                ? searchParams.holdFollowUpTo
+                : null,
+              new Date()
+            );
+          }
+        }
+
         // Role-based filtering
         if (userRole !== "superadmin" && userId) {
           const user = await AdminModel.findOne({ email: session?.user?.email })
@@ -184,17 +205,35 @@ async function fetchOrdersData(
           }
         }
 
-        // Employee filter (only for superadmin)
+        // Employee filter (only for superadmin) - matches route.ts logic exactly
         if (searchParams.employee && userRole === "superadmin") {
-          const employeeParam =
-            typeof searchParams.employee === "string"
-              ? searchParams.employee
-              : null;
+          const employeeParam = searchParams.employee;
 
-          if (employeeParam && employeeParam !== "All Employee") {
-            matchConditions.assigned_to = new mongoose.Types.ObjectId(
-              employeeParam
+          // Support special token 'unassigned' to fetch orders without assigned_to
+          if (employeeParam === "unassigned") {
+            matchConditions.$or = matchConditions.$or || [];
+            matchConditions.$or.push(
+              { assigned_to: { $exists: false } },
+              { assigned_to: null }
             );
+          } else if (employeeParam && employeeParam !== "All Employee") {
+            // Handle array of employee IDs or single ID
+            let assignedToId: any = employeeParam;
+            if (Array.isArray(assignedToId)) {
+              assignedToId = assignedToId.map((id: string) => {
+                try {
+                  return new mongoose.Types.ObjectId(id);
+                } catch {
+                  return id;
+                }
+              });
+              matchConditions.assigned_to = { $in: assignedToId };
+            } else {
+              try {
+                assignedToId = new mongoose.Types.ObjectId(assignedToId);
+              } catch {}
+              matchConditions.assigned_to = assignedToId;
+            }
           }
         }
 
@@ -206,14 +245,26 @@ async function fetchOrdersData(
           matchConditions.payment_status = searchParams.paymentStatus;
         }
 
-        // District filter
-        if (searchParams.district && searchParams.district !== "All District") {
-          matchConditions.district = searchParams.district;
+        // Order tag filter
+        if (searchParams.orderTag) {
+          const orderTags =
+            typeof searchParams.orderTag === "string"
+              ? searchParams.orderTag.split(",")
+              : searchParams.orderTag;
+          matchConditions.order_tag = { $in: orderTags };
         }
 
-        // Thana filter
+        // District filter - use regex to match route.ts behavior
+        if (searchParams.district && searchParams.district !== "All District") {
+          matchConditions.district = {
+            $regex: searchParams.district,
+            $options: "i",
+          };
+        }
+
+        // Thana filter - use regex to match route.ts behavior
         if (searchParams.thana) {
-          matchConditions.thana = searchParams.thana;
+          matchConditions.thana = { $regex: searchParams.thana, $options: "i" };
         }
 
         // Courier filter
@@ -244,14 +295,13 @@ async function fetchOrdersData(
 
         // Duplicate order filter
         if (searchParams.duplicateOrder === "true") {
-          matchConditions.is_duplicate_order = true;
+          matchConditions.is_duplicate = true; // Fixed: was is_duplicate_order, should be is_duplicate
         }
 
-        // Search query filter
+        // Search query filter - trim whitespace to match route.ts
         if (searchParams.query && typeof searchParams.query === "string") {
-          const searchTerm = escapeRegex(searchParams.query);
+          const searchTerm = escapeRegex(searchParams.query.trim());
           matchConditions.$or = [
-            { invoice_id: { $regex: searchTerm, $options: "i" } },
             { "customer.name": { $regex: searchTerm, $options: "i" } },
             { "customer.phone": { $regex: searchTerm, $options: "i" } },
             {
@@ -260,25 +310,125 @@ async function fetchOrdersData(
                 $options: "i",
               },
             },
+            { invoice_id: { $regex: searchTerm, $options: "i" } },
             { shipping_address: { $regex: searchTerm, $options: "i" } },
           ];
         }
 
-        // Order amount filters
+        // Order amount filters - improved logic to match route.ts
         if (searchParams.orderAmountMin || searchParams.orderAmountMax) {
-          const min = searchParams.orderAmountMin
-            ? Number(searchParams.orderAmountMin)
-            : 0;
-          const max = searchParams.orderAmountMax
-            ? Number(searchParams.orderAmountMax)
-            : Infinity;
+          matchConditions.grand_total = {};
+          if (searchParams.orderAmountMin) {
+            const minAmount = parseFloat(searchParams.orderAmountMin as string);
+            if (!isNaN(minAmount)) {
+              matchConditions.grand_total.$gte = minAmount;
+            }
+          }
+          if (searchParams.orderAmountMax) {
+            const maxAmount = parseFloat(searchParams.orderAmountMax as string);
+            if (!isNaN(maxAmount)) {
+              matchConditions.grand_total.$lte = maxAmount;
+            }
+          }
+        }
 
-          if (min > 0 && max < Infinity) {
-            matchConditions.grand_total = { $gte: min, $lte: max };
-          } else if (min > 0) {
-            matchConditions.grand_total = { $gte: min };
-          } else if (max < Infinity) {
-            matchConditions.grand_total = { $lte: max };
+        // Progress status filter - matches route.ts logic
+        if (
+          searchParams.progressStatus &&
+          searchParams.progressStatus !== "all"
+        ) {
+          const now = new Date();
+          const currentTime = now.getTime();
+          const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
+
+          if (searchParams.progressStatus === "need-action") {
+            // Orders where updatedAt equals createdAt (no status changes yet)
+            matchConditions.$expr = {
+              $eq: [
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$createdAt",
+                  },
+                },
+                {
+                  $dateToString: {
+                    format: "%Y-%m-%d %H:%M:%S",
+                    date: "$updatedAt",
+                  },
+                },
+              ],
+            };
+          } else if (searchParams.progressStatus === "normal") {
+            // Orders that have been updated and last update was within 10 hours
+            matchConditions.$expr = {
+              $and: [
+                {
+                  $ne: [
+                    {
+                      $dateToString: {
+                        format: "%Y-%m-%d %H:%M:%S",
+                        date: "$createdAt",
+                      },
+                    },
+                    {
+                      $dateToString: {
+                        format: "%Y-%m-%d %H:%M:%S",
+                        date: "$updatedAt",
+                      },
+                    },
+                  ],
+                },
+                { $gte: ["$updatedAt", tenHoursAgo] },
+              ],
+            };
+          } else if (searchParams.progressStatus === "poor") {
+            // Orders that have been updated but last update was more than 10 hours ago
+            matchConditions.$expr = {
+              $and: [
+                {
+                  $ne: [
+                    {
+                      $dateToString: {
+                        format: "%Y-%m-%d %H:%M:%S",
+                        date: "$createdAt",
+                      },
+                    },
+                    {
+                      $dateToString: {
+                        format: "%Y-%m-%d %H:%M:%S",
+                        date: "$updatedAt",
+                      },
+                    },
+                  ],
+                },
+                { $lt: ["$updatedAt", tenHoursAgo] },
+              ],
+            };
+          }
+        }
+
+        // Order status added at filter
+        if (
+          searchParams.orderStatusAddedAtFrom ||
+          searchParams.orderStatusAddedAtTo
+        ) {
+          matchConditions.order_status_added_at = {};
+          if (searchParams.orderStatusAddedAtFrom) {
+            matchConditions.order_status_added_at.$gte = parseDate(
+              typeof searchParams.orderStatusAddedAtFrom === "string"
+                ? searchParams.orderStatusAddedAtFrom
+                : null,
+              new Date(0)
+            );
+          }
+          if (searchParams.orderStatusAddedAtTo) {
+            matchConditions.order_status_added_at.$lte = parseDate(
+              typeof searchParams.orderStatusAddedAtTo === "string"
+                ? searchParams.orderStatusAddedAtTo
+                : null,
+              new Date()
+            );
           }
         }
 
