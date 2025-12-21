@@ -28,6 +28,12 @@ export async function GET(req: NextRequest) {
     const adjustedDateTo = endOfDay(dateTo);
     const adjustedDateFrom = startOfDay(dateFrom);
 
+    console.log("📊 Top Products Query:", {
+      dateFrom: adjustedDateFrom,
+      dateTo: adjustedDateTo,
+      statuses: ["completed", "delivered", "hand_delivery_completed"],
+    });
+
     // Aggregate top products from order items with populated product data
     const topProducts = await OrderModel.aggregate([
       {
@@ -36,7 +42,9 @@ export async function GET(req: NextRequest) {
             $gte: adjustedDateFrom,
             $lte: adjustedDateTo,
           },
-          order_status: "completed", // Only include completed orders
+          order_status: {
+            $in: ["completed", "delivered", "hand_delivery_completed"],
+          }, // Include all completed order types
         },
       },
       {
@@ -91,6 +99,15 @@ export async function GET(req: NextRequest) {
         $limit: 7,
       },
     ]);
+
+    console.log("📦 Top Products Result:", {
+      count: topProducts.length,
+      products: topProducts.map((p) => ({
+        name: p.productName || p.productTitle,
+        units: p.totalUnits,
+        amount: p.totalAmount,
+      })),
+    });
 
     // Format the response data
     const formattedProducts = topProducts.map((product: any) => ({

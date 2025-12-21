@@ -19,6 +19,7 @@ import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { STATUS_TRANSITIONS } from "@/features/admin/order-management/orders/utils/constant";
 import { z } from "zod";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { sendSMS } from "@/features/admin/sms/utils/smsService";
 
 // Validation schema for bulk status update
 const bulkStatusUpdateSchema = z.object({
@@ -200,6 +201,72 @@ export async function POST(request: NextRequest) {
       { _id: { $in: validOrderIds } },
       updateData
     );
+    console.log(newStatus);
+    // 🔹 SEND SMS TO CUSTOMERS FOR CONFIRMED ORDERS
+    const smsResults: any[] = [];
+    if (newStatus === "confirmed") {
+      // Fetch orders with customer details
+      const ordersWithCustomers = await OrderModel.find({
+        _id: { $in: validOrderIds },
+      }).populate("customer");
+
+      for (const order of ordersWithCustomers) {
+        try {
+          if (order.customer && typeof order.customer === "object") {
+            const customer = order.customer as any;
+
+            if (customer.phone && customer.name) {
+              // Format phone number to 8801XXXXXXXXX format
+              let formattedPhone = customer.phone.replace(/\D/g, ""); // Remove non-digits
+              if (formattedPhone.startsWith("0")) {
+                formattedPhone = "880" + formattedPhone.substring(1);
+              } else if (!formattedPhone.startsWith("880")) {
+                formattedPhone = "880" + formattedPhone;
+              }
+
+              // Send SMS using order_confirmed template
+              const smsResult = await sendSMS({
+                templateKey: "order_confirmed",
+                phoneNumber: formattedPhone,
+                variables: {
+                  customer_name: customer.name,
+                  invoice_id: order.invoice_id || order._id.toString(),
+                  invoice_due: order.due_amount?.toString() || "0",
+                },
+              });
+              console.log(smsResult);
+              smsResults.push({
+                orderId: order._id.toString(),
+                phone: formattedPhone,
+                success: smsResult.success,
+                message: smsResult.message,
+              });
+
+              if (smsResult.success) {
+                console.log(
+                  `✅ Order confirmed SMS sent to ${formattedPhone} for order ${order._id}`
+                );
+              } else {
+                console.warn(
+                  `⚠️ Failed to send SMS for order ${order._id}: ${smsResult.message}`
+                );
+              }
+            }
+          }
+        } catch (smsError) {
+          console.error(
+            `❌ Error sending SMS for order ${order._id}:`,
+            smsError
+          );
+          smsResults.push({
+            orderId: order._id.toString(),
+            success: false,
+            error:
+              smsError instanceof Error ? smsError.message : "Unknown error",
+          });
+        }
+      }
+    }
 
     // Log activity for each updated order
     for (const orderId of validOrderIds) {
@@ -238,6 +305,12 @@ export async function POST(request: NextRequest) {
               stockReductionResults.filter((r) => r.success).length
             } product variant(s)`
           : ""
+      }${
+        smsResults.length > 0
+          ? ` and sent ${smsResults.filter((r) => r.success).length}/${
+              smsResults.length
+            } SMS notifications`
+          : ""
       }`,
       data: {
         updatedCount: updateResult.modifiedCount,
@@ -251,6 +324,15 @@ export async function POST(request: NextRequest) {
                   .length,
                 failed: stockReductionResults.filter((r) => !r.success).length,
                 details: stockReductionResults,
+              }
+            : undefined,
+        smsNotifications:
+          smsResults.length > 0
+            ? {
+                total: smsResults.length,
+                successful: smsResults.filter((r) => r.success).length,
+                failed: smsResults.filter((r) => !r.success).length,
+                details: smsResults,
               }
             : undefined,
         invalidTransitions:

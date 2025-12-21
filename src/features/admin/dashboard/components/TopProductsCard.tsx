@@ -12,6 +12,7 @@ import {
   TopProduct,
 } from "@/features/admin/dashboard/hooks/useTrendStats";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export const TopProductsCard: React.FC = () => {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -150,7 +151,7 @@ export const TopProductsCard: React.FC = () => {
                   </div>
                   <div className="flex-shrink-0">
                     <Image
-                      src={product.image[0]}
+                      src={getFullUrl(product.image)}
                       alt={product.name}
                       width={48}
                       height={48}
