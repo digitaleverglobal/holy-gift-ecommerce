@@ -6,6 +6,7 @@ import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { CancelReasonModel } from "@/features/admin/generalSettings/cancelReason/schema/cancelReasonSchema";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
+import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import mongoose from "mongoose";
 import {
   AuthenticationError,
@@ -700,9 +701,61 @@ export async function PUT(req: Request) {
     }
 
     // Handle confirmed orders
-    if (status === "confirmed" && oldStatus === "pending") {
+    if (status === "confirmed") {
       // You could add inventory reservation logic here if needed
       console.log(`Order ${orderId} confirmed - inventory reserved`);
+
+      // 🔹 SEND ORDER CONFIRMED SMS TO CUSTOMER
+      try {
+        // Populate customer information if not already populated
+        const populatedOrder = await OrderModel.findById(orderId).populate(
+          "customer"
+        );
+
+        if (populatedOrder && populatedOrder.customer) {
+          const customer =
+            typeof populatedOrder.customer === "object"
+              ? populatedOrder.customer
+              : null;
+
+          if (customer && "phone" in customer && "name" in customer) {
+            // Format phone number to 8801XXXXXXXXX format
+            let formattedPhone = customer.phone.replace(/\D/g, ""); // Remove non-digits
+            if (formattedPhone.startsWith("0")) {
+              formattedPhone = "880" + formattedPhone.substring(1);
+            } else if (!formattedPhone.startsWith("880")) {
+              formattedPhone = "880" + formattedPhone;
+            }
+
+            // Send SMS using order_confirmed template
+            const smsResult = await sendSMS({
+              templateKey: "order_confirmed",
+              phoneNumber: formattedPhone,
+              variables: {
+                customer_name: customer.name,
+                invoice_id: populatedOrder.invoice_id || orderId,
+                invoice_due: populatedOrder.due_amount?.toString() || "0",
+              },
+            });
+
+            if (smsResult.success) {
+              console.log(
+                `✅ Order confirmed SMS sent successfully to ${formattedPhone}`
+              );
+            } else {
+              console.warn(
+                `⚠️ Failed to send order confirmed SMS: ${smsResult.message}`
+              );
+            }
+          }
+        }
+      } catch (smsError) {
+        console.error(
+          `❌ Error sending order confirmed SMS for order ${orderId}:`,
+          smsError
+        );
+        // Don't throw - allow order update to succeed even if SMS fails
+      }
     }
 
     // Handle in_courier status

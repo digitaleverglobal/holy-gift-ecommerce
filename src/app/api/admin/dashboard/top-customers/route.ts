@@ -24,7 +24,9 @@ export async function GET(request: NextRequest) {
     // Get date ranges - use custom dates if provided, otherwise get all data
     const now = new Date();
     let matchStage: any = {
-      order_status: "completed", // Only completed orders
+      order_status: {
+        $in: ["completed", "delivered", "hand_delivery_completed"],
+      }, // Include all completed order types
     };
 
     // Only add date filter if dates are provided
@@ -36,6 +38,11 @@ export async function GET(request: NextRequest) {
 
       matchStage.createdAt = { $gte: startDate, $lte: endDate };
     }
+
+    console.log("👥 Top Customers Query:", {
+      matchStage,
+      statuses: ["completed", "delivered", "hand_delivery_completed"],
+    });
 
     // Now try with customer lookup
     const topCustomers = await OrderModel.aggregate([
@@ -102,6 +109,15 @@ export async function GET(request: NextRequest) {
         },
       },
     ]);
+
+    console.log("👥 Top Customers Result:", {
+      count: topCustomers.length,
+      customers: topCustomers.map((c) => ({
+        name: c.customerName,
+        orders: c.totalOrders,
+        amount: c.totalAmount,
+      })),
+    });
 
     // Calculate totals
     const totalCustomers = topCustomers.length;
