@@ -1,36 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-interface CourierData {
-  total_parcels: number;
-  total_delivered_parcels: number;
-  total_cancelled_parcels: number;
-  success_rate: number;
-  cancel_rate: number;
-}
-
-interface FraudCheckResult {
-  mobile_number: string;
-  total_parcels: number;
-  total_delivered: number;
-  total_cancel: number;
-  success_rate: number;
-  cancel_rate: number;
-  apis: {
-    Pathao: CourierData;
-    Steadfast: CourierData;
-    RedX: CourierData;
-    Paperfly: CourierData;
-  };
-  customer?: {
-    total_orders: number;
-    completed_orders: number;
-    cancelled_orders: number;
-    success_rate: number;
-  };
-}
+import { fetchCourierHistory } from "@/lib/api/courier-history";
 
 interface CircularProgressProps {
   percentage: number;
@@ -97,7 +69,7 @@ function CircularProgress({
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
-        <span className="text-sm font-semibold text-gray-900">
+        <span className="text-lg font-semibold text-gray-900">
           {percentage}%
         </span>
       </div>
@@ -106,116 +78,62 @@ function CircularProgress({
 }
 
 interface CourierSuccessCardProps {
-  courierName: string;
-  courierData: CourierData;
-  color: string;
+  courierData: {
+    courierName: string;
+    total: number;
+    success: number;
+    failed: number;
+    successRate: number;
+    color: string;
+  };
 }
 
-function CourierSuccessCard({
-  courierName,
-  courierData,
-  color,
-}: CourierSuccessCardProps) {
+function CourierSuccessCard({ courierData }: CourierSuccessCardProps) {
+  // Get descriptive labels based on courier type
+  const getLabels = (courierName: string) => {
+    if (courierName === "HolyGift") {
+      return {
+        total: "Total ",
+        success: "Completed",
+        failed: "Cancelled",
+      };
+    } else if (courierName === "All Couriers") {
+      return {
+        total: "Total ",
+        success: "Delivered",
+        failed: "Cancelled",
+      };
+    } else {
+      return {
+        total: "Total",
+        success: "Success",
+        failed: "Failed",
+      };
+    }
+  };
+
+  const labels = getLabels(courierData.courierName);
+
   return (
     <div className="text-center space-y-2">
       <CircularProgress
-        percentage={courierData.success_rate}
-        color={color}
-        size={70}
+        percentage={courierData.successRate}
+        color={courierData.color}
       />
       <div>
-        <h3 className="font-semibold text-gray-900 text-sm">{courierName}</h3>
-        <p className="text-xs text-gray-600">
-          Total: {courierData.total_parcels}
+        <h3 className="font-semibold text-gray-900">
+          {courierData.courierName}
+        </h3>
+        <p className="text-sm text-gray-600">
+          {labels.total}: {courierData.total}
         </p>
-        <p className="text-xs text-green-600">
-          Success: {courierData.total_delivered_parcels}
+        <p className="text-sm text-green-600">
+          {labels.success}: {courierData.success}
         </p>
-        <p className="text-xs text-red-600">
-          Failed: {courierData.total_cancelled_parcels}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// Generic statistics card for different data types
-interface StatisticsCardProps {
-  title: string;
-  total: number;
-  success: number;
-  failed: number;
-  successRate: number;
-  color: string;
-  labels: {
-    total: string;
-    success: string;
-    failed: string;
-  };
-  size?: number;
-}
-
-function StatisticsCard({
-  title,
-  total,
-  success,
-  failed,
-  successRate,
-  color,
-  labels,
-  size = 70,
-}: StatisticsCardProps) {
-  return (
-    <div className="text-center space-y-2">
-      <CircularProgress percentage={successRate} color={color} size={size} />
-      <div>
-        <h3 className="font-semibold text-gray-900 text-sm">{title}</h3>
-        <p className="text-xs text-gray-600">
-          {labels.total}: {total}
-        </p>
-        <p className="text-xs text-green-600">
-          {labels.success}: {success}
-        </p>
-        <p className="text-xs text-red-600">
-          {labels.failed}: {failed}
+        <p className="text-sm text-red-600">
+          {labels.failed}: {courierData.failed}
         </p>
       </div>
-    </div>
-  );
-}
-
-interface OverallSuccessCardProps {
-  overallData: {
-    total_parcels: number;
-    total_delivered: number;
-    total_cancel: number;
-    success_rate: number;
-  };
-}
-
-function OverallSuccessCard({ overallData }: OverallSuccessCardProps) {
-  const getOverallColor = (successRate: number) => {
-    if (successRate >= 80) return "green";
-    if (successRate >= 60) return "yellow";
-    return "red";
-  };
-
-  return (
-    <div className="border-l-2 border-gray-200 pl-4">
-      <StatisticsCard
-        title="All Couriers"
-        total={overallData.total_parcels}
-        success={overallData.total_delivered}
-        failed={overallData.total_cancel}
-        successRate={overallData.success_rate}
-        color="blue"
-        labels={{
-          total: "Total Parcels",
-          success: "Delivered",
-          failed: "Cancelled",
-        }}
-        size={80}
-      />
     </div>
   );
 }
@@ -227,17 +145,16 @@ interface CourierSuccessRateCardProps {
 export function CourierSuccessRateCard({
   mobileNumber,
 }: CourierSuccessRateCardProps) {
-  const [courierData, setCourierData] = useState<FraudCheckResult | null>(null);
+  const [courierData, setCourierData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [customerData, setCustomerData] = useState<{
-    total_orders: number;
-    completed_orders: number;
-    cancelled_orders: number;
-    success_rate: number;
-  } | null>(null);
 
-  // Format phone number to ensure +88 prefix
+  console.log(
+    "🔍 CourierSuccessRateCard rendered with mobileNumber:",
+    mobileNumber
+  );
+
+  // Helper function to format phone number
   const formatPhoneNumber = (phone: string): string => {
     // Remove any spaces, dashes, or other non-numeric characters except +
     let cleanPhone = phone.replace(/[^\d+]/g, "");
@@ -265,135 +182,133 @@ export function CourierSuccessRateCard({
     return "+88" + cleanPhone;
   };
 
-  const fetchCourierData = async (rawPhone: string) => {
-    if (!rawPhone || rawPhone.length < 10) {
-      setCourierData(null);
-      return;
-    }
-
-    const phone = formatPhoneNumber(rawPhone);
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch("/api/admin/fraud-checker", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ phone_number: phone }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch courier data: ${response.status}`);
-      }
-
-      const result = await response.json();
-
-      if (result.success && result.data) {
-        setCourierData(result.data);
-
-        // Fetch customer order statistics using the same logic as order details
-        try {
-          const customerResponse = await fetch(
-            `/api/admin/customer/stats?phone=${encodeURIComponent(phone)}`
-          );
-          if (customerResponse.ok) {
-            const customerResult = await customerResponse.json();
-            if (customerResult.success && customerResult.data) {
-              const customerStats = {
-                total_orders: customerResult.data.total_orders || 0,
-                completed_orders: customerResult.data.completed_orders || 0,
-                cancelled_orders: customerResult.data.cancelled_orders || 0,
-                success_rate:
-                  customerResult.data.total_orders > 0
-                    ? Math.round(
-                        (customerResult.data.completed_orders /
-                          customerResult.data.total_orders) *
-                          100
-                      )
-                    : 0,
-              };
-              setCustomerData(customerStats);
-            } else {
-              // API returned success but no data - set zeros for new customer
-              setCustomerData({
-                total_orders: 0,
-                completed_orders: 0,
-                cancelled_orders: 0,
-                success_rate: 0,
-              });
-            }
-          } else {
-            // API request failed - set zeros
-            setCustomerData({
-              total_orders: 0,
-              completed_orders: 0,
-              cancelled_orders: 0,
-              success_rate: 0,
-            });
-          }
-        } catch (customerError) {
-          console.warn("Could not fetch customer statistics:", customerError);
-          // Network or other error - set zeros (same as order details fallback)
-          setCustomerData({
-            total_orders: 0,
-            completed_orders: 0,
-            cancelled_orders: 0,
-            success_rate: 0,
-          });
-        }
-      } else {
-        throw new Error(result.error || "Failed to fetch courier data");
-      }
-    } catch (err) {
-      console.error("Error fetching courier data:", err);
-      setError(err instanceof Error ? err.message : "Unknown error occurred");
-      setCourierData(null);
-      setCustomerData(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      if (mobileNumber && mobileNumber.length >= 10) {
-        fetchCourierData(mobileNumber);
-      } else {
-        setCourierData(null);
-        setCustomerData(null);
-      }
-    }, 500); // 500ms debounce
+    const fetchCourierData = async () => {
+      console.log(
+        "📱 useEffect triggered with mobileNumber:",
+        mobileNumber,
+        "length:",
+        mobileNumber?.length
+      );
 
+      if (!mobileNumber || mobileNumber.length < 10) {
+        console.log("❌ Mobile number too short or empty, clearing data");
+        setCourierData(null);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+
+      try {
+        const formattedPhone = formatPhoneNumber(mobileNumber);
+        console.log("📞 Fetching courier data for:", formattedPhone);
+
+        // Fetch courier history and customer stats in parallel using the utility
+        const [courierHistory, customerRes] = await Promise.all([
+          fetchCourierHistory(formattedPhone),
+          fetch(`/api/admin/customer/stats?phone=${formattedPhone}`),
+        ]);
+
+        if (!customerRes.ok) {
+          throw new Error("Failed to fetch customer stats");
+        }
+
+        const customerData = await customerRes.json();
+
+        console.log("✅ Courier data received:", {
+          courierHistory,
+          customer: customerData,
+        });
+
+        // Calculate success rates - same as order details API
+        const calculateSuccessRate = (delivered: number, total: number) => {
+          return total > 0 ? Math.round((delivered / total) * 100) : 0;
+        };
+
+        // Build data structure matching order details API exactly
+        const courierSuccessRates = {
+          pathao: {
+            total: courierHistory.apis.Pathao.total_parcels,
+            success: courierHistory.apis.Pathao.total_delivered_parcels,
+            failed: courierHistory.apis.Pathao.total_cancelled_parcels,
+            percentage: calculateSuccessRate(
+              courierHistory.apis.Pathao.total_delivered_parcels,
+              courierHistory.apis.Pathao.total_parcels
+            ),
+          },
+          steadfast: {
+            total: courierHistory.apis.Steadfast.total_parcels,
+            success: courierHistory.apis.Steadfast.total_delivered_parcels,
+            failed: courierHistory.apis.Steadfast.total_cancelled_parcels,
+            percentage: calculateSuccessRate(
+              courierHistory.apis.Steadfast.total_delivered_parcels,
+              courierHistory.apis.Steadfast.total_parcels
+            ),
+          },
+          redx: {
+            total: courierHistory.apis.RedX.total_parcels,
+            success: courierHistory.apis.RedX.total_delivered_parcels,
+            failed: courierHistory.apis.RedX.total_cancelled_parcels,
+            percentage: calculateSuccessRate(
+              courierHistory.apis.RedX.total_delivered_parcels,
+              courierHistory.apis.RedX.total_parcels
+            ),
+          },
+          paperfly: {
+            total: courierHistory.apis.Paperfly.total_parcels,
+            success: courierHistory.apis.Paperfly.total_delivered_parcels,
+            failed: courierHistory.apis.Paperfly.total_cancelled_parcels,
+            percentage: calculateSuccessRate(
+              courierHistory.apis.Paperfly.total_delivered_parcels,
+              courierHistory.apis.Paperfly.total_parcels
+            ),
+          },
+          all: {
+            total: courierHistory.total_parcels,
+            success: courierHistory.total_delivered,
+            failed: courierHistory.total_cancel,
+            percentage: calculateSuccessRate(
+              courierHistory.total_delivered,
+              courierHistory.total_parcels
+            ),
+          },
+          customer: {
+            total: customerData.data.total_orders,
+            success: customerData.data.completed_orders,
+            failed: customerData.data.cancelled_orders,
+            percentage: customerData.data.success_rate,
+          },
+        };
+
+        setCourierData(courierSuccessRates);
+      } catch (err: any) {
+        console.error("Error fetching courier data:", err);
+        setError(err.message || "Failed to fetch courier data");
+        setCourierData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // Debounce the API call
+    const timeoutId = setTimeout(fetchCourierData, 500);
     return () => clearTimeout(timeoutId);
   }, [mobileNumber]);
 
-  const courierColors = {
-    Pathao: "red",
-    Steadfast: "blue",
-    RedX: "red",
-    Paperfly: "green",
-  };
+  if (!courierData && !loading && !error) {
+    console.log("⚠️ Not rendering: no data, not loading, no error");
+    return null;
+  }
 
-  if (!mobileNumber || mobileNumber.length < 10) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">
-            🚚 Courier Success Rate
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-8">
-            <p className="text-sm text-gray-500">
-              Enter a mobile number to view courier success rates
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    );
+  console.log("✅ Rendering component with state:", {
+    hasCourierData: !!courierData,
+    loading,
+    error,
+    dataKeys: courierData ? Object.keys(courierData) : [],
+  });
+  if (!courierData && !loading && !error) {
+    return null;
   }
 
   if (loading) {
@@ -401,23 +316,12 @@ export function CourierSuccessRateCard({
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold text-gray-900">
-            🚚 Courier Success Rate
+            Courier Success Rate
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {/* Skeleton loaders for courier cards */}
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="text-center space-y-2 animate-pulse">
-                <div className="mx-auto w-[70px] h-[70px] bg-gray-200 rounded-full"></div>
-                <div className="space-y-1">
-                  <div className="h-4 bg-gray-200 rounded w-16 mx-auto"></div>
-                  <div className="h-3 bg-gray-200 rounded w-12 mx-auto"></div>
-                  <div className="h-3 bg-gray-200 rounded w-14 mx-auto"></div>
-                  <div className="h-3 bg-gray-200 rounded w-12 mx-auto"></div>
-                </div>
-              </div>
-            ))}
+          <div className="text-center py-8">
+            <p className="text-sm text-gray-500">Loading courier data...</p>
           </div>
         </CardContent>
       </Card>
@@ -429,12 +333,12 @@ export function CourierSuccessRateCard({
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold text-gray-900">
-            🚚 Courier Success Rate
+            Courier Success Rate
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-8">
-            <p className="text-sm text-red-600">{error}</p>
+            <p className="text-sm text-red-500">{error}</p>
           </div>
         </CardContent>
       </Card>
@@ -442,77 +346,53 @@ export function CourierSuccessRateCard({
   }
 
   if (!courierData) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">
-            🚚 Courier Success Rate
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-8">
-            <p className="text-sm text-gray-500">
-              No courier data available for this number
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    );
+    return null;
   }
+
+  // Transform data from object to array exactly like OrderDetailsPage
+  const courierSuccessRatesArray = Object.entries(courierData)
+    .filter(([k]) =>
+      ["pathao", "steadfast", "redx", "paperfly", "all", "customer"].includes(k)
+    )
+    .map(([k, v]: any) => {
+      // Handle special display names - EXACT SAME LOGIC AS ORDER DETAILS
+      let courierName = k.charAt(0).toUpperCase() + k.slice(1);
+      let color =
+        v.percentage > 80 ? "green" : v.percentage > 50 ? "yellow" : "red";
+
+      if (k === "all") {
+        courierName = "All Couriers";
+        color = "blue"; // Different color for overall stats
+      } else if (k === "customer") {
+        courierName = "HolyGift";
+        color = "gray"; // Different color for customer stats
+      }
+
+      return {
+        courierName,
+        total: v.total,
+        success: v.success,
+        failed: v.failed,
+        successRate: v.percentage,
+        color,
+      };
+    });
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-gray-900">
-          🚚 Courier Success Rate
+          Courier Success Rate
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {/* Individual courier cards - same order as order details */}
-          {Object.entries(courierData.apis)
-            .filter(([courierName]) =>
-              ["Pathao", "Steadfast", "RedX", "Paperfly"].includes(courierName)
-            )
-            .map(([courierName, data]) => (
-              <CourierSuccessCard
-                key={courierName}
-                courierName={courierName}
-                courierData={data}
-                color={courierColors[courierName as keyof typeof courierColors]}
-              />
-            ))}
-
-          {/* All Couriers success card - same as order details */}
-          <OverallSuccessCard
-            overallData={{
-              total_parcels: courierData.total_parcels,
-              total_delivered: courierData.total_delivered,
-              total_cancel: courierData.total_cancel,
-              success_rate: courierData.success_rate,
-            }}
-          />
-
-          {/* HolyGift customer history card - always show, same as order details */}
-          <div className="border-l-2 border-gray-200 pl-4">
-            <StatisticsCard
-              title="HolyGift"
-              total={customerData?.total_orders || 0}
-              success={customerData?.completed_orders || 0}
-              failed={customerData?.cancelled_orders || 0}
-              successRate={customerData?.success_rate || 0}
-              color="gray"
-              labels={{
-                total: "Total Orders",
-                success: "Completed",
-                failed: "Cancelled",
-              }}
-              size={80}
-            />
-          </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+          {courierSuccessRatesArray.map((courier, index) => (
+            <CourierSuccessCard key={index} courierData={courier} />
+          ))}
         </div>
 
-        {/* Additional info text - same as order details */}
+        {/* Additional info text */}
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
             এই গ্রাহকের জন্য বিভিন্ন কুরিয়ার এর সফল ডেলিভারি রেট এবং অর্ডার
