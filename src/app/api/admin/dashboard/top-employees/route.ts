@@ -77,13 +77,21 @@ export async function GET(request: NextRequest) {
     // Build match stage for aggregation
     let matchStage: any = {
       assigned_to: { $in: employeeIds },
-      order_status: "completed", // Only completed orders
+      order_status: {
+        $in: ["completed", "delivered", "hand_delivery_completed"],
+      }, // Include all completed order types
     };
 
     // Add date filter if provided
     if (Object.keys(dateFilter).length > 0) {
       matchStage.createdAt = dateFilter;
     }
+
+    console.log("👥 Top Employees Query:", {
+      employeeCount: employeeIds.length,
+      matchStage,
+      statuses: ["completed", "delivered", "hand_delivery_completed"],
+    });
 
     // Build aggregation pipeline for top employees
     const pipeline: any[] = [
@@ -110,6 +118,15 @@ export async function GET(request: NextRequest) {
 
     // Get performance data
     const performanceResults = await OrderModel.aggregate(pipeline);
+
+    console.log("👥 Top Employees Result:", {
+      count: performanceResults.length,
+      employees: performanceResults.map((e) => ({
+        id: e._id,
+        orders: e.totalOrders,
+        amount: e.totalAmount,
+      })),
+    });
 
     // Create a map for quick lookup
     const performanceMap = new Map(
