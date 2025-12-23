@@ -606,7 +606,7 @@ export function CampaignHeader({
               {selectedProduct.variant_price?.special &&
                 selectedProduct.variant_price?.special <
                   selectedProduct.variant_price?.regular && (
-                  <div className="text-lg text-gray-600">
+                  <div className="text-xl font-bold text-gray-700">
                     পূর্বের মূল্য{" "}
                     <span className="line-through font-semibold">
                       ৳{selectedProduct.variant_price?.regular} টাকা

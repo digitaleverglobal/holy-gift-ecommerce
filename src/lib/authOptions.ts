@@ -45,14 +45,26 @@ export const authOptions: NextAuthOptions = {
           // Return a user object
           if (res.ok && data.success) {
             // Return user object with your JWT – NextAuth will handle session
+            const user = data.data.user;
+
+            const agentName = `${user.name || ""}`.trim() || email;
+            const dateTime = new Date().toLocaleString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            });
+
             await sendSMS({
               templateKey: "user_login",
               variables: {
+                agent_name: agentName,
                 email: email,
-                date_and_time: new Date().toISOString(),
+                date_and_time: dateTime,
               },
             });
-
             return { ...data.data.user, token: data.data.token };
           } else {
             // Throw the specific error message from the API response

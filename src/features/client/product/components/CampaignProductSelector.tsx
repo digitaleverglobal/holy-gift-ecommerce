@@ -29,7 +29,6 @@ export function CampaignProductSelector({
 }: CampaignProductSelectorProps) {
   // Auto-select the current product if it exists in the campaign
 
-  console.log("CampaignProductSelector rendered with products:", products);
   // Group incoming products by parent product _id so variants are grouped together
   const groupedProductsMap = products.reduce((acc: any, p) => {
     const pid = p.product?._id
@@ -41,8 +40,6 @@ export function CampaignProductSelector({
   }, {} as Record<string, { product: any; variants: typeof products }>);
 
   const groupedProducts = Object.values(groupedProductsMap);
-
-  console.log("Grouped campaign products:", groupedProducts);
 
   useEffect(() => {
     if (currentProductSlug && !selectedProduct) {
@@ -67,18 +64,6 @@ export function CampaignProductSelector({
     }
 
     onProductSelect(product);
-  };
-
-  const getProductBadge = (product: ProductCampaignProduct) => {
-    if (product.product.slug === currentProductSlug) {
-      return { label: "Current", variant: "current" as const };
-    }
-    return null;
-  };
-
-  const getDiscountPercentage = (regular: number, special?: number) => {
-    if (!special || special >= regular) return 0;
-    return Math.round(((regular - special) / regular) * 100);
   };
 
   const effectivePrice = (product: ProductCampaignProduct) => {
@@ -132,17 +117,33 @@ export function CampaignProductSelector({
               selectedVariantInGroup.variant_price.regular
             : groupMinPrice;
 
+          const hasSingleVariant = groupVariants.length === 1;
+          const singleVariant = hasSingleVariant ? groupVariants[0] : null;
+
           return (
             <div
               key={group.product._id || gIndex}
+              onClick={() => {
+                // If only one variant, clicking the product selects it
+                if (hasSingleVariant && singleVariant) {
+                  handleProductSelect(singleVariant);
+                }
+              }}
               className={`border rounded-lg p-3 transition ${
                 groupSelected
-                  ? "border-amber-400 bg-amber-50 shadow-sm"
-                  : "bg-white"
+                  ? "border-emerald-500 bg-emerald-50 shadow-md"
+                  : "bg-white border-gray-200"
+              } ${
+                hasSingleVariant
+                  ? "cursor-pointer hover:border-gray-300 hover:shadow-sm"
+                  : ""
               }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0">
+                  {hasSingleVariant && groupSelected && (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+                  )}
                   <div className="relative w-14 h-14 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
                     <Image
                       src={
@@ -156,13 +157,9 @@ export function CampaignProductSelector({
                   </div>
 
                   <div className="min-w-0">
-                    <h4 className="font-medium truncate text-gray-900">
+                    <h4 className="text-xs md:text-sm font-medium text-gray-900 flex items-center gap-2">
                       {group.product.title}
                     </h4>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {groupVariants.length} variant
-                      {groupVariants.length > 1 ? "s" : ""}
-                    </p>
                   </div>
                 </div>
 
@@ -173,43 +170,43 @@ export function CampaignProductSelector({
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-3 md:gap-5 items-center ">
-                {groupVariants.map((variant: any, vIndex: number) => {
-                  const isSelected =
-                    selectedProduct?.variant_id === variant.variant_id;
-                  const attrs = (variant.attribute || []).join(" • ");
+              {/* Only show variant selector if there are multiple variants */}
+              {groupVariants.length > 1 && (
+                <div className="mt-3 flex flex-wrap gap-3 md:gap-5 items-center ">
+                  {groupVariants.map((variant: any, vIndex: number) => {
+                    const isSelected =
+                      selectedProduct?.variant_id === variant.variant_id;
+                    const attrs = (variant.attribute || []).join(" • ");
 
-                  return (
-                    <button
-                      key={variant.variant_id}
-                      onClick={() => handleProductSelect(variant)}
-                      aria-pressed={isSelected}
-                      className={`flex w-fit cursor-pointer items-center border gap-0 md:gap-3 px-3 py-2 rounded-md text-xs  md:text-sm text-left transition-all ${
-                        isSelected
-                          ? "bg-emerald-600 text-white  shadow-md  ring-0 ring-amber-300"
-                          : "bg-white text-gray-800 border-gray-200 hover:border-gray-300"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {isSelected ? (
-                          <CheckCircle2 className="w-5 h-5 text-white flex-shrink-0" />
-                        ) : (
-                          <div className="w-5 h-5 rounded-sm bg-gray-100 flex-shrink-0" />
-                        )}
+                    return (
+                      <button
+                        key={variant.variant_id}
+                        onClick={() => handleProductSelect(variant)}
+                        aria-pressed={isSelected}
+                        className={`flex w-fit cursor-pointer items-center border gap-0 md:gap-3 px-3 py-2 rounded-md text-xs  md:text-sm text-left transition-all ${
+                          isSelected
+                            ? "bg-emerald-600 text-white  shadow-md  ring-0 ring-amber-300"
+                            : "bg-white text-gray-800 border-gray-200 hover:border-gray-300"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {isSelected ? (
+                            <CheckCircle2 className="w-5 h-5 text-white flex-shrink-0" />
+                          ) : (
+                            <div className="w-5 h-5 rounded-sm bg-gray-100 flex-shrink-0" />
+                          )}
 
-                        <div className="min-w-0">
-                          <div className="font-medium truncate">
-                            {attrs || variant.sku}
+                          <div className="min-w-0">
+                            <div className="font-medium truncate">
+                              {attrs || variant.sku}
+                            </div>
                           </div>
-                          {/* <div className="text-xs text-gray-700 mt-0.5">
-                            SKU: {variant.sku}
-                          </div> */}
                         </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           );
         })}
@@ -226,9 +223,9 @@ export function CampaignProductSelector({
           `}
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex items-start gap-2">
               <CheckCircle2
-                className={`w-4 h-4 ${
+                className={`w-4 h-4 flex-shrink-0 ${
                   selectedProduct.stock === 0
                     ? "text-orange-600"
                     : "text-indigo-600"
@@ -236,7 +233,7 @@ export function CampaignProductSelector({
               />
               <div className="flex flex-col">
                 <span
-                  className={`text-sm font-medium ${
+                  className={`text-xs md:text-sm font-medium ${
                     selectedProduct.stock === 0
                       ? "text-orange-900"
                       : "text-indigo-900"

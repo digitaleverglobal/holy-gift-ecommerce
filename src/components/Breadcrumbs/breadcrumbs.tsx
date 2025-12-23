@@ -12,7 +12,7 @@ interface BreadcrumbsProps {
 
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
-    <nav className="flex items-center space-x-2 mb-2 text-sm text-muted-foreground">
+    <nav className="flex items-center gap-1 flex-wrap space-x-2 mb-2 text-sm text-muted-foreground">
       {items.map((item, index) => (
         <div key={item.href} className="flex items-center space-x-2">
           {index > 0 && <ChevronRight className="w-4 h-4" />}

@@ -957,9 +957,9 @@ export function ProductDetails({
                                 </p>
                               </div>
 
-                              <p className="text-xs text-muted-foreground">
+                              {/* <p className="text-xs text-muted-foreground">
                                 Stock: {variant.stock}
-                              </p>
+                              </p> */}
                             </div>
                           </div>
                         ))}
