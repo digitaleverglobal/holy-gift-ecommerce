@@ -15,14 +15,39 @@ import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Console } from "console";
 import { AdminModel } from "@/database/models";
 
-// ⚡ PERFORMANCE TIP: Ensure these MongoDB indexes exist for optimal performance:
+// ⚡ CRITICAL PERFORMANCE INDEXES - Ensure these exist in MongoDB:
+// Priority 1 (Most Important - Apply These First):
 // db.orders.createIndex({ "order_status": 1, "createdAt": -1 })
 // db.orders.createIndex({ "assigned_to": 1, "createdAt": -1 })
-// db.orders.createIndex({ "customer": 1 })
+// db.orders.createIndex({ "order_source": 1, "createdAt": -1 })
+// db.orders.createIndex({ "payment_status": 1 })
+// db.orders.createIndex({ "createdAt": -1 })
+
+// Priority 2 (High Impact):
+// db.orders.createIndex({ "courier": 1, "createdAt": -1 })
 // db.orders.createIndex({ "courier_status": 1 })
-// db.orders.createIndex({ "order_source": 1 })
 // db.orders.createIndex({ "district": 1 })
-// db.orders.createIndex({ "customer_phone": 1 })
+// db.orders.createIndex({ "follow_up_date": 1 })
+// db.orders.createIndex({ "order_tag": 1 })
+
+// Priority 3 (Useful for specific filters):
+// db.orders.createIndex({ "customer": 1 })
+// db.orders.createIndex({ "is_printed": 1 })
+// db.orders.createIndex({ "is_duplicate": 1 })
+// db.orders.createIndex({ "grand_total": 1 })
+// db.orders.createIndex({ "order_status_added_at": 1 })
+// db.orders.createIndex({ "courier_submitted_at": 1 })
+
+// Compound indexes for common filter combinations:
+// db.orders.createIndex({ "order_status": 1, "assigned_to": 1, "createdAt": -1 })
+// db.orders.createIndex({ "order_status": 1, "order_source": 1, "createdAt": -1 })
+
+// Related collections:
+// db.customers.createIndex({ "phone": 1 })
+// db.customers.createIndex({ "alternative_phone": 1 })
+// db.customers.createIndex({ "total_completed_order": 1 })
+// db.orderitems.createIndex({ "order_id": 1 })
+// db.ordernotes.createIndex({ "order_id": 1, "note_type": 1, "status": 1, "createdAt": -1 })
 
 function parseDate(dateStr: string | null | undefined, fallback: Date) {
   if (!dateStr) return fallback;
@@ -326,17 +351,7 @@ export async function GET(request: NextRequest) {
         );
     }
 
-    // Handle search query
-    if (merged.query) {
-      const keyword = escapeRegex(merged.query.trim());
-      matchStage.$or = [
-        { "customer.name": { $regex: keyword, $options: "i" } },
-        { "customer.phone": { $regex: keyword, $options: "i" } },
-        { "customer.alternative_phone": { $regex: keyword, $options: "i" } },
-        { invoice_id: { $regex: keyword, $options: "i" } },
-        { shipping_address: { $regex: keyword, $options: "i" } },
-      ];
-    }
+    // Note: Search query filter will be applied after customer lookup in the pipeline
     // console.log("🚀 Merged Parameters:", merged);
     // console.log("🚀 Final Match Stage:", JSON.stringify(matchStage, null, 2));
     // console.log(
@@ -355,599 +370,678 @@ export async function GET(request: NextRequest) {
     const limit = Number(merged.limit) || 10;
     const skip = (page - 1) * limit;
 
-    // Build aggregation pipeline with early filtering for better performance
+    // ⚡ OPTIMIZED PIPELINE: Apply all simple filters FIRST, then expensive lookups AFTER pagination
     const pipeline: any[] = [];
 
-    // Apply basic filters FIRST to reduce document count before expensive lookups
-    const earlyFilters: any = {};
-    Object.keys(matchStage).forEach((key) => {
-      if (key !== "$or") {
-        earlyFilters[key] = matchStage[key];
-      }
-    });
+    // 🎯 STEP 1: Apply ALL simple filters first (no lookups needed)
+    // This dramatically reduces the number of documents before expensive operations
+    const earlyMatchStage: any = {};
 
-    if (Object.keys(earlyFilters).length > 0) {
-      pipeline.push({ $match: earlyFilters });
+    // Copy all filters that don't require lookups
+    if (matchStage.order_status)
+      earlyMatchStage.order_status = matchStage.order_status;
+    if (matchStage.payment_status)
+      earlyMatchStage.payment_status = matchStage.payment_status;
+    if (matchStage.is_duplicate !== undefined)
+      earlyMatchStage.is_duplicate = matchStage.is_duplicate;
+    if (matchStage.createdAt) earlyMatchStage.createdAt = matchStage.createdAt;
+    if (matchStage.follow_up_date)
+      earlyMatchStage.follow_up_date = matchStage.follow_up_date;
+    if (matchStage.order_tag) earlyMatchStage.order_tag = matchStage.order_tag;
+    if (matchStage.courier) earlyMatchStage.courier = matchStage.courier;
+    if (matchStage.assigned_to)
+      earlyMatchStage.assigned_to = matchStage.assigned_to;
+    if (matchStage.$or && matchStage.assigned_to === undefined)
+      earlyMatchStage.$or = matchStage.$or; // unassigned filter
+    if (matchStage.courier_status)
+      earlyMatchStage.courier_status = matchStage.courier_status;
+    if (matchStage.district) earlyMatchStage.district = matchStage.district;
+    if (matchStage.thana) earlyMatchStage.thana = matchStage.thana;
+    if (matchStage.is_printed !== undefined)
+      earlyMatchStage.is_printed = matchStage.is_printed;
+    if (matchStage.grand_total)
+      earlyMatchStage.grand_total = matchStage.grand_total;
+    if (matchStage.order_status_added_at)
+      earlyMatchStage.order_status_added_at = matchStage.order_status_added_at;
+    if (matchStage.courier_submitted_at)
+      earlyMatchStage.courier_submitted_at = matchStage.courier_submitted_at;
+    if (matchStage.$expr) earlyMatchStage.$expr = matchStage.$expr; // Progress status filter
+
+    // Order source filter (early - before lookup)
+    if (merged.orderSource) {
+      earlyMatchStage.order_source = {
+        $in: merged.orderSource.split(",").map((id: string) => {
+          try {
+            return new mongoose.Types.ObjectId(id);
+          } catch {
+            return id;
+          }
+        }),
+      };
     }
 
-    pipeline.push(
-      // Optimized customer lookup - removed expensive order stats calculation
-      // Use pre-calculated fields from customer document for better performance
-      {
-        $lookup: {
-          from: "customers",
-          localField: "customer",
-          foreignField: "_id",
-          as: "customer",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                phone: 1,
-                alternative_phone: 1,
-                email: 1,
-                address: 1,
-                customer_tag: 1,
-                total_order: 1,
-                total_completed_order: 1,
-                // Use existing fields instead of calculating on-the-fly
-                completed_orders: { $ifNull: ["$total_completed_order", 0] },
-              },
-            },
-          ],
-        },
-      },
-      {
-        $unwind: {
-          path: "$customer",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
+    // Apply early filters if any exist
+    if (Object.keys(earlyMatchStage).length > 0) {
+      pipeline.push({ $match: earlyMatchStage });
+      console.log(
+        "✅ Applied early filters:",
+        Object.keys(earlyMatchStage).join(", ")
+      );
+    }
 
-      // Early filtering for basic fields to reduce pipeline load
-      // Order source filtering MUST be applied before order source lookup
-      ...(merged.orderSource
-        ? [
-            {
-              $match: {
-                order_source: {
-                  $in: merged.orderSource.split(",").map((id: string) => {
-                    try {
-                      return new mongoose.Types.ObjectId(id);
-                    } catch {
-                      console.log(
-                        "🚨 Failed to convert order source ID to ObjectId in early stage:",
-                        id
-                      );
-                      return id;
-                    }
-                  }),
+    // 🎯 STEP 2: Lightweight customer lookup (only for search functionality or customer level filter)
+    // Only do this if search is active, or customer level filter is needed
+    const needsCustomerLookup = merged.query || merged.customerLevel;
+
+    if (needsCustomerLookup) {
+      pipeline.push(
+        {
+          $lookup: {
+            from: "customers",
+            localField: "customer",
+            foreignField: "_id",
+            as: "customer",
+            pipeline: [
+              {
+                $project: {
+                  name: 1,
+                  phone: 1,
+                  alternative_phone: 1,
+                  total_completed_order: 1,
                 },
               },
-            },
-          ]
-        : []),
+            ],
+          },
+        },
+        {
+          $unwind: {
+            path: "$customer",
+            preserveNullAndEmptyArrays: true,
+          },
+        }
+      );
+    }
 
-      // Optimized order items lookup - only load if productIds filter is active
-      ...(!merged.productIds
-        ? [
-            {
-              $lookup: {
-                from: "orderitems",
-                localField: "_id",
-                foreignField: "order_id",
-                as: "items",
-                pipeline: [
-                  {
-                    $lookup: {
-                      from: "productvariants",
-                      localField: "product_variant_id",
-                      foreignField: "_id",
-                      as: "product_variant_id",
-                      pipeline: [
-                        {
-                          $lookup: {
-                            from: "products",
-                            localField: "product_id",
-                            foreignField: "_id",
-                            as: "product_id",
-                            pipeline: [
-                              {
-                                $project: {
-                                  title: 1,
-                                  slug: 1,
-                                  images: { $slice: ["$images", 1] }, // Only first image
-                                  regular_price: 1,
-                                  special_price: 1,
-                                },
-                              },
-                            ],
-                          },
-                        },
-                        {
-                          $unwind: {
-                            path: "$product_id",
-                            preserveNullAndEmptyArrays: true,
-                          },
-                        },
-                        {
-                          $project: {
-                            SKU: 1,
-                            special_price: 1,
-                            regular_price: 1,
-                            stock: 1,
-                            image_url: 1,
-                            product_id: 1,
-                          },
-                        },
-                      ],
-                    },
-                  },
-                  {
-                    $unwind: {
-                      path: "$product_variant_id",
-                      preserveNullAndEmptyArrays: true,
-                    },
-                  },
-                  {
-                    $project: {
-                      quantity: 1,
-                      unit_price: 1,
-                      subtotal: 1,
-                      grand_total: 1,
-                      product_variant_id: 1,
-                    },
-                  },
-                  { $limit: 5 }, // Limit items per order for list view - reduced for performance
-                ],
-              },
-            },
-          ]
-        : [
-            // Full lookup when filtering by product
-            {
-              $lookup: {
-                from: "orderitems",
-                localField: "_id",
-                foreignField: "order_id",
-                as: "items",
-                pipeline: [
-                  {
-                    $lookup: {
-                      from: "productvariants",
-                      localField: "product_variant_id",
-                      foreignField: "_id",
-                      as: "product_variant_id",
-                      pipeline: [
-                        {
-                          $lookup: {
-                            from: "products",
-                            localField: "product_id",
-                            foreignField: "_id",
-                            as: "product_id",
-                            pipeline: [
-                              {
-                                $project: {
-                                  title: 1,
-                                  slug: 1,
-                                  images: { $slice: ["$images", 1] },
-                                  regular_price: 1,
-                                  special_price: 1,
-                                },
-                              },
-                            ],
-                          },
-                        },
-                        {
-                          $unwind: {
-                            path: "$product_id",
-                            preserveNullAndEmptyArrays: true,
-                          },
-                        },
-                        {
-                          $project: {
-                            SKU: 1,
-                            regular_price: 1,
-                            special_price: 1,
-                            image_url: 1,
-                            product_id: 1,
-                          },
-                        },
-                      ],
-                    },
-                  },
-                  {
-                    $unwind: {
-                      path: "$product_variant_id",
-                      preserveNullAndEmptyArrays: true,
-                    },
-                  },
-                  {
-                    $project: {
-                      quantity: 1,
-                      unit_price: 1,
-                      subtotal: 1,
-                      grand_total: 1,
-                      return_quantity: 1,
-                      return_status: 1,
-                      product_variant_id: 1,
-                    },
-                  },
-                ],
-              },
-            },
-          ]),
+    // 🎯 STEP 3: Apply search filter (requires customer data)
+    if (merged.query) {
+      const keyword = escapeRegex(merged.query.trim());
 
-      // Enhanced staff_note lookup with date filtering support
-      {
-        $lookup: {
-          from: "ordernotes",
-          let: { orderId: "$_id" },
-          pipeline: [
+      // Support searching with +880 prefix by normalizing phone numbers
+      // Remove +880 prefix if present in search query
+      const normalizedKeyword = keyword.replace(/^\+?880/, "");
+
+      pipeline.push({
+        $match: {
+          $or: [
+            { "customer.name": { $regex: keyword, $options: "i" } },
+            { "customer.phone": { $regex: keyword, $options: "i" } },
+            { "customer.phone": { $regex: normalizedKeyword, $options: "i" } }, // Match without +880
             {
-              $match: {
-                $expr: { $eq: ["$order_id", "$$orderId"] },
-                note_type: "staff_note",
-                status: "active",
-                ...(merged.noteAddedAtFrom || merged.noteAddedAtTo
-                  ? {
-                      createdAt: {
-                        $gte: merged.noteAddedAtFrom
-                          ? parseDate(merged.noteAddedAtFrom, new Date(0))
-                          : new Date(0),
-                        $lte: merged.noteAddedAtTo
-                          ? parseDate(merged.noteAddedAtTo, new Date())
-                          : new Date(),
-                      },
-                    }
-                  : {}),
+              "customer.alternative_phone": { $regex: keyword, $options: "i" },
+            },
+            {
+              "customer.alternative_phone": {
+                $regex: normalizedKeyword,
+                $options: "i",
               },
-            },
-            {
-              $sort: { createdAt: -1 }, // Sort by latest note
-            },
-            {
-              $limit: 1, // Get only the latest staff note
-            },
-            {
-              $project: {
-                content: 1,
-                created_by: 1,
-                createdAt: 1,
-              },
-            },
+            }, // Match without +880
+            { invoice_id: { $regex: keyword, $options: "i" } },
+            { shipping_address: { $regex: keyword, $options: "i" } },
           ],
-          as: "staff_note",
         },
-      },
-      {
-        $unwind: {
-          path: "$staff_note",
-          preserveNullAndEmptyArrays: true, // Keep orders without staff notes
-        },
-      },
+      });
+    }
 
-      // Add note existence filter if note date range is specified
-      ...(merged.noteAddedAtFrom || merged.noteAddedAtTo
-        ? [
-            {
-              $lookup: {
-                from: "ordernotes",
-                let: { orderId: "$_id" },
-                pipeline: [
-                  {
-                    $match: {
-                      $expr: { $eq: ["$order_id", "$$orderId"] },
-                      note_type: "staff_note",
-                      status: "active",
-                      createdAt: {
-                        $gte: merged.noteAddedAtFrom
-                          ? parseDate(merged.noteAddedAtFrom, new Date(0))
-                          : new Date(0),
-                        $lte: merged.noteAddedAtTo
-                          ? parseDate(merged.noteAddedAtTo, new Date())
-                          : new Date(),
-                      },
-                    },
-                  },
-                  { $limit: 1 }, // Just check existence
-                ],
-                as: "has_staff_note_in_range",
-              },
-            },
-            {
-              $match: {
-                $expr: { $gt: [{ $size: "$has_staff_note_in_range" }, 0] },
-              },
-            },
-            {
-              $project: {
-                has_staff_note_in_range: 0,
-              },
-            },
-          ]
-        : [])
-
-      // REMOVED: Activity log lookup - expensive and not needed for list view
-      // Can be fetched separately on-demand when viewing order details
-    );
-
-    // Add product filtering if productIds is provided
+    // 🎯 STEP 4: Product filter (only if productIds provided - requires items lookup)
+    // 🎯 STEP 4: Product filter (only if productIds provided - requires items lookup)
     if (merged.productIds) {
       const productIds = merged.productIds
         .split(",")
         .map((id) => new mongoose.Types.ObjectId(id.trim()));
 
-      pipeline.push({
-        $match: {
-          "items.product_variant_id.product_id._id": { $in: productIds },
-        },
-      });
-    }
-
-    // Add other lookups (move assigned_to $lookup/$unwind after $match for correct filtering)
-    pipeline.push(
-      {
-        $lookup: {
-          from: "ordersources",
-          localField: "order_source",
-          foreignField: "_id",
-          as: "order_source",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                description: 1,
-                is_active: 1,
-              },
-            },
-          ],
-        },
-      },
-      {
-        $unwind: {
-          path: "$order_source",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-      {
-        $lookup: {
-          from: "admins",
-          localField: "created_by",
-          foreignField: "_id",
-          as: "created_by",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                role: 1,
-              },
-            },
-          ],
-        },
-      },
-      {
-        $unwind: {
-          path: "$created_by",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-      // assigned_to $lookup and $unwind will be pushed after $match
-      {
-        $lookup: {
-          from: "admins",
-          localField: "assign_by",
-          foreignField: "_id",
-          as: "assign_by",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                role: 1,
-              },
-            },
-          ],
-        },
-      },
-      {
-        $unwind: {
-          path: "$assign_by",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-      // Lookup printed_by admin
-      {
-        $lookup: {
-          from: "admins",
-          localField: "printed_by",
-          foreignField: "_id",
-          as: "printed_by",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                role: 1,
-              },
-            },
-          ],
-        },
-      },
-      {
-        $unwind: {
-          path: "$printed_by",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-      // Lookup payment gateway method
-      {
-        $lookup: {
-          from: "paymentgateways",
-          localField: "payment_method",
-          foreignField: "_id",
-          as: "payment_gateway",
-          pipeline: [
-            {
-              $project: {
-                title: 1,
-                type: 1,
-              },
-            },
-          ],
-        },
-      },
-      {
-        $unwind: {
-          path: "$payment_gateway",
-          preserveNullAndEmptyArrays: true,
-        },
-      }
-    );
-
-    // Note: Courier success rate filter is applied after fetching actual courier history
-    // This is done post-aggregation for accurate filtering based on real courier data
-
-    // Add customer level filter if specified
-    if (merged.customerLevel && merged.customerLevel !== "all") {
-      const levelFilter = parseInt(merged.customerLevel);
-      pipeline.push({
-        $addFields: {
-          customer_level: {
-            $cond: [
+      pipeline.push(
+        {
+          $lookup: {
+            from: "orderitems",
+            localField: "_id",
+            foreignField: "order_id",
+            as: "items",
+            pipeline: [
               {
-                $and: [
-                  { $eq: ["$customer.completed_orders", 0] },
-                  { $gte: ["$customer.cancelled_orders", 3] },
-                ],
-              },
-              -1, // Fraud (0 completed, 3+ cancelled)
-              {
-                $cond: [
-                  { $gte: ["$customer.completed_orders", 11] },
-                  4, // Platinum
-                  {
-                    $cond: [
-                      { $gte: ["$customer.completed_orders", 6] },
-                      3, // Gold
-                      {
-                        $cond: [
+                $lookup: {
+                  from: "productvariants",
+                  localField: "product_variant_id",
+                  foreignField: "_id",
+                  as: "product_variant_id",
+                  pipeline: [
+                    {
+                      $lookup: {
+                        from: "products",
+                        localField: "product_id",
+                        foreignField: "_id",
+                        as: "product_id",
+                        pipeline: [
                           {
-                            $and: [
-                              { $gte: ["$customer.completed_orders", 2] },
-                              { $lte: ["$customer.completed_orders", 5] },
-                            ],
-                          },
-                          2, // Silver (2-5 completed)
-                          {
-                            $cond: [
-                              { $eq: ["$customer.completed_orders", 1] },
-                              1, // Regular (1 completed)
-                              0, // New (0 completed)
-                            ],
+                            $project: {
+                              _id: 1,
+                            },
                           },
                         ],
                       },
-                    ],
-                  },
-                ],
+                    },
+                    {
+                      $unwind: {
+                        path: "$product_id",
+                        preserveNullAndEmptyArrays: true,
+                      },
+                    },
+                    {
+                      $project: {
+                        product_id: 1,
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                $unwind: {
+                  path: "$product_variant_id",
+                  preserveNullAndEmptyArrays: true,
+                },
               },
             ],
           },
         },
-      });
-
-      // Filter by customer level
-      pipeline.push({
-        $match: {
-          customer_level: levelFilter,
-        },
-      });
+        {
+          $match: {
+            "items.product_variant_id.product_id._id": { $in: productIds },
+          },
+        }
+      );
     }
 
-    // Apply search filters that depend on customer lookup
-    if (matchStage.$or) {
-      pipeline.push({ $match: { $or: matchStage.$or } });
-    }
+    // 🎯 STEP 5: Customer level filter (if specified)
+    if (merged.customerLevel && merged.customerLevel !== "all") {
+      const levelFilter = parseInt(merged.customerLevel);
 
-    // assigned_to $lookup and $unwind must come after $match for correct population
-    pipeline.push(
-      {
-        $lookup: {
-          from: "admins",
-          localField: "assigned_to",
-          foreignField: "_id",
-          as: "assigned_to",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                role: 1,
-              },
+      // Ensure customer is loaded if not already
+      if (!needsCustomerLookup) {
+        pipeline.push(
+          {
+            $lookup: {
+              from: "customers",
+              localField: "customer",
+              foreignField: "_id",
+              as: "customer",
+              pipeline: [
+                {
+                  $project: {
+                    total_completed_order: 1,
+                  },
+                },
+              ],
             },
-          ],
-        },
-      },
-      {
-        $unwind: {
-          path: "$assigned_to",
-          preserveNullAndEmptyArrays: true,
-        },
+          },
+          {
+            $unwind: {
+              path: "$customer",
+              preserveNullAndEmptyArrays: true,
+            },
+          }
+        );
       }
-    );
 
-    // Add facet for both data and count
+      pipeline.push(
+        {
+          $addFields: {
+            customer_level: {
+              $cond: [
+                {
+                  $and: [
+                    {
+                      $eq: [
+                        { $ifNull: ["$customer.total_completed_order", 0] },
+                        0,
+                      ],
+                    },
+                    {
+                      $gte: [{ $ifNull: ["$customer.cancelled_orders", 0] }, 3],
+                    },
+                  ],
+                },
+                -1, // Fraud
+                {
+                  $cond: [
+                    {
+                      $gte: [
+                        { $ifNull: ["$customer.total_completed_order", 0] },
+                        11,
+                      ],
+                    },
+                    4, // Platinum
+                    {
+                      $cond: [
+                        {
+                          $gte: [
+                            { $ifNull: ["$customer.total_completed_order", 0] },
+                            6,
+                          ],
+                        },
+                        3, // Gold
+                        {
+                          $cond: [
+                            {
+                              $and: [
+                                {
+                                  $gte: [
+                                    {
+                                      $ifNull: [
+                                        "$customer.total_completed_order",
+                                        0,
+                                      ],
+                                    },
+                                    2,
+                                  ],
+                                },
+                                {
+                                  $lte: [
+                                    {
+                                      $ifNull: [
+                                        "$customer.total_completed_order",
+                                        0,
+                                      ],
+                                    },
+                                    5,
+                                  ],
+                                },
+                              ],
+                            },
+                            2, // Silver
+                            {
+                              $cond: [
+                                {
+                                  $eq: [
+                                    {
+                                      $ifNull: [
+                                        "$customer.total_completed_order",
+                                        0,
+                                      ],
+                                    },
+                                    1,
+                                  ],
+                                },
+                                1, // Regular
+                                0, // New
+                              ],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+        {
+          $match: {
+            customer_level: levelFilter,
+          },
+        }
+      );
+    }
+
+    // 🎯 STEP 6: Note filter (if date range specified)
+    if (merged.noteAddedAtFrom || merged.noteAddedAtTo) {
+      pipeline.push(
+        {
+          $lookup: {
+            from: "ordernotes",
+            let: { orderId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: { $eq: ["$order_id", "$$orderId"] },
+                  note_type: "staff_note",
+                  status: "active",
+                  createdAt: {
+                    $gte: merged.noteAddedAtFrom
+                      ? parseDate(merged.noteAddedAtFrom, new Date(0))
+                      : new Date(0),
+                    $lte: merged.noteAddedAtTo
+                      ? parseDate(merged.noteAddedAtTo, new Date())
+                      : new Date(),
+                  },
+                },
+              },
+              { $limit: 1 },
+            ],
+            as: "has_staff_note_in_range",
+          },
+        },
+        {
+          $match: {
+            $expr: { $gt: [{ $size: "$has_staff_note_in_range" }, 0] },
+          },
+        },
+        {
+          $project: {
+            has_staff_note_in_range: 0,
+          },
+        }
+      );
+    }
+
+    // 🎯 STEP 7: PAGINATION with Facet (count + paginated data)
+    // This limits how many documents we process in expensive lookups
     pipeline.push({
       $facet: {
+        metadata: [{ $count: "total" }],
         data: [
           { $sort: { createdAt: -1 } },
           { $skip: skip },
           { $limit: limit },
+          // 🎯 NOW do expensive lookups ONLY on the paginated subset
+          {
+            $lookup: {
+              from: "customers",
+              localField: "customer",
+              foreignField: "_id",
+              as: "customer_full",
+              pipeline: [
+                {
+                  $project: {
+                    name: 1,
+                    phone: 1,
+                    alternative_phone: 1,
+                    email: 1,
+                    address: 1,
+                    customer_tag: 1,
+                    total_order: 1,
+                    total_completed_order: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$customer_full",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          // Order items with nested product lookups - ONLY for paginated results
+          {
+            $lookup: {
+              from: "orderitems",
+              localField: "_id",
+              foreignField: "order_id",
+              as: "items",
+              pipeline: [
+                {
+                  $lookup: {
+                    from: "productvariants",
+                    localField: "product_variant_id",
+                    foreignField: "_id",
+                    as: "product_variant_id",
+                    pipeline: [
+                      {
+                        $lookup: {
+                          from: "products",
+                          localField: "product_id",
+                          foreignField: "_id",
+                          as: "product_id",
+                          pipeline: [
+                            {
+                              $project: {
+                                title: 1,
+                                slug: 1,
+                                images: { $slice: ["$images", 1] },
+                                regular_price: 1,
+                                special_price: 1,
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        $unwind: {
+                          path: "$product_id",
+                          preserveNullAndEmptyArrays: true,
+                        },
+                      },
+                      {
+                        $project: {
+                          SKU: 1,
+                          special_price: 1,
+                          regular_price: 1,
+                          stock: 1,
+                          image_url: 1,
+                          product_id: 1,
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  $unwind: {
+                    path: "$product_variant_id",
+                    preserveNullAndEmptyArrays: true,
+                  },
+                },
+                {
+                  $project: {
+                    quantity: 1,
+                    unit_price: 1,
+                    subtotal: 1,
+                    grand_total: 1,
+                    product_variant_id: 1,
+                  },
+                },
+                { $limit: 5 }, // Limit items per order
+              ],
+            },
+          },
+          // Order source lookup
+          {
+            $lookup: {
+              from: "ordersources",
+              localField: "order_source",
+              foreignField: "_id",
+              as: "order_source",
+              pipeline: [
+                {
+                  $project: {
+                    name: 1,
+                    description: 1,
+                    is_active: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$order_source",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          // Staff note lookup
+          {
+            $lookup: {
+              from: "ordernotes",
+              let: { orderId: "$_id" },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: { $eq: ["$order_id", "$$orderId"] },
+                    note_type: "staff_note",
+                    status: "active",
+                  },
+                },
+                { $sort: { createdAt: -1 } },
+                { $limit: 1 },
+                {
+                  $project: {
+                    content: 1,
+                    created_by: 1,
+                    createdAt: 1,
+                  },
+                },
+              ],
+              as: "staff_note",
+            },
+          },
+          {
+            $unwind: {
+              path: "$staff_note",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          // Admin lookups (assigned_to, created_by, etc.)
+          {
+            $lookup: {
+              from: "admins",
+              localField: "assigned_to",
+              foreignField: "_id",
+              as: "assigned_to",
+              pipeline: [
+                {
+                  $project: {
+                    name: 1,
+                    email: 1,
+                    role: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$assigned_to",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $lookup: {
+              from: "admins",
+              localField: "created_by",
+              foreignField: "_id",
+              as: "created_by",
+              pipeline: [
+                {
+                  $project: {
+                    name: 1,
+                    email: 1,
+                    role: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$created_by",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $lookup: {
+              from: "admins",
+              localField: "assign_by",
+              foreignField: "_id",
+              as: "assign_by",
+              pipeline: [
+                {
+                  $project: {
+                    name: 1,
+                    email: 1,
+                    role: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$assign_by",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $lookup: {
+              from: "admins",
+              localField: "printed_by",
+              foreignField: "_id",
+              as: "printed_by",
+              pipeline: [
+                {
+                  $project: {
+                    name: 1,
+                    email: 1,
+                    role: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$printed_by",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $lookup: {
+              from: "paymentgateways",
+              localField: "payment_method",
+              foreignField: "_id",
+              as: "payment_gateway",
+              pipeline: [
+                {
+                  $project: {
+                    title: 1,
+                    type: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$payment_gateway",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          // Final projection - merge customer_full back to customer
+          {
+            $addFields: {
+              customer: {
+                $cond: [
+                  { $ifNull: ["$customer_full", false] },
+                  "$customer_full",
+                  "$customer",
+                ],
+              },
+            },
+          },
+          {
+            $project: {
+              customer_full: 0,
+              customer_level: 0, // Remove temporary field
+            },
+          },
         ],
-        totalCount: [{ $count: "count" }],
       },
     });
 
     // Execute aggregation
-    // console.log(
-    //   "🚀 About to execute aggregation with",
-    //   pipeline.length,
-    //   "stages"
-    // );
-    // console.log(
-    //   "🔍 FULL AGGREGATION PIPELINE:",
-    //   JSON.stringify(pipeline, null, 2)
-    // );
-
-    // Debug: Test direct query for order source
-    if (merged.orderSource) {
-      try {
-        const testObjectId = new mongoose.Types.ObjectId(merged.orderSource);
-        const directCount = await OrderModel.countDocuments({
-          order_source: testObjectId,
-        });
-        console.log("🧪 Direct count for order_source ObjectId:", directCount);
-
-        const directCountString = await OrderModel.countDocuments({
-          order_source: merged.orderSource,
-        });
-        console.log(
-          "🧪 Direct count for order_source string:",
-          directCountString
-        );
-
-        const sampleOrders = await OrderModel.find({
-          order_source: testObjectId,
-        })
-          .limit(2)
-          .select("order_source invoice_id");
-        console.log("🧪 Sample orders with this order_source:", sampleOrders);
-      } catch (debugError) {
-        console.log("🚨 Debug query error:", debugError);
-      }
-    }
+    console.log(
+      "⚡ Executing OPTIMIZED aggregation with",
+      pipeline.length,
+      "stages"
+    );
 
     let result;
     try {
@@ -958,17 +1052,14 @@ export async function GET(request: NextRequest) {
     }
 
     const orders = result[0]?.data || [];
-    const total = result[0]?.totalCount[0]?.count || 0;
+    const total = result[0]?.metadata?.[0]?.total || 0;
 
-    // console.log("🚀 Aggregation Result:", {
-    //   ordersCount: orders.length,
-    //   total: total,
-    //   hasOrderSourceFilter: !!merged.orderSource,
-    // });
-
-    // ⚡ PERFORMANCE OPTIMIZATION: Courier history removed from backend
-    // Now fetched on-demand in the frontend for better API performance
-    // Courier success rate filter also removed - to be implemented on frontend if needed
+    console.log("✅ Aggregation completed:", {
+      ordersCount: orders.length,
+      total: total,
+      page,
+      limit,
+    });
 
     return createSuccessResponse({
       data: orders,
