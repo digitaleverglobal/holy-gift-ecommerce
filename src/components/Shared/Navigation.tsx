@@ -204,63 +204,50 @@ function TopHeaderBar({
       }}
     >
       <div className="w-full md:max-w-5/6 mx-auto md:px-0 px-4">
-        {/* Mobile Layout (stacked) */}
-        <div className="flex flex-col space-y-2 sm:hidden">
-          {/* Help Section */}
-          <div className="flex items-center justify-center text-xs">
-            <span className="text-center">
-              Need help?{" "}
-              {siteConfig?.customer_support_number && (
-                <>
-                  <a
-                    href={`tel:${siteConfig?.customer_support_number}`}
-                    className=""
-                  >
-                    Call: {siteConfig?.customer_support_number}
-                  </a>
-                  {" or "}
-                </>
-              )}
-              <Link href="/support" className="text-amber-400 ">
-                Contact support
-              </Link>{" "}
-              🎧
-            </span>
-          </div>
-
-          {/* Track Order & Social Links */}
-          <div className="flex items-center justify-center space-x-4 text-xs">
-            <Link
-              href="/track-my-order"
-              className="text-amber-400  flex items-center"
+        {/* Mobile Layout (simplified - single row) */}
+        <div className="flex items-center justify-between sm:hidden text-xs py-1">
+          {/* Call Button */}
+          {siteConfig?.customer_support_number && (
+            <a
+              href={`tel:${siteConfig.customer_support_number}`}
+              className=" hover:text-amber-300 flex items-center gap-1"
             >
-              🚚 Track order
-            </Link>
+              📞 Call
+            </a>
+          )}
 
-            {socialLinks && socialLinks.length > 0 && (
-              <div className="flex items-center space-x-2">
-                <span className="text-xs">Follow:</span>
-                <div className="flex items-center space-x-1">
-                  {socialLinks
-                    .filter((social) => social.isActive)
-                    .sort((a, b) => a.priority - b.priority)
-                    .slice(0, 3) // Limit to 3 icons on mobile
-                    .map((social) => (
-                      <Link
-                        key={social.platform}
-                        href={social.url}
-                        className="hover:text-gray-300 transition-colors"
-                        aria-label={`Follow us on ${social.platform}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <SocialIcon name={social.platform} />
-                      </Link>
-                    ))}
-                </div>
+          {/* Track Order */}
+          <Link
+            href="/track-my-order"
+            className="text-amber-400 hover:text-amber-300 flex items-center gap-1"
+          >
+            🚚 Track order
+          </Link>
+
+          {/* Follow with Social Links */}
+          {socialLinks && socialLinks.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <span>Follow:</span>
+              <div className="flex items-center gap-1">
+                {socialLinks
+                  .filter((social) => social.isActive)
+                  .sort((a, b) => a.priority - b.priority)
+                  .slice(0, 2)
+                  .map((social) => (
+                    <Link
+                      key={social.platform}
+                      href={social.url}
+                      className="hover:text-amber-400 transition-colors"
+                      aria-label={`Follow us on ${social.platform}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <SocialIcon name={social.platform} />
+                    </Link>
+                  ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Tablet and Desktop Layout */}

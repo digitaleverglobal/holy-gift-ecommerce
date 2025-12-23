@@ -194,10 +194,7 @@ export function OrderForm({
   };
 
   return (
-    <div
-      id="order-form-section"
-      className="max-w-7xl mx-auto px-4 md:px-0 py-8"
-    >
+    <div id="order-form-section" className="max-w-7xl mx-auto py-4 md:py-8">
       {/* Header */}
       <div className="text-center mb-6">
         <h2 className="text-3xl font-bold text-[#333333] mb-1">
@@ -640,7 +637,7 @@ export function OrderForm({
                           )}
                         </div>
                         <div>
-                          <h4 className="font-medium text-gray-900 mb-1">
+                          <h4 className="text-sm md:text-md font-medium text-gray-900 mb-1">
                             {selectedGateway.type === "cod" &&
                               "Cash on Delivery"}
                             {selectedGateway.type === "bkash" &&
@@ -648,7 +645,7 @@ export function OrderForm({
                             {selectedGateway.type === "sslcommerz" &&
                               "Online Payment Gateway"}
                           </h4>
-                          <p className="text-sm text-gray-600">
+                          <p className="text-xs md:text-sm text-gray-600">
                             {selectedGateway.type === "cod" &&
                               "Pay cash when your order is delivered to your doorstep."}
                             {selectedGateway.type === "bkash" &&
@@ -676,7 +673,7 @@ export function OrderForm({
           <div className="sticky top-6 space-y-6">
             {/* Campaign Product Selector - Show for any active campaign */}
             {campaign && (
-              <Card className="border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50">
+              <Card className="border-2 border-blue-200 py-0 bg-gradient-to-br from-blue-50 to-indigo-50">
                 <CardContent className="p-4">
                   <CampaignProductSelector
                     products={campaign.products}
@@ -868,32 +865,36 @@ export function OrderForm({
             </Card>
 
             {/* Terms and Place Order */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4 space-y-4">
-                <div className="flex items-start space-x-3">
+            <Card className="border border-gray-200 py-0">
+              <CardContent className="p-4 space-y-2">
+                <div className="flex items-center gap-2 sm:gap-3">
                   <Checkbox
                     id="terms"
                     checked={orderForm.agreeToTerms}
                     onCheckedChange={(checked) =>
                       onOrderFormChange("agreeToTerms", checked as boolean)
                     }
-                    className="mt-0.5"
+                    className="mt-0.5 flex-shrink-0"
                   />
                   <Label
                     htmlFor="terms"
-                    className="text-sm text-gray-700 cursor-pointer leading-relaxed"
+                    className="text-[10px] sm:text-sm text-gray-700 cursor-pointer leading-relaxed flex-1"
                   >
                     I agree to the{" "}
                     <a
                       href="/terms"
-                      className="text-blue-600 hover:underline font-medium"
+                      className="text-blue-600 hover:underline font-medium whitespace-nowrap"
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
                       Terms
                     </a>{" "}
                     and{" "}
                     <a
                       href="/privacy"
-                      className="text-blue-600 hover:underline font-medium"
+                      className="text-blue-600 hover:underline font-medium whitespace-nowrap"
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
                       Privacy Policy
                     </a>

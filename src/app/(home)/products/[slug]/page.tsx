@@ -2,7 +2,6 @@ import { ProductDetails } from "@/features/client/product/components/ProductDeta
 import { RelatedProducts } from "@/features/client/product/components/RelatedProducts";
 import { getProductBySlug } from "@/features/admin/products/lib/api/productService";
 import { notFound } from "next/navigation";
-import { getProductCampaignServer } from "@/lib/api/getProductCampaignServer";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 
 interface ProductPageProps {
@@ -47,12 +46,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   // Fetch campaign data on server
   let campaignData = null;
-  // try {
-  //   campaignData = await getProductCampaignServer(product.slug);
-  // } catch (error) {
-  //   console.error("Error fetching campaigns:", error);
-  //   // Campaign data is optional, continue without it
-  // }
 
   return (
     <div className="min-h-screen bg-[url('/bg1.jpg')] bg-no-repeat bg-cover">
