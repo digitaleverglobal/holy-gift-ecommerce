@@ -357,6 +357,51 @@ If you encounter issues:
 
 ---
 
+## 🚚 Courier Success Rate Filter
+
+### Implementation Details
+
+The **Courier Success Rate Filter** is a special filter that requires external API calls to fetch courier delivery history. To maintain optimal performance:
+
+#### How It Works:
+
+1. **Post-Aggregation Filtering**: Applied AFTER main database query completes
+2. **On-Demand Only**: Only fetches courier data when filter is actively used
+3. **Parallel Processing**: Fetches courier history for all unique phone numbers in parallel
+4. **Page-Level Filtering**: Filters current page results only (not the entire dataset)
+
+#### Filter Options:
+
+- **Greater Than**: `10`, `20`, `30`, `40`, `50`, `60`, `70`, `80`, `90`, `100` (%)
+- **Lower Than**: `lower-90`, `lower-80`, `lower-70`, etc. (%)
+
+#### Performance Characteristics:
+
+- ⏱️ **Additional Time**: +2-5 seconds when filter is active (due to external API calls)
+- 📊 **Scope**: Filters only current page results (10-100 orders typically)
+- 🔄 **Parallel Requests**: All courier API calls made simultaneously
+- 🛡️ **Fault Tolerant**: Continues if some courier API calls fail
+
+#### Important Notes:
+
+- ⚠️ Total count shows filtered page results, not database-wide filtered count
+- 💡 Use this filter for quick fraud checks, not for precise reporting
+- 🚀 Main API performance unaffected when filter is NOT used
+- 📝 Response includes `metadata.courierFilterApplied` flag when active
+
+#### Example Usage:
+
+```javascript
+// Find orders with customers having >= 70% success rate
+GET /api/admin/order-management?courierSuccessRate=70
+
+// Find orders with customers having < 50% success rate (fraud risk)
+GET /api/admin/order-management?courierSuccessRate=lower-50
+```
+
+---
+
 _Optimization completed: December 23, 2025_
+_Courier Success Rate Filter restored: December 23, 2025_
 _Expected gains validated through pipeline analysis_
 _Production deployment recommended with monitoring_
