@@ -327,11 +327,11 @@ export function OrderForm({
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-full p-0">
+                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[60vh]">
                       <Command>
                         <CommandInput placeholder="Search district..." />
                         <CommandEmpty>No district found.</CommandEmpty>
-                        <CommandGroup>
+                        <CommandGroup className="max-h-[50vh] overflow-y-auto">
                           {bangladeshCities.map((city) => (
                             <CommandItem
                               key={city}
@@ -393,11 +393,11 @@ export function OrderForm({
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-full p-0">
+                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[60vh]">
                       <Command>
                         <CommandInput placeholder="Search thana..." />
                         <CommandEmpty>No thana found.</CommandEmpty>
-                        <CommandGroup>
+                        <CommandGroup className="max-h-[50vh] overflow-y-auto">
                           {availableThanas.map((thana) => (
                             <CommandItem
                               key={thana}
