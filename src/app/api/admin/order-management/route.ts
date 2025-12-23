@@ -14,6 +14,7 @@ import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Console } from "console";
 import { AdminModel } from "@/database/models";
+import { fetchCourierHistoryFromAPI } from "@/lib/courier-history/fetchCourierHistory";
 
 // ⚡ CRITICAL PERFORMANCE INDEXES - Ensure these exist in MongoDB:
 // Priority 1 (Most Important - Apply These First):
@@ -1052,7 +1053,7 @@ export async function GET(request: NextRequest) {
     }
 
     const orders = result[0]?.data || [];
-    const total = result[0]?.metadata?.[0]?.total || 0;
+    let total = result[0]?.metadata?.[0]?.total || 0;
 
     console.log("✅ Aggregation completed:", {
       ordersCount: orders.length,
@@ -1061,11 +1062,109 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
+    // 🎯 COURIER SUCCESS RATE FILTER (Only when filter is active)
+    // This filter requires fetching courier history, so it's applied post-aggregation
+    // to avoid slowing down queries that don't need it
+    let filteredOrders = orders;
+
+    if (merged.courierSuccessRate && merged.courierSuccessRate !== "All") {
+      console.log(
+        "🔍 Applying courier success rate filter:",
+        merged.courierSuccessRate
+      );
+
+      // Step 1: Collect unique phone numbers from current page orders
+      const uniquePhones = Array.from(
+        new Set(
+          orders
+            .map((o: any) => o.customer?.phone || o.customer_full?.phone)
+            .filter(Boolean) as string[]
+        )
+      );
+
+      console.log(
+        `📞 Fetching courier history for ${uniquePhones.length} unique phone numbers...`
+      );
+
+      // Step 2: Fetch courier history in parallel for all phones
+      const historyMap = new Map<string, any>();
+      await Promise.all(
+        uniquePhones.map(async (phone) => {
+          try {
+            const history = await fetchCourierHistoryFromAPI(phone);
+            if (history?.mobile_number) {
+              historyMap.set(phone, history);
+            }
+          } catch (error) {
+            console.warn(
+              `Failed to fetch courier history for ${phone}:`,
+              error
+            );
+            // Continue without this history data
+          }
+        })
+      );
+
+      // Step 3: Parse filter value (e.g., "70" or "lower-70")
+      const filterValue = merged.courierSuccessRate;
+      const isLowerThan = filterValue.startsWith("lower-");
+      const threshold = parseFloat(
+        isLowerThan ? filterValue.replace("lower-", "") : filterValue
+      );
+
+      // Step 4: Filter orders based on success rate
+      filteredOrders = orders.filter((order: any) => {
+        const phone = order.customer?.phone || order.customer_full?.phone;
+        if (!phone) return false;
+
+        const courierHistory = historyMap.get(phone);
+        if (!courierHistory) return false;
+
+        const success = courierHistory.total_delivered || 0;
+        const failed = courierHistory.total_cancel || 0;
+        const total = success + failed;
+
+        if (total === 0) return false;
+
+        const successRate = (success / total) * 100;
+
+        // Apply filter based on threshold type
+        if (isLowerThan) {
+          return successRate < threshold;
+        } else {
+          return successRate >= threshold;
+        }
+      });
+
+      console.log(
+        `✅ Filtered ${orders.length} orders to ${
+          filteredOrders.length
+        } based on courier success rate ${
+          isLowerThan ? "<" : ">="
+        } ${threshold}%`
+      );
+
+      // Important: Update total count based on filtered results
+      // Note: This is an approximation since we only filtered the current page
+      // For accurate total, we'd need to fetch history for all orders, which would be too slow
+      // So we show filtered results from current page only
+      total = filteredOrders.length;
+    }
+
     return createSuccessResponse({
-      data: orders,
+      data: filteredOrders,
       total,
       page,
       limit,
+      // Add metadata if courier filter was applied
+      ...(merged.courierSuccessRate &&
+        merged.courierSuccessRate !== "All" && {
+          metadata: {
+            courierFilterApplied: true,
+            courierSuccessRateFilter: merged.courierSuccessRate,
+            note: "Courier success rate filter applied to current page results only",
+          },
+        }),
     });
 
     // REMOVED: Blocking courier history fetch that slows down the API
