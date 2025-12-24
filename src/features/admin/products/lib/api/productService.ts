@@ -297,7 +297,7 @@ export const deleteProductVariant = async (
 export const updateVariantAttribute = async (
   variantAttributeId: string,
   data: {
-    attribute_value: string;
+    attribute_item_id: string;
   }
 ): Promise<{ success: boolean; data: VariantAttributeData }> => {
   const response = await api.put(

@@ -643,7 +643,7 @@ export default function ProductVariantsManager({
 
     try {
       await updateVariantAttribute(attributeId, {
-        attribute_value: attribute.attribute_item_id._id,
+        attribute_item_id: attribute.attribute_item_id._id,
       });
 
       toast.success("Attribute updated successfully");
