@@ -267,15 +267,17 @@ export default function CreateCampaignPage() {
 
   // Handle form submission
   const onSubmit = async (data: CreateCampaignFormInput) => {
-    // Optional validation - warn if content type is selected but no content provided
+    // Validate cover content based on type
     if (data.cover_content_type === "images" && coverImages.length === 0) {
-      console.warn("No cover images provided for Images content type");
+      toast.error("Please upload at least one cover image");
+      return;
     } else if (data.cover_content_type === "youtube") {
       const validYouTubeUrls = coverYouTubeUrls.filter(
         (url) => url.trim() !== ""
       );
       if (validYouTubeUrls.length === 0) {
-        console.warn("No YouTube URLs provided for YouTube content type");
+        toast.error("Please add at least one YouTube URL");
+        return;
       }
     }
 
