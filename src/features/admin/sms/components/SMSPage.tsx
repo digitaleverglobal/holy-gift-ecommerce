@@ -2,7 +2,6 @@ import React from "react";
 import { updateSMSConfigSchema } from "../validations/smsConfig.validation";
 import z from "zod";
 import SMSConfigForm from "./SMSConfigForm";
-import CreateSmsTemplateForm from "./CreateSmsTemplateForm";
 import SMSBalanceCard from "./SMSBalanceCard";
 import { ISmsTemplate } from "../types/smsTemplate.types";
 import SmsTemplateList from "./SmsTemplateList";
