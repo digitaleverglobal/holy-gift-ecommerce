@@ -82,12 +82,7 @@ class SMSService {
    */
   async sendSMS(params: SendSMSParams): Promise<SMSResponse> {
     try {
-      const {
-        templateKey,
-        phoneNumber,
-        variables = {},
-        customMessage,
-      } = params;
+      const { templateKey, phoneNumber, variables, customMessage } = params;
 
       // Get configuration
       const config = await this.getConfig();
