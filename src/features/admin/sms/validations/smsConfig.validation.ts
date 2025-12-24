@@ -26,6 +26,15 @@ export const SMSConfigZod = z.discriminatedUnion("provider", [
     senderId: z.string(),
   }),
   z.object({
+    provider: z.literal(SMSProvider.REVE_SMS),
+    enabled: z.boolean(),
+    sendFollowupSMS: z.boolean().optional(),
+    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+    apiKey: z.string(),
+    secretKey: z.string(),
+    senderId: z.string(),
+  }),
+  z.object({
     provider: z.literal(SMSProvider.CUSTOM),
     enabled: z.boolean(),
     sendFollowupSMS: z.boolean().optional(),
@@ -59,6 +68,15 @@ export const createSMSConfigSchema = z.discriminatedUnion("provider", [
     sendFollowupSMS: z.boolean().optional(),
     receive_sms_number: z.string().min(1, "Receive SMS number is required"),
     apiKey: z.string(),
+    senderId: z.string(),
+  }),
+  z.object({
+    provider: z.literal(SMSProvider.REVE_SMS),
+    enabled: z.boolean(),
+    sendFollowupSMS: z.boolean().optional(),
+    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+    apiKey: z.string(),
+    secretKey: z.string(),
     senderId: z.string(),
   }),
   z.object({
@@ -98,6 +116,16 @@ export const updateSMSConfigSchema = z.discriminatedUnion("provider", [
     sendFollowupSMS: z.boolean().optional(),
     receive_sms_number: z.string().min(1, "Receive SMS number is required"),
     apiKey: z.string(),
+    senderId: z.string(),
+  }),
+  z.object({
+    _id: z.string(),
+    provider: z.literal(SMSProvider.REVE_SMS),
+    enabled: z.boolean(),
+    sendFollowupSMS: z.boolean().optional(),
+    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+    apiKey: z.string(),
+    secretKey: z.string(),
     senderId: z.string(),
   }),
   z.object({

@@ -15,7 +15,10 @@ const smsConfigSchema = new Schema<ISMSConfig>(
     // BULK_SMS_DHAKA & SMS_IN_BD (both use apiKey)
     apiKey: { type: String, default: "" },
 
-    // BULK_SMS_BD & SMS_IN_BD (both use senderId)
+    // REVE_SMS (uses both apiKey and secretKey)
+    secretKey: { type: String, default: "" },
+
+    // BULK_SMS_BD & SMS_IN_BD & REVE_SMS (both use senderId)
     senderId: { type: String, default: "8809617614969" }, // Default approved sender ID for SMS in BD
 
     // CUSTOM

@@ -82,12 +82,7 @@ class SMSService {
    */
   async sendSMS(params: SendSMSParams): Promise<SMSResponse> {
     try {
-      const {
-        templateKey,
-        phoneNumber,
-        variables = {},
-        customMessage,
-      } = params;
+      const { templateKey, phoneNumber, variables, customMessage } = params;
 
       // Get configuration
       const config = await this.getConfig();
@@ -142,8 +137,21 @@ class SMSService {
 
       // Send SMS using provider factory
       try {
+        console.log("SMS Service - Sending SMS:", {
+          provider: config.provider,
+          phoneNumbers: phoneNumbers.length,
+          messageLength: message.length,
+          hasTemplate: !!templateKey,
+        });
+
         const smsProvider = SMSProviderFactory.createProvider(config);
         const result = await smsProvider.sendSMS(phoneNumbers, message);
+
+        console.log("SMS Service - Send Result:", {
+          success: result.success,
+          message: result.message,
+          hasData: !!result.data,
+        });
 
         // Update template usage count if successful and template was used
         if (result.success && templateKey) {

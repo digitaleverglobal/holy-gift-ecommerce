@@ -49,6 +49,7 @@ export const authOptions: NextAuthOptions = {
 
             const agentName = `${user.name || ""}`.trim() || email;
             const dateTime = new Date().toLocaleString("en-US", {
+              timeZone: "Asia/Dhaka",
               year: "numeric",
               month: "short",
               day: "numeric",

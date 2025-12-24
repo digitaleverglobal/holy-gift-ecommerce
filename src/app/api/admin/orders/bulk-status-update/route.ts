@@ -20,6 +20,7 @@ import { STATUS_TRANSITIONS } from "@/features/admin/order-management/orders/uti
 import { z } from "zod";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
+import { CustomerModel } from "@/database/models";
 
 // Validation schema for bulk status update
 const bulkStatusUpdateSchema = z.object({
@@ -208,13 +209,13 @@ export async function POST(request: NextRequest) {
       // Fetch orders with customer details
       const ordersWithCustomers = await OrderModel.find({
         _id: { $in: validOrderIds },
-      }).populate("customer");
+      }).populate({ path: "customer", model: CustomerModel });
 
       for (const order of ordersWithCustomers) {
         try {
           if (order.customer && typeof order.customer === "object") {
             const customer = order.customer as any;
-
+            console.log(customer);
             if (customer.phone && customer.name) {
               // Format phone number to 8801XXXXXXXXX format
               let formattedPhone = customer.phone.replace(/\D/g, ""); // Remove non-digits
@@ -223,7 +224,11 @@ export async function POST(request: NextRequest) {
               } else if (!formattedPhone.startsWith("880")) {
                 formattedPhone = "880" + formattedPhone;
               }
-
+              console.log({
+                customer_name: customer.name,
+                invoice_id: order.invoice_id || order._id.toString(),
+                total_amount: order.grand_total.toFixed(2).toString(),
+              });
               // Send SMS using order_confirmed template
               const smsResult = await sendSMS({
                 templateKey: "order_confirmed",
@@ -231,7 +236,7 @@ export async function POST(request: NextRequest) {
                 variables: {
                   customer_name: customer.name,
                   invoice_id: order.invoice_id || order._id.toString(),
-                  invoice_due: order.due_amount?.toString() || "0",
+                  total_amount: order.grand_total.toFixed(2).toString(),
                 },
               });
               console.log(smsResult);
