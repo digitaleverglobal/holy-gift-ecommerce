@@ -1,10 +1,10 @@
-import { z } from "zod";
 import mongoose from "mongoose";
 
 export enum SMSProvider {
   BULK_SMS_DHAKA = "BULK_SMS_DHAKA",
   BULK_SMS_BD = "BULK_SMS_BD",
   SMS_IN_BD = "SMS_IN_BD",
+  REVE_SMS = "REVE_SMS",
   CUSTOM = "CUSTOM",
 }
 
@@ -35,6 +35,13 @@ export interface ISMSInBDConfig extends ISMSConfigBase {
   senderId: string; // Approved sender IDs: 8809617614969, 8809617614972
 }
 
+export interface IReveSMSConfig extends ISMSConfigBase {
+  provider: SMSProvider.REVE_SMS;
+  apiKey: string;
+  secretKey: string;
+  senderId: string;
+}
+
 export interface ICustomSMSConfig extends ISMSConfigBase {
   provider: SMSProvider.CUSTOM;
   apiUrl: string;
@@ -50,4 +57,5 @@ export type ISMSConfig =
   | IBulkSMSDhakaConfig
   | IBulkSMSBDConfig
   | ISMSInBDConfig
+  | IReveSMSConfig
   | ICustomSMSConfig;

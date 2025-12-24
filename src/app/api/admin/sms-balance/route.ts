@@ -182,6 +182,49 @@ export async function GET() {
           )
         );
       }
+    } else if (smsConfig.provider === "REVE_SMS") {
+      // For REVE SMS, we need the API key (client ID)
+      if (!smsConfig.apiKey) {
+        return handleApiError(new Error("API key not configured"));
+      }
+
+      try {
+        // Construct the balance check URL for REVE SMS
+        const clientId = smsConfig.apiKey;
+        const balanceUrl = `https://smpp.revesms.com/sms/smsConfiguration/smsClientBalance.jsp?client=${clientId}`;
+
+        // Make request to REVE SMS API
+        const response = await fetch(balanceUrl, {
+          method: "GET",
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const balanceText = await response.text();
+
+        // REVE SMS returns plain text balance
+        const balanceData = {
+          status: "success",
+          mask: 0,
+          nonmask: 0,
+          voice: 0,
+          balance: balanceText.trim(),
+          provider: "REVE_SMS",
+        };
+
+        return createSuccessResponse(balanceData);
+      } catch (apiError) {
+        console.error("REVE SMS Balance API Error:", apiError);
+        return handleApiError(
+          new Error(
+            `Failed to fetch REVE SMS balance: ${
+              apiError instanceof Error ? apiError.message : "Unknown error"
+            }`
+          )
+        );
+      }
     } else {
       // Provider doesn't support balance checking
       return handleApiError(

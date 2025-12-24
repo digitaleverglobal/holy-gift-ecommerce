@@ -13,6 +13,7 @@ interface SMSBalance {
   nonmask: number;
   voice: number;
   credits?: string; // For SMSQ provider
+  balance?: string; // For REVE SMS provider
   provider?: string; // To identify which provider
 }
 
@@ -166,6 +167,22 @@ export default function SMSBalanceCard() {
                   </div>
                 </div>
               </div>
+            ) : balance.provider === "REVE_SMS" ? (
+              // REVE SMS Provider Display
+              <div className="grid grid-cols-1 gap-4">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-orange-50 border">
+                  <div>
+                    <p className="font-medium text-orange-800">SMS Balance</p>
+                    <p className="text-sm text-orange-600">REVE SMS</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-2xl font-bold text-orange-800">
+                      {balance.balance || "0"}
+                    </p>
+                    <Badge variant="default">Available</Badge>
+                  </div>
+                </div>
+              </div>
             ) : (
               // SMS in BD Provider Display
               <div className="grid grid-cols-1 gap-4">
@@ -246,7 +263,7 @@ export default function SMSBalanceCard() {
             )}
 
             {/* Total Balance Summary - Only for SMS in BD */}
-            {balance.provider !== "SMSQ" && (
+            {balance.provider !== "SMSQ" && balance.provider !== "REVE_SMS" && (
               <div className="border-t pt-4">
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-gray-700">

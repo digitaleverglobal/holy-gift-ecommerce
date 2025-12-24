@@ -46,6 +46,7 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
       sendFollowupSMS: false,
       receive_sms_number: "",
       apiKey: "",
+      secretKey: "",
       senderId: "",
       apiUrl: "",
       httpMethod: "GET",
@@ -73,6 +74,7 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
   const getProviderName = (provider: SMSProvider) => {
     if (provider === "BULK_SMS_DHAKA") return "Bulk SMS Dhaka";
     else if (provider === "BULK_SMS_BD") return "Bulk SMS BD";
+    else if (provider === "REVE_SMS") return "REVE SMS";
     else if (provider === "CUSTOM") return "Custom";
   };
   return (
@@ -103,6 +105,9 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
                     </SelectItem>
                     <SelectItem value={SMSProvider.BULK_SMS_BD}>
                       Bulk SMS BD
+                    </SelectItem>
+                    <SelectItem value={SMSProvider.REVE_SMS}>
+                      REVE SMS
                     </SelectItem>
                     <SelectItem value={SMSProvider.CUSTOM}>Custom</SelectItem>
                   </SelectContent>
@@ -168,6 +173,50 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sender ID</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter Sender ID" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
+
+          {provider === SMSProvider.REVE_SMS && (
+            <>
+              <FormField
+                control={form.control}
+                name="apiKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>API Key</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter API Key" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="secretKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Secret Key</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter Secret Key" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="senderId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sender ID (Caller ID)</FormLabel>
                     <FormControl>
                       <Input placeholder="Enter Sender ID" {...field} />
                     </FormControl>

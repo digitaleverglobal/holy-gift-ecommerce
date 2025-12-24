@@ -168,6 +168,172 @@ export class BulkSMSDhakaProvider implements ISMSProvider {
 }
 
 /**
+ * REVE SMS Provider Implementation
+ */
+export class ReveSMSProvider implements ISMSProvider {
+  private config: ISMSConfig;
+
+  constructor(config: ISMSConfig) {
+    this.config = config;
+  }
+
+  async sendSMS(phoneNumbers: string[], message: string): Promise<SMSResponse> {
+    try {
+      const customConfig = this.config as any;
+      const apiKey = customConfig.apiKey;
+      const secretKey = customConfig.secretKey;
+      const senderId = customConfig.senderId;
+
+      if (!apiKey || !secretKey) {
+        return {
+          success: false,
+          message: "API key or Secret key not configured for REVE SMS",
+        };
+      }
+
+      const formattedNumbers = formatPhoneNumbers(phoneNumbers);
+
+      // Send SMS to each number
+      const results = await Promise.all(
+        formattedNumbers.map(async (phoneNumber) => {
+          const url = new URL("https://smpp.revesms.com:7790/sendtext");
+          url.searchParams.append("apikey", apiKey);
+          url.searchParams.append("secretkey", secretKey);
+          url.searchParams.append("callerID", senderId);
+          url.searchParams.append("toUser", phoneNumber);
+          url.searchParams.append("messageContent", message);
+
+          const response = await fetch(url.toString());
+          const data = await response.json();
+
+          return {
+            phoneNumber,
+            status: data.Status,
+            text: data.Text,
+            messageId: data.Message_ID,
+          };
+        })
+      );
+
+      // Check if all messages were accepted
+      const allSuccess = results.every((r) => r.status === "0");
+      const messageIds = results
+        .filter((r) => r.messageId)
+        .map((r) => r.messageId);
+
+      return {
+        success: allSuccess,
+        message: allSuccess
+          ? "SMS sent successfully via REVE SMS"
+          : "Some SMS failed to send",
+        data: {
+          results,
+          messageIds,
+        },
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: "Error sending SMS via REVE SMS",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  async checkBalance(): Promise<SMSResponse> {
+    try {
+      const customConfig = this.config as any;
+      const apiKey = customConfig.apiKey;
+
+      if (!apiKey) {
+        return {
+          success: false,
+          message: "API key not configured",
+        };
+      }
+
+      // Use client_id from apiKey or a separate field if needed
+      const clientId = apiKey; // Adjust based on your config
+      const url = `https://smpp.revesms.com/sms/smsConfiguration/smsClientBalance.jsp?client=${clientId}`;
+
+      const response = await fetch(url);
+      const balanceText = await response.text();
+
+      return {
+        success: response.ok,
+        message: response.ok
+          ? "Balance retrieved successfully"
+          : "Failed to retrieve balance",
+        data: {
+          status: "success",
+          balance: balanceText.trim(),
+          provider: "REVE_SMS",
+        },
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: "Error checking balance",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  async checkDeliveryStatus(smsId: string): Promise<SMSResponse> {
+    try {
+      const customConfig = this.config as any;
+      const apiKey = customConfig.apiKey;
+      const secretKey = customConfig.secretKey;
+
+      if (!apiKey || !secretKey) {
+        return {
+          success: false,
+          message: "API key or Secret key not configured",
+        };
+      }
+
+      const url = new URL("https://smpp.revesms.com:7790/getstatus");
+      url.searchParams.append("apikey", apiKey);
+      url.searchParams.append("secretkey", secretKey);
+      url.searchParams.append("messageid", smsId);
+
+      const response = await fetch(url.toString());
+      const data = await response.json();
+
+      const statusDescription = this.getStatusDescription(data.Text);
+
+      return {
+        success: data.Status === "0",
+        message: statusDescription,
+        data: {
+          status: data.Text,
+          messageId: data.Message_ID,
+          deliveryTime: data["Delivery Time"],
+        },
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: "Error checking delivery status",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  private getStatusDescription(status: string): string {
+    const statusDescriptions: Record<string, string> = {
+      DELIVRD: "Message delivered successfully",
+      PENDING: "Message is pending delivery",
+      SENT: "Message sent to operator",
+      REJECTD: "Message rejected",
+      ACCEPTD: "Message accepted for delivery",
+    };
+
+    return statusDescriptions[status] || `Status: ${status}`;
+  }
+}
+
+/**
  * Custom API Provider Implementation (Enhanced for SMS in BD and SMSQ)
  */
 export class CustomAPIProvider implements ISMSProvider {
@@ -259,7 +425,7 @@ export class CustomAPIProvider implements ISMSProvider {
 
       const apiKey = apiKeyMatch[1];
       const clientId = clientIdMatch[1];
-      const senderId = customConfig.senderId || "Default";
+      const senderId = "Holy Gift";
 
       // SMSQ API expects comma-separated numbers without country code
       const numbersString = formattedNumbers.join(",");
@@ -960,6 +1126,9 @@ export class SMSProviderFactory {
 
       case "BULK_SMS_DHAKA":
         return new BulkSMSDhakaProvider(config);
+
+      case "REVE_SMS":
+        return new ReveSMSProvider(config);
 
       case "CUSTOM":
         return new CustomAPIProvider(config);
