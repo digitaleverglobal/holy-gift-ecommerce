@@ -159,26 +159,9 @@ async function fetchOrdersData(
           matchConditions.createdAt = { $gte: thirtyDaysAgo };
         }
 
-        // Hold follow-up date filter (for hold_follow_up status)
-        if (searchParams.holdFollowUpFrom || searchParams.holdFollowUpTo) {
-          matchConditions.follow_up_date = {};
-          if (searchParams.holdFollowUpFrom) {
-            matchConditions.follow_up_date.$gte = parseDate(
-              typeof searchParams.holdFollowUpFrom === "string"
-                ? searchParams.holdFollowUpFrom
-                : null,
-              new Date(0)
-            );
-          }
-          if (searchParams.holdFollowUpTo) {
-            matchConditions.follow_up_date.$lte = parseDate(
-              typeof searchParams.holdFollowUpTo === "string"
-                ? searchParams.holdFollowUpTo
-                : null,
-              new Date()
-            );
-          }
-        }
+        // Note: Hold follow-up date filter is NOT applied here for status counts
+        // This ensures all status counts remain visible regardless of follow-up date filters
+        // The follow-up date filter only affects the actual order list API call
 
         // Role-based filtering
         if (userRole !== "superadmin" && userId) {
