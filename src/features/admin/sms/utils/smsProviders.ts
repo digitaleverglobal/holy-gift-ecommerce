@@ -168,7 +168,7 @@ export class BulkSMSDhakaProvider implements ISMSProvider {
 }
 
 /**
- * Custom API Provider Implementation (Enhanced for SMS in BD)
+ * Custom API Provider Implementation (Enhanced for SMS in BD and SMSQ)
  */
 export class CustomAPIProvider implements ISMSProvider {
   private config: ISMSConfig;
@@ -177,17 +177,319 @@ export class CustomAPIProvider implements ISMSProvider {
     this.config = config;
   }
 
-  async sendSMS(phoneNumbers: string[], message: string): Promise<SMSResponse> {
+  /**
+   * Detect which provider is being used based on the API URL
+   */
+  private detectProvider(): "SMS_IN_BD" | "SMSQ" | "GENERIC" {
+    const customConfig = this.config as any;
+    const apiUrl = customConfig.apiUrl?.toLowerCase() || "";
+
+    if (apiUrl.includes("smsinbd.com")) {
+      return "SMS_IN_BD";
+    } else if (apiUrl.includes("smsq.global")) {
+      return "SMSQ";
+    }
+    return "GENERIC";
+  }
+
+  /**
+   * Format phone numbers for SMSQ (use international format without +)
+   */
+  private formatPhoneNumbersForSMSQ(phoneNumbers: string[]): string[] {
+    return phoneNumbers.map((phone) => {
+      let cleanPhone = phone.replace(/\D/g, ""); // Remove non-digits
+
+      // SMSQ requires international format (country code + number)
+      // For Bangladesh: 8801XXXXXXXXX (880 + 11 digits)
+
+      // If already has country code, use as-is
+      if (cleanPhone.startsWith("880")) {
+        return cleanPhone; // Already in correct format
+      } else if (cleanPhone.startsWith("88")) {
+        // Might be missing one '0', add it
+        if (cleanPhone.length === 13) {
+          return cleanPhone; // 88 + 11 digits = correct
+        }
+        return "880" + cleanPhone.substring(2); // Fix to 880
+      } else if (cleanPhone.startsWith("0")) {
+        // Local format starting with 0 (e.g., 01701741656)
+        return "88" + cleanPhone; // Add country code
+      } else if (cleanPhone.length === 11 && cleanPhone.startsWith("1")) {
+        // 11-digit number starting with 1 (e.g., 1701741656)
+        return "880" + cleanPhone; // Add full country code
+      } else if (cleanPhone.length === 10) {
+        // 10-digit number
+        return "880" + cleanPhone;
+      }
+
+      // Default: assume it needs country code
+      return "880" + cleanPhone;
+    });
+  }
+
+  /**
+   * Send SMS via SMSQ provider
+   */
+  private async sendSMSViaSMSQ(
+    phoneNumbers: string[],
+    message: string
+  ): Promise<SMSResponse> {
     try {
       const customConfig = this.config as any;
 
-      if (!customConfig.apiUrl) {
-        throw new Error("Custom API URL not configured");
+      // SMSQ uses numbers without country code (e.g., 1700000000)
+      const formattedNumbers = this.formatPhoneNumbersForSMSQ(phoneNumbers);
+
+      // Extract ApiKey and ClientId from parameters
+      const apiKeyMatch = customConfig.parameters?.match(/ApiKey=\{([^}]+)\}/);
+      const clientIdMatch =
+        customConfig.parameters?.match(/ClientId=\{([^}]+)\}/);
+
+      if (!apiKeyMatch || !clientIdMatch) {
+        console.error("SMSQ Configuration Error:", {
+          hasParameters: !!customConfig.parameters,
+          parameters: customConfig.parameters,
+        });
+        return {
+          success: false,
+          message:
+            "SMSQ ApiKey or ClientId not found in parameters. Expected format: ApiKey={key}&ClientId={id}",
+        };
       }
+
+      const apiKey = apiKeyMatch[1];
+      const clientId = clientIdMatch[1];
+      const senderId = customConfig.senderId || "Default";
+
+      // SMSQ API expects comma-separated numbers without country code
+      const numbersString = formattedNumbers.join(",");
+
+      console.log("SMSQ SMS Request:", {
+        apiUrl: customConfig.apiUrl,
+        senderId,
+        originalNumbers: phoneNumbers,
+        formattedNumbers,
+        numbersString,
+        messageLength: message.length,
+        method: customConfig.httpMethod || "GET",
+      });
 
       const method = (customConfig.httpMethod || "GET").toUpperCase();
 
-      // Format phone numbers for SMS in BD (support both single and multiple)
+      if (method === "POST") {
+        // POST method for SMSQ
+        const requestBody = {
+          SenderId: senderId,
+          Message: message,
+          MobileNumbers: numbersString,
+          ApiKey: apiKey,
+          ClientId: clientId,
+          Is_Unicode: false,
+          Is_Flash: false,
+        };
+
+        console.log("SMSQ POST Request Body:", requestBody);
+
+        const response = await fetch(`${customConfig.apiUrl}/SendSMS`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(requestBody),
+        });
+
+        const result = await response.json();
+
+        console.log("SMSQ POST Response:", {
+          status: response.status,
+          statusText: response.statusText,
+          result,
+        });
+
+        // Log full Data array for debugging
+        console.log(
+          "SMSQ POST Response Data (Full):",
+          JSON.stringify(result.Data, null, 2)
+        );
+
+        if (result.ErrorCode === 0) {
+          // Check for message-level errors
+          const hasMessageErrors = result.Data?.some(
+            (d: any) => d.MessageErrorCode && d.MessageErrorCode !== 0
+          );
+
+          if (hasMessageErrors) {
+            const errors = result.Data?.map((d: any) => ({
+              number: d.MobileNumber,
+              errorCode: d.MessageErrorCode,
+              errorMessage: d.MessageErrorDescription,
+            }));
+
+            console.error("SMSQ Message-Level Errors:", errors);
+
+            return {
+              success: false,
+              message: `SMSQ Message Error (Code ${errors[0].errorCode}): ${errors[0].errorMessage}`,
+              error: {
+                messageErrors: errors,
+                fullResponse: result,
+              },
+            };
+          }
+
+          const messageIds =
+            result.Data?.map(
+              (d: any) => d.MessageId || d.messageid || d.messageId
+            ) || [];
+          console.log("SMSQ SMS Sent Successfully:", {
+            messageIds,
+            errorDescription: result.ErrorDescription,
+            dataCount: result.Data?.length,
+            fullDataObjects: result.Data,
+          });
+          return {
+            success: true,
+            message: "SMS sent successfully via SMSQ (POST)",
+            data: {
+              response: result,
+              messageIds: messageIds,
+              phoneNumbers: formattedNumbers,
+              rawData: result.Data, // Include raw data for debugging
+            },
+          };
+        } else {
+          console.error("SMSQ Error Response:", {
+            errorCode: result.ErrorCode,
+            errorDescription: result.ErrorDescription,
+            fullResponse: result,
+          });
+          return {
+            success: false,
+            message: `SMSQ Error (Code ${result.ErrorCode}): ${
+              result.ErrorDescription || "Unknown error"
+            }`,
+            error: result,
+          };
+        }
+      } else {
+        // GET method for SMSQ
+        const params = new URLSearchParams({
+          ApiKey: apiKey,
+          ClientId: clientId,
+          SenderId: senderId,
+          Message: message,
+          MobileNumbers: numbersString,
+        });
+
+        const url = `${customConfig.apiUrl}/SendSMS?${params.toString()}`;
+
+        console.log("SMSQ GET Request URL:", url);
+
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        const result = await response.json();
+
+        console.log("SMSQ GET Response:", {
+          status: response.status,
+          statusText: response.statusText,
+          result,
+        });
+
+        // Log full Data array for debugging
+        console.log(
+          "SMSQ Response Data (Full):",
+          JSON.stringify(result.Data, null, 2)
+        );
+
+        if (result.ErrorCode === 0) {
+          // Check for message-level errors
+          const hasMessageErrors = result.Data?.some(
+            (d: any) => d.MessageErrorCode && d.MessageErrorCode !== 0
+          );
+
+          if (hasMessageErrors) {
+            const errors = result.Data?.map((d: any) => ({
+              number: d.MobileNumber,
+              errorCode: d.MessageErrorCode,
+              errorMessage: d.MessageErrorDescription,
+            }));
+
+            console.error("SMSQ Message-Level Errors:", errors);
+
+            return {
+              success: false,
+              message: `SMSQ Message Error (Code ${errors[0].errorCode}): ${errors[0].errorMessage}`,
+              error: {
+                messageErrors: errors,
+                fullResponse: result,
+              },
+            };
+          }
+
+          const messageIds =
+            result.Data?.map(
+              (d: any) => d.MessageId || d.messageid || d.messageId
+            ) || [];
+          console.log("SMSQ SMS Sent Successfully:", {
+            messageIds,
+            errorDescription: result.ErrorDescription,
+            dataCount: result.Data?.length,
+            fullDataObjects: result.Data,
+          });
+          return {
+            success: true,
+            message: "SMS sent successfully via SMSQ (GET)",
+            data: {
+              response: result,
+              messageIds: messageIds,
+              phoneNumbers: formattedNumbers,
+              rawData: result.Data, // Include raw data for debugging
+            },
+          };
+        } else {
+          console.error("SMSQ Error Response:", {
+            errorCode: result.ErrorCode,
+            errorDescription: result.ErrorDescription,
+            fullResponse: result,
+          });
+          return {
+            success: false,
+            message: `SMSQ Error (Code ${result.ErrorCode}): ${
+              result.ErrorDescription || "Unknown error"
+            }`,
+            error: result,
+          };
+        }
+      }
+    } catch (error) {
+      console.error("SMSQ SMS Exception:", {
+        error,
+        message: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      return {
+        success: false,
+        message: "Error sending SMS via SMSQ",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  /**
+   * Send SMS via SMS in BD provider
+   */
+  private async sendSMSViaSMSInBD(
+    phoneNumbers: string[],
+    message: string
+  ): Promise<SMSResponse> {
+    try {
+      const customConfig = this.config as any;
+      const method = (customConfig.httpMethod || "GET").toUpperCase();
       const formattedNumbers = formatPhoneNumbers(phoneNumbers);
       const numbersString = formattedNumbers.join(",");
 
@@ -209,11 +511,9 @@ export class CustomAPIProvider implements ISMSProvider {
         try {
           let headers: Record<string, string>;
           if (typeof customConfig.headers === "string") {
-            // Handle both JSON string and query string format
             if (customConfig.headers.trim().startsWith("{")) {
               headers = JSON.parse(customConfig.headers);
             } else {
-              // Parse query string format headers
               headers = {};
               customConfig.headers.split("&").forEach((pair: string) => {
                 const [key, value] = pair.split("=");
@@ -240,28 +540,21 @@ export class CustomAPIProvider implements ISMSProvider {
 
       if (customConfig.parameters) {
         let params = customConfig.parameters
-          // SMS text/message replacements
           .replace(/\{sms_text\}/g, encodeURIComponent(message))
           .replace(/\{message\}/g, encodeURIComponent(message))
           .replace(/\{message_content\}/g, encodeURIComponent(message))
-
-          // Phone number replacements
           .replace(/\{mobile_number\}/g, numbersString)
           .replace(/\{contact_number\}/g, numbersString)
           .replace(/\{numbers\}/g, numbersString)
           .replace(/\{phone\}/g, numbersString)
-
-          // API credentials replacements
           .replace(/\{api_key\}/g, customConfig.apiKey || "")
           .replace(/\{api_token\}/g, customConfig.apiKey || "")
           .replace(/\{sender_id\}/g, customConfig.senderId || "")
           .replace(/\{senderid\}/g, customConfig.senderId || "");
 
-        // Handle GET method
         if (method === "GET") {
           url += (url.includes("?") ? "&" : "?") + params;
         } else {
-          // Handle POST method
           body = params;
           if (!requestOptions.headers) {
             requestOptions.headers = {};
@@ -275,33 +568,22 @@ export class CustomAPIProvider implements ISMSProvider {
         requestOptions.body = body;
       }
 
-      console.log(`Sending SMS via Custom API (${method}):`, {
+      console.log(`Sending SMS via SMS in BD (${method}):`, {
         url: method === "GET" ? url : customConfig.apiUrl,
         method,
-        body: method === "POST" ? body : null,
         phoneCount: phoneNumbers.length,
-        hasApiKey: !!customConfig.apiKey,
-        hasSenderId: !!customConfig.senderId,
-        config: {
-          apiUrl: customConfig.apiUrl,
-          httpMethod: customConfig.httpMethod,
-          hasParameters: !!customConfig.parameters,
-        },
       });
 
       const response = await fetch(url, requestOptions);
       const responseText = await response.text();
 
-      // Enhanced response parsing for SMS in BD API
       let parsedResponse;
       try {
         parsedResponse = JSON.parse(responseText);
       } catch (e) {
-        // If not JSON, treat as plain text
         parsedResponse = { message: responseText };
       }
 
-      // Check for SMS in BD specific success indicators
       const isSuccess =
         response.ok &&
         (parsedResponse.status === "success" ||
@@ -311,7 +593,7 @@ export class CustomAPIProvider implements ISMSProvider {
       if (isSuccess) {
         return {
           success: true,
-          message: "SMS sent successfully via Custom API (SMS in BD)",
+          message: "SMS sent successfully via SMS in BD",
           data: {
             response: parsedResponse,
             statusCode: response.status,
@@ -321,14 +603,6 @@ export class CustomAPIProvider implements ISMSProvider {
           },
         };
       } else {
-        console.error("Custom API SMS Failed:", {
-          url: method === "GET" ? url : customConfig.apiUrl,
-          method,
-          statusCode: response.status,
-          responseText: responseText,
-          parsedResponse: parsedResponse,
-        });
-
         return {
           success: false,
           message: `Failed to send SMS: ${
@@ -337,9 +611,38 @@ export class CustomAPIProvider implements ISMSProvider {
           error: JSON.stringify({
             response: parsedResponse,
             statusCode: response.status,
-            rawResponse: responseText,
           }),
         };
+      }
+    } catch (error) {
+      console.error("SMS in BD Error:", error);
+      return {
+        success: false,
+        message: "Error sending SMS via SMS in BD",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  async sendSMS(phoneNumbers: string[], message: string): Promise<SMSResponse> {
+    try {
+      const customConfig = this.config as any;
+
+      if (!customConfig.apiUrl) {
+        throw new Error("Custom API URL not configured");
+      }
+
+      // Detect provider and route to appropriate handler
+      const provider = this.detectProvider();
+
+      switch (provider) {
+        case "SMSQ":
+          return await this.sendSMSViaSMSQ(phoneNumbers, message);
+        case "SMS_IN_BD":
+          return await this.sendSMSViaSMSInBD(phoneNumbers, message);
+        default:
+          // Generic custom provider handling
+          return await this.sendSMSViaSMSInBD(phoneNumbers, message);
       }
     } catch (error) {
       console.error("Custom API SMS Error:", error);
@@ -354,46 +657,119 @@ export class CustomAPIProvider implements ISMSProvider {
   async checkBalance(): Promise<SMSResponse> {
     try {
       const customConfig = this.config as any;
-      const apiKey = customConfig.apiKey;
+      const provider = this.detectProvider();
 
-      if (!apiKey) {
-        return {
-          success: false,
-          message:
-            "API key not configured for balance check. Balance check requires apiKey in config.",
-        };
-      }
+      if (provider === "SMSQ") {
+        // SMSQ Balance Check
+        const apiKeyMatch =
+          customConfig.parameters?.match(/ApiKey=\{([^}]+)\}/);
+        const clientIdMatch =
+          customConfig.parameters?.match(/ClientId=\{([^}]+)\}/);
 
-      // SMS in BD balance check API
-      const balanceUrl = `https://api.smsinbd.com/sms-api/balance?api_token=${apiKey}`;
+        if (!apiKeyMatch || !clientIdMatch) {
+          return {
+            success: false,
+            message: "SMSQ ApiKey or ClientId not found in parameters",
+          };
+        }
 
-      const response = await fetch(balanceUrl, { method: "GET" });
-      const result = await response.text();
+        const apiKey = apiKeyMatch[1];
+        const clientId = clientIdMatch[1];
 
-      let parsedResult;
-      try {
-        parsedResult = JSON.parse(result);
-      } catch (e) {
-        parsedResult = { message: result };
-      }
+        const params = new URLSearchParams({
+          ApiKey: apiKey,
+          ClientId: clientId,
+        });
 
-      if (response.ok && parsedResult.status === "success") {
-        return {
-          success: true,
-          message: "Balance retrieved successfully",
-          data: {
-            mask: parsedResult.mask || 0,
-            nonmask: parsedResult.nonmask || 0,
-            voice: parsedResult.voice || 0,
-            totalBalance:
-              (parsedResult.mask || 0) + (parsedResult.nonmask || 0),
+        const balanceUrl = `${
+          customConfig.apiUrl
+        }/Balance?${params.toString()}`;
+
+        const response = await fetch(balanceUrl, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
           },
-        };
+        });
+
+        const result = await response.json();
+
+        if (result.ErrorCode === 0 && result.Data) {
+          const smsBalance = result.Data.find(
+            (item: any) => item.PluginType === "SMS"
+          );
+
+          return {
+            success: true,
+            message: "Balance retrieved successfully from SMSQ",
+            data: {
+              status: "success",
+              mask: 0,
+              nonmask: 0,
+              voice: 0,
+              credits: smsBalance?.Credits || "€0.00",
+              totalBalance: smsBalance?.Credits || "€0.00",
+              provider: "SMSQ",
+            },
+          };
+        } else {
+          return {
+            success: false,
+            message: `SMSQ Error: ${
+              result.ErrorDescription || "Unknown error"
+            }`,
+            error: result,
+          };
+        }
+      } else if (provider === "SMS_IN_BD") {
+        // SMS in BD Balance Check
+        const apiKey = customConfig.apiKey;
+
+        if (!apiKey) {
+          return {
+            success: false,
+            message: "API key not configured for balance check",
+          };
+        }
+
+        const balanceUrl = `https://api.smsinbd.com/sms-api/balance?api_token=${apiKey}`;
+
+        const response = await fetch(balanceUrl, { method: "GET" });
+        const result = await response.text();
+
+        let parsedResult;
+        try {
+          parsedResult = JSON.parse(result);
+        } catch (e) {
+          parsedResult = { message: result };
+        }
+
+        if (response.ok && parsedResult.status === "success") {
+          return {
+            success: true,
+            message: "Balance retrieved successfully from SMS in BD",
+            data: {
+              status: "success",
+              mask: parsedResult.mask || 0,
+              nonmask: parsedResult.nonmask || 0,
+              voice: parsedResult.voice || 0,
+              totalBalance:
+                (parsedResult.mask || 0) + (parsedResult.nonmask || 0),
+              provider: "SMS_IN_BD",
+            },
+          };
+        } else {
+          return {
+            success: false,
+            message: parsedResult.message || "Failed to check balance",
+            error: parsedResult,
+          };
+        }
       } else {
+        // Generic provider - no balance check
         return {
           success: false,
-          message: parsedResult.message || "Failed to check balance",
-          error: parsedResult,
+          message: "Balance check not supported for this provider",
         };
       }
     } catch (error) {
@@ -408,53 +784,131 @@ export class CustomAPIProvider implements ISMSProvider {
   async checkDeliveryStatus(smsId: string): Promise<SMSResponse> {
     try {
       const customConfig = this.config as any;
-      const apiKey = customConfig.apiKey;
+      const provider = this.detectProvider();
 
-      if (!apiKey) {
-        return {
-          success: false,
-          message: "API key not configured",
-        };
-      }
+      if (provider === "SMSQ") {
+        // SMSQ Message Status Check
+        const apiKeyMatch =
+          customConfig.parameters?.match(/ApiKey=\{([^}]+)\}/);
+        const clientIdMatch =
+          customConfig.parameters?.match(/ClientId=\{([^}]+)\}/);
 
-      if (!smsId) {
-        return {
-          success: false,
-          message: "SMS ID is required",
-        };
-      }
+        if (!apiKeyMatch || !clientIdMatch) {
+          return {
+            success: false,
+            message: "SMSQ ApiKey or ClientId not found in parameters",
+          };
+        }
 
-      // SMS in BD delivery status API
-      const statusUrl = `https://api.smsinbd.com/sms-api/delivery-report?api_token=${apiKey}&smsId=${smsId}`;
+        const apiKey = apiKeyMatch[1];
+        const clientId = clientIdMatch[1];
 
-      const response = await fetch(statusUrl, { method: "GET" });
-      const result = await response.text();
+        if (!smsId) {
+          return {
+            success: false,
+            message: "SMS ID is required",
+          };
+        }
 
-      let parsedResult;
-      try {
-        parsedResult = JSON.parse(result);
-      } catch (e) {
-        parsedResult = { message: result };
-      }
+        const params = new URLSearchParams({
+          ApiKey: apiKey,
+          ClientId: clientId,
+          MessageId: smsId,
+        });
 
-      if (response.ok && parsedResult.status === "success") {
-        return {
-          success: true,
-          message: "Delivery status retrieved successfully",
-          data: {
-            smsId: smsId,
-            status: parsedResult.smsStatus,
-            message: parsedResult.message,
-            statusDescription: this.getStatusDescription(
-              parsedResult.smsStatus
-            ),
+        const statusUrl = `${
+          customConfig.apiUrl
+        }/MessageStatus?${params.toString()}`;
+
+        const response = await fetch(statusUrl, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
           },
-        };
+        });
+
+        const result = await response.json();
+
+        if (result.ErrorCode === 0 && result.Data) {
+          return {
+            success: true,
+            message: "Delivery status retrieved successfully from SMSQ",
+            data: {
+              smsId: smsId,
+              status: result.Data.Status,
+              mobileNumber: result.Data.MobileNumber,
+              senderId: result.Data.SenderId,
+              message: result.Data.Message,
+              submitDate: result.Data.SubmitDate,
+              doneDate: result.Data.DoneDate,
+              statusDescription: this.getSMSQStatusDescription(
+                result.Data.Status
+              ),
+            },
+          };
+        } else {
+          return {
+            success: false,
+            message: `SMSQ Error: ${
+              result.ErrorDescription || "Unknown error"
+            }`,
+            error: result,
+          };
+        }
+      } else if (provider === "SMS_IN_BD") {
+        // SMS in BD Delivery Status Check
+        const apiKey = customConfig.apiKey;
+
+        if (!apiKey) {
+          return {
+            success: false,
+            message: "API key not configured",
+          };
+        }
+
+        if (!smsId) {
+          return {
+            success: false,
+            message: "SMS ID is required",
+          };
+        }
+
+        const statusUrl = `https://api.smsinbd.com/sms-api/delivery-report?api_token=${apiKey}&smsId=${smsId}`;
+
+        const response = await fetch(statusUrl, { method: "GET" });
+        const result = await response.text();
+
+        let parsedResult;
+        try {
+          parsedResult = JSON.parse(result);
+        } catch (e) {
+          parsedResult = { message: result };
+        }
+
+        if (response.ok && parsedResult.status === "success") {
+          return {
+            success: true,
+            message: "Delivery status retrieved successfully from SMS in BD",
+            data: {
+              smsId: smsId,
+              status: parsedResult.smsStatus,
+              message: parsedResult.message,
+              statusDescription: this.getSMSInBDStatusDescription(
+                parsedResult.smsStatus
+              ),
+            },
+          };
+        } else {
+          return {
+            success: false,
+            message: parsedResult.message || "Failed to check delivery status",
+            error: parsedResult,
+          };
+        }
       } else {
         return {
           success: false,
-          message: parsedResult.message || "Failed to check delivery status",
-          error: parsedResult,
+          message: "Delivery status check not supported for this provider",
         };
       }
     } catch (error) {
@@ -466,7 +920,7 @@ export class CustomAPIProvider implements ISMSProvider {
     }
   }
 
-  private getStatusDescription(status: string): string {
+  private getSMSInBDStatusDescription(status: string): string {
     const statusDescriptions: Record<string, string> = {
       Pending: "SMS is waiting to be sent to the desired number",
       Sent: "SMS was successfully sent",
@@ -477,6 +931,21 @@ export class CustomAPIProvider implements ISMSProvider {
     };
 
     return statusDescriptions[status] || `Unknown status: ${status}`;
+  }
+
+  private getSMSQStatusDescription(status: string): string {
+    const statusDescriptions: Record<string, string> = {
+      DELIVRD: "Message delivered successfully",
+      PENDING: "Message is pending delivery",
+      FAILED: "Message delivery failed",
+      EXPIRED: "Message expired",
+      REJECTED: "Message was rejected",
+      BLACKLIST: "Number is blacklisted",
+      UNDELIV: "Message undelivered",
+      UNKNOWN: "Unknown status",
+    };
+
+    return statusDescriptions[status] || `Status: ${status}`;
   }
 }
 

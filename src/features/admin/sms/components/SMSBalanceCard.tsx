@@ -12,6 +12,8 @@ interface SMSBalance {
   mask: number;
   nonmask: number;
   voice: number;
+  credits?: string; // For SMSQ provider
+  provider?: string; // To identify which provider
 }
 
 interface SMSBalanceError {
@@ -148,95 +150,118 @@ export default function SMSBalanceCard() {
           </div>
         ) : balance ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4">
-              {/* Masking SMS Balance */}
-              <div className="flex items-center justify-between p-3 rounded-lg bg-blue-50 border">
-                <div>
-                  <p className="font-medium text-blue-800">Masking SMS</p>
-                  <p className="text-sm text-blue-600">Branded sender ID</p>
-                </div>
-                <div className="text-right">
-                  <p
-                    className={`text-2xl font-bold ${getBalanceColor(
-                      balance.mask
-                    )}`}
-                  >
-                    {balance.mask.toLocaleString()}
-                  </p>
-                  <Badge variant={getBalanceBadgeVariant(balance.mask)}>
-                    {balance.mask > 100
-                      ? "Good"
-                      : balance.mask > 20
-                      ? "Low"
-                      : "Critical"}
-                  </Badge>
+            {balance.provider === "SMSQ" ? (
+              // SMSQ Provider Display
+              <div className="grid grid-cols-1 gap-4">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-purple-50 border">
+                  <div>
+                    <p className="font-medium text-purple-800">SMS Credits</p>
+                    <p className="text-sm text-purple-600">SMSQ Global</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-2xl font-bold text-purple-800">
+                      {balance.credits || "€0.00"}
+                    </p>
+                    <Badge variant="default">Available</Badge>
+                  </div>
                 </div>
               </div>
-
-              {/* Non-Masking SMS Balance */}
-              <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 border">
-                <div>
-                  <p className="font-medium text-green-800">Non-Masking SMS</p>
-                  <p className="text-sm text-green-600">Regular sender ID</p>
+            ) : (
+              // SMS in BD Provider Display
+              <div className="grid grid-cols-1 gap-4">
+                {/* Masking SMS Balance */}
+                <div className="flex items-center justify-between p-3 rounded-lg bg-blue-50 border">
+                  <div>
+                    <p className="font-medium text-blue-800">Masking SMS</p>
+                    <p className="text-sm text-blue-600">Branded sender ID</p>
+                  </div>
+                  <div className="text-right">
+                    <p
+                      className={`text-2xl font-bold ${getBalanceColor(
+                        balance.mask
+                      )}`}
+                    >
+                      {balance.mask.toLocaleString()}
+                    </p>
+                    <Badge variant={getBalanceBadgeVariant(balance.mask)}>
+                      {balance.mask > 100
+                        ? "Good"
+                        : balance.mask > 20
+                        ? "Low"
+                        : "Critical"}
+                    </Badge>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p
-                    className={`text-2xl font-bold ${getBalanceColor(
-                      balance.nonmask
-                    )}`}
-                  >
-                    {balance.nonmask.toLocaleString()}
-                  </p>
-                  <Badge variant={getBalanceBadgeVariant(balance.nonmask)}>
-                    {balance.nonmask > 100
-                      ? "Good"
-                      : balance.nonmask > 20
-                      ? "Low"
-                      : "Critical"}
-                  </Badge>
+
+                {/* Non-Masking SMS Balance */}
+                <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 border">
+                  <div>
+                    <p className="font-medium text-green-800">
+                      Non-Masking SMS
+                    </p>
+                    <p className="text-sm text-green-600">Regular sender ID</p>
+                  </div>
+                  <div className="text-right">
+                    <p
+                      className={`text-2xl font-bold ${getBalanceColor(
+                        balance.nonmask
+                      )}`}
+                    >
+                      {balance.nonmask.toLocaleString()}
+                    </p>
+                    <Badge variant={getBalanceBadgeVariant(balance.nonmask)}>
+                      {balance.nonmask > 100
+                        ? "Good"
+                        : balance.nonmask > 20
+                        ? "Low"
+                        : "Critical"}
+                    </Badge>
+                  </div>
+                </div>
+
+                {/* Voice SMS Balance */}
+                <div className="flex items-center justify-between p-3 rounded-lg bg-purple-50 border">
+                  <div>
+                    <p className="font-medium text-purple-800">Voice SMS</p>
+                    <p className="text-sm text-purple-600">Voice messages</p>
+                  </div>
+                  <div className="text-right">
+                    <p
+                      className={`text-2xl font-bold ${getBalanceColor(
+                        balance.voice
+                      )}`}
+                    >
+                      {balance.voice.toLocaleString()}
+                    </p>
+                    <Badge variant={getBalanceBadgeVariant(balance.voice)}>
+                      {balance.voice > 100
+                        ? "Good"
+                        : balance.voice > 20
+                        ? "Low"
+                        : "Critical"}
+                    </Badge>
+                  </div>
                 </div>
               </div>
+            )}
 
-              {/* Voice SMS Balance */}
-              <div className="flex items-center justify-between p-3 rounded-lg bg-purple-50 border">
-                <div>
-                  <p className="font-medium text-purple-800">Voice SMS</p>
-                  <p className="text-sm text-purple-600">Voice messages</p>
-                </div>
-                <div className="text-right">
-                  <p
-                    className={`text-2xl font-bold ${getBalanceColor(
+            {/* Total Balance Summary - Only for SMS in BD */}
+            {balance.provider !== "SMSQ" && (
+              <div className="border-t pt-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-gray-700">
+                    Total SMS Balance
+                  </span>
+                  <span className="text-xl font-bold text-gray-900">
+                    {(
+                      balance.mask +
+                      balance.nonmask +
                       balance.voice
-                    )}`}
-                  >
-                    {balance.voice.toLocaleString()}
-                  </p>
-                  <Badge variant={getBalanceBadgeVariant(balance.voice)}>
-                    {balance.voice > 100
-                      ? "Good"
-                      : balance.voice > 20
-                      ? "Low"
-                      : "Critical"}
-                  </Badge>
+                    ).toLocaleString()}
+                  </span>
                 </div>
               </div>
-            </div>
-
-            {/* Total Balance Summary */}
-            <div className="border-t pt-4">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-gray-700">
-                  Total SMS Balance
-                </span>
-                <span className="text-xl font-bold text-gray-900">
-                  {(
-                    balance.mask +
-                    balance.nonmask +
-                    balance.voice
-                  ).toLocaleString()}
-                </span>
-              </div>
-            </div>
+            )}
 
             {/* Last Updated */}
             <div className="text-xs text-muted-foreground text-center">
