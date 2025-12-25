@@ -15,10 +15,10 @@ const smsConfigSchema = new Schema<ISMSConfig>(
     // BULK_SMS_DHAKA & SMS_IN_BD (both use apiKey)
     apiKey: { type: String, default: "" },
 
-    // REVE_SMS (uses both apiKey and secretKey)
+    // REVE_SMS (uses apiKey, secretKey, and optionally clientId for balance check)
     secretKey: { type: String, default: "" },
 
-    // SMSQ (uses apiKey and clientId)
+    // SMSQ & REVE_SMS (both can use clientId)
     clientId: { type: String, default: "" },
 
     // BULK_SMS_BD & SMS_IN_BD & REVE_SMS & SMSQ (both use senderId)

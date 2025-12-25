@@ -216,6 +216,22 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
               />
               <FormField
                 control={form.control}
+                name="clientId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Client ID (for Balance Check)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter Client ID (e.g., kafelamart)"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="senderId"
                 render={({ field }) => (
                   <FormItem>
