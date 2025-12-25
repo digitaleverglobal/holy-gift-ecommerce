@@ -182,16 +182,83 @@ export async function GET() {
           )
         );
       }
+    } else if (smsConfig.provider === "SMSQ") {
+      // For SMSQ, we need apiKey and clientId
+      if (!smsConfig.apiKey || !smsConfig.clientId) {
+        return handleApiError(
+          new Error("SMSQ API key or Client ID not configured")
+        );
+      }
+
+      try {
+        // Construct the balance check URL for SMSQ
+        const params = new URLSearchParams({
+          ApiKey: smsConfig.apiKey,
+          ClientId: smsConfig.clientId,
+        });
+
+        const balanceUrl = `https://api.smsq.global/api/v2/Balance?${params.toString()}`;
+
+        // Make request to SMSQ API
+        const response = await fetch(balanceUrl, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        // Check for SMSQ API response format
+        if (result.ErrorCode === 0 && result.Data) {
+          const smsBalance = result.Data.find(
+            (item: any) => item.PluginType === "SMS"
+          );
+
+          // Convert SMSQ response to match format for frontend compatibility
+          const balanceData = {
+            status: "success",
+            mask: 0,
+            nonmask: 0,
+            voice: 0,
+            credits: smsBalance?.Credits || "€0.00",
+            provider: "SMSQ",
+            message:
+              result.ErrorDescription || "Balance retrieved successfully",
+          };
+
+          return createSuccessResponse(balanceData);
+        } else {
+          throw new Error(
+            result.ErrorDescription || "Failed to fetch SMSQ balance"
+          );
+        }
+      } catch (apiError) {
+        console.error("SMSQ Balance API Error:", apiError);
+        return handleApiError(
+          new Error(
+            `Failed to fetch SMSQ balance: ${
+              apiError instanceof Error ? apiError.message : "Unknown error"
+            }`
+          )
+        );
+      }
     } else if (smsConfig.provider === "REVE_SMS") {
-      // For REVE SMS, we need the API key (client ID)
-      if (!smsConfig.apiKey) {
-        return handleApiError(new Error("API key not configured"));
+      // For REVE SMS, we need the client ID (can be in clientId or apiKey field)
+      const clientId = smsConfig.clientId || smsConfig.apiKey;
+      if (!clientId) {
+        return handleApiError(new Error("Client ID not configured"));
       }
 
       try {
         // Construct the balance check URL for REVE SMS
-        const clientId = smsConfig.apiKey;
         const balanceUrl = `https://smpp.revesms.com/sms/smsConfiguration/smsClientBalance.jsp?client=${clientId}`;
+
+        console.log(`REVE SMS Balance URL: ${balanceUrl}`);
 
         // Make request to REVE SMS API
         const response = await fetch(balanceUrl, {
@@ -202,17 +269,42 @@ export async function GET() {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        const balanceText = await response.text();
+        const responseText = await response.text();
+        console.log(`REVE SMS Balance Response: ${responseText}`);
 
-        // REVE SMS returns plain text balance
-        const balanceData = {
-          status: "success",
-          mask: 0,
-          nonmask: 0,
-          voice: 0,
-          balance: balanceText.trim(),
-          provider: "REVE_SMS",
-        };
+        // Try to parse as JSON first (new format: {"Balance": 4577.30, "CreditLimit": 3.00})
+        let balanceData;
+        try {
+          const jsonData = JSON.parse(responseText);
+          if (jsonData.Balance !== undefined) {
+            // New JSON format
+            balanceData = {
+              status: "success",
+              mask: 0,
+              nonmask: 0,
+              voice: 0,
+              balance: jsonData.Balance.toFixed(2),
+              creditLimit: jsonData.CreditLimit?.toFixed(2) || "0.00",
+              credits: jsonData.Balance.toFixed(2),
+              provider: "REVE_SMS",
+              message: "Balance retrieved successfully",
+            };
+          } else {
+            throw new Error("Invalid JSON format");
+          }
+        } catch (parseError) {
+          // Fallback to plain text format (old format: "1500.50")
+          balanceData = {
+            status: "success",
+            mask: 0,
+            nonmask: 0,
+            voice: 0,
+            balance: responseText.trim(),
+            credits: responseText.trim(),
+            provider: "REVE_SMS",
+            message: "Balance retrieved successfully",
+          };
+        }
 
         return createSuccessResponse(balanceData);
       } catch (apiError) {

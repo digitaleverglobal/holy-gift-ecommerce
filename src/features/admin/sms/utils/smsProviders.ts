@@ -334,6 +334,221 @@ export class ReveSMSProvider implements ISMSProvider {
 }
 
 /**
+ * SMSQ Provider Implementation
+ */
+export class SMSQProvider implements ISMSProvider {
+  private config: ISMSConfig;
+
+  constructor(config: ISMSConfig) {
+    this.config = config;
+  }
+
+  async sendSMS(phoneNumbers: string[], message: string): Promise<SMSResponse> {
+    try {
+      const smsQConfig = this.config as any;
+      const apiKey = smsQConfig.apiKey;
+      const clientId = smsQConfig.clientId;
+      const senderId = smsQConfig.senderId || "Holy Gift";
+
+      if (!apiKey || !clientId) {
+        return {
+          success: false,
+          message: "SMSQ API Key and Client ID are required",
+        };
+      }
+
+      // Format phone numbers for SMSQ (international format without +)
+      const formattedNumbers = phoneNumbers.map((phone) => {
+        let cleanPhone = phone.replace(/\D/g, "");
+        if (cleanPhone.startsWith("880")) {
+          return cleanPhone;
+        } else if (cleanPhone.startsWith("0")) {
+          return "88" + cleanPhone;
+        } else if (cleanPhone.length === 11 && cleanPhone.startsWith("1")) {
+          return "880" + cleanPhone;
+        } else if (cleanPhone.length === 10) {
+          return "880" + cleanPhone;
+        }
+        return "880" + cleanPhone;
+      });
+
+      const numbersString = formattedNumbers.join(",");
+
+      const requestBody = {
+        senderId: senderId,
+        message: message,
+        mobileNumbers: numbersString,
+        apiKey: apiKey,
+        clientId: clientId,
+        isUnicode: false,
+        isFlash: false,
+      };
+
+      const response = await fetch("http://api.smsq.global/api/v2/SendSMS", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const result = await response.json();
+
+      if (result.ErrorCode === 0) {
+        const messageIds = result.Data?.map((d: any) => d.MessageId).filter(
+          Boolean
+        );
+        return {
+          success: true,
+          message: "SMS sent successfully via SMSQ",
+          data: {
+            messageIds,
+            provider: "SMSQ",
+          },
+        };
+      } else {
+        return {
+          success: false,
+          message: `SMSQ Error (${result.ErrorCode}): ${result.ErrorDescription}`,
+        };
+      }
+    } catch (error) {
+      console.error("SMSQ Send SMS Error:", error);
+      return {
+        success: false,
+        message: "Failed to send SMS via SMSQ",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  async checkBalance(): Promise<SMSResponse> {
+    try {
+      const smsQConfig = this.config as any;
+      const apiKey = smsQConfig.apiKey;
+      const clientId = smsQConfig.clientId;
+
+      if (!apiKey || !clientId) {
+        return {
+          success: false,
+          message: "SMSQ API Key and Client ID are required",
+        };
+      }
+
+      const url = `http://api.smsq.global/api/v2/Balance?ApiKey=${encodeURIComponent(
+        apiKey
+      )}&ClientId=${encodeURIComponent(clientId)}`;
+
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const result = await response.json();
+
+      if (result.ErrorCode === 0 && result.Data?.length > 0) {
+        const smsData = result.Data.find((d: any) => d.PluginType === "SMS");
+        if (smsData) {
+          return {
+            success: true,
+            message: "Balance retrieved successfully",
+            data: {
+              credits: smsData.Credits,
+              provider: "SMSQ",
+            },
+          };
+        }
+      }
+
+      return {
+        success: false,
+        message: `SMSQ Balance Error (${result.ErrorCode}): ${result.ErrorDescription}`,
+      };
+    } catch (error) {
+      console.error("SMSQ Check Balance Error:", error);
+      return {
+        success: false,
+        message: "Failed to check SMSQ balance",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  async checkDeliveryStatus(smsId: string): Promise<SMSResponse> {
+    try {
+      const smsQConfig = this.config as any;
+      const apiKey = smsQConfig.apiKey;
+      const clientId = smsQConfig.clientId;
+
+      if (!apiKey || !clientId) {
+        return {
+          success: false,
+          message: "SMSQ API Key and Client ID are required",
+        };
+      }
+
+      const url = `http://api.smsq.global/api/v2/MessageStatus?ApiKey=${encodeURIComponent(
+        apiKey
+      )}&ClientId=${encodeURIComponent(
+        clientId
+      )}&MessageId=${encodeURIComponent(smsId)}`;
+
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const result = await response.json();
+
+      if (result.ErrorCode === 0 && result.Data) {
+        const status = result.Data.Status;
+        const description = this.getStatusDescription(status);
+        return {
+          success: true,
+          message: description,
+          data: {
+            status,
+            description,
+            provider: "SMSQ",
+          },
+        };
+      } else {
+        return {
+          success: false,
+          message: `SMSQ Status Error (${result.ErrorCode}): ${result.ErrorDescription}`,
+        };
+      }
+    } catch (error) {
+      console.error("SMSQ Check Delivery Status Error:", error);
+      return {
+        success: false,
+        message: "Failed to check SMSQ delivery status",
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
+    }
+  }
+
+  private getStatusDescription(status: string): string {
+    const statusDescriptions: Record<string, string> = {
+      DELIVRD: "Message delivered successfully",
+      PENDING: "Message is pending delivery",
+      FAILED: "Message delivery failed",
+      EXPIRED: "Message expired",
+      REJECTED: "Message was rejected",
+      BLACKLIST: "Number is blacklisted",
+      UNDELIV: "Message undelivered",
+      UNKNOWN: "Unknown status",
+    };
+
+    return statusDescriptions[status] || `Status: ${status}`;
+  }
+}
+
+/**
  * Custom API Provider Implementation (Enhanced for SMS in BD and SMSQ)
  */
 export class CustomAPIProvider implements ISMSProvider {
@@ -346,14 +561,12 @@ export class CustomAPIProvider implements ISMSProvider {
   /**
    * Detect which provider is being used based on the API URL
    */
-  private detectProvider(): "SMS_IN_BD" | "SMSQ" | "GENERIC" {
+  private detectProvider(): "SMS_IN_BD" | "GENERIC" {
     const customConfig = this.config as any;
     const apiUrl = customConfig.apiUrl?.toLowerCase() || "";
 
     if (apiUrl.includes("smsinbd.com")) {
       return "SMS_IN_BD";
-    } else if (apiUrl.includes("smsq.global")) {
-      return "SMSQ";
     }
     return "GENERIC";
   }
@@ -802,8 +1015,6 @@ export class CustomAPIProvider implements ISMSProvider {
       const provider = this.detectProvider();
 
       switch (provider) {
-        case "SMSQ":
-          return await this.sendSMSViaSMSQ(phoneNumbers, message);
         case "SMS_IN_BD":
           return await this.sendSMSViaSMSInBD(phoneNumbers, message);
         default:
@@ -825,69 +1036,7 @@ export class CustomAPIProvider implements ISMSProvider {
       const customConfig = this.config as any;
       const provider = this.detectProvider();
 
-      if (provider === "SMSQ") {
-        // SMSQ Balance Check
-        const apiKeyMatch =
-          customConfig.parameters?.match(/ApiKey=\{([^}]+)\}/);
-        const clientIdMatch =
-          customConfig.parameters?.match(/ClientId=\{([^}]+)\}/);
-
-        if (!apiKeyMatch || !clientIdMatch) {
-          return {
-            success: false,
-            message: "SMSQ ApiKey or ClientId not found in parameters",
-          };
-        }
-
-        const apiKey = apiKeyMatch[1];
-        const clientId = clientIdMatch[1];
-
-        const params = new URLSearchParams({
-          ApiKey: apiKey,
-          ClientId: clientId,
-        });
-
-        const balanceUrl = `${
-          customConfig.apiUrl
-        }/Balance?${params.toString()}`;
-
-        const response = await fetch(balanceUrl, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
-
-        const result = await response.json();
-
-        if (result.ErrorCode === 0 && result.Data) {
-          const smsBalance = result.Data.find(
-            (item: any) => item.PluginType === "SMS"
-          );
-
-          return {
-            success: true,
-            message: "Balance retrieved successfully from SMSQ",
-            data: {
-              status: "success",
-              mask: 0,
-              nonmask: 0,
-              voice: 0,
-              credits: smsBalance?.Credits || "€0.00",
-              totalBalance: smsBalance?.Credits || "€0.00",
-              provider: "SMSQ",
-            },
-          };
-        } else {
-          return {
-            success: false,
-            message: `SMSQ Error: ${
-              result.ErrorDescription || "Unknown error"
-            }`,
-            error: result,
-          };
-        }
-      } else if (provider === "SMS_IN_BD") {
+      if (provider === "SMS_IN_BD") {
         // SMS in BD Balance Check
         const apiKey = customConfig.apiKey;
 
@@ -952,76 +1101,7 @@ export class CustomAPIProvider implements ISMSProvider {
       const customConfig = this.config as any;
       const provider = this.detectProvider();
 
-      if (provider === "SMSQ") {
-        // SMSQ Message Status Check
-        const apiKeyMatch =
-          customConfig.parameters?.match(/ApiKey=\{([^}]+)\}/);
-        const clientIdMatch =
-          customConfig.parameters?.match(/ClientId=\{([^}]+)\}/);
-
-        if (!apiKeyMatch || !clientIdMatch) {
-          return {
-            success: false,
-            message: "SMSQ ApiKey or ClientId not found in parameters",
-          };
-        }
-
-        const apiKey = apiKeyMatch[1];
-        const clientId = clientIdMatch[1];
-
-        if (!smsId) {
-          return {
-            success: false,
-            message: "SMS ID is required",
-          };
-        }
-
-        const params = new URLSearchParams({
-          ApiKey: apiKey,
-          ClientId: clientId,
-          MessageId: smsId,
-        });
-
-        const statusUrl = `${
-          customConfig.apiUrl
-        }/MessageStatus?${params.toString()}`;
-
-        const response = await fetch(statusUrl, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
-
-        const result = await response.json();
-
-        if (result.ErrorCode === 0 && result.Data) {
-          return {
-            success: true,
-            message: "Delivery status retrieved successfully from SMSQ",
-            data: {
-              smsId: smsId,
-              status: result.Data.Status,
-              mobileNumber: result.Data.MobileNumber,
-              senderId: result.Data.SenderId,
-              message: result.Data.Message,
-              submitDate: result.Data.SubmitDate,
-              doneDate: result.Data.DoneDate,
-              statusDescription: this.getSMSQStatusDescription(
-                result.Data.Status
-              ),
-            },
-          };
-        } else {
-          return {
-            success: false,
-            message: `SMSQ Error: ${
-              result.ErrorDescription || "Unknown error"
-            }`,
-            error: result,
-          };
-        }
-      } else if (provider === "SMS_IN_BD") {
+      if (provider === "SMS_IN_BD") {
         // SMS in BD Delivery Status Check
         const apiKey = customConfig.apiKey;
 
@@ -1129,6 +1209,9 @@ export class SMSProviderFactory {
 
       case "REVE_SMS":
         return new ReveSMSProvider(config);
+
+      case "SMSQ":
+        return new SMSQProvider(config);
 
       case "CUSTOM":
         return new CustomAPIProvider(config);

@@ -14,6 +14,7 @@ interface SMSBalance {
   voice: number;
   credits?: string; // For SMSQ provider
   balance?: string; // For REVE SMS provider
+  creditLimit?: string; // For REVE SMS credit limit
   provider?: string; // To identify which provider
 }
 
@@ -177,11 +178,25 @@ export default function SMSBalanceCard() {
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-bold text-orange-800">
-                      {balance.balance || "0"}
+                      {balance.balance || "0"} BDT
                     </p>
                     <Badge variant="default">Available</Badge>
                   </div>
                 </div>
+                {balance.creditLimit && (
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-blue-50 border">
+                    <div>
+                      <p className="font-medium text-blue-800">Credit Limit</p>
+                      <p className="text-sm text-blue-600">Available Credit</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-2xl font-bold text-blue-800">
+                        {balance.creditLimit} BDT
+                      </p>
+                      <Badge variant="secondary">Credit</Badge>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               // SMS in BD Provider Display

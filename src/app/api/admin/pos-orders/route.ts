@@ -22,6 +22,8 @@ import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGate
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
+import { sendSMS } from "@/features/admin/sms/utils/smsService";
+import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import mongoose from "mongoose";
 
 const createPOSOrderSchema = z.object({
@@ -275,6 +277,40 @@ async function handleCreateOrder(request: NextRequest, session: any) {
           pos_session_id: orderData.pos_session_id,
         },
       }).catch(console.error);
+
+      // 🔹 SEND POS ORDER SMS TO CUSTOMER
+      try {
+        if (customer.phone && customer.name) {
+          const formattedPhone = formatPhoneNumber(customer.phone);
+          if (formattedPhone) {
+            const smsResult = await sendSMS({
+              templateKey: "pos_order",
+              phoneNumber: formattedPhone,
+              variables: {
+                customer_name: customer.name,
+                invoice_id: order[0].invoice_id || order[0]._id.toString(),
+                total_amount: finalTotal.toFixed(2).toString(),
+              },
+            });
+
+            if (smsResult.success) {
+              console.log(
+                `✅ POS order SMS sent successfully to ${formattedPhone}`
+              );
+            } else {
+              console.warn(
+                `⚠️ Failed to send POS order SMS: ${smsResult.message}`
+              );
+            }
+          }
+        }
+      } catch (smsError) {
+        console.error(
+          `❌ Error sending POS order SMS for order ${order[0]._id}:`,
+          smsError
+        );
+        // Don't throw - allow order creation to succeed even if SMS fails
+      }
 
       return {
         order: order[0].toJSON(),

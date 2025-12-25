@@ -34,6 +34,7 @@ export async function GET() {
         httpMethod: "GET",
         parameters: "",
         headers: "",
+        clientId: "",
       };
       config = await SMSConfigModel.create(defaultConfig);
     }

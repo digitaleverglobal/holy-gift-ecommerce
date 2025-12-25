@@ -32,6 +32,8 @@ import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { z } from "zod";
 
 import { uploadToSpaces } from "@/lib/uploadToCloud";
+import { sendSMS } from "@/features/admin/sms/utils/smsService";
+import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 
 async function generateInvoiceId(): Promise<string> {
   try {
@@ -820,6 +822,20 @@ export async function POST(request: NextRequest) {
       );
       // Don't fail the order creation if activity logging fails
     }
+
+    // Send order-created SMS to customer (best-effort, non-blocking)
+
+    const formattedPhone = formatPhoneNumber(customerData.phone || "");
+
+    await sendSMS({
+      templateKey: "order_created",
+      phoneNumber: formattedPhone,
+      variables: {
+        customer_name: customerData.name || "",
+        invoice_id: order.invoice_id || order._id.toString(),
+        total_amount: (order.grand_total || 0).toFixed(2).toString(),
+      },
+    });
 
     // Populate order with related data
     const populatedOrder = await OrderModel.findById(order._id)

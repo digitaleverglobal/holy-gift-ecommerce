@@ -564,8 +564,7 @@ export function OrderDetailsPage({
     const packagingNotes = await getLastPackagingNoteForInvoice(
       orderData.invoiceId || ""
     );
-    console.log("Packing note::", packagingNotes);
-    console.log("Order Data:", orderData);
+
     const invoiceData: IPrintInvoiceData = {
       orderNumber: orderData.invoiceId || "N/A",
       invoiceNumber: orderData.invoiceId || "N/A",
