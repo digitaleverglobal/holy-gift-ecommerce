@@ -3,6 +3,7 @@ import { getProductBySlug } from "@/features/admin/products/lib/api/productServi
 import { notFound } from "next/navigation";
 import { getProductCampaignServer } from "@/lib/api/getProductCampaignServer";
 import { ProductLanding } from "@/features/client/product/components/ProductLanding";
+import { RelatedProducts } from "@/features/client/product/components/RelatedProducts";
 
 interface ProductPageProps {
   params: Promise<{
@@ -57,6 +58,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
     <div className="min-h-screen bg-[url('/bg1.jpg')] bg-no-repeat bg-cover">
       <main className="pb-4 bg-white/85">
         <ProductLanding product={product} campaignData={campaignData} />
+        <RelatedProducts
+          currentProductId={product._id}
+          category={
+            typeof product.category_id === "object"
+              ? product.category_id._id
+              : product.category_id
+          }
+        />
       </main>
     </div>
   );

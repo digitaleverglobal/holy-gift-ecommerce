@@ -72,6 +72,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           />
         </div>
         <ProductDetails product={product} campaignData={campaignData} />
+
         <RelatedProducts
           currentProductId={product._id}
           category={
