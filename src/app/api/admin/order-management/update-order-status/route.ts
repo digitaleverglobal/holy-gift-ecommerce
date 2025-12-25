@@ -7,6 +7,7 @@ import { CancelReasonModel } from "@/features/admin/generalSettings/cancelReason
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
+import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import mongoose from "mongoose";
 import {
   AuthenticationError,
@@ -489,6 +490,54 @@ export async function PUT(req: Request) {
       });
     }
 
+    // 🔹 SEND COMPLETED SMS when order is COMPLETED (whether due was paid or not)
+    if (status === "completed") {
+      try {
+        const populatedOrder = await OrderModel.findById(orderId).populate({
+          path: "customer",
+          model: CustomerModel,
+        });
+
+        if (populatedOrder && populatedOrder.customer) {
+          const customer =
+            typeof populatedOrder.customer === "object"
+              ? populatedOrder.customer
+              : null;
+
+          if (customer && "phone" in customer && "name" in customer) {
+            const formattedPhone = formatPhoneNumber(customer.phone);
+            if (formattedPhone) {
+              const smsResult = await sendSMS({
+                templateKey: "order_completed",
+                phoneNumber: formattedPhone,
+                variables: {
+                  customer_name: customer.name,
+                  invoice_id: populatedOrder.invoice_id || orderId,
+                  total_amount:
+                    populatedOrder.grand_total?.toFixed(2).toString() || "0.00",
+                },
+              });
+
+              if (smsResult.success) {
+                console.log(
+                  `✅ Order completed SMS sent successfully to ${formattedPhone}`
+                );
+              } else {
+                console.warn(
+                  `⚠️ Failed to send order completed SMS: ${smsResult.message}`
+                );
+              }
+            }
+          }
+        }
+      } catch (smsError) {
+        console.error(
+          `❌ Error sending order completed SMS for order ${orderId}:`,
+          smsError
+        );
+      }
+    }
+
     // 🔹 1x. HAND DELIVERY COMPLETED LOGIC
     // When order is hand_delivery_completed: reduce stock and mark due amount as paid
     if (status === "hand_delivery_completed") {
@@ -632,9 +681,104 @@ export async function PUT(req: Request) {
           `Order ${orderId} already processed for return - skipping stock restoration`
         );
       }
+
+      // 🔹 SEND RETURNED SMS TO CUSTOMER
+      try {
+        const populatedOrder = await OrderModel.findById(orderId).populate({
+          path: "customer",
+          model: CustomerModel,
+        });
+
+        if (populatedOrder && populatedOrder.customer) {
+          const customer =
+            typeof populatedOrder.customer === "object"
+              ? populatedOrder.customer
+              : null;
+
+          if (customer && "phone" in customer && "name" in customer) {
+            const formattedPhone = formatPhoneNumber(customer.phone);
+            if (formattedPhone) {
+              const smsResult = await sendSMS({
+                templateKey: "order_returned",
+                phoneNumber: formattedPhone,
+                variables: {
+                  customer_name: customer.name,
+                  invoice_id: populatedOrder.invoice_id || orderId,
+                  total_amount:
+                    populatedOrder.grand_total?.toFixed(2).toString() || "0.00",
+                },
+              });
+
+              if (smsResult.success) {
+                console.log(
+                  `✅ Order returned SMS sent successfully to ${formattedPhone}`
+                );
+              } else {
+                console.warn(
+                  `⚠️ Failed to send order returned SMS: ${smsResult.message}`
+                );
+              }
+            }
+          }
+        }
+      } catch (smsError) {
+        console.error(
+          `❌ Error sending order returned SMS for order ${orderId}:`,
+          smsError
+        );
+      }
     }
 
     // 🔹 4. OTHER STATUS-SPECIFIC LOGIC
+
+    // Handle processing status
+    if (status === "processing") {
+      // 🔹 SEND PROCESSING SMS TO CUSTOMER
+      try {
+        const populatedOrder = await OrderModel.findById(orderId).populate({
+          path: "customer",
+          model: CustomerModel,
+        });
+
+        if (populatedOrder && populatedOrder.customer) {
+          const customer =
+            typeof populatedOrder.customer === "object"
+              ? populatedOrder.customer
+              : null;
+
+          if (customer && "phone" in customer && "name" in customer) {
+            const formattedPhone = formatPhoneNumber(customer.phone);
+            if (formattedPhone) {
+              const smsResult = await sendSMS({
+                templateKey: "order_processing",
+                phoneNumber: formattedPhone,
+                variables: {
+                  customer_name: customer.name,
+                  invoice_id: populatedOrder.invoice_id || orderId,
+                  total_amount:
+                    populatedOrder.grand_total?.toFixed(2).toString() || "0.00",
+                },
+              });
+
+              if (smsResult.success) {
+                console.log(
+                  `✅ Order processing SMS sent successfully to ${formattedPhone}`
+                );
+              } else {
+                console.warn(
+                  `⚠️ Failed to send order processing SMS: ${smsResult.message}`
+                );
+              }
+            }
+          }
+        }
+      } catch (smsError) {
+        console.error(
+          `❌ Error sending order processing SMS for order ${orderId}:`,
+          smsError
+        );
+      }
+    }
 
     // Handle hold status with follow-up date
     if (status === "hold") {
@@ -653,11 +797,103 @@ export async function PUT(req: Request) {
       console.log(
         `Order ${orderId} put on hold with follow-up date: ${followUpDate}`
       );
+
+      // 🔹 SEND HOLD SMS TO CUSTOMER
+      try {
+        const populatedOrder = await OrderModel.findById(orderId).populate({
+          path: "customer",
+          model: CustomerModel,
+        });
+
+        if (populatedOrder && populatedOrder.customer) {
+          const customer =
+            typeof populatedOrder.customer === "object"
+              ? populatedOrder.customer
+              : null;
+
+          if (customer && "phone" in customer && "name" in customer) {
+            const formattedPhone = formatPhoneNumber(customer.phone);
+            if (formattedPhone) {
+              const smsResult = await sendSMS({
+                templateKey: "order_hold",
+                phoneNumber: formattedPhone,
+                variables: {
+                  customer_name: customer.name,
+                  invoice_id: populatedOrder.invoice_id || orderId,
+                  total_amount:
+                    populatedOrder.grand_total?.toFixed(2).toString() || "0.00",
+                },
+              });
+
+              if (smsResult.success) {
+                console.log(
+                  `✅ Order hold SMS sent successfully to ${formattedPhone}`
+                );
+              } else {
+                console.warn(
+                  `⚠️ Failed to send order hold SMS: ${smsResult.message}`
+                );
+              }
+            }
+          }
+        }
+      } catch (smsError) {
+        console.error(
+          `❌ Error sending order hold SMS for order ${orderId}:`,
+          smsError
+        );
+      }
     }
 
     // Mark delivery timestamp
     if (status === "delivered" && !order.delivered_at) {
       order.delivered_at = new Date();
+
+      // 🔹 SEND ORDER DELIVERED SMS TO CUSTOMER
+      try {
+        const populatedOrder = await OrderModel.findById(orderId).populate({
+          path: "customer",
+          model: CustomerModel,
+        });
+
+        if (populatedOrder && populatedOrder.customer) {
+          const customer =
+            typeof populatedOrder.customer === "object"
+              ? populatedOrder.customer
+              : null;
+
+          if (customer && "phone" in customer && "name" in customer) {
+            const formattedPhone = formatPhoneNumber(customer.phone);
+            if (formattedPhone) {
+              const smsResult = await sendSMS({
+                templateKey: "order_delivered",
+                phoneNumber: formattedPhone,
+                variables: {
+                  customer_name: customer.name,
+                  invoice_id: populatedOrder.invoice_id || orderId,
+                  total_amount:
+                    populatedOrder.grand_total?.toFixed(2).toString() || "0.00",
+                },
+              });
+
+              if (smsResult.success) {
+                console.log(
+                  `✅ Order delivered SMS sent successfully to ${formattedPhone}`
+                );
+              } else {
+                console.warn(
+                  `⚠️ Failed to send order delivered SMS: ${smsResult.message}`
+                );
+              }
+            }
+          }
+        }
+      } catch (smsError) {
+        console.error(
+          `❌ Error sending order delivered SMS for order ${orderId}:`,
+          smsError
+        );
+      }
     }
 
     // Handle cancellation - restore stock and mark timestamp
@@ -668,6 +904,37 @@ export async function PUT(req: Request) {
         cancelReasonIdType: typeof cancelReasonId,
         cancelNoteType: typeof cancelNote,
       });
+      // Send order cancelled SMS to customer (best-effort)
+
+      const populatedOrder = await OrderModel.findById(orderId).populate({
+        path: "customer",
+        model: CustomerModel,
+      });
+
+      if (populatedOrder && populatedOrder.customer) {
+        const customer =
+          typeof populatedOrder.customer === "object"
+            ? populatedOrder.customer
+            : null;
+
+        if (customer && "phone" in customer && "name" in customer) {
+          const formattedPhone = formatPhoneNumber(customer.phone);
+          if (formattedPhone) {
+            // Try the existing typo key first, then fallback to corrected key
+
+            await sendSMS({
+              templateKey: "order_cancelled",
+              phoneNumber: formattedPhone,
+              variables: {
+                customer_name: customer.name,
+                invoice_id: populatedOrder.invoice_id || orderId,
+                total_amount:
+                  populatedOrder.grand_total?.toFixed(2).toString() || "0.00",
+              },
+            });
+          }
+        }
+      }
 
       // Save cancel reason and note (always update these)
       if (cancelReasonId) {
@@ -734,7 +1001,7 @@ export async function PUT(req: Request) {
               variables: {
                 customer_name: customer.name,
                 invoice_id: populatedOrder.invoice_id || orderId,
-                invoice_due: populatedOrder.due_amount?.toString() || "0",
+                total_amount: populatedOrder.grand_total?.toString() || "0",
               },
             });
 
@@ -761,6 +1028,54 @@ export async function PUT(req: Request) {
     // Handle in_courier status
     if (status === "in_courier" && !order.courier_submitted_at) {
       order.courier_submitted_at = new Date();
+
+      // 🔹 SEND IN COURIER SMS TO CUSTOMER
+      try {
+        const populatedOrder = await OrderModel.findById(orderId).populate({
+          path: "customer",
+          model: CustomerModel,
+        });
+
+        if (populatedOrder && populatedOrder.customer) {
+          const customer =
+            typeof populatedOrder.customer === "object"
+              ? populatedOrder.customer
+              : null;
+
+          if (customer && "phone" in customer && "name" in customer) {
+            const formattedPhone = formatPhoneNumber(customer.phone);
+            if (formattedPhone) {
+              const smsResult = await sendSMS({
+                templateKey: "order_in_courier",
+                phoneNumber: formattedPhone,
+                variables: {
+                  customer_name: customer.name,
+                  invoice_id: populatedOrder.invoice_id || orderId,
+                  total_amount:
+                    populatedOrder.grand_total?.toFixed(2).toString() || "0.00",
+                  courier_invoice:
+                    (populatedOrder as any).courier_inv_id || "Pending",
+                },
+              });
+
+              if (smsResult.success) {
+                console.log(
+                  `✅ Order in courier SMS sent successfully to ${formattedPhone}`
+                );
+              } else {
+                console.warn(
+                  `⚠️ Failed to send order in courier SMS: ${smsResult.message}`
+                );
+              }
+            }
+          }
+        }
+      } catch (smsError) {
+        console.error(
+          `❌ Error sending order in courier SMS for order ${orderId}:`,
+          smsError
+        );
+      }
     }
 
     // 🔹 MAIN ORDER STATUS UPDATE ACTIVITY LOG
