@@ -308,20 +308,45 @@ async function fetchOrdersData(
         }
 
         // Search query filter - trim whitespace to match route.ts
+        // NOTE: customer.* fields require a customer lookup before matching.
+        let needsCustomerLookupForSearch = false;
+        let customerSearchMatch: any = null;
+        let deferredOrderOr: any[] = [];
+        let deferredCustomerOr: any[] = [];
         if (searchParams.query && typeof searchParams.query === "string") {
-          const searchTerm = escapeRegex(searchParams.query.trim());
-          matchConditions.$or = [
+          const rawQuery = searchParams.query.trim();
+          const searchTerm = escapeRegex(rawQuery);
+          const normalizedRaw = rawQuery.replace(/^\+?880/, "");
+          const normalizedTerm = escapeRegex(normalizedRaw);
+
+          // Order-level searchable fields (used in deferred combined match)
+          deferredOrderOr = [
+            { invoice_id: { $regex: searchTerm, $options: "i" } },
+            { shipping_address: { $regex: searchTerm, $options: "i" } },
+          ];
+
+          // Customer-level searchable fields (require lookup)
+          deferredCustomerOr = [
             { "customer.name": { $regex: searchTerm, $options: "i" } },
             { "customer.phone": { $regex: searchTerm, $options: "i" } },
+            { "customer.phone": { $regex: normalizedTerm, $options: "i" } },
             {
               "customer.alternative_phone": {
                 $regex: searchTerm,
                 $options: "i",
               },
             },
-            { invoice_id: { $regex: searchTerm, $options: "i" } },
-            { shipping_address: { $regex: searchTerm, $options: "i" } },
+            {
+              "customer.alternative_phone": {
+                $regex: normalizedTerm,
+                $options: "i",
+              },
+            },
           ];
+
+          // Merge order-level conditions into matchConditions only when we won't defer
+          // If deferred, we'll apply a combined $or after customer lookup
+          needsCustomerLookupForSearch = true;
         }
 
         // Order amount filters - improved logic to match route.ts
@@ -463,9 +488,42 @@ async function fetchOrdersData(
 
         // Add match stage if there are any conditions
         if (Object.keys(matchConditions).length > 0) {
-          pipeline.push({
-            $match: matchConditions,
-          });
+          // If we need a customer lookup for search, avoid applying the $or early
+          // because it may contain order/customer search conditions that require lookup.
+          const earlyMatch = { ...matchConditions };
+          if (needsCustomerLookupForSearch && earlyMatch.$or) {
+            delete earlyMatch.$or;
+          }
+          if (Object.keys(earlyMatch).length > 0) {
+            pipeline.push({ $match: earlyMatch });
+          }
+        }
+
+        // If search requires customer fields, lookup customer and apply combined match now
+        if (needsCustomerLookupForSearch) {
+          const combinedOr = [
+            ...(deferredCustomerOr || []),
+            ...(deferredOrderOr || []),
+          ];
+          pipeline.push(
+            {
+              $lookup: {
+                from: "customers",
+                localField: "customer",
+                foreignField: "_id",
+                as: "customer",
+                pipeline: [
+                  { $project: { phone: 1, alternative_phone: 1, name: 1 } },
+                ],
+              },
+            },
+            {
+              $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
+            },
+            {
+              $match: combinedOr.length > 0 ? { $or: combinedOr } : {},
+            }
+          );
         }
 
         // 🎯 COURIER SUCCESS RATE FILTER (match route.ts behavior)

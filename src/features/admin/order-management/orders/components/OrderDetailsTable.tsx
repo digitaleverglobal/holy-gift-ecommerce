@@ -124,24 +124,38 @@ export function OrderDetailsTable({
   }, [searchParams, setSearchValue, setQuery]);
 
   // Debounced search: Update URL and store when local search value changes
+  const debounceTimer = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  const flushSearch = (value?: string) => {
+    const q = (value ?? localSearchValue).trim();
+
+    // clear any pending timer
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current as unknown as number);
+      debounceTimer.current = null;
+    }
+
+    setSearchValue(q);
+    const params = new URLSearchParams(window.location.search);
+    if (q) {
+      params.set("query", q);
+    } else {
+      params.delete("query");
+    }
+    params.set("page", "1");
+    router.replace(`?${params.toString()}`);
+  };
+
+  // Replace effect-based debounce with explicit debounce inside input handler.
   useEffect(() => {
-    const handler = setTimeout(() => {
-      // Update the store state (for other components)
-      setSearchValue(localSearchValue);
-
-      // Update URL parameters
-      const params = new URLSearchParams(window.location.search);
-      if (localSearchValue.trim()) {
-        params.set("query", localSearchValue.trim());
-      } else {
-        params.delete("query");
+    return () => {
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current as unknown as number);
+        debounceTimer.current = null;
       }
-      params.set("page", "1"); // Reset to page 1 when searching
-      router.replace(`?${params.toString()}`);
-    }, 500); // 500ms debounce delay
-
-    return () => clearTimeout(handler);
-  }, [localSearchValue, router, setSearchValue]);
+    };
+  }, []);
 
   // Handle limit changes - update URL and reset to page 1
   useEffect(() => {
@@ -154,6 +168,23 @@ export function OrderDetailsTable({
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setLocalSearchValue(value); // Update local state immediately for UI responsiveness
+
+    // clear previous timer
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current as unknown as number);
+      debounceTimer.current = null;
+    }
+
+    // If cleared, flush immediately
+    if (!value || value.trim().length === 0) {
+      flushSearch("");
+      return;
+    }
+
+    // Set new debounce
+    debounceTimer.current = setTimeout(() => {
+      flushSearch(value);
+    }, 800);
   };
 
   // Custom copy handler with visual feedback using utility
@@ -1380,6 +1411,10 @@ Due: ${row.original.due_amount}
                 placeholder="Search orders..."
                 value={localSearchValue}
                 onChange={handleSearchChange}
+                onBlur={() => flushSearch()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") flushSearch();
+                }}
                 className="max-w-60 bg-white sm:focus-visible:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none pr-8"
               />
               {/* Show loading indicator when there's a pending search */}
