@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { ProductCard } from "./ProductCard";
 
 interface RelatedProductsProps {
   currentProductId: string;
@@ -15,14 +16,22 @@ interface RelatedProductsProps {
 }
 
 interface Product {
-  id: string;
-  name: string;
+  _id: string;
+  title: string;
   slug: string;
-  basePrice: number;
+  regular_price: number;
+  special_price?: number;
+  is_campaigned_product: boolean;
   images: string[];
-  rating: number;
-  reviewCount: number;
-  variants?: any[]; // Make variants optional
+  category_id:
+    | {
+        _id: string;
+        title: string;
+        slug: string;
+      }
+    | string;
+  status: "active" | "inactive";
+  created_at: string;
 }
 
 export function RelatedProducts({
@@ -32,6 +41,11 @@ export function RelatedProducts({
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
+  console.log("RelatedProducts component props:", {
+    currentProductId,
+    category,
+  });
+
   useEffect(() => {
     const fetchRelatedProducts = async () => {
       try {
@@ -40,10 +54,14 @@ export function RelatedProducts({
         const categoriesResponse = await fetch("/api/admin/category");
         const categoriesResult = await categoriesResponse.json();
 
+        console.log("Fetched categories:", categoriesResult);
+
         if (categoriesResult.success && categoriesResult.data?.categories) {
           const targetCategory = categoriesResult.data.categories.find(
-            (cat: any) => cat.title.toLowerCase() === category.toLowerCase()
+            (cat: any) => cat._id === category
           );
+
+          console.log("Target category found:", targetCategory);
 
           if (targetCategory) {
             // Fetch products from the same category using admin products API
@@ -58,18 +76,7 @@ export function RelatedProducts({
                 .filter(
                   (product: any) => product._id.toString() !== currentProductId
                 )
-                .slice(0, 4)
-                .map((product: any) => ({
-                  id: product._id.toString(),
-                  name: product.title,
-                  slug: product.slug,
-                  basePrice: product.regular_price,
-                  images: product.images || [],
-                  rating: 4.5, // Default rating since it's not in the admin API
-                  reviewCount: 0, // Default review count since it's not in the admin API
-                  variants: product.variants || [],
-                }));
-
+                .slice(0, 4);
               setRelatedProducts(transformedProducts);
             }
           }
@@ -110,67 +117,7 @@ export function RelatedProducts({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {relatedProducts.map((product, index) => (
-            <motion.div
-              key={product.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
-              viewport={{ once: true }}
-              whileHover={{ y: -5 }}
-            >
-              <Card className="group overflow-hidden border-0 shadow-sm hover:shadow-lg transition-all duration-300">
-                <CardContent className="p-0">
-                  <div className="relative overflow-hidden">
-                    <Link href={`/products/${product.slug}`}>
-                      <img
-                        src={
-                          getFullUrl(product.images?.[0]) || "/placeholder.svg"
-                        }
-                        alt={product.name}
-                        className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </Link>
-                    {product.variants && product.variants.length > 1 && (
-                      <Badge className="absolute top-3 left-3 bg-accent text-accent-foreground">
-                        {product.variants.length} variants
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="p-4">
-                    <div className="flex items-center mb-2">
-                      <div className="flex items-center">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`w-4 h-4 ${
-                              i < Math.floor(product.rating)
-                                ? "text-yellow-400 fill-current"
-                                : "text-gray-300"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      <span className="text-sm text-muted-foreground ml-2">
-                        ({product.reviewCount})
-                      </span>
-                    </div>
-                    <Link href={`/products/${product.slug}`}>
-                      <h3 className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors line-clamp-2">
-                        {product.name}
-                      </h3>
-                    </Link>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xl font-bold text-foreground">
-                        ${product.basePrice}
-                      </span>
-                      <Button asChild size="sm" variant="outline">
-                        <Link href={`/products/${product.slug}`}>View</Link>
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
+            <ProductCard key={product._id} product={product} index={index} />
           ))}
         </div>
       </div>
