@@ -56,6 +56,8 @@ export function OrderDetailsPage({
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
 
+  console.log("OrderDetailsPage received orderData:", orderData);
+
   // State for tracking product updates
   const [productUpdates, setProductUpdates] = useState<
     Record<string, IOrderProductUpdate>

@@ -119,6 +119,8 @@ export async function GET(
       })
       .lean();
 
+    console.log("Fetched order:", order);
+
     if (!order) {
       throw new NotFoundError("Order not found");
     }
@@ -214,20 +216,28 @@ export async function GET(
     let customerCancelledOrders = 0;
 
     if (customerId) {
-      // Count total orders for this customer
-      customerTotalOrders = await OrderModel.countDocuments({
-        customer: customerId,
-      });
+      // Build a more robust matcher: include orders linked by customer _id
+      // OR orders that carry the same phone at the top-level or in embedded customer
+      const phone = customerPhone || (order.customer as any)?.phone || null;
+
+      const baseOr: any[] = [{ customer: customerId }];
+      if (phone) {
+        baseOr.push({ phone });
+        baseOr.push({ "customer.phone": phone });
+      }
+
+      // Count total orders for this customer (by _id or phone fallback)
+      customerTotalOrders = await OrderModel.countDocuments({ $or: baseOr });
 
       // Count completed/delivered orders for this customer
       customerCompletedOrders = await OrderModel.countDocuments({
-        customer: customerId,
+        $or: baseOr,
         order_status: { $in: ["delivered", "completed"] },
       });
 
       // Count cancelled orders for this customer
       customerCancelledOrders = await OrderModel.countDocuments({
-        customer: customerId,
+        $or: baseOr,
         order_status: "cancelled",
       });
     }
@@ -361,8 +371,17 @@ export async function GET(
           order.shipping_address || (order.customer as any)?.address || "",
         district: order.district || (order.customer as any)?.district || "",
         thana: order.thana || "",
-        totalOrders: (order.customer as any)?.total_order || 0,
-        completedDelivered: (order.customer as any)?.total_completed_order || 0,
+        // Prefer freshly computed count from orders table (customerTotalOrders)
+        totalOrders:
+          typeof customerTotalOrders === "number" && customerTotalOrders >= 0
+            ? customerTotalOrders
+            : (order.customer as any)?.total_order || 0,
+        // Prefer freshly computed completed/delivered count when available
+        completedDelivered:
+          typeof customerCompletedOrders === "number" &&
+          customerCompletedOrders >= 0
+            ? customerCompletedOrders
+            : (order.customer as any)?.total_completed_order || 0,
         orderSource: (order.order_source as any)?.name || "",
         orderTag: (order.order_tag as any)?._id?.toString() || "",
         customerTag:
