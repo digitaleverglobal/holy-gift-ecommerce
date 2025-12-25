@@ -450,7 +450,7 @@ const IncompleOrderTable = ({
   page: number;
   employee: IOrderSelectorProps[];
 }) => {
-  const limitOptions = [1, 2, 3, 4, 5, 6, 10, 25, 50, 100];
+  const limitOptions = [1, 2, 3, 4, 5, 6, 10, 25, 50, 100, 200, 300, 400, 500];
   const searchParams = useSearchParams();
   const {
     setQuery,
