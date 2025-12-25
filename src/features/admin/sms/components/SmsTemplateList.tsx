@@ -4,6 +4,7 @@ import React, { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { ISmsTemplate } from "../types/smsTemplate.types";
 import { updateSmsTemplate } from "../lib/api/smsTemplateClient";
 import { useRouter } from "next/navigation";
@@ -36,7 +37,7 @@ export default function SmsTemplateList({
       try {
         const { _id, edited, ...payload } = template;
         await updateSmsTemplate(_id!, payload);
-        toast.success("✅ Template updated");
+        toast.success("Template updated");
         setTemplateStates((prev) =>
           prev.map((t) => (t._id === id ? { ...t, edited: false } : t))
         );
@@ -74,13 +75,14 @@ export default function SmsTemplateList({
                   <span>Type:</span>
                   <Input
                     value={template.type || ""}
-                    onChange={(e) =>
-                      handleChange(template._id!, "type", e.target.value)
-                    }
-                    className="bg-white"
+                    // onChange={(e) =>
+                    //   handleChange(template._id!, "type", e.target.value)
+                    // }
+                    disabled
+                    className="bg-gray-100 cursor-not-allowed"
                   />
                 </div>
-                <div className="flex  gap-2 flex-shrink-0">
+                <div className="flex  gap-2 flex-shrink-0 items-center">
                   <Button
                     variant={template.enabled ? "destructive" : "default"}
                     onClick={() =>
@@ -108,7 +110,17 @@ export default function SmsTemplateList({
                   }
                   className="bg-white h-24"
                 />
-                <div className="">
+                <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
+                  <Badge
+                    variant={template.enabled ? "default" : "destructive"}
+                    className={`text-xs ${
+                      template.enabled
+                        ? "bg-green-200 text-green-800"
+                        : "bg-red-200 text-red-800"
+                    } `}
+                  >
+                    Current Status: {template.enabled ? "Enabled" : "Disabled"}
+                  </Badge>
                   <span className="bg-red-200 rounded-2xl px-2">
                     {template.usage_count || 0}
                   </span>{" "}

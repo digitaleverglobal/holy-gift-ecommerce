@@ -5,6 +5,7 @@ export enum SMSProvider {
   BULK_SMS_BD = "BULK_SMS_BD",
   SMS_IN_BD = "SMS_IN_BD",
   REVE_SMS = "REVE_SMS",
+  SMSQ = "SMSQ",
   CUSTOM = "CUSTOM",
 }
 
@@ -42,6 +43,13 @@ export interface IReveSMSConfig extends ISMSConfigBase {
   senderId: string;
 }
 
+export interface ISMSQConfig extends ISMSConfigBase {
+  provider: SMSProvider.SMSQ;
+  apiKey: string;
+  clientId: string;
+  senderId: string;
+}
+
 export interface ICustomSMSConfig extends ISMSConfigBase {
   provider: SMSProvider.CUSTOM;
   apiUrl: string;
@@ -58,4 +66,5 @@ export type ISMSConfig =
   | IBulkSMSBDConfig
   | ISMSInBDConfig
   | IReveSMSConfig
+  | ISMSQConfig
   | ICustomSMSConfig;

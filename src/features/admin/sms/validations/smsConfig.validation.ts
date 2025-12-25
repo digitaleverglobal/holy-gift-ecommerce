@@ -35,6 +35,15 @@ export const SMSConfigZod = z.discriminatedUnion("provider", [
     senderId: z.string(),
   }),
   z.object({
+    provider: z.literal(SMSProvider.SMSQ),
+    enabled: z.boolean(),
+    sendFollowupSMS: z.boolean().optional(),
+    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+    apiKey: z.string(),
+    clientId: z.string(),
+    senderId: z.string(),
+  }),
+  z.object({
     provider: z.literal(SMSProvider.CUSTOM),
     enabled: z.boolean(),
     sendFollowupSMS: z.boolean().optional(),
@@ -126,6 +135,16 @@ export const updateSMSConfigSchema = z.discriminatedUnion("provider", [
     receive_sms_number: z.string().min(1, "Receive SMS number is required"),
     apiKey: z.string(),
     secretKey: z.string(),
+    senderId: z.string(),
+  }),
+  z.object({
+    _id: z.string(),
+    provider: z.literal(SMSProvider.SMSQ),
+    enabled: z.boolean(),
+    sendFollowupSMS: z.boolean().optional(),
+    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+    apiKey: z.string(),
+    clientId: z.string(),
     senderId: z.string(),
   }),
   z.object({
