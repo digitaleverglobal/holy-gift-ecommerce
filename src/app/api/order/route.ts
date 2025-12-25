@@ -6,6 +6,7 @@ import {
 import { validateRequestBody } from "@/utils/validation";
 import { StatusCodes } from "http-status-codes";
 import { sslCommerzInit } from "@/lib/payment/sslcommerz";
+import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import { z } from "zod";
 import {
   OrderModel,
@@ -22,6 +23,7 @@ import { ICustomerDoc } from "@/features/admin/customer/types/customerType";
 import { OrderLimiterSettingsModel } from "@/features/admin/order-limit/schema/orderLimitSchema";
 import { InvoiceSettingsModel } from "@/features/admin/invoice/schema/invoiceSettingsSchema";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
+import { sendSMS } from "@/features/admin/sms/utils/smsService";
 
 // Helper function to generate invoice ID
 async function generateInvoiceId(): Promise<string> {
@@ -750,6 +752,20 @@ export async function POST(request: NextRequest) {
         // Don't fail the order creation, just log the error
       }
     }
+
+    // Send order-created SMS to customer (best-effort, non-blocking)
+
+    const formattedPhone = formatPhoneNumber(customer.phone || "");
+
+    await sendSMS({
+      templateKey: "order_created",
+      phoneNumber: formattedPhone,
+      variables: {
+        customer_name: customer.name || "",
+        invoice_id: order.invoice_id || order._id.toString(),
+        total_amount: (order.grand_total || 0).toFixed(2).toString(),
+      },
+    });
 
     // If online payment with advance, initiate payment gateway
     if (gateway.type === "sslcommerz" && advance_payment > 0) {

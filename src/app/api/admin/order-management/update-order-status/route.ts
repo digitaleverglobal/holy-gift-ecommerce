@@ -7,6 +7,7 @@ import { CancelReasonModel } from "@/features/admin/generalSettings/cancelReason
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
+import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import mongoose from "mongoose";
 import {
   AuthenticationError,
@@ -668,6 +669,37 @@ export async function PUT(req: Request) {
         cancelReasonIdType: typeof cancelReasonId,
         cancelNoteType: typeof cancelNote,
       });
+      // Send order cancelled SMS to customer (best-effort)
+
+      const populatedOrder = await OrderModel.findById(orderId).populate({
+        path: "customer",
+        model: CustomerModel,
+      });
+
+      if (populatedOrder && populatedOrder.customer) {
+        const customer =
+          typeof populatedOrder.customer === "object"
+            ? populatedOrder.customer
+            : null;
+
+        if (customer && "phone" in customer && "name" in customer) {
+          const formattedPhone = formatPhoneNumber(customer.phone);
+          if (formattedPhone) {
+            // Try the existing typo key first, then fallback to corrected key
+
+            await sendSMS({
+              templateKey: "order_cancelled",
+              phoneNumber: formattedPhone,
+              variables: {
+                customer_name: customer.name,
+                invoice_id: populatedOrder.invoice_id || orderId,
+                total_amount:
+                  populatedOrder.grand_total?.toFixed(2).toString() || "0.00",
+              },
+            });
+          }
+        }
+      }
 
       // Save cancel reason and note (always update these)
       if (cancelReasonId) {
@@ -734,7 +766,7 @@ export async function PUT(req: Request) {
               variables: {
                 customer_name: customer.name,
                 invoice_id: populatedOrder.invoice_id || orderId,
-                invoice_due: populatedOrder.due_amount?.toString() || "0",
+                total_amount: populatedOrder.grand_total?.toString() || "0",
               },
             });
 

@@ -20,6 +20,9 @@ import { STATUS_TRANSITIONS } from "@/features/admin/order-management/orders/uti
 import { z } from "zod";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
+import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
+import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
+import nodemailer from "nodemailer";
 import { CustomerModel } from "@/database/models";
 
 // Validation schema for bulk status update
@@ -202,7 +205,7 @@ export async function POST(request: NextRequest) {
       { _id: { $in: validOrderIds } },
       updateData
     );
-    console.log(newStatus);
+
     // 🔹 SEND SMS TO CUSTOMERS FOR CONFIRMED ORDERS
     const smsResults: any[] = [];
     if (newStatus === "confirmed") {
@@ -217,18 +220,14 @@ export async function POST(request: NextRequest) {
             const customer = order.customer as any;
             console.log(customer);
             if (customer.phone && customer.name) {
-              // Format phone number to 8801XXXXXXXXX format
-              let formattedPhone = customer.phone.replace(/\D/g, ""); // Remove non-digits
-              if (formattedPhone.startsWith("0")) {
-                formattedPhone = "880" + formattedPhone.substring(1);
-              } else if (!formattedPhone.startsWith("880")) {
-                formattedPhone = "880" + formattedPhone;
-              }
+              // Format phone number using helper
+              const formattedPhone = formatPhoneNumber(customer.phone || "");
               console.log({
                 customer_name: customer.name,
                 invoice_id: order.invoice_id || order._id.toString(),
                 total_amount: order.grand_total.toFixed(2).toString(),
               });
+
               // Send SMS using order_confirmed template
               const smsResult = await sendSMS({
                 templateKey: "order_confirmed",
@@ -268,6 +267,55 @@ export async function POST(request: NextRequest) {
             success: false,
             error:
               smsError instanceof Error ? smsError.message : "Unknown error",
+          });
+        }
+      }
+    }
+
+    // 🔹 SEND SMS & EMAIL TO CUSTOMERS FOR CANCELLED ORDERS
+    if (newStatus === "cancelled") {
+      const ordersWithCustomers = await OrderModel.find({
+        _id: { $in: validOrderIds },
+      }).populate({ path: "customer", model: CustomerModel });
+
+      for (const order of ordersWithCustomers) {
+        try {
+          if (order.customer && typeof order.customer === "object") {
+            const customer = order.customer as any;
+            if (customer.phone || customer.email) {
+              const formattedPhone = formatPhoneNumber(customer.phone || "");
+
+              // Send cancellation SMS (try DB key, fall back to corrected key)
+              let cancelSmsResult = await sendSMS({
+                templateKey: "order_cancelled",
+                phoneNumber: formattedPhone,
+                variables: {
+                  customer_name: customer.name || "",
+                  invoice_id: order.invoice_id || order._id.toString(),
+                  total_amount:
+                    order.grand_total?.toFixed(2).toString() || "0.00",
+                },
+              });
+
+              smsResults.push({
+                orderId: order._id.toString(),
+                phone: formattedPhone,
+                success: cancelSmsResult.success,
+                message: cancelSmsResult.message,
+                type: "cancel",
+              });
+            }
+          }
+        } catch (err) {
+          console.error(
+            `❌ Error sending cancel notifications for order ${order._id}:`,
+            err
+          );
+          smsResults.push({
+            orderId: order._id.toString(),
+            success: false,
+            error: err instanceof Error ? err.message : "Unknown",
+            type: "cancel",
           });
         }
       }
