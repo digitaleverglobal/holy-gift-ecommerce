@@ -10,60 +10,569 @@ import {
 } from "../types";
 import { allCourierStatus } from "../utils/constant";
 
-export const getOrderSourcesCount = async () => {
+export const getOrderSourcesCount = async (
+  queryString?: string | Record<string, any>
+) => {
   await connectToDatabase();
 
-  // Get all order sources
+  // Normalize query params
+  let params: Record<string, string | undefined> = {};
+  if (typeof queryString === "string") {
+    const sp = new URLSearchParams(queryString);
+    sp.forEach((v, k) => (params[k] = v));
+  } else if (queryString && typeof queryString === "object") {
+    params = { ...(queryString as Record<string, any>) };
+  }
+
+  // Get all active order sources
   const orderSources = await OrderSourceModel.find({
     is_active: { $ne: false },
   })
     .lean()
     .exec();
 
-  // Convert _id to string for each source and clean up the data
   const cleanedOrderSources = orderSources.map((source) => {
-    const cleanedSource = { ...source };
-
-    // Ensure _id is a string
-    if (cleanedSource._id) {
-      cleanedSource._id = cleanedSource._id.toString();
-    }
-
-    // Remove any MongoDB-specific fields that might cause serialization issues
-    // delete cleanedSource.__v;
-
+    const cleanedSource = { ...source } as any;
+    if (cleanedSource._id) cleanedSource._id = cleanedSource._id.toString();
     return cleanedSource;
   });
 
-  // Get order counts for each source
-  const sourceIds = cleanedOrderSources.map((source) => source._id);
+  const sourceIds = cleanedOrderSources.map((s) => s._id).filter(Boolean);
 
-  const orderCounts = await OrderModel.aggregate([
-    {
-      $match: {
-        order_source: {
-          $in: sourceIds.map((id) => new mongoose.Types.ObjectId(id)),
+  // Build match conditions from query params
+  const match: Record<string, any> = {};
+
+  // Date range
+  if (params.from || params.to) {
+    const from = params.from
+      ? new Date(decodeURIComponent(params.from))
+      : new Date(0);
+    const to = params.to ? new Date(decodeURIComponent(params.to)) : new Date();
+    match.createdAt = { $gte: from, $lte: to };
+  }
+
+  // Duplicate orders
+  // Duplicate orders: only filter when true; when false or absent include all
+  if (params.duplicateOrder === "true") {
+    match.is_duplicate = true;
+  }
+
+  // District filter
+  if (params.district && params.district !== "All District") {
+    match.district = { $regex: params.district, $options: "i" };
+  }
+
+  // Thana filter
+  if (params.thana) {
+    match.thana = { $regex: params.thana, $options: "i" };
+  }
+
+  // Order status added at filter
+  if (params.orderStatusAddedAtFrom || params.orderStatusAddedAtTo) {
+    match.order_status_added_at = {};
+    if (params.orderStatusAddedAtFrom) {
+      match.order_status_added_at.$gte = new Date(
+        decodeURIComponent(String(params.orderStatusAddedAtFrom))
+      );
+    }
+    if (params.orderStatusAddedAtTo) {
+      match.order_status_added_at.$lte = new Date(
+        decodeURIComponent(String(params.orderStatusAddedAtTo))
+      );
+    }
+  }
+
+  // Employee filter: support single id, comma-separated ids, or 'unassigned'
+  if (params.employee) {
+    const empParam = String(params.employee);
+    if (empParam === "unassigned") {
+      match.$or = match.$or || [];
+      match.$or.push(
+        { assigned_to: { $exists: false } },
+        { assigned_to: null }
+      );
+    } else if (empParam.includes(",")) {
+      const ids = empParam
+        .split(",")
+        .map((id) => id.trim())
+        .map((id) => {
+          try {
+            return new mongoose.Types.ObjectId(id);
+          } catch {
+            return id;
+          }
+        });
+      match.assigned_to = { $in: ids };
+    } else {
+      try {
+        match.assigned_to = new mongoose.Types.ObjectId(empParam);
+      } catch {
+        match.assigned_to = empParam;
+      }
+    }
+  }
+
+  // Courier status (comma separated)
+  if (params.courierStatus) {
+    const arr = String(params.courierStatus)
+      .split(",")
+      .map((s) => s.trim());
+    match.courier_status = { $in: arr };
+  }
+
+  // Order amount filters
+  if (params.orderAmountMin || params.orderAmountMax) {
+    match.grand_total = {};
+    if (params.orderAmountMin) {
+      const minAmount = parseFloat(String(params.orderAmountMin));
+      if (!isNaN(minAmount)) match.grand_total.$gte = minAmount;
+    }
+    if (params.orderAmountMax) {
+      const maxAmount = parseFloat(String(params.orderAmountMax));
+      if (!isNaN(maxAmount)) match.grand_total.$lte = maxAmount;
+    }
+  }
+
+  // Progress status filter
+  if (params.progressStatus && params.progressStatus !== "all") {
+    const now = new Date();
+    const currentTime = now.getTime();
+    const tenHoursAgo = new Date(currentTime - 10 * 60 * 60 * 1000);
+
+    if (params.progressStatus === "need-action") {
+      match.$expr = {
+        $eq: [
+          {
+            $dateToString: {
+              format: "%Y-%m-%d %H:%M:%S",
+              date: "$createdAt",
+            },
+          },
+          {
+            $dateToString: {
+              format: "%Y-%m-%d %H:%M:%S",
+              date: "$updatedAt",
+            },
+          },
+        ],
+      };
+    } else if (params.progressStatus === "normal") {
+      match.$expr = {
+        $and: [
+          {
+            $ne: [
+              {
+                $dateToString: {
+                  format: "%Y-%m-%d %H:%M:%S",
+                  date: "$createdAt",
+                },
+              },
+              {
+                $dateToString: {
+                  format: "%Y-%m-%d %H:%M:%S",
+                  date: "$updatedAt",
+                },
+              },
+            ],
+          },
+          { $gte: ["$updatedAt", tenHoursAgo] },
+        ],
+      };
+    } else if (params.progressStatus === "poor") {
+      match.$expr = {
+        $and: [
+          {
+            $ne: [
+              {
+                $dateToString: {
+                  format: "%Y-%m-%d %H:%M:%S",
+                  date: "$createdAt",
+                },
+              },
+              {
+                $dateToString: {
+                  format: "%Y-%m-%d %H:%M:%S",
+                  date: "$updatedAt",
+                },
+              },
+            ],
+          },
+          { $lt: ["$updatedAt", tenHoursAgo] },
+        ],
+      };
+    }
+  }
+
+  // Print status filter
+  if (params.printStatus) {
+    if (params.printStatus === "printed") {
+      match.is_printed = true;
+    } else if (params.printStatus === "not_printed") {
+      match.is_printed = { $ne: true };
+    }
+    // 'all' or other values mean no filter
+  }
+
+  // Courier filter (orderCourier) - support single or comma-separated, ignore 'All Courier' or 'all', case-insensitive
+  if (
+    params.orderCourier &&
+    params.orderCourier !== "All Courier" &&
+    params.orderCourier !== "all"
+  ) {
+    const arr = String(params.orderCourier)
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (arr.length === 1) {
+      const escapeRegExp = (s: string) =>
+        s.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&");
+      match.courier = { $regex: new RegExp(`^${escapeRegExp(arr[0])}$`, "i") };
+    } else if (arr.length > 1) {
+      const escapeRegExp = (s: string) =>
+        s.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&");
+      match.courier = {
+        $in: arr.map((t) => new RegExp(`^${escapeRegExp(t)}$`, "i")),
+      };
+    }
+  }
+
+  // Payment status
+  if (params.paymentStatus && params.paymentStatus !== "all") {
+    match.payment_status = params.paymentStatus;
+  }
+
+  // Order tag (support comma-separated, ignore 'all', case-insensitive)
+  if (params.orderTag && params.orderTag !== "all") {
+    const tags =
+      typeof params.orderTag === "string"
+        ? params.orderTag.split(",")
+        : (params.orderTag as any[]);
+    const cleaned = (tags || [])
+      .map((t: any) => String(t).trim())
+      .filter((t: string) => t.length > 0);
+    if (cleaned.length > 0) {
+      // Escape for regex
+      const escapeRegExp = (s: string) =>
+        s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      match.order_tag = {
+        $in: cleaned.map(
+          (t: string) => new RegExp(`^${escapeRegExp(t)}$`, "i")
+        ),
+      };
+    }
+  }
+
+  // 'ref' param maps to order_status filter (e.g. ref=in_courier)
+  if (params.ref && params.ref !== "all") {
+    const refs = String(params.ref)
+      .split(",")
+      .map((s) => s.trim());
+    if (refs.length === 1) {
+      match.order_status = refs[0];
+    } else {
+      match.order_status = { $in: refs };
+    }
+  }
+
+  // If we have source ids, restrict to those sources
+  // If `orderSource` param provided, respect it (single id or comma-separated)
+  if (params.orderSource) {
+    const src = String(params.orderSource);
+    const srcArr = src
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const mapped = srcArr.map((id) => {
+      try {
+        return new mongoose.Types.ObjectId(id);
+      } catch {
+        return id;
+      }
+    });
+    if (mapped.length === 1) {
+      match.order_source = mapped[0];
+    } else if (mapped.length > 1) {
+      match.order_source = { $in: mapped };
+    }
+  } else if (sourceIds.length > 0) {
+    match.order_source = {
+      $in: sourceIds
+        .filter((id) => id)
+        .map((id) => {
+          try {
+            return new mongoose.Types.ObjectId(id);
+          } catch {
+            return id;
+          }
+        }),
+    };
+  }
+
+  // Aggregation to count orders per source respecting filters
+  const pipeline: any[] = [];
+
+  // PRODUCT filter (if productIds provided - requires items lookup)
+  const productFilterStages: any[] = [];
+  if (params.productIds) {
+    const productIds = (
+      typeof params.productIds === "string"
+        ? params.productIds.split(",")
+        : (params.productIds as string[])
+    )
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .map((id) => {
+        try {
+          return new mongoose.Types.ObjectId(id);
+        } catch {
+          return id;
+        }
+      });
+
+    if (productIds.length > 0) {
+      productFilterStages.push(
+        {
+          $lookup: {
+            from: "orderitems",
+            localField: "_id",
+            foreignField: "order_id",
+            as: "items",
+            pipeline: [
+              {
+                $lookup: {
+                  from: "productvariants",
+                  localField: "product_variant_id",
+                  foreignField: "_id",
+                  as: "product_variant_id",
+                  pipeline: [
+                    {
+                      $lookup: {
+                        from: "products",
+                        localField: "product_id",
+                        foreignField: "_id",
+                        as: "product_id",
+                        pipeline: [{ $project: { _id: 1 } }],
+                      },
+                    },
+                    {
+                      $unwind: {
+                        path: "$product_id",
+                        preserveNullAndEmptyArrays: true,
+                      },
+                    },
+                    { $project: { product_id: 1 } },
+                  ],
+                },
+              },
+              {
+                $unwind: {
+                  path: "$product_variant_id",
+                  preserveNullAndEmptyArrays: true,
+                },
+              },
+            ],
+          },
         },
-        // order_status: { $ne: "cancelled" }, // Optional filter
-      },
-    },
-    {
-      $group: {
-        _id: "$order_source",
-        count: { $sum: 1 },
-      },
-    },
-  ]).exec();
+        {
+          $match: {
+            "items.product_variant_id.product_id._id": { $in: productIds },
+          },
+        }
+      );
+    }
+  }
 
-  // Create map of source ID to count (ensure _id is string)
-  const countMap = new Map();
-  orderCounts.forEach((item) => {
-    countMap.set(item._id.toString(), item.count);
+  // NOTE filter (if noteAddedAtFrom/noteAddedAtTo provided)
+  const noteFilterStages: any[] = [];
+  if (params.noteAddedAtFrom || params.noteAddedAtTo) {
+    const noteFrom = params.noteAddedAtFrom
+      ? new Date(decodeURIComponent(String(params.noteAddedAtFrom)))
+      : new Date(0);
+    const noteTo = params.noteAddedAtTo
+      ? new Date(decodeURIComponent(String(params.noteAddedAtTo)))
+      : new Date();
+
+    noteFilterStages.push(
+      {
+        $lookup: {
+          from: "ordernotes",
+          let: { orderId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$order_id", "$$orderId"] },
+                note_type: "staff_note",
+                status: "active",
+                createdAt: {
+                  $gte: noteFrom,
+                  $lte: noteTo,
+                },
+              },
+            },
+            { $limit: 1 },
+          ],
+          as: "has_staff_note_in_range",
+        },
+      },
+      {
+        $match: {
+          $expr: { $gt: [{ $size: "$has_staff_note_in_range" }, 0] },
+        },
+      },
+      { $project: { has_staff_note_in_range: 0 } }
+    );
+  }
+
+  if (params.customerLevel && params.customerLevel !== "all") {
+    // Apply base match first
+    pipeline.push({ $match: match });
+
+    if (productFilterStages.length) pipeline.push(...productFilterStages);
+
+    // Lookup minimal customer fields to compute customer level
+    pipeline.push({
+      $lookup: {
+        from: "customers",
+        localField: "customer",
+        foreignField: "_id",
+        as: "customer",
+        pipeline: [
+          { $project: { total_completed_order: 1, cancelled_orders: 1 } },
+        ],
+      },
+    });
+    if (noteFilterStages.length) pipeline.push(...noteFilterStages);
+
+    pipeline.push({
+      $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
+    });
+
+    pipeline.push({
+      $addFields: {
+        customer_level: {
+          $cond: [
+            {
+              $and: [
+                {
+                  $eq: [{ $ifNull: ["$customer.total_completed_order", 0] }, 0],
+                },
+                { $gte: [{ $ifNull: ["$customer.cancelled_orders", 0] }, 3] },
+              ],
+            },
+            -1,
+            {
+              $cond: [
+                {
+                  $gte: [
+                    { $ifNull: ["$customer.total_completed_order", 0] },
+                    11,
+                  ],
+                },
+                4,
+                {
+                  $cond: [
+                    {
+                      $gte: [
+                        { $ifNull: ["$customer.total_completed_order", 0] },
+                        6,
+                      ],
+                    },
+                    3,
+                    {
+                      $cond: [
+                        {
+                          $and: [
+                            {
+                              $gte: [
+                                {
+                                  $ifNull: [
+                                    "$customer.total_completed_order",
+                                    0,
+                                  ],
+                                },
+                                2,
+                              ],
+                            },
+                            {
+                              $lte: [
+                                {
+                                  $ifNull: [
+                                    "$customer.total_completed_order",
+                                    0,
+                                  ],
+                                },
+                                5,
+                              ],
+                            },
+                          ],
+                        },
+                        2,
+                        {
+                          $cond: [
+                            {
+                              $eq: [
+                                {
+                                  $ifNull: [
+                                    "$customer.total_completed_order",
+                                    0,
+                                  ],
+                                },
+                                1,
+                              ],
+                            },
+                            1,
+                            0,
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    });
+
+    const level = parseInt(String(params.customerLevel));
+    if (!isNaN(level)) {
+      pipeline.push({ $match: { customer_level: level } });
+    }
+
+    pipeline.push({ $group: { _id: "$order_source", count: { $sum: 1 } } });
+  } else {
+    pipeline.push({ $match: match });
+
+    if (productFilterStages.length) pipeline.push(...productFilterStages);
+    if (noteFilterStages.length) pipeline.push(...noteFilterStages);
+    pipeline.push({ $group: { _id: "$order_source", count: { $sum: 1 } } });
+  }
+
+  const orderCounts = await OrderModel.aggregate(pipeline).exec();
+
+  // Debug: compute total matched orders without restricting by order_source
+  try {
+    const matchWithoutSource = { ...match };
+    delete matchWithoutSource.order_source;
+    const totalMatched = await OrderModel.countDocuments(
+      matchWithoutSource
+    ).exec();
+    const withoutSourceCount = await OrderModel.countDocuments({
+      ...matchWithoutSource,
+      $or: [{ order_source: null }, { order_source: { $exists: false } }],
+    }).exec();
+  } catch (e) {
+    console.warn("getOrderSourcesCount - debug count failed:", e);
+  }
+
+  const countMap = new Map<string, number>();
+  orderCounts.forEach((item: any) => {
+    if (item._id) countMap.set(String(item._id), item.count);
   });
 
-  // Add count to each order source
   const result = cleanedOrderSources.map((source) => ({
-    id: source._id, // Use 'id' instead of '_id' for better frontend compatibility
+    id: source._id,
     name: source.name,
     description: source.description,
     is_active: source.is_active,

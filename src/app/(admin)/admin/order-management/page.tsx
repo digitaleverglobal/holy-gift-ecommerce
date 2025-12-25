@@ -19,6 +19,7 @@ import { Suspense } from "react";
 import { OrderManagementSkeleton } from "@/features/admin/order-management/orders/components/OrderManagementSkeleton";
 import { getServerAuthSession } from "@/lib/authOptions";
 import mongoose from "mongoose";
+import { fetchCourierHistoryFromAPI } from "@/lib/courier-history/fetchCourierHistory";
 
 export const metadata: Metadata = {
   title: "Order Management - Orders",
@@ -36,6 +37,7 @@ interface OrdersData {
   siteConfig: any;
 }
 
+let queryString: any;
 async function fetchOrdersData(
   searchParams: Record<string, string | string[] | undefined>
 ): Promise<OrdersData> {
@@ -57,7 +59,7 @@ async function fetchOrdersData(
     );
 
     // Build query string
-    const queryString = Object.entries(params)
+    queryString = Object.entries(params)
       .map(([key, value]) =>
         Array.isArray(value)
           ? value.map((v) => `${key}=${encodeURIComponent(v)}`).join("&")
@@ -243,6 +245,30 @@ async function fetchOrdersData(
             $regex: searchParams.district,
             $options: "i",
           };
+        }
+
+        // Order source filter
+        if (searchParams.orderSource) {
+          const orderSourceParam = searchParams.orderSource;
+          const sourceArr = Array.isArray(orderSourceParam)
+            ? orderSourceParam
+            : typeof orderSourceParam === "string"
+            ? orderSourceParam.split(",")
+            : [orderSourceParam];
+          const mapped = sourceArr
+            .map((s) => {
+              try {
+                return new mongoose.Types.ObjectId(s);
+              } catch {
+                return s;
+              }
+            })
+            .filter(Boolean);
+          if (mapped.length === 1) {
+            matchConditions.order_source = mapped[0];
+          } else if (mapped.length > 1) {
+            matchConditions.order_source = { $in: mapped };
+          }
         }
 
         // Thana filter - use regex to match route.ts behavior
@@ -442,6 +468,383 @@ async function fetchOrdersData(
           });
         }
 
+        // 🎯 COURIER SUCCESS RATE FILTER (match route.ts behavior)
+        // Apply courierSuccessRate by fetching courier history for the current
+        // page's unique phone numbers and then filtering orders by those phones.
+        if (
+          searchParams.courierSuccessRate &&
+          searchParams.courierSuccessRate !== "All"
+        ) {
+          try {
+            const page = Number(
+              (Array.isArray(searchParams.page)
+                ? searchParams.page[0]
+                : searchParams.page) || 1
+            );
+            const limit = Number(
+              (Array.isArray(searchParams.limit)
+                ? searchParams.limit[0]
+                : searchParams.limit) || 10
+            );
+            const skip = (page - 1) * limit;
+
+            // Build a small pipeline to collect unique phones from the paginated subset
+            const phonePipeline: any[] = [];
+            if (Object.keys(matchConditions).length > 0) {
+              phonePipeline.push({ $match: matchConditions });
+            }
+            phonePipeline.push(
+              { $sort: { createdAt: -1 } },
+              { $skip: skip },
+              { $limit: limit }
+            );
+
+            phonePipeline.push(
+              {
+                $lookup: {
+                  from: "customers",
+                  localField: "customer",
+                  foreignField: "_id",
+                  as: "customer",
+                  pipeline: [{ $project: { phone: 1, alternative_phone: 1 } }],
+                },
+              },
+              {
+                $unwind: {
+                  path: "$customer",
+                  preserveNullAndEmptyArrays: true,
+                },
+              },
+              {
+                $project: {
+                  phone: "$customer.phone",
+                  alternative_phone: "$customer.alternative_phone",
+                },
+              }
+            );
+
+            const phoneDocs = await OrderModel.aggregate(phonePipeline);
+            const uniquePhones = Array.from(
+              new Set(
+                phoneDocs
+                  .map((p: any) => p.phone || p.alternative_phone)
+                  .filter(Boolean)
+              )
+            );
+
+            // Fetch courier histories for these phones
+            const historyMap = new Map<string, any>();
+            await Promise.all(
+              uniquePhones.map(async (phone: string) => {
+                try {
+                  const history = await fetchCourierHistoryFromAPI(phone);
+                  if (history?.mobile_number) historyMap.set(phone, history);
+                } catch (err) {
+                  console.warn(
+                    `Failed to fetch courier history for ${phone}:`,
+                    err
+                  );
+                }
+              })
+            );
+
+            // Parse filter value
+            const filterValue = String(searchParams.courierSuccessRate);
+            const isLowerThan = filterValue.startsWith("lower-");
+            const threshold = parseFloat(
+              isLowerThan ? filterValue.replace("lower-", "") : filterValue
+            );
+
+            // Build allowed phone set
+            const allowedPhones = uniquePhones.filter((phone: string) => {
+              const courierHistory = historyMap.get(phone);
+              if (!courierHistory) return false;
+              const success = courierHistory.total_delivered || 0;
+              const failed = courierHistory.total_cancel || 0;
+              const total = success + failed;
+              if (total === 0) return false;
+              const successRate = (success / total) * 100;
+              return isLowerThan
+                ? successRate < threshold
+                : successRate >= threshold;
+            });
+
+            if (!allowedPhones.length) {
+              // No phones matched the courier success threshold for this page.
+              // Return empty result early to avoid extra work.
+              return [];
+            }
+
+            // Ensure subsequent pipeline stages can filter by customer phone
+            pipeline.push(
+              {
+                $lookup: {
+                  from: "customers",
+                  localField: "customer",
+                  foreignField: "_id",
+                  as: "customer",
+                  pipeline: [{ $project: { phone: 1, alternative_phone: 1 } }],
+                },
+              },
+              {
+                $unwind: {
+                  path: "$customer",
+                  preserveNullAndEmptyArrays: true,
+                },
+              },
+              {
+                $match: {
+                  $or: [
+                    { "customer.phone": { $in: allowedPhones } },
+                    { "customer.alternative_phone": { $in: allowedPhones } },
+                  ],
+                },
+              }
+            );
+          } catch (err) {
+            console.warn("Failed to apply courierSuccessRate filter:", err);
+            // If anything fails, fall back to unfiltered counts
+          }
+        }
+
+        // 🎯 PRODUCT filter (if productIds provided - requires items lookup)
+        if (searchParams.productIds) {
+          const productIds = (
+            typeof searchParams.productIds === "string"
+              ? searchParams.productIds.split(",")
+              : (searchParams.productIds as string[])
+          ).map((id) => new mongoose.Types.ObjectId(id.trim()));
+
+          pipeline.push(
+            {
+              $lookup: {
+                from: "orderitems",
+                localField: "_id",
+                foreignField: "order_id",
+                as: "items",
+                pipeline: [
+                  {
+                    $lookup: {
+                      from: "productvariants",
+                      localField: "product_variant_id",
+                      foreignField: "_id",
+                      as: "product_variant_id",
+                      pipeline: [
+                        {
+                          $lookup: {
+                            from: "products",
+                            localField: "product_id",
+                            foreignField: "_id",
+                            as: "product_id",
+                            pipeline: [{ $project: { _id: 1 } }],
+                          },
+                        },
+                        {
+                          $unwind: {
+                            path: "$product_id",
+                            preserveNullAndEmptyArrays: true,
+                          },
+                        },
+                        { $project: { product_id: 1 } },
+                      ],
+                    },
+                  },
+                  {
+                    $unwind: {
+                      path: "$product_variant_id",
+                      preserveNullAndEmptyArrays: true,
+                    },
+                  },
+                ],
+              },
+            },
+            {
+              $match: {
+                "items.product_variant_id.product_id._id": { $in: productIds },
+              },
+            }
+          );
+        }
+
+        // If customerLevel filter provided, lookup customer summary and compute customer_level
+        if (
+          searchParams.customerLevel &&
+          searchParams.customerLevel !== "all"
+        ) {
+          pipeline.push({
+            $lookup: {
+              from: "customers",
+              localField: "customer",
+              foreignField: "_id",
+              as: "customer",
+              pipeline: [
+                {
+                  $project: {
+                    total_completed_order: 1,
+                    cancelled_orders: 1,
+                  },
+                },
+              ],
+            },
+          });
+
+          pipeline.push({
+            $unwind: { path: "$customer", preserveNullAndEmptyArrays: true },
+          });
+
+          pipeline.push({
+            $addFields: {
+              customer_level: {
+                $cond: [
+                  {
+                    $and: [
+                      {
+                        $eq: [
+                          { $ifNull: ["$customer.total_completed_order", 0] },
+                          0,
+                        ],
+                      },
+                      {
+                        $gte: [
+                          { $ifNull: ["$customer.cancelled_orders", 0] },
+                          3,
+                        ],
+                      },
+                    ],
+                  },
+                  -1,
+                  {
+                    $cond: [
+                      {
+                        $gte: [
+                          { $ifNull: ["$customer.total_completed_order", 0] },
+                          11,
+                        ],
+                      },
+                      4,
+                      {
+                        $cond: [
+                          {
+                            $gte: [
+                              {
+                                $ifNull: ["$customer.total_completed_order", 0],
+                              },
+                              6,
+                            ],
+                          },
+                          3,
+                          {
+                            $cond: [
+                              {
+                                $and: [
+                                  {
+                                    $gte: [
+                                      {
+                                        $ifNull: [
+                                          "$customer.total_completed_order",
+                                          0,
+                                        ],
+                                      },
+                                      2,
+                                    ],
+                                  },
+                                  {
+                                    $lte: [
+                                      {
+                                        $ifNull: [
+                                          "$customer.total_completed_order",
+                                          0,
+                                        ],
+                                      },
+                                      5,
+                                    ],
+                                  },
+                                ],
+                              },
+                              2,
+                              {
+                                $cond: [
+                                  {
+                                    $eq: [
+                                      {
+                                        $ifNull: [
+                                          "$customer.total_completed_order",
+                                          0,
+                                        ],
+                                      },
+                                      1,
+                                    ],
+                                  },
+                                  1,
+                                  0,
+                                ],
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          });
+
+          const level = parseInt(String(searchParams.customerLevel));
+          if (!isNaN(level)) {
+            pipeline.push({ $match: { customer_level: level } });
+          }
+        }
+
+        // 🎯 NOTE filter (if date range specified)
+        if (searchParams.noteAddedAtFrom || searchParams.noteAddedAtTo) {
+          pipeline.push(
+            {
+              $lookup: {
+                from: "ordernotes",
+                let: { orderId: "$_id" },
+                pipeline: [
+                  {
+                    $match: {
+                      $expr: { $eq: ["$order_id", "$$orderId"] },
+                      note_type: "staff_note",
+                      status: "active",
+                      createdAt: {
+                        $gte: searchParams.noteAddedAtFrom
+                          ? parseDate(
+                              typeof searchParams.noteAddedAtFrom === "string"
+                                ? searchParams.noteAddedAtFrom
+                                : null,
+                              new Date(0)
+                            )
+                          : new Date(0),
+                        $lte: searchParams.noteAddedAtTo
+                          ? parseDate(
+                              typeof searchParams.noteAddedAtTo === "string"
+                                ? searchParams.noteAddedAtTo
+                                : null,
+                              new Date()
+                            )
+                          : new Date(),
+                      },
+                    },
+                  },
+                  { $limit: 1 },
+                ],
+                as: "has_staff_note_in_range",
+              },
+            },
+            {
+              $match: {
+                $expr: { $gt: [{ $size: "$has_staff_note_in_range" }, 0] },
+              },
+            },
+            {
+              $project: { has_staff_note_in_range: 0 },
+            }
+          );
+        }
+
         // Group by order status and count
         pipeline.push(
           {
@@ -516,6 +919,8 @@ async function OrdersContent({
     siteConfig,
   } = await fetchOrdersData(searchParams);
 
+  console.log("OrdersPage render with ordersApiData:", ordersApiData);
+
   return (
     <OrderPage
       data={ordersApiData?.data?.data || []}
@@ -528,6 +933,7 @@ async function OrdersContent({
       allOrderSources={orderSources}
       invoiceSettings={invoiceSettings}
       siteConfig={siteConfig}
+      queryString={queryString}
     />
   );
 }

@@ -9,11 +9,18 @@ import OrderPreviousStatus from "./OrderPreviousStatus";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 
-const UtilButtons = ({}: { data: OrderDetailsProps[] }) => {
+const UtilButtons = ({
+  data,
+  queryString,
+}: {
+  data: OrderDetailsProps[];
+  queryString?: any;
+}) => {
+  console.log("UtilButtons render with data:", data);
   return (
     <div className="mt-5 flex items-center gap-2.5">
       <PrintOrders />
-      <OrderSource />
+      <OrderSource data={data} queryString={queryString} />
       <EmployeeOrders />
       <OrderByLocation />
       <CourierStatuses />

@@ -148,16 +148,20 @@ const FilterComponent = ({
   allOrderTag,
   allOrderSources,
   data,
+  queryString,
 }: {
   employee: IOrderSelectorProps[];
   allProductOptions: IOrderSelectorProps[];
   allOrderTag: IOrderSelectorProps[];
   allOrderSources: IOrderSelectorProps[];
   data: OrderDetailsProps[];
+  queryString?: any;
 }) => {
   const { query, setQuery, initializeQuery } = useOrderQueryStore();
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  console.log("data in filter component:", data);
 
   // Local state for debounced amount inputs
   const [localAmountMin, setLocalAmountMin] = useState("");
@@ -748,7 +752,7 @@ const FilterComponent = ({
                 />
               </div>
             </div>
-            <UtilButtons data={data} />
+            <UtilButtons data={data} queryString={queryString} />
           </AccordionContent>
         </AccordionItem>
       </Accordion>
