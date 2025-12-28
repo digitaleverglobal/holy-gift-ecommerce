@@ -1,8 +1,5 @@
 import { NextRequest } from "next/server";
-import {
-  createSuccessResponse,
-  handleApiError,
-} from "@/lib/errors/error-handler";
+import { createSuccessResponse } from "@/lib/errors/error-handler";
 import { fetchCourierHistoryFromAPI } from "@/lib/courier-history/fetchCourierHistory";
 
 /**
