@@ -139,6 +139,11 @@ export function FeaturedProducts() {
     }
   };
 
+  // Don't render the section if there are no products and not loading
+  if (!loading && products.length === 0) {
+    return null;
+  }
+
   return (
     <section className=" mx-auto py-6 md:py-8 bg-gradient-to-b from-yellow-50 to-yellow-100 rounded-3xl px-4">
       <motion.div
