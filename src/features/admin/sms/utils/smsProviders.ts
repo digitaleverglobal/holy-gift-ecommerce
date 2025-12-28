@@ -384,7 +384,7 @@ export class SMSQProvider implements ISMSProvider {
         isFlash: false,
       };
 
-      const response = await fetch("http://api.smsq.global/api/v2/SendSMS", {
+      const response = await fetch("https://api.smsq.global/api/v2/SendSMS", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -435,7 +435,7 @@ export class SMSQProvider implements ISMSProvider {
         };
       }
 
-      const url = `http://api.smsq.global/api/v2/Balance?ApiKey=${encodeURIComponent(
+      const url = `https://api.smsq.global/api/v2/Balance?ApiKey=${encodeURIComponent(
         apiKey
       )}&ClientId=${encodeURIComponent(clientId)}`;
 
@@ -489,7 +489,7 @@ export class SMSQProvider implements ISMSProvider {
         };
       }
 
-      const url = `http://api.smsq.global/api/v2/MessageStatus?ApiKey=${encodeURIComponent(
+      const url = `https://api.smsq.global/api/v2/MessageStatus?ApiKey=${encodeURIComponent(
         apiKey
       )}&ClientId=${encodeURIComponent(
         clientId
@@ -569,294 +569,6 @@ export class CustomAPIProvider implements ISMSProvider {
       return "SMS_IN_BD";
     }
     return "GENERIC";
-  }
-
-  /**
-   * Format phone numbers for SMSQ (use international format without +)
-   */
-  private formatPhoneNumbersForSMSQ(phoneNumbers: string[]): string[] {
-    return phoneNumbers.map((phone) => {
-      let cleanPhone = phone.replace(/\D/g, ""); // Remove non-digits
-
-      // SMSQ requires international format (country code + number)
-      // For Bangladesh: 8801XXXXXXXXX (880 + 11 digits)
-
-      // If already has country code, use as-is
-      if (cleanPhone.startsWith("880")) {
-        return cleanPhone; // Already in correct format
-      } else if (cleanPhone.startsWith("88")) {
-        // Might be missing one '0', add it
-        if (cleanPhone.length === 13) {
-          return cleanPhone; // 88 + 11 digits = correct
-        }
-        return "880" + cleanPhone.substring(2); // Fix to 880
-      } else if (cleanPhone.startsWith("0")) {
-        // Local format starting with 0 (e.g., 01701741656)
-        return "88" + cleanPhone; // Add country code
-      } else if (cleanPhone.length === 11 && cleanPhone.startsWith("1")) {
-        // 11-digit number starting with 1 (e.g., 1701741656)
-        return "880" + cleanPhone; // Add full country code
-      } else if (cleanPhone.length === 10) {
-        // 10-digit number
-        return "880" + cleanPhone;
-      }
-
-      // Default: assume it needs country code
-      return "880" + cleanPhone;
-    });
-  }
-
-  /**
-   * Send SMS via SMSQ provider
-   */
-  private async sendSMSViaSMSQ(
-    phoneNumbers: string[],
-    message: string
-  ): Promise<SMSResponse> {
-    try {
-      const customConfig = this.config as any;
-
-      // SMSQ uses numbers without country code (e.g., 1700000000)
-      const formattedNumbers = this.formatPhoneNumbersForSMSQ(phoneNumbers);
-
-      // Extract ApiKey and ClientId from parameters
-      const apiKeyMatch = customConfig.parameters?.match(/ApiKey=\{([^}]+)\}/);
-      const clientIdMatch =
-        customConfig.parameters?.match(/ClientId=\{([^}]+)\}/);
-
-      if (!apiKeyMatch || !clientIdMatch) {
-        console.error("SMSQ Configuration Error:", {
-          hasParameters: !!customConfig.parameters,
-          parameters: customConfig.parameters,
-        });
-        return {
-          success: false,
-          message:
-            "SMSQ ApiKey or ClientId not found in parameters. Expected format: ApiKey={key}&ClientId={id}",
-        };
-      }
-
-      const apiKey = apiKeyMatch[1];
-      const clientId = clientIdMatch[1];
-      const senderId = "Holy Gift";
-
-      // SMSQ API expects comma-separated numbers without country code
-      const numbersString = formattedNumbers.join(",");
-
-      console.log("SMSQ SMS Request:", {
-        apiUrl: customConfig.apiUrl,
-        senderId,
-        originalNumbers: phoneNumbers,
-        formattedNumbers,
-        numbersString,
-        messageLength: message.length,
-        method: customConfig.httpMethod || "GET",
-      });
-
-      const method = (customConfig.httpMethod || "GET").toUpperCase();
-
-      if (method === "POST") {
-        // POST method for SMSQ
-        const requestBody = {
-          SenderId: senderId,
-          Message: message,
-          MobileNumbers: numbersString,
-          ApiKey: apiKey,
-          ClientId: clientId,
-          Is_Unicode: false,
-          Is_Flash: false,
-        };
-
-        console.log("SMSQ POST Request Body:", requestBody);
-
-        const response = await fetch(`${customConfig.apiUrl}/SendSMS`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestBody),
-        });
-
-        const result = await response.json();
-
-        console.log("SMSQ POST Response:", {
-          status: response.status,
-          statusText: response.statusText,
-          result,
-        });
-
-        // Log full Data array for debugging
-        console.log(
-          "SMSQ POST Response Data (Full):",
-          JSON.stringify(result.Data, null, 2)
-        );
-
-        if (result.ErrorCode === 0) {
-          // Check for message-level errors
-          const hasMessageErrors = result.Data?.some(
-            (d: any) => d.MessageErrorCode && d.MessageErrorCode !== 0
-          );
-
-          if (hasMessageErrors) {
-            const errors = result.Data?.map((d: any) => ({
-              number: d.MobileNumber,
-              errorCode: d.MessageErrorCode,
-              errorMessage: d.MessageErrorDescription,
-            }));
-
-            console.error("SMSQ Message-Level Errors:", errors);
-
-            return {
-              success: false,
-              message: `SMSQ Message Error (Code ${errors[0].errorCode}): ${errors[0].errorMessage}`,
-              error: {
-                messageErrors: errors,
-                fullResponse: result,
-              },
-            };
-          }
-
-          const messageIds =
-            result.Data?.map(
-              (d: any) => d.MessageId || d.messageid || d.messageId
-            ) || [];
-          console.log("SMSQ SMS Sent Successfully:", {
-            messageIds,
-            errorDescription: result.ErrorDescription,
-            dataCount: result.Data?.length,
-            fullDataObjects: result.Data,
-          });
-          return {
-            success: true,
-            message: "SMS sent successfully via SMSQ (POST)",
-            data: {
-              response: result,
-              messageIds: messageIds,
-              phoneNumbers: formattedNumbers,
-              rawData: result.Data, // Include raw data for debugging
-            },
-          };
-        } else {
-          console.error("SMSQ Error Response:", {
-            errorCode: result.ErrorCode,
-            errorDescription: result.ErrorDescription,
-            fullResponse: result,
-          });
-          return {
-            success: false,
-            message: `SMSQ Error (Code ${result.ErrorCode}): ${
-              result.ErrorDescription || "Unknown error"
-            }`,
-            error: result,
-          };
-        }
-      } else {
-        // GET method for SMSQ
-        const params = new URLSearchParams({
-          ApiKey: apiKey,
-          ClientId: clientId,
-          SenderId: senderId,
-          Message: message,
-          MobileNumbers: numbersString,
-        });
-
-        const url = `${customConfig.apiUrl}/SendSMS?${params.toString()}`;
-
-        console.log("SMSQ GET Request URL:", url);
-
-        const response = await fetch(url, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
-
-        const result = await response.json();
-
-        console.log("SMSQ GET Response:", {
-          status: response.status,
-          statusText: response.statusText,
-          result,
-        });
-
-        // Log full Data array for debugging
-        console.log(
-          "SMSQ Response Data (Full):",
-          JSON.stringify(result.Data, null, 2)
-        );
-
-        if (result.ErrorCode === 0) {
-          // Check for message-level errors
-          const hasMessageErrors = result.Data?.some(
-            (d: any) => d.MessageErrorCode && d.MessageErrorCode !== 0
-          );
-
-          if (hasMessageErrors) {
-            const errors = result.Data?.map((d: any) => ({
-              number: d.MobileNumber,
-              errorCode: d.MessageErrorCode,
-              errorMessage: d.MessageErrorDescription,
-            }));
-
-            console.error("SMSQ Message-Level Errors:", errors);
-
-            return {
-              success: false,
-              message: `SMSQ Message Error (Code ${errors[0].errorCode}): ${errors[0].errorMessage}`,
-              error: {
-                messageErrors: errors,
-                fullResponse: result,
-              },
-            };
-          }
-
-          const messageIds =
-            result.Data?.map(
-              (d: any) => d.MessageId || d.messageid || d.messageId
-            ) || [];
-          console.log("SMSQ SMS Sent Successfully:", {
-            messageIds,
-            errorDescription: result.ErrorDescription,
-            dataCount: result.Data?.length,
-            fullDataObjects: result.Data,
-          });
-          return {
-            success: true,
-            message: "SMS sent successfully via SMSQ (GET)",
-            data: {
-              response: result,
-              messageIds: messageIds,
-              phoneNumbers: formattedNumbers,
-              rawData: result.Data, // Include raw data for debugging
-            },
-          };
-        } else {
-          console.error("SMSQ Error Response:", {
-            errorCode: result.ErrorCode,
-            errorDescription: result.ErrorDescription,
-            fullResponse: result,
-          });
-          return {
-            success: false,
-            message: `SMSQ Error (Code ${result.ErrorCode}): ${
-              result.ErrorDescription || "Unknown error"
-            }`,
-            error: result,
-          };
-        }
-      }
-    } catch (error) {
-      console.error("SMSQ SMS Exception:", {
-        error,
-        message: error instanceof Error ? error.message : "Unknown error",
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-      return {
-        success: false,
-        message: "Error sending SMS via SMSQ",
-        error: error instanceof Error ? error.message : "Unknown error",
-      };
-    }
   }
 
   /**
@@ -1177,21 +889,6 @@ export class CustomAPIProvider implements ISMSProvider {
     };
 
     return statusDescriptions[status] || `Unknown status: ${status}`;
-  }
-
-  private getSMSQStatusDescription(status: string): string {
-    const statusDescriptions: Record<string, string> = {
-      DELIVRD: "Message delivered successfully",
-      PENDING: "Message is pending delivery",
-      FAILED: "Message delivery failed",
-      EXPIRED: "Message expired",
-      REJECTED: "Message was rejected",
-      BLACKLIST: "Number is blacklisted",
-      UNDELIV: "Message undelivered",
-      UNKNOWN: "Unknown status",
-    };
-
-    return statusDescriptions[status] || `Status: ${status}`;
   }
 }
 
