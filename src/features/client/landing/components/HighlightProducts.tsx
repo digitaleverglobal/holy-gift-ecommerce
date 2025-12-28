@@ -76,13 +76,12 @@ function HighlightProductsSkeleton() {
   );
 }
 
-// Inner content component that actually fetches & renders
-async function HighlightProductsContent() {
-  const highlightTypes = await fetchHighlightProducts();
-  if (highlightTypes.length === 0) {
-    return;
-  }
-
+// Inner content component that renders the grid
+function HighlightProductsGrid({
+  highlightTypes,
+}: {
+  highlightTypes: HighlightProductType[];
+}) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6">
       {highlightTypes.map((highlightType) => (
@@ -122,7 +121,14 @@ async function HighlightProductsContent() {
 }
 
 export async function HighlightProducts() {
-  // Render a shell immediately; inner content streams when ready
+  // Fetch highlight products
+  const highlightTypes = await fetchHighlightProducts();
+
+  // Don't render the section if there are no highlight products
+  if (highlightTypes.length === 0) {
+    return null;
+  }
+
   return (
     <section className="py-8 lg:py-12 bg-gray-50">
       <div className="container mx-auto px-4">
@@ -135,7 +141,7 @@ export async function HighlightProducts() {
           </p>
         </div>
         <Suspense fallback={<HighlightProductsSkeleton />}>
-          <HighlightProductsContent />
+          <HighlightProductsGrid highlightTypes={highlightTypes} />
         </Suspense>
       </div>
     </section>
