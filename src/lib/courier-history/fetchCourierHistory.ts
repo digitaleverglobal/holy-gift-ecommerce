@@ -23,7 +23,7 @@ export interface FraudCheckResult {
 }
 
 /**
- * Fetches courier history from third-party API
+ * Fetches courier history from fraud detection API
  * @param mobileNumber - Customer phone number
  * @returns Courier history data with fallback to empty data on error
  */
@@ -31,79 +31,88 @@ export async function fetchCourierHistoryFromAPI(
   mobileNumber: string
 ): Promise<FraudCheckResult> {
   try {
-    // Add timeout to prevent hanging requests - 10 seconds for slow third-party API
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    // API Key for fraud detection service
+    const apiKey = process.env.FRAUD_CHECKER_API_KEY;
 
-    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`, {
+    // Add timeout to prevent hanging requests - 15 seconds for fraud detection API
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    // Prepare FormData with phone number
+    const formData = new FormData();
+    formData.append("phone", mobileNumber);
+
+    const response = await fetch("https://fraudchecker.link/api/v1/qc/", {
+      method: "POST",
       signal: controller.signal,
       headers: {
-        Accept: "application/json",
+        Authorization: `Bearer ${apiKey}`,
       },
+      body: formData,
     });
 
     clearTimeout(timeoutId);
 
     if (!response.ok) {
+      // Handle specific error cases
+      if (response.status === 401) {
+        console.error("Fraud Checker API: Authorization header missing");
+      } else if (response.status === 403) {
+        console.error("Fraud Checker API: Invalid API key");
+      } else if (response.status === 400) {
+        console.error("Fraud Checker API: Phone number is required");
+      }
+
       console.warn(
-        `Courier API returned status ${response.status} for ${mobileNumber}`
+        `Fraud Checker API returned status ${response.status} for ${mobileNumber}`
       );
       throw new Error(`API request failed with status ${response.status}`);
     }
 
-    const details = await response.json();
-    const Summaries = details?.data?.Summaries || {};
+    const data = await response.json();
 
-    // Safely extract values with fallbacks
-    const steadfast = Summaries.Steadfast || {};
-    const redx = Summaries.RedX || {};
-    const pathao = Summaries.Pathao || {};
-    const paperfly = Summaries.Paperfly || {};
+    // The new API returns data directly in the expected format
+    // Ensure all required courier services exist with fallbacks
+    const apis = data.apis || {};
 
-    // Calculate totals
-    const totalParcels =
-      (steadfast["Total Parcels"] || 0) +
-      (redx["Total Parcels"] || 0) +
-      (pathao["Total Delivery"] || 0) +
-      (paperfly["Total Parcels"] || 0);
+    // Helper function to safely parse numeric values (handles strings and numbers)
+    const parseNum = (val: any): number => {
+      if (typeof val === "number") return val;
+      if (typeof val === "string") return parseInt(val, 10) || 0;
+      return 0;
+    };
 
-    const totalDelivered =
-      (steadfast["Delivered Parcels"] || 0) +
-      (redx["Delivered Parcels"] || 0) +
-      (pathao["Successful Delivery"] || 0) +
-      (paperfly["Delivered Parcels"] || 0);
-
-    const totalCancel =
-      (steadfast["Canceled Parcels"] || 0) +
-      (redx["Canceled Parcels"] || 0) +
-      (pathao["Canceled Delivery"] || 0) +
-      (paperfly["Canceled Parcels"] || 0);
+    // Map API courier names to our expected format
+    const pathao = apis.Pathao || {};
+    const steadfast = apis.Steadfast || {};
+    const paperfly = apis.Paperfly || {};
+    const redx = apis.Redex || apis.RedX || {}; // API uses "Redex" instead of "RedX"
 
     return {
-      mobile_number: mobileNumber,
-      total_parcels: totalParcels,
-      total_delivered: totalDelivered,
-      total_cancel: totalCancel,
+      mobile_number: data.mobile_number || mobileNumber,
+      total_parcels: parseNum(data.total_parcels),
+      total_delivered: parseNum(data.total_delivered),
+      total_cancel: parseNum(data.total_cancel),
       apis: {
         Pathao: {
-          total_parcels: pathao["Total Delivery"] || 0,
-          total_delivered_parcels: pathao["Successful Delivery"] || 0,
-          total_cancelled_parcels: pathao["Canceled Delivery"] || 0,
+          total_parcels: parseNum(pathao.total_parcels),
+          total_delivered_parcels: parseNum(pathao.total_delivered_parcels),
+          total_cancelled_parcels: parseNum(pathao.total_cancelled_parcels),
         },
         Steadfast: {
-          total_parcels: steadfast["Total Parcels"] || 0,
-          total_delivered_parcels: steadfast["Delivered Parcels"] || 0,
-          total_cancelled_parcels: steadfast["Canceled Parcels"] || 0,
+          total_parcels: parseNum(steadfast.total_parcels),
+          total_delivered_parcels: parseNum(steadfast.total_delivered_parcels),
+          total_cancelled_parcels: parseNum(steadfast.total_cancelled_parcels),
         },
         RedX: {
-          total_parcels: redx["Total Parcels"] || 0,
-          total_delivered_parcels: redx["Delivered Parcels"] || 0,
-          total_cancelled_parcels: redx["Canceled Parcels"] || 0,
+          total_parcels: parseNum(redx.total_parcels),
+          total_delivered_parcels: parseNum(redx.total_delivered_parcels),
+          total_cancelled_parcels: parseNum(redx.total_cancelled_parcels),
         },
         Paperfly: {
-          total_parcels: paperfly["Total Parcels"] || 0,
-          total_delivered_parcels: paperfly["Delivered Parcels"] || 0,
-          total_cancelled_parcels: paperfly["Canceled Parcels"] || 0,
+          total_parcels: parseNum(paperfly.total_parcels),
+          total_delivered_parcels: parseNum(paperfly.total_delivered_parcels),
+          total_cancelled_parcels: parseNum(paperfly.total_cancelled_parcels),
         },
       },
     };
