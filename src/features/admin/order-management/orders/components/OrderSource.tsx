@@ -9,20 +9,30 @@ import {
 } from "@/components/ui/dialog";
 import { getOrderSourcesCount } from "../actions";
 import { BarChart3, TrendingUp, Calendar } from "lucide-react";
-import { IOrderSource } from "../types";
+import { IOrderSource, OrderDetailsProps } from "../types";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const OrderSource = () => {
+const OrderSource = ({
+  data,
+  queryString,
+}: {
+  data: OrderDetailsProps[];
+  queryString?: any;
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [sources, setSources] = useState<IOrderSource[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  console.log("OrderSource component received data:", data);
+  console.log("OrderSource component received queryString:", queryString);
+
   const fetchData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getOrderSourcesCount();
+      const data = await getOrderSourcesCount(queryString);
+      console.log("Fetched order sources data:", data);
       setSources(data as IOrderSource[]);
     } catch (err) {
       console.error("Error fetching order sources:", err);

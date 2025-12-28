@@ -33,6 +33,9 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
   const debouncedQuery = useDebounce(searchQuery, 450);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [totalResults, setTotalResults] = useState<number>(0);
+  const [page, setPage] = useState<number>(1);
+  const [limit, setLimit] = useState<number>(10);
   const [showDropdown, setShowDropdown] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
@@ -66,6 +69,8 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
     if (!debouncedQuery || debouncedQuery.trim().length < 2) {
       setSearchResults([]);
       setShowDropdown(false);
+      setTotalResults(0);
+      setPage(1);
       return;
     }
 
@@ -75,14 +80,20 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
       try {
         const q = encodeURIComponent(debouncedQuery.trim());
         const res = await fetch(
-          `/api/admin/order-management?query=${q}&limit=6&page=1`
+          `/api/admin/order-management?query=${q}&page=${page}&limit=${limit}`
         );
         const json = await res.json();
         // API wraps payload in `data` property
         const payload = json?.data;
         const orders = payload?.data ?? [];
+        const total = payload?.total ?? 0;
+        const respPage = payload?.page ?? page;
+        const respLimit = payload?.limit ?? limit;
         if (!mounted) return;
         setSearchResults(orders);
+        setTotalResults(total);
+        setPage(respPage);
+        setLimit(respLimit);
         setShowDropdown(orders.length > 0);
       } catch (err) {
         console.error("Order search failed:", err);
@@ -100,6 +111,10 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
     return () => {
       mounted = false;
     };
+  }, [debouncedQuery, page]);
+  // When query changes, reset page to 1
+  useEffect(() => {
+    setPage(1);
   }, [debouncedQuery]);
 
   // Close dropdown on outside click
@@ -172,7 +187,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
           </div>
 
           {showDropdown && (
-            <div className="absolute right-0 left-0 mt-1 bg-slate-500 backdrop-blur-md border border-white/10 rounded shadow-lg z-50 max-h-64 overflow-auto">
+            <div className="absolute right-0 left-0 mt-1 bg-slate-500 backdrop-blur-md border border-white/10 rounded shadow-lg z-50 max-h-96 overflow-auto">
               {searchResults.map((o) => (
                 <button
                   key={o._id}
@@ -199,6 +214,35 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
                   No results
                 </div>
               )}
+              {/* Footer: total + pagination */}
+              <div className="px-3 py-2 text-sm text-white/80 border-t border-white/10 bg-black sticky bottom-0">
+                <div className="flex items-center justify-between">
+                  <div>
+                    Showing {searchResults.length} of {totalResults} results
+                    {totalResults > 0 && (
+                      <span className="ml-2 text-xs text-white/60">
+                        (page {page})
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="px-2 py-1 bg-white/10 rounded disabled:opacity-40"
+                    >
+                      Prev
+                    </button>
+                    <button
+                      disabled={page * limit >= totalResults}
+                      onClick={() => setPage((p) => p + 1)}
+                      className="px-2 py-1 bg-white/10 rounded disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>

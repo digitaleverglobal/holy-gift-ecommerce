@@ -34,6 +34,7 @@ import { Printer, Search, FileDown, Calendar, Package } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 interface OrderData {
   _id: string;
@@ -139,6 +140,8 @@ const PrintOrders = () => {
     };
   }, [searchQuery]);
 
+  console.log("Orders Data:", ordersData);
+
   const columns: ColumnDef<OrderData>[] = [
     {
       accessorKey: "serialNo",
@@ -167,10 +170,13 @@ const PrintOrders = () => {
       header: "Image",
       size: 80,
       cell: ({ row }) => {
+        console.log("Row Image Data:", row.original.images);
         return (
           <div className="flex justify-start">
             <Image
-              src={row.original?.images[0] || "/placeholder-image.png"}
+              src={
+                getFullUrl(row.original?.images[0]) || "/placeholder-image.png"
+              }
               alt={row?.original?.title}
               width={50}
               height={50}

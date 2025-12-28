@@ -21,8 +21,6 @@ export function UserPermissionsWrapper({
   console.log("Rendering UserPermissionsWrapper for permission:", permission);
   const { permissionsMap } = useUserPermissionsStore();
 
-  console.log("Current permissionsMap:", permissionsMap);
-
   // Show loader while permissions are being loaded (empty object initially)
   if (Object.keys(permissionsMap).length === 0 && showLoader) {
     return loader || <div>Loading...</div>;
@@ -54,13 +52,8 @@ export function StrictUserPermissionsWrapper({
   fallback,
 }: StrictUserPermissionsWrapperProps) {
   const { data: session } = useSession();
-  console.log(
-    "Rendering StrictUserPermissionsWrapper for permission:",
-    permission
-  );
 
   const { permissionsMap } = useUserPermissionsStore();
-  console.log("Current permissionsMap:", permissionsMap);
 
   // Handle superadmin - they have access to everything
   if (session?.user?.role === "superadmin") {

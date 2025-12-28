@@ -22,6 +22,7 @@ const OrderPage = ({
   orderStatusCount,
   invoiceSettings,
   siteConfig,
+  queryString,
 }: {
   data: OrderDetailsProps[];
   total: number;
@@ -33,8 +34,11 @@ const OrderPage = ({
   orderStatusCount: IOrderStatusCount[];
   invoiceSettings?: IInvoiceSettings;
   siteConfig?: any;
+  queryString?: any;
 }) => {
   const [mounted, setMounted] = useState(false);
+
+  console.log("OrderPage render with data:", data);
 
   useEffect(() => {
     setMounted(true);
@@ -52,6 +56,7 @@ const OrderPage = ({
         allOrderTag={allOrderTag}
         allOrderSources={allOrderSources}
         data={data}
+        queryString={queryString}
       />
       <OrderStatusButtons orderStatusCount={orderStatusCount} />
       <OrderDetailsTable
