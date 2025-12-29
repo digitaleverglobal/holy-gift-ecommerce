@@ -58,7 +58,7 @@ export const authOptions: NextAuthOptions = {
               hour12: true,
             });
 
-            await sendSMS({
+            const res = await sendSMS({
               templateKey: "user_login",
               variables: {
                 agent_name: agentName,
@@ -66,6 +66,7 @@ export const authOptions: NextAuthOptions = {
                 date_and_time: dateTime,
               },
             });
+            console.log("SMS--->", res);
             return { ...data.data.user, token: data.data.token };
           } else {
             // Throw the specific error message from the API response
