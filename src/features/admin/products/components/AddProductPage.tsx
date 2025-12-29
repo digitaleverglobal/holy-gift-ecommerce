@@ -52,6 +52,7 @@ import {
   AttributeItem,
 } from "../../attributes/types/attribute.types";
 import { ProductValidation } from "../validation/product.validation";
+import RichTextEditor2 from "@/components/RichTextEditor";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
 
@@ -436,13 +437,17 @@ export default function AddProductPage({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Long Description</FormLabel>
-                        <FormControl>
+                        {/* <FormControl>
                           <RichTextEditor
                             value={field.value || ""}
                             onChange={field.onChange}
                             placeholder="Detailed product description with formatting..."
-                          />
-                        </FormControl>
+                          /> */}
+                        <RichTextEditor2
+                          content={field.value || ""}
+                          onChange={field.onChange}
+                        />
+                        {/* </FormControl> */}
                         <FormMessage />
                       </FormItem>
                     )}

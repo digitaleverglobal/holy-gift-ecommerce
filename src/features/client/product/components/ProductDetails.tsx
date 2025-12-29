@@ -1258,36 +1258,17 @@ export function ProductDetails({
 
                 {/* Content */}
                 <div className="p-6">
-                  {product.long_description ? (
-                    <div className="prose prose-lg max-w-none">
+                  {product.long_description && (
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground">
+                        Long Description
+                      </label>
                       <div
-                        className={`text-gray-700 leading-relaxed text-base tracking-wide ${
-                          /[\u0980-\u09FF]/.test(product.long_description)
-                            ? "font-bengali"
-                            : "font-english"
-                        }`}
-                        style={{ lineHeight: "1.8" }}
+                        className="text-sm overflow-y-auto p-3 bg-muted/30 rounded"
                         dangerouslySetInnerHTML={{
                           __html: product.long_description,
                         }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="bg-gray-50 rounded-lg p-6 border-l-4 border-blue-500">
-                      <div
-                        className={`text-gray-600 text-base italic ${
-                          /[\u0980-\u09FF]/.test(
-                            product.short_description || ""
-                          )
-                            ? "font-bengali"
-                            : "font-english"
-                        }`}
-                        dangerouslySetInnerHTML={{
-                          __html:
-                            product.short_description ||
-                            "No detailed description available for this product.",
-                        }}
-                      />
+                      ></div>
                     </div>
                   )}
 
