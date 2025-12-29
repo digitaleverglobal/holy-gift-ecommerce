@@ -20,27 +20,77 @@ export async function GET() {
 
     // Fetch existing config
     let config = await SMSConfigModel.findOne();
-    console.log(config);
-    // If none exists, create default
+
+    // If none exists, create default with all provider configs
     if (!config) {
       const defaultConfig = {
         provider: SMSProvider.BULK_SMS_DHAKA,
         enabled: true,
-        apiKey: "",
         sendFollowupSMS: false,
         receive_sms_number: "",
-        senderId: "",
-        apiUrl: "",
-        httpMethod: "GET",
-        parameters: "",
-        headers: "",
-        clientId: "",
+        bulkSmsDhakaConfig: { apiKey: "" },
+        bulkSmsBdConfig: { apiKey: "", senderId: "" },
+        smsInBdConfig: { apiKey: "", senderId: "8809617614969" },
+        reveSmsConfig: {
+          apiKey: "",
+          secretKey: "",
+          clientId: "",
+          senderId: "",
+        },
+        smsqConfig: { apiKey: "", clientId: "", senderId: "" },
+        customConfig: {
+          apiUrl: "",
+          httpMethod: "GET",
+          parameters: "",
+          headers: "",
+        },
       };
       config = await SMSConfigModel.create(defaultConfig);
+    } else {
+      // Ensure all provider configs exist with defaults (for backward compatibility)
+      let needsUpdate = false;
+
+      if (!config.bulkSmsDhakaConfig) {
+        config.bulkSmsDhakaConfig = { apiKey: "" };
+        needsUpdate = true;
+      }
+      if (!config.bulkSmsBdConfig) {
+        config.bulkSmsBdConfig = { apiKey: "", senderId: "" };
+        needsUpdate = true;
+      }
+      if (!config.smsInBdConfig) {
+        config.smsInBdConfig = { apiKey: "", senderId: "8809617614969" };
+        needsUpdate = true;
+      }
+      if (!config.reveSmsConfig) {
+        config.reveSmsConfig = {
+          apiKey: "",
+          secretKey: "",
+          clientId: "",
+          senderId: "",
+        };
+        needsUpdate = true;
+      }
+      if (!config.smsqConfig) {
+        config.smsqConfig = { apiKey: "", clientId: "", senderId: "" };
+        needsUpdate = true;
+      }
+      if (!config.customConfig) {
+        config.customConfig = {
+          apiUrl: "",
+          httpMethod: "GET",
+          parameters: "",
+          headers: "",
+        };
+        needsUpdate = true;
+      }
+
+      if (needsUpdate) {
+        await config.save();
+      }
     }
-    console.log(config);
+
     return createSuccessResponse(JSON.parse(JSON.stringify(config)));
-    // return createSuccessResponse(config.toJSON());
   } catch (error) {
     console.error("GET /sms-config error:", error);
     return handleApiError(error);

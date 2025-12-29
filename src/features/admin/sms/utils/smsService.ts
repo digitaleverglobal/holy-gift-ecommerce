@@ -10,6 +10,7 @@ import {
 // Import modular utilities
 import { TemplateProcessor } from "./templateProcessor";
 import { SMSProviderFactory } from "./smsProviders";
+import { createBackwardCompatibleConfig } from "./configHelper";
 
 class SMSService {
   private config: ISMSConfig | null = null;
@@ -144,7 +145,17 @@ class SMSService {
           hasTemplate: !!templateKey,
         });
 
-        const smsProvider = SMSProviderFactory.createProvider(config);
+        // Create backward compatible config for providers
+        const compatibleConfig = createBackwardCompatibleConfig(config);
+
+        console.log("SMS Service - Compatible Config:", {
+          provider: compatibleConfig.provider,
+          hasApiKey: !!compatibleConfig.apiKey,
+          hasClientId: !!compatibleConfig.clientId,
+          hasSenderId: !!compatibleConfig.senderId,
+        });
+
+        const smsProvider = SMSProviderFactory.createProvider(compatibleConfig);
         const result = await smsProvider.sendSMS(phoneNumbers, message);
 
         console.log("SMS Service - Send Result:", {
@@ -220,7 +231,9 @@ class SMSService {
         };
       }
 
-      const smsProvider = SMSProviderFactory.createProvider(config);
+      // Create backward compatible config for providers
+      const compatibleConfig = createBackwardCompatibleConfig(config);
+      const smsProvider = SMSProviderFactory.createProvider(compatibleConfig);
 
       // Check if provider supports balance checking
       if (
@@ -263,7 +276,9 @@ class SMSService {
         };
       }
 
-      const smsProvider = SMSProviderFactory.createProvider(config);
+      // Create backward compatible config for providers
+      const compatibleConfig = createBackwardCompatibleConfig(config);
+      const smsProvider = SMSProviderFactory.createProvider(compatibleConfig);
 
       // Check if provider supports delivery status checking
       if (

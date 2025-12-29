@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { updateSMSConfigSchema } from "../validations/smsConfig.validation";
 import { SMSProvider } from "../types/smsConfig.types";
 import { updateSMSConfig } from "../lib/api/smsConfigClient";
@@ -38,32 +38,107 @@ interface SMSConfigFormProps {
 export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
+
+  // Initialize default values for all provider configs
+  const getDefaultValues = (): SMSConfigFormValues => {
+    const base = {
+      provider: initialConfig.provider || SMSProvider.BULK_SMS_DHAKA,
+      enabled: initialConfig.enabled ?? true,
+      sendFollowupSMS: initialConfig.sendFollowupSMS ?? false,
+      receive_sms_number: initialConfig.receive_sms_number || "",
+      bulkSmsDhakaConfig: initialConfig.bulkSmsDhakaConfig || { apiKey: "" },
+      bulkSmsBdConfig: initialConfig.bulkSmsBdConfig || {
+        apiKey: "",
+        senderId: "",
+      },
+      smsInBdConfig: initialConfig.smsInBdConfig || {
+        apiKey: "",
+        senderId: "8809617614969",
+      },
+      reveSmsConfig: initialConfig.reveSmsConfig || {
+        apiKey: "",
+        secretKey: "",
+        clientId: "",
+        senderId: "",
+      },
+      smsqConfig: initialConfig.smsqConfig || {
+        apiKey: "",
+        clientId: "",
+        senderId: "",
+      },
+      customConfig: initialConfig.customConfig || {
+        apiUrl: "",
+        httpMethod: "GET" as const,
+        parameters: "",
+        headers: "",
+      },
+    };
+
+    // Type assertion based on provider
+    return base as SMSConfigFormValues;
+  };
+
   const form = useForm<SMSConfigFormValues>({
-    resolver: zodResolver(updateSMSConfigSchema),
-    defaultValues: initialConfig || {
-      provider: SMSProvider.BULK_SMS_DHAKA,
-      enabled: true,
-      sendFollowupSMS: false,
-      receive_sms_number: "",
-      apiKey: "",
-      secretKey: "",
-      clientId: "",
-      senderId: "",
-      apiUrl: "",
-      httpMethod: "GET",
-      parameters: "",
-      headers: "",
-    },
+    resolver: zodResolver(updateSMSConfigSchema) as any,
+    defaultValues: getDefaultValues(),
   });
 
   const provider = form.watch("provider");
+
+  // Reset form when provider changes to ensure all configs are preserved
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === "provider") {
+        // Don't reset, just ensure the current config has default values
+        const currentValues = form.getValues();
+
+        // Ensure all provider configs exist with defaults
+        if (!currentValues.bulkSmsDhakaConfig) {
+          form.setValue("bulkSmsDhakaConfig", { apiKey: "" });
+        }
+        if (!currentValues.bulkSmsBdConfig) {
+          form.setValue("bulkSmsBdConfig", { apiKey: "", senderId: "" });
+        }
+        if (!currentValues.smsInBdConfig) {
+          form.setValue("smsInBdConfig", {
+            apiKey: "",
+            senderId: "8809617614969",
+          });
+        }
+        if (!currentValues.reveSmsConfig) {
+          form.setValue("reveSmsConfig", {
+            apiKey: "",
+            secretKey: "",
+            clientId: "",
+            senderId: "",
+          });
+        }
+        if (!currentValues.smsqConfig) {
+          form.setValue("smsqConfig", {
+            apiKey: "",
+            clientId: "",
+            senderId: "",
+          });
+        }
+        if (!currentValues.customConfig) {
+          form.setValue("customConfig", {
+            apiUrl: "",
+            httpMethod: "GET",
+            parameters: "",
+            headers: "",
+          });
+        }
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
 
   async function onSubmit(values: SMSConfigFormValues) {
     setIsSubmitting(true);
     try {
       await updateSMSConfig(values);
       router.refresh();
-      toast.success(" SMS configuration updated successfully!");
+      toast.success("SMS configuration updated successfully!");
     } catch (error) {
       console.error("Failed to update SMS config:", error);
       toast.error("Failed to update SMS configuration.");
@@ -73,18 +148,23 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
   }
 
   const getProviderName = (provider: SMSProvider) => {
-    if (provider === "BULK_SMS_DHAKA") return "Bulk SMS Dhaka";
-    else if (provider === "BULK_SMS_BD") return "Bulk SMS BD";
-    else if (provider === "REVE_SMS") return "REVE SMS";
-    else if (provider === "SMSQ") return "SMSQ";
-    else if (provider === "CUSTOM") return "Custom";
+    const names = {
+      BULK_SMS_DHAKA: "Bulk SMS Dhaka",
+      BULK_SMS_BD: "Bulk SMS BD",
+      SMS_IN_BD: "SMS in BD",
+      REVE_SMS: "REVE SMS",
+      SMSQ: "SMSQ",
+      CUSTOM: "Custom",
+    };
+    return names[provider] || provider;
   };
+
   return (
-    <div className=" mx-auto p-6 bg-white rounded-2xl  ">
+    <div className="mx-auto p-6 bg-white rounded-2xl">
       <h2 className="text-lg font-semibold mb-4">
         SMS Configuration
         <Badge className="ml-2 bg-emerald-500 text-white" variant="outline">
-          ({getProviderName(initialConfig.provider)})
+          ({getProviderName(provider)})
         </Badge>
       </h2>
 
@@ -107,6 +187,9 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
                     </SelectItem>
                     <SelectItem value={SMSProvider.BULK_SMS_BD}>
                       Bulk SMS BD
+                    </SelectItem>
+                    <SelectItem value={SMSProvider.SMS_IN_BD}>
+                      SMS in BD
                     </SelectItem>
                     <SelectItem value={SMSProvider.REVE_SMS}>
                       REVE SMS
@@ -138,91 +221,46 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
             )}
           />
 
-          {/* Provider-specific fields */}
+          {/* Provider-specific fields - BULK SMS DHAKA */}
           {provider === SMSProvider.BULK_SMS_DHAKA && (
-            <FormField
-              control={form.control}
-              name="apiKey"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>API Key</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Enter API Key" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-
-          {provider === SMSProvider.BULK_SMS_BD && (
-            <>
+            <div className="space-y-4 border-l-4 border-emerald-500 pl-4">
+              <h3 className="font-medium text-sm text-gray-700">
+                Bulk SMS Dhaka Credentials
+              </h3>
               <FormField
                 control={form.control}
-                name="apiKey"
+                name="bulkSmsDhakaConfig.apiKey"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>API Key</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter API Key" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="senderId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Sender ID</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter Sender ID" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </>
-          )}
-
-          {provider === SMSProvider.REVE_SMS && (
-            <>
-              <FormField
-                control={form.control}
-                name="apiKey"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>API Key</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter API Key" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="secretKey"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Secret Key</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter Secret Key" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="clientId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client ID (for Balance Check)</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Enter Client ID (e.g., kafelamart)"
+                        placeholder="Enter Bulk SMS Dhaka API Key"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+
+          {/* Provider-specific fields - BULK SMS BD */}
+          {provider === SMSProvider.BULK_SMS_BD && (
+            <div className="space-y-4 border-l-4 border-blue-500 pl-4">
+              <h3 className="font-medium text-sm text-gray-700">
+                Bulk SMS BD Credentials
+              </h3>
+              <FormField
+                control={form.control}
+                name="bulkSmsBdConfig.apiKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>API Key</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter Bulk SMS BD API Key"
                         {...field}
                       />
                     </FormControl>
@@ -232,72 +270,193 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
               />
               <FormField
                 control={form.control}
-                name="senderId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Sender ID (Caller ID)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter Sender ID" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </>
-          )}
-
-          {provider === SMSProvider.SMSQ && (
-            <>
-              <FormField
-                control={form.control}
-                name="apiKey"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>API Key</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter API Key" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="clientId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client ID</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter Client ID" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="senderId"
+                name="bulkSmsBdConfig.senderId"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sender ID</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter Sender ID" {...field} />
+                      <Input
+                        placeholder="Enter Bulk SMS BD Sender ID"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </>
+            </div>
           )}
 
+          {/* Provider-specific fields - SMS IN BD */}
+          {provider === SMSProvider.SMS_IN_BD && (
+            <div className="space-y-4 border-l-4 border-purple-500 pl-4">
+              <h3 className="font-medium text-sm text-gray-700">
+                SMS in BD Credentials
+              </h3>
+              <FormField
+                control={form.control}
+                name="smsInBdConfig.apiKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>API Token</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter SMS in BD API Token"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="smsInBdConfig.senderId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sender ID</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="8809617614969 or 8809617614972"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+
+          {/* Provider-specific fields - REVE SMS */}
+          {provider === SMSProvider.REVE_SMS && (
+            <div className="space-y-4 border-l-4 border-orange-500 pl-4">
+              <h3 className="font-medium text-sm text-gray-700">
+                REVE SMS Credentials
+              </h3>
+              <FormField
+                control={form.control}
+                name="reveSmsConfig.apiKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>API Key</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter REVE SMS API Key" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="reveSmsConfig.secretKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Secret Key</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter REVE SMS Secret Key"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="reveSmsConfig.clientId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Client ID (Optional - for Balance Check)
+                    </FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., yourcompanyname" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="reveSmsConfig.senderId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sender ID (Caller ID)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Enter REVE SMS Sender ID"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+
+          {/* Provider-specific fields - SMSQ */}
+          {provider === SMSProvider.SMSQ && (
+            <div className="space-y-4 border-l-4 border-pink-500 pl-4">
+              <h3 className="font-medium text-sm text-gray-700">
+                SMSQ Credentials
+              </h3>
+              <FormField
+                control={form.control}
+                name="smsqConfig.apiKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>API Key</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter SMSQ API Key" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="smsqConfig.clientId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Client ID</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter SMSQ Client ID" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="smsqConfig.senderId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sender ID</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter SMSQ Sender ID" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+
+          {/* Provider-specific fields - CUSTOM */}
           {provider === SMSProvider.CUSTOM && (
-            <>
-              <div className="flex gap-2">
+            <div className="space-y-4 border-l-4 border-gray-500 pl-4">
+              <h3 className="font-medium text-sm text-gray-700">
+                Custom API Configuration
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <FormField
                   control={form.control}
-                  name="apiUrl"
+                  name="customConfig.apiUrl"
                   render={({ field }) => (
-                    <FormItem className="flex-1">
+                    <FormItem className="md:col-span-2">
                       <FormLabel>API URL</FormLabel>
                       <FormControl>
                         <Input
@@ -311,7 +470,7 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
                 />
                 <FormField
                   control={form.control}
-                  name="httpMethod"
+                  name="customConfig.httpMethod"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>HTTP Method</FormLabel>
@@ -334,7 +493,7 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
               </div>
               <FormField
                 control={form.control}
-                name="parameters"
+                name="customConfig.parameters"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Parameters</FormLabel>
@@ -350,10 +509,10 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
               />
               <FormField
                 control={form.control}
-                name="headers"
+                name="customConfig.headers"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Headers (JSON format)</FormLabel>
+                    <FormLabel>Headers (Optional, JSON format)</FormLabel>
                     <FormControl>
                       <Input
                         placeholder='{"Authorization": "Bearer xxx"}'
@@ -364,11 +523,11 @@ export default function SMSConfigForm({ initialConfig }: SMSConfigFormProps) {
                   </FormItem>
                 )}
               />
-            </>
+            </div>
           )}
 
           {/* Common fields */}
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-6 pt-4 border-t">
             <FormField
               control={form.control}
               name="enabled"

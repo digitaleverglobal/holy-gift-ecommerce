@@ -7,6 +7,7 @@ import {
   createSuccessResponse,
 } from "@/lib/errors/error-handler";
 import SMSConfigModel from "@/features/admin/sms/schema/smsConfigSchema";
+import { createBackwardCompatibleConfig } from "@/features/admin/sms/utils/configHelper";
 
 export async function GET() {
   try {
@@ -25,16 +26,19 @@ export async function GET() {
       return handleApiError(new Error("SMS service is disabled"));
     }
 
+    // Create backward compatible config to access credentials easily
+    const config = createBackwardCompatibleConfig(smsConfig);
+
     // Check if the provider supports balance checking
     if (smsConfig.provider === "SMS_IN_BD") {
       // For SMS in BD, we need the API token
-      if (!smsConfig.apiKey) {
+      if (!config.apiKey) {
         return handleApiError(new Error("API token not configured"));
       }
 
       try {
         // Construct the balance check URL for SMS in BD
-        const balanceUrl = `https://api.smsinbd.com/sms-api/balance?api_token=${smsConfig.apiKey}`;
+        const balanceUrl = `https://api.smsinbd.com/sms-api/balance?api_token=${config.apiKey}`;
 
         // Make request to SMS in BD API
         const response = await fetch(balanceUrl, {
@@ -64,12 +68,12 @@ export async function GET() {
       }
     } else if (
       smsConfig.provider === "CUSTOM" &&
-      smsConfig.apiUrl?.includes("smsinbd.com")
+      config.apiUrl?.includes("smsinbd.com")
     ) {
       // Handle CUSTOM provider that uses SMS in BD API
       try {
         // Extract API token from parameters for CUSTOM SMS in BD setup
-        const apiTokenMatch = smsConfig.parameters?.match(/api_token=([^&]+)/);
+        const apiTokenMatch = config.parameters?.match(/api_token=([^&]+)/);
         if (!apiTokenMatch) {
           return handleApiError(
             new Error("API token not found in CUSTOM provider parameters")
@@ -107,14 +111,13 @@ export async function GET() {
       }
     } else if (
       smsConfig.provider === "CUSTOM" &&
-      smsConfig.apiUrl?.includes("smsq.global")
+      config.apiUrl?.includes("smsq.global")
     ) {
       // Handle CUSTOM provider that uses SMSQ API
       try {
         // Extract ApiKey and ClientId from parameters
-        const apiKeyMatch = smsConfig.parameters?.match(/ApiKey=\{([^}]+)\}/);
-        const clientIdMatch =
-          smsConfig.parameters?.match(/ClientId=\{([^}]+)\}/);
+        const apiKeyMatch = config.parameters?.match(/ApiKey=\{([^}]+)\}/);
+        const clientIdMatch = config.parameters?.match(/ClientId=\{([^}]+)\}/);
 
         if (!apiKeyMatch || !clientIdMatch) {
           return handleApiError(
@@ -133,7 +136,7 @@ export async function GET() {
           ClientId: clientId,
         });
 
-        const balanceUrl = `${smsConfig.apiUrl}/Balance?${params.toString()}`;
+        const balanceUrl = `${config.apiUrl}/Balance?${params.toString()}`;
 
         // Make request to SMSQ API
         const response = await fetch(balanceUrl, {
@@ -184,7 +187,7 @@ export async function GET() {
       }
     } else if (smsConfig.provider === "SMSQ") {
       // For SMSQ, we need apiKey and clientId
-      if (!smsConfig.apiKey || !smsConfig.clientId) {
+      if (!config.apiKey || !config.clientId) {
         return handleApiError(
           new Error("SMSQ API key or Client ID not configured")
         );
@@ -193,8 +196,8 @@ export async function GET() {
       try {
         // Construct the balance check URL for SMSQ
         const params = new URLSearchParams({
-          ApiKey: smsConfig.apiKey,
-          ClientId: smsConfig.clientId,
+          ApiKey: config.apiKey,
+          ClientId: config.clientId,
         });
 
         const balanceUrl = `https://api.smsq.global/api/v2/Balance?${params.toString()}`;
@@ -249,7 +252,7 @@ export async function GET() {
       }
     } else if (smsConfig.provider === "REVE_SMS") {
       // For REVE SMS, we need the client ID (can be in clientId or apiKey field)
-      const clientId = smsConfig.clientId || smsConfig.apiKey;
+      const clientId = config.clientId || config.apiKey;
       if (!clientId) {
         return handleApiError(new Error("Client ID not configured"));
       }

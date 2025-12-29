@@ -1,164 +1,116 @@
 import z from "zod";
 import { SMSProvider } from "../types/smsConfig.types";
 
-export const SMSConfigZod = z.discriminatedUnion("provider", [
-  z.object({
-    provider: z.literal(SMSProvider.BULK_SMS_DHAKA),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.BULK_SMS_BD),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    senderId: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.SMS_IN_BD),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    senderId: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.REVE_SMS),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    secretKey: z.string(),
-    clientId: z.string().optional(),
-    senderId: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.SMSQ),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    clientId: z.string(),
-    senderId: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.CUSTOM),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiUrl: z.string().url(),
-    httpMethod: z.enum(["GET", "POST"]),
-    parameters: z.string(),
-    headers: z.string().optional(),
-  }),
-]);
+// Define shared base fields
+const baseConfigFields = {
+  enabled: z.boolean(),
+  sendFollowupSMS: z.boolean().optional(),
+  receive_sms_number: z.string().min(1, "Receive SMS number is required"),
+};
 
-export const createSMSConfigSchema = z.discriminatedUnion("provider", [
-  z.object({
-    provider: z.literal(SMSProvider.BULK_SMS_DHAKA),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.BULK_SMS_BD),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    senderId: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.SMS_IN_BD),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    senderId: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.REVE_SMS),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    secretKey: z.string(),
-    clientId: z.string().optional(),
-    senderId: z.string(),
-  }),
-  z.object({
-    provider: z.literal(SMSProvider.CUSTOM),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiUrl: z.string().url(),
-    httpMethod: z.enum(["GET", "POST"]),
-    parameters: z.string(),
-    headers: z.string().optional(),
-  }),
-]);
+// Define optional provider-specific configs (for storing all provider credentials)
+const optionalProviderConfigs = {
+  bulkSmsDhakaConfig: z
+    .object({
+      apiKey: z.string().default(""),
+    })
+    .optional(),
+  bulkSmsBdConfig: z
+    .object({
+      apiKey: z.string().default(""),
+      senderId: z.string().default(""),
+    })
+    .optional(),
+  smsInBdConfig: z
+    .object({
+      apiKey: z.string().default(""),
+      senderId: z.string().default("8809617614969"),
+    })
+    .optional(),
+  reveSmsConfig: z
+    .object({
+      apiKey: z.string().default(""),
+      secretKey: z.string().default(""),
+      clientId: z.string().optional().default(""),
+      senderId: z.string().default(""),
+    })
+    .optional(),
+  smsqConfig: z
+    .object({
+      apiKey: z.string().default(""),
+      clientId: z.string().default(""),
+      senderId: z.string().default(""),
+    })
+    .optional(),
+  customConfig: z
+    .object({
+      apiUrl: z.string().default(""),
+      httpMethod: z.enum(["GET", "POST"]).default("GET"),
+      parameters: z.string().default(""),
+      headers: z.string().optional().default(""),
+    })
+    .optional(),
+};
 
 export const updateSMSConfigSchema = z.discriminatedUnion("provider", [
   z.object({
-    _id: z.string(),
     provider: z.literal(SMSProvider.BULK_SMS_DHAKA),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
+    ...baseConfigFields,
+    bulkSmsDhakaConfig: z.object({
+      apiKey: z.string().min(1, "API Key is required"),
+    }),
+    ...optionalProviderConfigs,
   }),
   z.object({
-    _id: z.string(),
     provider: z.literal(SMSProvider.BULK_SMS_BD),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    senderId: z.string(),
+    ...baseConfigFields,
+    bulkSmsBdConfig: z.object({
+      apiKey: z.string().min(1, "API Key is required"),
+      senderId: z.string().min(1, "Sender ID is required"),
+    }),
+    ...optionalProviderConfigs,
   }),
   z.object({
-    _id: z.string(),
     provider: z.literal(SMSProvider.SMS_IN_BD),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    senderId: z.string(),
+    ...baseConfigFields,
+    smsInBdConfig: z.object({
+      apiKey: z.string().min(1, "API Key is required"),
+      senderId: z.string().min(1, "Sender ID is required"),
+    }),
+    ...optionalProviderConfigs,
   }),
   z.object({
-    _id: z.string(),
     provider: z.literal(SMSProvider.REVE_SMS),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    secretKey: z.string(),
-    clientId: z.string().optional(),
-    senderId: z.string(),
+    ...baseConfigFields,
+    reveSmsConfig: z.object({
+      apiKey: z.string().min(1, "API Key is required"),
+      secretKey: z.string().min(1, "Secret Key is required"),
+      clientId: z.string().optional(),
+      senderId: z.string().min(1, "Sender ID is required"),
+    }),
+    ...optionalProviderConfigs,
   }),
   z.object({
-    _id: z.string(),
     provider: z.literal(SMSProvider.SMSQ),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiKey: z.string(),
-    clientId: z.string(),
-    senderId: z.string(),
+    ...baseConfigFields,
+    smsqConfig: z.object({
+      apiKey: z.string().min(1, "API Key is required"),
+      clientId: z.string().min(1, "Client ID is required"),
+      senderId: z.string().min(1, "Sender ID is required"),
+    }),
+    ...optionalProviderConfigs,
   }),
   z.object({
-    _id: z.string(),
     provider: z.literal(SMSProvider.CUSTOM),
-    enabled: z.boolean(),
-    sendFollowupSMS: z.boolean().optional(),
-    receive_sms_number: z.string().min(1, "Receive SMS number is required"),
-    apiUrl: z.string().url(),
-    httpMethod: z.enum(["GET", "POST"]),
-    parameters: z.string(),
-    headers: z.string().optional(),
+    ...baseConfigFields,
+    customConfig: z.object({
+      apiUrl: z.string().url("Please enter a valid URL"),
+      httpMethod: z.enum(["GET", "POST"]),
+      parameters: z.string().min(1, "Parameters are required"),
+      headers: z.string().optional(),
+    }),
+    ...optionalProviderConfigs,
   }),
 ]);
+
+export type UpdateSMSConfigInput = z.infer<typeof updateSMSConfigSchema>;

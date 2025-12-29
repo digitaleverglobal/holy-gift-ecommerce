@@ -12,23 +12,58 @@ const smsConfigSchema = new Schema<ISMSConfig>(
     sendFollowupSMS: { type: Boolean, default: false },
     receive_sms_number: { type: String, required: true },
 
-    // BULK_SMS_DHAKA & SMS_IN_BD (both use apiKey)
-    apiKey: { type: String, default: "" },
+    // Provider-specific nested configurations
+    bulkSmsDhakaConfig: {
+      type: {
+        apiKey: { type: String, default: "" },
+      },
+      default: undefined,
+    },
 
-    // REVE_SMS (uses apiKey, secretKey, and optionally clientId for balance check)
-    secretKey: { type: String, default: "" },
+    bulkSmsBdConfig: {
+      type: {
+        apiKey: { type: String, default: "" },
+        senderId: { type: String, default: "" },
+      },
+      default: undefined,
+    },
 
-    // SMSQ & REVE_SMS (both can use clientId)
-    clientId: { type: String, default: "" },
+    smsInBdConfig: {
+      type: {
+        apiKey: { type: String, default: "" },
+        senderId: { type: String, default: "8809617614969" },
+      },
+      default: undefined,
+    },
 
-    // BULK_SMS_BD & SMS_IN_BD & REVE_SMS & SMSQ (both use senderId)
-    senderId: { type: String, default: "8809617614969" }, // Default approved sender ID for SMS in BD
+    reveSmsConfig: {
+      type: {
+        apiKey: { type: String, default: "" },
+        secretKey: { type: String, default: "" },
+        clientId: { type: String, default: "" },
+        senderId: { type: String, default: "" },
+      },
+      default: undefined,
+    },
 
-    // CUSTOM
-    apiUrl: { type: String, default: "" },
-    httpMethod: { type: String, enum: ["GET", "POST"], default: "GET" },
-    parameters: { type: String, default: "" },
-    headers: { type: String, default: "" },
+    smsqConfig: {
+      type: {
+        apiKey: { type: String, default: "" },
+        clientId: { type: String, default: "" },
+        senderId: { type: String, default: "" },
+      },
+      default: undefined,
+    },
+
+    customConfig: {
+      type: {
+        apiUrl: { type: String, default: "" },
+        httpMethod: { type: String, enum: ["GET", "POST"], default: "GET" },
+        parameters: { type: String, default: "" },
+        headers: { type: String, default: "" },
+      },
+      default: undefined,
+    },
   },
   { timestamps: true }
 );
