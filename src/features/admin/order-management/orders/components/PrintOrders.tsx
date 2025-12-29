@@ -129,6 +129,16 @@ const PrintOrders = () => {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [totalItems, setTotalItems] = useState(0);
   const searchParams = useSearchParams();
+  const [refQuery, setRefQuery] = useState<string>(
+    (typeof searchParams?.get === "function"
+      ? searchParams.get("ref")
+      : null) || ""
+  );
+
+  useEffect(() => {
+    const ref = searchParams?.get ? searchParams.get("ref") : null;
+    setRefQuery(ref || "");
+  }, [searchParams]);
 
   // Debounce search input - increased delay for smoother typing
   useEffect(() => {
@@ -291,6 +301,7 @@ const PrintOrders = () => {
         limit: MAX_RECORDS_TO_LOAD.toString(), // Request large number of records to get all data
         page: "1",
       });
+      if (refQuery) params.append("ref", refQuery);
       if (debouncedSearch.trim()) {
         params.append("search", debouncedSearch.trim());
       }
@@ -330,7 +341,7 @@ const PrintOrders = () => {
     } finally {
       setIsFetching(false);
     }
-  }, [fromDate, toDate, debouncedSearch]);
+  }, [fromDate, toDate, debouncedSearch, refQuery]);
 
   useEffect(() => {
     if (isOpen) {
