@@ -336,74 +336,85 @@ export function OrderDetailsTable({
         toast.success("Order invoice printed and marked as printed!");
       } else {
         // Multiple orders - use multi-page printing with invoice templates
-        const multiPageInvoiceData = selectedRows.map((order) => ({
-          orderNumber: order.invoice_id || "N/A",
-          invoiceNumber: order.invoice_id || "N/A",
-          orderDate: order.createdAt
-            ? typeof order.createdAt === "string"
-              ? order.createdAt
-              : order.createdAt.toString()
-            : new Date().toISOString(),
-          customer: {
-            name: order.customer?.name || "N/A",
-            phone: order.customer?.phone || "N/A",
-            email: order.customer?.email || undefined,
-            address: order.shipping_address || "N/A",
-            district: order.district || undefined,
-            thana: order.thana || undefined,
-          },
-          items:
-            order.items?.map((item) => {
-              const variant = item.product_variant_id;
-              const product = variant?.product_id;
-              const unitPrice =
-                item?.unit_price ||
-                variant?.special_price ||
-                variant?.regular_price ||
-                0;
-              const quantity = item.quantity || 1;
+        const multiPageInvoiceData = await Promise.all(
+          selectedRows.map(async (order) => {
+            const packagingNote = await getLastPackagingNoteForInvoice(
+              order.invoice_id || ""
+            );
+            return {
+              orderNumber: order.invoice_id || "N/A",
+              invoiceNumber: order.invoice_id || "N/A",
+              orderDate: order.createdAt
+                ? typeof order.createdAt === "string"
+                  ? order.createdAt
+                  : order.createdAt.toString()
+                : new Date().toISOString(),
+              customer: {
+                name: order.customer?.name || "N/A",
+                phone: order.customer?.phone || "N/A",
+                email: order.customer?.email || undefined,
+                address: order.shipping_address || "N/A",
+                district: order.district || undefined,
+                thana: order.thana || undefined,
+              },
+              items:
+                order.items?.map((item) => {
+                  const variant = item.product_variant_id;
+                  const product = variant?.product_id;
+                  const unitPrice =
+                    item?.unit_price ||
+                    variant?.special_price ||
+                    variant?.regular_price ||
+                    0;
+                  const quantity = item.quantity || 1;
 
-              return {
-                name: product?.title || "Product",
-                sku: variant?.SKU || "N/A",
-                quantity: quantity,
-                unitPrice: parseFloat(unitPrice.toString()),
-                total: parseFloat((unitPrice * quantity).toString()),
-              };
-            }) || [],
-          subtotal: parseFloat((order.subtotal || 0).toString()),
-          shippingCharge: parseFloat((order.shipping_charge || 0).toString()),
-          discount: parseFloat(
-            (
-              (order.discount_amount || 0) + (order.coupon_discount_amount || 0)
-            ).toString()
-          ),
-          total: parseFloat((order.grand_total || 0).toString()),
-          dueAmount: parseFloat((order.due_amount || 0).toString()),
-          paymentMethod:
-            order.payment_gateway?.title ||
-            order.payment_gateway?.type ||
-            "COD",
-          paymentStatus: order.payment_status || "Pending",
-          paid: parseFloat((order.paid_amount || 0).toString()),
-          orderNote: (order as any).customer_note || undefined,
-          staffNote: order.staff_note?.content || undefined,
-          courierName: (order as any).courier_name || "Standard Delivery",
-          // Courier tracking information
-          courier: order.courier || undefined,
-          courierInvId: (order as any).courier_inv_id || undefined,
-          steadfastConsignmentId:
-            (order as any).steadfast_consignment_id || undefined,
-          steadfastTrackingCode:
-            (order as any).steadfast_tracking_code || undefined,
-          siteConfig: siteConfig
-            ? {
-                customer_support_number: siteConfig.customer_support_number,
-                whatsapp_number: siteConfig.whatsapp_number,
-                office_address: siteConfig.office_address,
-              }
-            : undefined,
-        }));
+                  return {
+                    name: product?.title || "Product",
+                    sku: variant?.SKU || "N/A",
+                    quantity: quantity,
+                    unitPrice: parseFloat(unitPrice.toString()),
+                    total: parseFloat((unitPrice * quantity).toString()),
+                  };
+                }) || [],
+              subtotal: parseFloat((order.subtotal || 0).toString()),
+              shippingCharge: parseFloat(
+                (order.shipping_charge || 0).toString()
+              ),
+              discount: parseFloat(
+                (
+                  (order.discount_amount || 0) +
+                  (order.coupon_discount_amount || 0)
+                ).toString()
+              ),
+              total: parseFloat((order.grand_total || 0).toString()),
+              dueAmount: parseFloat((order.due_amount || 0).toString()),
+              packagingNote: packagingNote?.data?.content || "",
+              paymentMethod:
+                order.payment_gateway?.title ||
+                order.payment_gateway?.type ||
+                "COD",
+              paymentStatus: order.payment_status || "Pending",
+              paid: parseFloat((order.paid_amount || 0).toString()),
+              orderNote: (order as any).customer_note || undefined,
+              staffNote: order.staff_note?.content || undefined,
+              courierName: (order as any).courier_name || "Standard Delivery",
+              // Courier tracking information
+              courier: order.courier || undefined,
+              courierInvId: (order as any).courier_inv_id || undefined,
+              steadfastConsignmentId:
+                (order as any).steadfast_consignment_id || undefined,
+              steadfastTrackingCode:
+                (order as any).steadfast_tracking_code || undefined,
+              siteConfig: siteConfig
+                ? {
+                    customer_support_number: siteConfig.customer_support_number,
+                    whatsapp_number: siteConfig.whatsapp_number,
+                    office_address: siteConfig.office_address,
+                  }
+                : undefined,
+            };
+          })
+        );
 
         // Use the first order data as base and pass all orders for multi-page
         const baseInvoiceData = multiPageInvoiceData[0];
