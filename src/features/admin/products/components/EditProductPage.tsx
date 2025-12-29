@@ -52,6 +52,7 @@ import {
 } from "../../attributes/types/attribute.types";
 import { ProductValidation } from "../validation/product.validation";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import RichTextEditor2 from "@/components/RichTextEditor";
 
 type ProductInput = z.infer<typeof ProductValidation.productValidationSchema>;
 type ProductFormInput = Omit<ProductInput, "images">;
@@ -503,13 +504,17 @@ export default function EditProductPage({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Long Description</FormLabel>
-                        <FormControl>
+                        {/* <FormControl>
                           <RichTextEditor
                             value={field.value || ""}
                             onChange={field.onChange}
                             placeholder="Detailed product description with formatting..."
                           />
-                        </FormControl>
+                        </FormControl> */}
+                        <RichTextEditor2
+                          content={field.value || ""}
+                          onChange={field.onChange}
+                        />
                         <FormMessage />
                       </FormItem>
                     )}

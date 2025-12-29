@@ -238,6 +238,16 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
               {/* </StrictUserPermissionsWrapper> */}
             </div>
           </div>
+          {row?.original?.address ? (
+            <div className="mt-1 text-sm text-wrap">
+              <strong>Address: </strong>
+              {row?.original?.address}
+            </div>
+          ) : (
+            <div className="mt-1 text-sm text-wrap italic text-gray-500">
+              No address provided.
+            </div>
+          )}
           {row?.original.order_source ? (
             <div className="flex gap-2 mt-1">
               <strong>Source:</strong> {row?.original.order_source ?? ""}

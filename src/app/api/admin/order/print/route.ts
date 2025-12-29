@@ -45,6 +45,16 @@ export async function GET(request: NextRequest) {
     const page = parseInt(params.get("page") || "1");
     const limit = parseInt(params.get("limit") || "10");
     const search = params.get("search") || ""; // Fixed: search should be string, not number
+    const ref = params.get("ref") || "";
+
+    console.log("Generating product report with params:", {
+      to,
+      from,
+      page,
+      limit,
+      search,
+      ref,
+    });
 
     // Validate pagination params
     const currentPage = Math.max(1, page);
@@ -72,26 +82,43 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // Build an orders lookup pipeline that matches the order_id, date range
+    // and optionally the order_status (`ref`). This ensures we only join
+    // OrderItems whose parent Order satisfies the date/status filters.
+    const orderLookupPipeline: any[] = [
+      { $match: { $expr: { $eq: ["$_id", "$$orderId"] } } },
+      {
+        $match: {
+          createdAt: { $gte: new Date(defaultFrom), $lte: new Date(defaultTo) },
+        },
+      },
+    ];
+
+    // If `ref` is provided and not 'all', filter by order_status.
+    // If ref === 'all', we intentionally skip adding any order_status filter.
+    if (ref && ref.toLowerCase() !== "all") {
+      if (ref.includes(",")) {
+        const statuses = ref.split(",").map((s) => s.trim());
+        orderLookupPipeline.push({
+          $match: { order_status: { $in: statuses } },
+        });
+      } else {
+        orderLookupPipeline.push({ $match: { order_status: ref } });
+      }
+    }
+
     // First, get total count for pagination
     const totalCountPipeline: any[] = [
-      // Match orders in date range
+      // Lookup orders by order_id but pre-filtered by date and status
       {
         $lookup: {
           from: "orders",
-          localField: "order_id",
-          foreignField: "_id",
+          let: { orderId: "$order_id" },
+          pipeline: orderLookupPipeline,
           as: "order",
         },
       },
       { $unwind: "$order" },
-      {
-        $match: {
-          "order.createdAt": {
-            $gte: new Date(defaultFrom),
-            $lte: new Date(defaultTo),
-          },
-        },
-      },
       // Lookup product variants
       {
         $lookup: {
@@ -123,6 +150,8 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // (order status is handled inside the order lookup pipeline)
+
     // Continue with grouping and counting
     totalCountPipeline.push(
       // Group by product to count unique products
@@ -142,24 +171,16 @@ export async function GET(request: NextRequest) {
 
     // Main aggregation pipeline
     const mainPipeline: any[] = [
-      // Match orders in date range only
+      // Lookup orders by order_id but pre-filtered by date and status
       {
         $lookup: {
           from: "orders",
-          localField: "order_id",
-          foreignField: "_id",
+          let: { orderId: "$order_id" },
+          pipeline: orderLookupPipeline,
           as: "order",
         },
       },
       { $unwind: "$order" },
-      {
-        $match: {
-          "order.createdAt": {
-            $gte: new Date(defaultFrom),
-            $lte: new Date(defaultTo),
-          },
-        },
-      },
       // Lookup product variants
       {
         $lookup: {
@@ -190,6 +211,8 @@ export async function GET(request: NextRequest) {
         },
       });
     }
+
+    // (order status and date filters are handled inside the order lookup pipeline)
 
     // Continue with the rest of the pipeline
     mainPipeline.push(
@@ -276,7 +299,18 @@ export async function GET(request: NextRequest) {
       { $limit: itemsPerPage }
     );
 
+    console.log(
+      "Main aggregation pipeline:",
+      JSON.stringify(mainPipeline, null, 2)
+    );
+
     const orderItemsWithProducts = await OrderItemModel.aggregate(mainPipeline);
+
+    console.log(
+      "Fetched",
+      Array.isArray(orderItemsWithProducts) ? orderItemsWithProducts.length : 0,
+      "products for report."
+    );
 
     // Format response
     const reportData = orderItemsWithProducts.map((item) => ({
@@ -302,7 +336,7 @@ export async function GET(request: NextRequest) {
       hasPrevPage: currentPage > 1,
     };
 
-    console.log("Report data sample:", reportData.slice(0, 2));
+    console.log("Report data sample:", reportData);
     return createSuccessResponse({
       data: reportData,
       pagination,
@@ -314,6 +348,7 @@ export async function GET(request: NextRequest) {
         page: currentPage,
         limit: itemsPerPage,
         search: search || undefined,
+        order_status: ref || undefined,
       },
     });
   } catch (error) {

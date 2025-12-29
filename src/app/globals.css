@@ -33,6 +33,35 @@
   font-size: 1.125rem;
 }
 
+/* Base image styling */
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  display: inline-block;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* REMOVE selection outline completely */
+.ProseMirror-selectednode {
+  outline: none !important;
+}
+
+/* Resize handles only (keep functional but invisible background) */
+.resize-handle {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Optional: subtle cursor change for resize */
+.resize-handle::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  display: block;
+}
+
 /* Professional prose styling for Bengali content */
 .prose-bengali {
   font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", system-ui,
