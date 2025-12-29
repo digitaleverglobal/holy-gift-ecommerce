@@ -34,13 +34,22 @@ export async function fetchCourierHistoryFromAPI(
     // API Key for fraud detection service
     const apiKey = process.env.FRAUD_CHECKER_API_KEY;
 
+    // Format phone number: remove +88, 88, or 0 prefix and ensure it starts with 01
+    let cleanPhone = mobileNumber.replace(/\D/g, ""); // Remove non-digits
+    if (cleanPhone.startsWith("88")) {
+      cleanPhone = cleanPhone.substring(2); // Remove 88 prefix
+    }
+    if (!cleanPhone.startsWith("0")) {
+      cleanPhone = "0" + cleanPhone; // Add 0 prefix if missing
+    }
+
     // Add timeout to prevent hanging requests - 15 seconds for fraud detection API
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     // Prepare FormData with phone number
     const formData = new FormData();
-    formData.append("phone", mobileNumber);
+    formData.append("phone", cleanPhone);
 
     const response = await fetch("https://fraudchecker.link/api/v1/qc/", {
       method: "POST",
@@ -71,10 +80,6 @@ export async function fetchCourierHistoryFromAPI(
 
     const data = await response.json();
 
-    // The new API returns data directly in the expected format
-    // Ensure all required courier services exist with fallbacks
-    const apis = data.apis || {};
-
     // Helper function to safely parse numeric values (handles strings and numbers)
     const parseNum = (val: any): number => {
       if (typeof val === "number") return val;
@@ -82,17 +87,57 @@ export async function fetchCourierHistoryFromAPI(
       return 0;
     };
 
+    // The new API returns data directly in the expected format
+    // Ensure all required courier services exist with fallbacks
+    const apis = data.apis || {};
+
     // Map API courier names to our expected format
     const pathao = apis.Pathao || {};
     const steadfast = apis.Steadfast || {};
     const paperfly = apis.Paperfly || {};
     const redx = apis.Redex || apis.RedX || {}; // API uses "Redex" instead of "RedX"
 
+    const totalParcels = parseNum(data.total_parcels);
+    const totalDelivered = parseNum(data.total_delivered);
+    const totalCancel = parseNum(data.total_cancel);
+
+    // If no data found (all zeros), return empty data structure
+    if (totalParcels === 0 && totalDelivered === 0 && totalCancel === 0) {
+      return {
+        mobile_number: data.mobile_number || mobileNumber,
+        total_parcels: 0,
+        total_delivered: 0,
+        total_cancel: 0,
+        apis: {
+          Pathao: {
+            total_parcels: 0,
+            total_delivered_parcels: 0,
+            total_cancelled_parcels: 0,
+          },
+          Steadfast: {
+            total_parcels: 0,
+            total_delivered_parcels: 0,
+            total_cancelled_parcels: 0,
+          },
+          RedX: {
+            total_parcels: 0,
+            total_delivered_parcels: 0,
+            total_cancelled_parcels: 0,
+          },
+          Paperfly: {
+            total_parcels: 0,
+            total_delivered_parcels: 0,
+            total_cancelled_parcels: 0,
+          },
+        },
+      };
+    }
+
     return {
       mobile_number: data.mobile_number || mobileNumber,
-      total_parcels: parseNum(data.total_parcels),
-      total_delivered: parseNum(data.total_delivered),
-      total_cancel: parseNum(data.total_cancel),
+      total_parcels: totalParcels,
+      total_delivered: totalDelivered,
+      total_cancel: totalCancel,
       apis: {
         Pathao: {
           total_parcels: parseNum(pathao.total_parcels),

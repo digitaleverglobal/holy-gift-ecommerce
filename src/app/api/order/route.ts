@@ -44,6 +44,78 @@ async function generateInvoiceId(): Promise<string> {
 }
 
 // Helper function to fetch courier history and calculate success rate
+// const fetchCourierHistory = async (
+//   mobileNumber: string
+// ): Promise<{
+//   mobile_number: string;
+//   total_parcels: number;
+//   total_delivered: number;
+//   total_cancel: number;
+//   success_rate: number;
+// }> => {
+//   try {
+//     await new Promise((resolve) => setTimeout(resolve, 15));
+
+//     const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`);
+
+//     if (!response.ok) {
+//       throw new Error(`API request failed with status ${response.status}`);
+//     }
+
+//     const details = await response.json();
+
+//     const Summaries = details?.data?.Summaries || {};
+
+//     // Safely extract values with fallbacks
+//     const steadfast = Summaries.Steadfast || {};
+//     const redx = Summaries.RedX || {};
+//     const pathao = Summaries.Pathao || {};
+//     const paperfly = Summaries.Paperfly || {};
+
+//     // Calculate totals
+//     const totalParcels =
+//       (steadfast["Total Parcels"] || 0) +
+//       (redx["Total Parcels"] || 0) +
+//       (pathao["Total Delivery"] || 0) +
+//       (paperfly["Total Parcels"] || 0);
+
+//     const totalDelivered =
+//       (steadfast["Delivered Parcels"] || 0) +
+//       (redx["Delivered Parcels"] || 0) +
+//       (pathao["Successful Delivery"] || 0) +
+//       (paperfly["Delivered Parcels"] || 0);
+
+//     const totalCancel =
+//       (steadfast["Canceled Parcels"] || 0) +
+//       (redx["Canceled Parcels"] || 0) +
+//       (pathao["Canceled Delivery"] || 0) +
+//       (paperfly["Canceled Parcels"] || 0);
+
+//     // Calculate success rate
+//     const successRate =
+//       totalParcels > 0 ? (totalDelivered / totalParcels) * 100 : 0;
+
+//     return {
+//       mobile_number: mobileNumber,
+//       total_parcels: totalParcels,
+//       total_delivered: totalDelivered,
+//       total_cancel: totalCancel,
+//       success_rate: successRate,
+//     };
+//   } catch (error) {
+//     console.error("Error fetching courier history:", error);
+
+//     // Return fallback data in case of error - return 0 to trigger blocking if minimum_success_rate > 0
+//     return {
+//       mobile_number: mobileNumber,
+//       total_parcels: 0,
+//       total_delivered: 0,
+//       total_cancel: 0,
+//       success_rate: 0, // This will trigger blocking if minimum rate is set
+//     };
+//   }
+// };
+
 const fetchCourierHistory = async (
   mobileNumber: string
 ): Promise<{
@@ -54,49 +126,57 @@ const fetchCourierHistory = async (
   success_rate: number;
 }> => {
   try {
-    await new Promise((resolve) => setTimeout(resolve, 15));
+    // API Key for fraud detection service
+    const apiKey = process.env.FRAUD_CHECKER_API_KEY;
 
-    const response = await fetch(`https://ci.aisheba.com/api/${mobileNumber}`);
+    // Format phone number: remove +88, 88, or 0 prefix and ensure it starts with 01
+    let cleanPhone = mobileNumber.replace(/\D/g, ""); // Remove non-digits
+    if (cleanPhone.startsWith("88")) {
+      cleanPhone = cleanPhone.substring(2); // Remove 88 prefix
+    }
+    if (!cleanPhone.startsWith("0")) {
+      cleanPhone = "0" + cleanPhone; // Add 0 prefix if missing
+    }
+
+    // Prepare FormData with phone number
+    const formData = new FormData();
+    formData.append("phone", cleanPhone);
+
+    const response = await fetch("https://fraudchecker.link/api/v1/qc/", {
+      method: "POST",
+      // signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: formData,
+    });
 
     if (!response.ok) {
+      console.warn(
+        `Fraud Checker API returned status ${response.status} for ${mobileNumber}`
+      );
       throw new Error(`API request failed with status ${response.status}`);
     }
 
-    const details = await response.json();
+    const data = await response.json();
 
-    const Summaries = details?.data?.Summaries || {};
+    // Helper function to safely parse numeric values (handles strings and numbers)
+    const parseNum = (val: any): number => {
+      if (typeof val === "number") return val;
+      if (typeof val === "string") return parseInt(val, 10) || 0;
+      return 0;
+    };
 
-    // Safely extract values with fallbacks
-    const steadfast = Summaries.Steadfast || {};
-    const redx = Summaries.RedX || {};
-    const pathao = Summaries.Pathao || {};
-    const paperfly = Summaries.Paperfly || {};
-
-    // Calculate totals
-    const totalParcels =
-      (steadfast["Total Parcels"] || 0) +
-      (redx["Total Parcels"] || 0) +
-      (pathao["Total Delivery"] || 0) +
-      (paperfly["Total Parcels"] || 0);
-
-    const totalDelivered =
-      (steadfast["Delivered Parcels"] || 0) +
-      (redx["Delivered Parcels"] || 0) +
-      (pathao["Successful Delivery"] || 0) +
-      (paperfly["Delivered Parcels"] || 0);
-
-    const totalCancel =
-      (steadfast["Canceled Parcels"] || 0) +
-      (redx["Canceled Parcels"] || 0) +
-      (pathao["Canceled Delivery"] || 0) +
-      (paperfly["Canceled Parcels"] || 0);
+    const totalParcels = parseNum(data.total_parcels);
+    const totalDelivered = parseNum(data.total_delivered);
+    const totalCancel = parseNum(data.total_cancel);
 
     // Calculate success rate
     const successRate =
       totalParcels > 0 ? (totalDelivered / totalParcels) * 100 : 0;
 
     return {
-      mobile_number: mobileNumber,
+      mobile_number: data.mobile_number || mobileNumber,
       total_parcels: totalParcels,
       total_delivered: totalDelivered,
       total_cancel: totalCancel,
@@ -111,7 +191,7 @@ const fetchCourierHistory = async (
       total_parcels: 0,
       total_delivered: 0,
       total_cancel: 0,
-      success_rate: 0, // This will trigger blocking if minimum rate is set
+      success_rate: 0,
     };
   }
 };

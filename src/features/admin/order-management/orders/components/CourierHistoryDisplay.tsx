@@ -67,14 +67,20 @@ export function CourierHistoryDisplay({ phone }: CourierHistoryDisplayProps) {
     );
   }
 
-  // Show minimal UI for errors or no data
+  // Show zeros for errors or no data
   if (error || !history || history.total_parcels === 0) {
     return (
       <div className="flex flex-col gap-2 min-w-[200px]">
         <div className="w-full h-2 rounded-lg bg-gray-200" />
         <div className="flex justify-between gap-2 text-xs">
-          <span className="rounded font-semibold text-gray-400">
-            {error ? "Unable to load" : "No data"}
+          <span className="rounded font-semibold">
+            <strong>To:</strong> 0
+          </span>
+          <span className="text-emerald-500 rounded font-semibold">
+            <strong>Su:</strong> 0
+          </span>
+          <span className="text-red-600 rounded font-semibold">
+            <strong>Fa:</strong> 0
           </span>
         </div>
       </div>
