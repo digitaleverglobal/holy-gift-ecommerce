@@ -882,11 +882,22 @@ export function ProductLanding({
                           >
                             <div className="space-y-2">
                               <div className="flex justify-between items-start">
-                                <h4 className="font-medium text-sm">
-                                  {variant.variant_type === "base"
-                                    ? "Base Variant"
-                                    : "Variant"}
-                                </h4>
+                                {variant.attributes &&
+                                  variant.attributes.length > 0 && (
+                                    <div className="flex flex-wrap gap-1">
+                                      {variant.attributes.map((attr, index) => (
+                                        <Badge
+                                          key={index}
+                                          variant="outline"
+                                          className="text-xs"
+                                        >
+                                          {attr.attribute_item_id?.item_name ||
+                                            "N/A"}
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  )}
+
                                 <p className="font-semibold text-sm">
                                   {formatPrice(
                                     variant.special_price ||
@@ -894,24 +905,6 @@ export function ProductLanding({
                                   )}
                                 </p>
                               </div>
-                              {variant.attributes &&
-                                variant.attributes.length > 0 && (
-                                  <div className="flex flex-wrap gap-1">
-                                    {variant.attributes.map((attr, index) => (
-                                      <Badge
-                                        key={index}
-                                        variant="outline"
-                                        className="text-xs"
-                                      >
-                                        {attr.attribute_item_id?.item_name ||
-                                          "N/A"}
-                                      </Badge>
-                                    ))}
-                                  </div>
-                                )}
-                              <p className="text-xs text-muted-foreground">
-                                Stock: {variant.stock}
-                              </p>
                             </div>
                           </div>
                         ))}

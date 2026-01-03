@@ -108,7 +108,7 @@ export function CustomerSupportTicketForm({
       formData.append("title", data.title);
       formData.append("customer_name", data.customer_name);
       formData.append("customer_number", data.customer_number);
-      formData.append("customer_email", data.customer_email);
+      formData.append("customer_email", data.customer_email || "");
       formData.append("description", data.description);
       formData.append("status", data.status);
       formData.append("priority", data.priority);
@@ -301,9 +301,7 @@ export function CustomerSupportTicketForm({
               name="customer_email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm sm:text-base">
-                    Email *
-                  </FormLabel>
+                  <FormLabel className="text-sm sm:text-base">Email</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="your@email.com"

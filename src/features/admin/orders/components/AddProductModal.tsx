@@ -203,13 +203,27 @@ export function AddProductModal({
                                 <h4 className="font-medium text-sm line-clamp-2 max-w-sm truncate">
                                   {variant.product?.title || "Unknown Product"}
                                 </h4>
-                                <div className="flex items-center gap-2 mt-1">
+                                <div className="flex items-center gap-2 mt-1 flex-wrap">
                                   <Badge variant="outline" className="text-xs">
                                     {variant.SKU || "No SKU"}
                                   </Badge>
                                   <span className="text-xs text-gray-500">
                                     Stock: {variant.stock || 0}
                                   </span>
+                                  {variant.attributes &&
+                                    variant.attributes.length > 0 && (
+                                      <>
+                                        {variant.attributes.map((attr) => (
+                                          <Badge
+                                            key={attr._id}
+                                            variant="secondary"
+                                            className="text-xs"
+                                          >
+                                            {attr.item_name}
+                                          </Badge>
+                                        ))}
+                                      </>
+                                    )}
                                 </div>
                               </div>
 
@@ -296,6 +310,20 @@ export function AddProductModal({
                         {selectedVariant.barcode && (
                           <div>Barcode: {selectedVariant.barcode}</div>
                         )}
+                        {selectedVariant.attributes &&
+                          selectedVariant.attributes.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {selectedVariant.attributes.map((attr) => (
+                                <Badge
+                                  key={attr._id}
+                                  variant="secondary"
+                                  className="text-xs"
+                                >
+                                  {attr.item_name}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
                       </div>
                     </div>
 

@@ -56,8 +56,6 @@ export function OrderDetailsPage({
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
 
-  console.log("OrderDetailsPage received orderData:", orderData);
-
   // State for tracking product updates
   const [productUpdates, setProductUpdates] = useState<
     Record<string, IOrderProductUpdate>
@@ -728,7 +726,16 @@ Due: ${orderData.orderSummary?.dueAmount ?? "N/A"}
                 />
               </div>
               <p className="text-gray-600 mt-1">
-                Created on {new Date(orderData.createdAt).toLocaleDateString()}
+                Created on{" "}
+                {new Date(orderData.createdAt).toLocaleString("en-US", {
+                  timeZone: "Asia/Dhaka",
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hour12: true,
+                })}
                 {isUpdating && (
                   <span className="ml-2 text-blue-600 text-sm">
                     (Updating...)

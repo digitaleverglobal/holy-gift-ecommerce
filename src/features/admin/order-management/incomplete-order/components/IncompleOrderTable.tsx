@@ -323,66 +323,6 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       const order = row.original;
       const router = useRouter();
 
-      // const handleView = () => {
-      //   router.push(`/admin/orders/${order._id}`);
-      // };
-
-      // const handleSMS = () => {
-      //   window.location.href = `sms:${order.phone}`;
-      // };
-
-      // const handleConfirm = async () => {
-      //   try {
-      //     // Add your confirm order API logic here
-      //     const response = await fetch(`/order-management/incomplete-order/confirm/${order?._id}`, {
-      //       method: 'PATCH',
-      //       headers: {
-      //         'Content-Type': 'application/json',
-      //       },
-      //       body: JSON.stringify({ status: 'confirm' }),
-      //     });
-
-      //     if (response.ok) {
-      //       toast.success("Order Confirmed", {
-      //         description: `Order has been confirmed successfully.`,
-      //       });
-      //       router.refresh();
-      //     } else {
-      //       throw new Error('Failed to confirm order');
-      //     }
-      //   } catch (error) {
-      //     toast.error("Failed to confirm order", {
-      //       description: "Please try again.",
-      //     });
-      //   }
-      // };
-
-      // const handleCancel = async () => {
-      //   try {
-      //     // Add your cancel order API logic here
-      //     const response = await fetch(`/order-management/incomplete-order/cancel/${order._id}`, {
-      //       method: 'PATCH',
-      //       headers: {
-      //         'Content-Type': 'application/json',
-      //       },
-      //       body: JSON.stringify({ status: 'cancelled' }),
-      //     });
-
-      //     if (response.ok) {
-      //       toast.success("Order Cancelled", {
-      //         description: `Order has been cancelled successfully.`,
-      //       });
-      //       router.refresh();
-      //     } else {
-      //       throw new Error('Failed to cancel order');
-      //     }
-      //   } catch (error) {
-      //     toast.error("Failed to cancel order", {
-      //       description: "Please try again.",
-      //     });
-      //   }
-      // };
-
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -490,12 +430,12 @@ const IncompleOrderTable = ({
   }, [table.getSelectedRowModel().rows, setSelectedRows]);
 
   useEffect(() => {
-    setQuery((searchParams.get("query") as string) ?? "");
+    setQuery((searchParams?.get("query") as string) ?? "");
   }, [searchParams, setQuery]);
 
   useEffect(() => {
     setLimit(
-      searchParams.get("limit") ? Number(searchParams.get("limit")) : 10
+      searchParams?.get("limit") ? Number(searchParams.get("limit")) : 10
     );
   }, [searchParams, setLimit]);
 
@@ -661,8 +601,8 @@ const IncompleOrderTable = ({
 
   return (
     <div className="">
-      <div className="overflow-hidden rounded-md border">
-        <div className="flex items-center py-4 gap-4">
+      <div className="overflow-hidden rounded-md border ">
+        <div className="flex items-center py-4 gap-4 px-3">
           <Input
             placeholder="Search"
             value={query}

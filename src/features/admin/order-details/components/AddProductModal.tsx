@@ -149,7 +149,7 @@ export function AddProductModal({
                 </h3>
               </div>
 
-              <ScrollArea className="h-full">
+              <ScrollArea className="h-11/12">
                 <div className="p-2 space-y-2">
                   {loading && variants.length === 0 ? (
                     <div className="flex items-center justify-center p-8">
@@ -201,13 +201,27 @@ export function AddProductModal({
                                 <h4 className="font-medium text-sm truncate">
                                   {variant.product?.title || "Unknown Product"}
                                 </h4>
-                                <div className="flex items-center gap-2 mt-1">
+                                <div className="flex items-center gap-2 mt-1 flex-wrap">
                                   <Badge variant="outline" className="text-xs">
                                     {variant.SKU || "No SKU"}
                                   </Badge>
                                   <span className="text-xs text-gray-500">
                                     Stock: {variant.stock || 0}
                                   </span>
+                                  {variant.attributes &&
+                                    variant.attributes.length > 0 && (
+                                      <>
+                                        {variant.attributes.map((attr) => (
+                                          <Badge
+                                            key={attr._id}
+                                            variant="secondary"
+                                            className="text-xs"
+                                          >
+                                            {attr.item_name}
+                                          </Badge>
+                                        ))}
+                                      </>
+                                    )}
                                 </div>
                               </div>
 
@@ -280,23 +294,39 @@ export function AddProductModal({
                       <h4 className="font-medium">
                         {selectedVariant.product?.title || "Unknown Product"}
                       </h4>
-                      <div className="mt-2 space-y-1 text-sm text-gray-600">
+                      <div className="mt-1 space-y-1 text-sm text-gray-600">
+                        {/* <div className="flex items-center justify-between"> */}
                         <div>SKU: {selectedVariant.SKU || "No SKU"}</div>
                         <div>
                           Stock: {selectedVariant.stock || 0}{" "}
                           {selectedVariant.product_unit || "units"}
                         </div>
-                        <div>
+                        {/* </div> */}
+                        {/* <div>
                           Unit: {selectedVariant.product_unit || "units"}
-                        </div>
+                        </div> */}
                         {selectedVariant.barcode && (
                           <div>Barcode: {selectedVariant.barcode}</div>
                         )}
+                        {selectedVariant.attributes &&
+                          selectedVariant.attributes.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {selectedVariant.attributes.map((attr) => (
+                                <Badge
+                                  key={attr._id}
+                                  variant="secondary"
+                                  className="text-xs"
+                                >
+                                  {attr.item_name}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
                       </div>
                     </div>
 
                     {/* Price */}
-                    <div className="p-3 bg-gray-50 rounded-lg">
+                    <div className="px-3 py-1 bg-gray-50 rounded-lg">
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-gray-600">
                           Unit Price:
@@ -315,9 +345,42 @@ export function AddProductModal({
                       </div>
                     </div>
 
-                    {/* Quantity Input */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <div className="flex items-end justify-between gap-2">
+                      {/* Quantity Input */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Quantity
+                        </label>
+                        <Input
+                          type="number"
+                          min="1"
+                          max={selectedVariant.stock}
+                          value={quantity}
+                          onChange={(e) =>
+                            setQuantity(
+                              Math.max(1, parseInt(e.target.value) || 1)
+                            )
+                          }
+                          className="max-w-16"
+                        />
+                      </div>
+
+                      {/* Total */}
+                      <div className="px-3 flex-1 py-[6px] bg-blue-50 rounded-md border">
+                        <div className="flex justify-between items-center">
+                          <span className="font-medium text-blue-900">
+                            Total:
+                          </span>
+                          <span className="font-bold text-blue-900">
+                            {formatCurrency(
+                              getEffectivePrice(selectedVariant) * quantity
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    {/* <div className="flex items-center justify-between">
+                      <label className="block text-sm font-medium text-gray-700 ">
                         Quantity
                       </label>
                       <Input
@@ -330,12 +393,12 @@ export function AddProductModal({
                             Math.max(1, parseInt(e.target.value) || 1)
                           )
                         }
-                        className="w-full"
+                        className="w-1/2"
                       />
                     </div>
 
-                    {/* Total */}
-                    <div className="p-3 bg-blue-50 rounded-lg border">
+                    
+                    <div className="px-3 py-1 bg-blue-50 rounded-lg border">
                       <div className="flex justify-between items-center">
                         <span className="font-medium text-blue-900">
                           Total:
@@ -346,7 +409,7 @@ export function AddProductModal({
                           )}
                         </span>
                       </div>
-                    </div>
+                    </div> */}
                   </div>
                 ) : (
                   <div className="flex items-center justify-center h-64 text-gray-500">

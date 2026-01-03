@@ -10,6 +10,7 @@ import WhatsAppFloat from "@/components/Shared/WhatsAppFloat";
 import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 import ContactSupportCTA from "./components/ContactSupportCTA";
 import { CampaignSection2 } from "./components/Template2/CampaignSection2";
+import { formatBangladeshPhone } from "@/utils/formatPhoneNumber";
 
 const Template1: React.FC = async () => {
   // Fetch site configuration for WhatsApp number
@@ -21,10 +22,13 @@ const Template1: React.FC = async () => {
       siteConfigResponse?.status &&
       siteConfigResponse?.data?.site_config?.whatsapp_number
     ) {
-      whatsappNumber = siteConfigResponse.data.site_config.whatsapp_number;
-      customer_support_number =
+      whatsappNumber = formatBangladeshPhone(
+        siteConfigResponse.data.site_config.whatsapp_number
+      );
+      customer_support_number = formatBangladeshPhone(
         siteConfigResponse.data.site_config.customer_support_number ??
-        customer_support_number;
+          customer_support_number
+      );
     }
   } catch (error) {
     console.error("Error fetching site config for WhatsApp:", error);

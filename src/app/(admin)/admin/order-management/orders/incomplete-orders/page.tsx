@@ -56,7 +56,6 @@ async function fetchOrdersData(
     }
 
     const json = await resp.json();
-    console.log("fetchOrdersData incomplete orders response:", json);
     return json?.data;
   } catch (error) {
     console.error("Error in fetchOrdersData:", error);
@@ -82,7 +81,6 @@ export default async function OrdersPage({
 
   // Fetch all required data
   const data = await fetchOrdersData(resolvedSearchParams);
-  console.log("OrdersPage fetched data:", data);
   const employees = (await AdminModel.find().select("name _id")).map((emp) => ({
     label: emp?.name as string,
     value: emp._id.toString(),

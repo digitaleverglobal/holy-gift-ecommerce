@@ -22,6 +22,11 @@ export interface IProductVariantForModal {
     brand?: string;
     images?: string[];
   };
+  attributes?: Array<{
+    _id: string;
+    attribute_name: string;
+    item_name: string;
+  }>;
 }
 
 export interface IProductVariantResponse extends IProductVariantForModal {
@@ -44,20 +49,16 @@ export const getProductImage = (variant: IProductVariantForModal): string => {
     Array.isArray(variant.image_url) &&
     variant.image_url.length > 0
   ) {
-    const imageUrl = variant.image_url[0];
-    // Use getFullUrl to convert relative paths to CDN URLs
-    return imageUrl || "/placeholder.svg";
+    return variant.image_url[0] || "/placeholder.svg";
   }
 
-  // Then try product images
+  // Then try product images (fallback to base variant image)
   if (
     variant.product?.images &&
     Array.isArray(variant.product.images) &&
     variant.product.images.length > 0
   ) {
-    const imageUrl = variant.product.images[0];
-    // Use getFullUrl to convert relative paths to CDN URLs
-    return getFullUrl(imageUrl) || "/placeholder.svg";
+    return variant.product.images[0] || "/placeholder.svg";
   }
 
   // Final fallback

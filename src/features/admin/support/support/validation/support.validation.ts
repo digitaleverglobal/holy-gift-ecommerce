@@ -15,24 +15,26 @@ export const createSupportSchema = z.object({
   support_category: z.string().min(1, "Support category is required"),
   title: z
     .string()
-    .min(2, "Title must be at least 2 characters")
+    .min(1, "Title is required")
     .max(200, "Title cannot exceed 200 characters")
     .trim(),
   customer_name: z
     .string()
-    .min(2, "Customer name must be at least 2 characters")
+    .min(1, "Customer name is required")
     .max(100, "Customer name cannot exceed 100 characters")
     .trim(),
   customer_number: z
     .string()
-    .min(10, "Customer number must be at least 10 characters")
+    .min(1, "Customer number is required")
     .max(20, "Customer number cannot exceed 20 characters")
     .trim(),
-  customer_email: z.string().email("Invalid email format").trim(),
-  description: z
+  customer_email: z
     .string()
-    .min(10, "Description must be at least 10 characters")
-    .trim(),
+    .email("Invalid email format")
+    .trim()
+    .optional()
+    .or(z.literal("")),
+  description: z.string().min(1, "Description is required").trim(),
   // Changed: attachments now store relative paths instead of full URLs
   attachments: z
     .array(z.string().min(1, "Attachment path cannot be empty"))
@@ -51,28 +53,29 @@ export const updateSupportSchema = z.object({
     .optional(),
   title: z
     .string()
-    .min(2, "Title must be at least 2 characters")
+    .min(1, "Title is required")
     .max(200, "Title cannot exceed 200 characters")
     .trim()
     .optional(),
   customer_name: z
     .string()
-    .min(2, "Customer name must be at least 2 characters")
+    .min(1, "Customer name is required")
     .max(100, "Customer name cannot exceed 100 characters")
     .trim()
     .optional(),
   customer_number: z
     .string()
-    .min(10, "Customer number must be at least 10 characters")
+    .min(1, "Customer number is required")
     .max(20, "Customer number cannot exceed 20 characters")
     .trim()
     .optional(),
-  customer_email: z.string().email("Invalid email format").trim().optional(),
-  description: z
+  customer_email: z
     .string()
-    .min(10, "Description must be at least 10 characters")
+    .email("Invalid email format")
     .trim()
-    .optional(),
+    .optional()
+    .or(z.literal("")),
+  description: z.string().min(1, "Description is required").trim().optional(),
   // Changed: attachments now store relative paths
   attachments: z
     .array(z.string().min(1, "Attachment path cannot be empty"))
