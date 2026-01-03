@@ -944,11 +944,7 @@ export function ProductDetails({
                                       ))}
                                     </div>
                                   )}
-                                {/* <h4 className="font-medium text-sm">
-                                  {variant.variant_type === "base"
-                                    ? "Base Variant"
-                                    : "Variant"}
-                                </h4> */}
+
                                 <p className="font-semibold text-sm">
                                   {formatPrice(
                                     variant.special_price ||
@@ -956,10 +952,6 @@ export function ProductDetails({
                                   )}
                                 </p>
                               </div>
-
-                              {/* <p className="text-xs text-muted-foreground">
-                                Stock: {variant.stock}
-                              </p> */}
                             </div>
                           </div>
                         ))}
