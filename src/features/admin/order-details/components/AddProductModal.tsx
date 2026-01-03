@@ -149,7 +149,7 @@ export function AddProductModal({
                 </h3>
               </div>
 
-              <ScrollArea className="h-full">
+              <ScrollArea className="h-11/12">
                 <div className="p-2 space-y-2">
                   {loading && variants.length === 0 ? (
                     <div className="flex items-center justify-center p-8">

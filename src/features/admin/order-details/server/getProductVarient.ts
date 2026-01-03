@@ -179,13 +179,45 @@ export const getProductVariants = async (
     // Execute main query
     const variants = await ProductVariantModel.aggregate(pipeline);
 
-    // Calculate pagination info
+    // Filter variants based on product variant count
+    // If a product has more than 1 variant, exclude base variants
+    // If a product has only 1 variant, show it regardless of type
+
+    // First, group variants by product_id to count them
+    const variantsByProduct = variants.reduce((acc, variant) => {
+      const productId = variant.product_id.toString();
+      if (!acc[productId]) {
+        acc[productId] = [];
+      }
+      acc[productId].push(variant);
+      return acc;
+    }, {} as Record<string, any[]>);
+
+    // Filter variants based on the count per product
+    const filteredVariants = variants.filter((variant) => {
+      const productId = variant.product_id.toString();
+      const productVariants = variantsByProduct[productId];
+
+      // If product has only 1 variant, include it
+      if (productVariants.length === 1) {
+        return true;
+      }
+
+      // If product has multiple variants, exclude base variants
+      if (productVariants.length > 1) {
+        return variant.variant_type !== "base";
+      }
+
+      return true;
+    });
+
+    // Calculate pagination info based on filtered results
     const totalPages = Math.ceil(totalItems / limit);
     const hasNext = page < totalPages;
     const hasPrev = page > 1;
 
     // Transform results to match interface
-    const transformedVariants: IProductVariantResponse[] = variants.map(
+    const transformedVariants: IProductVariantResponse[] = filteredVariants.map(
       (variant) => ({
         _id: variant._id.toString(),
         product_id: variant.product_id.toString(),
