@@ -18,7 +18,7 @@ const IncompleteOrderPage = ({
   return (
     <div>
       <Filters employee={employee} />
-      <p>
+      <p className="italic mb-1 text-sm">
         <strong>NB:</strong> Failed order will delete automatically after 90
         days!
       </p>

@@ -295,13 +295,13 @@ export function AddProductModal({
                         {selectedVariant.product?.title || "Unknown Product"}
                       </h4>
                       <div className="mt-1 space-y-1 text-sm text-gray-600">
-                        <div className="flex items-center justify-between">
-                          <div>SKU: {selectedVariant.SKU || "No SKU"}</div>
-                          <div>
-                            Stock: {selectedVariant.stock || 0}{" "}
-                            {selectedVariant.product_unit || "units"}
-                          </div>
+                        {/* <div className="flex items-center justify-between"> */}
+                        <div>SKU: {selectedVariant.SKU || "No SKU"}</div>
+                        <div>
+                          Stock: {selectedVariant.stock || 0}{" "}
+                          {selectedVariant.product_unit || "units"}
                         </div>
+                        {/* </div> */}
                         {/* <div>
                           Unit: {selectedVariant.product_unit || "units"}
                         </div> */}
@@ -345,8 +345,41 @@ export function AddProductModal({
                       </div>
                     </div>
 
-                    {/* Quantity Input */}
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-end justify-between gap-2">
+                      {/* Quantity Input */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Quantity
+                        </label>
+                        <Input
+                          type="number"
+                          min="1"
+                          max={selectedVariant.stock}
+                          value={quantity}
+                          onChange={(e) =>
+                            setQuantity(
+                              Math.max(1, parseInt(e.target.value) || 1)
+                            )
+                          }
+                          className="max-w-16"
+                        />
+                      </div>
+
+                      {/* Total */}
+                      <div className="px-3 flex-1 py-[6px] bg-blue-50 rounded-md border">
+                        <div className="flex justify-between items-center">
+                          <span className="font-medium text-blue-900">
+                            Total:
+                          </span>
+                          <span className="font-bold text-blue-900">
+                            {formatCurrency(
+                              getEffectivePrice(selectedVariant) * quantity
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    {/* <div className="flex items-center justify-between">
                       <label className="block text-sm font-medium text-gray-700 ">
                         Quantity
                       </label>
@@ -364,7 +397,7 @@ export function AddProductModal({
                       />
                     </div>
 
-                    {/* Total */}
+                    
                     <div className="px-3 py-1 bg-blue-50 rounded-lg border">
                       <div className="flex justify-between items-center">
                         <span className="font-medium text-blue-900">
@@ -376,7 +409,7 @@ export function AddProductModal({
                           )}
                         </span>
                       </div>
-                    </div>
+                    </div> */}
                   </div>
                 ) : (
                   <div className="flex items-center justify-center h-64 text-gray-500">

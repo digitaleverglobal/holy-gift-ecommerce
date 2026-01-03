@@ -616,7 +616,7 @@ function DesktopSearchBar({
                             <div className="flex-shrink-0">
                               {suggestion.image ? (
                                 <img
-                                  src={suggestion.image}
+                                  src={getFullUrl(suggestion.image)}
                                   alt={suggestion.title}
                                   className="w-12 h-12 object-cover rounded-lg shadow-sm group-hover:shadow-md transition-shadow"
                                 />
@@ -637,7 +637,7 @@ function DesktopSearchBar({
                                   </span>
                                 )}
                                 {suggestion.price && (
-                                  <p className="text-sm font-bold text-primary ml-2">
+                                  <p className="text-sm  text-primary ml-2">
                                     ৳{suggestion.price.toLocaleString()}
                                   </p>
                                 )}
@@ -779,7 +779,7 @@ function MobileSearch({
                             <div className="flex-shrink-0">
                               {suggestion.image ? (
                                 <img
-                                  src={suggestion.image}
+                                  src={getFullUrl(suggestion.image)}
                                   alt={suggestion.title}
                                   className="w-11 h-11 object-cover rounded-lg shadow-sm group-hover:shadow-md transition-shadow"
                                 />
@@ -800,7 +800,7 @@ function MobileSearch({
                                   </span>
                                 )}
                                 {suggestion.price && (
-                                  <p className="text-sm font-bold text-primary ml-2">
+                                  <p className="text-sm  text-primary ml-2">
                                     ৳{suggestion.price.toLocaleString()}
                                   </p>
                                 )}
