@@ -24,6 +24,11 @@ interface IProductVariantResponse {
     brand?: string;
     images?: string[];
   };
+  attributes?: Array<{
+    _id: string;
+    attribute_name: string;
+    item_name: string;
+  }>;
 }
 
 interface IGetProductVariantsParams {
@@ -88,6 +93,53 @@ export const getProductVariants = async (
         $unwind: {
           path: "$product",
           preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // Lookup variant attributes
+      {
+        $lookup: {
+          from: "variantattributes",
+          localField: "_id",
+          foreignField: "variant_id",
+          as: "variantAttributes",
+          pipeline: [
+            {
+              $lookup: {
+                from: "attributes",
+                localField: "attribute_id",
+                foreignField: "_id",
+                as: "attribute",
+              },
+            },
+            {
+              $lookup: {
+                from: "attributeitems",
+                localField: "attribute_item_id",
+                foreignField: "_id",
+                as: "attributeItem",
+              },
+            },
+            {
+              $unwind: {
+                path: "$attribute",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
+              $unwind: {
+                path: "$attributeItem",
+                preserveNullAndEmptyArrays: true,
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                attribute_name: "$attribute.attribute_name",
+                item_name: "$attributeItem.item_name",
+              },
+            },
+          ],
         },
       },
 
@@ -157,6 +209,7 @@ export const getProductVariants = async (
               images: variant.product.images,
             }
           : undefined,
+        attributes: variant.variantAttributes || [],
       })
     );
 
