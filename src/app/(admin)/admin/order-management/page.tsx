@@ -977,8 +977,6 @@ async function OrdersContent({
     siteConfig,
   } = await fetchOrdersData(searchParams);
 
-  console.log("OrdersPage render with ordersApiData:", ordersApiData);
-
   return (
     <OrderPage
       data={ordersApiData?.data?.data || []}

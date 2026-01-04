@@ -220,6 +220,10 @@ const OrderSchema = new Schema<IOrderDoc>(
     cod_change_approved: { type: Boolean, default: false, index: true },
     cod_change_approved_at: { type: Date },
     cod_change_approved_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+
+    // Last update tracking
+    last_updated_by: { type: Schema.Types.ObjectId, ref: "Admins" },
+    last_updated_at: { type: Date },
   },
   {
     timestamps: true,
@@ -243,6 +247,7 @@ OrderSchema.index({ phone: 1, createdAt: -1 });
 OrderSchema.index({ order_status: 1, createdAt: -1 });
 OrderSchema.index({ assigned_to: 1, createdAt: -1 });
 OrderSchema.index({ assigned_to: 1, order_status: 1, createdAt: -1 }); // Compound for common queries
+OrderSchema.index({ last_updated_by: 1 }); // Index for last updated by admin
 
 // Location and courier indexes
 OrderSchema.index({ district: 1 });

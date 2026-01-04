@@ -61,6 +61,11 @@ export async function GET(
         model: CustomerTagModel,
         select: "name _id",
       })
+      .populate({
+        path: "last_updated_by",
+        model: AdminModel,
+        select: "name email role",
+      })
       .lean();
     if (!order) {
       return NextResponse.json(
@@ -330,7 +335,7 @@ export async function PATCH(
     }
 
     // Calculate totals if discount or shipping changed
-    let updateData = { ...validatedData };
+    let updateData: any = { ...validatedData };
     if (
       validatedData.discount_amount !== undefined ||
       validatedData.shipping_charge !== undefined
@@ -346,6 +351,10 @@ export async function PATCH(
       updateData.due_amount =
         updateData.grand_total - (existingOrder.paid_amount || 0);
     }
+
+    // Track who updated the order
+    updateData.last_updated_by = session.user._id;
+    updateData.last_updated_at = new Date();
 
     const updatedOrder = await OrderModel.findByIdAndUpdate(id, updateData, {
       new: true,

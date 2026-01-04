@@ -995,6 +995,29 @@ export async function GET(request: NextRequest) {
           },
           {
             $lookup: {
+              from: "admins",
+              localField: "last_updated_by",
+              foreignField: "_id",
+              as: "last_updated_by",
+              pipeline: [
+                {
+                  $project: {
+                    name: 1,
+                    email: 1,
+                    role: 1,
+                  },
+                },
+              ],
+            },
+          },
+          {
+            $unwind: {
+              path: "$last_updated_by",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $lookup: {
               from: "paymentgateways",
               localField: "payment_method",
               foreignField: "_id",

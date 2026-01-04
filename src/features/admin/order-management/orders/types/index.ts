@@ -158,6 +158,13 @@ export type OrderDetailsProps = {
     title: string;
     type: string;
   };
+  last_updated_by?: {
+    _id: string;
+    name: string;
+    email: string;
+    role?: string;
+  };
+  last_updated_at?: Date | string;
   __v?: number;
 };
 

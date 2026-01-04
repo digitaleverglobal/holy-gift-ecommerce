@@ -187,6 +187,10 @@ export interface IOrder {
   cod_change_approved_at?: Date;
   cod_change_approved_by?: ObjectId;
 
+  // Last update tracking
+  last_updated_by?: ObjectId;
+  last_updated_at?: Date;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

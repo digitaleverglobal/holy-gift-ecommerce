@@ -272,10 +272,21 @@ export const getVariantAttributes = async (
     limit?: number;
   }
 ): Promise<VariantAttributesResponse> => {
-  const response = await api.get(`/products/variants/${variantId}/attributes`, {
-    params,
-  });
-  return response.data;
+  // const response = await api.get(`/products/variants/${variantId}/attributes`, {
+  //   params,
+  // });
+  const response = await fetch(
+    `/api/products/variants/${variantId}/attributes`,
+    {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    }
+  );
+  const data = await response.json();
+  console.log("ttttttttt", data);
+  return data;
 };
 
 export const updateProductVariant = async (

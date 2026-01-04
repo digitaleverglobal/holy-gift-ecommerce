@@ -16,7 +16,6 @@ export const authOptions: NextAuthOptions = {
           email: string;
           password: string;
         };
-        console.log("Input Password:", password);
         // Extract IP and user agent from request headers
         const forwarded = req?.headers?.["x-forwarded-for"];
         const ip = forwarded
@@ -66,7 +65,6 @@ export const authOptions: NextAuthOptions = {
                 date_and_time: dateTime,
               },
             });
-            console.log("SMS--->", res);
             return { ...data.data.user, token: data.data.token };
           } else {
             // Throw the specific error message from the API response
