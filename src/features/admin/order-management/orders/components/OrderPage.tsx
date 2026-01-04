@@ -38,7 +38,6 @@ const OrderPage = ({
 }) => {
   const [mounted, setMounted] = useState(false);
 
-  console.log("OrderPage render with data:", data);
 
   useEffect(() => {
     setMounted(true);

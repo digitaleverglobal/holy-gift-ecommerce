@@ -171,7 +171,7 @@ export function ProductCard({
                       </span>
                       {product.special_price &&
                         product.special_price < product.regular_price && (
-                          <span className="text-sm text-gray-500 line-through">
+                          <span className="text-xs text-gray-500 line-through">
                             {formatPrice(product.regular_price)}
                           </span>
                         )}
@@ -186,7 +186,7 @@ export function ProductCard({
                     >
                       <Button
                         size="sm"
-                        className="text-sm px-4 py-2 h-9 bg-primary hover:bg-primary/90 transition-colors w-full sm:w-auto"
+                        className="text-sm px-3 py-2 h-9 bg-primary hover:bg-primary/90 transition-colors w-full sm:w-auto"
                         onClick={() => setIsLoading(true)}
                         disabled={isLoading}
                       >
@@ -218,7 +218,7 @@ export function ProductCard({
     >
       <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden py-0 bg-[url('/bg1.jpg')] bg-cover border border-gray-200 hover:border-teal-200 h-full">
         <div className="bg-gradient-to-b from-white via-white/70 to-white/85 hover:via-white/70 hover:from-white/90 hover:to-white/90 transition-colors h-full">
-          <CardContent className="p-4">
+          <CardContent className="p-4 h-full flex flex-col">
             {/* Product Image */}
             <div className="relative aspect-square mb-4 overflow-hidden rounded-lg bg-gray-100">
               <Link
@@ -249,7 +249,7 @@ export function ProductCard({
             </div>
 
             {/* Product Info */}
-            <div className="space-y-2">
+            <div className="flex flex-col flex-1">
               <Link
                 href={`${
                   product.is_campaigned_product && campaignSlug
@@ -258,7 +258,7 @@ export function ProductCard({
                 }`}
               >
                 <h3
-                  className="font-medium text-sm text-gray-900 hover:text-primary transition-colors overflow-hidden"
+                  className="font-medium text-sm text-gray-900 hover:text-primary transition-colors overflow-hidden mb-2"
                   style={{
                     display: "-webkit-box",
                     WebkitLineClamp: 2,
@@ -271,8 +271,8 @@ export function ProductCard({
               </Link>
 
               {/* Price and Buy Now Button */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between mt-auto">
+                <div className="flex items-center gap-1">
                   <span className="font-bold text-primary">
                     {formatPrice(
                       product.special_price || product.regular_price
@@ -280,7 +280,7 @@ export function ProductCard({
                   </span>
                   {product.special_price &&
                     product.special_price < product.regular_price && (
-                      <span className="text-sm text-gray-500 line-through">
+                      <span className="text-xs text-gray-500 line-through">
                         {formatPrice(product.regular_price)}
                       </span>
                     )}
@@ -296,14 +296,14 @@ export function ProductCard({
                 >
                   <Button
                     size="sm"
-                    className="text-xs px-3 py-1 h-7 bg-primary hover:bg-primary/90 transition-colors"
+                    className="text-xs px-2 py-1 h-7 bg-primary hover:bg-primary/90 transition-colors"
                     onClick={() => setIsLoading(true)}
                     disabled={isLoading}
                   >
                     {isLoading ? (
                       <Loader2 className="w-3 h-3 mr-1 animate-spin" />
                     ) : (
-                      <ShoppingCart className="w-3 h-3 mr-1" />
+                      <ShoppingCart className="w-3 h-3 " />
                     )}
                     {isLoading ? "Loading..." : "Buy Now"}
                   </Button>
