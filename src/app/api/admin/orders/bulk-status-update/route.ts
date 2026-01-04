@@ -24,6 +24,7 @@ import { formatPhoneNumber } from "@/features/admin/sms/utils/phoneNumberUtils";
 import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
 import nodemailer from "nodemailer";
 import { CustomerModel } from "@/database/models";
+import mongoose from "mongoose";
 
 // Validation schema for bulk status update
 const bulkStatusUpdateSchema = z.object({
@@ -194,6 +195,8 @@ export async function POST(request: NextRequest) {
     const updateData: any = {
       order_status: newStatus,
       order_status_added_at: new Date(),
+      last_updated_by: new mongoose.Types.ObjectId(session.user._id),
+      last_updated_at: new Date(),
     };
 
     // Set courier_submitted_at for in_courier status

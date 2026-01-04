@@ -729,7 +729,12 @@ export async function PUT(req: Request) {
       }
     }
 
-    // 🔹 4. OTHER STATUS-SPECIFIC LOGIC
+    // 🔹 4. UPDATE LAST MODIFIED BY ADMIN
+    // Track who last updated the order
+    order.last_updated_by = new mongoose.Types.ObjectId(session.user._id);
+    order.last_updated_at = new Date();
+
+    // 🔹 5. OTHER STATUS-SPECIFIC LOGIC
 
     // Handle processing status
     if (status === "processing") {

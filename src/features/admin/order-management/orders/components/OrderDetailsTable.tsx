@@ -1210,8 +1210,8 @@ Due: ${row.original.due_amount}
             <strong>U:</strong> {formatDate(row.original.updatedAt)}
             <br />
             <strong>By:</strong>{" "}
-            {row.original?.activity_log?.admin_details?.name
-              ? row.original?.activity_log?.admin_details?.name
+            {row.original?.last_updated_by?.name
+              ? row.original?.last_updated_by?.name
               : "N/A"}
           </Link>
         </div>
