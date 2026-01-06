@@ -65,12 +65,12 @@ export function IncomesPage({
   const searchParams = useSearchParams();
 
   // Initialize filter states from query params
-  const search = searchParams.get("search") || "";
-  const purposeFilter = searchParams.get("purpose") || "all";
-  const startDate = searchParams.get("start_date");
-  const endDate = searchParams.get("end_date");
-  const minAmount = searchParams.get("min_amount") || "";
-  const maxAmount = searchParams.get("max_amount") || "";
+  const search = searchParams?.get("search") || "";
+  const purposeFilter = searchParams?.get("purpose") || "all";
+  const startDate = searchParams?.get("start_date");
+  const endDate = searchParams?.get("end_date");
+  const minAmount = searchParams?.get("min_amount") || "";
+  const maxAmount = searchParams?.get("max_amount") || "";
   // Validate and initialize date range
   const initialDateRange = (() => {
     if (startDate && endDate) {
@@ -110,11 +110,11 @@ export function IncomesPage({
   const [minAmountInput, setMinAmountInput] = useState(minAmount);
   const [maxAmountInput, setMaxAmountInput] = useState(maxAmount);
   // Get active tab from URL or default to "incomes"
-  const activeTab = searchParams.get("tab") || "incomes";
+  const activeTab = searchParams?.get("tab") || "incomes";
 
   // Handle tab change with filter clearing
   const handleTabChange = (newTab: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString() || "");
 
     // Set the new tab
     params.set("tab", newTab);
@@ -138,7 +138,7 @@ export function IncomesPage({
   const incomePurposes = incomePurposesData.income_purposes;
   // Update query params
   const updateQuery = (key: string, value: string | null | undefined) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString() || "");
     if (!value || value === "all") {
       params.delete(key);
     } else {
@@ -171,7 +171,7 @@ export function IncomesPage({
   const updateQueries = (
     entries: Record<string, string | null | undefined>
   ) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString() || "");
 
     Object.entries(entries).forEach(([key, value]) => {
       if (!value || value === "all") {
@@ -240,7 +240,7 @@ export function IncomesPage({
     setMaxAmountInput("");
 
     // Clear all query parameters except tab and page
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString() || "");
     const currentTab = params.get("tab");
 
     // Clear all filter-related params
@@ -312,9 +312,21 @@ export function IncomesPage({
       router.refresh();
       setDeletePurpose(null);
       toast.success("Income purpose deleted successfully");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting income purpose:", error);
-      toast.error("Failed to delete income purpose");
+      let errorMessage = "Failed to delete income purpose";
+
+      try {
+        // Try to parse the JSON error response
+        const errorText = error?.message || "";
+        const parsedError = JSON.parse(errorText);
+        errorMessage = parsedError?.error?.message || errorMessage;
+      } catch {
+        // If parsing fails, try direct access
+        errorMessage = error?.error?.message || error?.message || errorMessage;
+      }
+
+      toast.error(errorMessage);
     }
   };
 
