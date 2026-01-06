@@ -48,8 +48,8 @@ export function PurposeManagement({
 }: PurposeManagementProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const search = searchParams.get("search") || "";
-  const currentPage = Number(searchParams.get("page") || 1);
+  const search = searchParams?.get("search") || "";
+  const currentPage = Number(searchParams?.get("page") || 1);
   const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearch = useDebounce(searchTerm, 300);
   const filteredPurposes =
@@ -57,7 +57,7 @@ export function PurposeManagement({
       ? (purposes as IncomePurposesPartialResponse).income_purposes
       : (purposes as ExpensePurposesPartialResponse).expense_purposes;
   const updateQuery = (key: string, value: string | null) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(searchParams?.toString() || "");
     if (!value || value === "all") {
       params.delete(key);
     } else {

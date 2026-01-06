@@ -144,7 +144,7 @@ export function ProductDetails({
     thana: "",
     courierOption: "",
     paymentMethod: "",
-    agreeToTerms: false,
+    agreeToTerms: true,
     coupon_code: "",
     coupon_discount_amount: 0,
     applied_coupon: undefined,
