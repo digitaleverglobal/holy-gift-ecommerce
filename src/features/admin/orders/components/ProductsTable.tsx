@@ -105,6 +105,7 @@ export default function ProductsTable({
           unitPrice: price,
           discount: 0,
           subtotal: price * quantity,
+          attributes: variant.attributes || [],
         });
         setShowProductSearch(false);
         calculateTotals();
@@ -158,6 +159,7 @@ export default function ProductsTable({
                   <TableHead className="w-16">Image</TableHead>
                   <TableHead>Product Name</TableHead>
                   <TableHead>Variant</TableHead>
+                  <TableHead>Attributes</TableHead>
                   <TableHead>SKU</TableHead>
                   <TableHead className="text-right">Unit Price</TableHead>
                   <TableHead className="text-center">Quantity</TableHead>
@@ -169,7 +171,7 @@ export default function ProductsTable({
               <TableBody>
                 {fields.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-16">
+                    <TableCell colSpan={10} className="text-center py-16">
                       <div className="flex flex-col items-center justify-center space-y-2">
                         <div className="p-3 rounded-full text-4xl ">📦</div>
                         <div className="space-y-2">
@@ -217,6 +219,29 @@ export default function ProductsTable({
                         <Badge variant="secondary" className="text-xs">
                           {field.variation || "Simple"}
                         </Badge>
+                      </TableCell>
+
+                      <TableCell className="max-w-[150px] break-words whitespace-normal">
+                        {(field as any).attributes &&
+                        (field as any).attributes.length > 0 ? (
+                          <div className="flex flex-col gap-1">
+                            {(field as any).attributes.map(
+                              (attr: any, attrIndex: number) => (
+                                <div
+                                  key={attrIndex}
+                                  className="text-xs text-gray-600 break-words"
+                                >
+                                  {/* <span className="font-medium">
+                                  {attr.attribute_name}:
+                                </span>{" "} */}
+                                  <span>{attr.item_name}</span>
+                                </div>
+                              )
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">-</span>
+                        )}
                       </TableCell>
 
                       <TableCell>
