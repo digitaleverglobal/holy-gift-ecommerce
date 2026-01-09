@@ -7,6 +7,9 @@ import {
 } from "@/database/models";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
 import { DeliveryPartnerModel } from "@/features/admin/deliveryPartners/schema/deliveryPartners.schema";
+import { VariantAttributeModel } from "@/features/admin/products/schema/variantAttribute.schema";
+import { AttributeModel } from "@/features/admin/attributes/schema/attribute.schema";
+import { AttributeItemModel } from "@/features/admin/attributes/schema/attributeItem.schema";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/schema/customerTagModel";
 import { OrderSourceModel } from "@/features/admin/generalSettings/orderSource/schema/orderSourceModel";
@@ -164,6 +167,57 @@ export async function GET(
         },
       })
       .lean();
+
+    // Fetch variant attributes for all order items
+    const variantIds = orderItems
+      .map((item: any) => item.product_variant_id?._id)
+      .filter(Boolean);
+
+    console.log("Fetching attributes for variant IDs:", variantIds);
+
+    const variantAttributes = await VariantAttributeModel.find({
+      variant_id: { $in: variantIds },
+    })
+      .populate({
+        path: "attribute_id",
+        model: AttributeModel,
+        select: "attribute_name",
+      })
+      .populate({
+        path: "attribute_item_id",
+        model: AttributeItemModel,
+        select: "item_name",
+      })
+      .lean();
+
+    console.log(
+      "Fetched variant attributes:",
+      JSON.stringify(variantAttributes, null, 2)
+    );
+
+    // Group attributes by variant_id for easy lookup (flat structure)
+    const attributesByVariant = variantAttributes.reduce(
+      (acc: any, attr: any) => {
+        const variantId = attr.variant_id.toString();
+        if (!acc[variantId]) {
+          acc[variantId] = [];
+        }
+        if (attr.attribute_id && attr.attribute_item_id) {
+          acc[variantId].push({
+            _id: attr._id?.toString() || "",
+            attribute_name: attr.attribute_id.attribute_name || "",
+            item_name: attr.attribute_item_id.item_name || "",
+          });
+        }
+        return acc;
+      },
+      {}
+    );
+
+    console.log(
+      "Grouped attributes by variant:",
+      JSON.stringify(attributesByVariant, null, 2)
+    );
 
     // Fetch all active notes for this order
     const orderNotes = await OrderNoteModel.find({
@@ -390,27 +444,41 @@ export async function GET(
           "",
       },
 
-      products: orderItems.map((item: any) => ({
-        id: item._id.toString(),
-        name: item.product_variant_id?.product_id?.title || "Unknown Product",
-        image:
-          item.product_variant_id?.product_id?.images?.[0] ||
-          item.product_variant_id?.image_url?.[0] ||
-          "",
-        variant: item.product_variant_id?.SKU || "",
-        unitPrice: item.unit_price || 0,
-        quantity: item.quantity || 1,
-        availableQuantity: item.product_variant_id?.stock || 0,
-        discount: item.discount_amount || 0,
-        subTotal: item.grand_total || 0,
-        followUpDate: "",
-        followUpNote: "",
-        // Include return-related fields
-        returnQuantity: item.return_quantity || 0,
-        returnStatus: item.return_status || "none",
-        returnReason: item.return_reason || "",
-        returnDate: item.return_date?.toISOString() || "",
-      })),
+      products: orderItems.map((item: any) => {
+        const variantId = item.product_variant_id?._id?.toString();
+        const attributes = variantId
+          ? attributesByVariant[variantId] || []
+          : [];
+
+        console.log(
+          `Product ${item._id} - Variant ID: ${variantId}, Attributes:`,
+          attributes
+        );
+
+        return {
+          id: item._id.toString(),
+          name: item.product_variant_id?.product_id?.title || "Unknown Product",
+          image:
+            item.product_variant_id?.product_id?.images?.[0] ||
+            item.product_variant_id?.image_url?.[0] ||
+            "",
+          variant: item.product_variant_id?.SKU || "",
+          unitPrice: item.unit_price || 0,
+          quantity: item.quantity || 1,
+          availableQuantity: item.product_variant_id?.stock || 0,
+          discount: item.discount_amount || 0,
+          subTotal: item.grand_total || 0,
+          followUpDate: "",
+          followUpNote: "",
+          // Include return-related fields
+          returnQuantity: item.return_quantity || 0,
+          returnStatus: item.return_status || "none",
+          returnReason: item.return_reason || "",
+          returnDate: item.return_date?.toISOString() || "",
+          // Include attributes
+          attributes: attributes,
+        };
+      }),
 
       orderSummary: {
         subTotal: order.subtotal || 0,
@@ -450,6 +518,11 @@ export async function GET(
       payments: [],
       statusTracking: [],
     };
+
+    console.log(
+      "Final products in transformedOrder:",
+      JSON.stringify(transformedOrder.products, null, 2)
+    );
 
     // return NextResponse.json({
     //   status: true,
