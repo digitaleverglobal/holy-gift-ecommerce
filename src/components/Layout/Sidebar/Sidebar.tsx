@@ -17,17 +17,20 @@ import { useUserPermissionsStore } from "@/store/user-permission-store";
 import { useSession } from "next-auth/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 
 interface SidebarProps {
   user: IUserSession;
   isMobileOpen?: boolean;
   onMobileClose?: () => void;
+  siteConfig?: ISiteConfig | null;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   user,
   isMobileOpen,
   onMobileClose,
+  siteConfig,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
@@ -184,14 +187,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="flex items-center gap-2 ">
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                   <Image
-                    src="/logo.png"
+                    src={getFullUrl(siteConfig?.logo || "/logo.png")}
                     alt="Logo"
                     width={32}
                     height={32}
                     className="rounded object-cover"
                   />
                 </div>
-                <span className="font-semibold text-lg">Admin Panel</span>
+                <span className="font-semibold text-lg">
+                  {siteConfig?.site_name || "Admin Panel"}
+                </span>
               </div>
             )}
 

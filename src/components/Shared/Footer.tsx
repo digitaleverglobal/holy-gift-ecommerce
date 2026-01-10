@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { ArrowRight, Play, Apple } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { StaticPagesFooter } from "./StaticPagesFooter";
 import { ISocialLink } from "@/features/admin/content-management/types/social-links.types";

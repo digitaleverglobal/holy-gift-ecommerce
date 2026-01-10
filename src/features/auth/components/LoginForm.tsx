@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,6 +13,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { FaLaptop, FaStar } from "react-icons/fa";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 // Zod Schema
 const schema = z.object({
@@ -28,10 +30,32 @@ type FormData = z.infer<typeof schema>;
 const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [siteConfig, setSiteConfig] = useState<ISiteConfig | null>(null);
 
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get("redirect") || "/admin/dashboard";
+  const redirectPath = searchParams?.get("redirect") || "/admin/dashboard";
+
+  // Fetch site config on component mount
+  useEffect(() => {
+    const fetchSiteConfig = async () => {
+      try {
+        const response = await fetch(
+          "/api/admin/content-management/site-config"
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (data.status && data.data?.site_config) {
+            setSiteConfig(data.data.site_config);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching site config:", error);
+      }
+    };
+
+    fetchSiteConfig();
+  }, []);
 
   const {
     register,
@@ -108,14 +132,16 @@ const LoginForm = () => {
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center w-12 h-12 bg-white/20 backdrop-blur-sm ">
               <Image
-                src="/logo.png"
-                alt="HolyGift Logo"
+                src={getFullUrl(siteConfig?.logo || "/logo.png")}
+                alt={`${siteConfig?.site_name || "HolyGift"} Logo`}
                 layout="fill"
                 objectFit="cover"
                 className="rounded"
               />
             </div>
-            <span className="text-xl font-bold">HolyGift</span>
+            <span className="text-xl font-bold">
+              {siteConfig?.site_name || "HolyGift"}
+            </span>
           </div>
 
           {/* Center Content */}
@@ -145,8 +171,8 @@ const LoginForm = () => {
             <div className="inline-flex items-center justify-center mb-4">
               <div className="flex items-center justify-center w-12 h-12 bg-white/20 backdrop-blur-sm ">
                 <Image
-                  src="/logo.png"
-                  alt="HolyGift Logo"
+                  src={getFullUrl(siteConfig?.logo || "/logo.png")}
+                  alt={`${siteConfig?.site_name || "HolyGift"} Logo`}
                   layout="fill"
                   objectFit="cover"
                   className="rounded"
@@ -154,7 +180,7 @@ const LoginForm = () => {
               </div>
             </div>
             <h1 className="text-2xl font-semibold text-gray-900">
-              HolyGift Admin
+              {siteConfig?.site_name || "HolyGift"} Admin
             </h1>
           </div>
 
