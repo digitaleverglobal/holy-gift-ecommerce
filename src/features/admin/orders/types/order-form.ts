@@ -31,6 +31,15 @@ export const orderSchema = z.object({
         discount: z.number().min(0).optional(),
         discountType: z.enum(["amount", "percentage"]).optional(),
         subtotal: z.number().optional(),
+        attributes: z
+          .array(
+            z.object({
+              _id: z.string(),
+              attribute_name: z.string(),
+              item_name: z.string(),
+            })
+          )
+          .optional(),
       })
     )
     .min(1, "At least one product is required"),

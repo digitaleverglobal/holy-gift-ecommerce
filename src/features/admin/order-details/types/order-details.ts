@@ -89,6 +89,12 @@ export interface IOrderProduct {
   returnStatus?: "none" | "requested" | "approved" | "rejected" | "completed";
   returnReason?: string;
   returnDate?: string;
+  // Attribute-related fields (flat structure matching modal)
+  attributes?: Array<{
+    _id: string;
+    attribute_name: string;
+    item_name: string;
+  }>;
 }
 
 // Extended interface for internal state management

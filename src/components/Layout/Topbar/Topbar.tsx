@@ -19,13 +19,19 @@ import { IUserSession } from "@/hook/useHasPermission";
 import { Sidebar } from "../Sidebar/Sidebar";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { useDebounce } from "@/hook/useDebounce";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 
 interface TopbarProps {
   className?: string;
   user: IUserSession;
+  siteConfig?: ISiteConfig | null;
 }
 
-export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
+export const Topbar: React.FC<TopbarProps> = ({
+  className,
+  user,
+  siteConfig,
+}) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { data: session } = useSession();
   const router = useRouter();
@@ -156,6 +162,7 @@ export const Topbar: React.FC<TopbarProps> = ({ className, user }) => {
             user={session?.user!}
             isMobileOpen={isMobileOpen}
             onMobileClose={handleMobileClose}
+            siteConfig={siteConfig}
           />
         </div>
 

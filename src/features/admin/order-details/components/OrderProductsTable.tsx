@@ -198,7 +198,9 @@ export function OrderProductsTable({
       toast.error("Failed to schedule follow-up");
     }
   };
-  console.log("Productsss:::", products);
+  console.log("Products in table:", products);
+  console.log("Sample product attributes:", products[0]?.attributes);
+
   return (
     <Card>
       <CardHeader>
@@ -228,6 +230,7 @@ export function OrderProductsTable({
                 <TableHead className="w-16">Image</TableHead>
                 <TableHead>Product</TableHead>
                 <TableHead>Variant</TableHead>
+                <TableHead>Attributes</TableHead>
                 <TableHead className="text-right">Unit Price</TableHead>
                 <TableHead className="text-center">Quantity</TableHead>
                 <TableHead className="text-right">Discount</TableHead>
@@ -282,6 +285,26 @@ export function OrderProductsTable({
                       <Badge variant="secondary" className="text-xs">
                         {product.variant}
                       </Badge>
+                    </TableCell>
+
+                    <TableCell className="max-w-[150px] break-words whitespace-normal">
+                      {product.attributes && product.attributes.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          {product.attributes.map((attr, index) => (
+                            <div
+                              key={index}
+                              className="text-xs text-gray-600 break-words"
+                            >
+                              {/* <span className="font-medium">
+                                {attr.attribute_name}:
+                              </span>{" "} */}
+                              <span>{attr.item_name}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">-</span>
+                      )}
                     </TableCell>
 
                     <TableCell className="text-right">

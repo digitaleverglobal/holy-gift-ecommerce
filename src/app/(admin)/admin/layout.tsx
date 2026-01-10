@@ -6,6 +6,7 @@ import "../../globals.css";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { getUserPermissions } from "@/features/admin/dashboard/actions/userPermissions";
 import { UserPermissionsSetter } from "@/components/UserPermissionsSetter";
+import { getCachedSiteConfig } from "@/features/admin/content-management/lib/api/navbar-server";
 
 // Force dynamic rendering for all admin pages
 export const dynamic = "force-dynamic";
@@ -29,17 +30,25 @@ export default async function AdminLayout({
       return [];
     }
   });
+
+  // Fetch site config
+  const siteConfigResponse = await getCachedSiteConfig();
+  const siteConfig =
+    siteConfigResponse?.status && siteConfigResponse?.data?.site_config
+      ? siteConfigResponse.data.site_config
+      : null;
+
   return (
     <div className="flex h-screen bg-background no-scrollbar overflow-hidden">
       <UserPermissionsSetter permissions={userPermissions} />
       <div className="hidden md:flex flex-shrink-0">
-        <Sidebar user={session.user} />
+        <Sidebar user={session.user} siteConfig={siteConfig} />
       </div>
 
       {/* Main Content */}
       {/* <div className="flex-1 flex flex-col overflow-hidden bg-[url('https://res.cloudinary.com/dlhp1vm7x/image/upload/v1756536635/pattern_jjaesp.jpg')] bg-cover"> */}
       <div className="flex-1 flex flex-col overflow-hidden bg-[#F1F3E0]  bg-cover">
-        <Topbar user={session.user} />
+        <Topbar user={session.user} siteConfig={siteConfig} />
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto admin-main-content px-3 py-4 sm:px-6 sm:py-6 bg-white/80">

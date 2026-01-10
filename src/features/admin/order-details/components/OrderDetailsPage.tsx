@@ -143,6 +143,8 @@ export function OrderDetailsPage({
           returnStatus: p.returnStatus || "none",
           returnReason: p.returnReason || "",
           returnDate: p.returnDate || "",
+          // Include attributes from original product data
+          attributes: p.attributes || [],
         } as IOrderProduct;
       })
       .filter((product): product is IOrderProduct => product !== null); // Type guard to filter out nulls
@@ -160,6 +162,8 @@ export function OrderDetailsPage({
         discount: updates.discount || 0,
         discountPercentage: updates.discountPercentage || 0,
         subtotal: updates.subtotal || 0,
+        // Include attributes from the variant
+        attributes: updates.attributes || [],
       }));
 
     return [...existingProducts, ...newProducts];
@@ -507,6 +511,8 @@ export function OrderDetailsPage({
       discountPercentage: 0,
       subtotal: subtotal,
       isNewProduct: true,
+      // Include attributes from the variant
+      attributes: variant.attributes || [],
     };
 
     // Add to product updates with special flag for new items
