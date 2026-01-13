@@ -257,6 +257,11 @@ export function OrderModal({
                 (1 - item.discount / 100)
               ).toFixed(2)
             ),
+            attributes:
+              (item.variant as any).attributes &&
+              (item.variant as any).attributes.length > 0
+                ? (item.variant as any).attributes
+                : undefined,
           })),
           subtotal: totals.productTotal,
           shippingCharge: 0, // POS orders typically don't have shipping
@@ -581,27 +586,6 @@ export function OrderModal({
                       {formatPrice(totals.productTotal)}
                     </span>
                   </div>
-
-                  {/* <div className="space-y-2 flex justify-between items-center">
-                    <Label htmlFor="discount" className="text-md font-medium">
-                      Additional Discount(৳):
-                    </Label>
-                    <Input
-                      id="discount"
-                      type="number"
-                      placeholder="0"
-                      value={paymentData.totalDiscount || ""}
-                      onChange={(e) =>
-                        setPaymentData((prev) => ({
-                          ...prev,
-                          totalDiscount: parseFloat(e.target.value) || 0,
-                        }))
-                      }
-                      min="0"
-                      disabled={isProcessing}
-                      className="w-24 text-right"
-                    />
-                  </div> */}
 
                   <div className="flex justify-between border-t pt-2">
                     <span>Final Subtotal:</span>

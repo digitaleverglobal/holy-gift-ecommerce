@@ -590,6 +590,10 @@ export function OrderDetailsPage({
           total:
             item.subTotal ||
             item.unitPrice * item.quantity - (item.discount || 0),
+          attributes:
+            item.attributes && item.attributes.length > 0
+              ? item.attributes
+              : undefined,
         })) || [],
       subtotal: orderData.orderSummary?.subTotal || 0,
       shippingCharge: orderData.orderSummary?.shippingCharge || 0,
