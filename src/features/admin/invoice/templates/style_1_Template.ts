@@ -162,7 +162,13 @@ export const generateStyle1InvoiceHTML = (
         }<th class="qty-col">Qty</th><th class="price-col">Price</th><th class="price-col">Total</th></tr></thead><tbody>${data.items
           .map(
             (item) =>
-              `<tr><td>${item.name}</td>${
+              `<tr><td>${item.name}${
+                item.attributes && item.attributes.length > 0
+                  ? `<div style="font-size: 12px; color: #64748b; margin-top: 4px;">${item.attributes
+                      .map((attr) => attr.item_name)
+                      .join(", ")}</div>`
+                  : ""
+              }</td>${
                 settings.show_product_sku ? `<td>${item.sku}</td>` : ""
               }<td class="qty-col">${
                 item.quantity

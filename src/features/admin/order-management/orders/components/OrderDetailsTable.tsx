@@ -295,6 +295,11 @@ export function OrderDetailsTable({
                 quantity: quantity,
                 unitPrice: parseFloat(unitPrice.toString()),
                 total: parseFloat((unitPrice * quantity).toString()),
+                attributes:
+                  (item as any).attributes &&
+                  (item as any).attributes.length > 0
+                    ? (item as any).attributes
+                    : undefined,
               };
             }) || [],
           subtotal: parseFloat((order.subtotal || 0).toString()),
@@ -374,6 +379,11 @@ export function OrderDetailsTable({
                     quantity: quantity,
                     unitPrice: parseFloat(unitPrice.toString()),
                     total: parseFloat((unitPrice * quantity).toString()),
+                    attributes:
+                      (item as any).attributes &&
+                      (item as any).attributes.length > 0
+                        ? (item as any).attributes
+                        : undefined,
                   };
                 }) || [],
               subtotal: parseFloat((order.subtotal || 0).toString()),

@@ -220,6 +220,11 @@ export interface IOrderProductItem {
   subTotal: number;
   followUpDate: string;
   followUpNote: string;
+  attributes?: Array<{
+    _id: string;
+    attribute_name: string;
+    item_name: string;
+  }>;
 }
 
 export interface ICourierSuccessRate {

@@ -224,6 +224,13 @@ ${
       <tr>
         <td>
           <div class="product-name">${item.name}</div>
+          ${
+            item.attributes && item.attributes.length > 0
+              ? `<div style="font-size: 8px; color: #666; margin-top: 0.5mm;">${item.attributes
+                  .map((attr) => attr.item_name)
+                  .join(", ")}</div>`
+              : ""
+          }
           <div class="unit-price">৳${item.unitPrice.toFixed(2)}</div>
         </td>
         <td style="text-align:center;">${item.quantity}</td>

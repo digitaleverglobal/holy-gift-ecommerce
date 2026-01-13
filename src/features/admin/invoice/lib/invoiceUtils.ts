@@ -22,6 +22,11 @@ export interface IPrintInvoiceData {
     quantity: number;
     unitPrice: number;
     total: number;
+    attributes?: Array<{
+      _id: string;
+      attribute_name: string;
+      item_name: string;
+    }>;
   }>;
   subtotal: number;
   shippingCharge: number;
