@@ -34,217 +34,6 @@ const formatDate = (dateString: string): string => {
   return `${day} ${month}, ${year} ${hours}:${minutes}${ampm}`;
 };
 
-// export const generateStyle2InvoiceHTML = (
-//   data: IPrintInvoiceData,
-//   settings: IInvoiceSettings
-// ): string => {
-//   console.log("Generate POS:", data);
-//   const barcodeId = `barcode-${data.invoiceNumber.replace(
-//     /[^a-zA-Z0-9]/g,
-//     ""
-//   )}`;
-
-//   return `<!DOCTYPE html>
-// <html>
-// <head>
-// <meta charset="utf-8" />
-// <title>Invoice ${data.invoiceNumber}</title>
-
-// <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
-
-// <style>
-// /* === GLOBAL === */
-// body {
-//   font-family: Arial, sans-serif;
-//   max-width: 50mm;
-//   font-size: 10px;
-//   margin: 0 auto;
-//   padding: 2.5mm;
-//   color: #000;
-//   background: #fff;
-//   line-height: 1.38;
-// }
-
-// /* === HEADER === */
-// .top-row {
-//   display: flex;
-//   justify-content: space-between;
-//   align-items: flex-start;
-// }
-
-// .header-left {
-//   font-size: 12px;
-//   font-weight: bold;
-// }
-
-// .header-right {
-//   font-size: 10px;
-//   font-weight: bold;
-//   text-align: right;
-// }
-
-// /* === CUSTOMER INFO === */
-// .customer-phone {
-//   font-size: 10px;
-//   margin-top: 0.5mm;
-// }
-
-// .customer-address {
-//   margin-top: 1mm;
-//   font-size: 9px;
-//   white-space: pre-line;
-// }
-
-// /* === PRODUCT BOX (Replica Image02) === */
-// .product-box {
-//   border: 1px solid #000;
-//   padding: 1.2mm;
-//   margin-top: 2mm;
-//   position: relative;
-// }
-
-// .product-title {
-//   font-size: 10px;
-//   font-weight: bold;
-//   margin-bottom: 1mm;
-// }
-
-// .product-meta {
-//   font-size: 9px;
-//   margin-bottom: 0.8mm;
-// }
-
-// .product-right {
-//   text-align: right;
-//   font-size: 10px;
-//   font-weight: bold;
-// }
-
-// /* === BARCODE === */
-// .barcode-section {
-//   text-align: center;
-//   margin: 2mm 0 1mm 0;
-// }
-
-// .barcode-section canvas {
-//   max-width: 45mm;
-// }
-
-// .barcode-number {
-//   font-size: 9px;
-//   margin-top: 0.4mm;
-// }
-
-// /* === TOTALS === */
-// .totals {
-//   margin-top: 2mm;
-//   font-size: 10px;
-// }
-
-// .total-row {
-//   display: flex;
-//   justify-content: space-between;
-//   margin: 0.8mm 0;
-// }
-
-// .cod-amount {
-//   font-size: 12px;
-//   font-weight: bold;
-// }
-
-// /* === PRINT === */
-// @media print {
-//   @page { size: 50mm 75mm; margin: 0; }
-//   body { padding: 2mm !important; }
-// }
-// </style>
-// </head>
-
-// <body>
-
-// <!-- ===== HEADER ===== -->
-// <div class="top-row">
-//   <div class="header-left">${data.customer.name}</div>
-//   <div class="header-right">${settings.order_prefix}${data.invoiceNumber}</div>
-// </div>
-
-// <div class="customer-phone">${data.customer.phone}</div>
-
-// <div class="customer-address">${data.customer.address}</div>
-
-// <!-- ===== PRODUCT BOX ===== -->
-// <div class="product-box">
-//   <div class="product-title">${data.items[0].name}</div>
-
-//   <div class="product-meta">
-//     Price: ৳${data.items[0].unitPrice.toFixed(2)}
-//   </div>
-
-//   <div class="product-right">
-//     Qty: ${data.items[0].quantity}<br>
-//     ৳${data.items[0].total.toFixed(2)}
-//   </div>
-// </div>
-
-// <!-- ===== BARCODE (kept in your position) ===== -->
-// ${
-//   settings.enable_barcode
-//     ? `
-// <div class="barcode-section">
-//   <canvas id="${barcodeId}"></canvas>
-//   ${
-//     settings.enable_barcode_number
-//       ? `<div class="barcode-number">${data.invoiceNumber}</div>`
-//       : ""
-//   }
-// </div>
-// `
-//     : ""
-// }
-
-// <!-- ===== TOTALS (Image02 replica) ===== -->
-// <div class="totals">
-//   <div class="total-row">
-//     <span>Subtotal:</span>
-//     <span>৳${data.subtotal.toFixed(2)}</span>
-//   </div>
-//   <div class="total-row">
-//     <span>Shipping:</span>
-//     <span>৳${data.shippingCharge.toFixed(2)}</span>
-//   </div>
-
-//   <div class="total-row">
-//     <span>Paid:</span>
-//     <span>৳${(data.paid ?? 0).toFixed(2)}</span>
-//   </div>
-
-//   <div class="total-row cod-amount">
-//     <span>COD:</span>
-//     <span>৳${data.total.toFixed(2)}</span>
-//   </div>
-// </div>
-
-// <script>
-// document.addEventListener("DOMContentLoaded", function () {
-//   if (typeof JsBarcode !== "undefined") {
-//     const canvas = document.getElementById("${barcodeId}");
-//     if (canvas) {
-//       JsBarcode(canvas, "${data.invoiceNumber}", {
-//         format: "CODE128",
-//         width: 1,
-//         height: 25,
-//         displayValue: false,
-//         margin: 0
-//       });
-//     }
-//   }
-// });
-// </script>
-
-// </body>
-// </html>`;
-// };
-
 export const generateStyle2InvoiceHTML = (
   data: IPrintInvoiceData,
   settings: IInvoiceSettings
@@ -370,7 +159,7 @@ body {
   font-size: 9px;
   margin: 0;
   padding: 0;
-  line-height: 1.2;
+  line-height: 1;
   white-space: pre-line;
 }
 
@@ -469,14 +258,7 @@ ${
          </div>`
       : ""
   }
-  ${
-    data.packagingNote
-      ? `<div class="packaging-note">
-      <strong>Packaging Note:</strong><br/>
-      ${data.packagingNote}
-    </div>`
-      : ""
-  }
+
   </div>
 
   <!-- RIGHT: TOTALS -->
@@ -513,6 +295,14 @@ ${
   </div>
 
 </div>
+  ${
+    data.packagingNote
+      ? `<div class="packaging-note">
+      <strong>Packaging Note:</strong><br/>
+      ${data.packagingNote}
+    </div>`
+      : ""
+  }
 ${
   settings.footer_text &&
   `<div class="footer-text">
