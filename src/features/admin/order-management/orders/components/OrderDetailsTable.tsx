@@ -1064,13 +1064,24 @@ Due: ${row.original.due_amount}
             {row.original.items.map((item, index) => {
               const variant = item.product_variant_id;
               const product = variant?.product_id;
+              const attributes = (item as any).attributes;
 
               return (
                 <div key={index} className="text-sm">
-                  {item.quantity} x {product?.title}{" "}
-                  {variant?.SKU ? `(SKU: ${variant.SKU})` : ""} —{" "}
-                  {variant?.special_price ?? variant?.regular_price}Tk - Stock:{" "}
-                  {variant?.stock} Unit
+                  <div>
+                    {item.quantity} x {product?.title}{" "}
+                    {variant?.SKU ? `(SKU: ${variant.SKU})` : ""} —{" "}
+                    {variant?.special_price ?? variant?.regular_price}Tk -
+                    Stock: {variant?.stock} Unit{" "}
+                    {attributes && attributes.length > 0 && (
+                      <span className="text-xs text-orange-600 mt-0.5">
+                        -{" "}
+                        {attributes
+                          .map((attr: any) => attr.item_name)
+                          .join(", ")}
+                      </span>
+                    )}
+                  </div>
                 </div>
               );
             })}

@@ -831,6 +831,70 @@ export async function GET(request: NextRequest) {
                     preserveNullAndEmptyArrays: true,
                   },
                 },
+                // Lookup variant attributes
+                {
+                  $lookup: {
+                    from: "variantattributes",
+                    let: { variantId: "$product_variant_id._id" },
+                    pipeline: [
+                      {
+                        $match: {
+                          $expr: { $eq: ["$variant_id", "$$variantId"] },
+                        },
+                      },
+                      {
+                        $lookup: {
+                          from: "attributes",
+                          localField: "attribute_id",
+                          foreignField: "_id",
+                          as: "attribute_id",
+                          pipeline: [
+                            {
+                              $project: {
+                                attribute_name: 1,
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        $unwind: {
+                          path: "$attribute_id",
+                          preserveNullAndEmptyArrays: true,
+                        },
+                      },
+                      {
+                        $lookup: {
+                          from: "attributeitems",
+                          localField: "attribute_item_id",
+                          foreignField: "_id",
+                          as: "attribute_item_id",
+                          pipeline: [
+                            {
+                              $project: {
+                                item_name: 1,
+                              },
+                            },
+                          ],
+                        },
+                      },
+                      {
+                        $unwind: {
+                          path: "$attribute_item_id",
+                          preserveNullAndEmptyArrays: true,
+                        },
+                      },
+                      {
+                        $project: {
+                          _id: 1,
+                          attribute_name: "$attribute_id.attribute_name",
+                          item_name: "$attribute_item_id.item_name",
+                        },
+                      },
+                    ],
+                    as: "attributes",
+                  },
+                },
                 {
                   $project: {
                     quantity: 1,
@@ -838,6 +902,7 @@ export async function GET(request: NextRequest) {
                     subtotal: 1,
                     grand_total: 1,
                     product_variant_id: 1,
+                    attributes: 1,
                   },
                 },
                 { $limit: 5 }, // Limit items per order
