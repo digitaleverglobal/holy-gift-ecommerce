@@ -50,15 +50,18 @@ export class SteadfastService {
 
   /**
    * Get Steadfast delivery partner credentials from database
+   * @param accountId - Optional specific account ID to use
    */
-  static async getCredentials(): Promise<{
+  static async getCredentials(accountId?: string): Promise<{
     apiKey: string;
     secretKey: string;
+    accountId?: string;
+    accountName?: string;
   }> {
     try {
       await connectToDatabase();
 
-      console.log("Fetching Steadfast credentials...");
+      console.log("Fetching Steadfast credentials...", { accountId });
 
       const steadfastPartner = await DeliveryPartnerModel.findOne({
         partner_code: "STEADFAST",
@@ -71,6 +74,47 @@ export class SteadfastService {
         throw new Error("Steadfast delivery partner not found or inactive");
       }
 
+      // If accountId is provided, use that specific account
+      if (accountId) {
+        const account = steadfastPartner.accounts.id(accountId);
+        if (!account) {
+          throw new Error(`Steadfast account with ID ${accountId} not found`);
+        }
+        if (!account.is_active) {
+          throw new Error(`Steadfast account "${account.account_name}" is not active`);
+        }
+        if (!account.api_key || !account.secret_key) {
+          throw new Error(`Steadfast account "${account.account_name}" has incomplete credentials`);
+        }
+
+        console.log("Using specific Steadfast account:", account.account_name);
+
+        return {
+          apiKey: account.api_key.trim(),
+          secretKey: account.secret_key.trim(),
+          accountId: account._id.toString(),
+          accountName: account.account_name,
+        };
+      }
+
+      // Check if there are any active accounts in the accounts array
+      const activeAccounts = steadfastPartner.accounts?.filter((acc) => acc.is_active) || [];
+
+      if (activeAccounts.length > 0) {
+        // Use the first active account
+        const account = activeAccounts[0];
+        console.log("Using first active Steadfast account:", account.account_name);
+
+        return {
+          apiKey: account.api_key.trim(),
+          secretKey: account.secret_key.trim(),
+          accountId: account._id.toString(),
+          accountName: account.account_name,
+        };
+      }
+
+      // Fallback to legacy credentials if no accounts configured
+      console.log("No active accounts found, using legacy credentials");
       console.log("Steadfast credentials check:", {
         hasApiKey: !!steadfastPartner.api_key,
         hasSecretKey: !!steadfastPartner.secret_key,
@@ -79,7 +123,7 @@ export class SteadfastService {
       });
 
       if (!steadfastPartner.api_key || !steadfastPartner.secret_key) {
-        throw new Error("Steadfast API credentials not configured");
+        throw new Error("Steadfast API credentials not configured. Please add at least one active account.");
       }
 
       if (
@@ -100,10 +144,46 @@ export class SteadfastService {
   }
 
   /**
-   * Create a new instance with credentials from database
+   * Get all active Steadfast accounts
    */
-  static async getInstance(): Promise<SteadfastService> {
-    const { apiKey, secretKey } = await SteadfastService.getCredentials();
+  static async getActiveAccounts(): Promise<Array<{
+    id: string;
+    account_name: string;
+    account_label?: string;
+  }>> {
+    try {
+      await connectToDatabase();
+
+      const steadfastPartner = await DeliveryPartnerModel.findOne({
+        partner_code: "STEADFAST",
+        is_active: true,
+      });
+
+      if (!steadfastPartner) {
+        return [];
+      }
+
+      const activeAccounts = steadfastPartner.accounts
+        ?.filter((acc) => acc.is_active)
+        .map((acc) => ({
+          id: acc._id.toString(),
+          account_name: acc.account_name,
+          account_label: acc.account_label,
+        })) || [];
+
+      return activeAccounts;
+    } catch (error) {
+      console.error("Error getting active Steadfast accounts:", error);
+      return [];
+    }
+  }
+
+  /**
+   * Create a new instance with credentials from database
+   * @param accountId - Optional specific account ID to use
+   */
+  static async getInstance(accountId?: string): Promise<SteadfastService> {
+    const { apiKey, secretKey } = await SteadfastService.getCredentials(accountId);
     return new SteadfastService(apiKey, secretKey);
   }
 

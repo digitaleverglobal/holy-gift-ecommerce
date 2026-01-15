@@ -11,10 +11,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Settings, Truck, CheckCircle, XCircle } from "lucide-react";
+import { Loader2, Settings, Truck, CheckCircle, XCircle, Users } from "lucide-react";
 import { DeliveryPartner } from "../types/deliveryPartners.types";
 import { toast } from "sonner";
 import { DeliveryPartnerEditDialog } from "./DeliveryPartnerEditDialog";
+import { DeliveryPartnerAccountsDialog } from "./DeliveryPartnerAccountsDialog";
 import { updateDeliveryPartner } from "../lib/api/delivery-partnerMutations";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -29,6 +30,8 @@ export function DeliveryPartnerManager({
   const [editingPartner, setEditingPartner] = useState<DeliveryPartner | null>(
     null
   );
+  const [managingAccountsPartner, setManagingAccountsPartner] =
+    useState<DeliveryPartner | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
   const router = useRouter();
 
@@ -170,6 +173,23 @@ export function DeliveryPartnerManager({
 
               <div className="space-y-2">
                 <div className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
+                  Accounts
+                </div>
+                <div className="flex items-center gap-2">
+                  <Users className="h-3 w-3 text-muted-foreground" />
+                  <span className="text-sm">
+                    {partner.accounts?.length || 0} account(s) configured
+                  </span>
+                  {partner.accounts && partner.accounts.length > 0 && (
+                    <Badge variant="outline" className="text-xs">
+                      {partner.accounts.filter((a) => a.is_active).length} active
+                    </Badge>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
                   Configuration Status
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
@@ -296,15 +316,26 @@ export function DeliveryPartnerManager({
                 <div className="text-xs text-muted-foreground">
                   Updated {new Date(partner.updated_at).toLocaleDateString()}
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setEditingPartner(partner)}
-                  className="h-8"
-                >
-                  <Settings className="h-3 w-3 mr-1" />
-                  Configure
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setManagingAccountsPartner(partner)}
+                    className="h-8"
+                  >
+                    <Users className="h-3 w-3 mr-1" />
+                    Accounts
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingPartner(partner)}
+                    className="h-8"
+                  >
+                    <Settings className="h-3 w-3 mr-1" />
+                    Configure
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -316,6 +347,15 @@ export function DeliveryPartnerManager({
           partner={editingPartner}
           open={!!editingPartner}
           onOpenChange={(open) => !open && setEditingPartner(null)}
+          onUpdate={handlePartnerUpdate}
+        />
+      )}
+
+      {managingAccountsPartner && (
+        <DeliveryPartnerAccountsDialog
+          partner={managingAccountsPartner}
+          open={!!managingAccountsPartner}
+          onOpenChange={(open) => !open && setManagingAccountsPartner(null)}
           onUpdate={handlePartnerUpdate}
         />
       )}

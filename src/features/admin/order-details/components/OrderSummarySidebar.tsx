@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +39,10 @@ import type { IOrderDetailsData } from "../types/order-details";
 import { ICancelReason } from "@/features/admin/generalSettings/cancelReason/types/cancelReasonTypes";
 import { ORDER_STATUSES } from "../../orders/constants/order-constants";
 import { OrderUpdateService } from "../services/orderUpdateService";
-import { sendToSteadFast } from "../actions/sendToSteadFast";
+import {
+  sendToSteadFast,
+  getSteadfastAccounts,
+} from "../actions/sendToSteadFast";
 import { formatCurrency, formatDate } from "../utils/orderDetailsUtil";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -106,6 +109,36 @@ export function OrderSummarySidebar({
 
   // Steadfast courier state
   const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
+  const [steadfastAccounts, setSteadfastAccounts] = useState<
+    Array<{ id: string; account_name: string; account_label?: string }>
+  >([]);
+  const [selectedAccountId, setSelectedAccountId] = useState<string>("");
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
+
+  // Fetch Steadfast accounts when component mounts or order status changes to confirmed
+  useEffect(() => {
+    if (orderData.status.toLowerCase() === "confirmed") {
+      fetchSteadfastAccounts();
+    }
+  }, [orderData.status]);
+
+  const fetchSteadfastAccounts = async () => {
+    setIsLoadingAccounts(true);
+    try {
+      const response = await getSteadfastAccounts();
+      if (response?.success && response?.data?.accounts) {
+        setSteadfastAccounts(response.data.accounts);
+        // Auto-select first account if available
+        if (response.data.accounts.length > 0 && !selectedAccountId) {
+          setSelectedAccountId(response.data.accounts[0].id);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching Steadfast accounts:", error);
+    } finally {
+      setIsLoadingAccounts(false);
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -251,9 +284,14 @@ export function OrderSummarySidebar({
   };
 
   const handleSendToSteadfast = async () => {
+    // Validate account selection if multiple accounts exist
+    if (steadfastAccounts.length > 0 && !selectedAccountId) {
+      toast.error("Please select a Steadfast account");
+      return;
+    }
+
     setIsSendingToSteadfast(true);
     try {
-      // Simulate API delay
       const response = await sendToSteadFast(orderData.id, {
         invoice: orderData.invoiceId,
         recipient_name: orderData.customer.name,
@@ -273,6 +311,7 @@ export function OrderSummarySidebar({
           .join(", "),
         total_lot: orderData.products.length,
         delivery_type: 0,
+        account_id: selectedAccountId || undefined,
       });
       if (response && response.data) {
         toast.success(
@@ -742,17 +781,82 @@ export function OrderSummarySidebar({
               </div>
             )}
           </div>
-          {/* Show Send to Steadfast button only for specific order statuses */}
+
+          {/* Show Send to Steadfast section only for confirmed orders */}
           {["confirmed"].includes(orderData.status.toLowerCase()) && (
-            <Button
-              onClick={handleSendToSteadfast}
-              className="w-full"
-              variant="default"
-              disabled={isSendingToSteadfast}
-            >
-              <Truck className="h-4 w-4 mr-2" />
-              {isSendingToSteadfast ? "Sending..." : "Send to Steadfast"}
-            </Button>
+            <div className="space-y-3 pt-3 border-t">
+              {/* Account Selection - Show if there are multiple accounts */}
+              {steadfastAccounts.length > 1 && (
+                <div className="space-y-2">
+                  <Label htmlFor="steadfast-account">
+                    Select Steadfast Account
+                  </Label>
+                  <Select
+                    value={selectedAccountId}
+                    onValueChange={setSelectedAccountId}
+                    disabled={isSendingToSteadfast || isLoadingAccounts}
+                  >
+                    <SelectTrigger id="steadfast-account" className="w-full">
+                      {isLoadingAccounts ? (
+                        <SelectValue placeholder="Loading accounts..." />
+                      ) : (
+                        <SelectValue placeholder="Select an account" />
+                      )}
+                    </SelectTrigger>
+                    <SelectContent className="w-full">
+                      {steadfastAccounts.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.account_name}
+                          {account.account_label && (
+                            <span className="ml-2 text-muted-foreground">
+                              ({account.account_label})
+                            </span>
+                          )}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {/* Single account indicator */}
+              {steadfastAccounts.length === 1 && (
+                <div className="flex items-center gap-2 text-sm text-gray-600 bg-muted/50 p-2 rounded">
+                  <Truck className="h-4 w-4" />
+                  <span>
+                    Using account:{" "}
+                    <strong>{steadfastAccounts[0].account_name}</strong>
+                    {steadfastAccounts[0].account_label && (
+                      <span className="text-muted-foreground">
+                        ({steadfastAccounts[0].account_label})
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {/* No accounts warning */}
+              {steadfastAccounts.length === 0 && !isLoadingAccounts && (
+                <div className="text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
+                  ⚠️ No active Steadfast accounts found. Please add accounts in
+                  Delivery Partners settings.
+                </div>
+              )}
+
+              <Button
+                onClick={handleSendToSteadfast}
+                className="w-full"
+                variant="default"
+                disabled={
+                  isSendingToSteadfast ||
+                  isLoadingAccounts ||
+                  steadfastAccounts.length === 0
+                }
+              >
+                <Truck className="h-4 w-4 mr-2" />
+                {isSendingToSteadfast ? "Sending..." : "Send to Steadfast"}
+              </Button>
+            </div>
           )}
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <Info className="h-4 w-4 flex-shrink-0" />{" "}
