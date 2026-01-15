@@ -42,6 +42,8 @@ import {
   Eye,
   Edit,
   Trash2,
+  Package,
+  ShoppingBag,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -481,6 +483,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                       </div>
                     </TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Applicability</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -488,7 +491,7 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                   {filteredCoupons.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={7}
+                        colSpan={8}
                         className="h-24 text-center text-muted-foreground"
                       >
                         No coupons found. Try adjusting your filters or create a
@@ -593,6 +596,43 @@ export default function CouponsPage({ couponsData }: CouponsPageProps) {
                             >
                               {status.charAt(0).toUpperCase() + status.slice(1)}
                             </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="space-y-2 max-w-xs">
+                              {coupon.applicable_type === "all" ? (
+                                <Badge variant="outline" className="bg-gray-100">
+                                  All Products
+                                </Badge>
+                              ) : coupon.applicable_type === "products" ? (
+                                <div className="space-y-1">
+                                  <div className="flex items-center gap-1 text-sm font-medium text-purple-700">
+                                    <Package className="h-3 w-3" />
+                                    {(coupon.applicable_products?.length || 0)} product{((coupon.applicable_products?.length || 0) !== 1) ? "s" : ""}
+                                  </div>
+                                  <div className="flex flex-col gap-1">
+                                    {(coupon.applicable_products || []).map((product: any) => (
+                                      <Badge key={typeof product === "string" ? product : product._id} variant="secondary" className="bg-purple-50 text-purple-700 border border-purple-200 justify-start">
+                                        {typeof product === "string" ? product : product.title}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="space-y-1">
+                                  <div className="flex items-center gap-1 text-sm font-medium text-blue-700">
+                                    <ShoppingBag className="h-3 w-3" />
+                                    {(coupon.applicable_categories?.length || 0)} categor{(coupon.applicable_categories?.length || 0) === 1 ? "y" : "ies"}
+                                  </div>
+                                  <div className="flex flex-col gap-1">
+                                    {(coupon.applicable_categories || []).map((category: any) => (
+                                      <Badge key={typeof category === "string" ? category : category._id} variant="secondary" className="bg-blue-50 text-blue-700 border border-blue-200 justify-start">
+                                        {typeof category === "string" ? category : category.title}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell className="text-right">
                             <DropdownMenu>

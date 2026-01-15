@@ -169,6 +169,9 @@ export default function OrderSummaryCard({
                       status: "active" as const,
                       created_at: new Date().toISOString(),
                       updated_at: new Date().toISOString(),
+                      applicable_type: "all",
+                      applicable_products: [],
+                      applicable_categories: [],
                     }
                   : null
               }

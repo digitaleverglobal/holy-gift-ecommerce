@@ -13,6 +13,7 @@ import { connectToDatabase } from "@/database/db";
 import { validateRequestBody } from "@/utils/validation";
 import { updateCouponSchema } from "@/features/admin/coupons/validation/coupon.validation";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
+import { ensureModelsRegistered } from "@/database/models";
 
 interface RouteParams {
   params: { id: string };
@@ -26,11 +27,15 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Connect to database
+    // Connect to database and ensure models are registered
     await connectToDatabase();
+    ensureModelsRegistered();
 
-    // Find coupon by ID
-    const coupon = await CouponModel.findById(params.id).lean();
+    // Find coupon by ID and populate references
+    const coupon = await CouponModel.findById(params.id)
+      .populate("applicable_products", "title")
+      .populate("applicable_categories", "title")
+      .lean();
 
     if (!coupon) {
       throw new NotFoundError("Coupon not found");
@@ -53,8 +58,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Validate request body
     const updateData = await validateRequestBody(request, updateCouponSchema);
 
-    // Connect to database
+    // Connect to database and ensure models are registered
     await connectToDatabase();
+    ensureModelsRegistered();
 
     // If coupon_code is being updated, check if it already exists
     if (updateData.coupon_code) {
@@ -96,6 +102,12 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       throw new NotFoundError("Coupon not found");
     }
 
+    // Populate references for response
+    await coupon.populate([
+      { path: "applicable_products", select: "title" },
+      { path: "applicable_categories", select: "title" },
+    ]);
+
     return createSuccessResponse(coupon.toJSON());
   } catch (error) {
     return handleApiError(error);
@@ -110,8 +122,9 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Connect to database
+    // Connect to database and ensure models are registered
     await connectToDatabase();
+    ensureModelsRegistered();
 
     // Delete coupon
     const coupon = await CouponModel.findByIdAndDelete(params.id);
