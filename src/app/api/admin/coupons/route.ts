@@ -16,6 +16,7 @@ import {
 } from "@/features/admin/coupons/validation/coupon.validation";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
 import { StatusCodes } from "http-status-codes";
+import { ensureModelsRegistered } from "@/database/models";
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,8 +26,9 @@ export async function GET(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
 
-    // Connect to database
+    // Connect to database and ensure models are registered
     await connectToDatabase();
+    ensureModelsRegistered();
 
     // Validate query parameters
     const searchParams = new URL(request.url).searchParams;
@@ -60,9 +62,15 @@ export async function GET(request: NextRequest) {
       ? { [sort]: order === "asc" ? 1 : -1 }
       : { created_at: -1 };
 
-    // Fetch coupons with pagination
+    // Fetch coupons with pagination and populate references
     const [coupons, total] = await Promise.all([
-      CouponModel.find(filter).sort(sortObj).skip(skip).limit(limit).lean(),
+      CouponModel.find(filter)
+        .populate("applicable_products", "title")
+        .populate("applicable_categories", "title")
+        .sort(sortObj)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
       CouponModel.countDocuments(filter),
     ]);
 
@@ -93,8 +101,9 @@ export async function POST(request: NextRequest) {
     // Validate request body
     const couponData = await validateRequestBody(request, createCouponSchema);
 
-    // Connect to database
+    // Connect to database and ensure models are registered
     await connectToDatabase();
+    ensureModelsRegistered();
 
     // Check if coupon code already exists
     const existingCoupon = await CouponModel.findOne({
@@ -118,8 +127,18 @@ export async function POST(request: NextRequest) {
       ...couponData,
       coupon_code: couponData.coupon_code.toUpperCase(),
       expiry_date: new Date(couponData.expiry_date),
+      // Set default for applicable_type if not provided
+      applicable_type: couponData.applicable_type || "all",
+      applicable_products: couponData.applicable_products || [],
+      applicable_categories: couponData.applicable_categories || [],
     });
     await coupon.save();
+
+    // Populate references for response
+    await coupon.populate([
+      { path: "applicable_products", select: "title" },
+      { path: "applicable_categories", select: "title" },
+    ]);
 
     return createSuccessResponse(coupon.toJSON(), StatusCodes.CREATED);
   } catch (error) {

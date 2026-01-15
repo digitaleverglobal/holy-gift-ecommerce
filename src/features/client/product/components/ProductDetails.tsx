@@ -433,6 +433,21 @@ export function ProductDetails({
     setCouponError(null);
 
     try {
+      // Prepare cart items for product/category validation
+      const productId = selectedVariant?.product_id?._id || product._id;
+      // Handle category_id which might be an object or string
+      const categoryIdRaw = selectedVariant?.product_id?.category_id || product.category_id;
+      const categoryId = categoryIdRaw?._id || categoryIdRaw?.toString() || categoryIdRaw;
+
+      const items = [
+        {
+          product_id: productId,
+          category_id: categoryId,
+          quantity: quantity,
+          price: currentPrice,
+        },
+      ];
+
       const response = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: {
@@ -440,6 +455,8 @@ export function ProductDetails({
         },
         body: JSON.stringify({
           coupon_code: couponInput.trim(),
+          items: items,
+          // For backward compatibility
           order_total: totalPrice,
         }),
       });
@@ -447,7 +464,12 @@ export function ProductDetails({
       const data = await response.json();
 
       if (data.success && data.valid) {
-        setAppliedCoupon(data.coupon);
+        setAppliedCoupon({
+          ...data.coupon,
+          eligible_items: data.eligible_items,
+          eligible_subtotal: data.eligible_subtotal,
+          non_eligible_subtotal: data.non_eligible_subtotal,
+        });
         setOrderForm((prev) => ({
           ...prev,
           coupon_code: data.coupon.coupon_code,
