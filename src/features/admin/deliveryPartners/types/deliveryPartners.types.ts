@@ -1,14 +1,15 @@
-import mongoose, { type Document, Model } from "mongoose";
+import mongoose, { type Document, Model, Types } from "mongoose";
 
 export type DeliveryPartnerName = "Steadfast Delivery" | "Redx" | "Pathao";
+export type PartnerCode = "STEADFAST" | "REDX" | "PATHAO";
 
-export interface IDeliveryPartner extends Document {
-  _id: mongoose.Types.ObjectId;
-  name: DeliveryPartnerName;
-  description: string;
-  icon?: string;
+// Delivery Partner Account - for multiple accounts per partner
+export interface IDeliveryPartnerAccount {
+  _id: Types.ObjectId;
+  account_name: string;
+  account_label?: string;
   is_active: boolean;
-  partner_code: "STEADFAST" | "REDX" | "PATHAO";
+  partner_type: PartnerCode;
 
   // Steadfast fields
   api_key?: string;
@@ -30,17 +31,73 @@ export interface IDeliveryPartner extends Document {
   updated_at: Date;
 }
 
+export interface IDeliveryPartner extends Document {
+  _id: mongoose.Types.ObjectId;
+  name: DeliveryPartnerName;
+  description: string;
+  icon?: string;
+  is_active: boolean;
+  partner_code: PartnerCode;
+  accounts: IDeliveryPartnerAccount[];
+
+  // Legacy fields - kept for backward compatibility
+  api_key?: string;
+  secret_key?: string;
+  sandbox?: boolean;
+  access_token?: string;
+  test_store_id?: string;
+  store_id?: string;
+  client_id?: string;
+  client_secret?: string;
+  username?: string;
+  password?: string;
+
+  created_at: Date;
+  updated_at: Date;
+}
+
 // Static methods interface
 export interface IDeliveryPartnerModel extends Model<IDeliveryPartner> {
   findByName(name: string): Promise<IDeliveryPartner | null>;
   findActive(): Promise<IDeliveryPartner[]>;
+  getActiveAccountsByPartnerCode(partnerCode: string): Promise<IDeliveryPartner | null>;
+  getAccountById(partnerCode: string, accountId: string): Promise<IDeliveryPartner | null>;
   getPartnerStats(): Promise<
     Array<{
       name: DeliveryPartnerName;
       count: number;
       active_count: number;
+      total_accounts: number;
+      active_accounts: number;
     }>
   >;
+}
+
+// Frontend types for delivery partner account
+export interface DeliveryPartnerAccount {
+  id: string;
+  account_name: string;
+  account_label?: string;
+  is_active: boolean;
+
+  // Steadfast fields
+  api_key?: string;
+  secret_key?: string;
+
+  // Redx fields
+  sandbox?: boolean;
+  access_token?: string;
+
+  // Pathao fields
+  test_store_id?: string;
+  store_id?: string;
+  client_id?: string;
+  client_secret?: string;
+  username?: string;
+  password?: string;
+
+  created_at: string;
+  updated_at: string;
 }
 
 export interface DeliveryPartnerResponse {
@@ -49,8 +106,10 @@ export interface DeliveryPartnerResponse {
   description: string;
   icon?: string;
   is_active: boolean;
+  partner_code: PartnerCode;
+  accounts: DeliveryPartnerAccount[];
 
-  // Conditional fields based on partner type
+  // Legacy fields - kept for backward compatibility
   api_key?: string;
   secret_key?: string;
   sandbox?: boolean;
@@ -75,6 +134,8 @@ export interface DeliveryPartnerSummary {
     name: DeliveryPartnerName;
     count: number;
     active_count: number;
+    total_accounts: number;
+    active_accounts: number;
   }>;
 }
 
@@ -86,16 +147,14 @@ export interface DeliveryPartner {
   description: string;
   icon?: string;
   is_active: boolean;
+  partner_code: PartnerCode;
+  accounts: DeliveryPartnerAccount[];
 
-  // Steadfast fields
+  // Legacy fields
   api_key?: string;
   secret_key?: string;
-
-  // Redx fields
   sandbox?: boolean;
   access_token?: string;
-
-  // Pathao fields
   test_store_id?: string;
   store_id?: string;
   client_id?: string;
@@ -107,7 +166,7 @@ export interface DeliveryPartner {
   updated_at: string;
 }
 
-export interface DeliveryPartnerResponse {
+export interface DeliveryPartnerListResponse {
   success: boolean;
   data: {
     delivery_partners: DeliveryPartner[];
@@ -143,6 +202,52 @@ export interface CreateDeliveryPartnerData {
   username?: string;
   password?: string;
 }
+
+// Types for account management
+export interface CreateDeliveryPartnerAccountData {
+  account_name: string;
+  account_label?: string;
+  is_active?: boolean;
+
+  // Steadfast fields
+  api_key?: string;
+  secret_key?: string;
+
+  // Redx fields
+  sandbox?: boolean;
+  access_token?: string;
+
+  // Pathao fields
+  test_store_id?: string;
+  store_id?: string;
+  client_id?: string;
+  client_secret?: string;
+  username?: string;
+  password?: string;
+}
+
+export interface UpdateDeliveryPartnerAccountData {
+  account_name?: string;
+  account_label?: string;
+  is_active?: boolean;
+
+  // Steadfast fields
+  api_key?: string;
+  secret_key?: string;
+
+  // Redx fields
+  sandbox?: boolean;
+  access_token?: string;
+
+  // Pathao fields
+  test_store_id?: string;
+  store_id?: string;
+  client_id?: string;
+  client_secret?: string;
+  username?: string;
+  password?: string;
+}
+
 export interface DeliveryCharge {
   _id: string;
   location: "inside_dhaka" | "outside_dhaka";
