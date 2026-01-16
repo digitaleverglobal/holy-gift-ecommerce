@@ -6,7 +6,11 @@ import { validateRequestBody } from "@/utils/validation";
 import { CustomerUserModel } from "@/features/customer-user/schema/customerUser.schema";
 import { connectToDatabase } from "@/database/db";
 import { createSuccessResponse } from "@/lib/errors/error-handler";
-import { bangladeshCities, thanasByCity } from "@/features/client/product/lib/bangladesh-locations";
+import {
+  bangladeshCities,
+  thanasByCity,
+} from "@/features/client/product/lib/bangladesh-locations";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
 const updateProfileSchema = z
   .object({
@@ -56,37 +60,60 @@ const updateProfileSchema = z
 
 export async function PUT(request: NextRequest) {
   try {
-    const body = await validateRequestBody(request, updateProfileSchema);
+    const formData = await request.formData();
+
+    // Extract fields from FormData
+    const customerId = formData.get("customerId") as string;
+    const name = formData.get("name") as string;
+    const phone = formData.get("phone") as string;
+    const email = formData.get("email") as string;
+    const address = formData.get("address") as string;
+    const district = formData.get("district") as string;
+    const thana = formData.get("thana") as string;
+    const imageFile = formData.get("image_file") as File | null;
+
+    // Validate the data
+    const validatedData = updateProfileSchema.parse({
+      customerId,
+      name,
+      phone,
+      email: email || undefined,
+      address,
+      district,
+      thana,
+    });
+
     await connectToDatabase();
 
     // Clean phone number
-    const cleanPhone = body.phone.replace(/\D/g, "");
+    const cleanPhone = validatedData.phone.replace(/\D/g, "");
 
-    // Check if phone is already taken by another user
-    const existingByPhone = await CustomerUserModel.findOne({
-      phone: cleanPhone,
-      _id: { $ne: body.customerId },
-    });
-
-    if (existingByPhone) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            message: "Phone number is already registered",
-            code: "PHONE_EXISTS",
+    // Upload photo if provided
+    let photoUrl: string | undefined;
+    if (imageFile) {
+      try {
+        photoUrl = await uploadToCloudinary(imageFile);
+      } catch (error) {
+        console.error("Photo upload error:", error);
+        return NextResponse.json(
+          {
+            success: false,
+            error: {
+              message: "Failed to upload photo",
+              code: "UPLOAD_ERROR",
+            },
+            timestamp: new Date().toISOString(),
           },
-          timestamp: new Date().toISOString(),
-        },
-        { status: StatusCodes.CONFLICT }
-      );
+          { status: StatusCodes.INTERNAL_SERVER_ERROR }
+        );
+      }
     }
 
-    // Check if email is already taken by another user (if provided)
-    if (body.email) {
+    // Check if email is already in use
+    if (validatedData.email) {
       const existingByEmail = await CustomerUserModel.findOne({
-        email: body.email.toLowerCase(),
-        _id: { $ne: body.customerId },
+        email: validatedData.email.toLowerCase(),
+        _id: { $ne: validatedData.customerId },
       });
 
       if (existingByEmail) {
@@ -104,17 +131,27 @@ export async function PUT(request: NextRequest) {
       }
     }
 
+    // Prepare update data
+    const updateData: any = {
+      name: validatedData.name,
+      phone: cleanPhone,
+      email: validatedData.email
+        ? validatedData.email.toLowerCase()
+        : undefined,
+      address: validatedData.address,
+      district: validatedData.district,
+      thana: validatedData.thana,
+    };
+
+    // Add photo URL if uploaded
+    if (photoUrl) {
+      updateData.photo = photoUrl;
+    }
+
     // Update customer user
     const customerUser = await CustomerUserModel.findByIdAndUpdate(
-      body.customerId,
-      {
-        name: body.name,
-        phone: cleanPhone,
-        email: body.email ? body.email.toLowerCase() : undefined,
-        address: body.address,
-        district: body.district,
-        thana: body.thana,
-      },
+      validatedData.customerId,
+      updateData,
       { new: true }
     );
 
