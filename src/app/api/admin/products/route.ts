@@ -301,6 +301,17 @@ export async function POST(request: NextRequest) {
         } catch {
           productData[key] = [];
         }
+      } else if (key === "offer_products") {
+        // Parse JSON object for offer products
+        try {
+          const parsed = JSON.parse(value as string);
+          // Only include if it has the required fields
+          if (parsed && parsed.title && parsed.offer_type && parsed.value && parsed.products) {
+            productData[key] = parsed;
+          }
+        } catch {
+          productData[key] = undefined;
+        }
       } else {
         productData[key] = value;
       }

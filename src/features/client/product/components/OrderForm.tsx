@@ -65,6 +65,11 @@ export function OrderForm({
   couponError,
   discountedSubtotal,
   finalTotal,
+  // Offer props
+  appliedOffer,
+  onRemoveOffer,
+  offerDiscountAmount,
+  currentProductId,
 }: IOrderFormProps) {
   const [deliveryOptions, setDeliveryOptions] = useState<IDeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
@@ -812,6 +817,45 @@ export function OrderForm({
                       </div>
                     )}
                   </div>
+
+                  {/* Offer Section - Shows automatically applied offer */}
+                  {appliedOffer && (
+                    <div className="space-y-2 py-2 border-t border-gray-100">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-sm">
+                          <div className="flex items-center space-x-2">
+                            <span className="text-purple-600 font-medium">
+                              Special Offer Applied:
+                            </span>
+                            <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">
+                              {appliedOffer.offer_type === "percentage"
+                                ? `${appliedOffer.value}% off`
+                                : formatPrice(appliedOffer.value) + " off"}
+                            </span>
+                          </div>
+                          {onRemoveOffer && (
+                            <button
+                              onClick={onRemoveOffer}
+                              className="text-red-500 hover:text-red-700 text-xs"
+                              type="button"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                        <div className="text-xs text-gray-700">
+                          {appliedOffer.title}
+                          {appliedOffer.description && ` - ${appliedOffer.description}`}
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-purple-600">Offer Discount:</span>
+                          <span className="font-medium text-purple-600">
+                            -{formatPrice(offerDiscountAmount || 0)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Delivery:</span>

@@ -41,8 +41,9 @@ import { toast } from "sonner";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
+import OfferProductsSelector from "./OfferProductsSelector";
 import { createProduct, createComboProduct } from "../lib/api/productService";
-import { CreateProductData } from "../types/products.types";
+import { CreateProductData, ProductOffer } from "../types/products.types";
 import { getCategories } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
 import { Category } from "../../categories/lib/api/categoryService";
@@ -74,6 +75,9 @@ export default function AddProductPage({
   const [files, setFiles] = useState<File[]>([]);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
+  const [offerProducts, setOfferProducts] = useState<ProductOffer | undefined>(
+    undefined
+  );
   const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const form = useForm<ProductInput>({
@@ -259,6 +263,11 @@ export default function AddProductPage({
         formData.append("combo_items", JSON.stringify(data.combo_items));
       }
 
+      // Add offer products if present
+      if (offerProducts) {
+        formData.append("offer_products", JSON.stringify(offerProducts));
+      }
+
       // Add image files
       files.forEach((file, index) => {
         formData.append(`image_file_${index}`, file);
@@ -297,6 +306,7 @@ export default function AddProductPage({
       // Reset form and files
       form.reset();
       setFiles([]);
+      setOfferProducts(undefined);
       setStep("variants");
     } catch (error: any) {
       console.error("Error creating product:", error?.response?.data);
@@ -554,6 +564,13 @@ export default function AddProductPage({
                   </CardContent>
                 </Card>
               )}
+
+              {/* Offer Products Section - Optional */}
+              <OfferProductsSelector
+                value={offerProducts}
+                onChange={setOfferProducts}
+                excludeId={createdProductId || undefined}
+              />
 
               <Card>
                 <CardContent className="pt-4">

@@ -156,6 +156,11 @@ export function ProductDetails({
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
 
+  // Offer state
+  const [appliedOffer, setAppliedOffer] = useState<any>(null);
+  const [offerLoading, setOfferLoading] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
+
   // Initialize campaign product selection when campaign data is available
   useEffect(() => {
     console.log("Campaign data check:", {
@@ -305,6 +310,21 @@ export function ProductDetails({
     }
   }, [orderForm, debouncedHandleIncompleOrder]);
 
+  // Fetch customer offers when phone number changes (debounced)
+  useEffect(() => {
+    const phoneNumber = orderForm.phoneNumber;
+    if (phoneNumber.length === 11 && Number(phoneNumber)) {
+      // Use a timeout to debounce the offer fetch
+      const timer = setTimeout(() => {
+        fetchCustomerOffers(phoneNumber);
+      }, 800);
+      return () => clearTimeout(timer);
+    } else if (phoneNumber.length === 0) {
+      // Clear offer if phone number is cleared
+      memoizedRemoveOffer.current();
+    }
+  }, [orderForm.phoneNumber]);
+
   const fetchComboItems = async () => {
     if (!product || product.type !== "combo") return;
 
@@ -400,9 +420,19 @@ export function ProductDetails({
   const totalPrice = currentPrice * quantity;
   const courierFee = orderForm.courierOption === "outside_dhaka" ? 120 : 60;
 
-  // Calculate final prices with coupon discount
+  // Calculate final prices with coupon and offer discounts
   const couponDiscount = appliedCoupon?.discount_amount || 0;
-  const discountedSubtotal = Math.max(0, totalPrice - couponDiscount);
+  const offerDiscount = useMemo(() => {
+    if (!appliedOffer) return 0;
+    if (appliedOffer.offer_type === "percentage") {
+      return Math.round(totalPrice * (appliedOffer.value / 100));
+    } else {
+      return appliedOffer.value;
+    }
+  }, [appliedOffer, totalPrice]);
+
+  // Apply offer discount only (coupon already applied in API)
+  const discountedSubtotal = Math.max(0, totalPrice - offerDiscount);
   const finalTotal = discountedSubtotal + courierFee;
 
   const handleOrderFormChange = (field: string, value: string | boolean) => {
@@ -508,6 +538,67 @@ export function ProductDetails({
       applied_coupon: undefined,
     }));
   };
+
+  // Fetch customer offers when phone number is complete
+  const fetchCustomerOffers = async (phoneNumber: string) => {
+    if (!product._id) return;
+
+    setOfferLoading(true);
+    setOfferError(null);
+
+    console.log("🔍 Fetching customer offers...", { phoneNumber, productId: product._id });
+
+    try {
+      const res = await fetch(
+        `/api/customer/offers?phone=${phoneNumber}&product_id=${product._id}`
+      );
+      const json = await res.json();
+
+      console.log("📦 Customer offers response:", json);
+
+      // Extract offers from response - handle both data.offers and data.data.offers structures
+      const offers = json.data?.offers || json.offers || [];
+
+      if (json.success && offers.length > 0) {
+        // Apply the first valid offer
+        const offer = offers[0];
+        console.log("✅ Applying offer:", offer);
+        setAppliedOffer(offer);
+        setOrderForm((prev) => ({
+          ...prev,
+          applied_offer: offer,
+        }));
+        toast.success(`Special offer applied: ${offer.title}`);
+      } else {
+        // No offers available for this customer/product
+        console.log("❌ No offers found in response");
+        setAppliedOffer(null);
+        setOrderForm((prev) => ({
+          ...prev,
+          applied_offer: undefined,
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching customer offers:", error);
+      // Don't show error for offers - they're optional
+      setAppliedOffer(null);
+    } finally {
+      setOfferLoading(false);
+    }
+  };
+
+  const removeOffer = () => {
+    setAppliedOffer(null);
+    setOfferError(null);
+    setOrderForm((prev) => ({
+      ...prev,
+      applied_offer: undefined,
+    }));
+  };
+
+  // Memoize removeOffer to avoid dependency issues
+  const memoizedRemoveOffer = useRef(removeOffer);
+  memoizedRemoveOffer.current = removeOffer;
 
   // Robust clipboard copy helper with fallback for non-secure contexts
   const copyToClipboard = async (text: string) => {
@@ -665,8 +756,50 @@ export function ProductDetails({
         //ip/mobile blacklisted
         toast.error(data.message || "You are not allowed to place this order.");
       } else if (data.GatewayPageURL) {
+        // Remove used offer before redirecting to SSLCommerz
+        if (appliedOffer && appliedOffer.source_product_id) {
+          try {
+            const normalizedPhone = orderForm.phoneNumber.startsWith("+")
+              ? orderForm.phoneNumber
+              : `+88${orderForm.phoneNumber.replace(/^88/, "")}`;
+
+            // Use navigator.sendBeacon for reliable delivery during redirect
+            const blob = new Blob(
+              [JSON.stringify({
+                phone: normalizedPhone,
+                offerIds: [appliedOffer.source_product_id],
+              })],
+              { type: "application/json" }
+            );
+            navigator.sendBeacon("/api/customer/offers", blob);
+            console.log("✅ Removed used offer before SSLCommerz redirect");
+          } catch (err) {
+            console.error("❌ Error removing used offer:", err);
+          }
+        }
         window.location.href = data.GatewayPageURL;
       } else if (data.bkashURL) {
+        // Remove used offer before redirecting to bkash
+        if (appliedOffer && appliedOffer.source_product_id) {
+          try {
+            const normalizedPhone = orderForm.phoneNumber.startsWith("+")
+              ? orderForm.phoneNumber
+              : `+88${orderForm.phoneNumber.replace(/^88/, "")}`;
+
+            // Use navigator.sendBeacon for reliable delivery during redirect
+            const blob = new Blob(
+              [JSON.stringify({
+                phone: normalizedPhone,
+                offerIds: [appliedOffer.source_product_id],
+              })],
+              { type: "application/json" }
+            );
+            navigator.sendBeacon("/api/customer/offers", blob);
+            console.log("✅ Removed used offer before bkash redirect");
+          } catch (err) {
+            console.error("❌ Error removing used offer:", err);
+          }
+        }
         window.location.href = data.bkashURL;
       } else if (data.order_id) {
         // Track campaign conversion if applicable
@@ -693,9 +826,39 @@ export function ProductDetails({
           customerId: data.customer_id,
         });
 
-        // For COD orders, redirect to success page
+        // Remove used offer from customer's offers array
+        if (appliedOffer && appliedOffer.source_product_id) {
+          try {
+            const normalizedPhone = orderForm.phoneNumber.startsWith("+")
+              ? orderForm.phoneNumber
+              : `+88${orderForm.phoneNumber.replace(/^88/, "")}`;
+
+            await fetch("/api/customer/offers", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                phone: normalizedPhone,
+                offerIds: [appliedOffer.source_product_id],
+              }),
+            });
+            console.log("✅ Removed used offer from customer");
+          } catch (err) {
+            console.error("❌ Error removing used offer:", err);
+            // Don't fail the order if offer removal fails
+          }
+        }
+
+        // For COD orders, redirect to success page with offers data if available
         if (orderForm.paymentMethod === "cod") {
-          window.location.href = `/order/success?order_id=${data.order_id}`;
+          const successUrl = `/order/success?order_id=${data.order_id}`;
+          if (data.offers && data.offers.length > 0) {
+            // Encode offers data as base64 to pass via URL
+            const offersData = JSON.stringify(data.offers);
+            const encodedOffers = btoa(unescape(encodeURIComponent(offersData)));
+            window.location.href = `${successUrl}&offers=${encodedOffers}`;
+          } else {
+            window.location.href = successUrl;
+          }
         } else {
           toast.success("Order placed successfully!");
         }
@@ -1334,6 +1497,11 @@ export function ProductDetails({
             couponError={couponError}
             discountedSubtotal={discountedSubtotal}
             finalTotal={finalTotal}
+            // Offer props
+            appliedOffer={appliedOffer}
+            onRemoveOffer={removeOffer}
+            offerDiscountAmount={offerDiscount}
+            currentProductId={product._id}
           />
         </div>
       </div>

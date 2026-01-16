@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   CheckCircle,
   Package,
@@ -14,6 +22,10 @@ import {
   CreditCard,
   Truck,
   Home,
+  Gift,
+  Clock,
+  ExternalLink,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { FaPrint, FaTruck } from "react-icons/fa";
@@ -78,6 +90,8 @@ interface OrderDetails {
   coupon_discount_type?: "percentage" | "amount";
   coupon_discount_amount?: number;
   coupon_amount?: number;
+  // Earned offers from this order
+  earned_offers?: CustomerOffer[];
   items?: Array<{
     product_variant_id: {
       _id: string;
@@ -99,13 +113,229 @@ interface OrderDetails {
   updated_at?: string;
 }
 
+interface CustomerOffer {
+  title: string;
+  description?: string;
+  offer_type: "percentage" | "value";
+  value: number;
+  validity?: number;
+  source_product_id: string | { $oid: string }; // Handle both string and ObjectId format
+  products: Array<{
+    _id: string;
+    title: string;
+    slug: string;
+    images?: string[];
+    regular_price: number;
+    special_price?: number;
+  }>;
+}
+
+// Session timeout duration (15 minutes of inactivity)
+const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
+
+// Helper function to normalize source_product_id to string
+const normalizeSourceProductId = (
+  id: string | { $oid: string } | undefined
+): string => {
+  if (!id) return "";
+  if (typeof id === "string") return id;
+  if (id.$oid) return id.$oid;
+  return String(id);
+};
+
 export function OrderSuccess() {
   const searchParams = useSearchParams();
   const orderId = searchParams?.get("order_id");
+  const offersParam = searchParams?.get("offers");
 
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [earnedOffers, setEarnedOffers] = useState<CustomerOffer[]>([]);
+  const [showOffersDialog, setShowOffersDialog] = useState(false);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
+
+  const activityCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastActivityTimeRef = useRef(Date.now());
+
+  // Parse offers from URL parameter and show dialog if there are offers
+  // Also check for offers in order details (for bKash/SSLCommerz orders)
+  useEffect(() => {
+    if (offersParam) {
+      try {
+        const decodedOffers = decodeURIComponent(escape(atob(offersParam)));
+        const offers = JSON.parse(decodedOffers);
+        setEarnedOffers(offers);
+        if (offers.length > 0) {
+          setShowOffersDialog(true);
+        }
+      } catch (err) {
+        console.error("Error parsing offers from URL:", err);
+      }
+    }
+  }, [offersParam]);
+
+  // Check for offers in order details (for bKash/SSLCommerz orders)
+  useEffect(() => {
+    if (
+      !offersParam &&
+      orderDetails?.earned_offers &&
+      orderDetails.earned_offers.length > 0
+    ) {
+      setEarnedOffers(orderDetails.earned_offers);
+      setShowOffersDialog(true);
+    }
+  }, [orderDetails, offersParam]);
+
+  // Setup activity tracking for session-based offers
+  useEffect(() => {
+    if (!showOffersDialog || earnedOffers.length === 0) return;
+
+    // Check if any offer is session-based (no validity)
+    const hasSessionBasedOffer = earnedOffers.some((offer) => !offer.validity);
+    if (!hasSessionBasedOffer) return;
+
+    // Setup activity tracking
+    const resetActivity = () => {
+      lastActivityTimeRef.current = Date.now();
+    };
+
+    const events = ["mousedown", "keydown", "scroll", "touchstart"];
+    events.forEach((event) => {
+      document.addEventListener(event, resetActivity);
+    });
+
+    // Check for inactivity every 30 seconds
+    activityCheckIntervalRef.current = setInterval(() => {
+      const now = Date.now();
+      if (now - lastActivityTimeRef.current >= SESSION_TIMEOUT_MS) {
+        // Inactivity detected - remove session-based offers and close dialog
+        removeSessionBasedOffers();
+        handleCloseDialog();
+      }
+    }, 30000);
+
+    return () => {
+      events.forEach((event) => {
+        document.removeEventListener(event, resetActivity);
+      });
+      if (activityCheckIntervalRef.current) {
+        clearInterval(activityCheckIntervalRef.current);
+      }
+    };
+  }, [showOffersDialog, earnedOffers]);
+
+  // Setup countdown for time-based offers
+  useEffect(() => {
+    if (!showOffersDialog || earnedOffers.length === 0) return;
+
+    // Find the first offer with validity
+    const offerWithValidity = earnedOffers.find((o) => o.validity);
+    if (offerWithValidity && offerWithValidity.validity) {
+      const expiryTime =
+        Date.now() + offerWithValidity.validity * 60 * 60 * 1000;
+      setTimeLeft(expiryTime);
+
+      countdownIntervalRef.current = setInterval(() => {
+        const remaining = expiryTime - Date.now();
+        if (remaining <= 0) {
+          handleCloseDialog();
+          if (countdownIntervalRef.current) {
+            clearInterval(countdownIntervalRef.current);
+          }
+        } else {
+          setTimeLeft(remaining);
+        }
+      }, 1000);
+
+      return () => {
+        if (countdownIntervalRef.current) {
+          clearInterval(countdownIntervalRef.current);
+        }
+      };
+    }
+  }, [showOffersDialog, earnedOffers]);
+
+  // Remove session-based offers from customer when dialog is closed
+  const removeSessionBasedOffers = async () => {
+    const sessionBasedOffers = earnedOffers.filter((offer) => !offer.validity);
+    if (sessionBasedOffers.length === 0) return;
+
+    try {
+      // We need to get the phone number from order details
+      if (orderDetails?.phone) {
+        const phone = orderDetails.phone.startsWith("+")
+          ? orderDetails.phone
+          : `+88${orderDetails.phone}`;
+
+        await fetch("/api/customer/offers", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone,
+            offerIds: sessionBasedOffers.map((offer) =>
+              normalizeSourceProductId(offer.source_product_id)
+            ),
+          }),
+        });
+      }
+    } catch (err) {
+      console.error("Error removing session-based offers:", err);
+    }
+  };
+
+  const handleCloseDialog = () => {
+    // Remove session-based offers before closing
+    removeSessionBasedOffers();
+    setShowOffersDialog(false);
+    if (activityCheckIntervalRef.current) {
+      clearInterval(activityCheckIntervalRef.current);
+    }
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+    }
+  };
+
+  // Handle browser/tab close
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      // Remove session-based offers when user closes browser/tab
+      const sessionBasedOffers = earnedOffers.filter(
+        (offer) => !offer.validity
+      );
+      if (sessionBasedOffers.length > 0 && orderDetails?.phone) {
+        const phone = orderDetails.phone.startsWith("+")
+          ? orderDetails.phone
+          : `+88${orderDetails.phone}`;
+
+        // Use sendBeacon for reliable delivery during page unload
+        navigator.sendBeacon(
+          "/api/customer/offers",
+          JSON.stringify({
+            phone,
+            offerIds: sessionBasedOffers.map((offer) =>
+              normalizeSourceProductId(offer.source_product_id)
+            ),
+          })
+        );
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [earnedOffers, orderDetails]);
+
+  const formatTimeLeft = (ms: number) => {
+    const hours = Math.floor(ms / (1000 * 60 * 60));
+    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${seconds}s`;
+    }
+    return `${minutes}m ${seconds}s`;
+  };
 
   // Trigger GTM purchase event once per order
   useEffect(() => {
@@ -468,6 +698,171 @@ export function OrderSuccess() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Earned Offers Dialog */}
+        <Dialog open={showOffersDialog} onOpenChange={handleCloseDialog}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+                    <Gift className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <DialogTitle className="text-xl">
+                      Congratulations! You've Earned Special Offer
+                      {earnedOffers.length > 1 ? "s" : ""}
+                    </DialogTitle>
+                    {timeLeft && (
+                      <DialogDescription className="flex items-center gap-2 text-orange-600 font-medium">
+                        <Clock className="w-4 h-4" />
+                        Offer expires in: {formatTimeLeft(timeLeft)}
+                      </DialogDescription>
+                    )}
+                    {!timeLeft && earnedOffers.some((o) => !o.validity) && (
+                      <DialogDescription className="text-orange-600 font-medium">
+                        This offer is valid for this session only. Don't close
+                        this dialog!
+                      </DialogDescription>
+                    )}
+                  </div>
+                </div>
+                {/* <button
+                  onClick={handleCloseDialog}
+                  className="shrink-0 p-2 hover:bg-gray-100 rounded-full transition-colors"
+                >
+                  <X className="h-5 w-5 text-gray-500" />
+                </button> */}
+              </div>
+            </DialogHeader>
+
+            <div className="space-y-4 mt-4">
+              {earnedOffers.map((offer, offerIndex) => (
+                <div
+                  key={offerIndex}
+                  className="p-4 bg-gray-50 rounded-lg border border-purple-200"
+                >
+                  {/* Offer Header */}
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-lg text-purple-900 mb-1">
+                        {offer.title}
+                      </h3>
+                      {offer.description && (
+                        <p className="text-sm text-purple-700">
+                          {offer.description}
+                        </p>
+                      )}
+                    </div>
+                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1">
+                      {offer.offer_type === "percentage"
+                        ? `${offer.value}% discount`
+                        : `${formatPrice(offer.value)} off`}
+                    </Badge>
+                  </div>
+
+                  {/* Offer Products */}
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-gray-700">
+                      {offer.products.length === 1
+                        ? "This offer is applicable on this product:"
+                        : "This offer is applicable on these products:"}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-1 gap-2">
+                      {offer.products.map((product) => (
+                        <Link
+                          key={product._id}
+                          href={`/products/${product.slug}`}
+                          onClick={handleCloseDialog}
+                          className="block"
+                        >
+                          <div className="flex items-center gap-3 p-3 bg-white rounded-lg hover:bg-purple-50 hover:border-purple-300 border border-transparent transition-all cursor-pointer">
+                            {/* Product Image */}
+                            <div className="w-12 h-12 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
+                              {product.images && product.images[0] ? (
+                                <img
+                                  src={getFullUrl(product.images[0])}
+                                  alt={product.title}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                                  <Gift className="w-5 h-5 text-gray-400" />
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Product Details */}
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium text-sm mb-1 truncate">
+                                {product.title}
+                              </h4>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-semibold text-purple-600">
+                                  {formatPrice(
+                                    product.special_price ||
+                                      product.regular_price
+                                  )}
+                                </span>
+                                {product.special_price &&
+                                  product.special_price <
+                                    product.regular_price && (
+                                    <span className="text-xs text-gray-500 line-through">
+                                      {formatPrice(product.regular_price)}
+                                    </span>
+                                  )}
+                              </div>
+                            </div>
+
+                            {/* External Link Icon */}
+                            <ExternalLink className="w-4 h-4 text-purple-500 flex-shrink-0" />
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Validity Info */}
+                  {offer.validity && (
+                    <div className="mt-3 pt-3 border-t border-purple-200">
+                      <div className="flex items-center gap-2 text-sm text-orange-600">
+                        <Clock className="w-4 h-4" />
+                        <span className="font-medium">
+                          Offer valid for: {offer.validity} hour
+                          {offer.validity > 1 ? "s" : ""} from now
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* CTA Note */}
+            <div className="mt-4 pt-4 border-t border-purple-200">
+              <p className="text-sm text-gray-700">
+                Click on any product above to view details. When you visit the
+                product page and enter your phone number during checkout, the
+                offer will be automatically applied!
+              </p>
+              <div className="flex gap-2 mt-4">
+                <Button
+                  variant="outline"
+                  onClick={handleCloseDialog}
+                  className="flex-1"
+                >
+                  Close
+                </Button>
+                <Button
+                  className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                  onClick={handleCloseDialog}
+                >
+                  Continue Shopping
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Next Steps Card */}
         <Card className="mb-6">
