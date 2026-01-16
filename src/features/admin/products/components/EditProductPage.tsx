@@ -32,6 +32,7 @@ import JsBarcode from "jsbarcode";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
+import OfferProductsSelector from "./OfferProductsSelector";
 import {
   getProduct,
   updateProduct,
@@ -39,7 +40,7 @@ import {
   createComboItem,
   deleteComboItem,
 } from "../lib/api/productService";
-import { Product, UpdateProductData } from "../types/products.types";
+import { Product, UpdateProductData, ProductOffer } from "../types/products.types";
 import {
   getCategories,
   Category,
@@ -79,6 +80,9 @@ export default function EditProductPage({
   const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
   const [newImageFiles, setNewImageFiles] = useState<File[]>([]);
   const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [offerProducts, setOfferProducts] = useState<ProductOffer | undefined>(
+    undefined
+  );
 
   const form = useForm<ProductFormInput>({
     resolver: zodResolver(
@@ -223,6 +227,11 @@ export default function EditProductPage({
           let fetchedComboItems: { product_id: string }[] = [];
           if (foundProduct.type === "combo") {
             fetchedComboItems = await fetchComboItems(foundProduct._id);
+          }
+
+          // Set offer products if exists
+          if (foundProduct.offer_products) {
+            setOfferProducts(foundProduct.offer_products);
           }
 
           // Update form with product data
@@ -373,6 +382,14 @@ export default function EditProductPage({
       // Add combo items if applicable
       if (data.type === "combo" && data.combo_items) {
         formData.append("combo_items", JSON.stringify(data.combo_items));
+      }
+
+      // Add offer products if present
+      if (offerProducts) {
+        formData.append("offer_products", JSON.stringify(offerProducts));
+      } else {
+        // Explicitly remove offer_products if cleared
+        formData.append("offer_products", JSON.stringify(null));
       }
 
       // Send FormData to API
@@ -685,6 +702,13 @@ export default function EditProductPage({
                   </CardContent>
                 </Card>
               )}
+
+              {/* Offer Products Section - Optional */}
+              <OfferProductsSelector
+                value={offerProducts}
+                onChange={setOfferProducts}
+                excludeId={product?._id}
+              />
 
               {/* Pricing */}
               <Card>

@@ -56,6 +56,24 @@ export interface IPaymentGateway {
   fixed_amount?: number;
 }
 
+export interface ICustomerOffer {
+  title: string;
+  description?: string;
+  offer_type: "percentage" | "value";
+  value: number;
+  validity?: number;
+  expires_at?: Date;
+  products: Array<{
+    _id: string;
+    title: string;
+    slug: string;
+    images?: string[];
+    regular_price: number;
+    special_price?: number;
+  }>;
+  source_product_id: string;
+}
+
 export interface IOrderFormData {
   userName: string;
   phoneNumber: string;
@@ -77,6 +95,7 @@ export interface IOrderFormData {
     expiry_date: string;
     remaining_uses: number;
   };
+  applied_offer?: ICustomerOffer;
 }
 
 export interface IOrderFormProps {
@@ -103,4 +122,9 @@ export interface IOrderFormProps {
   couponError?: string | null;
   discountedSubtotal?: number;
   finalTotal?: number;
+  // Offer props
+  appliedOffer?: ICustomerOffer | null;
+  onRemoveOffer?: () => void;
+  offerDiscountAmount?: number;
+  currentProductId?: string;
 }

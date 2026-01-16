@@ -1,5 +1,14 @@
 import mongoose, { type Document, Schema } from "mongoose";
 
+export interface IOfferProduct {
+  title: string;
+  description?: string;
+  offer_type: "percentage" | "value";
+  value: number;
+  validity?: number; // in hours
+  products: mongoose.Types.ObjectId[]; // Array of product IDs
+}
+
 export interface IProduct extends Document {
   _id: mongoose.Types.ObjectId;
   title: string;
@@ -18,6 +27,7 @@ export interface IProduct extends Document {
   type: "single" | "combo" | "raw-material";
   status: "active" | "inactive";
   is_campaigned_product: boolean;
+  offer_products?: IOfferProduct;
   created_at: Date;
   updated_at: Date;
 }
@@ -124,6 +134,34 @@ const productSchema = new Schema<IProduct>(
     is_campaigned_product: {
       type: Boolean,
       default: false,
+    },
+    offer_products: {
+      title: {
+        type: String,
+        required: false,
+      },
+      description: {
+        type: String,
+        required: false,
+      },
+      offer_type: {
+        type: String,
+        enum: ["percentage", "value"],
+        required: false,
+      },
+      value: {
+        type: Number,
+        required: false,
+      },
+      validity: {
+        type: Number,
+        required: false,
+      },
+      products: {
+        type: [Schema.Types.ObjectId],
+        ref: "Product",
+        required: false,
+      },
     },
   },
   {

@@ -15,6 +15,18 @@ export interface IBlockInfo {
   notes?: string;
 }
 
+export interface ICustomerOffer {
+  title: string;
+  description?: string;
+  offer_type: "percentage" | "value";
+  value: number;
+  validity?: number; // in hours
+  products: Types.ObjectId[]; // Array of product IDs
+  expires_at?: Date; // Calculated expiration date based on validity
+  created_at: Date;
+  source_product_id: Types.ObjectId; // The product that was purchased to get this offer
+}
+
 export interface ICustomer {
   name: string;
   phone: string;
@@ -35,6 +47,9 @@ export interface ICustomer {
   is_whitelisted?: boolean;
   last_orders?: { time: Date; ip?: string; device_id?: string }[];
   block_info?: IBlockInfo;
+
+  // Customer offers
+  offers?: ICustomerOffer[];
 }
 
 export interface ICustomerDoc extends ICustomer, Document {
