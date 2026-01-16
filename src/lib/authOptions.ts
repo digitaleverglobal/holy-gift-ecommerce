@@ -5,8 +5,10 @@ import CredentialsProvider from "next-auth/providers/credentials";
 
 export const authOptions: NextAuthOptions = {
   providers: [
+    // Admin Login Provider
     CredentialsProvider({
-      name: "credentials",
+      id: "admin-login",
+      name: "Admin Credentials",
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
@@ -57,7 +59,7 @@ export const authOptions: NextAuthOptions = {
               hour12: true,
             });
 
-            const res = await sendSMS({
+            await sendSMS({
               templateKey: "user_login",
               variables: {
                 agent_name: agentName,
@@ -65,7 +67,13 @@ export const authOptions: NextAuthOptions = {
                 date_and_time: dateTime,
               },
             });
-            return { ...data.data.user, token: data.data.token };
+
+            // Return user with role field for admin
+            return {
+              ...data.data.user,
+              token: data.data.token,
+              role: user.role || "admin", // admin or superadmin
+            };
           } else {
             // Throw the specific error message from the API response
             throw new Error(
@@ -73,7 +81,53 @@ export const authOptions: NextAuthOptions = {
             );
           }
         } catch (error) {
-          console.error("Error during login", error);
+          console.error("Error during admin login", error);
+          return null;
+        }
+      },
+    }),
+
+    // Customer Login Provider
+    CredentialsProvider({
+      id: "customer-login",
+      name: "Customer Credentials",
+      credentials: {
+        phoneOrEmail: { label: "Phone or Email", type: "text" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials, req) {
+        const { phoneOrEmail, password } = credentials as {
+          phoneOrEmail: string;
+          password: string;
+        };
+
+        try {
+          const res = await fetch(
+            `${process.env.NEXT_PUBLIC_BASE_URL}/api/customer/auth/login`,
+            {
+              method: "POST",
+              body: JSON.stringify({ phoneOrEmail, password }),
+              headers: {
+                "Content-Type": "application/json",
+              },
+            }
+          );
+          const data = await res.json();
+
+          if (res.ok && data.success) {
+            const user = data.data.user;
+            // Return user with role field for customer
+            return {
+              ...user,
+              role: "customer", // Always set role as customer
+            };
+          } else {
+            throw new Error(
+              data.message || data.error?.message || "Invalid credentials"
+            );
+          }
+        } catch (error) {
+          console.error("Error during customer login", error);
           return null;
         }
       },
@@ -93,10 +147,20 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token._id = user._id;
         token.email = user.email;
-        token.role = user.role?.role;
+        token.name = user.name;
+        token.phone = user.phone;
+        // Handle role properly - check if it's an object or string
+        token.role =
+          typeof user.role === "object" && user.role?.role
+            ? user.role.role
+            : user.role || "customer";
         token.first_name = user.first_name;
         token.last_name = user.last_name;
         token.photo = user.photo;
+        token.address = user.address;
+        token.district = user.district;
+        token.thana = user.thana;
+        token.status = user.status;
         token.expiresIn = user.expiresIn;
         token.accessToken = user.token; // Ensure token is set
         token.user = user;
@@ -104,7 +168,9 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
+      // Pass the complete user object and role to the session
       session.user = token.user as typeof session.user;
+      session.user.role = token.role as string; // Ensure role is available
       session.accessToken =
         typeof token.accessToken === "string" ? token.accessToken : "";
       return session;

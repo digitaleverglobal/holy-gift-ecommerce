@@ -16,8 +16,17 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useSession, signOut } from "next-auth/react";
 
-import { Search, Menu, X, Package, SearchIcon } from "lucide-react";
+import {
+  Search,
+  Menu,
+  X,
+  Package,
+  SearchIcon,
+  User,
+  LogOut,
+} from "lucide-react";
 import Image from "next/image";
 import { getFullUrl } from "@/lib/uploadToCloud";
 
@@ -406,6 +415,12 @@ function MainNavigation({
               onSuggestionClick={onSuggestionClick}
             />
 
+            <CustomerAuthButtons
+              siteConfig={siteConfig}
+              navbarTextPrimaryColor={navbarTextPrimaryColor}
+              navbarTextSecondaryColor={navbarTextSecondaryColor}
+            />
+
             <MobileMenuButton
               isMenuOpen={isMenuOpen}
               setIsMenuOpen={setIsMenuOpen}
@@ -458,6 +473,15 @@ function MainNavigation({
                     </Link>
                   );
                 })}
+
+                {/* Mobile Auth Buttons */}
+                <CustomerAuthButtons
+                  siteConfig={siteConfig}
+                  navbarTextPrimaryColor={navbarTextPrimaryColor}
+                  navbarTextSecondaryColor={navbarTextSecondaryColor}
+                  isMobile={true}
+                  onMobileNavClick={() => setIsMenuOpen(false)}
+                />
               </div>
             </div>
           )}
@@ -838,6 +862,306 @@ function MobileSearch({
           )} */}
         </div>
       </form>
+    </div>
+  );
+}
+
+interface CustomerAuthButtonsProps {
+  siteConfig?: ISiteConfig | null;
+  navbarTextPrimaryColor: string;
+  navbarTextSecondaryColor: string;
+  isMobile?: boolean;
+  onMobileNavClick?: () => void;
+}
+
+function CustomerAuthButtons({
+  siteConfig,
+  navbarTextPrimaryColor,
+  navbarTextSecondaryColor,
+  isMobile = false,
+  onMobileNavClick,
+}: CustomerAuthButtonsProps) {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const navbarBgColor = siteConfig?.navbar_bg_color || "#ffffff";
+
+  // Get customer user from session if role is customer
+  const customerUser = session?.user?.role === "customer" ? session.user : null;
+  const isLoading = status === "loading";
+
+  // Handle logout
+  const handleLogout = async () => {
+    setShowProfileMenu(false);
+    await signOut({ redirect: false });
+    router.push("/");
+    router.refresh();
+  };
+
+  // Close profile menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setShowProfileMenu(false);
+      }
+    };
+
+    if (showProfileMenu) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showProfileMenu]);
+
+  // Mobile version
+  if (isMobile) {
+    if (isLoading) {
+      return (
+        <div
+          className="pt-3 border-t mt-3 flex justify-center"
+          style={{ borderColor: `${navbarTextSecondaryColor}30` }}
+        >
+          <div className="animate-spin rounded-full h-6 w-6 border-2 border-gray-300 border-t-gray-600"></div>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className="pt-3 border-t mt-3"
+        style={{ borderColor: `${navbarTextSecondaryColor}30` }}
+      >
+        {customerUser ? (
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3 px-3 py-2">
+              {customerUser.photo ? (
+                <Image
+                  src={getFullUrl(customerUser.photo)}
+                  alt={customerUser.name || "Profile"}
+                  width={32}
+                  height={32}
+                  className="w-8 h-8 rounded-full object-cover"
+                />
+              ) : (
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center"
+                  style={{ backgroundColor: `${navbarTextPrimaryColor}20` }}
+                >
+                  <User
+                    className="w-4 h-4"
+                    style={{ color: navbarTextPrimaryColor }}
+                  />
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <div
+                  className="font-medium text-sm truncate"
+                  style={{ color: navbarTextPrimaryColor }}
+                >
+                  {customerUser.name || "Customer"}
+                </div>
+                {customerUser.phone && (
+                  <div
+                    className="text-xs opacity-75 truncate"
+                    style={{ color: navbarTextPrimaryColor }}
+                  >
+                    {customerUser.phone}
+                  </div>
+                )}
+              </div>
+            </div>
+            <Link
+              href="/customer/dashboard/profile"
+              onClick={onMobileNavClick}
+              className="w-full text-left px-3 py-2 rounded-md transition-colors font-medium hover:opacity-80 flex items-center space-x-2"
+              style={{
+                color: navbarTextSecondaryColor,
+              }}
+            >
+              <User className="w-4 h-4" />
+              <span>Profile</span>
+            </Link>
+            <button
+              onClick={() => {
+                handleLogout();
+                onMobileNavClick?.();
+              }}
+              className="w-full text-left px-3 py-2 rounded-md transition-colors font-medium hover:opacity-80 flex items-center space-x-2"
+              style={{
+                color: navbarTextSecondaryColor,
+              }}
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Logout</span>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <Link
+              href="/login"
+              className="block px-3 py-2 rounded-md transition-colors font-medium hover:opacity-80 text-center"
+              style={{
+                color: navbarTextPrimaryColor,
+                backgroundColor: `${navbarTextPrimaryColor}10`,
+              }}
+              onClick={onMobileNavClick}
+            >
+              Login
+            </Link>
+            <Link
+              href="/registration"
+              className="block px-3 py-2 rounded-md transition-colors font-medium hover:opacity-80 text-center"
+              style={{
+                color: navbarTextSecondaryColor,
+                border: `1px solid ${navbarTextSecondaryColor}50`,
+              }}
+              onClick={onMobileNavClick}
+            >
+              Register
+            </Link>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Desktop version
+  if (isLoading) {
+    return (
+      <div className="hidden md:flex items-center space-x-3 ml-4">
+        <div className="animate-spin rounded-full h-6 w-6 border-2 border-gray-300 border-t-gray-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="hidden md:flex items-center space-x-3 ml-4">
+      {customerUser ? (
+        <div className="relative" ref={profileMenuRef}>
+          <button
+            onClick={() => setShowProfileMenu(!showProfileMenu)}
+            className="flex items-center space-x-2 px-3 py-2 rounded-md transition-colors hover:opacity-80"
+            style={{
+              color: navbarTextPrimaryColor,
+              backgroundColor: `${navbarTextPrimaryColor}10`,
+            }}
+          >
+            {customerUser.photo ? (
+              <Image
+                src={getFullUrl(customerUser.photo)}
+                alt={customerUser.name || "Profile"}
+                width={32}
+                height={32}
+                className="w-8 h-8 rounded-full object-cover"
+              />
+            ) : (
+              <div
+                className="w-8 h-8 rounded-full flex items-center justify-center"
+                style={{ backgroundColor: `${navbarTextPrimaryColor}20` }}
+              >
+                <User
+                  className="w-4 h-4"
+                  style={{ color: navbarTextPrimaryColor }}
+                />
+              </div>
+            )}
+            <div className="hidden lg:block text-left">
+              <div className="font-medium text-sm leading-tight">
+                {customerUser.name || "Customer"}
+              </div>
+              {customerUser.phone && (
+                <div className="text-xs opacity-75 leading-tight">
+                  {customerUser.phone}
+                </div>
+              )}
+            </div>
+          </button>
+
+          {showProfileMenu && (
+            <div
+              className="absolute right-0 mt-2 w-56 rounded-md shadow-lg z-50 py-1"
+              style={{
+                backgroundColor: navbarBgColor,
+                border: `1px solid ${navbarTextSecondaryColor}30`,
+              }}
+            >
+              <div
+                className="px-4 py-3 border-b"
+                style={{ borderColor: `${navbarTextSecondaryColor}30` }}
+              >
+                <p
+                  className="text-sm font-medium"
+                  style={{ color: navbarTextPrimaryColor }}
+                >
+                  {customerUser.name || "Customer"}
+                </p>
+                {customerUser.phone && (
+                  <p
+                    className="text-xs mt-1"
+                    style={{ color: navbarTextSecondaryColor }}
+                  >
+                    {customerUser.phone}
+                  </p>
+                )}
+                {customerUser.email && (
+                  <p
+                    className="text-xs mt-0.5"
+                    style={{ color: navbarTextSecondaryColor }}
+                  >
+                    {customerUser.email}
+                  </p>
+                )}
+              </div>
+              <Link
+                href="/customer/dashboard/profile"
+                onClick={() => setShowProfileMenu(false)}
+                className="w-full text-left px-4 py-2 text-sm transition-colors hover:opacity-80 flex items-center space-x-2 hover:bg-gray-50"
+                style={{ color: navbarTextSecondaryColor }}
+              >
+                <User className="w-4 h-4" />
+                <span>Profile</span>
+              </Link>
+              <button
+                onClick={handleLogout}
+                className="w-full text-left px-4 py-2 text-sm transition-colors hover:opacity-80 flex items-center space-x-2 hover:bg-gray-50"
+                style={{ color: navbarTextSecondaryColor }}
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <Link
+            href="/login"
+            className="px-4 py-2 rounded-md transition-colors font-medium hover:opacity-80"
+            style={{
+              color: navbarTextPrimaryColor,
+              backgroundColor: `${navbarTextPrimaryColor}10`,
+            }}
+          >
+            Login
+          </Link>
+          <Link
+            href="/registration"
+            className="px-4 py-2 rounded-md transition-colors font-medium hover:opacity-80"
+            style={{
+              color: navbarTextSecondaryColor,
+              border: `1px solid ${navbarTextSecondaryColor}50`,
+            }}
+          >
+            Register
+          </Link>
+        </>
+      )}
     </div>
   );
 }
