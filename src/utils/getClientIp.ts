@@ -41,6 +41,22 @@ export function getUserAgent(request: NextRequest): string {
 }
 
 /**
+ * Check if the request is coming from a mobile device
+ * based on User-Agent header
+ *
+ * @param request - Next.js request object
+ * @returns true if the device is mobile, false otherwise
+ */
+export function isMobileDevice(request: NextRequest): boolean {
+  const userAgent = request.headers.get("user-agent") || "";
+
+  // Common mobile device indicators in User-Agent
+  const mobileRegex = /android|iphone|ipad|ipod|blackberry|windows phone|opera mini|iemobile|mobile/i;
+
+  return mobileRegex.test(userAgent);
+}
+
+/**
  * Extract client information (IP and User Agent) from request
  *
  * @param request - Next.js request object

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -37,11 +37,42 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { CalendarIcon, Percent, DollarSign, Loader2 } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Loader2 } from "lucide-react";
+import {
+  CalendarIcon,
+  Percent,
+  DollarSign,
+  Package,
+  ShoppingBag,
+  Info,
+} from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { createCoupon, CreateCouponData } from "../lib/api/couponServices";
+import type { ApplicableType } from "../types/coupon.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
+
+interface ProductOption {
+  _id: string;
+  title: string;
+  images: string[];
+}
+
+interface CategoryOption {
+  _id: string;
+  title: string;
+  productCount?: number;
+}
 
 const couponValidationSchema = z
   .object({
@@ -58,6 +89,9 @@ const couponValidationSchema = z
     discount_type: z.enum(["percentage", "amount"]),
     coupon_amount: z.number().min(0.01, "Coupon amount must be greater than 0"),
     expiry_date: z.date(),
+    applicable_type: z.enum(["all", "products", "categories"] as const),
+    applicable_products: z.array(z.string()).optional(),
+    applicable_categories: z.array(z.string()).optional(),
   })
   .refine(
     (data) => {
@@ -69,6 +103,32 @@ const couponValidationSchema = z
     {
       message: "Percentage discount cannot exceed 100%",
       path: ["coupon_amount"],
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.applicable_type === "products") {
+        return data.applicable_products && data.applicable_products.length > 0;
+      }
+      return true;
+    },
+    {
+      message: "At least one product must be selected",
+      path: ["applicable_products"],
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.applicable_type === "categories") {
+        return (
+          data.applicable_categories && data.applicable_categories.length > 0
+        );
+      }
+      return true;
+    },
+    {
+      message: "At least one category must be selected",
+      path: ["applicable_categories"],
     }
   );
 
@@ -86,6 +146,14 @@ export function AddCouponDialog({
   onSuccess,
 }: AddCouponDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [products, setProducts] = useState<ProductOption[]>([]);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const [productSearchOpen, setProductSearchOpen] = useState(false);
+  const [categorySearchOpen, setCategorySearchOpen] = useState(false);
+  const [productSearchTerm, setProductSearchTerm] = useState("");
+  const [categorySearchTerm, setCategorySearchTerm] = useState("");
 
   const form = useForm<CouponInput>({
     resolver: zodResolver(couponValidationSchema),
@@ -95,10 +163,60 @@ export function AddCouponDialog({
       maximum_use: 1,
       discount_type: "percentage",
       coupon_amount: undefined,
+      applicable_type: "all",
+      applicable_products: [],
+      applicable_categories: [],
     },
   });
 
   const watchDiscountType = form.watch("discount_type");
+  const watchApplicableType = form.watch("applicable_type");
+  const watchSelectedProducts = form.watch("applicable_products") || [];
+  const watchSelectedCategories = form.watch("applicable_categories") || [];
+
+  // Fetch products when dialog opens
+  useEffect(() => {
+    if (open) {
+      fetchProducts();
+      fetchCategories();
+    }
+  }, [open]);
+
+  const fetchProducts = async () => {
+    setIsLoadingProducts(true);
+    try {
+      const res = await fetch(
+        "/api/admin/products?limit=100&status=active&page=1"
+      );
+      const json = await res.json();
+      if (json?.success && json?.data?.products) {
+        setProducts(json.data.products);
+      } else {
+        console.log("Products API response:", json);
+        setProducts([]);
+      }
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      setProducts([]);
+    } finally {
+      setIsLoadingProducts(false);
+    }
+  };
+
+  const fetchCategories = async () => {
+    setIsLoadingCategories(true);
+    try {
+      const res = await fetch("/api/categories?includeProductCount=true");
+      const json = await res.json();
+      if (json?.success) {
+        setCategories(json.data.categories || []);
+      }
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    } finally {
+      setIsLoadingCategories(false);
+    }
+  };
 
   const handleSubmit = async (data: CouponInput) => {
     setIsSubmitting(true);
@@ -107,6 +225,13 @@ export function AddCouponDialog({
         ...data,
         coupon_code: data.coupon_code.toUpperCase(),
         expiry_date: data.expiry_date.toISOString(),
+        applicable_type: data.applicable_type as ApplicableType,
+        applicable_products:
+          data.applicable_type === "products" ? data.applicable_products : [],
+        applicable_categories:
+          data.applicable_type === "categories"
+            ? data.applicable_categories
+            : [],
       };
 
       const response = await createCoupon(couponData);
@@ -122,7 +247,7 @@ export function AddCouponDialog({
     } catch (error: any) {
       console.error("Error creating coupon:", error);
       toast.error(
-        error.response?.data?.error.message || "Failed to create coupon"
+        error.response?.data?.error?.message || "Failed to create coupon"
       );
     } finally {
       setIsSubmitting(false);
@@ -136,9 +261,35 @@ export function AddCouponDialog({
     onOpenChange(newOpen);
   };
 
+  const toggleProduct = (productId: string) => {
+    const current = watchSelectedProducts;
+    const newValues = current.includes(productId)
+      ? current.filter((id) => id !== productId)
+      : [...current, productId];
+    form.setValue("applicable_products", newValues);
+  };
+
+  const toggleCategory = (categoryId: string) => {
+    const current = watchSelectedCategories;
+    const newValues = current.includes(categoryId)
+      ? current.filter((id) => id !== categoryId)
+      : [...current, categoryId];
+    form.setValue("applicable_categories", newValues);
+  };
+
+  // Filter products based on search
+  const filteredProducts = products.filter((p) =>
+    p.title.toLowerCase().includes(productSearchTerm.toLowerCase())
+  );
+
+  // Filter categories based on search
+  const filteredCategories = categories.filter((c) =>
+    c.title.toLowerCase().includes(categorySearchTerm.toLowerCase())
+  );
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             <div className="p-2 bg-gradient-to-r from-purple-100 to-pink-100 rounded-lg">
@@ -173,9 +324,6 @@ export function AddCouponDialog({
                         className="font-mono"
                       />
                     </FormControl>
-                    {/* <FormDescription>
-                      Unique code customers will use
-                    </FormDescription> */}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -198,9 +346,6 @@ export function AddCouponDialog({
                         }
                       />
                     </FormControl>
-                    {/* <FormDescription>
-                      Total number of times this coupon can be used
-                    </FormDescription> */}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -221,7 +366,6 @@ export function AddCouponDialog({
                       {...field}
                     />
                   </FormControl>
-
                   <FormMessage />
                 </FormItem>
               )}
@@ -300,11 +444,6 @@ export function AddCouponDialog({
                         }}
                       />
                     </FormControl>
-                    {/* <FormDescription>
-                      {watchDiscountType === "percentage"
-                        ? "Percentage discount (1-100%)"
-                        : "Fixed amount discount"}
-                    </FormDescription> */}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -342,7 +481,6 @@ export function AddCouponDialog({
                         selected={field.value}
                         onSelect={field.onChange}
                         disabled={(date) => date <= new Date()}
-                        initialFocus
                       />
                     </PopoverContent>
                   </Popover>
@@ -353,6 +491,391 @@ export function AddCouponDialog({
                 </FormItem>
               )}
             />
+
+            {/* Applicability Section */}
+            <div className="space-y-4 p-4 bg-gray-50 rounded-lg border">
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="h-5 w-5 text-gray-600" />
+                <h3 className="font-semibold text-gray-900">
+                  Coupon Applicability
+                </h3>
+              </div>
+
+              <FormField
+                control={form.control}
+                name="applicable_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Where can this coupon be used?</FormLabel>
+                    <FormControl>
+                      <RadioGroup
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        className="flex flex-col gap-3"
+                      >
+                        <div className="flex items-center space-x-2 border rounded-lg p-3 bg-white hover:bg-gray-50 transition-colors">
+                          <RadioGroupItem value="all" id="all" />
+                          <label
+                            htmlFor="all"
+                            className="flex-1 cursor-pointer flex items-center gap-3"
+                          >
+                            <div className="flex-1">
+                              <div className="font-medium">All Products</div>
+                              <div className="text-sm text-gray-500">
+                                Coupon applies to entire order
+                              </div>
+                            </div>
+                          </label>
+                        </div>
+
+                        <div className="flex items-center space-x-2 border rounded-lg p-3 bg-white hover:bg-gray-50 transition-colors">
+                          <RadioGroupItem value="products" id="products" />
+                          <label
+                            htmlFor="products"
+                            className="flex-1 cursor-pointer flex items-center gap-3"
+                          >
+                            <Package className="h-8 w-8 text-purple-600" />
+                            <div className="flex-1">
+                              <div className="font-medium">
+                                Specific Products
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                Coupon applies only to selected products
+                              </div>
+                            </div>
+                          </label>
+                        </div>
+
+                        <div className="flex items-center space-x-2 border rounded-lg p-3 bg-white hover:bg-gray-50 transition-colors">
+                          <RadioGroupItem value="categories" id="categories" />
+                          <label
+                            htmlFor="categories"
+                            className="flex-1 cursor-pointer flex items-center gap-3"
+                          >
+                            <ShoppingBag className="h-8 w-8 text-blue-600" />
+                            <div className="flex-1">
+                              <div className="font-medium">
+                                Specific Categories
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                Coupon applies to all products in selected
+                                categories
+                              </div>
+                            </div>
+                          </label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Product Selector */}
+              {watchApplicableType === "products" && (
+                <div className="space-y-3 pl-2 border-l-4 border-purple-500">
+                  <FormLabel className="text-sm font-medium">
+                    Selected Products ({watchSelectedProducts.length}) *
+                  </FormLabel>
+
+                  {/* Selected Products Tags - Always visible at top */}
+                  {watchSelectedProducts.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3 bg-purple-50 rounded-md border border-purple-200">
+                      {watchSelectedProducts.map((productId) => {
+                        const product = products.find(
+                          (p) => p._id === productId
+                        );
+                        return product ? (
+                          <div
+                            key={productId}
+                            className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white text-purple-700 text-sm font-medium border border-purple-300 shadow-sm"
+                          >
+                            <img
+                              src={
+                                getFullUrl(product.images?.[0]) ||
+                                "/placeholder.png"
+                              }
+                              alt={product.title}
+                              className="w-10 h-10 rounded-md object-cover border border-gray-200"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src =
+                                  "/placeholder.png";
+                              }}
+                            />
+                            <span className="flex-1 truncate">
+                              {product.title}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleProduct(productId)}
+                              className="hover:text-red-600 hover:bg-red-50 rounded-full w-6 h-6 flex items-center justify-center transition-colors"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ) : null;
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-gray-50 rounded-md border border-dashed border-gray-300 text-center text-gray-500 text-sm">
+                      No products selected. Click the button below to add
+                      products.
+                    </div>
+                  )}
+
+                  {/* Search and Add Products Button */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-600">
+                      Add more products:
+                    </span>
+                  </div>
+                  <Popover
+                    open={productSearchOpen}
+                    onOpenChange={setProductSearchOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        className="w-full justify-start"
+                      >
+                        {isLoadingProducts
+                          ? "Loading products..."
+                          : "Search and select products to add..."}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput
+                          placeholder="Search products..."
+                          value={productSearchTerm}
+                          onValueChange={setProductSearchTerm}
+                        />
+                        <CommandList>
+                          {isLoadingProducts ? (
+                            <div className="py-4 text-center text-sm text-gray-500">
+                              Loading products...
+                            </div>
+                          ) : filteredProducts.length === 0 ? (
+                            <CommandEmpty>No products found</CommandEmpty>
+                          ) : (
+                            <CommandGroup
+                              className=" overflow-y-auto touch-pan-y [-webkit-overflow-scrolling:touch]"
+                              style={{ touchAction: "pan-y" }}
+                            >
+                              {filteredProducts.map((product) => {
+                                const isSelected =
+                                  watchSelectedProducts.includes(product._id);
+                                return (
+                                  <CommandItem
+                                    key={product._id}
+                                    value={product._id}
+                                    onSelect={() => {
+                                      toggleProduct(product._id);
+                                    }}
+                                    disabled={isSelected}
+                                    className={
+                                      isSelected
+                                        ? "opacity-50 cursor-not-allowed"
+                                        : "cursor-pointer"
+                                    }
+                                    style={{ touchAction: " manipulation" }}
+                                  >
+                                    <div
+                                      className={cn(
+                                        "mr-3 flex h-4 w-4 items-center justify-center rounded-sm border border-primary shrink-0",
+                                        isSelected
+                                          ? "bg-primary text-primary-foreground"
+                                          : "opacity-50"
+                                      )}
+                                    >
+                                      {isSelected && (
+                                        <div className="h-2 w-2 rounded-full bg-current" />
+                                      )}
+                                    </div>
+                                    <img
+                                      src={
+                                        getFullUrl(product.images?.[0]) ||
+                                        "/placeholder.png"
+                                      }
+                                      alt={product.title}
+                                      className="w-8 h-8 rounded object-cover border border-gray-200 mr-2 shrink-0 pointer-events-none"
+                                      onError={(e) => {
+                                        (e.target as HTMLImageElement).src =
+                                          "/placeholder.png";
+                                      }}
+                                    />
+                                    <span
+                                      className={
+                                        isSelected
+                                          ? "line-through text-gray-400"
+                                          : ""
+                                      }
+                                    >
+                                      {product.title}
+                                    </span>
+                                    {isSelected && (
+                                      <span className="ml-auto text-xs text-gray-400">
+                                        (Added)
+                                      </span>
+                                    )}
+                                  </CommandItem>
+                                );
+                              })}
+                            </CommandGroup>
+                          )}
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </div>
+              )}
+
+              {/* Category Selector */}
+              {watchApplicableType === "categories" && (
+                <div className="space-y-3 pl-2 border-l-4 border-blue-500">
+                  <FormLabel className="text-sm font-medium">
+                    Selected Categories ({watchSelectedCategories.length}) *
+                  </FormLabel>
+
+                  {/* Selected Categories Tags - Always visible at top */}
+                  {watchSelectedCategories.length > 0 ? (
+                    <div className="flex flex-wrap gap-2 p-3 bg-blue-50 rounded-md border border-blue-200">
+                      {watchSelectedCategories.map((categoryId) => {
+                        const category = categories.find(
+                          (c) => c._id === categoryId
+                        );
+                        return category ? (
+                          <div
+                            key={categoryId}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white text-blue-700 text-sm font-medium border border-blue-300 shadow-sm"
+                          >
+                            <ShoppingBag className="h-3 w-3" />
+                            <span>{category.title}</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleCategory(categoryId)}
+                              className="ml-1 hover:text-red-600 hover:bg-red-50 rounded-full w-5 h-5 flex items-center justify-center transition-colors"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ) : null;
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-gray-50 rounded-md border border-dashed border-gray-300 text-center text-gray-500 text-sm">
+                      No categories selected. Click the button below to add
+                      categories.
+                    </div>
+                  )}
+
+                  {/* Search and Add Categories Button */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-600">
+                      Add more categories:
+                    </span>
+                  </div>
+                  <Popover
+                    open={categorySearchOpen}
+                    onOpenChange={setCategorySearchOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        className="w-full justify-start"
+                      >
+                        {isLoadingCategories
+                          ? "Loading categories..."
+                          : "Search and select categories to add..."}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput
+                          placeholder="Search categories..."
+                          value={categorySearchTerm}
+                          onValueChange={setCategorySearchTerm}
+                        />
+                        <CommandList>
+                          {isLoadingCategories ? (
+                            <div className="py-4 text-center text-sm text-gray-500">
+                              Loading categories...
+                            </div>
+                          ) : filteredCategories.length === 0 ? (
+                            <CommandEmpty>No categories found</CommandEmpty>
+                          ) : (
+                            <CommandGroup
+                              className="max-h-64 overflow-y-auto touch-pan-y [-webkit-overflow-scrolling:touch]"
+                              style={{ touchAction: "pan-y" }}
+                            >
+                              {filteredCategories.map((category) => {
+                                const isSelected =
+                                  watchSelectedCategories.includes(
+                                    category._id
+                                  );
+                                return (
+                                  <CommandItem
+                                    key={category._id}
+                                    value={category._id}
+                                    onSelect={() => {
+                                      toggleCategory(category._id);
+                                    }}
+                                    disabled={isSelected}
+                                    className={
+                                      isSelected
+                                        ? "opacity-50 cursor-not-allowed"
+                                        : "cursor-pointer"
+                                    }
+                                    style={{ touchAction: " manipulation" }}
+                                  >
+                                    <div
+                                      className={cn(
+                                        "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                                        isSelected
+                                          ? "bg-primary text-primary-foreground"
+                                          : "opacity-50"
+                                      )}
+                                    >
+                                      {isSelected && (
+                                        <div className="h-2 w-2 rounded-full bg-current" />
+                                      )}
+                                    </div>
+                                    <span
+                                      className={
+                                        isSelected
+                                          ? "line-through text-gray-400"
+                                          : ""
+                                      }
+                                    >
+                                      {category.title}
+                                    </span>
+                                    {category.productCount !== undefined &&
+                                      !isSelected && (
+                                        <span className="ml-auto text-xs text-gray-500">
+                                          {category.productCount} products
+                                        </span>
+                                      )}
+                                    {isSelected && (
+                                      <span className="ml-auto text-xs text-gray-400">
+                                        (Added)
+                                      </span>
+                                    )}
+                                  </CommandItem>
+                                );
+                              })}
+                            </CommandGroup>
+                          )}
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </div>
+              )}
+            </div>
 
             <DialogFooter>
               <Button

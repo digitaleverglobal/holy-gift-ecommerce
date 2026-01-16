@@ -155,6 +155,7 @@ export async function GET(
           $project: {
             variant_details: 0,
             product_details: 0,
+            // Keep all other fields including earned_offers
           },
         },
       ])
