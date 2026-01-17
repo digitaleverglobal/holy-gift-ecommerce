@@ -103,7 +103,7 @@ export default function CustomerDashboardLayout({
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-900 truncate">
+                <p className="text-sm font-semibold text-gray-900 ">
                   {customerUser.name || "Customer"}
                 </p>
                 <p className="text-xs text-gray-500 truncate">
@@ -134,13 +134,13 @@ export default function CustomerDashboardLayout({
                     "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors",
                     isActive
                       ? "bg-emerald-50 text-emerald-700 font-medium"
-                      : "text-gray-700 hover:bg-gray-50 font-medium"
+                      : "text-gray-700 hover:bg-gray-50 font-medium",
                   )}
                 >
                   <Icon
                     className={cn(
                       "w-5 h-5",
-                      isActive ? "text-emerald-600" : "text-gray-400"
+                      isActive ? "text-emerald-600" : "text-gray-400",
                     )}
                   />
                   <span>{item.label}</span>
@@ -182,7 +182,7 @@ export default function CustomerDashboardLayout({
                 href={item.href}
                 className={cn(
                   "flex flex-col items-center justify-center py-3 transition-colors relative",
-                  isActive ? "text-emerald-600" : "text-gray-600"
+                  isActive ? "text-emerald-600" : "text-gray-600",
                 )}
               >
                 {isActive && (

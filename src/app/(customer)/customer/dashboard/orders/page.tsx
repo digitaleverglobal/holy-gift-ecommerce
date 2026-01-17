@@ -34,7 +34,7 @@ export default async function OrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <div className=" mx-auto px-4 py-4">
         <div className="mb-6 ">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1.5">
