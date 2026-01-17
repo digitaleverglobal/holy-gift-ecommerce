@@ -2,6 +2,7 @@ import { env } from "@/config";
 import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { getServerSession, NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -132,6 +133,19 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
+
+    // Google OAuth Provider for Customer Login
+    GoogleProvider({
+      clientId: process.env.GOOGLE_CLIENT_ID || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+      authorization: {
+        params: {
+          prompt: "consent",
+          access_type: "offline",
+          response_type: "code",
+        },
+      },
+    }),
   ],
   session: {
     strategy: "jwt",
@@ -143,7 +157,47 @@ export const authOptions: NextAuthOptions = {
   },
   secret: env.NEXTAUTH_SECRET,
   callbacks: {
-    async jwt({ token, user }) {
+    async signIn({ user, account, profile }) {
+      // Handle Google OAuth sign-in for customers
+      if (account?.provider === "google") {
+        try {
+          // Call our API to create or update customer user
+          const response = await fetch(
+            `${process.env.NEXT_PUBLIC_BASE_URL}/api/customer/auth/google-signin`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                email: user.email,
+                name: user.name,
+                image: user.image,
+                googleId: account.providerAccountId,
+              }),
+            }
+          );
+
+          const data = await response.json();
+
+          if (response.ok && data.success) {
+            // Merge customer data into user object
+            Object.assign(user, data.data.user);
+            return true;
+          } else {
+            console.error("Google sign-in failed:", data.message);
+            return false;
+          }
+        } catch (error) {
+          console.error("Error during Google sign-in:", error);
+          return false;
+        }
+      }
+
+      // Allow credential-based sign-in
+      return true;
+    },
+    async jwt({ token, user, account }) {
       if (user) {
         token._id = user._id;
         token.email = user.email;

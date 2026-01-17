@@ -14,6 +14,9 @@ export interface ICustomerUser extends Document {
   role: "customer";
   status: "active" | "suspended" | "inactive" | "blocked";
   lastLogin?: Date;
+  googleId?: string;
+  isGoogleUser?: boolean;
+  requiresProfileCompletion?: boolean;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -30,10 +33,13 @@ const customerUserSchema = new Schema<ICustomerUser>(
     },
     phone: {
       type: String,
-      required: [true, "Phone is required"],
-      unique: true,
+      required: function (this: ICustomerUser) {
+        // Phone not required for Google OAuth users
+        return !this.isGoogleUser;
+      },
       trim: true,
-      match: [/^01[3-9]\d{8}$/, "Please enter a valid Bangladesh phone number"],
+      unique: true,
+      sparse: true, // Allow null values
     },
     email: {
       type: String,
@@ -54,25 +60,37 @@ const customerUserSchema = new Schema<ICustomerUser>(
     },
     password: {
       type: String,
-      required: [true, "Password is required"],
+      required: function (this: ICustomerUser) {
+        // Password not required for Google OAuth users
+        return !this.isGoogleUser;
+      },
       minlength: [8, "Password must be at least 8 characters long"],
       select: false, // Don't include password in queries by default
     },
     address: {
       type: String,
-      required: [true, "Address is required"],
+      required: function (this: ICustomerUser) {
+        // Address not required for Google OAuth users
+        return !this.isGoogleUser;
+      },
       trim: true,
       minlength: [5, "Address must be at least 5 characters long"],
       maxlength: [500, "Address cannot exceed 500 characters"],
     },
     district: {
       type: String,
-      required: [true, "District is required"],
+      required: function (this: ICustomerUser) {
+        // District not required for Google OAuth users
+        return !this.isGoogleUser;
+      },
       trim: true,
     },
     thana: {
       type: String,
-      required: [true, "Thana is required"],
+      required: function (this: ICustomerUser) {
+        // Thana not required for Google OAuth users
+        return !this.isGoogleUser;
+      },
       trim: true,
     },
     role: {
@@ -93,6 +111,20 @@ const customerUserSchema = new Schema<ICustomerUser>(
       type: Date,
       required: false,
     },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true, // Allow multiple null values
+      required: false,
+    },
+    isGoogleUser: {
+      type: Boolean,
+      default: false,
+    },
+    requiresProfileCompletion: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -108,14 +140,16 @@ const customerUserSchema = new Schema<ICustomerUser>(
 );
 
 // Indexes
-customerUserSchema.index({ phone: 1 });
+customerUserSchema.index({ phone: 1 }, { unique: true, sparse: true });
 customerUserSchema.index({ email: 1 }, { sparse: true });
+customerUserSchema.index({ googleId: 1 }, { unique: true, sparse: true });
 customerUserSchema.index({ status: 1 });
 customerUserSchema.index({ createdAt: -1 });
 
 // Pre-save middleware to hash password
 customerUserSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
+  // Skip password hashing for Google users or if password is not modified
+  if (!this.isModified("password") || this.isGoogleUser) return next();
 
   try {
     const salt = await bcrypt.genSalt(12);
