@@ -26,9 +26,13 @@ import {
   SearchIcon,
   User,
   LogOut,
+  ShoppingCart,
 } from "lucide-react";
 import Image from "next/image";
 import { getFullUrl } from "@/lib/uploadToCloud";
+import { useCartStore } from "@/store/cart-store";
+import { CartSidebar } from "@/features/client/cart/components/CartSidebar";
+import { Badge } from "@/components/ui/badge";
 
 interface SearchSuggestion {
   id: string;
@@ -73,8 +77,8 @@ export function Navigation({
     try {
       const response = await fetch(
         `/api/products?search=${encodeURIComponent(
-          query
-        )}&limit=5&status=active`
+          query,
+        )}&limit=5&status=active`,
       );
 
       if (response.ok) {
@@ -88,7 +92,7 @@ export function Navigation({
               price: product.special_price || product.regular_price,
               image: product.images?.[0],
               slug: product.slug,
-            })
+            }),
           );
           setSuggestions(searchSuggestions);
           setShowSuggestions(true);
@@ -185,6 +189,8 @@ export function Navigation({
         isMenuOpen={isMenuOpen}
         setIsMenuOpen={setIsMenuOpen}
       />
+
+      <CartSidebar />
 
       {/* <SecondaryNavigation
         isMenuOpen={isMenuOpen}
@@ -414,6 +420,8 @@ function MainNavigation({
               isLoadingSuggestions={isLoadingSuggestions}
               onSuggestionClick={onSuggestionClick}
             />
+
+            <CartIconButton />
 
             <CustomerAuthButtons
               siteConfig={siteConfig}
@@ -1163,5 +1171,28 @@ function CustomerAuthButtons({
         </>
       )}
     </div>
+  );
+}
+
+function CartIconButton() {
+  const { getItemCount, openCart } = useCartStore();
+  const itemCount = getItemCount();
+
+  return (
+    <button
+      onClick={openCart}
+      className="relative p-2 hover:bg-gray-100 rounded-lg transition-colors"
+      aria-label="Shopping Cart"
+    >
+      <ShoppingCart className="h-5 w-5" />
+      {itemCount > 0 && (
+        <Badge
+          variant="destructive"
+          className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+        >
+          {itemCount}
+        </Badge>
+      )}
+    </button>
   );
 }

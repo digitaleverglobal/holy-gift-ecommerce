@@ -27,6 +27,7 @@ export interface IProduct extends Document {
   type: "single" | "combo" | "raw-material";
   status: "active" | "inactive";
   is_campaigned_product: boolean;
+  is_add_to_cart: boolean;
   offer_products?: IOfferProduct;
   created_at: Date;
   updated_at: Date;
@@ -135,6 +136,10 @@ const productSchema = new Schema<IProduct>(
       type: Boolean,
       default: false,
     },
+    is_add_to_cart: {
+      type: Boolean,
+      default: false,
+    },
     offer_products: {
       title: {
         type: String,
@@ -169,7 +174,7 @@ const productSchema = new Schema<IProduct>(
     toJSON: {
       virtuals: true,
     },
-  }
+  },
 );
 
 // Indexes

@@ -128,3 +128,29 @@ export interface IOrderFormProps {
   offerDiscountAmount?: number;
   currentProductId?: string;
 }
+
+export interface Product {
+  _id: string;
+  title: string;
+  slug: string;
+  regular_price: number;
+  special_price?: number;
+  is_campaigned_product: boolean;
+  is_add_to_cart: boolean;
+  images: string[];
+  category_id:
+    | {
+        _id: string;
+        title: string;
+        slug: string;
+      }
+    | string;
+  status: "active" | "inactive";
+  created_at: string;
+}
+
+export interface ProductCardProps {
+  product: Product;
+  index: number;
+  viewMode?: "grid" | "list";
+}

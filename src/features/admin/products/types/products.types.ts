@@ -16,6 +16,7 @@ export interface Product {
   type: "single" | "combo";
   status: "active" | "inactive";
   is_campaigned_product: boolean;
+  is_add_to_cart: boolean;
   offer_products?: ProductOffer;
   created_at: string;
   updated_at: string;
