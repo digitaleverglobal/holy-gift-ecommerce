@@ -263,11 +263,12 @@ export function CartSidebar() {
                 <Button
                   className="w-full bg-gradient-to-br from-emerald-600 via-emerald-400 to-emerald-600 text-white"
                   size="lg"
-                  asChild
+                  onClick={() => {
+                    closeCart();
+                    window.location.href = "/checkout";
+                  }}
                 >
-                  <Link href="/checkout" onClick={closeCart}>
-                    Proceed to Checkout
-                  </Link>
+                  Proceed to Checkout
                 </Button>
               </div>
             </div>
