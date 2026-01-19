@@ -1,0 +1,221 @@
+{
+  "workbench.editorAssociations": {
+    "*.ipynb": "jupyter-notebook"
+  },
+  "editor.suggestSelection": "first",
+  "vsintellicode.modify.editor.suggestSelection": "automaticallyOverrodeDefaultValue",
+  "atomKeymap.promptV3Features": true,
+  "editor.multiCursorModifier": "ctrlCmd",
+  "liveServer.settings.donotShowInfoMsg": true,
+  "terminal.integrated.tabs.enabled": true,
+  "python.pythonPath": "/usr/local/bin/python3",
+  "git.autofetch": true,
+  "python.defaultInterpreterPath": "/usr/local/bin/python3",
+  "liveServer.settings.donotVerifyTags": true,
+  "notebook.cellToolbarLocation": {
+    "default": "right",
+    "jupyter-notebook": "left"
+  },
+  "tabnine.experimentalAutoImports": true,
+  "[html]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "editor.linkedEditing": true,
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "vscode.json-language-features"
+  },
+  "[blade]": {
+    "editor.defaultFormatter": "shufo.vscode-blade-formatter"
+  },
+  "[css]": {
+    "editor.defaultFormatter": "lonefy.vscode-JS-CSS-HTML-formatter"
+  },
+  "diffEditor.ignoreTrimWhitespace": false,
+  "[vue]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "editor.formatOnType": true,
+  "bracketPairColorizer.depreciation-notice": false,
+  "editor.tabSize": 2,
+  "editor.fontFamily": "'Cascadia Code', 'Comic Sans','Space Grotesk', 'Droid Sans Mono', 'monospace', monospace",
+  "terminal.integrated.cursorWidth": 3,
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.python",
+    "editor.formatOnType": true
+  },
+  "eslint.workingDirectories": [
+    {
+      "mode": "auto"
+    }
+  ],
+  "liveServer.settings.ChromeDebuggingAttachment": false,
+  "explorer.confirmDelete": false,
+  "cSpell.userWords": [
+    "apply",
+    "axios",
+    "Brevo",
+    "Contactors",
+    "corsheaders",
+    "geocoder",
+    "geocoders",
+    "noreferrer",
+    "nuxt",
+    "nuxtjs",
+    "Pinia",
+    "Pressable",
+    "Sanju",
+    "Shelves",
+    "Signin",
+    "Signup",
+    "simplejwt",
+    "Sumon",
+    "tailwindcss",
+    "toastification",
+    "Treshold",
+    "vuelidate",
+    "Youtubes"
+  ],
+  "[c]": {
+    "editor.defaultFormatter": "ms-vscode.cpptools"
+  },
+  "editor.inlayHints.fontFamily": "'Cascadia Code'",
+  "editor.codeLensFontFamily": "'Cascadia Code'",
+  "gitlens.defaultDateLocale": null,
+  "editor.fontLigatures": true,
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "scope": [
+          //following will be in italic
+          "comment",
+          "entity.name.type.class", //class names
+          "constant", //String, Number, Boolean…, this, super
+          "storage.modifier", //static keyword
+          "storage.type.class.js", //class keyword
+          "keyword", //import, export, return…
+        ],
+        "settings": {
+          "fontStyle": "italic"
+        }
+      },
+      {
+        "scope": [
+          //following will be excluded from italics (VSCode has some defaults for italics)
+          "invalid",
+          "keyword.operator",
+          "constant.numeric.css",
+          "keyword.other.unit.px.css",
+          "constant.numeric.decimal.js",
+          "constant.numeric.json"
+        ],
+        "settings": {
+          "fontStyle": ""
+        }
+      }
+    ]
+  },
+  "githubPullRequests.pullBranch": "never",
+  "githubPullRequests.terminalLinksHandler": "github",
+  "security.workspace.trust.untrustedFiles": "open",
+  "vsicons.dontShowNewVersionMessage": true,
+  "editor.formatOnPaste": true,
+  "editor.formatOnSave": true,
+  "workbench.preferredHighContrastColorTheme": "Default Dark+",
+  "workbench.preferredHighContrastLightColorTheme": "Default Dark+",
+  "synthwave84.brightness": 1,
+  "vetur.format.enable": false,
+  "bookmarks.experimental.enableNewStickyEngine": false,
+  "npm.keybindingsChangedWarningShown": true,
+  "javascript.updateImportsOnFileMove.enabled": "always",
+  "editor.codeActionsOnSave": {},
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  "jupyter.interactiveWindow.creationMode": "perFile",
+  "cSpell.ignoreWords": [
+    "tiktok"
+  ],
+  "easycode.userEmail": "mdsumoncse19@gmail.com",
+  "easycode.model": "gpt-4",
+  "editor.minimap.renderCharacters": false,
+  "editor.indentSize": "tabSize",
+  "editor.accessibilitySupport": "off",
+  "[prisma]": {
+    "editor.defaultFormatter": "Prisma.prisma"
+  },
+  "git.openRepositoryInParentFolders": "always",
+  "editor.stickyScroll.enabled": false,
+  "workbench.iconTheme": "material-icon-theme",
+  "window.customTitleBarVisibility": "auto",
+  "github.copilot.editor.enableAutoCompletions": true,
+  "html.completion.attributeDefaultValue": "singlequotes",
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "explorer.confirmPasteNative": false,
+  "amazonQ.telemetry": false,
+  "makefile.configureOnOpen": true,
+  "workbench.editor.empty.hint": "hidden",
+  "diffEditor.codeLens": true,
+  "editor.tabCompletion": "on",
+  "[xml]": {
+    "editor.defaultFormatter": "redhat.vscode-xml"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[astro]": {
+    "editor.defaultFormatter": "astro-build.astro-vscode"
+  },
+  "gitlens.ai.model": "vscode",
+  "gitlens.ai.vscode.model": "copilot:gpt-4.1",
+  "files.autoSave": "afterDelay",
+  "git.confirmSync": false,
+  "workbench.startupEditor": "none",
+  "database-client.autoSync": true,
+  "chat.instructionsFilesLocations": {
+    ".github/instructions": true,
+    "/tmp/postman-http-request-post-response.instructions.md": true,
+    "/tmp/postman-http-request-pre-request.instructions.md": true,
+    "C:\\Users\\mdsum\\AppData\\Local\\Temp\\postman-collections-post-response.instructions.md": true,
+    "C:\\Users\\mdsum\\AppData\\Local\\Temp\\postman-collections-pre-request.instructions.md": true,
+    "C:\\Users\\mdsum\\AppData\\Local\\Temp\\postman-folder-post-response.instructions.md": true,
+    "C:\\Users\\mdsum\\AppData\\Local\\Temp\\postman-folder-pre-request.instructions.md": true,
+    "C:\\Users\\mdsum\\AppData\\Local\\Temp\\postman-http-request-post-response.instructions.md": true,
+    "C:\\Users\\mdsum\\AppData\\Local\\Temp\\postman-http-request-pre-request.instructions.md": true
+  },
+  "terminal.integrated.profiles.windows": {
+    "PowerShell": {
+      "source": "PowerShell",
+      "icon": "terminal-powershell"
+    },
+    "Command Prompt": {
+      "path": [
+        "${env:windir}\\Sysnative\\cmd.exe",
+        "${env:windir}\\System32\\cmd.exe"
+      ],
+      "args": [],
+      "icon": "terminal-cmd"
+    },
+    "Git Bash": {
+      "path": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "args": [
+        "--login",
+        "-i"
+      ]
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "Git Bash",
+  "aws.cloudformation.telemetry.enabled": true,
+  "claudeCode.preferredLocation": "panel",
+  "claudeCode.useTerminal": true,
+  "chat.viewSessions.orientation": "stacked"
+  // "editor.fontVariations": false,
+}
