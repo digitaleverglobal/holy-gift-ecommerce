@@ -299,8 +299,8 @@ export function CheckoutForm() {
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 md:py-8">
       {/* Header */}
-      <div className="text-center mb-6 md:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1 md:mb-2">
+      <div className="text-center mb-6 md:mb-8 flex flex-col items-center">
+        <h1 className="text-2xl bg-gradient-to-br from-emerald-600 via-emerald-400 to-emerald-600 w-fit text-white sm:text-3xl font-bold px-2  mb-1 md:mb-2">
           Complete Your Order
         </h1>
         <p className="text-sm sm:text-base text-gray-600">
@@ -379,7 +379,7 @@ export function CheckoutForm() {
           </Card>
 
           {/* Shipping Address */}
-          <Card className="gap-0">
+          <Card className="gap-0 bg-gradient-to-br from-gray-200 via-white to-gray-200">
             <CardHeader className="pb-3 md:pb-4">
               <CardTitle className="flex items-center gap-2 text-base md:text-lg">
                 <MapPin className="w-4 h-4 md:w-5 md:h-5 text-green-600" />
@@ -397,6 +397,7 @@ export function CheckoutForm() {
                     setOrderForm({ ...orderForm, address: e.target.value })
                   }
                   rows={3}
+                  className="bg-white"
                 />
               </div>
 
@@ -408,7 +409,7 @@ export function CheckoutForm() {
                       <Button
                         variant="outline"
                         role="combobox"
-                        className="w-full justify-between"
+                        className="w-full justify-between bg-white"
                       >
                         {orderForm.district || "Select district"}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -558,14 +559,14 @@ export function CheckoutForm() {
           </Card>
 
           {/* Payment Method */}
-          <Card className="gap-0">
+          <Card className="gap-0 bg-gradient-to-br from-gray-200 via-white to-gray-200">
             <CardHeader className="pb-3 md:pb-4">
               <CardTitle className="flex items-center gap-2 text-base md:text-lg">
                 <CreditCard className="w-4 h-4 md:w-5 md:h-5 text-purple-600" />
                 Payment Method
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="">
               {loadingGateways ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin mr-2" />
@@ -579,12 +580,12 @@ export function CheckoutForm() {
                   onValueChange={(value) =>
                     setOrderForm({ ...orderForm, paymentMethod: value })
                   }
-                  className="space-y-2"
+                  className="space-y-2 md:space-y-0 grid md:grid-cols-3"
                 >
                   {gateways.map((g) => (
                     <div
                       key={g.type}
-                      className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
+                      className="flex items-center space-x-3 p-4 border bg-white border-gray-200 rounded-lg hover:bg-amber-50 transition-colors cursor-pointer"
                     >
                       <RadioGroupItem value={g.type} id={`payment-${g.type}`} />
                       <Label
