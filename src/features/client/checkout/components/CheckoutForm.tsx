@@ -9,8 +9,6 @@ import {
   CreditCard,
   Loader2,
   MapPin,
-  Phone,
-  Trash2,
   ShoppingBag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,32 +37,17 @@ import { toast } from "sonner";
 import { useCartStore } from "@/store/cart-store";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
-import { Badge } from "@/components/ui/badge";
 import {
   bangladeshCities,
   thanasByCity,
 } from "@/features/client/product/lib/bangladesh-locations";
-
-interface DeliveryCharge {
-  _id: string;
-  location: string;
-  amount: number;
-}
-
-interface PaymentGateway {
-  type: string;
-  title: string;
-  description?: string;
-  status?: string;
-  charge_option?: string;
-  percentage_value?: number;
-  fixed_amount?: number;
-}
+import { DeliveryCharge, PaymentGateway } from "../types/checkoutTypes";
 
 export function CheckoutForm() {
   const router = useRouter();
   const { items, getTotal, clearCart, sessionId } = useCartStore();
 
+  const [isMounted, setIsMounted] = useState(false);
   const [orderForm, setOrderForm] = useState({
     userName: "",
     phoneNumber: "",
@@ -87,13 +70,18 @@ export function CheckoutForm() {
   const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
 
+  // Handle mount state
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   // Redirect if cart is empty
   useEffect(() => {
-    if (items.length === 0) {
-      toast.error("Your cart is empty");
+    if (isMounted && items.length === 0) {
+      // toast.error("Your cart is empty");
       router.push("/");
     }
-  }, [items, router]);
+  }, [isMounted, items, router]);
 
   // Update available thanas when district changes
   useEffect(() => {
@@ -275,11 +263,13 @@ export function CheckoutForm() {
 
       // Redirect based on payment method
       if (orderForm.paymentMethod === "cod") {
-        router.push(`/order-success?orderId=${json.data.order._id}`);
-      } else if (json.data.paymentUrl) {
+        const orderId = json.data?.order?._id || json.data?._id;
+        router.push(`/order-success?orderId=${orderId}`);
+      } else if (json.data?.paymentUrl) {
         window.location.href = json.data.paymentUrl;
       } else {
-        router.push(`/order-success?orderId=${json.data.order._id}`);
+        const orderId = json.data?.order?._id || json.data?._id;
+        router.push(`/order-success?orderId=${orderId}`);
       }
     } catch (error: any) {
       console.error("Error placing order:", error);
@@ -294,6 +284,17 @@ export function CheckoutForm() {
   );
   const deliveryFee = selectedDeliveryCharge?.amount || 0;
   const total = subtotal + deliveryFee;
+
+  // Show loading state until mounted to prevent hydration mismatch
+  if (!isMounted) {
+    return (
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 md:py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 md:py-8">
