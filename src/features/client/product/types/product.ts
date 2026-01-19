@@ -83,6 +83,7 @@ export interface IOrderFormData {
   courierOption: string;
   paymentMethod: string;
   agreeToTerms: boolean;
+  notes?: string;
   coupon_code?: string;
   coupon_discount_amount?: number;
   applied_coupon?: {
@@ -127,6 +128,9 @@ export interface IOrderFormProps {
   onRemoveOffer?: () => void;
   offerDiscountAmount?: number;
   currentProductId?: string;
+  // Checkout mode props (for cart items)
+  isCheckoutMode?: boolean;
+  cartItems?: any[];
 }
 
 export interface Product {

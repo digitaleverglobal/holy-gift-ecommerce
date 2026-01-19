@@ -202,7 +202,7 @@ export function VariantSelectionDialog({
           )}
 
           {/* Quantity Selector */}
-          <div className="space-y-2">
+          {/* <div className="space-y-2">
             <label className="text-sm font-medium">Quantity:</label>
             <div className="flex items-center gap-4">
               <div className="flex items-center border rounded-lg">
@@ -239,7 +239,7 @@ export function VariantSelectionDialog({
                 </span>
               )}
             </div>
-          </div>
+          </div> */}
 
           {/* Total Price */}
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
