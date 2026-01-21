@@ -127,6 +127,12 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
           title: data?.product_variant_id?.product_id?.title || "",
           quantity: data?.quantity || 1,
           unitPrice: data?.unit_price || 0,
+          SKU: data?.product_variant_id?.SKU || "",
+          attributes:
+            (data?.product_variant_id as any)?.attributes?.map((attr: any) => ({
+              _id: attr._id?.toString() || attr._id,
+              item_name: attr.item_name,
+            })) || [],
         },
       ],
       orderStatus: "confirmed",
@@ -205,7 +211,7 @@ const MakeConfirm = ({ data }: { data: IIncompleteOrderDoc }) => {
     } else {
       setAvailableThanas([]);
     }
-  }, [selectedDistrict, setValue, watch]);
+  }, [selectedDistrict, setValue]);
 
   // Handle adding product from modal
   const handleAddProduct = (
