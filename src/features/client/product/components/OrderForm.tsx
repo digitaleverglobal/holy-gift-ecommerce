@@ -41,6 +41,7 @@ import {
   IOrderFormProps,
 } from "../types/product";
 import { formatPrice, validatePhoneNumber } from "../util";
+import { getFullUrl } from "@/lib/uploadToCloud";
 
 export function OrderForm({
   enhancedName,
@@ -70,6 +71,9 @@ export function OrderForm({
   onRemoveOffer,
   offerDiscountAmount,
   currentProductId,
+  // Checkout mode
+  isCheckoutMode = false,
+  cartItems = [],
 }: IOrderFormProps) {
   const [deliveryOptions, setDeliveryOptions] = useState<IDeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
@@ -143,7 +147,7 @@ export function OrderForm({
 
   const selectedDeliveryAmount = useMemo(() => {
     const match = deliveryOptions.find(
-      (d) => d.location === orderForm.courierOption
+      (d) => d.location === orderForm.courierOption,
     );
     return match ? match.amount : 0;
   }, [deliveryOptions, orderForm.courierOption]);
@@ -171,7 +175,7 @@ export function OrderForm({
     if (opt === "percentage") {
       const p = Math.max(
         0,
-        Math.min(100, selectedGateway.percentage_value || 0)
+        Math.min(100, selectedGateway.percentage_value || 0),
       );
       return Math.round((full * p) / 100);
     }
@@ -273,18 +277,18 @@ export function OrderForm({
                         // Show validation error for invalid numbers
                         if (cleanValue.length >= 11 && !validation.isValid) {
                           setPhoneError(
-                            "Please enter a valid Bangladesh mobile number"
+                            "Please enter a valid Bangladesh mobile number",
                           );
                         }
                       }}
                       onBlur={() => {
                         if (orderForm.phoneNumber) {
                           const validation = validatePhoneNumber(
-                            orderForm.phoneNumber
+                            orderForm.phoneNumber,
                           );
                           if (!validation.isValid) {
                             setPhoneError(
-                              "Please enter a valid Bangladesh mobile number"
+                              "Please enter a valid Bangladesh mobile number",
                             );
                           }
                         }
@@ -326,7 +330,7 @@ export function OrderForm({
                       >
                         {orderForm.district
                           ? bangladeshCities.find(
-                              (city) => city === orderForm.district
+                              (city) => city === orderForm.district,
                             )
                           : "Select district..."}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -346,7 +350,7 @@ export function OrderForm({
                                   "district",
                                   currentValue === orderForm.district
                                     ? ""
-                                    : currentValue
+                                    : currentValue,
                                 );
                                 setDistrictOpen(false);
                               }}
@@ -356,7 +360,7 @@ export function OrderForm({
                                   "mr-2 h-4 w-4",
                                   orderForm.district === city
                                     ? "opacity-100"
-                                    : "opacity-0"
+                                    : "opacity-0",
                                 )}
                               />
                               {city}
@@ -390,11 +394,11 @@ export function OrderForm({
                       >
                         {orderForm.thana
                           ? availableThanas.find(
-                              (thana) => thana === orderForm.thana
+                              (thana) => thana === orderForm.thana,
                             )
                           : orderForm.district
-                          ? "Select thana..."
-                          : "Select district first"}
+                            ? "Select thana..."
+                            : "Select district first"}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -412,7 +416,7 @@ export function OrderForm({
                                   "thana",
                                   currentValue === orderForm.thana
                                     ? ""
-                                    : currentValue
+                                    : currentValue,
                                 );
                                 setThanaOpen(false);
                               }}
@@ -422,7 +426,7 @@ export function OrderForm({
                                   "mr-2 h-4 w-4",
                                   orderForm.thana === thana
                                     ? "opacity-100"
-                                    : "opacity-0"
+                                    : "opacity-0",
                                 )}
                               />
                               {thana}
@@ -700,62 +704,134 @@ export function OrderForm({
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Product:</span>
-                    <span className="font-medium text-gray-900 text-right flex-1 ml-4 truncate">
-                      {enhancedName}
-                    </span>
+                {/* Cart Items Display (Checkout Mode) */}
+                {isCheckoutMode && cartItems && cartItems.length > 0 ? (
+                  <div className="space-y-3">
+                    <h3 className="font-medium text-sm text-gray-700">
+                      Cart Items ({cartItems.length})
+                    </h3>
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {cartItems.map((item: any) => {
+                        const price =
+                          item.variant_special_price ||
+                          item.variant_price ||
+                          item.product_id.special_price ||
+                          item.product_id.regular_price;
+                        const variantText = item.selected_attributes
+                          ?.map((attr: any) => attr.item_name)
+                          .filter(Boolean)
+                          .join(" / ");
+
+                        return (
+                          <div
+                            key={item.product_variant_id}
+                            className="flex gap-2 p-2 border rounded-lg bg-white"
+                          >
+                            <div className="relative w-12 h-12 rounded bg-gray-100 flex-shrink-0">
+                              <Image
+                                src={getFullUrl(
+                                  item.variant_image ||
+                                    item.product_id.images[0],
+                                )}
+                                alt={item.product_id.title}
+                                fill
+                                className="object-cover rounded"
+                              />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium text-xs line-clamp-1">
+                                {item.product_id.title}
+                              </h4>
+                              {variantText && (
+                                <p className="text-xs text-gray-500">
+                                  {variantText}
+                                </p>
+                              )}
+                              <div className="flex items-center justify-between mt-1">
+                                <span className="text-xs text-gray-600">
+                                  Qty: {item.quantity}
+                                </span>
+                                <span className="font-semibold text-xs">
+                                  {formatPrice(price * item.quantity)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <Separator />
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Unit Price:</span>
-                    <span className="font-medium text-gray-900">
-                      {formatPrice(currentPrice)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm items-center">
-                    <span className="text-gray-600">Quantity:</span>
-                    {onQuantityChange ? (
-                      <div className="flex items-center border rounded-md bg-white">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            const newQuantity = Math.max(1, quantity - 1);
-                            onQuantityChange(newQuantity);
-                          }}
-                          disabled={quantity <= 1}
-                          className="px-2 py-1 h-7 hover:bg-gray-100 transition-colors"
-                        >
-                          -
-                        </Button>
-                        <span className="px-3 py-1 text-sm min-w-[2.5rem] text-center font-medium bg-gray-50 border-x">
+                ) : (
+                  /* Single Product Display */
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Product:</span>
+                      <span className="font-medium text-gray-900 text-right flex-1 ml-4 truncate">
+                        {enhancedName}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Unit Price:</span>
+                      <span className="font-medium text-gray-900">
+                        {formatPrice(currentPrice)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm items-center">
+                      <span className="text-gray-600">Quantity:</span>
+                      {onQuantityChange ? (
+                        <div className="flex items-center border rounded-md bg-white">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const newQuantity = Math.max(1, quantity - 1);
+                              onQuantityChange(newQuantity);
+                            }}
+                            disabled={quantity <= 1}
+                            className="px-2 py-1 h-7 hover:bg-gray-100 transition-colors"
+                          >
+                            -
+                          </Button>
+                          <span className="px-3 py-1 text-sm min-w-[2.5rem] text-center font-medium bg-gray-50 border-x">
+                            {quantity}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const newQuantity = quantity + 1;
+                              onQuantityChange(newQuantity);
+                            }}
+                            className="px-2 py-1 h-7 hover:bg-gray-100 transition-colors"
+                          >
+                            +
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="font-medium text-gray-900">
                           {quantity}
                         </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            const newQuantity = quantity + 1;
-                            onQuantityChange(newQuantity);
-                          }}
-                          className="px-2 py-1 h-7 hover:bg-gray-100 transition-colors"
-                        >
-                          +
-                        </Button>
-                      </div>
-                    ) : (
+                      )}
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Subtotal:</span>
                       <span className="font-medium text-gray-900">
-                        {quantity}
+                        {formatPrice(totalPrice)}
                       </span>
-                    )}
+                    </div>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Subtotal:</span>
-                    <span className="font-medium text-gray-900">
-                      {formatPrice(totalPrice)}
-                    </span>
-                  </div>
+                )}
+
+                <div className="space-y-3">
+                  {!isCheckoutMode && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Subtotal:</span>
+                      <span className="font-medium text-gray-900">
+                        {formatPrice(totalPrice)}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Coupon Section */}
                   <div className="space-y-2 py-2 border-t border-gray-100">
@@ -845,10 +921,13 @@ export function OrderForm({
                         </div>
                         <div className="text-xs text-gray-700">
                           {appliedOffer.title}
-                          {appliedOffer.description && ` - ${appliedOffer.description}`}
+                          {appliedOffer.description &&
+                            ` - ${appliedOffer.description}`}
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-purple-600">Offer Discount:</span>
+                          <span className="text-purple-600">
+                            Offer Discount:
+                          </span>
                           <span className="font-medium text-purple-600">
                             -{formatPrice(offerDiscountAmount || 0)}
                           </span>

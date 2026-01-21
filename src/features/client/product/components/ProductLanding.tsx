@@ -128,7 +128,7 @@ export function ProductLanding({
   const [loadingComboItems, setLoadingComboItems] = useState(false);
 
   const [activeCampaign, setActiveCampaign] = useState<ProductCampaign | null>(
-    campaignData?.immediate_campaign || null
+    campaignData?.immediate_campaign || null,
   );
   const [selectedCampaignProduct, setSelectedCampaignProduct] =
     useState<ProductCampaignProduct | null>(null);
@@ -167,7 +167,7 @@ export function ProductLanding({
 
     if (activeCampaign) {
       const currentProductInCampaign = activeCampaign.products.find(
-        (p) => p.product.slug === product.slug
+        (p) => p.product.slug === product.slug,
       );
       if (currentProductInCampaign) {
         setSelectedCampaignProduct(currentProductInCampaign);
@@ -199,7 +199,7 @@ export function ProductLanding({
           try {
             if (variant.variant_type === "variant") {
               const attributesResponse = await getVariantAttributes(
-                variant._id
+                variant._id,
               );
               return {
                 ...variant,
@@ -210,11 +210,11 @@ export function ProductLanding({
           } catch (error) {
             console.error(
               `Error fetching attributes for variant ${variant._id}:`,
-              error
+              error,
             );
             return { ...variant, attributes: [] };
           }
-        })
+        }),
       );
 
       setVariants(variantsWithAttributes);
@@ -433,10 +433,17 @@ export function ProductLanding({
 
     try {
       // Prepare cart items for product/category validation
-      const productId = selectedVariant?.product_id?._id || product._id;
+      const productId =
+        typeof selectedVariant?.product_id === "string"
+          ? selectedVariant.product_id
+          : selectedVariant?.product_id?._id || product._id;
       // Handle category_id which might be an object or string
-      const categoryIdRaw = selectedVariant?.product_id?.category_id || product.category_id;
-      const categoryId = categoryIdRaw?._id || categoryIdRaw?.toString() || categoryIdRaw;
+      // Always use product.category_id since selectedVariant.product_id may not have it
+      const categoryIdRaw = product.category_id;
+      const categoryId =
+        typeof categoryIdRaw === "object" && categoryIdRaw !== null
+          ? (categoryIdRaw as any)?._id || categoryIdRaw
+          : categoryIdRaw?.toString() || categoryIdRaw;
 
       const items = [
         {
@@ -509,7 +516,7 @@ export function ProductLanding({
   };
 
   const handleCampaignProductSelection = (
-    campaignProduct: ProductCampaignProduct
+    campaignProduct: ProductCampaignProduct,
   ) => {
     setSelectedCampaignProduct(campaignProduct);
     // Update the current product being displayed if it's different
@@ -535,7 +542,7 @@ export function ProductLanding({
       !orderForm.agreeToTerms
     ) {
       toast.error(
-        "Please fill in all required fields and agree to terms and conditions."
+        "Please fill in all required fields and agree to terms and conditions.",
       );
       return;
     }
@@ -689,7 +696,7 @@ export function ProductLanding({
                   <>
                     <img
                       src={getFullUrl(
-                        currentImages[selectedImage] || currentImages[0]
+                        currentImages[selectedImage] || currentImages[0],
                       )}
                       alt={product.title}
                       className="w-full h-full object-cover"
@@ -792,8 +799,8 @@ export function ProductLanding({
                     v.attributes?.some((attr) =>
                       attr.attribute_item_id?.item_name
                         ?.toLowerCase()
-                        .includes("color")
-                    )
+                        .includes("color"),
+                    ),
                   ) && (
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Color</Label>
@@ -803,14 +810,14 @@ export function ProductLanding({
                             v.attributes?.some((attr) =>
                               attr.attribute_item_id?.item_name
                                 ?.toLowerCase()
-                                .includes("color")
-                            )
+                                .includes("color"),
+                            ),
                           )
                           .map((variant) => {
                             const colorAttr = variant.attributes?.find((attr) =>
                               attr.attribute_item_id?.item_name
                                 ?.toLowerCase()
-                                .includes("color")
+                                .includes("color"),
                             );
                             const colorName =
                               colorAttr?.attribute_item_id?.item_name || "N/A";
@@ -923,7 +930,7 @@ export function ProductLanding({
                                 <p className="font-semibold text-sm">
                                   {formatPrice(
                                     variant.special_price ||
-                                      variant.regular_price
+                                      variant.regular_price,
                                   )}
                                 </p>
                               </div>
@@ -980,7 +987,7 @@ export function ProductLanding({
                                 <span className="font-semibold text-sm">
                                   {formatPrice(
                                     item.product_id.special_price ||
-                                      item.product_id.regular_price
+                                      item.product_id.regular_price,
                                   )}
                                 </span>
                                 {item.product_id.special_price &&
@@ -988,7 +995,7 @@ export function ProductLanding({
                                     item.product_id.regular_price && (
                                     <span className="text-xs text-muted-foreground line-through">
                                       {formatPrice(
-                                        item.product_id.regular_price
+                                        item.product_id.regular_price,
                                       )}
                                     </span>
                                   )}
@@ -1037,8 +1044,8 @@ export function ProductLanding({
                                   total +
                                   (item.product_id.special_price ||
                                     item.product_id.regular_price),
-                                0
-                              )
+                                0,
+                              ),
                             )}
                           </span>
                         </div>
@@ -1054,7 +1061,7 @@ export function ProductLanding({
                               total +
                               (item.product_id.special_price ||
                                 item.product_id.regular_price),
-                            0
+                            0,
                           ) && (
                           <div className="flex justify-between text-green-600 font-semibold">
                             <span>You Save:</span>
@@ -1065,8 +1072,8 @@ export function ProductLanding({
                                     total +
                                     (item.product_id.special_price ||
                                       item.product_id.regular_price),
-                                  0
-                                ) - currentPrice
+                                  0,
+                                ) - currentPrice,
                               )}
                             </span>
                           </div>
@@ -1107,7 +1114,7 @@ export function ProductLanding({
                         product.title
                       } - ${formatPrice(currentPrice)}\n${productUrl}`;
                       const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
-                        message
+                        message,
                       )}`;
                       window.open(whatsappUrl, "_blank");
                     }}
@@ -1162,9 +1169,9 @@ export function ProductLanding({
                     onClick={() => {
                       const productUrl = `${window.location.origin}/products/${product.slug}`;
                       const messengerUrl = `https://www.facebook.com/dialog/send?link=${encodeURIComponent(
-                        productUrl
+                        productUrl,
                       )}&app_id=YOUR_APP_ID&redirect_uri=${encodeURIComponent(
-                        productUrl
+                        productUrl,
                       )}`;
                       window.open(messengerUrl, "_blank");
                     }}
@@ -1188,7 +1195,7 @@ export function ProductLanding({
                             url: productUrl,
                           })
                           .catch((error) =>
-                            console.log("Error sharing:", error)
+                            console.log("Error sharing:", error),
                           );
                       } else {
                         // Fallback: Copy to clipboard
@@ -1251,7 +1258,7 @@ export function ProductLanding({
                       <div
                         className={`text-gray-600 text-base italic ${
                           /[\u0980-\u09FF]/.test(
-                            product.short_description || ""
+                            product.short_description || "",
                           )
                             ? "font-bengali"
                             : "font-english"

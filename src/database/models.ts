@@ -38,6 +38,7 @@ import SMTPConfigModel from "@/features/admin/smtp/schema/smtp.schema";
 import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSelectionSchema";
 import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/schema/customerTagModel";
 import { FollowUpModel } from "@/features/admin/followups/schema/followUpSchema";
+import { CartModel } from "@/features/client/cart/schema/cart.schema";
 
 // Export all models for use in other files
 export {
@@ -73,6 +74,7 @@ export {
   TemplateSelectionModel,
   CustomerTagModel,
   FollowUpModel,
+  CartModel,
 };
 
 // This function ensures all models are registered
@@ -112,5 +114,6 @@ export function ensureModelsRegistered() {
     TemplateSelectionModel,
     CustomerTagModel,
     FollowUpModel,
+    CartModel,
   };
 }

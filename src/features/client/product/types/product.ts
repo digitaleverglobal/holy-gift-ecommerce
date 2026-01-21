@@ -83,6 +83,7 @@ export interface IOrderFormData {
   courierOption: string;
   paymentMethod: string;
   agreeToTerms: boolean;
+  notes?: string;
   coupon_code?: string;
   coupon_discount_amount?: number;
   applied_coupon?: {
@@ -127,4 +128,33 @@ export interface IOrderFormProps {
   onRemoveOffer?: () => void;
   offerDiscountAmount?: number;
   currentProductId?: string;
+  // Checkout mode props (for cart items)
+  isCheckoutMode?: boolean;
+  cartItems?: any[];
+}
+
+export interface Product {
+  _id: string;
+  title: string;
+  slug: string;
+  regular_price: number;
+  special_price?: number;
+  is_campaigned_product: boolean;
+  is_add_to_cart: boolean;
+  images: string[];
+  category_id:
+    | {
+        _id: string;
+        title: string;
+        slug: string;
+      }
+    | string;
+  status: "active" | "inactive";
+  created_at: string;
+}
+
+export interface ProductCardProps {
+  product: Product;
+  index: number;
+  viewMode?: "grid" | "list";
 }
