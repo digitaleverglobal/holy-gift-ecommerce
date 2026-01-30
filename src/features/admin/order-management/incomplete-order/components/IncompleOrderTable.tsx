@@ -7,7 +7,6 @@ import {
   getPaginationRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-
 import {
   Table,
   TableBody,
@@ -29,23 +28,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useIncompleteOrderFilterStore } from "../utils/incomplete-filter-store";
 import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
-import {
-  Copy,
-  MoreHorizontal,
-  Eye,
-  FileText,
-  Phone,
-  MessageSquare,
-  CheckCircle,
-  XCircle,
-  Download,
-  StickyNote,
-} from "lucide-react";
-import { handleCopy } from "../../orders/utils/lib";
+import { MoreHorizontal, FileText, Download } from "lucide-react";
 import { IIncompleteOrderDoc } from "../utils/interface";
 import { FaPhone, FaWhatsapp } from "react-icons/fa";
 import { Input } from "@/components/ui/input";
-import TableNoteComponent from "../../orders/components/TableNoteComponent";
 import Pagination from "@/components/Shared/Pagination";
 import { SelectComboWithSearch } from "../../orders/components/SelectWithSearch";
 import { CourierHistoryDisplay } from "../../orders/components/CourierHistoryDisplay";
@@ -65,10 +51,6 @@ import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import BulkConfirmOrders from "./BulkConfirmOrders";
 import BulkCancelOrders from "./BulkCancelOrders";
 
-// interface DataTableProps<TData, TValue> {
-//   columns: ColumnDef<TData, TValue>[];
-//   data: TData[];
-// }
 const statusColors: Record<string, string> = {
   new: "bg-blue-100 text-blue-800", // informational
   contacted: "bg-indigo-100 text-indigo-800", // action taken
@@ -169,73 +151,48 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       );
     },
   },
-  // {
-  //   accessorKey: "notes",
-  //   header: "Note",
-  //   cell: ({ row }) => (
-  //     <TableNoteComponent
-  //       data={{
-  //         id: row.original?._id as string,
-  //         note: row?.original?.notes || "",
-  //         url: "/order-management/incomplete-order/notes",
-  //       }}
-  //     />
-  //   ),
-  // },
+
   {
     accessorKey: "address",
     header: "Full Address",
     cell: ({ row }) => (
       <div className="flex flex-col gap-1 max-w-60">
         <div className="grid grid-cols-[1fr_auto] pr-2.5 gap-2">
-          <Link
-            // href={
-            //   PERMISSIONS.INCOMPLETE_ORDER.SINGLE_VIEW
-            //     ? `/admin/orders/${row.original._id}`
-            //     : "#"
-            // }
-
-            // href={`admin/orders/${row.original._id}`}
-            href="#"
-            className="text-primary hover:underline truncate"
-          >
+          <Link href="#" className="text-primary hover:underline truncate">
             {row.original.customer?.name!}
           </Link>
-          <CopyComponent copyText={row.original.customer?.name || ""} />
+          <CopyComponent
+            copyText={row.original.customer?.name || ""}
+            size={14}
+          />
         </div>
         <div className="">
           <div className="flex items-center rounded-lg justify-between border w-auto px-2">
-            <span className="font-bold text-base py-1">
+            <span className="font-semibold text-base py-1 mr-1">
               {row.original.phone}
             </span>
             <div className="flex gap-2 items-center">
-              {/* <StrictUserPermissionsWrapper
-                permission={PERMISSIONS.INCOMPLETE_ORDER.SEND_SMS_WHATSAPP}
-              > */}
               <Link
                 href={`https://wa.me/${row.original.phone}`}
                 className="bg-[#075E54] p-1 rounded cursor-pointer"
                 target="_blank"
               >
-                <FaWhatsapp size={18} color="#fff" />
+                <FaWhatsapp size={12} color="#fff" />
               </Link>
-              {/* </StrictUserPermissionsWrapper> */}
-              {/* <StrictUserPermissionsWrapper
-                permission={PERMISSIONS.INCOMPLETE_ORDER.CALL_CUSTOMER}
-              > */}
+
               <Link
                 href={`tel:${row.original?.phone}`}
                 className="bg-[#2590d3] p-1 rounded cursor-pointer"
               >
-                <FaPhone size={18} color="#fff" />
+                <FaPhone size={12} color="#fff" />
               </Link>
-              <div className="bg-[#007bff] p-1 rounded cursor-pointer">
+              <div className="bg-[#007bff] p-[3px] flex items-center justify-center rounded cursor-pointer">
                 <CopyComponent
                   copyText={row.original.customer?.phone || ""}
                   color="#fff"
+                  size={12}
                 />
               </div>
-              {/* </StrictUserPermissionsWrapper> */}
             </div>
           </div>
           {row?.original?.address ? (
@@ -303,11 +260,7 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
       );
     },
   },
-  // {
-  //   accessorKey: "order_source",
-  //   header: "Order Source",
-  //   cell: ({ row }) => row.original.order_source || "-",
-  // },
+
   {
     accessorKey: "courier_success",
     header: "Courier Success",
@@ -334,34 +287,22 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
           <DropdownMenuContent align="end" className="max-w-56">
             <DropdownMenuLabel>Order Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {/* <StrictUserPermissionsWrapper
-              permission={PERMISSIONS.INCOMPLETE_ORDER.SINGLE_VIEW}
-            > */}
+
             <DropdownMenuItem asChild>
               <ViewOrder order={order} />
             </DropdownMenuItem>
-            {/* </StrictUserPermissionsWrapper> */}
 
             <DropdownMenuSeparator />
-            {/* <StrictUserPermissionsWrapper
-              permission={PERMISSIONS.INCOMPLETE_ORDER.CALL_CUSTOMER}
-            > */}
+
             <CallCustomer
               phone={order?.phone}
               customerName={order.customer?.name}
             />
-            {/* </StrictUserPermissionsWrapper> */}
 
-            {/* <StrictUserPermissionsWrapper
-              permission={PERMISSIONS.INCOMPLETE_ORDER.SEND_SMS_WHATSAPP}
-            > */}
             <SendSMS selectedOrders={order} />
-            {/* </StrictUserPermissionsWrapper> */}
 
             <DropdownMenuSeparator />
-            {/* <StrictUserPermissionsWrapper
-              permission={PERMISSIONS.INCOMPLETE_ORDER.CONFIRM_ORDER}
-            > */}
+
             {order.status !== "confirm" && (
               <DropdownMenuItem
                 className="text-green-600 focus:text-green-600"
@@ -370,18 +311,13 @@ export const columns: ColumnDef<IIncompleteOrderDoc>[] = [
                 <MakeConfirm data={order} />
               </DropdownMenuItem>
             )}
-            {/* </StrictUserPermissionsWrapper> */}
-            {/* <StrictUserPermissionsWrapper
-              permission={PERMISSIONS.INCOMPLETE_ORDER.DELETE_ORDER}
-            > */}
+
             <DropdownMenuItem
-              // onClick={handleCancel}
               className="text-red-600 focus:text-red-600"
               asChild
             >
               <MakeDelete data={order} />
             </DropdownMenuItem>
-            {/* </StrictUserPermissionsWrapper> */}
           </DropdownMenuContent>
         </DropdownMenu>
       );
@@ -425,7 +361,7 @@ const IncompleOrderTable = ({
 
   useEffect(() => {
     setSelectedRows(
-      table.getSelectedRowModel().rows.map((row) => row.original)
+      table.getSelectedRowModel().rows.map((row) => row.original),
     );
   }, [table.getSelectedRowModel().rows, setSelectedRows]);
 
@@ -435,7 +371,7 @@ const IncompleOrderTable = ({
 
   useEffect(() => {
     setLimit(
-      searchParams?.get("limit") ? Number(searchParams.get("limit")) : 10
+      searchParams?.get("limit") ? Number(searchParams.get("limit")) : 10,
     );
   }, [searchParams, setLimit]);
 
@@ -502,7 +438,7 @@ const IncompleOrderTable = ({
       const csvContent = [
         headers.join(","),
         ...csvData.map((row) =>
-          row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+          row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
         ),
       ].join("\n");
 
@@ -512,7 +448,7 @@ const IncompleOrderTable = ({
       link.setAttribute("href", url);
       link.setAttribute(
         "download",
-        `incomplete-orders-${new Date().toISOString().split("T")[0]}.csv`
+        `incomplete-orders-${new Date().toISOString().split("T")[0]}.csv`,
       );
       link.style.visibility = "hidden";
       document.body.appendChild(link);
@@ -571,7 +507,7 @@ const IncompleOrderTable = ({
             ${excelData
               .map(
                 (row) =>
-                  `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`
+                  `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`,
               )
               .join("")}
           </tbody>
@@ -586,7 +522,7 @@ const IncompleOrderTable = ({
       link.setAttribute("href", url);
       link.setAttribute(
         "download",
-        `incomplete-orders-${new Date().toISOString().split("T")[0]}.xls`
+        `incomplete-orders-${new Date().toISOString().split("T")[0]}.xls`,
       );
       link.style.visibility = "hidden";
       document.body.appendChild(link);
@@ -641,7 +577,7 @@ const IncompleOrderTable = ({
                         ? null
                         : flexRender(
                             header.column.columnDef.header,
-                            header.getContext()
+                            header.getContext(),
                           )}
                     </TableHead>
                   );
@@ -665,7 +601,7 @@ const IncompleOrderTable = ({
                     <TableCell key={cell.id}>
                       {flexRender(
                         cell.column.columnDef.cell,
-                        cell.getContext()
+                        cell.getContext(),
                       )}
                     </TableCell>
                   ))}
