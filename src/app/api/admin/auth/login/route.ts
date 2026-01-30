@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import jwt from "jsonwebtoken";
 import { StatusCodes } from "http-status-codes";
 import { handleApiError } from "@/lib/errors/error-handler";
 import { validateRequestBody } from "@/utils/validation";
 import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
-import { env } from "@/config";
 import { AuthorizationError } from "@/lib/errors/custom-errors";
 import { AdminLoginLogModel } from "@/features/admin/admins/schema/loginInfo.schema";
 import { connectToDatabase } from "@/database/db";
 import { logUserActivity } from "@/lib/activity-log/activity-log-fun";
 import { OfficeIpModel } from "@/features/admin/ip-mobile-blocked/schema/officeIpModel";
-import { getClientInfo } from "@/utils/getClientIp";
+import { getClientInfo, isMobileDevice } from "@/utils/getClientIp";
+import { SystemSettingsModel } from "@/features/admin/ip-mobile-blocked/schema/systemSettings.schema";
+import { RoleModel } from "@/features/admin/role/schema/role.schema";
+import type { RoleMobileLoginSetting } from "@/features/admin/ip-mobile-blocked/types/systemSettingsTypes";
 
 const loginSchema = z.object({
   email: z.email("Invalid email"),
@@ -26,24 +27,16 @@ export async function POST(request: NextRequest) {
     // Extract IP and User Agent using utility function
     const { ip, userAgent } = getClientInfo(request);
 
-    // Get all active office IPs
-    const activeOfficeIps = await OfficeIpModel.find({
-      is_active: true,
-    }).lean();
-    if (activeOfficeIps.length > 0) {
-      // Check if current IP is in the whitelist
-      const isIpWhitelisted = activeOfficeIps.some(
-        (entry) => entry.ip_address === ip
-      );
+    // Check if the device is mobile
+    const isMobile = isMobileDevice(request);
 
-      if (!isIpWhitelisted) {
-        throw new AuthorizationError(
-          "Access denied from this IP address. Please contact the administrator."
-        );
-      }
-    }
+    // Get system settings to check mobile login status
+    const systemSettings = await SystemSettingsModel.getCurrentSettings();
 
-    const admin = await AdminModel.findOne({ email }).select("+password");
+    // Find the admin first to get their role for role-based mobile login check
+    const admin = await AdminModel.findOne({ email })
+      .select("+password")
+      .populate("admin_role");
 
     if (!admin) {
       throw new AuthorizationError("Invalid email or password");
@@ -60,6 +53,156 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError(
         "You are not authorized for login. Please contact administration."
       );
+    }
+
+    // Determine if this specific admin can login from mobile
+    let canLoginFromMobile = systemSettings.mobile_login_enabled;
+    let mobileLoginRoleName: string | null = null;
+    const useRoleBased = systemSettings.use_role_based_mobile_login === true;
+
+    // Super admins bypass all mobile login restrictions
+    const isSuperAdmin = admin.role === "superadmin";
+
+    // Get admin's role ID (from populated admin_role or the ObjectId)
+    let adminRoleId: string | undefined = undefined;
+    if ((admin as any).admin_role) {
+      if ((admin as any).admin_role._id) {
+        adminRoleId = (admin as any).admin_role._id.toString();
+      } else if (typeof (admin as any).admin_role === 'string') {
+        adminRoleId = (admin as any).admin_role;
+      }
+    }
+    const legacyRole = admin.role; // "admin" or "superadmin"
+
+    // Log for debugging
+    console.log("[Mobile Login Check]", {
+      isMobile,
+      mobile_login_enabled: systemSettings.mobile_login_enabled,
+      use_role_based_mobile_login: useRoleBased,
+      adminEmail: admin.email,
+      adminRole: admin.role,
+      isSuperAdmin,
+      adminRoleId,
+      legacyRole,
+      roleSettingsCount: systemSettings.role_mobile_login_settings?.length || 0,
+      roleSettings: systemSettings.role_mobile_login_settings,
+    });
+
+    // Skip mobile login check for super admins - they can always login from any device
+    if (
+      !isSuperAdmin &&
+      isMobile &&
+      systemSettings.mobile_login_enabled &&
+      useRoleBased
+    ) {
+      console.log("[Mobile Login] Checking role permissions");
+
+      // First try to find by role_id (custom roles) - this takes priority
+      let roleSetting: RoleMobileLoginSetting | undefined = undefined;
+
+      if (adminRoleId) {
+        roleSetting = systemSettings.role_mobile_login_settings?.find((r: RoleMobileLoginSetting) => {
+          const settingRoleId = r.role_id?.toString();
+          return settingRoleId === adminRoleId;
+        });
+      }
+
+      // If not found by role_id, check by legacy role field
+      if (!roleSetting && legacyRole && legacyRole !== "superadmin") {
+        roleSetting = systemSettings.role_mobile_login_settings?.find(
+          (r: RoleMobileLoginSetting) => r.role === legacyRole
+        );
+      }
+
+      console.log("[Mobile Login] Found role setting:", roleSetting);
+
+      // If role-based mode is enabled and no setting exists for this role, DENY access
+      // This ensures only explicitly allowed roles can login from mobile
+      if (roleSetting) {
+        canLoginFromMobile = roleSetting.enabled;
+
+        // Get the role name for error message if disabled
+        if (!canLoginFromMobile) {
+          if (roleSetting.roleInfo) {
+            mobileLoginRoleName = roleSetting.roleInfo.role_name;
+          } else if (roleSetting.role_id) {
+            // Fetch role name if we have role_id but no roleInfo
+            try {
+              const roleDoc = await RoleModel.findById(roleSetting.role_id)
+                .select("role_name")
+                .lean();
+              if (roleDoc) {
+                mobileLoginRoleName = (roleDoc as any).role_name;
+              }
+            } catch (e) {
+              // Ignore error
+            }
+          } else if (roleSetting.role) {
+            mobileLoginRoleName =
+              roleSetting.role === "superadmin" ? "Super Admin" : "Admin";
+          }
+        }
+      } else {
+        // No setting found for this role in role-based mode - deny by default
+        canLoginFromMobile = false;
+
+        // Try to get role name for the error message
+        if (adminRoleId) {
+          try {
+            const roleDoc = await RoleModel.findById(adminRoleId)
+              .select("role_name")
+              .lean();
+            if (roleDoc) {
+              mobileLoginRoleName = (roleDoc as any).role_name;
+            }
+          } catch (e) {
+            // Ignore error
+          }
+        }
+        if (!mobileLoginRoleName && legacyRole) {
+          mobileLoginRoleName =
+            legacyRole === "superadmin" ? "Super Admin" : "Admin";
+        }
+      }
+
+      console.log("[Mobile Login] Final decision:", {
+        canLoginFromMobile,
+        mobileLoginRoleName,
+      });
+    }
+
+    // Block mobile login if not allowed for this role (super admins bypass this)
+    if (isMobile && !canLoginFromMobile && !isSuperAdmin) {
+      const errorMessage = useRoleBased
+        ? `Mobile login is not enabled for your role (${mobileLoginRoleName || "your role"}). Please login from a whitelisted office IP address.`
+        : "Mobile login is currently disabled. Please login from a whitelisted office IP address.";
+      console.log("[Mobile Login] Blocking login:", errorMessage);
+      throw new AuthorizationError(errorMessage);
+    }
+
+    // If mobile login is disabled for this user, enforce office IP whitelist
+    // If mobile login is enabled, only enforce office IP whitelist if there are active IPs
+    const activeOfficeIps = await OfficeIpModel.find({
+      is_active: true,
+    }).lean();
+
+    // Enforce IP whitelist if:
+    // 1. This user cannot login from mobile, OR
+    // 2. Mobile login is enabled but there are active office IPs configured
+    const shouldEnforceIpWhitelist =
+      !canLoginFromMobile || activeOfficeIps.length > 0;
+
+    if (shouldEnforceIpWhitelist && activeOfficeIps.length > 0) {
+      // Check if current IP is in the whitelist
+      const isIpWhitelisted = activeOfficeIps.some(
+        (entry) => entry.ip_address === ip
+      );
+
+      if (!isIpWhitelisted) {
+        throw new AuthorizationError(
+          "Access denied from this IP address. Please contact the administrator."
+        );
+      }
     }
 
     // Update last login timestamp using updateOne to avoid re-hashing password
@@ -92,6 +235,8 @@ export async function POST(request: NextRequest) {
         loginTime: new Date().toISOString(),
         tokenGenerated: true,
         expiresIn: "7d",
+        isMobile: isMobile,
+        mobileLoginEnabled: systemSettings.mobile_login_enabled,
       },
     }).catch((err) => console.error("Failed to log user activity:", err));
 

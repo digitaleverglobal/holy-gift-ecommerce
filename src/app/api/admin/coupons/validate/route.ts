@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
       throw new AuthorizationError("Unauthorized");
     }
     // Validate request body
-    const { coupon_code, order_amount } = await validateRequestBody(
+    const { coupon_code, items, order_total } = await validateRequestBody(
       request,
       validateCouponSchema
     );
@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
 
     // Calculate discount amount
     let discount_amount = 0;
+    const order_amount = order_total || 0;
     if (order_amount) {
       if (coupon.discount_type === "percentage") {
         discount_amount = (order_amount * coupon.coupon_amount) / 100;

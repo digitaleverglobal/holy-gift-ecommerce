@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+// Offer products schema
+const productOfferSchema = z
+  .object({
+    title: z.string().min(1, "Offer title is required"),
+    description: z.string().optional(),
+    offer_type: z.enum(["percentage", "value"]),
+    value: z.number().min(0, "Offer value must be at least 0"),
+    validity: z.number().optional(), // in hours
+    products: z
+      .array(z.string())
+      .min(1, "At least one product must be selected"),
+  })
+  .optional();
+
 // Product validation schema for form inputs
 const productValidationSchema = z
   .object({
@@ -18,13 +32,15 @@ const productValidationSchema = z
     barcode: z.string().optional(),
     shipping_weight: z.string().optional(),
     type: z.enum(["single", "combo", "raw-material"]),
+    is_add_to_cart: z.boolean().optional(),
     combo_items: z
       .array(
         z.object({
           product_id: z.string(),
-        })
+        }),
       )
       .optional(),
+    offer_products: productOfferSchema,
   })
   .refine(
     (data) => {
@@ -37,7 +53,7 @@ const productValidationSchema = z
     {
       message: "Combo products must have at least one product selected",
       path: ["combo_items"],
-    }
+    },
   );
 
 export const createProductSchema = z
@@ -62,7 +78,7 @@ export const createProductSchema = z
       .min(1, "Slug is required")
       .regex(
         /^[a-z0-9-]+$/,
-        "Slug can only contain lowercase letters, numbers, and hyphens"
+        "Slug can only contain lowercase letters, numbers, and hyphens",
       )
       .optional(),
     SKU: z
@@ -82,6 +98,7 @@ export const createProductSchema = z
       .optional(),
     type: z.enum(["single", "combo", "raw-material"]).default("single"),
     status: z.enum(["active", "inactive"]).default("active"),
+    is_add_to_cart: z.boolean().optional().default(false),
   })
   .refine(
     (data) => {
@@ -93,7 +110,7 @@ export const createProductSchema = z
     {
       message: "Special price must be less than regular price",
       path: ["special_price"],
-    }
+    },
   );
 
 export const updateProductSchema = createProductSchema.partial();

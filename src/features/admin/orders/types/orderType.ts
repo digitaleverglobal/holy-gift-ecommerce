@@ -191,6 +191,25 @@ export interface IOrder {
   last_updated_by?: ObjectId;
   last_updated_at?: Date;
 
+  // Earned offers from this order (to show on success page)
+  earned_offers?: Array<{
+    title: string;
+    description?: string;
+    offer_type: "percentage" | "value";
+    value: number;
+    validity?: number;
+    expires_at?: Date;
+    source_product_id: ObjectId;
+    products: Array<{
+      _id: ObjectId;
+      title: string;
+      slug: string;
+      images?: string[];
+      regular_price: number;
+      special_price?: number;
+    }>;
+  }>;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

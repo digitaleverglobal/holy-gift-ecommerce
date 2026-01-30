@@ -84,7 +84,7 @@ const LoginForm = () => {
 
       if (loginResponse.ok && loginData.success) {
         // If direct API call succeeds, use NextAuth signIn for session management
-        const res = await signIn("credentials", {
+        const res = await signIn("admin-login", {
           redirect: false,
           email: data.email,
           password: data.password,

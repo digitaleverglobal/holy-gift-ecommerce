@@ -23,7 +23,7 @@ import { ISiteConfig } from "@/features/admin/content-management/types/navbar.ty
 
 interface TopbarProps {
   className?: string;
-  user: IUserSession;
+  user: Partial<IUserSession> & { _id: string };
   siteConfig?: ISiteConfig | null;
 }
 

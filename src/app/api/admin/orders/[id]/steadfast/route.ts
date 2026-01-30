@@ -258,6 +258,10 @@ export async function POST(
 
     const orderId = (await params).id;
 
+    // Parse request body to get optional account_id
+    const body = await request.json().catch(() => ({}));
+    const { account_id } = body as { account_id?: string };
+
     // Find the order with populated data
     const order = await OrderModel.findById(orderId)
       .populate({
@@ -331,7 +335,8 @@ export async function POST(
         })) || [],
     });
     // Create Steadfast service instance and send order
-    const steadfastService = await SteadfastService.getInstance();
+    // Use account_id if provided, otherwise use the first active account
+    const steadfastService = await SteadfastService.getInstance(account_id);
     const response = await steadfastService.createOrder(steadfastOrderData);
 
     console.log("Steadfast API response for order", orderId, ":", {
@@ -339,6 +344,7 @@ export async function POST(
       hasConsignment: !!response.consignment,
       consignmentId: response.consignment?.consignment_id,
       message: response.message,
+      usedAccountId: account_id || "default",
     });
 
     // Handle Steadfast response - ONLY update order if we have valid consignment data
@@ -364,6 +370,7 @@ export async function POST(
         steadfast_tracking_code: response.consignment.tracking_code,
         steadfast_status: response.consignment.status,
         steadfast_sent_at: new Date(),
+        steadfast_account_id: account_id || null, // Store which account was used
         courier: "steadfast", // Update courier field to steadfast
         courier_inv_id: response.consignment.tracking_code, // Store tracking code as courier invoice ID
         courier_status: response.consignment.status, // Store Steadfast status as courier status
@@ -380,13 +387,14 @@ export async function POST(
         actionType: "update",
         entityType: "Order",
         entityId: orderId,
-        description: `Sent order to Steadfast courier service`,
+        description: `Sent order to Steadfast courier service${account_id ? ` using account ${account_id}` : ""}`,
         metadata: {
           orderId,
           consignment_id: response.consignment.consignment_id,
           tracking_code: response.consignment.tracking_code,
           steadfast_status: response.consignment.status,
           order_status: "in_courier",
+          account_id: account_id || null,
         },
       });
 
@@ -395,6 +403,7 @@ export async function POST(
           consignment_id: response.consignment.consignment_id,
           tracking_code: response.consignment.tracking_code,
           status: response.consignment.status,
+          account_id: account_id || null,
           steadfast_response: response,
         })
       );
@@ -438,6 +447,7 @@ export async function POST(
           orderId,
           error: detailedError,
           steadfast_response: response,
+          account_id: account_id || null,
         },
       });
 

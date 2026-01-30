@@ -8,13 +8,13 @@ import { useEffect, useRef, useState } from "react";
 
 export interface IUserSession {
   _id: string;
-  email: string;
+  email?: string;
   role?: string;
   isActive?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
+  createdAt?: string | Date;
+  updatedAt?: string | Date;
   address?: string;
-  id: string;
+  id?: string;
   token?: string;
   accessToken?: string;
   first_name?: string;
@@ -23,6 +23,11 @@ export interface IUserSession {
   image?: string | null | undefined;
   phone?: string;
   admin_role?: string;
+  photo?: string;
+  district?: string;
+  thana?: string;
+  status?: string;
+  lastLogin?: string | Date;
 }
 
 type UseHasPermissionReturn<T extends PermissionCode | PermissionCode[]> = {

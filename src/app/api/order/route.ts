@@ -13,6 +13,7 @@ import {
   OrderItemModel,
 } from "@/features/admin/orders/schema/orderSchema";
 import { CustomerModel } from "@/features/admin/customer/schema/customerSchema";
+import { ProductModel } from "@/features/admin/products/schema/product.schema";
 import { connectToDatabase } from "@/database/db";
 import { PaymentGatewayModel } from "@/features/admin/gateway/schema/paymentGatewayModel";
 import { DeliveryChargeModel } from "@/features/admin/deliveryPartners/schema/deliveryChargeSchema";
@@ -811,6 +812,99 @@ export async function POST(request: NextRequest) {
       product_id: { $in: payload.items.map((i) => i.product_variant_id) },
     });
 
+    // 🎯 Handle offer products - add offers to customer based on purchased products
+    const offersToAdd: any[] = [];
+    for (const item of payload.items) {
+      try {
+        // First, find the variant to get the product_id
+        const { ProductVariantModel } = await import("@/database/models");
+        const variant = await ProductVariantModel.findOne({
+          _id: item.product_variant_id,
+        }).lean();
+
+        if (!variant) {
+          console.log(`⚠️ Variant not found: ${item.product_variant_id}`);
+          continue;
+        }
+
+        // Now find the product with offer_products using the product_id from variant
+        const product = await ProductModel.findOne({
+          _id: variant.product_id,
+        }).lean() as any;
+
+        if (product?.offer_products) {
+          const offer = product.offer_products;
+          const now = new Date();
+
+          // Calculate expiration date if validity is set
+          let expiresAt: Date | undefined;
+          if (offer.validity && offer.validity > 0) {
+            expiresAt = new Date(now.getTime() + offer.validity * 60 * 60 * 1000);
+          }
+
+          offersToAdd.push({
+            title: offer.title,
+            description: offer.description,
+            offer_type: offer.offer_type,
+            value: offer.value,
+            validity: offer.validity,
+            products: offer.products,
+            expires_at: expiresAt,
+            created_at: now,
+            source_product_id: product._id,
+          });
+
+          console.log(
+            `✅ Added offer "${offer.title}" for customer ${customer.phone}`
+          );
+        } else {
+          console.log(`ℹ️ No offer_products found for product: ${variant.product_id}`);
+        }
+      } catch (error) {
+        console.error("Error processing offer for item:", error);
+        // Continue processing other items even if one fails
+      }
+    }
+
+    // Add all offers to customer
+    if (offersToAdd.length > 0) {
+      await CustomerModel.findByIdAndUpdate(customer._id, {
+        $push: { offers: { $each: offersToAdd } },
+      });
+      console.log(`✅ Added ${offersToAdd.length} offer(s) to customer`);
+    }
+
+    // Fetch product details for the offers to return in response and store in order
+    const offersResponse: any[] = [];
+    if (offersToAdd.length > 0) {
+      for (const offer of offersToAdd) {
+        const products = await ProductModel.find({
+          _id: { $in: offer.products },
+          status: "active",
+        })
+          .select("_id title slug images regular_price special_price")
+          .lean();
+
+        const offerWithProducts = {
+          title: offer.title,
+          description: offer.description,
+          offer_type: offer.offer_type,
+          value: offer.value,
+          validity: offer.validity,
+          expires_at: offer.expires_at,
+          source_product_id: offer.source_product_id,
+          products: products,
+        };
+        offersResponse.push(offerWithProducts);
+      }
+
+      // Store earned offers in the order for retrieval on success page
+      await OrderModel.findByIdAndUpdate(order._id, {
+        $set: { earned_offers: offersResponse },
+      });
+      console.log(`✅ Stored ${offersResponse.length} offer(s) in order`);
+    }
+
     // 🎯 Increment coupon usage count if coupon was used
     if (couponData && couponData.coupon_id) {
       try {
@@ -937,7 +1031,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return createSuccessResponse({ order_id: order._id });
+    return createSuccessResponse({
+      order_id: order._id,
+      offers: offersResponse.length > 0 ? offersResponse : undefined,
+    });
   } catch (error) {
     return handleApiError(error);
   }

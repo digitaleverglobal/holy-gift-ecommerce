@@ -25,7 +25,9 @@ type ISteadFastBody = {
   item_description: string;
   total_lot: number;
   delivery_type: number;
+  account_id?: string; // Optional account_id to select specific Steadfast account
 };
+
 export const sendToSteadFast = async (
   orderId: string,
   data: ISteadFastBody
@@ -45,5 +47,20 @@ export const sendToSteadFast = async (
     return response;
   } catch (error: any) {
     console.error("Error sending order to Steadfast:", error);
+  }
+};
+
+/**
+ * Get all active Steadfast accounts
+ * Returns the API response data directly (axios unwraps response.data)
+ */
+export const getSteadfastAccounts = async () => {
+  try {
+    const response = await api.get("/delivery-partners/active/STEADFAST");
+    // Axios wraps the response, so response.data contains our API response structure
+    return response.data;
+  } catch (error: any) {
+    console.error("Error getting Steadfast accounts:", error);
+    return { success: false, data: { accounts: [] } };
   }
 };
