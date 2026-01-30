@@ -39,7 +39,7 @@ const orderValidationSchema = z.object({
     .string()
     .refine(
       (val) => ["cod", "bkash", "sslcommerz"].includes(val),
-      "Invalid payment method"
+      "Invalid payment method",
     ),
   delivery_location: z.enum(["inside_dhaka", "outside_dhaka"]),
 });
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
       return createSuccessResponse(
         null,
         StatusCodes.BAD_REQUEST,
-        "Invalid Bangladeshi phone number."
+        "Invalid Bangladeshi phone number.",
       );
     }
     const normalizedPhone = "+88" + localMsisdn;
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
         },
         // $inc: { total_order: 1 },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { new: true, upsert: true, setDefaultsOnInsert: true },
     );
 
     // ---------------- Client IP ----------------
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
       return createSuccessResponse(
         null,
         StatusCodes.BAD_REQUEST,
-        "Product variant not found"
+        "Product variant not found",
       );
     }
     // ---------------- Create / Update Incomplete Order ----------------
@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
           assign_to: null,
         },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { new: true, upsert: true, setDefaultsOnInsert: true },
     );
 
     return createSuccessResponse(incompleteOrder);
@@ -234,11 +234,11 @@ export async function GET(req: NextRequest) {
         filter.assign_to = String(currentUser._id);
       }
       console.log(
-        "🔒 Access Control: Regular admin - only assigned incomplete orders visible"
+        "🔒 Access Control: Regular admin - only assigned incomplete orders visible",
       );
     } else {
       console.log(
-        "✅ Access Control: Super admin - all incomplete orders visible"
+        "✅ Access Control: Super admin - all incomplete orders visible",
       );
     }
 
@@ -255,7 +255,7 @@ export async function GET(req: NextRequest) {
           return createSuccessResponse(
             null,
             StatusCodes.BAD_REQUEST,
-            "Invalid 'from' date format."
+            "Invalid 'from' date format.",
           );
         }
         filter.createdAt.$gte = fromDate;
@@ -266,7 +266,7 @@ export async function GET(req: NextRequest) {
           return createSuccessResponse(
             null,
             StatusCodes.BAD_REQUEST,
-            "Invalid 'to' date format."
+            "Invalid 'to' date format.",
           );
         }
         toDate.setHours(23, 59, 59, 999);
@@ -288,7 +288,7 @@ export async function GET(req: NextRequest) {
     const page = Math.max(1, parseInt(params.get("page") || "1", 10));
     const limit = Math.min(
       100,
-      Math.max(1, parseInt(params.get("limit") || "10", 10))
+      Math.max(1, parseInt(params.get("limit") || "10", 10)),
     );
     const skip = (page - 1) * limit;
 

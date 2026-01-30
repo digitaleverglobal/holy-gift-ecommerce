@@ -92,7 +92,7 @@ export default function ProductVariantsManager({
 
   // Collapsible state management
   const [expandedVariants, setExpandedVariants] = useState<Set<number>>(
-    new Set([0])
+    new Set([0]),
   );
   const [isExistingSectionOpen, setIsExistingSectionOpen] = useState(true);
   const [isNewSectionOpen, setIsNewSectionOpen] = useState(true);
@@ -136,7 +136,7 @@ export default function ProductVariantsManager({
 
             if (normalizedVariant.variant_type === "variant") {
               const attributesResponse = await getVariantAttributes(
-                variant._id
+                variant._id,
               );
               return {
                 ...normalizedVariant,
@@ -147,7 +147,7 @@ export default function ProductVariantsManager({
           } catch (error) {
             console.error(
               `Error fetching attributes for variant ${variant._id}:`,
-              error
+              error,
             );
             // Still normalize the variant even if attribute fetching fails
             return {
@@ -156,7 +156,7 @@ export default function ProductVariantsManager({
               attributes: [],
             };
           }
-        })
+        }),
       );
 
       setExistingVariants(variantsWithAttributes);
@@ -177,7 +177,7 @@ export default function ProductVariantsManager({
       .toString()
       .padStart(3, "0");
     const generatedBarcode = `${variantPart}${timestamp.substring(
-      -6
+      -6,
     )}${randomPart}`;
 
     return generatedBarcode;
@@ -191,7 +191,7 @@ export default function ProductVariantsManager({
       .toString()
       .padStart(3, "0");
     const generatedBarcode = `${variantPart}${timestamp.substring(
-      -6
+      -6,
     )}${randomPart}`;
 
     updateExistingVariant(variantId, "barcode", generatedBarcode);
@@ -226,7 +226,7 @@ export default function ProductVariantsManager({
   const updateVariant = (
     index: number,
     field: keyof CreateVariantData,
-    value: any
+    value: any,
   ) => {
     const updatedVariants = [...variants];
     updatedVariants[index] = { ...updatedVariants[index], [field]: value };
@@ -245,7 +245,7 @@ export default function ProductVariantsManager({
 
     if (!available) {
       toast.error(
-        "All available attributes have already been added to this variant"
+        "All available attributes have already been added to this variant",
       );
       return;
     }
@@ -261,7 +261,7 @@ export default function ProductVariantsManager({
     variantIndex: number,
     attributeIndex: number,
     field: keyof VariantAttribute,
-    value: string
+    value: string,
   ) => {
     const updatedVariants = [...variants];
     updatedVariants[variantIndex].attributes[attributeIndex] = {
@@ -331,7 +331,7 @@ export default function ProductVariantsManager({
     try {
       // Check if any variant has File objects in image_url
       const hasFileUploads = variants.some((variant) =>
-        variant.image_url.some((img) => img instanceof File)
+        variant.image_url.some((img) => img instanceof File),
       );
 
       if (hasFileUploads) {
@@ -343,52 +343,52 @@ export default function ProductVariantsManager({
           // Add variant fields
           formData.append(
             `variants[${variantIndex}][regular_price]`,
-            variant.regular_price.toString()
+            variant.regular_price.toString(),
           );
           if (variant.special_price !== undefined) {
             formData.append(
               `variants[${variantIndex}][special_price]`,
-              variant.special_price.toString()
+              variant.special_price.toString(),
             );
           }
           formData.append(
             `variants[${variantIndex}][stock]`,
-            variant.stock.toString()
+            variant.stock.toString(),
           );
           formData.append(
             `variants[${variantIndex}][unit_price]`,
-            variant.unit_price.toString()
+            variant.unit_price.toString(),
           );
           formData.append(
             `variants[${variantIndex}][product_unit]`,
-            variant.product_unit
+            variant.product_unit,
           );
           if (variant.barcode) {
             formData.append(
               `variants[${variantIndex}][barcode]`,
-              variant.barcode
+              variant.barcode,
             );
           }
           if (variant.shipping_weight !== undefined) {
             formData.append(
               `variants[${variantIndex}][shipping_weight]`,
-              variant.shipping_weight.toString()
+              variant.shipping_weight.toString(),
             );
           }
           formData.append(
             `variants[${variantIndex}][variant_type]`,
-            variant.variant_type
+            variant.variant_type,
           );
 
           // Add attributes
           variant.attributes.forEach((attr, attrIndex) => {
             formData.append(
               `variants[${variantIndex}][attributes][${attrIndex}][attribute_id]`,
-              attr.attribute_id
+              attr.attribute_id,
             );
             formData.append(
               `variants[${variantIndex}][attributes][${attrIndex}][items]`,
-              attr.items
+              attr.items,
             );
           });
 
@@ -397,12 +397,12 @@ export default function ProductVariantsManager({
             if (img instanceof File) {
               formData.append(
                 `variants[${variantIndex}][image_file_${imgIndex}]`,
-                img
+                img,
               );
             } else {
               formData.append(
                 `variants[${variantIndex}][existing_images][${imgIndex}]`,
-                img
+                img,
               );
             }
           });
@@ -417,7 +417,7 @@ export default function ProductVariantsManager({
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(
-            errorData.error?.message || "Failed to create variants"
+            errorData.error?.message || "Failed to create variants",
           );
         }
 
@@ -440,7 +440,7 @@ export default function ProductVariantsManager({
     } catch (error) {
       console.error("Error creating variants:", error);
       toast.error(
-        error instanceof Error ? error.message : "Failed to create variants"
+        error instanceof Error ? error.message : "Failed to create variants",
       );
     } finally {
       setIsLoading(false);
@@ -452,33 +452,33 @@ export default function ProductVariantsManager({
       prev.map((variant) =>
         variant._id === variantId
           ? { ...variant, isEditing: true }
-          : { ...variant, isEditing: false }
-      )
+          : { ...variant, isEditing: false },
+      ),
     );
   };
 
   const cancelEditVariant = (variantId: string) => {
     setExistingVariants((prev) =>
       prev.map((variant) =>
-        variant._id === variantId ? { ...variant, isEditing: false } : variant
-      )
+        variant._id === variantId ? { ...variant, isEditing: false } : variant,
+      ),
     );
   };
 
   const updateExistingVariant = (
     variantId: string,
     field: string,
-    value: any
+    value: any,
   ) => {
     setExistingVariants((prev) =>
       prev.map((variant) =>
-        variant._id === variantId ? { ...variant, [field]: value } : variant
-      )
+        variant._id === variantId ? { ...variant, [field]: value } : variant,
+      ),
     );
   };
 
   const saveExistingVariant = async (
-    variant: ExistingVariantWithAttributes
+    variant: ExistingVariantWithAttributes,
   ) => {
     setLoadingVariantId(variant._id);
     try {
@@ -501,7 +501,7 @@ export default function ProductVariantsManager({
         if (variant.shipping_weight)
           formData.append(
             "shipping_weight",
-            variant.shipping_weight.toString()
+            variant.shipping_weight.toString(),
           );
 
         // Add existing images to keep (filter out the ones that should be kept)
@@ -521,13 +521,13 @@ export default function ProductVariantsManager({
           {
             method: "PUT",
             body: formData,
-          }
+          },
         );
 
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(
-            errorData.error?.message || "Failed to update variant"
+            errorData.error?.message || "Failed to update variant",
           );
         }
       } else {
@@ -551,7 +551,7 @@ export default function ProductVariantsManager({
     } catch (error) {
       console.error("Error updating variant:", error);
       toast.error(
-        error instanceof Error ? error.message : "Failed to update variant"
+        error instanceof Error ? error.message : "Failed to update variant",
       );
     } finally {
       setLoadingVariantId(null);
@@ -579,11 +579,11 @@ export default function ProductVariantsManager({
               attributes: variant.attributes?.map((attr) =>
                 attr._id === attributeId
                   ? { ...attr, isEditing: true }
-                  : { ...attr, isEditing: false }
+                  : { ...attr, isEditing: false },
               ),
             }
-          : variant
-      )
+          : variant,
+      ),
     );
   };
 
@@ -594,18 +594,18 @@ export default function ProductVariantsManager({
           ? {
               ...variant,
               attributes: variant.attributes?.map((attr) =>
-                attr._id === attributeId ? { ...attr, isEditing: false } : attr
+                attr._id === attributeId ? { ...attr, isEditing: false } : attr,
               ),
             }
-          : variant
-      )
+          : variant,
+      ),
     );
   };
 
   const updateAttributeValue = (
     variantId: string,
     attributeId: string,
-    newItemId: string
+    newItemId: string,
   ) => {
     setExistingVariants((prev) =>
       prev.map((variant) =>
@@ -624,11 +624,11 @@ export default function ProductVariantsManager({
                             ?.item_name || attr.attribute_item_id.item_name,
                       },
                     }
-                  : attr
+                  : attr,
               ),
             }
-          : variant
-      )
+          : variant,
+      ),
     );
   };
 
@@ -716,13 +716,13 @@ export default function ProductVariantsManager({
                     <Badge variant="outline" className="text-xs">
                       {
                         existingVariants.filter(
-                          (v) => v.variant_type === "base"
+                          (v) => v.variant_type === "base",
                         ).length
                       }{" "}
                       Base •{" "}
                       {
                         existingVariants.filter(
-                          (v) => v.variant_type === "variant"
+                          (v) => v.variant_type === "variant",
                         ).length
                       }{" "}
                       Variants
@@ -875,7 +875,7 @@ export default function ProductVariantsManager({
                                   updateExistingVariant(
                                     variant._id,
                                     "regular_price",
-                                    parseFloat(e.target.value) || 0
+                                    parseFloat(e.target.value) || 0,
                                   )
                                 }
                                 placeholder="0.00"
@@ -910,7 +910,7 @@ export default function ProductVariantsManager({
                                     "special_price",
                                     e.target.value
                                       ? parseFloat(e.target.value)
-                                      : undefined
+                                      : undefined,
                                   )
                                 }
                                 placeholder="Optional"
@@ -946,7 +946,7 @@ export default function ProductVariantsManager({
                                     "stock",
                                     e.target.value
                                       ? parseInt(e.target.value, 10)
-                                      : 0
+                                      : 0,
                                   )
                                 }
                                 placeholder="0"
@@ -1010,7 +1010,7 @@ export default function ProductVariantsManager({
                                     "unit_price",
                                     e.target.value
                                       ? parseFloat(e.target.value)
-                                      : 0
+                                      : 0,
                                   )
                                 }
                                 placeholder="0.00"
@@ -1039,7 +1039,7 @@ export default function ProductVariantsManager({
                                   updateExistingVariant(
                                     variant._id,
                                     "product_unit",
-                                    value
+                                    value,
                                   )
                                 }
                               >
@@ -1104,7 +1104,7 @@ export default function ProductVariantsManager({
                                           updateExistingVariant(
                                             variant._id,
                                             "barcode",
-                                            e.target.value
+                                            e.target.value,
                                           )
                                       : undefined
                                   }
@@ -1116,7 +1116,7 @@ export default function ProductVariantsManager({
                                     size="sm"
                                     onClick={() =>
                                       generateBarcodeForExistingVariant(
-                                        variant._id
+                                        variant._id,
                                       )
                                     }
                                     className="whitespace-nowrap"
@@ -1144,7 +1144,7 @@ export default function ProductVariantsManager({
                                         } catch (error) {
                                           console.error(
                                             "Error generating barcode:",
-                                            error
+                                            error,
                                           );
                                         }
                                       }
@@ -1172,7 +1172,7 @@ export default function ProductVariantsManager({
                                     "shipping_weight",
                                     e.target.value
                                       ? parseFloat(e.target.value)
-                                      : undefined
+                                      : undefined,
                                   )
                                 }
                                 placeholder="Weight in grams"
@@ -1257,12 +1257,12 @@ export default function ProductVariantsManager({
                                                   const newImages =
                                                     variant.image_url?.filter(
                                                       (_: string, i: number) =>
-                                                        i !== index
+                                                        i !== index,
                                                     ) || [];
                                                   updateExistingVariant(
                                                     variant._id,
                                                     "image_url",
-                                                    newImages
+                                                    newImages,
                                                   );
                                                 }}
                                               >
@@ -1277,7 +1277,7 @@ export default function ProductVariantsManager({
                                                 </Badge>
                                               )}
                                             </div>
-                                          )
+                                          ),
                                         )}
                                       </div>
                                     </div>
@@ -1300,7 +1300,7 @@ export default function ProductVariantsManager({
                                               <div className="aspect-square">
                                                 <img
                                                   src={URL.createObjectURL(
-                                                    file
+                                                    file,
                                                   )}
                                                   alt={`New image ${index + 1}`}
                                                   className="w-full h-full object-cover"
@@ -1315,19 +1315,19 @@ export default function ProductVariantsManager({
                                                   const newFiles =
                                                     variant.newImageFiles?.filter(
                                                       (_: File, i: number) =>
-                                                        i !== index
+                                                        i !== index,
                                                     ) || [];
                                                   updateExistingVariant(
                                                     variant._id,
                                                     "newImageFiles",
-                                                    newFiles
+                                                    newFiles,
                                                   );
                                                 }}
                                               >
                                                 <X className="h-3 w-3" />
                                               </Button>
                                             </div>
-                                          )
+                                          ),
                                         )}
                                       </div>
                                     </div>
@@ -1343,7 +1343,7 @@ export default function ProductVariantsManager({
                                     id={`variant-image-upload-${variant._id}`}
                                     onChange={(e) => {
                                       const files = Array.from(
-                                        e.target.files || []
+                                        e.target.files || [],
                                       );
                                       if (files.length > 0) {
                                         const currentFiles =
@@ -1352,16 +1352,16 @@ export default function ProductVariantsManager({
                                           (variant.image_url?.length || 0) +
                                           currentFiles.length +
                                           files.length;
-                                        if (totalImages > 5) {
+                                        if (totalImages > 30) {
                                           toast.error(
-                                            "Maximum 5 images allowed per variant"
+                                            "Maximum 30 images allowed per variant",
                                           );
                                           return;
                                         }
                                         updateExistingVariant(
                                           variant._id,
                                           "newImageFiles",
-                                          [...currentFiles, ...files]
+                                          [...currentFiles, ...files],
                                         );
                                       }
                                       e.target.value = "";
@@ -1373,13 +1373,13 @@ export default function ProductVariantsManager({
                                   >
                                     <Plus className="h-8 w-8 text-muted-foreground mb-2" />
                                     <span className="text-sm text-muted-foreground">
-                                      Click to upload images (max 5)
+                                      Click to upload images (max 30)
                                     </span>
                                     <span className="text-xs text-muted-foreground mt-1">
                                       {(variant.image_url?.length || 0) +
                                         (variant.newImageFiles?.length ||
                                           0)}{" "}
-                                      / 5 images
+                                      / 30 images
                                     </span>
                                   </label>
                                 </div>
@@ -1473,7 +1473,7 @@ export default function ProductVariantsManager({
                                               onClick={() =>
                                                 saveAttributeEdit(
                                                   variant._id,
-                                                  attr._id
+                                                  attr._id,
                                                 )
                                               }
                                             >
@@ -1485,7 +1485,7 @@ export default function ProductVariantsManager({
                                               onClick={() =>
                                                 cancelEditAttribute(
                                                   variant._id,
-                                                  attr._id
+                                                  attr._id,
                                                 )
                                               }
                                             >
@@ -1499,7 +1499,7 @@ export default function ProductVariantsManager({
                                             onClick={() =>
                                               startEditAttribute(
                                                 variant._id,
-                                                attr._id
+                                                attr._id,
                                               )
                                             }
                                           >
@@ -1517,7 +1517,7 @@ export default function ProductVariantsManager({
                                         updateAttributeValue(
                                           variant._id,
                                           attr._id,
-                                          value
+                                          value,
                                         )
                                       }
                                     >
@@ -1526,7 +1526,7 @@ export default function ProductVariantsManager({
                                       </SelectTrigger>
                                       <SelectContent>
                                         {getAttributeItemsForAttribute(
-                                          attr.attribute_id._id
+                                          attr.attribute_id._id,
                                         ).map((item) => (
                                           <SelectItem
                                             key={item._id}
@@ -1638,10 +1638,10 @@ export default function ProductVariantsManager({
                                 <div className="flex gap-1">
                                   {variant.attributes.map((attr, idx) => {
                                     const attrName = attributes.find(
-                                      (a) => a._id === attr.attribute_id
+                                      (a) => a._id === attr.attribute_id,
                                     )?.attribute_name;
                                     const itemName = attributeItems.find(
-                                      (i) => i._id === attr.items
+                                      (i) => i._id === attr.items,
                                     )?.item_name;
                                     return attrName && itemName ? (
                                       <Badge
@@ -1741,7 +1741,7 @@ export default function ProductVariantsManager({
                                               variantIndex,
                                               attributeIndex,
                                               "attribute_id",
-                                              value
+                                              value,
                                             )
                                           }
                                         >
@@ -1753,7 +1753,7 @@ export default function ProductVariantsManager({
                                               const isUsed =
                                                 variant.attributes.some(
                                                   (a) =>
-                                                    a.attribute_id === attr._id
+                                                    a.attribute_id === attr._id,
                                                 );
                                               return (
                                                 <SelectItem
@@ -1781,7 +1781,7 @@ export default function ProductVariantsManager({
                                               variantIndex,
                                               attributeIndex,
                                               "items",
-                                              value
+                                              value,
                                             )
                                           }
                                           disabled={!attribute.attribute_id}
@@ -1791,7 +1791,7 @@ export default function ProductVariantsManager({
                                           </SelectTrigger>
                                           <SelectContent>
                                             {getAttributeItemsForAttribute(
-                                              attribute.attribute_id
+                                              attribute.attribute_id,
                                             ).map((item) => (
                                               <SelectItem
                                                 key={item._id}
@@ -1811,7 +1811,7 @@ export default function ProductVariantsManager({
                                           onClick={() =>
                                             removeAttribute(
                                               variantIndex,
-                                              attributeIndex
+                                              attributeIndex,
                                             )
                                           }
                                           className="w-full sm:w-auto text-destructive hover:text-destructive hover:bg-destructive/10"
@@ -1823,7 +1823,7 @@ export default function ProductVariantsManager({
                                         </Button>
                                       </div>
                                     </div>
-                                  )
+                                  ),
                                 )}
                               </div>
                             )}
@@ -1869,7 +1869,7 @@ export default function ProductVariantsManager({
                                     updateVariant(
                                       variantIndex,
                                       "regular_price",
-                                      parseFloat(e.target.value) || 0
+                                      parseFloat(e.target.value) || 0,
                                     )
                                   }
                                   placeholder="0.00"
@@ -1895,7 +1895,7 @@ export default function ProductVariantsManager({
                                       "special_price",
                                       e.target.value
                                         ? parseFloat(e.target.value)
-                                        : undefined
+                                        : undefined,
                                     )
                                   }
                                   placeholder="Optional"
@@ -1915,7 +1915,7 @@ export default function ProductVariantsManager({
                                     updateVariant(
                                       variantIndex,
                                       "unit_price",
-                                      parseFloat(e.target.value) || 0
+                                      parseFloat(e.target.value) || 0,
                                     )
                                   }
                                   placeholder="0.00"
@@ -1936,7 +1936,7 @@ export default function ProductVariantsManager({
                                       "stock",
                                       e.target.value
                                         ? parseInt(e.target.value, 10)
-                                        : 0
+                                        : 0,
                                     )
                                   }
                                   placeholder="0"
@@ -1981,7 +1981,7 @@ export default function ProductVariantsManager({
                                     updateVariant(
                                       variantIndex,
                                       "product_unit",
-                                      value
+                                      value,
                                     )
                                   }
                                 >
@@ -2038,7 +2038,7 @@ export default function ProductVariantsManager({
                                         updateVariant(
                                           variantIndex,
                                           "barcode",
-                                          newBarcode
+                                          newBarcode,
                                         );
                                       }}
                                       className="whitespace-nowrap"
@@ -2065,7 +2065,7 @@ export default function ProductVariantsManager({
                                             } catch (error) {
                                               console.error(
                                                 "Error generating barcode:",
-                                                error
+                                                error,
                                               );
                                             }
                                           }
@@ -2092,7 +2092,7 @@ export default function ProductVariantsManager({
                                       "shipping_weight",
                                       e.target.value
                                         ? parseFloat(e.target.value)
-                                        : undefined
+                                        : undefined,
                                     )
                                   }
                                   placeholder="Weight in grams (optional)"
@@ -2115,7 +2115,7 @@ export default function ProductVariantsManager({
                                     </TooltipTrigger>
                                     <TooltipContent className="max-w-xs">
                                       <p className="text-xs">
-                                        Upload up to 5 high-quality images.
+                                        Upload up to 30 high-quality images.
                                         First image is the main display.
                                         Recommended: 800x800px
                                       </p>
@@ -2124,7 +2124,7 @@ export default function ProductVariantsManager({
                                 </TooltipProvider>
                               </Label>
                               <p className="text-sm text-muted-foreground">
-                                Upload up to 5 images specific to this variant
+                                Upload up to 30 images specific to this variant
                               </p>
                             </div>
                             <MultiImageUpload
@@ -2132,7 +2132,7 @@ export default function ProductVariantsManager({
                               onChange={(images) =>
                                 updateVariant(variantIndex, "image_url", images)
                               }
-                              maxImages={5}
+                              maxImages={30}
                               id={`variant-image-upload-${variantIndex}`}
                             />
                           </div>

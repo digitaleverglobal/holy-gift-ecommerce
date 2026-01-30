@@ -30,7 +30,6 @@ import {
 } from "../types/pos.types";
 import { Cart } from "./Cart";
 import { ProductGrid } from "./ProductGrid";
-import { POSSessionStart } from "./POSSessionStart";
 import { OrderModal } from "./OrderModal";
 import { ReturnModal } from "./ReturnModal";
 import { POSCurrentReportModal } from "./POSCurrentReportModal";
@@ -54,9 +53,6 @@ export function POSInterface({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-
-  // POS Session State
-  const [showSessionStart, setShowSessionStart] = useState(false);
 
   // Cart and Product State
   const [cartItems, setCartItems] = useState<CartItemType[]>([]);
@@ -105,13 +101,6 @@ export function POSInterface({
 
   const generateCartId = () => {
     return `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-  };
-
-  // Handle session start success
-  const handleSessionStarted = (session: POSSession) => {
-    // setActiveSession(session);
-    setShowSessionStart(false);
-    toast.success("POS session started successfully!");
   };
 
   // Update URL with new search params
@@ -291,12 +280,11 @@ export function POSInterface({
 
       if (response.success) {
         toast.success("POS session closed successfully!");
-        // setActiveSession(null);
         setShowCloseSessionModal(false);
         setClosingCash("");
         setCloseNotes("");
         setCartItems([]); // Clear cart when session closes
-        setShowSessionStart(true); // Show session start for next session
+        router.push("/admin/pos"); // Redirect to POS sessions page
       }
     } catch (error: any) {
       console.error("Error closing session:", error);
@@ -413,13 +401,10 @@ export function POSInterface({
     );
   };
 
-  // Show session start component when no active session
-  if (!activeSession || showSessionStart) {
-    return (
-      <>
-        <POSSessionStart onSessionStarted={handleSessionStarted} />
-      </>
-    );
+  // If no active session, redirect to POS page
+  if (!activeSession) {
+    router.push("/admin/pos");
+    return null;
   }
 
   // Show full POS interface when session is active
@@ -449,7 +434,7 @@ export function POSInterface({
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  router.push("/admin/pos/sessions");
+                  router.push("/admin/pos");
                 }}
                 className="flex items-center gap-2"
               >
@@ -591,10 +576,9 @@ export function POSInterface({
         onClose={() => setShowReportModal(false)}
         activeSession={activeSession}
         onSessionClosed={() => {
-          // setActiveSession(null);
           setShowReportModal(false);
           setCartItems([]);
-          setShowSessionStart(true);
+          router.push("/admin/pos"); // Redirect to POS sessions page
         }}
       />
 

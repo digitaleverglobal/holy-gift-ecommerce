@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Edit, ChevronLeft, ChevronRight, Receipt } from "lucide-react";
+import {
+  Eye,
+  Edit,
+  ChevronLeft,
+  ChevronRight,
+  Receipt,
+  Plus,
+  Play,
+} from "lucide-react";
 import { POSSession } from "../lib/api/posSessionService";
 import {
   Select,
@@ -26,6 +34,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { POSSessionStart } from "./POSSessionStart";
 
 interface POSSessionsPageProps {
   sessionsResponse: {
@@ -37,9 +47,13 @@ interface POSSessionsPageProps {
       totalPages: number;
     };
   };
+  showPOSButton?: boolean;
 }
 
-export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
+export function POSSessionsPage({
+  sessionsResponse,
+  showPOSButton = false,
+}: POSSessionsPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [selectedSession, setSelectedSession] = useState<POSSession | null>(
@@ -48,9 +62,15 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isViewDetailsModalOpen, setIsViewDetailsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isStartSessionOpen, setIsStartSessionOpen] = useState(false);
 
   const currentPage = sessionsResponse.pagination.page;
   const currentStatus = searchParams?.get("status") || "all";
+
+  // Find active session
+  const activeSession = sessionsResponse.sessions.find(
+    (session) => session.status === "open"
+  );
 
   const handleViewSession = (session: POSSession) => {
     setSelectedSession(session);
@@ -73,6 +93,15 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
     router.refresh();
   };
 
+  const handleOpenPOS = () => {
+    router.push("/admin/pos/interface");
+  };
+
+  const handleSessionStarted = () => {
+    setIsStartSessionOpen(false);
+    router.refresh();
+  };
+
   const handleStatusChange = (status: string) => {
     const params = new URLSearchParams(searchParams?.toString());
     params.set("status", status);
@@ -91,6 +120,23 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">POS Sessions</h1>
         <div className="flex items-center gap-4">
+          {showPOSButton && activeSession && (
+            <Button
+              onClick={handleOpenPOS}
+              className="bg-teal-600 hover:bg-teal-700"
+            >
+              <Play className="h-4 w-4 mr-2" />
+              Open POS
+            </Button>
+          )}
+          <Button
+            onClick={() => setIsStartSessionOpen(true)}
+            variant={activeSession ? "outline" : "default"}
+            className={!activeSession ? "bg-teal-600 hover:bg-teal-700" : ""}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Start New Session
+          </Button>
           <Select value={currentStatus} onValueChange={handleStatusChange}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Filter by status" />
@@ -276,6 +322,13 @@ export function POSSessionsPage({ sessionsResponse }: POSSessionsPageProps) {
           />
         </>
       )}
+
+      {/* Start New Session Dialog */}
+      <Dialog open={isStartSessionOpen} onOpenChange={setIsStartSessionOpen}>
+        <DialogContent className="max-w-md p-0">
+          <POSSessionStart onSessionStarted={handleSessionStarted} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -208,8 +208,8 @@ export default function AddProductPage({
         toast.error("Only image files are allowed");
       }
       const totalFiles = files.length + newFiles.length;
-      if (totalFiles > 6) {
-        toast.error("Maximum 6 images allowed");
+      if (totalFiles > 30) {
+        toast.error("Maximum 30 images allowed");
         return;
       }
       setFiles((prev) => [...prev, ...newFiles]);
@@ -520,7 +520,7 @@ export default function AddProductPage({
                       </div>
                     )}
                     <FormDescription>
-                      Upload up to 6 images for the product. At least one image
+                      Upload up to 30 images for the product. At least one image
                       is required.
                     </FormDescription>
                   </div>
@@ -841,20 +841,6 @@ export default function AddProductPage({
                   </div>
 
                   <div className="grid gap-4 ">
-                    {/* <FormField
-                      control={form.control}
-                      name="SKU"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>SKU</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Product SKU" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    /> */}
-
                     <FormField
                       control={form.control}
                       name="barcode"
