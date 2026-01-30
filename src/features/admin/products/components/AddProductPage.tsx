@@ -126,7 +126,7 @@ export default function AddProductPage({
       .toString()
       .padStart(3, "0");
     const generatedBarcode = `${titlePart}${timestamp.substring(
-      -6
+      -6,
     )}${randomPart}`;
 
     form.setValue("barcode", generatedBarcode);
@@ -177,7 +177,7 @@ export default function AddProductPage({
         toast.error(
           `Failed to load categories and brands: ${
             error.message || "Unknown error"
-          }`
+          }`,
         );
       }
     };
@@ -195,14 +195,14 @@ export default function AddProductPage({
     const selectedFiles = event.target.files;
     if (selectedFiles) {
       const newFiles = Array.from(selectedFiles).filter((file) =>
-        file.type.startsWith("image/")
+        file.type.startsWith("image/"),
       );
       if (selectedFiles.length > newFiles.length) {
         toast.error("Only image files are allowed");
       }
       const totalFiles = files.length + newFiles.length;
-      if (totalFiles > 6) {
-        toast.error("Maximum 6 images allowed");
+      if (totalFiles > 30) {
+        toast.error("Maximum 30 images allowed");
         return;
       }
       setFiles((prev) => [...prev, ...newFiles]);
@@ -291,7 +291,7 @@ export default function AddProductPage({
       toast.success(
         `${
           data.type === "combo" ? "Combo product" : "Product"
-        } created successfully!`
+        } created successfully!`,
       );
 
       // Reset form and files
@@ -302,7 +302,7 @@ export default function AddProductPage({
       console.error("Error creating product:", error?.response?.data);
       // The axios interceptor already extracts the error message
       toast.error(
-        error.message || "Failed to create product. Please try again."
+        error.message || "Failed to create product. Please try again.",
       );
     } finally {
       setIsLoading(false);
@@ -359,8 +359,8 @@ export default function AddProductPage({
             {createdProductId
               ? "Your product has been created. You can now add variants or finish."
               : watchType === "combo"
-              ? "Create a new combo product by bundling multiple products together"
-              : "Create a new product for your inventory"}
+                ? "Create a new combo product by bundling multiple products together"
+                : "Create a new product for your inventory"}
           </p>
         </div>
       </div>
@@ -507,7 +507,7 @@ export default function AddProductPage({
                       </div>
                     )}
                     <FormDescription>
-                      Upload up to 6 images for the product. At least one image
+                      Upload up to 30 images for the product. At least one image
                       is required.
                     </FormDescription>
                   </div>
@@ -541,7 +541,7 @@ export default function AddProductPage({
                               }
                               onSelectionChange={(productIds) => {
                                 field.onChange(
-                                  productIds.map((id) => ({ product_id: id }))
+                                  productIds.map((id) => ({ product_id: id })),
                                 );
                               }}
                               excludeId={createdProductId || undefined}
@@ -796,20 +796,6 @@ export default function AddProductPage({
                   </div>
 
                   <div className="grid gap-4 ">
-                    {/* <FormField
-                      control={form.control}
-                      name="SKU"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>SKU</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Product SKU" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    /> */}
-
                     <FormField
                       control={form.control}
                       name="barcode"
