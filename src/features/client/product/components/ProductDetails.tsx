@@ -129,7 +129,7 @@ export function ProductDetails({
   const [loadingComboItems, setLoadingComboItems] = useState(false);
 
   const [activeCampaign, setActiveCampaign] = useState<ProductCampaign | null>(
-    campaignData?.immediate_campaign || null
+    campaignData?.immediate_campaign || null,
   );
   const [selectedCampaignProduct, setSelectedCampaignProduct] =
     useState<ProductCampaignProduct | null>(null);
@@ -173,7 +173,7 @@ export function ProductDetails({
 
     if (activeCampaign) {
       const currentProductInCampaign = activeCampaign.products.find(
-        (p) => p.product.slug === product.slug
+        (p) => p.product.slug === product.slug,
       );
       if (currentProductInCampaign) {
         setSelectedCampaignProduct(currentProductInCampaign);
@@ -205,7 +205,7 @@ export function ProductDetails({
           try {
             if (variant.variant_type === "variant") {
               const attributesResponse = await getVariantAttributes(
-                variant._id
+                variant._id,
               );
               return {
                 ...variant,
@@ -216,11 +216,11 @@ export function ProductDetails({
           } catch (error) {
             console.error(
               `Error fetching attributes for variant ${variant._id}:`,
-              error
+              error,
             );
             return { ...variant, attributes: [] };
           }
-        })
+        }),
       );
 
       setVariants(variantsWithAttributes);
@@ -464,10 +464,15 @@ export function ProductDetails({
 
     try {
       // Prepare cart items for product/category validation
-      const productId = selectedVariant?.product_id?._id || product._id;
-      // Handle category_id which might be an object or string
-      const categoryIdRaw = selectedVariant?.product_id?.category_id || product.category_id;
-      const categoryId = categoryIdRaw?._id || categoryIdRaw?.toString() || categoryIdRaw;
+      const productId =
+        typeof selectedVariant?.product_id === "string"
+          ? selectedVariant.product_id
+          : selectedVariant?.product_id?._id || product._id;
+
+      // Handle category_id which might be an object or string (always from main product)
+      const categoryIdRaw = product.category_id;
+      const categoryId =
+        typeof categoryIdRaw === "string" ? categoryIdRaw : categoryIdRaw?._id;
 
       const items = [
         {
@@ -546,11 +551,14 @@ export function ProductDetails({
     setOfferLoading(true);
     setOfferError(null);
 
-    console.log("🔍 Fetching customer offers...", { phoneNumber, productId: product._id });
+    console.log("🔍 Fetching customer offers...", {
+      phoneNumber,
+      productId: product._id,
+    });
 
     try {
       const res = await fetch(
-        `/api/customer/offers?phone=${phoneNumber}&product_id=${product._id}`
+        `/api/customer/offers?phone=${phoneNumber}&product_id=${product._id}`,
       );
       const json = await res.json();
 
@@ -647,7 +655,7 @@ export function ProductDetails({
   };
 
   const handleCampaignProductSelection = (
-    campaignProduct: ProductCampaignProduct
+    campaignProduct: ProductCampaignProduct,
   ) => {
     setSelectedCampaignProduct(campaignProduct);
     // Update the current product being displayed if it's different
@@ -673,7 +681,7 @@ export function ProductDetails({
       !orderForm.agreeToTerms
     ) {
       toast.error(
-        "Please fill in all required fields and agree to terms and conditions."
+        "Please fill in all required fields and agree to terms and conditions.",
       );
       return;
     }
@@ -765,11 +773,13 @@ export function ProductDetails({
 
             // Use navigator.sendBeacon for reliable delivery during redirect
             const blob = new Blob(
-              [JSON.stringify({
-                phone: normalizedPhone,
-                offerIds: [appliedOffer.source_product_id],
-              })],
-              { type: "application/json" }
+              [
+                JSON.stringify({
+                  phone: normalizedPhone,
+                  offerIds: [appliedOffer.source_product_id],
+                }),
+              ],
+              { type: "application/json" },
             );
             navigator.sendBeacon("/api/customer/offers", blob);
             console.log("✅ Removed used offer before SSLCommerz redirect");
@@ -788,11 +798,13 @@ export function ProductDetails({
 
             // Use navigator.sendBeacon for reliable delivery during redirect
             const blob = new Blob(
-              [JSON.stringify({
-                phone: normalizedPhone,
-                offerIds: [appliedOffer.source_product_id],
-              })],
-              { type: "application/json" }
+              [
+                JSON.stringify({
+                  phone: normalizedPhone,
+                  offerIds: [appliedOffer.source_product_id],
+                }),
+              ],
+              { type: "application/json" },
             );
             navigator.sendBeacon("/api/customer/offers", blob);
             console.log("✅ Removed used offer before bkash redirect");
@@ -854,7 +866,9 @@ export function ProductDetails({
           if (data.offers && data.offers.length > 0) {
             // Encode offers data as base64 to pass via URL
             const offersData = JSON.stringify(data.offers);
-            const encodedOffers = btoa(unescape(encodeURIComponent(offersData)));
+            const encodedOffers = btoa(
+              unescape(encodeURIComponent(offersData)),
+            );
             window.location.href = `${successUrl}&offers=${encodedOffers}`;
           } else {
             window.location.href = successUrl;
@@ -899,7 +913,7 @@ export function ProductDetails({
                   <>
                     <img
                       src={getFullUrl(
-                        currentImages[selectedImage] || currentImages[0]
+                        currentImages[selectedImage] || currentImages[0],
                       )}
                       alt={product.title}
                       className="w-full h-full object-cover"
@@ -1002,8 +1016,8 @@ export function ProductDetails({
                     v.attributes?.some((attr) =>
                       attr.attribute_item_id?.item_name
                         ?.toLowerCase()
-                        .includes("color")
-                    )
+                        .includes("color"),
+                    ),
                   ) && (
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Color</Label>
@@ -1013,14 +1027,14 @@ export function ProductDetails({
                             v.attributes?.some((attr) =>
                               attr.attribute_item_id?.item_name
                                 ?.toLowerCase()
-                                .includes("color")
-                            )
+                                .includes("color"),
+                            ),
                           )
                           .map((variant) => {
                             const colorAttr = variant.attributes?.find((attr) =>
                               attr.attribute_item_id?.item_name
                                 ?.toLowerCase()
-                                .includes("color")
+                                .includes("color"),
                             );
                             const colorName =
                               colorAttr?.attribute_item_id?.item_name || "N/A";
@@ -1133,7 +1147,7 @@ export function ProductDetails({
                                 <p className="font-semibold text-sm">
                                   {formatPrice(
                                     variant.special_price ||
-                                      variant.regular_price
+                                      variant.regular_price,
                                   )}
                                 </p>
                               </div>
@@ -1190,7 +1204,7 @@ export function ProductDetails({
                                 <span className="font-semibold text-sm">
                                   {formatPrice(
                                     item.product_id.special_price ||
-                                      item.product_id.regular_price
+                                      item.product_id.regular_price,
                                   )}
                                 </span>
                                 {item.product_id.special_price &&
@@ -1198,7 +1212,7 @@ export function ProductDetails({
                                     item.product_id.regular_price && (
                                     <span className="text-xs text-muted-foreground line-through">
                                       {formatPrice(
-                                        item.product_id.regular_price
+                                        item.product_id.regular_price,
                                       )}
                                     </span>
                                   )}
@@ -1247,8 +1261,8 @@ export function ProductDetails({
                                   total +
                                   (item.product_id.special_price ||
                                     item.product_id.regular_price),
-                                0
-                              )
+                                0,
+                              ),
                             )}
                           </span>
                         </div>
@@ -1264,7 +1278,7 @@ export function ProductDetails({
                               total +
                               (item.product_id.special_price ||
                                 item.product_id.regular_price),
-                            0
+                            0,
                           ) && (
                           <div className="flex justify-between text-green-600 font-semibold">
                             <span>You Save:</span>
@@ -1275,8 +1289,8 @@ export function ProductDetails({
                                     total +
                                     (item.product_id.special_price ||
                                       item.product_id.regular_price),
-                                  0
-                                ) - currentPrice
+                                  0,
+                                ) - currentPrice,
                               )}
                             </span>
                           </div>
@@ -1317,7 +1331,7 @@ export function ProductDetails({
                         product.title
                       } - ${formatPrice(currentPrice)}\n${productUrl}`;
                       const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
-                        message
+                        message,
                       )}`;
                       window.open(whatsappUrl, "_blank");
                     }}
@@ -1372,9 +1386,9 @@ export function ProductDetails({
                     onClick={() => {
                       const productUrl = `${window.location.origin}/products/${product.slug}`;
                       const messengerUrl = `https://www.facebook.com/dialog/send?link=${encodeURIComponent(
-                        productUrl
+                        productUrl,
                       )}&app_id=YOUR_APP_ID&redirect_uri=${encodeURIComponent(
-                        productUrl
+                        productUrl,
                       )}`;
                       window.open(messengerUrl, "_blank");
                     }}
@@ -1398,7 +1412,7 @@ export function ProductDetails({
                             url: productUrl,
                           })
                           .catch((error) =>
-                            console.log("Error sharing:", error)
+                            console.log("Error sharing:", error),
                           );
                       } else {
                         // Use robust clipboard helper with fallback
