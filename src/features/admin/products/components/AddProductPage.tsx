@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
@@ -94,6 +95,8 @@ export default function AddProductPage({
       barcode: "",
       shipping_weight: "",
       type: "single",
+      payment_option: "no-payment",
+      partial_payment_amount: "",
       combo_items: [],
     },
   });
@@ -249,6 +252,16 @@ export default function AddProductPage({
           formData.append(key, value.toString());
         }
       });
+
+      // Explicitly ensure payment_option is included
+      if (data.payment_option) {
+        formData.set("payment_option", data.payment_option);
+      }
+
+      // Add partial_payment_amount only if payment option is partial-payment
+      if (data.payment_option === "partial-payment" && data.partial_payment_amount) {
+        formData.set("partial_payment_amount", data.partial_payment_amount.toString());
+      }
 
       // Add combo items if present
       if (data.type === "combo") {
@@ -794,7 +807,75 @@ export default function AddProductPage({
                       )}
                     />
                   </div>
-
+                  <FormField
+                    control={form.control}
+                    name="payment_option"
+                    render={({ field }) => (
+                      <FormItem className="space-y-3">
+                        <FormLabel>Payment Option</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex flex-col space-y-2"
+                          >
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="no-payment" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">
+                                No Payment - COD only, customer pays on delivery
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="full-payment" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">
+                                Full Payment - Customer pays full amount
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="partial-payment" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">
+                                Partial Payment - Customer can pay partial amount
+                              </FormLabel>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormDescription>
+                          Select the payment method for this product
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {form.watch("payment_option") === "partial-payment" && (
+                    <FormField
+                      control={form.control}
+                      name="partial_payment_amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Partial Payment Amount * (৳)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Enter partial payment amount"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            The amount customer needs to pay as advance/partial payment
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                   <div className="grid gap-4 ">
                     {/* <FormField
                       control={form.control}

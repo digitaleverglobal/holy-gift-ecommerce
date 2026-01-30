@@ -50,7 +50,8 @@ export async function POST(request: NextRequest) {
         if (
           key === "regular_price" ||
           key === "special_price" ||
-          key === "shipping_weight"
+          key === "shipping_weight" ||
+          key === "partial_payment_amount"
         ) {
           comboData[key] = parseFloat(value as string);
         } else if (key === "combo_items") {
@@ -60,6 +61,8 @@ export async function POST(request: NextRequest) {
         }
       }
     });
+
+    console.log("Combo data being saved:", comboData);
 
     // Connect to database
     await connectToDatabase();
@@ -134,6 +137,8 @@ export async function POST(request: NextRequest) {
       shipping_weight: comboData.shipping_weight,
       type: "combo",
       status: comboData.status || "active",
+      payment_option: comboData.payment_option || "no-payment",
+      partial_payment_amount: comboData.partial_payment_amount,
     };
 
     const createdComboProduct = await ProductModel.create(comboProductData);

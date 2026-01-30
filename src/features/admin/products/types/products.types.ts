@@ -16,6 +16,8 @@ export interface Product {
   type: "single" | "combo";
   status: "active" | "inactive";
   is_campaigned_product: boolean;
+  payment_option: "partial-payment" | "full-payment" | "no-payment";
+  partial_payment_amount?: number;
   created_at: string;
   updated_at: string;
 }

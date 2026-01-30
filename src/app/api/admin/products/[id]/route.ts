@@ -115,7 +115,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         if (
           key === "regular_price" ||
           key === "special_price" ||
-          key === "shipping_weight"
+          key === "shipping_weight" ||
+          key === "partial_payment_amount"
         ) {
           updateData[key] = value ? parseFloat(value as string) : undefined;
         } else if (key === "combo_items") {

@@ -283,6 +283,8 @@ export interface Product {
   rating: number;
   reviewCount: number;
   tags: string[];
+  payment_option?: "partial-payment" | "full-payment" | "no-payment";
+  partial_payment_amount?: number;
 }
 
 export const categories: Category[] = [

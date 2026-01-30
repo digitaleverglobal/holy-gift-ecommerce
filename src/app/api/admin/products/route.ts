@@ -291,7 +291,8 @@ export async function POST(request: NextRequest) {
       if (
         key === "regular_price" ||
         key === "special_price" ||
-        key === "shipping_weight"
+        key === "shipping_weight" ||
+        key === "partial_payment_amount"
       ) {
         productData[key] = value ? parseFloat(value as string) : undefined;
       } else if (key === "combo_items") {
@@ -305,6 +306,8 @@ export async function POST(request: NextRequest) {
         productData[key] = value;
       }
     });
+
+    console.log("Product data being saved:", productData);
 
     // Connect to database
     await connectToDatabase();
