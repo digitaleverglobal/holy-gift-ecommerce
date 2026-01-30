@@ -18,11 +18,11 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const session = await getServerAuthSession();
-  if (!session?.user) {
+  if (!session?.user || !session.user.email) {
     return <div className="p-4">Unauthorized</div>;
   }
   const userPermissions: string[] = await getUserPermissions(
-    session?.user?.email
+    session.user.email
   ).then((permission) => {
     if (permission.length > 0) {
       return permission.map((p) => p.permission_code);

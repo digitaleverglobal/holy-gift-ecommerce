@@ -1,5 +1,14 @@
 import mongoose, { type Document, Schema } from "mongoose";
 
+export interface IOfferProduct {
+  title: string;
+  description?: string;
+  offer_type: "percentage" | "value";
+  value: number;
+  validity?: number; // in hours
+  products: mongoose.Types.ObjectId[]; // Array of product IDs
+}
+
 export interface IProduct extends Document {
   _id: mongoose.Types.ObjectId;
   title: string;
@@ -20,6 +29,8 @@ export interface IProduct extends Document {
   is_campaigned_product: boolean;
   payment_option: "partial-payment" | "full-payment" | "no-payment";
   partial_payment_amount?: number;
+  is_add_to_cart: boolean;
+  offer_products?: IOfferProduct;
   created_at: Date;
   updated_at: Date;
 }
@@ -147,7 +158,40 @@ const productSchema = new Schema<IProduct>(
           }
           return true;
         },
-        message: "Partial payment amount is required when payment option is partial-payment",
+        message:
+          "Partial payment amount is required when payment option is partial-payment",
+      },
+    },
+    is_add_to_cart: {
+      type: Boolean,
+      default: false,
+    },
+    offer_products: {
+      title: {
+        type: String,
+        required: false,
+      },
+      description: {
+        type: String,
+        required: false,
+      },
+      offer_type: {
+        type: String,
+        enum: ["percentage", "value"],
+        required: false,
+      },
+      value: {
+        type: Number,
+        required: false,
+      },
+      validity: {
+        type: Number,
+        required: false,
+      },
+      products: {
+        type: [Schema.Types.ObjectId],
+        ref: "Product",
+        required: false,
       },
     },
   },
@@ -156,7 +200,7 @@ const productSchema = new Schema<IProduct>(
     toJSON: {
       virtuals: true,
     },
-  }
+  },
 );
 
 // Indexes

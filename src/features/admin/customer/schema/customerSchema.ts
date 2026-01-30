@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { IBlockInfo, ICustomerDoc } from "../types/customerType";
+import { IBlockInfo, ICustomerDoc, ICustomerOffer } from "../types/customerType";
 import { OrderModel } from "@/database/models";
 import { OrderLimiterSettingsModel } from "../../order-limit/schema/orderLimitSchema";
 
@@ -25,6 +25,35 @@ const BlockInfoSchema = new Schema<IBlockInfo>(
   },
   { _id: false }
 );
+
+// Customer Offer Schema
+const CustomerOfferSchema = new Schema<ICustomerOffer>(
+  {
+    title: { type: String, required: true },
+    description: { type: String },
+    offer_type: {
+      type: String,
+      enum: ["percentage", "value"],
+      required: true,
+    },
+    value: { type: Number, required: true },
+    validity: { type: Number }, // in hours
+    products: {
+      type: [Schema.Types.ObjectId],
+      ref: "Product",
+      required: true,
+    },
+    expires_at: { type: Date },
+    created_at: { type: Date, default: Date.now },
+    source_product_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+    },
+  },
+  { _id: false }
+);
+
 const CustomerSchema = new Schema<ICustomerDoc>(
   {
     name: { type: String },
@@ -45,6 +74,7 @@ const CustomerSchema = new Schema<ICustomerDoc>(
     district: { type: String },
 
     block_info: { type: BlockInfoSchema, default: () => ({}) },
+    offers: { type: [CustomerOfferSchema], default: [] },
   },
   { timestamps: true }
 );

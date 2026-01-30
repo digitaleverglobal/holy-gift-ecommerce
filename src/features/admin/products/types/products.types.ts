@@ -18,6 +18,8 @@ export interface Product {
   is_campaigned_product: boolean;
   payment_option: "partial-payment" | "full-payment" | "no-payment";
   partial_payment_amount?: number;
+  is_add_to_cart: boolean;
+  offer_products?: ProductOffer;
   created_at: string;
   updated_at: string;
 }
@@ -57,6 +59,15 @@ export interface ProductSummaryResponse {
   timestamp: string;
 }
 
+export interface ProductOffer {
+  title: string;
+  description?: string;
+  offer_type: "percentage" | "value";
+  value: number;
+  validity?: number; // in hours, optional
+  products: string[]; // array of product IDs (base products, not variants)
+}
+
 export interface CreateProductData {
   title: string;
   category_id: string;
@@ -74,6 +85,7 @@ export interface CreateProductData {
   type?: "single" | "combo" | "raw-material";
   status?: "active" | "inactive";
   combo_items?: { product_id: string }[];
+  offer_products?: ProductOffer;
 }
 
 export interface UpdateProductData {

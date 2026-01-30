@@ -820,8 +820,8 @@ export function searchProducts(query: string): Product[] {
       product.name.toLowerCase().includes(lowercaseQuery) ||
       product.description.toLowerCase().includes(lowercaseQuery) ||
       product.tags.some((tag: string) =>
-        tag.toLowerCase().includes(lowercaseQuery)
-      )
+        tag.toLowerCase().includes(lowercaseQuery),
+      ),
   );
 }
 

@@ -26,13 +26,23 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { ArrowLeft, Save, Package, Loader2, Upload, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Save,
+  Package,
+  Loader2,
+  Upload,
+  X,
+  ShoppingCart,
+} from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
 import JsBarcode from "jsbarcode";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
+import OfferProductsSelector from "./OfferProductsSelector";
 import {
   getProduct,
   updateProduct,
@@ -40,7 +50,11 @@ import {
   createComboItem,
   deleteComboItem,
 } from "../lib/api/productService";
-import { Product, UpdateProductData } from "../types/products.types";
+import {
+  Product,
+  UpdateProductData,
+  ProductOffer,
+} from "../types/products.types";
 import {
   getCategories,
   Category,
@@ -80,10 +94,13 @@ export default function EditProductPage({
   const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
   const [newImageFiles, setNewImageFiles] = useState<File[]>([]);
   const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [offerProducts, setOfferProducts] = useState<ProductOffer | undefined>(
+    undefined,
+  );
 
   const form = useForm<ProductFormInput>({
     resolver: zodResolver(
-      ProductValidation.productValidationSchema.omit({ images: true })
+      ProductValidation.productValidationSchema.omit({ images: true }),
     ),
     defaultValues: {
       title: "",
@@ -133,7 +150,7 @@ export default function EditProductPage({
       .toString()
       .padStart(3, "0");
     const generatedBarcode = `${titlePart}${timestamp.substring(
-      -6
+      -6,
     )}${randomPart}`;
 
     form.setValue("barcode", generatedBarcode);
@@ -171,7 +188,7 @@ export default function EditProductPage({
 
   // Fetch combo items if product is a combo type
   const fetchComboItems = async (
-    productId: string
+    productId: string,
   ): Promise<{ product_id: string }[]> => {
     if (!productId) return [];
 
@@ -228,6 +245,11 @@ export default function EditProductPage({
             fetchedComboItems = await fetchComboItems(foundProduct._id);
           }
 
+          // Set offer products if exists
+          if (foundProduct.offer_products) {
+            setOfferProducts(foundProduct.offer_products);
+          }
+
           // Update form with product data
           form.reset({
             title: foundProduct.title,
@@ -255,7 +277,9 @@ export default function EditProductPage({
             shipping_weight: foundProduct.shipping_weight?.toString() || "",
             type: foundProduct.type || "single",
             payment_option: foundProduct.payment_option || "no-payment",
-            partial_payment_amount: foundProduct.partial_payment_amount?.toString() || "",
+            partial_payment_amount:
+              foundProduct.partial_payment_amount?.toString() || "",
+            is_add_to_cart: foundProduct.is_add_to_cart || false,
             combo_items: fetchedComboItems,
           });
         } else {
@@ -277,7 +301,7 @@ export default function EditProductPage({
   // Helper function to update combo items
   const updateComboItems = async (
     data: ProductFormInput,
-    productId: string
+    productId: string,
   ) => {
     try {
       // Get current combo items
@@ -289,7 +313,7 @@ export default function EditProductPage({
 
       // Get current product IDs
       const currentProductIds = currentComboItems.map(
-        (item: any) => item.product_id._id || item.product_id
+        (item: any) => item.product_id._id || item.product_id,
       );
 
       // Get new product IDs
@@ -303,7 +327,7 @@ export default function EditProductPage({
 
       // Find items to add (in new but not in current)
       const itemsToAdd = newProductIds.filter(
-        (productId) => !currentProductIds.includes(productId)
+        (productId) => !currentProductIds.includes(productId),
       );
 
       // Remove items
@@ -325,7 +349,7 @@ export default function EditProductPage({
         } catch (error) {
           console.error(
             `Failed to create combo item for product ${productIdToAdd}:`,
-            error
+            error,
           );
         }
       }
@@ -368,7 +392,10 @@ export default function EditProductPage({
       formData.append("type", data.type);
       if (data.payment_option)
         formData.append("payment_option", data.payment_option);
-      if (data.payment_option === "partial-payment" && data.partial_payment_amount)
+      if (
+        data.payment_option === "partial-payment" &&
+        data.partial_payment_amount
+      )
         formData.append("partial_payment_amount", data.partial_payment_amount);
 
       // Add existing images to keep
@@ -382,6 +409,14 @@ export default function EditProductPage({
       // Add combo items if applicable
       if (data.type === "combo" && data.combo_items) {
         formData.append("combo_items", JSON.stringify(data.combo_items));
+      }
+
+      // Add offer products if present
+      if (offerProducts) {
+        formData.append("offer_products", JSON.stringify(offerProducts));
+      } else {
+        // Explicitly remove offer_products if cleared
+        formData.append("offer_products", JSON.stringify(null));
       }
 
       // Send FormData to API
@@ -405,7 +440,7 @@ export default function EditProductPage({
     } catch (error) {
       console.error("Error updating product:", error);
       toast.error(
-        error instanceof Error ? error.message : "Failed to update product"
+        error instanceof Error ? error.message : "Failed to update product",
       );
     } finally {
       setIsLoading(false);
@@ -559,7 +594,7 @@ export default function EditProductPage({
                                 className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                                 onClick={() => {
                                   const newExisting = existingImages.filter(
-                                    (_, i) => i !== index
+                                    (_, i) => i !== index,
                                   );
                                   setExistingImages(newExisting);
                                 }}
@@ -596,7 +631,7 @@ export default function EditProductPage({
                                 className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                                 onClick={() => {
                                   setNewImageFiles(
-                                    newImageFiles.filter((_, i) => i !== index)
+                                    newImageFiles.filter((_, i) => i !== index),
                                   );
                                 }}
                               >
@@ -680,7 +715,9 @@ export default function EditProductPage({
                                 }
                                 onSelectionChange={(productIds) => {
                                   field.onChange(
-                                    productIds.map((id) => ({ product_id: id }))
+                                    productIds.map((id) => ({
+                                      product_id: id,
+                                    })),
                                   );
                                 }}
                                 excludeId={product?._id}
@@ -694,6 +731,13 @@ export default function EditProductPage({
                   </CardContent>
                 </Card>
               )}
+
+              {/* Offer Products Section - Optional */}
+              <OfferProductsSelector
+                value={offerProducts}
+                onChange={setOfferProducts}
+                excludeId={product?._id}
+              />
 
               {/* Pricing */}
               <Card>
@@ -794,7 +838,8 @@ export default function EditProductPage({
                                 <RadioGroupItem value="partial-payment" />
                               </FormControl>
                               <FormLabel className="font-normal cursor-pointer">
-                                Partial Payment - Customer can pay partial amount
+                                Partial Payment - Customer can pay partial
+                                amount
                               </FormLabel>
                             </FormItem>
                           </RadioGroup>
@@ -824,7 +869,8 @@ export default function EditProductPage({
                             />
                           </FormControl>
                           <FormDescription>
-                            The amount customer needs to pay as advance/partial payment
+                            The amount customer needs to pay as advance/partial
+                            payment
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -984,6 +1030,31 @@ export default function EditProductPage({
                           </SelectContent>
                         </Select>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="is_add_to_cart"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="flex items-center gap-2">
+                            <ShoppingCart className="h-4 w-4" />
+                            Enable Add to Cart
+                          </FormLabel>
+                          <FormDescription>
+                            Show &quot;Add to Cart&quot; button on product cards
+                            for this product
+                          </FormDescription>
+                        </div>
                       </FormItem>
                     )}
                   />

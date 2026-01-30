@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+// Offer products schema
+const productOfferSchema = z
+  .object({
+    title: z.string().min(1, "Offer title is required"),
+    description: z.string().optional(),
+    offer_type: z.enum(["percentage", "value"]),
+    value: z.number().min(0, "Offer value must be at least 0"),
+    validity: z.number().optional(), // in hours
+    products: z
+      .array(z.string())
+      .min(1, "At least one product must be selected"),
+  })
+  .optional();
+
 // Product validation schema for form inputs
 const productValidationSchema = z
   .object({
@@ -20,13 +34,15 @@ const productValidationSchema = z
     type: z.enum(["single", "combo", "raw-material"]),
     payment_option: z.enum(["partial-payment", "full-payment", "no-payment"]),
     partial_payment_amount: z.string().optional(),
+    is_add_to_cart: z.boolean().optional(),
     combo_items: z
       .array(
         z.object({
           product_id: z.string(),
-        })
+        }),
       )
       .optional(),
+    offer_products: productOfferSchema,
   })
   .refine(
     (data) => {
@@ -39,20 +55,23 @@ const productValidationSchema = z
     {
       message: "Combo products must have at least one product selected",
       path: ["combo_items"],
-    }
+    },
   )
   .refine(
     (data) => {
       // If payment option is partial-payment, partial_payment_amount is required
       if (data.payment_option === "partial-payment") {
-        return data.partial_payment_amount && parseFloat(data.partial_payment_amount) > 0;
+        return (
+          data.partial_payment_amount &&
+          parseFloat(data.partial_payment_amount) > 0
+        );
       }
       return true;
     },
     {
       message: "Partial payment amount is required and must be greater than 0",
       path: ["partial_payment_amount"],
-    }
+    },
   );
 
 export const createProductSchema = z
@@ -77,7 +96,7 @@ export const createProductSchema = z
       .min(1, "Slug is required")
       .regex(
         /^[a-z0-9-]+$/,
-        "Slug can only contain lowercase letters, numbers, and hyphens"
+        "Slug can only contain lowercase letters, numbers, and hyphens",
       )
       .optional(),
     SKU: z
@@ -97,11 +116,14 @@ export const createProductSchema = z
       .optional(),
     type: z.enum(["single", "combo", "raw-material"]).default("single"),
     status: z.enum(["active", "inactive"]).default("active"),
-    payment_option: z.enum(["partial-payment", "full-payment", "no-payment"]).default("no-payment"),
+    payment_option: z
+      .enum(["partial-payment", "full-payment", "no-payment"])
+      .default("no-payment"),
     partial_payment_amount: z
       .number()
       .min(0, "Partial payment amount must be at least 0")
       .optional(),
+    is_add_to_cart: z.boolean().optional().default(false),
   })
   .refine(
     (data) => {
@@ -113,20 +135,23 @@ export const createProductSchema = z
     {
       message: "Special price must be less than regular price",
       path: ["special_price"],
-    }
+    },
   )
   .refine(
     (data) => {
       // If payment option is partial-payment, partial_payment_amount is required
       if (data.payment_option === "partial-payment") {
-        return data.partial_payment_amount !== undefined && data.partial_payment_amount > 0;
+        return (
+          data.partial_payment_amount !== undefined &&
+          data.partial_payment_amount > 0
+        );
       }
       return true;
     },
     {
       message: "Partial payment amount is required and must be greater than 0",
       path: ["partial_payment_amount"],
-    }
+    },
   );
 
 export const updateProductSchema = createProductSchema.partial();

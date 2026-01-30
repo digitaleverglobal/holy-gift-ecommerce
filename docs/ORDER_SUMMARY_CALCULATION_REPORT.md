@@ -6,6 +6,7 @@
 ---
 
 ## Table of Contents
+
 1. [Overview](#overview)
 2. [Frontend Calculation Flow](#frontend-calculation-flow)
 3. [Backend Validation & Processing](#backend-validation--processing)
@@ -20,6 +21,7 @@
 ## Overview
 
 The order summary calculation is a multi-layer process that involves:
+
 - **Frontend**: Real-time calculation and display
 - **Backend API**: Validation and final computation
 - **Database**: Persisting the calculated values
@@ -31,6 +33,7 @@ The order summary calculation is a multi-layer process that involves:
 ### 1. **ProductDetails Component** (`ProductDetails.tsx`)
 
 #### Base Price Calculation
+
 ```typescript
 // Current price depends on campaign or variant
 const currentPrice = useMemo(() => {
@@ -47,17 +50,20 @@ const currentPrice = useMemo(() => {
 ```
 
 **Conditions Considered:**
+
 - ✅ Active campaign pricing (if product is in campaign)
 - ✅ Variant special price (discount price)
 - ✅ Variant regular price
 - ✅ Product base regular price (fallback)
 
 #### Total Price Calculation
+
 ```typescript
 const totalPrice = currentPrice * quantity;
 ```
 
 **Simple Formula:**
+
 ```
 Total Price = Current Price × Quantity
 ```
@@ -67,16 +73,18 @@ Total Price = Current Price × Quantity
 ### 2. **OrderForm Component** (`OrderForm.tsx`)
 
 #### Delivery Charge Calculation
+
 ```typescript
 const selectedDeliveryAmount = useMemo(() => {
   const match = deliveryOptions.find(
-    (d) => d.location === orderForm.courierOption
+    (d) => d.location === orderForm.courierOption,
   );
   return match ? match.amount : 0;
 }, [deliveryOptions, orderForm.courierOption]);
 ```
 
 **Conditions:**
+
 - Fetched from API (`/api/delivery-charge`)
 - Stored in `DeliveryChargeModel`
 - User selects location:
@@ -84,6 +92,7 @@ const selectedDeliveryAmount = useMemo(() => {
   - `outside_dhaka` → typically ৳120
 
 #### Subtotal with Coupon Discount
+
 ```typescript
 const totalWithDelivery = useMemo(() => {
   const basePrice = discountedSubtotal || totalPrice;
@@ -92,6 +101,7 @@ const totalWithDelivery = useMemo(() => {
 ```
 
 **Formula:**
+
 ```
 Subtotal = Total Price (before delivery)
 Discounted Subtotal = Subtotal - Coupon Discount Amount
@@ -99,33 +109,35 @@ Total with Delivery = Discounted Subtotal + Delivery Charge
 ```
 
 #### Payment Gateway Calculation
+
 ```typescript
 const payableNow = useMemo(() => {
   if (!selectedGateway) return 0;
   const full = calculatedFinalTotal;
-  
+
   if (selectedGateway.type === "cod") return 0;
-  
+
   const opt = selectedGateway.charge_option;
-  
+
   if (!opt || opt === "full_payment") return full;
-  
+
   if (opt === "delivery_charge_only") return selectedDeliveryAmount;
-  
+
   if (opt === "percentage") {
     const p = Math.max(0, Math.min(100, selectedGateway.percentage_value || 0));
     return Math.round((full * p) / 100);
   }
-  
+
   if (opt === "fixed_amount") {
     return Math.min(full, Math.max(0, selectedGateway.fixed_amount || 0));
   }
-  
+
   return full;
 }, [selectedGateway, calculatedFinalTotal, selectedDeliveryAmount]);
 ```
 
 **Gateway Options:**
+
 1. **COD (Cash on Delivery)**: Pay nothing now
 2. **Full Payment**: Pay entire amount
 3. **Delivery Charge Only**: Pay only delivery fee
@@ -133,6 +145,7 @@ const payableNow = useMemo(() => {
 5. **Fixed Amount**: Pay specific fixed amount
 
 #### Due on Delivery
+
 ```typescript
 const dueOnDelivery = useMemo(() => {
   if (!selectedGateway) return 0;
@@ -144,6 +157,7 @@ const dueOnDelivery = useMemo(() => {
 ```
 
 **Formula:**
+
 ```
 Due on Delivery = Total Amount - Payable Now
 ```
@@ -155,6 +169,7 @@ Due on Delivery = Total Amount - Payable Now
 ### API Endpoint: `/api/order` (`route.ts`)
 
 #### Step 1: Fetch Gateway & Delivery Settings
+
 ```typescript
 // Resolve payment gateway by type
 const gateway = await PaymentGatewayModel.findOne({
@@ -170,6 +185,7 @@ const delivery = await DeliveryChargeModel.findOne({
 ```
 
 #### Step 2: Calculate Subtotal from Items
+
 ```typescript
 const shipping_charge = Number(delivery.amount || 0);
 const computedSubtotal = payload.items.reduce((total, item) => {
@@ -179,23 +195,26 @@ const subtotal = Math.max(computedSubtotal, Number(payload.subtotal || 0));
 ```
 
 **Backend ensures:**
+
 - Uses computed value from items
 - Compares with frontend-provided subtotal
 - Uses the maximum to prevent manipulation
 
 #### Step 3: Calculate Grand Total
+
 ```typescript
 const grand_total = Math.max(0, subtotal + shipping_charge);
 ```
 
 #### Step 4: Calculate Advance Payment
+
 ```typescript
 let advance_payment = 0;
 if (gateway.type === "cod") {
   advance_payment = 0;
 } else {
   const opt = gateway.charge_option;
-  
+
   if (!opt || opt === "full_payment") {
     advance_payment = grand_total;
   } else if (opt === "delivery_charge_only") {
@@ -204,12 +223,16 @@ if (gateway.type === "cod") {
     const p = Math.max(0, Math.min(100, Number(gateway.percentage_value || 0)));
     advance_payment = Math.round((grand_total * p) / 100);
   } else if (opt === "fixed_amount") {
-    advance_payment = Math.max(0, Math.min(grand_total, Number(gateway.fixed_amount || 0)));
+    advance_payment = Math.max(
+      0,
+      Math.min(grand_total, Number(gateway.fixed_amount || 0)),
+    );
   }
 }
 ```
 
 #### Step 5: Handle Coupon Discount
+
 ```typescript
 // Validate coupon
 const coupon = await CouponModel.findById(payload.coupon_id);
@@ -237,10 +260,14 @@ couponData = {
 ```
 
 #### Step 6: Calculate Final Due Amount
+
 ```typescript
 const discount_amount = 0; // No regular discount currently
 const coupon_discount_amount = couponData?.coupon_discount_amount || 0;
-const due_amount = Math.max(0, grand_total - discount_amount - coupon_discount_amount);
+const due_amount = Math.max(
+  0,
+  grand_total - discount_amount - coupon_discount_amount,
+);
 ```
 
 ---
@@ -257,7 +284,7 @@ const due_amount = Math.max(0, grand_total - discount_amount - coupon_discount_a
   district: String,
   thana: String,
   delivery_location: "inside_dhaka" | "outside_dhaka",
-  
+
   // Financial Fields
   shipping_charge: Number,           // Delivery fee
   subtotal: Number,                  // Items total before shipping
@@ -267,24 +294,24 @@ const due_amount = Math.max(0, grand_total - discount_amount - coupon_discount_a
   advance_payment: Number,           // Amount paid upfront
   due_amount: Number,                // Amount due on delivery
   paid_amount: Number,               // Total amount paid (tracks partial payments)
-  
+
   // Coupon Fields
   coupon_id: ObjectId,
   coupon_code: String,
   coupon_discount_type: "percentage" | "amount",
   coupon_discount_amount: Number,    // Actual discount applied
   coupon_amount: Number,             // Coupon value/amount
-  
+
   // Payment
   payment_method: ObjectId,          // Reference to PaymentGatewayModel
   payment_status: "unpaid" | "partial" | "paid" | "refunded",
   transaction_id: String,
-  
+
   // Status
   order_status: String,
   payment_gateway_data: Object,
   payment_details: Object,
-  
+
   // Timestamps
   createdAt: Date,
   updatedAt: Date
@@ -357,13 +384,13 @@ const due_amount = Math.max(0, grand_total - discount_amount - coupon_discount_a
 
 2. Order Subtotal = Sum of all Item Subtotals
 
-3. Coupon Discount Amount = 
+3. Coupon Discount Amount =
    - If discount_type === "percentage":
      Subtotal × (discount_value / 100)
      (capped at maximum_discount_amount)
    - If discount_type === "amount":
      discount_value
-     
+
 4. Discounted Subtotal = Subtotal - Coupon Discount Amount
 
 5. Grand Total = Discounted Subtotal + Shipping Charge
@@ -407,18 +434,21 @@ const due_amount = Math.max(0, grand_total - discount_amount - coupon_discount_a
 ### Gateway Charge Options
 
 **1. Full Payment**
+
 ```typescript
-advance_payment = grand_total
-due_amount = 0
+advance_payment = grand_total;
+due_amount = 0;
 ```
 
 **2. Delivery Charge Only**
+
 ```typescript
-advance_payment = shipping_charge
-due_amount = grand_total - shipping_charge
+advance_payment = shipping_charge;
+due_amount = grand_total - shipping_charge;
 ```
 
 **3. Percentage Payment**
+
 ```typescript
 advance_payment = grand_total × (percentage_value / 100)
 due_amount = grand_total - advance_payment
@@ -429,6 +459,7 @@ due_amount = ৳700
 ```
 
 **4. Fixed Amount**
+
 ```typescript
 advance_payment = min(grand_total, fixed_amount)
 due_amount = grand_total - advance_payment
@@ -468,10 +499,11 @@ Response: {
 ### Discount Calculation
 
 **Percentage Discount:**
+
 ```typescript
 if (discount_type === "percentage") {
   calculated_discount = (order_total × discount_value) / 100;
-  
+
   // Apply maximum cap
   final_discount = Math.min(calculated_discount, maximum_discount_amount);
 }
@@ -482,6 +514,7 @@ final_discount = min(200, 500) = ৳200
 ```
 
 **Fixed Amount Discount:**
+
 ```typescript
 if (discount_type === "amount") {
   final_discount = discount_value;
@@ -504,6 +537,7 @@ final_discount = ৳100
 ## Complete Example
 
 ### Scenario
+
 - **Product**: Premium Headphones
 - **Unit Price**: ৳2,500
 - **Quantity**: 2
@@ -514,42 +548,50 @@ final_discount = ৳100
 ### Step-by-Step Calculation
 
 #### 1. Item Subtotal
+
 ```
 Item Subtotal = ৳2,500 × 2 = ৳5,000
 ```
 
 #### 2. Order Subtotal
+
 ```
 Order Subtotal = ৳5,000
 ```
 
 #### 3. Coupon Discount
+
 ```
 Discount = 5,000 × 20% = ৳1,000
 Capped at max = min(1,000, 500) = ৳500
 ```
 
 #### 4. Discounted Subtotal
+
 ```
 Discounted Subtotal = ৳5,000 - ৳500 = ৳4,500
 ```
 
 #### 5. Delivery Charge
+
 ```
 Outside Dhaka = ৳120
 ```
 
 #### 6. Grand Total
+
 ```
 Grand Total = ৳4,500 + ৳120 = ৳4,620
 ```
 
 #### 7. Advance Payment (30%)
+
 ```
 Advance Payment = ৳4,620 × 30% = ৳1,386
 ```
 
 #### 8. Due on Delivery
+
 ```
 Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 ```
@@ -582,6 +624,7 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 ## Key Conditions & Business Rules
 
 ### Frontend Conditions
+
 1. ✅ Campaign pricing takes precedence over regular pricing
 2. ✅ Variant special price overrides regular price
 3. ✅ Delivery charge based on user's selected location
@@ -590,6 +633,7 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 6. ✅ Real-time calculation as user changes quantity
 
 ### Backend Conditions
+
 1. ✅ Phone number must be valid Bangladeshi number (01XXXXXXXXX)
 2. ✅ Address must be at least 5 characters
 3. ✅ District and Thana are required
@@ -606,6 +650,7 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 10. ✅ Success rate blocking (if enabled)
 
 ### Database Integrity
+
 1. ✅ All monetary values stored as Numbers
 2. ✅ References use ObjectId for relationships
 3. ✅ Timestamps automatically managed
@@ -618,17 +663,20 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 ## Files Involved
 
 ### Frontend
+
 - `src/features/client/product/components/ProductDetails.tsx`
 - `src/features/client/product/components/OrderForm.tsx`
 - `src/features/client/product/lib/mock-data.ts`
 
 ### Backend
+
 - `src/app/api/order/route.ts`
 - `src/app/api/coupons/validate/route.ts`
 - `src/app/api/delivery-charge/route.ts`
 - `src/app/api/gateway/route.ts`
 
 ### Database Models
+
 - `src/features/admin/orders/schema/orderSchema.ts`
 - `src/features/admin/gateway/schema/paymentGatewayModel.ts`
 - `src/features/admin/deliveryPartners/schema/deliveryChargeSchema.ts`
@@ -636,6 +684,7 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 - `src/features/admin/customer/schema/customerSchema.ts`
 
 ### Types
+
 - `src/features/admin/products/types/products.types.ts`
 - `src/features/admin/orders/types/orderType.ts`
 
@@ -644,6 +693,7 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 ## Product Payment Options (New Feature)
 
 ### Schema Addition
+
 ```typescript
 // Product Schema
 {
@@ -655,16 +705,19 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 ### Payment Option Logic
 
 **1. No Payment**
+
 - Product is free or payment is handled in-store
 - No advance payment required
 - `advance_payment = 0`
 
 **2. Full Payment**
+
 - Customer must pay complete amount
 - Overrides gateway settings
 - `advance_payment = grand_total`
 
 **3. Partial Payment**
+
 - Customer pays fixed amount specified in product
 - `advance_payment = product.partial_payment_amount`
 - Remaining amount collected on delivery
@@ -672,11 +725,13 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 ### Implementation Considerations
 
 **Frontend:**
+
 - Display payment option on product details
 - Show partial payment amount if applicable
 - Update order summary based on product's payment_option
 
 **Backend:**
+
 - Validate partial_payment_amount exists when payment_option is "partial-payment"
 - Override gateway calculation if product has specific payment requirements
 - Store payment_option in order for reference
@@ -686,13 +741,15 @@ Due on Delivery = ৳4,620 - ৳1,386 = ৳3,234
 ## Summary
 
 The order calculation system is **multi-layered** with:
+
 - **Frontend**: Real-time user feedback
 - **Backend**: Security and validation
 - **Database**: Persistence and integrity
 
 All calculations follow **strict business rules** to ensure:
+
 - ✅ Accurate pricing
-- ✅ Fraud prevention  
+- ✅ Fraud prevention
 - ✅ Coupon validity
 - ✅ Payment gateway compliance
 - ✅ Data integrity

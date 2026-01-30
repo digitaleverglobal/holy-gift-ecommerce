@@ -20,7 +20,7 @@ import { getFullUrl } from "@/lib/uploadToCloud";
 import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
 
 interface SidebarProps {
-  user: IUserSession;
+  user: Partial<IUserSession> & { _id: string };
   isMobileOpen?: boolean;
   onMobileClose?: () => void;
   siteConfig?: ISiteConfig | null;

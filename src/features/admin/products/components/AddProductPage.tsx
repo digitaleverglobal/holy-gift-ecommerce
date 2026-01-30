@@ -36,14 +36,17 @@ import {
   X,
   RefreshCw,
   BarChart3,
+  ShoppingCart,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
+import OfferProductsSelector from "./OfferProductsSelector";
 import { createProduct, createComboProduct } from "../lib/api/productService";
-import { CreateProductData } from "../types/products.types";
+import { CreateProductData, ProductOffer } from "../types/products.types";
 import { getCategories } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
 import { Category } from "../../categories/lib/api/categoryService";
@@ -75,6 +78,9 @@ export default function AddProductPage({
   const [files, setFiles] = useState<File[]>([]);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
+  const [offerProducts, setOfferProducts] = useState<ProductOffer | undefined>(
+    undefined,
+  );
   const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const form = useForm<ProductInput>({
@@ -97,6 +103,7 @@ export default function AddProductPage({
       type: "single",
       payment_option: "no-payment",
       partial_payment_amount: "",
+      is_add_to_cart: false,
       combo_items: [],
     },
   });
@@ -259,8 +266,14 @@ export default function AddProductPage({
       }
 
       // Add partial_payment_amount only if payment option is partial-payment
-      if (data.payment_option === "partial-payment" && data.partial_payment_amount) {
-        formData.set("partial_payment_amount", data.partial_payment_amount.toString());
+      if (
+        data.payment_option === "partial-payment" &&
+        data.partial_payment_amount
+      ) {
+        formData.set(
+          "partial_payment_amount",
+          data.partial_payment_amount.toString(),
+        );
       }
 
       // Add combo items if present
@@ -270,6 +283,11 @@ export default function AddProductPage({
           return;
         }
         formData.append("combo_items", JSON.stringify(data.combo_items));
+      }
+
+      // Add offer products if present
+      if (offerProducts) {
+        formData.append("offer_products", JSON.stringify(offerProducts));
       }
 
       // Add image files
@@ -310,6 +328,7 @@ export default function AddProductPage({
       // Reset form and files
       form.reset();
       setFiles([]);
+      setOfferProducts(undefined);
       setStep("variants");
     } catch (error: any) {
       console.error("Error creating product:", error?.response?.data);
@@ -568,6 +587,13 @@ export default function AddProductPage({
                 </Card>
               )}
 
+              {/* Offer Products Section - Optional */}
+              <OfferProductsSelector
+                value={offerProducts}
+                onChange={setOfferProducts}
+                excludeId={createdProductId || undefined}
+              />
+
               <Card>
                 <CardContent className="pt-4">
                   <div className="space-y-4 grid sm:grid-cols-2 gap-4">
@@ -752,6 +778,31 @@ export default function AddProductPage({
                       </FormItem>
                     )}
                   />
+
+                  <FormField
+                    control={form.control}
+                    name="is_add_to_cart"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="flex items-center gap-2">
+                            <ShoppingCart className="h-4 w-4" />
+                            Enable Add to Cart
+                          </FormLabel>
+                          <FormDescription>
+                            Show &quot;Add to Cart&quot; button on product cards
+                            for this product
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
               </Card>
 
@@ -840,7 +891,8 @@ export default function AddProductPage({
                                 <RadioGroupItem value="partial-payment" />
                               </FormControl>
                               <FormLabel className="font-normal cursor-pointer">
-                                Partial Payment - Customer can pay partial amount
+                                Partial Payment - Customer can pay partial
+                                amount
                               </FormLabel>
                             </FormItem>
                           </RadioGroup>
@@ -869,7 +921,8 @@ export default function AddProductPage({
                             />
                           </FormControl>
                           <FormDescription>
-                            The amount customer needs to pay as advance/partial payment
+                            The amount customer needs to pay as advance/partial
+                            payment
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
