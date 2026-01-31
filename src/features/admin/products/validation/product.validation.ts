@@ -32,6 +32,8 @@ const productValidationSchema = z
     barcode: z.string().optional(),
     shipping_weight: z.string().optional(),
     type: z.enum(["single", "combo", "raw-material"]),
+    payment_option: z.enum(["partial-payment", "full-payment", "no-payment"]),
+    partial_payment_amount: z.string().optional(),
     is_add_to_cart: z.boolean().optional(),
     combo_items: z
       .array(
@@ -53,6 +55,22 @@ const productValidationSchema = z
     {
       message: "Combo products must have at least one product selected",
       path: ["combo_items"],
+    },
+  )
+  .refine(
+    (data) => {
+      // If payment option is partial-payment, partial_payment_amount is required
+      if (data.payment_option === "partial-payment") {
+        return (
+          data.partial_payment_amount &&
+          parseFloat(data.partial_payment_amount) > 0
+        );
+      }
+      return true;
+    },
+    {
+      message: "Partial payment amount is required and must be greater than 0",
+      path: ["partial_payment_amount"],
     },
   );
 
@@ -98,6 +116,13 @@ export const createProductSchema = z
       .optional(),
     type: z.enum(["single", "combo", "raw-material"]).default("single"),
     status: z.enum(["active", "inactive"]).default("active"),
+    payment_option: z
+      .enum(["partial-payment", "full-payment", "no-payment"])
+      .default("no-payment"),
+    partial_payment_amount: z
+      .number()
+      .min(0, "Partial payment amount must be at least 0")
+      .optional(),
     is_add_to_cart: z.boolean().optional().default(false),
   })
   .refine(
@@ -110,6 +135,22 @@ export const createProductSchema = z
     {
       message: "Special price must be less than regular price",
       path: ["special_price"],
+    },
+  )
+  .refine(
+    (data) => {
+      // If payment option is partial-payment, partial_payment_amount is required
+      if (data.payment_option === "partial-payment") {
+        return (
+          data.partial_payment_amount !== undefined &&
+          data.partial_payment_amount > 0
+        );
+      }
+      return true;
+    },
+    {
+      message: "Partial payment amount is required and must be greater than 0",
+      path: ["partial_payment_amount"],
     },
   );
 

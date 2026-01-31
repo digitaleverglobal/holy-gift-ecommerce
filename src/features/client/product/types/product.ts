@@ -128,9 +128,19 @@ export interface IOrderFormProps {
   onRemoveOffer?: () => void;
   offerDiscountAmount?: number;
   currentProductId?: string;
+  // Product payment configuration
+  productPaymentOption?: "partial-payment" | "full-payment" | "no-payment";
+  productPartialPaymentAmount?: number;
   // Checkout mode props (for cart items)
   isCheckoutMode?: boolean;
   cartItems?: any[];
+  cartProductIds?: string; // Comma-separated product IDs for cart
+  cartPaymentConfigs?: Array<{
+    payment_option: string;
+    partial_payment_amount: number;
+    quantity: number;
+    unit_price: number;
+  }>;
 }
 
 export interface Product {

@@ -4,7 +4,6 @@ import {
   getAttributes,
 } from "@/features/admin/attributes/lib/api/getAttributeServer";
 import React from "react";
-import { AccessWrapperNew } from "@/features/admin/permission/components/AccessWrapperNew";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";

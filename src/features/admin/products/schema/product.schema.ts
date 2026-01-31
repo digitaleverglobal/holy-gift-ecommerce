@@ -27,6 +27,8 @@ export interface IProduct extends Document {
   type: "single" | "combo" | "raw-material";
   status: "active" | "inactive";
   is_campaigned_product: boolean;
+  payment_option: "partial-payment" | "full-payment" | "no-payment";
+  partial_payment_amount?: number;
   is_add_to_cart: boolean;
   offer_products?: IOfferProduct;
   created_at: Date;
@@ -136,6 +138,30 @@ const productSchema = new Schema<IProduct>(
       type: Boolean,
       default: false,
     },
+    payment_option: {
+      type: String,
+      enum: {
+        values: ["partial-payment", "full-payment", "no-payment"],
+        message:
+          "Payment option must be either partial-payment, full-payment, or no-payment",
+      },
+      default: "no-payment",
+    },
+    partial_payment_amount: {
+      type: Number,
+      min: [0, "Partial payment amount must be at least 0"],
+      validate: {
+        validator: function (value: number) {
+          // If payment option is partial-payment, this field is required
+          if (this.payment_option === "partial-payment") {
+            return value !== undefined && value !== null && value > 0;
+          }
+          return true;
+        },
+        message:
+          "Partial payment amount is required when payment option is partial-payment",
+      },
+    },
     is_add_to_cart: {
       type: Boolean,
       default: false,
@@ -207,5 +233,9 @@ productSchema.pre("save", function (next) {
 });
 
 // Prevent duplicate model compilation
-export const ProductModel =
-  mongoose.models.Product || mongoose.model<IProduct>("Product", productSchema);
+// Delete cached model to ensure schema changes are picked up
+if (mongoose.models.Product) {
+  delete mongoose.models.Product;
+}
+
+export const ProductModel = mongoose.model<IProduct>("Product", productSchema);

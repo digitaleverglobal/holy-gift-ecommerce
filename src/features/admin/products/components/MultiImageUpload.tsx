@@ -22,7 +22,7 @@ interface MultiImageUploadProps {
 export function MultiImageUpload({
   images,
   onChange,
-  maxImages = 6,
+  maxImages = 30,
   id = "image-upload",
 }: MultiImageUploadProps) {
   const handleFileUpload = (files: FileList | null) => {
@@ -33,7 +33,7 @@ export function MultiImageUpload({
 
     if (filesToUpload.length === 0) {
       toast.error(
-        `You can only upload ${maxImages} images. Please remove some images first.`
+        `You can only upload ${maxImages} images. Please remove some images first.`,
       );
       return;
     }
@@ -78,7 +78,7 @@ export function MultiImageUpload({
 
       onChange(items);
     },
-    [images, onChange]
+    [images, onChange],
   );
 
   // Helper to get image URL for display

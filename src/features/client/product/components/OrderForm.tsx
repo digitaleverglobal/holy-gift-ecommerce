@@ -71,9 +71,14 @@ export function OrderForm({
   onRemoveOffer,
   offerDiscountAmount,
   currentProductId,
+  // Product payment configuration
+  productPaymentOption,
+  productPartialPaymentAmount,
   // Checkout mode
   isCheckoutMode = false,
   cartItems = [],
+  cartProductIds,
+  cartPaymentConfigs,
 }: IOrderFormProps) {
   const [deliveryOptions, setDeliveryOptions] = useState<IDeliveryCharge[]>([]);
   const [loadingCharges, setLoadingCharges] = useState(false);
@@ -127,7 +132,15 @@ export function OrderForm({
       setLoadingGateways(true);
       setGatewayError(null);
       try {
-        const res = await fetch("/api/gateway", { cache: "no-store" });
+        // Pass product_ids for cart or product_id for single product
+        let url = "/api/gateway";
+        if (isCheckoutMode && cartProductIds) {
+          url = `/api/gateway?product_ids=${cartProductIds}`;
+        } else if (currentProductId) {
+          url = `/api/gateway?product_id=${currentProductId}`;
+        }
+
+        const res = await fetch(url, { cache: "no-store" });
         const json = await res.json();
         if (!json?.success) throw new Error(json?.error?.message || "Failed");
         setGateways(json.data || []);
@@ -143,7 +156,7 @@ export function OrderForm({
     fetchDeliveryCharges();
     fetchGateways();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [currentProductId, cartProductIds, isCheckoutMode]);
 
   const selectedDeliveryAmount = useMemo(() => {
     const match = deliveryOptions.find(
@@ -168,6 +181,74 @@ export function OrderForm({
   const payableNow = useMemo(() => {
     if (!selectedGateway) return 0;
     const full = calculatedFinalTotal;
+
+    // Handle cart checkout with multiple products
+    if (isCheckoutMode && cartPaymentConfigs && cartPaymentConfigs.length > 0) {
+      // Check if any product requires payment
+      const hasFullPayment = cartPaymentConfigs.some(
+        (c) => c.payment_option === "full-payment",
+      );
+      const hasPartialPayment = cartPaymentConfigs.some(
+        (c) => c.payment_option === "partial-payment",
+      );
+      const requiresPayment = hasFullPayment || hasPartialPayment;
+
+      if (requiresPayment) {
+        // Ignore gateway config - calculate based on product configs
+        let fullPaymentTotal = 0;
+        let partialPaymentTotal = 0;
+
+        for (const config of cartPaymentConfigs) {
+          if (config.payment_option === "full-payment") {
+            // Add full item total
+            fullPaymentTotal += config.unit_price * config.quantity;
+          } else if (config.payment_option === "partial-payment") {
+            // Add partial amount × quantity
+            partialPaymentTotal +=
+              config.partial_payment_amount * config.quantity;
+          }
+          // no-payment products contribute to due amount
+        }
+
+        // Payable now = full products + partial amounts
+        // If full-payment exists, include delivery charge in Pay Now
+        // Otherwise delivery charge goes to Due amount
+        let payable = fullPaymentTotal + partialPaymentTotal;
+        if (hasFullPayment) {
+          payable += selectedDeliveryAmount;
+        }
+        return Math.min(payable, full); // Don't exceed total
+      }
+
+      // All products are no-payment - use gateway config
+      if (selectedGateway.type === "cod") return 0;
+      const opt = selectedGateway.charge_option;
+      if (!opt || opt === "full_payment") return full;
+      if (opt === "delivery_charge_only") return selectedDeliveryAmount;
+      if (opt === "percentage") {
+        const p = Math.max(
+          0,
+          Math.min(100, selectedGateway.percentage_value || 0),
+        );
+        return Math.round((full * p) / 100);
+      }
+      if (opt === "fixed_amount") {
+        return Math.min(full, Math.max(0, selectedGateway.fixed_amount || 0));
+      }
+      return full;
+    }
+
+    // Single product checkout
+    if (productPaymentOption === "full-payment") {
+      return full;
+    } else if (
+      productPaymentOption === "partial-payment" &&
+      productPartialPaymentAmount
+    ) {
+      return Math.max(0, Math.min(full, productPartialPaymentAmount));
+    }
+
+    // Use gateway configuration
     if (selectedGateway.type === "cod") return 0;
     const opt = selectedGateway.charge_option;
     if (!opt || opt === "full_payment") return full;
@@ -183,7 +264,15 @@ export function OrderForm({
       return Math.min(full, Math.max(0, selectedGateway.fixed_amount || 0));
     }
     return full;
-  }, [selectedGateway, calculatedFinalTotal, selectedDeliveryAmount]);
+  }, [
+    selectedGateway,
+    calculatedFinalTotal,
+    selectedDeliveryAmount,
+    productPaymentOption,
+    productPartialPaymentAmount,
+    isCheckoutMode,
+    cartPaymentConfigs,
+  ]);
 
   const dueOnDelivery = useMemo(() => {
     if (!selectedGateway) return 0;
