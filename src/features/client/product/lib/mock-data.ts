@@ -283,6 +283,8 @@ export interface Product {
   rating: number;
   reviewCount: number;
   tags: string[];
+  payment_option?: "partial-payment" | "full-payment" | "no-payment";
+  partial_payment_amount?: number;
 }
 
 export const categories: Category[] = [
@@ -818,8 +820,8 @@ export function searchProducts(query: string): Product[] {
       product.name.toLowerCase().includes(lowercaseQuery) ||
       product.description.toLowerCase().includes(lowercaseQuery) ||
       product.tags.some((tag: string) =>
-        tag.toLowerCase().includes(lowercaseQuery)
-      )
+        tag.toLowerCase().includes(lowercaseQuery),
+      ),
   );
 }
 

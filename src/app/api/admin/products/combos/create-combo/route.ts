@@ -50,7 +50,8 @@ export async function POST(request: NextRequest) {
         if (
           key === "regular_price" ||
           key === "special_price" ||
-          key === "shipping_weight"
+          key === "shipping_weight" ||
+          key === "partial_payment_amount"
         ) {
           comboData[key] = parseFloat(value as string);
         } else if (key === "combo_items") {
@@ -61,6 +62,8 @@ export async function POST(request: NextRequest) {
       }
     });
 
+    console.log("Combo data being saved:", comboData);
+
     // Connect to database
     await connectToDatabase();
 
@@ -69,14 +72,14 @@ export async function POST(request: NextRequest) {
     if (imageFiles.length > 0) {
       const uploadResults = await uploadMultipleToSpaces(
         imageFiles,
-        "products"
+        "products",
       );
 
       // Check if any upload failed
       const failedUpload = uploadResults.find((result) => !result.success);
       if (failedUpload) {
         throw new BadRequestError(
-          `Failed to upload images: ${failedUpload.error}`
+          `Failed to upload images: ${failedUpload.error}`,
         );
       }
 
@@ -106,9 +109,8 @@ export async function POST(request: NextRequest) {
     for (const item of comboData.combo_items) {
       // combo_items now contain variant_id instead of product_id
       const variantId = item.product_id || item.variant_id;
-      const variant = await ProductVariantModel.findById(variantId).populate(
-        "product_id"
-      );
+      const variant =
+        await ProductVariantModel.findById(variantId).populate("product_id");
 
       if (!variant) {
         throw new BadRequestError(`Variant with ID ${variantId} not found`);
@@ -134,6 +136,8 @@ export async function POST(request: NextRequest) {
       shipping_weight: comboData.shipping_weight,
       type: "combo",
       status: comboData.status || "active",
+      payment_option: comboData.payment_option || "no-payment",
+      partial_payment_amount: comboData.partial_payment_amount,
     };
 
     const createdComboProduct = await ProductModel.create(comboProductData);
@@ -181,7 +185,7 @@ export async function POST(request: NextRequest) {
     return createSuccessResponse(
       response,
       StatusCodes.CREATED,
-      "Product combo created successfully"
+      "Product combo created successfully",
     );
   } catch (error) {
     return handleApiError(error);
