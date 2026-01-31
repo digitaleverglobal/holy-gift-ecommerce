@@ -86,6 +86,25 @@ export function CheckoutContainer() {
     return totalPrice;
   }, [totalPrice]);
 
+  // Get product IDs from cart for gateway filtering
+  const cartProductIds = useMemo(() => {
+    return items.map((item) => item.product_id._id).join(",");
+  }, [items]);
+
+  // Analyze cart items for payment configurations
+  const cartPaymentConfigs = useMemo(() => {
+    return items.map((item) => ({
+      payment_option: item.product_id.payment_option || "no-payment",
+      partial_payment_amount: item.product_id.partial_payment_amount || 0,
+      quantity: item.quantity,
+      unit_price:
+        item.variant_special_price ||
+        item.variant_price ||
+        item.product_id.special_price ||
+        item.product_id.regular_price,
+    }));
+  }, [items]);
+
   const handleOrderFormChange = (field: string, value: string | boolean) => {
     setOrderForm((prev) => ({ ...prev, [field]: value }));
   };
@@ -298,6 +317,8 @@ export function CheckoutContainer() {
       // Checkout mode
       isCheckoutMode={true}
       cartItems={items}
+      cartProductIds={cartProductIds}
+      cartPaymentConfigs={cartPaymentConfigs}
     />
   );
 }

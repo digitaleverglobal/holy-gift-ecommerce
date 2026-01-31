@@ -164,6 +164,8 @@ export function ProductCard({
           regular_price: product.regular_price,
           special_price: product.special_price,
           is_add_to_cart: product.is_add_to_cart,
+          payment_option: product.payment_option,
+          partial_payment_amount: product.partial_payment_amount,
         },
         quantity,
         variant_price: variant.regular_price,

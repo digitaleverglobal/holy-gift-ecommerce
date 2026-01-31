@@ -11,6 +11,8 @@ export interface CartItem {
     regular_price: number;
     special_price?: number;
     is_add_to_cart: boolean;
+    payment_option?: "full-payment" | "partial-payment" | "no-payment";
+    partial_payment_amount?: number;
   };
   quantity: number;
   selected_attributes?: {

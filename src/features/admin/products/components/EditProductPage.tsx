@@ -119,12 +119,15 @@ export default function EditProductPage({
       type: "single",
       payment_option: "no-payment",
       partial_payment_amount: "",
+      is_add_to_cart: false,
       combo_items: [],
     },
   });
 
   const watchTitle = form.watch("title");
   const watchType = form.watch("type");
+  const watchBarcode = form.watch("barcode");
+  const watchPaymentOption = form.watch("payment_option");
 
   // Auto-generate slug from title
   useEffect(() => {
@@ -159,7 +162,6 @@ export default function EditProductPage({
   };
 
   // Watch barcode field changes and update barcode preview
-  const watchBarcode = form.watch("barcode");
   useEffect(() => {
     if (watchBarcode && barcodeCanvasRef.current) {
       try {
@@ -397,6 +399,7 @@ export default function EditProductPage({
         data.partial_payment_amount
       )
         formData.append("partial_payment_amount", data.partial_payment_amount);
+      formData.append("is_add_to_cart", data.is_add_to_cart ? "true" : "false");
 
       // Add existing images to keep
       formData.append("keepExistingImages", JSON.stringify(existingImages));
@@ -852,7 +855,7 @@ export default function EditProductPage({
                     )}
                   />
 
-                  {form.watch("payment_option") === "partial-payment" && (
+                  {watchPaymentOption === "partial-payment" && (
                     <FormField
                       control={form.control}
                       name="partial_payment_amount"

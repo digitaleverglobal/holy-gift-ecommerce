@@ -1516,6 +1516,8 @@ export function ProductDetails({
             onRemoveOffer={removeOffer}
             offerDiscountAmount={offerDiscount}
             currentProductId={product._id}
+            productPaymentOption={product.payment_option}
+            productPartialPaymentAmount={product.partial_payment_amount}
           />
         </div>
       </div>

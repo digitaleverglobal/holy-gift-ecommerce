@@ -146,6 +146,8 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         } catch {
           updateData[key] = [];
         }
+      } else if (key === "is_add_to_cart") {
+        updateData[key] = value === "true";
       } else {
         updateData[key] = value;
       }
