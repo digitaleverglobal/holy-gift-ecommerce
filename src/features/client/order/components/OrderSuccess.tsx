@@ -135,7 +135,7 @@ const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
 
 // Helper function to normalize source_product_id to string
 const normalizeSourceProductId = (
-  id: string | { $oid: string } | undefined
+  id: string | { $oid: string } | undefined,
 ): string => {
   if (!id) return "";
   if (typeof id === "string") return id;
@@ -154,6 +154,21 @@ export function OrderSuccess() {
   const [earnedOffers, setEarnedOffers] = useState<CustomerOffer[]>([]);
   const [showOffersDialog, setShowOffersDialog] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(
+    new Set(),
+  );
+
+  const toggleDescription = (index: number) => {
+    setExpandedDescriptions((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(index)) {
+        newSet.delete(index);
+      } else {
+        newSet.add(index);
+      }
+      return newSet;
+    });
+  };
 
   const activityCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -275,7 +290,7 @@ export function OrderSuccess() {
           body: JSON.stringify({
             phone,
             offerIds: sessionBasedOffers.map((offer) =>
-              normalizeSourceProductId(offer.source_product_id)
+              normalizeSourceProductId(offer.source_product_id),
             ),
           }),
         });
@@ -302,7 +317,7 @@ export function OrderSuccess() {
     const handleBeforeUnload = () => {
       // Remove session-based offers when user closes browser/tab
       const sessionBasedOffers = earnedOffers.filter(
-        (offer) => !offer.validity
+        (offer) => !offer.validity,
       );
       if (sessionBasedOffers.length > 0 && orderDetails?.phone) {
         const phone = orderDetails.phone.startsWith("+")
@@ -315,9 +330,9 @@ export function OrderSuccess() {
           JSON.stringify({
             phone,
             offerIds: sessionBasedOffers.map((offer) =>
-              normalizeSourceProductId(offer.source_product_id)
+              normalizeSourceProductId(offer.source_product_id),
             ),
-          })
+          }),
         );
       }
     };
@@ -389,7 +404,7 @@ export function OrderSuccess() {
 
         if (!json?.success) {
           throw new Error(
-            json?.error?.message || "Failed to fetch order details"
+            json?.error?.message || "Failed to fetch order details",
           );
         }
 
@@ -482,7 +497,7 @@ export function OrderSuccess() {
                     <span className="text-gray-600">Order Date:</span>
                     <span className="font-medium text-gray-900">
                       {formatDate(
-                        orderDetails.createdAt || orderDetails.created_at
+                        orderDetails.createdAt || orderDetails.created_at,
                       )}
                     </span>
                   </div>
@@ -580,7 +595,7 @@ export function OrderSuccess() {
                         {item.product_variant_id.product_id.images?.[0] ? (
                           <img
                             src={getFullUrl(
-                              item.product_variant_id.product_id.images?.[0]
+                              item.product_variant_id.product_id.images?.[0],
                             )}
                             alt={item.product_variant_id.product_id.title}
                             className="w-full h-full object-cover"
@@ -668,7 +683,7 @@ export function OrderSuccess() {
                       <span className="font-medium text-green-600">
                         {formatPrice(
                           orderDetails.subtotal -
-                            orderDetails.coupon_discount_amount
+                            orderDetails.coupon_discount_amount,
                         )}
                       </span>
                     </div>
@@ -691,7 +706,7 @@ export function OrderSuccess() {
                       ? orderDetails.subtotal -
                           orderDetails.coupon_discount_amount +
                           orderDetails.delivery_charge
-                      : orderDetails.total
+                      : orderDetails.total,
                   )}
                 </span>
               </div>
@@ -701,84 +716,91 @@ export function OrderSuccess() {
 
         {/* Earned Offers Dialog */}
         <Dialog open={showOffersDialog} onOpenChange={handleCloseDialog}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
-                    <Gift className="w-6 h-6 text-white" />
+          <DialogContent className="w-[95vw] max-w-lg max-h-[80vh] sm:max-h-[85vh] overflow-y-auto p-3 sm:p-6">
+            <DialogHeader className="pb-2 sm:pb-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Gift className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                   </div>
-                  <div>
-                    <DialogTitle className="text-xl">
-                      Congratulations! You've Earned Special Offer
-                      {earnedOffers.length > 1 ? "s" : ""}
+                  <div className="min-w-0 flex-1">
+                    <DialogTitle className="text-base sm:text-lg leading-tight">
+                      🎉 Special Offer{earnedOffers.length > 1 ? "s" : ""}{" "}
+                      Earned!
                     </DialogTitle>
                     {timeLeft && (
-                      <DialogDescription className="flex items-center gap-2 text-orange-600 font-medium">
-                        <Clock className="w-4 h-4" />
-                        Offer expires in: {formatTimeLeft(timeLeft)}
+                      <DialogDescription className="flex items-center gap-1 text-orange-600 font-medium text-xs sm:text-sm mt-0.5">
+                        <Clock className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                        <span className="truncate">
+                          Expires: {formatTimeLeft(timeLeft)}
+                        </span>
                       </DialogDescription>
                     )}
                     {!timeLeft && earnedOffers.some((o) => !o.validity) && (
-                      <DialogDescription className="text-orange-600 font-medium">
-                        This offer is valid for this session only. Don't close
-                        this dialog!
+                      <DialogDescription className="text-orange-600 font-medium text-xs sm:text-sm mt-0.5">
+                        Session only offer!
                       </DialogDescription>
                     )}
                   </div>
                 </div>
-                {/* <button
-                  onClick={handleCloseDialog}
-                  className="shrink-0 p-2 hover:bg-gray-100 rounded-full transition-colors"
-                >
-                  <X className="h-5 w-5 text-gray-500" />
-                </button> */}
               </div>
             </DialogHeader>
 
-            <div className="space-y-4 mt-4">
+            <div className="space-y-3 mt-2 sm:mt-3">
               {earnedOffers.map((offer, offerIndex) => (
                 <div
                   key={offerIndex}
-                  className="p-4 bg-gray-50 rounded-lg border border-purple-200"
+                  className="border border-purple-200 rounded-lg bg-gradient-to-br from-purple-50 to-pink-50 p-2.5 sm:p-3"
                 >
-                  {/* Offer Header */}
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-lg text-purple-900 mb-1">
+                  {/* Offer Header - Compact */}
+                  <div className="flex items-start justify-between gap-2 mb-2 sm:mb-3">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-sm sm:text-base text-purple-900 leading-tight line-clamp-2">
                         {offer.title}
                       </h3>
                       {offer.description && (
-                        <p className="text-sm text-purple-700">
-                          {offer.description}
-                        </p>
+                        <div className="mt-0.5">
+                          <p
+                            className={`text-[11px] sm:text-xs text-purple-700 ${expandedDescriptions.has(offerIndex) ? "" : "line-clamp-1"}`}
+                          >
+                            {offer.description}
+                          </p>
+                          {offer.description.length > 50 && (
+                            <button
+                              onClick={() => toggleDescription(offerIndex)}
+                              className="text-[10px] sm:text-xs text-purple-500 hover:text-purple-700 font-medium mt-0.5"
+                            >
+                              {expandedDescriptions.has(offerIndex)
+                                ? "Show less"
+                                : "See more"}
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
-                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1">
+                    <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-2 py-0.5 text-xs sm:text-sm whitespace-nowrap flex-shrink-0">
                       {offer.offer_type === "percentage"
-                        ? `${offer.value}% discount`
+                        ? `${offer.value}%`
                         : `${formatPrice(offer.value)} off`}
                     </Badge>
                   </div>
 
-                  {/* Offer Products */}
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-gray-700">
-                      {offer.products.length === 1
-                        ? "This offer is applicable on this product:"
-                        : "This offer is applicable on these products:"}
+                  {/* Offer Products - Compact list */}
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <p className="text-xs sm:text-sm font-medium text-gray-600">
+                      Apply on:
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-1 gap-2">
-                      {offer.products.map((product) => (
+                    <div className="space-y-1.5">
+                      {offer.products.slice(0, 3).map((product) => (
                         <Link
                           key={product._id}
                           href={`/products/${product.slug}`}
                           onClick={handleCloseDialog}
                           className="block"
                         >
-                          <div className="flex items-center gap-3 p-3 bg-white rounded-lg hover:bg-purple-50 hover:border-purple-300 border border-transparent transition-all cursor-pointer">
-                            {/* Product Image */}
-                            <div className="w-12 h-12 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
+                          <div className="flex items-center gap-2 p-1.5 sm:p-2 bg-white rounded-md border border-transparent hover:border-purple-300 hover:shadow-sm transition-all">
+                            {/* Product Image - Smaller */}
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded overflow-hidden flex-shrink-0">
                               {product.images && product.images[0] ? (
                                 <img
                                   src={getFullUrl(product.images[0])}
@@ -787,49 +809,54 @@ export function OrderSuccess() {
                                 />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-gray-200">
-                                  <Gift className="w-5 h-5 text-gray-400" />
+                                  <Gift className="w-4 h-4 text-gray-400" />
                                 </div>
                               )}
                             </div>
 
-                            {/* Product Details */}
+                            {/* Product Details - Compact */}
                             <div className="flex-1 min-w-0">
-                              <h4 className="font-medium text-sm mb-1 truncate">
+                              <h4 className="font-medium text-xs sm:text-sm leading-tight line-clamp-1">
                                 {product.title}
                               </h4>
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-semibold text-purple-600">
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="text-xs sm:text-sm font-semibold text-purple-600">
                                   {formatPrice(
                                     product.special_price ||
-                                      product.regular_price
+                                      product.regular_price,
                                   )}
                                 </span>
                                 {product.special_price &&
                                   product.special_price <
                                     product.regular_price && (
-                                    <span className="text-xs text-gray-500 line-through">
+                                    <span className="text-[10px] sm:text-xs text-gray-400 line-through">
                                       {formatPrice(product.regular_price)}
                                     </span>
                                   )}
                               </div>
                             </div>
 
-                            {/* External Link Icon */}
-                            <ExternalLink className="w-4 h-4 text-purple-500 flex-shrink-0" />
+                            {/* Arrow Icon */}
+                            <ExternalLink className="w-3 h-3 sm:w-4 sm:h-4 text-purple-400 flex-shrink-0" />
                           </div>
                         </Link>
                       ))}
+                      {offer.products.length > 3 && (
+                        <p className="text-xs text-purple-600 text-center py-1">
+                          +{offer.products.length - 3} more product
+                          {offer.products.length - 3 > 1 ? "s" : ""}
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  {/* Validity Info */}
+                  {/* Validity Info - Compact */}
                   {offer.validity && (
-                    <div className="mt-3 pt-3 border-t border-purple-200">
-                      <div className="flex items-center gap-2 text-sm text-orange-600">
-                        <Clock className="w-4 h-4" />
+                    <div className="mt-2 pt-2 border-t border-purple-200">
+                      <div className="flex items-center gap-1 text-xs text-orange-600">
+                        <Clock className="w-3 h-3" />
                         <span className="font-medium">
-                          Offer valid for: {offer.validity} hour
-                          {offer.validity > 1 ? "s" : ""} from now
+                          Valid: {offer.validity}h
                         </span>
                       </div>
                     </div>
@@ -838,23 +865,23 @@ export function OrderSuccess() {
               ))}
             </div>
 
-            {/* CTA Note */}
-            <div className="mt-4 pt-4 border-t border-purple-200">
-              <p className="text-sm text-gray-700">
-                Click on any product above to view details. When you visit the
-                product page and enter your phone number during checkout, the
-                offer will be automatically applied!
+            {/* CTA - Compact footer */}
+            <div className="mt-3 pt-3 border-t border-gray-200">
+              <p className="text-xs text-gray-500 mb-2 text-center hidden sm:block">
+                Click any product to apply offer at checkout
               </p>
-              <div className="flex gap-2 mt-4">
+              <div className="flex gap-2">
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={handleCloseDialog}
-                  className="flex-1"
+                  className="flex-1 h-8 sm:h-9 text-xs sm:text-sm"
                 >
                   Close
                 </Button>
                 <Button
-                  className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                  size="sm"
+                  className="flex-1 h-8 sm:h-9 text-xs sm:text-sm bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
                   onClick={handleCloseDialog}
                 >
                   Continue Shopping

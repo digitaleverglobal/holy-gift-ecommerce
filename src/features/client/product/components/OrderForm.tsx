@@ -1019,8 +1019,8 @@ export function OrderForm({
                         </div>
                         <div className="text-xs text-gray-700">
                           {appliedOffer.title}
-                          {appliedOffer.description &&
-                            ` - ${appliedOffer.description}`}
+                          {/* {appliedOffer.description &&
+                            ` - ${appliedOffer.description}`} */}
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-purple-600">

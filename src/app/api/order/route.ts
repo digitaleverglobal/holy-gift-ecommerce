@@ -651,9 +651,9 @@ export async function POST(request: NextRequest) {
 
     for (const item of payload.items) {
       try {
-        const variant = await ProductVariantModel.findOne({
+        const variant = (await ProductVariantModel.findOne({
           _id: item.product_variant_id,
-        }).lean();
+        }).lean()) as any;
 
         if (variant) {
           const product = (await ProductModel.findOne({
@@ -909,9 +909,9 @@ export async function POST(request: NextRequest) {
       try {
         // First, find the variant to get the product_id
         const { ProductVariantModel } = await import("@/database/models");
-        const variant = await ProductVariantModel.findOne({
+        const variant = (await ProductVariantModel.findOne({
           _id: item.product_variant_id,
-        }).lean();
+        }).lean()) as any;
 
         if (!variant) {
           console.log(`⚠️ Variant not found: ${item.product_variant_id}`);
@@ -923,8 +923,20 @@ export async function POST(request: NextRequest) {
           _id: variant.product_id,
         }).lean()) as any;
 
-        if (product?.offer_products) {
-          const offer = product.offer_products;
+        // Check if offer_products exists AND has valid required fields
+        // MongoDB subdocuments can exist as empty objects {}, so we need to validate actual content
+        const offer = product?.offer_products;
+        const hasValidOffer =
+          offer &&
+          offer.title &&
+          offer.offer_type &&
+          offer.value !== undefined &&
+          offer.value !== null &&
+          offer.products &&
+          Array.isArray(offer.products) &&
+          offer.products.length > 0;
+
+        if (hasValidOffer) {
           const now = new Date();
 
           // Calculate expiration date if validity is set
