@@ -165,10 +165,27 @@ export function OrderForm({
     return match ? match.amount : 0;
   }, [deliveryOptions, orderForm.courierOption]);
 
+  // Calculate effective subtotal after coupon and offer discounts
+  const effectiveSubtotal = useMemo(() => {
+    let subtotal = totalPrice;
+
+    // Apply coupon discount
+    if (appliedCoupon && appliedCoupon.discount_amount) {
+      subtotal -= appliedCoupon.discount_amount;
+    }
+
+    // Apply offer discount
+    if (appliedOffer && offerDiscountAmount) {
+      subtotal -= offerDiscountAmount;
+    }
+
+    // Ensure subtotal doesn't go below 0
+    return Math.max(0, subtotal);
+  }, [totalPrice, appliedCoupon, appliedOffer, offerDiscountAmount]);
+
   const totalWithDelivery = useMemo(() => {
-    const basePrice = discountedSubtotal || totalPrice;
-    return basePrice + selectedDeliveryAmount;
-  }, [totalPrice, selectedDeliveryAmount, discountedSubtotal]);
+    return effectiveSubtotal + selectedDeliveryAmount;
+  }, [effectiveSubtotal, selectedDeliveryAmount]);
 
   // Calculate the correct final total including delivery
   const calculatedFinalTotal = useMemo(() => {
@@ -903,24 +920,16 @@ export function OrderForm({
                         </span>
                       )}
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Subtotal:</span>
-                      <span className="font-medium text-gray-900">
-                        {formatPrice(totalPrice)}
-                      </span>
-                    </div>
                   </div>
                 )}
 
                 <div className="space-y-3">
-                  {!isCheckoutMode && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Subtotal:</span>
-                      <span className="font-medium text-gray-900">
-                        {formatPrice(totalPrice)}
-                      </span>
-                    </div>
-                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Subtotal:</span>
+                    <span className="font-medium text-gray-900">
+                      {formatPrice(totalPrice)}
+                    </span>
+                  </div>
 
                   {/* Coupon Section */}
                   <div className="space-y-2 py-2 border-t border-gray-100">
@@ -1038,13 +1047,13 @@ export function OrderForm({
                 <Separator />
 
                 <div className="space-y-2">
-                  {appliedCoupon && discountedSubtotal && (
+                  {(appliedCoupon || appliedOffer) && (
                     <div className="flex justify-between text-sm">
                       <span className="text-green-600">
                         Discounted Subtotal:
                       </span>
                       <span className="font-medium text-green-600">
-                        {formatPrice(discountedSubtotal)}
+                        {formatPrice(effectiveSubtotal)}
                       </span>
                     </div>
                   )}

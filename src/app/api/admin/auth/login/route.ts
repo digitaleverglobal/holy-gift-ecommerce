@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     // Check if admin account is active
     if (!admin.isActive) {
       throw new AuthorizationError(
-        "You are not authorized for login. Please contact administration."
+        "You are not authorized for login. Please contact administration.",
       );
     }
 
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     if ((admin as any).admin_role) {
       if ((admin as any).admin_role._id) {
         adminRoleId = (admin as any).admin_role._id.toString();
-      } else if (typeof (admin as any).admin_role === 'string') {
+      } else if (typeof (admin as any).admin_role === "string") {
         adminRoleId = (admin as any).admin_role;
       }
     }
@@ -101,16 +101,18 @@ export async function POST(request: NextRequest) {
       let roleSetting: RoleMobileLoginSetting | undefined = undefined;
 
       if (adminRoleId) {
-        roleSetting = systemSettings.role_mobile_login_settings?.find((r: RoleMobileLoginSetting) => {
-          const settingRoleId = r.role_id?.toString();
-          return settingRoleId === adminRoleId;
-        });
+        roleSetting = systemSettings.role_mobile_login_settings?.find(
+          (r: RoleMobileLoginSetting) => {
+            const settingRoleId = r.role_id?.toString();
+            return settingRoleId === adminRoleId;
+          },
+        );
       }
 
       // If not found by role_id, check by legacy role field
       if (!roleSetting && legacyRole && legacyRole !== "superadmin") {
         roleSetting = systemSettings.role_mobile_login_settings?.find(
-          (r: RoleMobileLoginSetting) => r.role === legacyRole
+          (r: RoleMobileLoginSetting) => r.role === legacyRole,
         );
       }
 
@@ -174,7 +176,7 @@ export async function POST(request: NextRequest) {
     // Block mobile login if not allowed for this role (super admins bypass this)
     if (isMobile && !canLoginFromMobile && !isSuperAdmin) {
       const errorMessage = useRoleBased
-        ? `Mobile login is not enabled for your role (${mobileLoginRoleName || "your role"}). Please login from a whitelisted office IP address.`
+        ? `Mobile login is not enabled for your role ${mobileLoginRoleName || ""}. Please login from a whitelisted office IP address.`
         : "Mobile login is currently disabled. Please login from a whitelisted office IP address.";
       console.log("[Mobile Login] Blocking login:", errorMessage);
       throw new AuthorizationError(errorMessage);
@@ -195,12 +197,12 @@ export async function POST(request: NextRequest) {
     if (shouldEnforceIpWhitelist && activeOfficeIps.length > 0) {
       // Check if current IP is in the whitelist
       const isIpWhitelisted = activeOfficeIps.some(
-        (entry) => entry.ip_address === ip
+        (entry) => entry.ip_address === ip,
       );
 
       if (!isIpWhitelisted) {
         throw new AuthorizationError(
-          "Access denied from this IP address. Please contact the administrator."
+          "Access denied from this IP address. Please contact the administrator.",
         );
       }
     }
@@ -208,7 +210,7 @@ export async function POST(request: NextRequest) {
     // Update last login timestamp using updateOne to avoid re-hashing password
     await AdminModel.updateOne(
       { _id: admin._id },
-      { $set: { lastLogin: new Date() } }
+      { $set: { lastLogin: new Date() } },
     );
 
     // Create admin login log entry (don't await to not block response)
@@ -248,7 +250,7 @@ export async function POST(request: NextRequest) {
         },
         timestamp: new Date().toISOString(),
       },
-      { status: StatusCodes.OK }
+      { status: StatusCodes.OK },
     );
 
     return response;
