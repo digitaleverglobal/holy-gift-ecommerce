@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
+import { useCartStore } from "@/store/cart-store";
 import {
   ImageIcon,
   Loader2,
@@ -14,6 +15,9 @@ import {
   MessageCircle,
   Copy,
   Share,
+  ShoppingCart,
+  ShoppingBag,
+  ShoppingBagIcon,
 } from "lucide-react";
 import {
   Product as AdminProduct,
@@ -1303,9 +1307,73 @@ export function ProductDetails({
 
               {/* Action Buttons */}
               <div className="flex gap-3">
+                {product.is_add_to_cart && (
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="w-fit border-2 border-amber-200 text-amber-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer"
+                    onClick={() => {
+                      if (!selectedVariant?._id) {
+                        toast.error("Please select a product variant");
+                        return;
+                      }
+
+                      const { addItem, openCart } = useCartStore.getState();
+
+                      // Map attributes to the correct format
+                      const mappedAttributes = selectedVariant.attributes?.map(
+                        (attr) => ({
+                          attribute_id:
+                            typeof attr.attribute_id === "string"
+                              ? attr.attribute_id
+                              : attr.attribute_id._id,
+                          attribute_item_id:
+                            typeof attr.attribute_item_id === "string"
+                              ? attr.attribute_item_id
+                              : attr.attribute_item_id._id,
+                          attribute_name:
+                            typeof attr.attribute_id === "string"
+                              ? undefined
+                              : attr.attribute_id.attribute_name,
+                          item_name:
+                            typeof attr.attribute_item_id === "string"
+                              ? undefined
+                              : attr.attribute_item_id.item_name,
+                        }),
+                      );
+
+                      addItem({
+                        product_variant_id: selectedVariant._id,
+                        product_id: {
+                          _id: product._id,
+                          title: product.title,
+                          slug: product.slug,
+                          images: product.images || [],
+                          regular_price: product.regular_price,
+                          special_price: product.special_price,
+                          is_add_to_cart: product.is_add_to_cart,
+                          payment_option: product.payment_option,
+                          partial_payment_amount:
+                            product.partial_payment_amount,
+                        },
+                        quantity: quantity,
+                        selected_attributes: mappedAttributes,
+                        variant_price: selectedVariant.regular_price,
+                        variant_special_price: selectedVariant.special_price,
+                        variant_image: selectedVariant.image_url?.[0],
+                      });
+
+                      toast.success("Added to cart!");
+                      openCart();
+                    }}
+                  >
+                    <ShoppingCart className="w-5 h-5 " />
+                    Add to Cart
+                  </Button>
+                )}
                 <Button
                   size="lg"
-                  className=" w-fit bg-gradient-to-br from-green-300 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white cursor-pointer"
+                  className=" w-fit bg-gradient-to-br from-green-400 to-emerald-700 hover:from-green-700 hover:to-emerald-700 border-1 text-white cursor-pointer"
                   onClick={() => {
                     // Scroll to order form
                     const orderSection =
@@ -1313,7 +1381,8 @@ export function ProductDetails({
                     orderSection?.scrollIntoView({ behavior: "smooth" });
                   }}
                 >
-                  🛒 Order Now
+                  <ShoppingBagIcon className="w-5 h-5 " />
+                  Order Now
                 </Button>
               </div>
 

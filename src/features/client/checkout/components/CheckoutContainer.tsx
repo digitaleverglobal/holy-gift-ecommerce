@@ -14,6 +14,7 @@ export function CheckoutContainer() {
   const { items, getTotal, clearCart } = useCartStore();
 
   const [isMounted, setIsMounted] = useState(false);
+  const [orderPlaced, setOrderPlaced] = useState(false);
   //   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
   const [orderForm, setOrderForm] = useState<IOrderFormData>({
@@ -41,13 +42,13 @@ export function CheckoutContainer() {
     setIsMounted(true);
   }, []);
 
-  // Redirect if cart is empty
+  // Redirect if cart is empty (but not if we just placed an order)
   useEffect(() => {
-    if (isMounted && items.length === 0) {
+    if (isMounted && items.length === 0 && !orderPlaced) {
       toast.error("Your cart is empty");
       router.push("/");
     }
-  }, [isMounted, items, router]);
+  }, [isMounted, items, router, orderPlaced]);
 
   // Calculate totals
   const subtotal = useMemo(() => getTotal(), [items, getTotal]);
@@ -257,29 +258,44 @@ export function CheckoutContainer() {
           json?.error?.message ||
           "Failed to create order";
         toast.error(errorMessage);
-        // setIsPlacingOrder(false);
         return;
       }
 
+      const data = json.data || {};
+
       toast.success("Order placed successfully!");
+
+      // Mark order as placed to prevent empty cart redirect
+      setOrderPlaced(true);
 
       // Clear cart after successful order
       clearCart();
 
       // Redirect based on payment method
       if (orderForm.paymentMethod === "cod") {
-        const orderId = json.data?.order?._id || json.data?._id;
-        router.push(`/order-success?orderId=${orderId}`);
-      } else if (json.data?.paymentUrl) {
-        window.location.href = json.data.paymentUrl;
-      } else {
-        const orderId = json.data?.order?._id || json.data?._id;
-        router.push(`/order-success?orderId=${orderId}`);
+        const successUrl = `/order/success?order_id=${data.order_id}`;
+        if (data.offers && data.offers.length > 0) {
+          // Encode offers data as base64 to pass via URL
+          const offersData = JSON.stringify(data.offers);
+          const encodedOffers = btoa(unescape(encodeURIComponent(offersData)));
+          window.location.href = `${successUrl}&offers=${encodedOffers}`;
+        } else {
+          window.location.href = successUrl;
+        }
+      } else if (data.GatewayPageURL) {
+        // SSLCommerz payment
+        window.location.href = data.GatewayPageURL;
+      } else if (data.bkashURL) {
+        // bKash payment
+        window.location.href = data.bkashURL;
+      } else if (data.order_id) {
+        // Fallback for other cases
+        const successUrl = `/order/success?order_id=${data.order_id}`;
+        window.location.href = successUrl;
       }
     } catch (error: any) {
       console.error("Error placing order:", error);
       toast.error(error.message || "Failed to place order");
-      //   setIsPlacingOrder(false);
     }
   };
 
