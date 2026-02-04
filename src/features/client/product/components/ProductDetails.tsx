@@ -1320,7 +1320,7 @@ export function ProductDetails({
 
                       const { addItem, openCart } = useCartStore.getState();
 
-                      // Map attributes to the correct format
+                      // Map attributes to the correct format - only store IDs
                       const mappedAttributes = selectedVariant.attributes?.map(
                         (attr) => ({
                           attribute_id:
@@ -1331,36 +1331,14 @@ export function ProductDetails({
                             typeof attr.attribute_item_id === "string"
                               ? attr.attribute_item_id
                               : attr.attribute_item_id._id,
-                          attribute_name:
-                            typeof attr.attribute_id === "string"
-                              ? undefined
-                              : attr.attribute_id.attribute_name,
-                          item_name:
-                            typeof attr.attribute_item_id === "string"
-                              ? undefined
-                              : attr.attribute_item_id.item_name,
                         }),
                       );
 
                       addItem({
                         product_variant_id: selectedVariant._id,
-                        product_id: {
-                          _id: product._id,
-                          title: product.title,
-                          slug: product.slug,
-                          images: product.images || [],
-                          regular_price: product.regular_price,
-                          special_price: product.special_price,
-                          is_add_to_cart: product.is_add_to_cart,
-                          payment_option: product.payment_option,
-                          partial_payment_amount:
-                            product.partial_payment_amount,
-                        },
+                        product_id: product._id,
                         quantity: quantity,
                         selected_attributes: mappedAttributes,
-                        variant_price: selectedVariant.regular_price,
-                        variant_special_price: selectedVariant.special_price,
-                        variant_image: selectedVariant.image_url?.[0],
                       });
 
                       toast.success("Added to cart!");

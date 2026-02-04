@@ -1,5 +1,6 @@
 import { Navigation } from "@/components/Shared/Navigation";
 import { Footer } from "@/components/Shared/Footer";
+import { MobileBottomNav } from "@/components/Shared/MobileBottomNav";
 import { getCachedSocialLinks } from "@/features/admin/content-management/components/SocialLinksData";
 import {
   getCachedNavbarItems,
@@ -101,13 +102,16 @@ export default async function HomeLayout({
             templateNumber === 1
               ? "bg-[#F6F4ED]"
               : "bg-[url('/bg2.jpg')] bg-repeat bg-contain"
-          }`}
+          } pb-20 lg:pb-0`}
         >
           <div className="bg-white/85">{children}</div>
         </div>
         <Suspense fallback={<div className="h-96 bg-gray-100 animate-pulse" />}>
           <FooterWrapper />
         </Suspense>
+
+        {/* Mobile Bottom Navigation */}
+        <MobileBottomNav variant="home" />
       </div>
     </>
   );

@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useCartStore } from "@/store/cart-store";
+import { useCartWithDetails } from "@/hooks/useCartWithDetails";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { OrderForm } from "@/features/client/product/components/OrderForm";
 import { IOrderFormData } from "@/features/client/product/types/product";
@@ -11,7 +12,8 @@ import { Loader2 } from "lucide-react";
 
 export function CheckoutContainer() {
   const router = useRouter();
-  const { items, getTotal, clearCart } = useCartStore();
+  const { items: cartItems, clearCart } = useCartStore();
+  const { items, loading, error, getTotal } = useCartWithDetails();
 
   const [isMounted, setIsMounted] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
@@ -44,11 +46,11 @@ export function CheckoutContainer() {
 
   // Redirect if cart is empty (but not if we just placed an order)
   useEffect(() => {
-    if (isMounted && items.length === 0 && !orderPlaced) {
+    if (isMounted && cartItems.length === 0 && !orderPlaced) {
       toast.error("Your cart is empty");
       router.push("/");
     }
-  }, [isMounted, items, router, orderPlaced]);
+  }, [isMounted, cartItems, router, orderPlaced]);
 
   // Calculate totals
   const subtotal = useMemo(() => getTotal(), [items, getTotal]);
@@ -300,11 +302,28 @@ export function CheckoutContainer() {
   };
 
   // Show loading state until mounted to prevent hydration mismatch
-  if (!isMounted) {
+  if (!isMounted || loading) {
     return (
       <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 md:py-8">
         <div className="flex items-center justify-center min-h-[400px]">
           <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if cart details failed to load
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 md:py-8">
+        <div className="flex flex-col items-center justify-center min-h-[400px]">
+          <p className="text-red-600 mb-4">{error}</p>
+          <button
+            onClick={() => router.push("/")}
+            className="text-blue-600 hover:underline"
+          >
+            Go back to shop
+          </button>
         </div>
       </div>
     );
