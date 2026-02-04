@@ -105,7 +105,7 @@ export function ProfileEdit({ profile }: ProfileEditProps) {
     const selectedFiles = event.target.files;
     if (selectedFiles) {
       const newFiles = Array.from(selectedFiles).filter((file) =>
-        file.type.startsWith("image/")
+        file.type.startsWith("image/"),
       );
       if (selectedFiles.length > newFiles.length) {
         toast.error("Only image files are allowed");
@@ -191,305 +191,365 @@ export function ProfileEdit({ profile }: ProfileEditProps) {
             Personal Information
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-4">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {/* Photo Upload */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Profile Photo</Label>
-              <div className="flex flex-col sm:flex-row items-start gap-4">
+        <CardContent className="p-4 lg:p-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {/* Photo Upload Section */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium text-gray-700">
+                Profile Photo
+              </Label>
+              <div className="flex flex-col items-center gap-4 p-6 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl border border-emerald-100">
                 {/* Current/Preview Image */}
-                <div className="flex-shrink-0">
+                <div className="relative">
                   {files.length > 0 ? (
                     <div className="relative">
                       <img
                         src={URL.createObjectURL(files[0])}
                         alt="Preview"
-                        className="w-24 h-24 rounded-full object-cover ring-2 ring-emerald-100"
+                        className="w-28 h-28 rounded-full object-cover ring-4 ring-white shadow-lg"
                       />
                       <button
                         type="button"
                         onClick={() => removeFile(0)}
-                        className="absolute -top-1 -right-1 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                        className="absolute -top-1 -right-1 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-md"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
                   ) : profile.photo ? (
                     <img
                       src={getFullUrl(profile.photo)}
                       alt="Profile"
-                      className="w-24 h-24 rounded-full object-cover ring-2 ring-gray-100"
+                      className="w-28 h-28 rounded-full object-cover ring-4 ring-white shadow-lg"
                     />
                   ) : (
-                    <div className="w-24 h-24 rounded-full bg-emerald-500 flex items-center justify-center">
-                      <User className="w-12 h-12 text-white" />
+                    <div className="w-28 h-28 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg ring-4 ring-white">
+                      <User className="w-14 h-14 text-white" />
                     </div>
                   )}
                 </div>
 
                 {/* Upload Controls */}
-                <div className="flex-1">
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-emerald-400 transition-colors">
-                    {files.length > 0 ? (
-                      <div className="space-y-2">
-                        <div className="mx-auto w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center">
-                          <Check className="h-5 w-5 text-green-600" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-medium text-gray-900">
-                            {files[0].name}
-                          </p>
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            Click save to update your profile photo
-                          </p>
-                        </div>
+                <div className="w-full max-w-xs">
+                  {files.length > 0 ? (
+                    <div className="text-center space-y-2">
+                      <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                        <Check className="h-6 w-6 text-green-600" />
                       </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="mx-auto w-10 h-10 bg-emerald-50 rounded-lg flex items-center justify-center">
-                          <Camera className="h-5 w-5 text-emerald-600" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-medium text-gray-900">
-                            Click to upload or drag and drop
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            PNG, JPG, GIF up to 10MB
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          onClick={() =>
-                            document.getElementById("photo-input")?.click()
-                          }
-                          size="sm"
-                          variant="outline"
-                          className="mt-2"
-                        >
-                          <Upload className="h-4 w-4 mr-2" />
-                          Choose File
-                        </Button>
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">
+                          {files[0].name}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Ready to upload • Click save to confirm
+                        </p>
                       </div>
-                    )}
-                    <Input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileChange}
-                      id="photo-input"
-                      className="hidden"
-                    />
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="text-center space-y-3">
+                      <div className="mx-auto w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center">
+                        <Camera className="h-6 w-6 text-emerald-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-700">
+                          Upload Profile Photo
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          PNG, JPG, GIF up to 10MB
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={() =>
+                          document.getElementById("photo-input")?.click()
+                        }
+                        size="sm"
+                        className="bg-emerald-600 hover:bg-emerald-700"
+                      >
+                        <Upload className="h-4 w-4 mr-2" />
+                        Choose Photo
+                      </Button>
+                    </div>
+                  )}
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    id="photo-input"
+                    className="hidden"
+                  />
                 </div>
               </div>
             </div>
 
-            {/* Name */}
-            <div className="space-y-1.5">
-              <Label htmlFor="name" className="text-sm font-medium">
-                Full Name <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="name"
-                {...register("name")}
-                placeholder="Enter your full name"
-                className={errors.name ? "border-red-500" : ""}
-              />
-              {errors.name && (
-                <p className="text-sm text-red-500">{errors.name.message}</p>
-              )}
-            </div>
+            {/* Personal Information Grid */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                <div className="w-1 h-4 bg-emerald-600 rounded-full"></div>
+                Personal Information
+              </h3>
 
-            {/* Phone */}
-            <div className="space-y-1.5">
-              <Label htmlFor="phone" className="text-sm font-medium">
-                Phone Number <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="phone"
-                {...register("phone")}
-                placeholder="01XXXXXXXXX"
-                className={errors.phone ? "border-red-500" : ""}
-              />
-              {errors.phone && (
-                <p className="text-sm text-red-500">{errors.phone.message}</p>
-              )}
-            </div>
+              {/* Name - Full Width */}
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="name"
+                  className="text-sm font-medium text-gray-700"
+                >
+                  Full Name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="name"
+                  {...register("name")}
+                  placeholder="Enter your full name"
+                  className={cn(
+                    "h-10",
+                    errors.name && "border-red-500 focus-visible:ring-red-500",
+                  )}
+                />
+                {errors.name && (
+                  <p className="text-sm text-red-500">{errors.name.message}</p>
+                )}
+              </div>
 
-            {/* Email */}
-            <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-sm font-medium">
-                Email (Optional)
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                {...register("email")}
-                placeholder="your.email@example.com"
-                className={errors.email ? "border-red-500" : ""}
-              />
-              {errors.email && (
-                <p className="text-sm text-red-500">{errors.email.message}</p>
-              )}
-            </div>
-
-            {/* Address */}
-            <div className="space-y-1.5">
-              <Label htmlFor="address" className="text-sm font-medium">
-                Address <span className="text-red-500">*</span>
-              </Label>
-              <Textarea
-                id="address"
-                {...register("address")}
-                placeholder="Enter your full address"
-                rows={3}
-                className={errors.address ? "border-red-500" : ""}
-              />
-              {errors.address && (
-                <p className="text-sm text-red-500">{errors.address.message}</p>
-              )}
-            </div>
-
-            {/* District */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">
-                District <span className="text-red-500">*</span>
-              </Label>
-              <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={districtOpen}
-                    className={cn(
-                      "w-full justify-between",
-                      !selectedDistrict && "text-muted-foreground",
-                      errors.district && "border-red-500"
-                    )}
+              {/* Phone & Email - Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Phone */}
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="phone"
+                    className="text-sm font-medium text-gray-700"
                   >
-                    {selectedDistrict || "Select district"}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-full p-0">
-                  <Command>
-                    <CommandInput placeholder="Search district..." />
-                    <CommandEmpty>No district found.</CommandEmpty>
-                    <CommandGroup className="max-h-64 overflow-auto">
-                      {bangladeshCities.map((district) => (
-                        <CommandItem
-                          key={district}
-                          value={district}
-                          onSelect={(value) => {
-                            setValue(
-                              "district",
-                              value === selectedDistrict ? "" : value
-                            );
-                            setDistrictOpen(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              selectedDistrict === district
-                                ? "opacity-100"
-                                : "opacity-0"
-                            )}
-                          />
-                          {district}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              {errors.district && (
-                <p className="text-sm text-red-500">
-                  {errors.district.message}
-                </p>
-              )}
-            </div>
-
-            {/* Thana */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">
-                Thana <span className="text-red-500">*</span>
-              </Label>
-              <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={thanaOpen}
-                    disabled={!selectedDistrict}
+                    Phone Number <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="phone"
+                    {...register("phone")}
+                    placeholder="01XXXXXXXXX"
                     className={cn(
-                      "w-full justify-between",
-                      !selectedThana && "text-muted-foreground",
-                      errors.thana && "border-red-500"
+                      "h-10",
+                      errors.phone &&
+                        "border-red-500 focus-visible:ring-red-500",
                     )}
+                  />
+                  {errors.phone && (
+                    <p className="text-sm text-red-500">
+                      {errors.phone.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Email */}
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="email"
+                    className="text-sm font-medium text-gray-700"
                   >
-                    {selectedThana || "Select thana"}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-full p-0">
-                  <Command>
-                    <CommandInput placeholder="Search thana..." />
-                    <CommandEmpty>No thana found.</CommandEmpty>
-                    <CommandGroup className="max-h-64 overflow-auto">
-                      {availableThanas.map((thana) => (
-                        <CommandItem
-                          key={thana}
-                          value={thana}
-                          onSelect={(value) => {
-                            setValue(
-                              "thana",
-                              value === selectedThana ? "" : value
-                            );
-                            setThanaOpen(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              selectedThana === thana
-                                ? "opacity-100"
-                                : "opacity-0"
-                            )}
-                          />
-                          {thana}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              {errors.thana && (
-                <p className="text-sm text-red-500">{errors.thana.message}</p>
-              )}
+                    Email{" "}
+                    <span className="text-gray-400 text-xs">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    {...register("email")}
+                    placeholder="your.email@example.com"
+                    className={cn(
+                      "h-10",
+                      errors.email &&
+                        "border-red-500 focus-visible:ring-red-500",
+                    )}
+                  />
+                  {errors.email && (
+                    <p className="text-sm text-red-500">
+                      {errors.email.message}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
 
-            {/* Submit Button */}
-            <div className="flex gap-2 pt-2">
+            {/* Address Information */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                <div className="w-1 h-4 bg-emerald-600 rounded-full"></div>
+                Address Information
+              </h3>
+
+              {/* Address - Full Width */}
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="address"
+                  className="text-sm font-medium text-gray-700"
+                >
+                  Street Address <span className="text-red-500">*</span>
+                </Label>
+                <Textarea
+                  id="address"
+                  {...register("address")}
+                  placeholder="House/Flat, Road, Area"
+                  rows={3}
+                  className={cn(
+                    errors.address &&
+                      "border-red-500 focus-visible:ring-red-500",
+                  )}
+                />
+                {errors.address && (
+                  <p className="text-sm text-red-500">
+                    {errors.address.message}
+                  </p>
+                )}
+              </div>
+
+              {/* District & Thana - Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* District */}
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium text-gray-700">
+                    District <span className="text-red-500">*</span>
+                  </Label>
+                  <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={districtOpen}
+                        className={cn(
+                          "w-full justify-between h-10",
+                          !selectedDistrict && "text-muted-foreground",
+                          errors.district && "border-red-500",
+                        )}
+                      >
+                        {selectedDistrict || "Select district"}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Search district..." />
+                        <CommandEmpty>No district found.</CommandEmpty>
+                        <CommandGroup className="max-h-64 overflow-auto">
+                          {bangladeshCities.map((district) => (
+                            <CommandItem
+                              key={district}
+                              value={district}
+                              onSelect={(value) => {
+                                setValue(
+                                  "district",
+                                  value === selectedDistrict ? "" : value,
+                                );
+                                setDistrictOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedDistrict === district
+                                    ? "opacity-100"
+                                    : "opacity-0",
+                                )}
+                              />
+                              {district}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  {errors.district && (
+                    <p className="text-sm text-red-500">
+                      {errors.district.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Thana */}
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium text-gray-700">
+                    Thana <span className="text-red-500">*</span>
+                  </Label>
+                  <Popover open={thanaOpen} onOpenChange={setThanaOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={thanaOpen}
+                        disabled={!selectedDistrict}
+                        className={cn(
+                          "w-full justify-between h-10",
+                          !selectedThana && "text-muted-foreground",
+                          errors.thana && "border-red-500",
+                        )}
+                      >
+                        {selectedThana || "Select thana"}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Search thana..." />
+                        <CommandEmpty>No thana found.</CommandEmpty>
+                        <CommandGroup className="max-h-64 overflow-auto">
+                          {availableThanas.map((thana) => (
+                            <CommandItem
+                              key={thana}
+                              value={thana}
+                              onSelect={(value) => {
+                                setValue(
+                                  "thana",
+                                  value === selectedThana ? "" : value,
+                                );
+                                setThanaOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedThana === thana
+                                    ? "opacity-100"
+                                    : "opacity-0",
+                                )}
+                              />
+                              {thana}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  {errors.thana && (
+                    <p className="text-sm text-red-500">
+                      {errors.thana.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4 border-t border-gray-200">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => router.push("/customer/dashboard/profile")}
                 disabled={isSubmitting}
+                className="flex-1 sm:flex-none sm:w-32 h-11"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-700"
+                className="flex-1 h-11 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md"
               >
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Saving...
+                    Saving Changes...
                   </>
                 ) : (
-                  "Save Changes"
+                  <>
+                    <Check className="w-4 h-4 mr-2" />
+                    Save Changes
+                  </>
                 )}
               </Button>
             </div>

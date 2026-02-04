@@ -1181,7 +1181,7 @@ function CartIconButton() {
   return (
     <button
       onClick={openCart}
-      className="relative p-2 hover:bg-gray-100 rounded-lg transition-colors"
+      className="hidden lg:flex relative p-2 hover:bg-gray-100 rounded-lg transition-colors"
       aria-label="Shopping Cart"
     >
       <ShoppingCart className="h-5 w-5" />
