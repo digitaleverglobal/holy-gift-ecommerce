@@ -97,7 +97,6 @@ export function ProductCard({
 
       if (data.success && data.data.variants) {
         const variantsData = data.data.variants;
-        console.log("variantsData", variantsData);
         // Fetch attributes for each variant
         const variantsWithAttributes = await Promise.all(
           variantsData.map(async (variant: any) => {
@@ -273,7 +272,7 @@ export function ProductCard({
 
                 {/* Show both buttons if cart is enabled */}
                 {product.is_add_to_cart ? (
-                  <div className="flex gap-1">
+                  <div className="flex gap-2 md:gap-1 flex-wrap">
                     <Button
                       size="sm"
                       variant="outline"

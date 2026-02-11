@@ -26,8 +26,8 @@ export default function TrustBadge() {
 
   return (
     <section className="py-4">
-      <div className=" mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className=" mx-auto px-4 md:px-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {trustFeatures.map((feature, index) => {
             const Icon = feature.icon;
             return (

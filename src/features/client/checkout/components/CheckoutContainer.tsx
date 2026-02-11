@@ -8,12 +8,18 @@ import { useCartWithDetails } from "@/hooks/useCartWithDetails";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { OrderForm } from "@/features/client/product/components/OrderForm";
 import { IOrderFormData } from "@/features/client/product/types/product";
-import { Loader2 } from "lucide-react";
+import LoadingComponent from "@/features/admin/pos/components/LoadingComponent";
+import { useSession } from "next-auth/react";
+import { useOrderFormSettings } from "@/features/admin/order-form-settings/hooks/useOrderFormSettings";
 
 export function CheckoutContainer() {
   const router = useRouter();
+  const { data: session } = useSession();
   const { items: cartItems, clearCart } = useCartStore();
   const { items, loading, error, getTotal } = useCartWithDetails();
+
+  // Fetch order form settings
+  const { settings: formSettings } = useOrderFormSettings();
 
   const [isMounted, setIsMounted] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
@@ -22,6 +28,7 @@ export function CheckoutContainer() {
   const [orderForm, setOrderForm] = useState<IOrderFormData>({
     userName: "",
     phoneNumber: "",
+    email: "",
     address: "",
     district: "",
     thana: "",
@@ -43,6 +50,21 @@ export function CheckoutContainer() {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  // Auto-fill form data if user is logged in
+  useEffect(() => {
+    if (session?.user && session.user.role === "customer") {
+      const user = session.user;
+      setOrderForm((prev) => ({
+        ...prev,
+        userName: user.name || prev.userName,
+        phoneNumber: user.phone || prev.phoneNumber,
+        address: user.address || prev.address,
+        district: user.district || prev.district,
+        thana: user.thana || prev.thana,
+      }));
+    }
+  }, [session]);
 
   // Redirect if cart is empty (but not if we just placed an order)
   useEffect(() => {
@@ -178,12 +200,20 @@ export function CheckoutContainer() {
   };
 
   const handlePlaceOrder = async () => {
+    // Validate required fields based on settings
     if (
       !orderForm.userName ||
       !orderForm.phoneNumber ||
       !orderForm.address ||
-      !orderForm.district ||
-      !orderForm.thana ||
+      (formSettings?.show_district &&
+        formSettings?.district_required &&
+        !orderForm.district) ||
+      (formSettings?.show_thana &&
+        formSettings?.thana_required &&
+        !orderForm.thana) ||
+      (formSettings?.show_email &&
+        formSettings?.email_required &&
+        !orderForm.email) ||
       !orderForm.courierOption ||
       !orderForm.paymentMethod ||
       !orderForm.agreeToTerms
@@ -304,10 +334,8 @@ export function CheckoutContainer() {
   // Show loading state until mounted to prevent hydration mismatch
   if (!isMounted || loading) {
     return (
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 md:py-8">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        </div>
+      <div className="max-w-7xl min-h-[calc(100vh-10rem)] mx-auto flex justify-center items-center px-4 sm:px-6 lg:px-8">
+        <LoadingComponent />
       </div>
     );
   }
@@ -315,7 +343,7 @@ export function CheckoutContainer() {
   // Show error if cart details failed to load
   if (error) {
     return (
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 md:py-8">
+      <div className="max-w-7xl min-h-[calc(100vh-13rem)] mx-auto flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center justify-center min-h-[400px]">
           <p className="text-red-600 mb-4">{error}</p>
           <button

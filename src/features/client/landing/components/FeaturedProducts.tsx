@@ -24,6 +24,7 @@ interface Product {
     | string;
   status: "active" | "inactive";
   created_at: string;
+  is_add_to_cart?: boolean;
 }
 
 interface Category {
@@ -99,8 +100,8 @@ export function FeaturedProducts() {
       if (result.success && result.data?.products) {
         setProducts(
           result.data.products.filter(
-            (p: any) => p.type !== "raw-material" && p.status === "active"
-          )
+            (p: any) => p.type !== "raw-material" && p.status === "active",
+          ),
         );
       }
     } catch (error) {
@@ -116,12 +117,12 @@ export function FeaturedProducts() {
       const category = categories.find((cat) => cat.slug === categorySlug);
       if (category) {
         const response = await fetch(
-          `/api/products?status=active&limit=8&category_id=${category._id}`
+          `/api/products?status=active&limit=8&category_id=${category._id}`,
         );
         const result = await response.json();
         if (result.success && result.data?.products) {
           setProducts(
-            result.data.products.filter((p: any) => p.type !== "raw-material")
+            result.data.products.filter((p: any) => p.type !== "raw-material"),
           );
         }
       } else {
@@ -153,7 +154,7 @@ export function FeaturedProducts() {
       >
         {/* Header with Category Tabs */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4 sm:mb-0">
+          <h2 className="text-3xl font-bold text-gray-800 mb-4 sm:mb-0">
             Featured Products
           </h2>
 
@@ -175,7 +176,7 @@ export function FeaturedProducts() {
         </div>
 
         {/* Products Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6 mb-8">
           {loading ? (
             // Loading skeletons
             [...Array(8)].map((_, index) => (
@@ -187,7 +188,14 @@ export function FeaturedProducts() {
             ))
           ) : products.length > 0 ? (
             products?.map((product, index) => (
-              <ProductCard key={product._id} product={product} index={index} />
+              <ProductCard
+                key={product._id}
+                product={{
+                  ...product,
+                  is_add_to_cart: product.is_add_to_cart ?? false,
+                }}
+                index={index}
+              />
             ))
           ) : (
             // No products found message
@@ -221,7 +229,7 @@ export function FeaturedProducts() {
                     ? "No products are currently available. Please check back later."
                     : `No products found in "${
                         featuredCategories.find(
-                          (cat) => cat.slug === activeCategory
+                          (cat) => cat.slug === activeCategory,
                         )?.name || activeCategory
                       }" category.`}
                 </p>
