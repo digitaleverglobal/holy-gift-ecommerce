@@ -329,7 +329,7 @@ export const menuData: MenuItem[] = [
       },
       {
         id: "order-limiter",
-        label: "Order Limiter ",
+        label: "Order Settings",
         href: "/admin/settings/order-limiter",
         permission: PERMISSIONS.SETTINGS.ORDER_LIMITER,
       },

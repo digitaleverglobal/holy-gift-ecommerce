@@ -77,6 +77,7 @@ export interface ICustomerOffer {
 export interface IOrderFormData {
   userName: string;
   phoneNumber: string;
+  email?: string;
   address: string;
   district: string;
   thana: string;

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
+import { useSession } from "next-auth/react";
 import {
   ImageIcon,
   Loader2,
@@ -38,6 +39,7 @@ import ProductDetailsSkeleton from "./ProductDetailsSkeleton";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { trackProductView, trackPurchase } from "@/lib/gtm-events";
 import { storePendingPurchase } from "@/lib/gtm-purchase-storage";
+import { useOrderFormSettings } from "@/features/admin/order-form-settings/hooks/useOrderFormSettings";
 
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
@@ -117,6 +119,11 @@ export function ProductLanding({
   product: initialProduct,
   campaignData,
 }: ProductDetailsProps) {
+  const { data: session } = useSession();
+
+  // Fetch order form settings
+  const { settings: formSettings } = useOrderFormSettings();
+
   const [product, setProduct] = useState<AdminProduct>(initialProduct);
   const [selectedImage, setSelectedImage] = useState(0);
   const [variants, setVariants] = useState<VariantWithAttributes[]>([]);
@@ -138,6 +145,7 @@ export function ProductLanding({
   const [orderForm, setOrderForm] = useState<IOrderFormData>({
     userName: "",
     phoneNumber: "",
+    email: "",
     address: "",
     district: "",
     thana: "",
@@ -154,6 +162,21 @@ export function ProductLanding({
   const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
+
+  // Auto-fill form data if user is logged in
+  useEffect(() => {
+    if (session?.user && session.user.role === "customer") {
+      const user = session.user;
+      setOrderForm((prev) => ({
+        ...prev,
+        userName: user.name || prev.userName,
+        phoneNumber: user.phone || prev.phoneNumber,
+        address: user.address || prev.address,
+        district: user.district || prev.district,
+        thana: user.thana || prev.thana,
+      }));
+    }
+  }, [session]);
 
   // Initialize campaign product selection when campaign data is available
   useEffect(() => {
@@ -531,12 +554,20 @@ export function ProductLanding({
   };
 
   const handlePlaceOrder = async () => {
+    // Validate required fields based on settings
     if (
       !orderForm.userName ||
       !orderForm.phoneNumber ||
       !orderForm.address ||
-      !orderForm.district ||
-      !orderForm.thana ||
+      (formSettings?.show_district &&
+        formSettings?.district_required &&
+        !orderForm.district) ||
+      (formSettings?.show_thana &&
+        formSettings?.thana_required &&
+        !orderForm.thana) ||
+      (formSettings?.show_email &&
+        formSettings?.email_required &&
+        !orderForm.email) ||
       !orderForm.courierOption ||
       !orderForm.paymentMethod ||
       !orderForm.agreeToTerms
