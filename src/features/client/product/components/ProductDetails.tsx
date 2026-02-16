@@ -272,6 +272,11 @@ export function ProductDetails({
 
   // handleIncompleOrder function
   const handleIncompleOrder = async () => {
+    // Skip if essential data is not available yet
+    if (!selectedVariant?._id) {
+      return;
+    }
+
     try {
       const payload = {
         phone: orderForm.phoneNumber,
@@ -280,7 +285,7 @@ export function ProductDetails({
         district: orderForm.district,
         thana: orderForm.thana,
         name: orderForm.userName,
-        product_variant_id: selectedVariant?._id,
+        product_variant_id: selectedVariant._id,
         quantity: quantity,
         unit_price: currentPrice,
         order_source: null,
