@@ -155,6 +155,7 @@ export async function GET(
           $project: {
             variant_details: 0,
             product_details: 0,
+            // Keep all other fields including earned_offers
           },
         },
       ])
@@ -212,7 +213,9 @@ export async function GET(
         orderData.invoice_id || orderData.reference_no || orderData._id,
       delivery_charge: deliveryCharge,
       total: orderData.subtotal + deliveryCharge,
-      //  total: orderData.grand_total || orderData.subtotal + deliveryCharge,
+      // Include discount breakdown fields (default to 0 if not present for old orders)
+      original_subtotal: orderData.original_subtotal || orderData.subtotal,
+      offer_discount_amount: orderData.offer_discount_amount || 0,
       customer_details: undefined,
     };
 

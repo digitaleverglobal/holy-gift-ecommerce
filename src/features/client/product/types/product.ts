@@ -56,15 +56,35 @@ export interface IPaymentGateway {
   fixed_amount?: number;
 }
 
+export interface ICustomerOffer {
+  title: string;
+  description?: string;
+  offer_type: "percentage" | "value";
+  value: number;
+  validity?: number;
+  expires_at?: Date;
+  products: Array<{
+    _id: string;
+    title: string;
+    slug: string;
+    images?: string[];
+    regular_price: number;
+    special_price?: number;
+  }>;
+  source_product_id: string;
+}
+
 export interface IOrderFormData {
   userName: string;
   phoneNumber: string;
+  email?: string;
   address: string;
   district: string;
   thana: string;
   courierOption: string;
   paymentMethod: string;
   agreeToTerms: boolean;
+  notes?: string;
   coupon_code?: string;
   coupon_discount_amount?: number;
   applied_coupon?: {
@@ -77,6 +97,7 @@ export interface IOrderFormData {
     expiry_date: string;
     remaining_uses: number;
   };
+  applied_offer?: ICustomerOffer;
 }
 
 export interface IOrderFormProps {
@@ -103,4 +124,48 @@ export interface IOrderFormProps {
   couponError?: string | null;
   discountedSubtotal?: number;
   finalTotal?: number;
+  // Offer props
+  appliedOffer?: ICustomerOffer | null;
+  onRemoveOffer?: () => void;
+  offerDiscountAmount?: number;
+  currentProductId?: string;
+  // Product payment configuration
+  productPaymentOption?: "partial-payment" | "full-payment" | "no-payment";
+  productPartialPaymentAmount?: number;
+  // Checkout mode props (for cart items)
+  isCheckoutMode?: boolean;
+  cartItems?: any[];
+  cartProductIds?: string; // Comma-separated product IDs for cart
+  cartPaymentConfigs?: Array<{
+    payment_option: string;
+    partial_payment_amount: number;
+    quantity: number;
+    unit_price: number;
+  }>;
+}
+
+export interface Product {
+  _id: string;
+  title: string;
+  slug: string;
+  regular_price: number;
+  special_price?: number;
+  is_campaigned_product: boolean;
+  is_add_to_cart: boolean;
+  images: string[];
+  category_id:
+    | {
+        _id: string;
+        title: string;
+        slug: string;
+      }
+    | string;
+  status: "active" | "inactive";
+  created_at: string;
+}
+
+export interface ProductCardProps {
+  product: Product;
+  index: number;
+  viewMode?: "grid" | "list";
 }

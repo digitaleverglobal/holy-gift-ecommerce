@@ -26,6 +26,7 @@ import {
   BarChart3,
   FileText,
   RefreshCw,
+  PhoneIncoming,
 } from "lucide-react";
 import { Order } from "../types/order";
 import { useRouter } from "next/navigation";
@@ -53,6 +54,7 @@ export function OrderTable({
   onSearchChange,
 }: OrderTableProps) {
   const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
+  const [isSendingIVR, setIsSendingIVR] = useState(false);
 
   const router = useRouter();
 
@@ -82,6 +84,32 @@ export function OrderTable({
 
   const handleCall = (phone: string) => {
     window.open(`tel:${phone}`, "_self");
+  };
+
+  const handleSendIVRCall = async () => {
+    setIsSendingIVR(true);
+    try {
+      const response = await fetch("/api/admin/ivr/send-call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_ids: selectedOrders }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        alert(`IVR calls initiated:\n- Success: ${data.succeeded}\n- Failed: ${data.failed}`);
+        if (data.succeeded > 0) {
+          setSelectedOrders([]);
+        }
+      } else {
+        alert(data.error?.message || "Failed to send IVR calls");
+      }
+    } catch (error) {
+      alert("Failed to send IVR calls");
+    } finally {
+      setIsSendingIVR(false);
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -451,6 +479,15 @@ export function OrderTable({
               <Button variant="outline" className="flex items-center gap-2">
                 <RefreshCw className="h-4 w-4" />
                 Update Courier Status
+              </Button>
+              <Button
+                variant="outline"
+                className="flex items-center gap-2"
+                onClick={handleSendIVRCall}
+                disabled={isSendingIVR}
+              >
+                <PhoneIncoming className="h-4 w-4" />
+                {isSendingIVR ? "Sending IVR..." : `IVR Call (${selectedOrders.length})`}
               </Button>
             </div>
           </CardContent>

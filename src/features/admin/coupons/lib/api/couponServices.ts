@@ -1,6 +1,8 @@
 // ------------------------
 // Generic Fetch Helper
 // ------------------------
+import type { ApplicableType } from "../../types/coupon.types";
+
 const BASE_URL = "/api/admin"; // keep empty to use same-domain API routes
 
 async function fetchAPI<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -24,6 +26,16 @@ async function fetchAPI<T>(url: string, options: RequestInit = {}): Promise<T> {
 // ------------------------
 // Interfaces
 // ------------------------
+export interface CouponProduct {
+  _id: string;
+  title: string;
+}
+
+export interface CouponCategory {
+  _id: string;
+  title: string;
+}
+
 export interface Coupon {
   _id: string;
   coupon_code: string;
@@ -36,6 +48,10 @@ export interface Coupon {
   status: "active" | "inactive";
   created_at: string;
   updated_at: string;
+  applicable_type: ApplicableType;
+  applicable_products: CouponProduct[] | string[];
+  applicable_categories: CouponCategory[] | string[];
+  minimum_purchase?: number;
 }
 
 export interface CouponsResponse {
@@ -74,6 +90,10 @@ export interface CreateCouponData {
   discount_type: "percentage" | "amount";
   coupon_amount: number;
   expiry_date: string;
+  applicable_type?: ApplicableType;
+  applicable_products?: string[];
+  applicable_categories?: string[];
+  minimum_purchase?: number;
 }
 
 export interface UpdateCouponData {
@@ -83,6 +103,10 @@ export interface UpdateCouponData {
   discount_type?: "percentage" | "amount";
   coupon_amount?: number;
   expiry_date?: string;
+  applicable_type?: ApplicableType;
+  applicable_products?: string[];
+  applicable_categories?: string[];
+  minimum_purchase?: number;
 }
 
 // ------------------------

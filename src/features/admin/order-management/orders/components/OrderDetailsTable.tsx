@@ -20,10 +20,10 @@ import {
 } from "@/components/ui/table";
 import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import { Button } from "@/components/ui/button";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useTableStore } from "../utils/tableStore";
 import { useOrderQueryStore } from "../utils/order-query-store";
-import { Copy, Minus, Plus, Truck, Check, Printer } from "lucide-react";
+import { Copy, Minus, Plus, Truck, Check, Printer, PhoneIncoming } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
 import TableToolTip from "./TableToolTip";
@@ -52,7 +52,10 @@ import {
 } from "@/features/admin/customers/utils/customer";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
-import { sendToSteadFast } from "@/features/admin/order-details/actions/sendToSteadFast";
+import {
+  sendToSteadFast,
+  getSteadfastAccounts,
+} from "@/features/admin/order-details/actions/sendToSteadFast";
 import { copyWithFeedback } from "@/utils/copyUtils";
 import { getLastPackagingNoteForInvoice } from "@/features/admin/invoice/server/getLastPackagingNoteForInvoice";
 import { CourierHistoryDisplay } from "./CourierHistoryDisplay";
@@ -88,6 +91,13 @@ export function OrderDetailsTable({
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [copiedItems, setCopiedItems] = useState<Set<string>>(new Set());
   const [isSendingToSteadfast, setIsSendingToSteadfast] = useState(false);
+  const [steadfastAccounts, setSteadfastAccounts] = useState<
+    Array<{ id: string; account_name: string; account_label?: string }>
+  >([]);
+  const [selectedBulkAccountId, setSelectedBulkAccountId] =
+    useState<string>("");
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
+  const [isSendingIVR, setIsSendingIVR] = useState(false);
 
   const {
     expandedRowId,
@@ -122,6 +132,31 @@ export function OrderDetailsTable({
     setLocalSearchValue(urlQuery);
     setQuery({ query: urlQuery }); // Sync with order query store
   }, [searchParams, setSearchValue, setQuery]);
+
+  // Fetch Steadfast accounts when confirmed tab is active
+  useEffect(() => {
+    if (query.ref === "confirmed") {
+      fetchSteadfastAccounts();
+    }
+  }, [query.ref]);
+
+  const fetchSteadfastAccounts = async () => {
+    setIsLoadingAccounts(true);
+    try {
+      const response = await getSteadfastAccounts();
+      if (response?.data?.accounts) {
+        setSteadfastAccounts(response.data.accounts);
+        // Auto-select first account if available
+        if (response.data.accounts.length > 0 && !selectedBulkAccountId) {
+          setSelectedBulkAccountId(response.data.accounts[0].id);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching Steadfast accounts:", error);
+    } finally {
+      setIsLoadingAccounts(false);
+    }
+  };
 
   // Debounced search: Update URL and store when local search value changes
   const debounceTimer = React.useRef<ReturnType<typeof setTimeout> | null>(
@@ -467,6 +502,43 @@ export function OrderDetailsTable({
     setIsSMSDialogOpen(true);
   };
 
+  // IVR Call Functionality
+  const handleIVRCall = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("No orders selected!");
+      return;
+    }
+
+    setIsSendingIVR(true);
+    try {
+      const response = await fetch("/api/admin/ivr/send-call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_ids: Array.from(selectedRows).map((row: any) => row._id || row.id),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        toast.success(
+          `IVR calls initiated: ${result.succeeded} succeeded, ${result.failed} failed`
+        );
+        if (result.succeeded > 0) {
+          setSelectedRows(new Set());
+        }
+      } else {
+        toast.error(result.error?.message || "Failed to send IVR calls");
+      }
+    } catch (error) {
+      console.error("Error sending IVR calls:", error);
+      toast.error("Failed to send IVR calls");
+    } finally {
+      setIsSendingIVR(false);
+    }
+  };
+
   // Print Barcode Functionality
   const handlePrintBarcode = () => {
     if (selectedRows.length === 0) {
@@ -768,6 +840,12 @@ export function OrderDetailsTable({
       );
     }
 
+    // Validate account selection if accounts exist
+    if (steadfastAccounts.length > 0 && !selectedBulkAccountId) {
+      toast.error("Please select a Steadfast account");
+      return;
+    }
+
     setIsSendingToSteadfast(true);
 
     try {
@@ -809,6 +887,7 @@ export function OrderDetailsTable({
                 .join(", ") || "Order items",
             total_lot: order.items?.length || 1,
             delivery_type: 0,
+            account_id: selectedBulkAccountId || undefined,
           };
 
           const response = await sendToSteadFast(order._id, steadfastData);
@@ -1726,6 +1805,21 @@ Due: ${row.original.due_amount}
                 Send SMS
               </Button>
             </StrictUserPermissionsWrapper>
+
+            {/* IVR Call Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.SETTINGS.GENERAL}
+            >
+              <Button
+                variant="outline"
+                className="border-purple-600 text-white bg-purple-500"
+                onClick={() => handleActionClick("ivrCall", handleIVRCall)}
+                disabled={isSendingIVR}
+              >
+                <PhoneIncoming className="h-4 w-4 mr-2" />
+                {isSendingIVR ? "Sending IVR..." : "IVR Call"}
+              </Button>
+            </StrictUserPermissionsWrapper>
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
@@ -1809,15 +1903,64 @@ Due: ${row.original.due_amount}
                 <h5 className="text-md mt-5 text-[#333333] font-semibold mb-2">
                   Send to Steadfast
                 </h5>
+
+                {/* Account Selection for Bulk Send */}
+                {steadfastAccounts.length > 1 && (
+                  <div className="mb-3">
+                    <SelectComboWithSearch
+                      options={steadfastAccounts.map((account) => ({
+                        value: account.id,
+                        label:
+                          account.account_name +
+                          (account.account_label
+                            ? ` (${account.account_label})`
+                            : ""),
+                      }))}
+                      placeholder="Select Account"
+                      className="w-auto"
+                      value={selectedBulkAccountId}
+                      onChange={(data) => setSelectedBulkAccountId(data || "")}
+                    />
+                  </div>
+                )}
+
+                {/* Single account indicator */}
+                {steadfastAccounts.length === 1 && (
+                  <div className="mb-3 flex items-center gap-2 text-sm text-gray-600 bg-gray-100 p-2 rounded">
+                    <Truck className="h-4 w-4" />
+                    <span>
+                      Using account:{" "}
+                      <strong>{steadfastAccounts[0].account_name}</strong>
+                      {steadfastAccounts[0].account_label && (
+                        <span className="text-gray-500">
+                          ({steadfastAccounts[0].account_label})
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )}
+
+                {/* No accounts warning */}
+                {steadfastAccounts.length === 0 && !isLoadingAccounts && (
+                  <div className="mb-3 text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
+                    ⚠️ No active Steadfast accounts found. Please add accounts
+                    in Delivery Partners settings.
+                  </div>
+                )}
+
                 <div className="">
                   <Button
                     onClick={handleBulkSendToSteadfast}
                     disabled={
                       selectedRows.length === 0 ||
                       isSendingToSteadfast ||
+                      isLoadingAccounts ||
                       selectedRows.filter(
                         (order) => order.order_status === "confirmed"
-                      ).length === 0
+                      ).length === 0 ||
+                      (steadfastAccounts.length > 0 &&
+                        !selectedBulkAccountId) ||
+                      steadfastAccounts.length === 0
                     }
                     className="bg-gradient-to-b from-orange-400 to-orange-700 hover:bg-orange-700 mt-2 text-white flex items-center gap-2"
                   >
@@ -1861,14 +2004,14 @@ Due: ${row.original.due_amount}
       <ExportDialog
         isOpen={isExportDialogOpen}
         onClose={() => setIsExportDialogOpen(false)}
-        selectedOrders={selectedRows}
+        selectedOrders={Array.from(selectedRows)}
       />
 
       {/* Send SMS Dialog */}
       <SendSMSDialog
         isOpen={isSMSDialogOpen}
         onClose={() => setIsSMSDialogOpen(false)}
-        selectedOrders={selectedRows}
+        selectedOrders={Array.from(selectedRows)}
       />
     </div>
   );

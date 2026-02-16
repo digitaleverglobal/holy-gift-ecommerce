@@ -10,6 +10,7 @@ import BlockedEntryTable from "./BlockedEntryTable";
 import AddBlockedEntryDialog from "./AddBlockedEntryDialog";
 import OfficeIpTable from "./OfficeIpTable";
 import OfficeIpCreateDialog from "./OfficeIpCreateDialog";
+import MobileLoginControl from "./MobileLoginControl";
 import { blockedEntryApi } from "../lib/blockedEntryApi";
 import {
   BlockedEntryTableData,
@@ -17,6 +18,7 @@ import {
   BlockedEntryResponse,
 } from "../types/blockedEntryTypes";
 import type { OfficeIpApiResponse } from "../types/officeIpTypes";
+import type { SystemSettingsData, RoleData } from "../types/systemSettingsTypes";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "../../permission/lib/constants";
 
@@ -31,19 +33,23 @@ interface IPMobileBlockedManagerProps {
   initialData?: BlockedEntryResponse | null;
   searchParams?: Record<string, string | string[] | undefined>;
   initialOfficeIpData?: OfficeIpApiResponse | null;
+  initialSystemSettings?: SystemSettingsData | null;
+  initialRoles?: RoleData[];
 }
 
 export default function IPMobileBlockedManager({
   initialData,
   searchParams: serverSearchParams,
   initialOfficeIpData,
+  initialSystemSettings,
+  initialRoles,
 }: IPMobileBlockedManagerProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Tab state - get from URL or default to 'blocked'
+  // Tab state - get from URL or default to 'office-ip'
   const [activeTab, setActiveTab] = useState(
-    (searchParams.get("tab") as "blocked" | "office-ip") || "office-ip"
+    (searchParams.get("tab") as "blocked" | "office-ip" | "login-control") || "office-ip"
   );
 
   // Dialog states
@@ -104,7 +110,7 @@ export default function IPMobileBlockedManager({
 
   // Handle tab change
   const handleTabChange = (value: string) => {
-    setActiveTab(value as "blocked" | "office-ip");
+    setActiveTab(value as "blocked" | "office-ip" | "login-control");
 
     // Update URL with tab parameter, preserving other search params
     const params = new URLSearchParams(searchParams.toString());
@@ -170,7 +176,7 @@ export default function IPMobileBlockedManager({
             Office IP Management
           </h1>
           <p className="text-muted-foreground">
-            Manage blocked IPs and office IP whitelist for security
+            Manage blocked IPs, office IP whitelist, and mobile login control for security
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -221,9 +227,10 @@ export default function IPMobileBlockedManager({
         onValueChange={handleTabChange}
         className="space-y-6"
       >
-        <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
+        <TabsList className="grid w-full grid-cols-3 lg:w-[500px]">
           <TabsTrigger value="blocked">Block List</TabsTrigger>
           <TabsTrigger value="office-ip">Office IP Whitelist</TabsTrigger>
+          <TabsTrigger value="login-control">Login Control</TabsTrigger>
         </TabsList>
 
         <TabsContent value="blocked" className="space-y-6">
@@ -253,22 +260,15 @@ export default function IPMobileBlockedManager({
             </div>
           )}
         </TabsContent>
-      </Tabs>
 
-      {/* {initialOfficeIpData ? (
-        <OfficeIpTable initialData={initialOfficeIpData} />
-      ) : (
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <h3 className="text-lg font-semibold mb-2">
-              Loading Office IP Data
-            </h3>
-            <p className="text-muted-foreground">
-              Please wait while we fetch the office IP list...
-            </p>
-          </div>
-        </div>
-      )} */}
+        <TabsContent value="login-control" className="space-y-6">
+          <StrictUserPermissionsWrapper
+            permission={PERMISSIONS.OTHERS.MOBILE_LOGIN_CONTROL}
+          >
+            <MobileLoginControl initialData={initialSystemSettings} initialRoles={initialRoles} />
+          </StrictUserPermissionsWrapper>
+        </TabsContent>
+      </Tabs>
 
       {/* Office IP Create Dialog */}
       <OfficeIpCreateDialog

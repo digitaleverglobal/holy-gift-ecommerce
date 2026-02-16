@@ -6,43 +6,35 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Star, ShoppingCart, Loader2 } from "lucide-react";
+import { ShoppingCart, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { getFullUrl } from "@/lib/uploadToCloud";
-
-interface Product {
-  _id: string;
-  title: string;
-  slug: string;
-  regular_price: number;
-  special_price?: number;
-  is_campaigned_product: boolean;
-  images: string[];
-  category_id:
-    | {
-        _id: string;
-        title: string;
-        slug: string;
-      }
-    | string;
-  status: "active" | "inactive";
-  created_at: string;
-}
-
-interface ProductCardProps {
-  product: Product;
-  index: number;
-  viewMode?: "grid" | "list";
-}
+import { useCartStore } from "@/store/cart-store";
+import { VariantSelectionDialog } from "@/features/client/cart/components/VariantSelectionDialog";
+import { toast } from "sonner";
+import { Product, ProductCardProps } from "../types/product";
+import { FaMoneyBill } from "react-icons/fa6";
 
 export function ProductCard({
   product,
   index,
   viewMode = "grid",
 }: ProductCardProps) {
-  // console.log("Rendering ProductCard for:", product);
   const [isLoading, setIsLoading] = useState(false);
   const [campaignSlug, setCampaignSlug] = useState<string | null>(null);
+  const [showVariantDialog, setShowVariantDialog] = useState(false);
+  const [variants, setVariants] = useState<any[]>([]);
+  const [loadingVariants, setLoadingVariants] = useState(false);
+
+  const { addItem, openCart, sessionId, setSessionId } = useCartStore();
+
+  // Generate session ID for non-logged-in users
+  useEffect(() => {
+    if (!sessionId) {
+      const newSessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
+      setSessionId(newSessionId);
+    }
+  }, [sessionId, setSessionId]);
 
   // Fetch campaign slug if product is campaigned
   useEffect(() => {
@@ -78,7 +70,7 @@ export function ProductCard({
   const getBadgeForProduct = (product: Product, index: number) => {
     const discount = getDiscountPercentage(
       product.regular_price,
-      product.special_price
+      product.special_price,
     );
     const isNew =
       new Date(product.created_at) >
@@ -94,119 +86,111 @@ export function ProductCard({
     return null;
   };
 
+  const handleAddToCart = async () => {
+    setLoadingVariants(true);
+    try {
+      // Fetch product variants
+      const response = await fetch(
+        `/api/admin/products/${product._id}/variants`,
+      );
+      const data = await response.json();
+
+      if (data.success && data.data.variants) {
+        const variantsData = data.data.variants;
+        // Fetch attributes for each variant
+        const variantsWithAttributes = await Promise.all(
+          variantsData.map(async (variant: any) => {
+            try {
+              if (variant.variant_type === "variant") {
+                const attrResponse = await fetch(
+                  `/api/admin/products/variants/${variant._id}/attributes`,
+                );
+                const attrData = await attrResponse.json();
+                return {
+                  ...variant,
+                  attributes: attrData.data?.attributes || [],
+                };
+              }
+              return { ...variant, attributes: [] };
+            } catch (error) {
+              console.error(
+                `Error fetching attributes for variant ${variant._id}:`,
+                error,
+              );
+              return { ...variant, attributes: [] };
+            }
+          }),
+        );
+
+        setVariants(variantsWithAttributes);
+
+        if (variantsWithAttributes.length > 0) {
+          // Check if only base variant exists (no actual variants)
+          const hasActualVariants = variantsWithAttributes.some(
+            (v: any) => v.variant_type !== "base",
+          );
+
+          if (!hasActualVariants && variantsWithAttributes.length === 1) {
+            // Only base variant, add directly without dialog
+            const defaultVariant = variantsWithAttributes[0];
+            await handleAddVariantToCart(defaultVariant, 1);
+          } else {
+            // Has variants, show dialog
+            setShowVariantDialog(true);
+          }
+        } else {
+          // No variants at all
+          toast.error("This product has no available variants");
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching variants:", error);
+      toast.error("Failed to load product variants");
+    } finally {
+      setLoadingVariants(false);
+    }
+  };
+
+  const handleAddVariantToCart = async (variant: any, quantity: number) => {
+    try {
+      // Only store IDs and quantity in localStorage
+      const cartItem = {
+        product_variant_id: variant._id,
+        product_id: product._id,
+        quantity,
+        selected_attributes: variant.attributes?.map((attr: any) => ({
+          attribute_id: attr.attribute_id._id,
+          attribute_item_id: attr.attribute_item_id._id,
+        })),
+      };
+
+      // Add to local cart store
+      addItem(cartItem);
+
+      // Sync with backend
+      await fetch("/api/cart", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          product_variant_id: variant._id,
+          product_id: product._id,
+          quantity,
+          session_id: sessionId,
+          selected_attributes: cartItem.selected_attributes,
+        }),
+      });
+
+      toast.success("Added to cart successfully!");
+      openCart();
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      toast.error("Failed to add to cart");
+    }
+  };
+
   const badge = getBadgeForProduct(product, index);
-
-  if (viewMode === "list") {
-    return (
-      <motion.div
-        key={product._id}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: index * 0.1 }}
-      >
-        <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden bg-[url('/bg1.jpg')] bg-cover border border-gray-200 hover:border-teal-200">
-          <div className="bg-gradient-to-r from-white via-white/70 to-white/85 hover:via-white/70 hover:from-white/90 hover:to-white/90 transition-colors">
-            <CardContent className="p-4">
-              <div className="flex gap-4 sm:gap-6">
-                {/* Product Image */}
-                <div className="relative w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                  <Link
-                    href={`${
-                      product.is_campaigned_product
-                        ? `/product/${product.slug}`
-                        : `/products/${product.slug}`
-                    }`}
-                  >
-                    <Image
-                      src={getFullUrl(product.images?.[0])}
-                      alt={product.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      width={200}
-                      height={200}
-                    />
-                  </Link>
-
-                  {/* Discount Badge */}
-                  {badge && (
-                    <Badge
-                      variant={badge.variant}
-                      className="absolute top-1 right-1 text-xs font-bold"
-                    >
-                      {badge.text}
-                    </Badge>
-                  )}
-                </div>
-
-                {/* Product Info */}
-                <div className="flex-1 min-w-0 flex flex-col  justify-between">
-                  <div>
-                    <Link
-                      href={`${
-                        product.is_campaigned_product
-                          ? `/product/${product.slug}`
-                          : `/products/${product.slug}`
-                      }`}
-                    >
-                      <h3 className="font-medium text-base sm:text-lg text-gray-900 hover:text-primary transition-colors mb-2 line-clamp-2">
-                        {product.title}
-                      </h3>
-                    </Link>
-
-                    {/* Category */}
-                    {typeof product.category_id === "object" &&
-                      product.category_id && (
-                        <p className="text-sm text-gray-500 mb-2">
-                          Category: {product.category_id.title}
-                        </p>
-                      )}
-                  </div>
-
-                  {/* Price and Buy Now Button */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2   ">
-                    <div className="flex items-center gap-1">
-                      <span className="font-bold text-primary text-lg">
-                        {formatPrice(
-                          product.special_price || product.regular_price
-                        )}
-                      </span>
-                      {product.special_price &&
-                        product.special_price < product.regular_price && (
-                          <span className="text-xs text-gray-500 line-through">
-                            {formatPrice(product.regular_price)}
-                          </span>
-                        )}
-                    </div>
-
-                    <Link
-                      href={`${
-                        product.is_campaigned_product && campaignSlug
-                          ? `/campaign/${campaignSlug}`
-                          : `/products/${product.slug}`
-                      }`}
-                    >
-                      <Button
-                        size="sm"
-                        className="text-sm px-3 py-2 h-9 bg-primary hover:bg-primary/90 transition-colors w-full sm:w-auto"
-                        onClick={() => setIsLoading(true)}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <Loader2 className="w-4 h-4  animate-spin" />
-                        ) : (
-                          <ShoppingCart className="w-4 h-4 " />
-                        )}
-                        {isLoading ? "Loading..." : "Buy Now"}
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </div>
-        </Card>
-      </motion.div>
-    );
-  }
 
   // Grid view (default)
   return (
@@ -270,12 +254,12 @@ export function ProductCard({
                 </h3>
               </Link>
 
-              {/* Price and Buy Now Button */}
-              <div className="flex items-center justify-between mt-auto">
-                <div className="flex items-center gap-1">
+              {/* Price and Buttons */}
+              <div className="mt-auto">
+                <div className="flex items-center gap-1 mb-2">
                   <span className="font-bold text-primary">
                     {formatPrice(
-                      product.special_price || product.regular_price
+                      product.special_price || product.regular_price,
                     )}
                   </span>
                   {product.special_price &&
@@ -286,33 +270,83 @@ export function ProductCard({
                     )}
                 </div>
 
-                {/* Buy Now Button */}
-                <Link
-                  href={`${
-                    product.is_campaigned_product
-                      ? `/product/${product.slug}`
-                      : `/products/${product.slug}`
-                  }`}
-                >
-                  <Button
-                    size="sm"
-                    className="text-xs px-2 py-1 h-7 bg-primary hover:bg-primary/90 transition-colors"
-                    onClick={() => setIsLoading(true)}
-                    disabled={isLoading}
+                {/* Show both buttons if cart is enabled */}
+                {product.is_add_to_cart ? (
+                  <div className="flex gap-2 md:gap-1 flex-wrap">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs px-2 py-1 h-7 flex-1"
+                      onClick={handleAddToCart}
+                      disabled={loadingVariants}
+                    >
+                      {loadingVariants ? (
+                        <Loader2 className="w-3 h-3  animate-spin" />
+                      ) : (
+                        <ShoppingCart className="w-3 h-3 " />
+                      )}
+                      {loadingVariants ? "..." : "Add to Cart"}
+                    </Button>
+                    <Link
+                      href={`${
+                        product.is_campaigned_product
+                          ? `/product/${product.slug}`
+                          : `/products/${product.slug}`
+                      }`}
+                      className="flex-1"
+                    >
+                      <Button
+                        size="sm"
+                        className="text-xs px-2 py-1 h-7 w-full bg-primary hover:bg-primary/90 transition-colors"
+                        onClick={() => setIsLoading(true)}
+                        disabled={isLoading}
+                      >
+                        {isLoading ? (
+                          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                        ) : (
+                          <FaMoneyBill className="w-3 h-3 mr-1" />
+                        )}
+                        Buy
+                      </Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <Link
+                    href={`${
+                      product.is_campaigned_product
+                        ? `/product/${product.slug}`
+                        : `/products/${product.slug}`
+                    }`}
                   >
-                    {isLoading ? (
-                      <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                    ) : (
-                      <ShoppingCart className="w-3 h-3 " />
-                    )}
-                    {isLoading ? "Loading..." : "Buy Now"}
-                  </Button>
-                </Link>
+                    <Button
+                      size="sm"
+                      className="text-xs px-2 py-1 h-7 w-full bg-primary hover:bg-primary/90 transition-colors"
+                      onClick={() => setIsLoading(true)}
+                      disabled={isLoading}
+                    >
+                      {isLoading ? (
+                        <Loader2 className="w-3 h-3  animate-spin" />
+                      ) : (
+                        <FaMoneyBill className="w-3 h-3 " />
+                      )}
+                      {isLoading ? "Loading..." : "Buy Now"}
+                    </Button>
+                  </Link>
+                )}
               </div>
             </div>
           </CardContent>
         </div>
       </Card>
+
+      {/* Variant Selection Dialog */}
+      <VariantSelectionDialog
+        isOpen={showVariantDialog}
+        onClose={() => setShowVariantDialog(false)}
+        product={product}
+        variants={variants}
+        onAddToCart={handleAddVariantToCart}
+      />
     </motion.div>
   );
 }

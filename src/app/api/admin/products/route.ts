@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
     // Regular listing with pagination
     const { page, limit, sort, order } = validateSearchParams(
       searchParams,
-      paginationSchema
+      paginationSchema,
     );
 
     // Get filter and search parameters
@@ -291,7 +291,8 @@ export async function POST(request: NextRequest) {
       if (
         key === "regular_price" ||
         key === "special_price" ||
-        key === "shipping_weight"
+        key === "shipping_weight" ||
+        key === "partial_payment_amount"
       ) {
         productData[key] = value ? parseFloat(value as string) : undefined;
       } else if (key === "combo_items") {
@@ -301,10 +302,29 @@ export async function POST(request: NextRequest) {
         } catch {
           productData[key] = [];
         }
+      } else if (key === "offer_products") {
+        // Parse JSON object for offer products
+        try {
+          const parsed = JSON.parse(value as string);
+          // Only include if it has the required fields
+          if (
+            parsed &&
+            parsed.title &&
+            parsed.offer_type &&
+            parsed.value &&
+            parsed.products
+          ) {
+            productData[key] = parsed;
+          }
+        } catch {
+          productData[key] = undefined;
+        }
       } else {
         productData[key] = value;
       }
     });
+
+    console.log("Product data being saved:", productData);
 
     // Connect to database
     await connectToDatabase();
@@ -328,14 +348,14 @@ export async function POST(request: NextRequest) {
     if (imageFiles.length > 0) {
       const uploadResults = await uploadMultipleToSpaces(
         imageFiles,
-        "products"
+        "products",
       );
 
       // Check if any upload failed
       const failedUpload = uploadResults.find((result) => !result.success);
       if (failedUpload) {
         throw new BadRequestError(
-          `Failed to upload images: ${failedUpload.error}`
+          `Failed to upload images: ${failedUpload.error}`,
         );
       }
 
@@ -379,7 +399,7 @@ export async function POST(request: NextRequest) {
     return createSuccessResponse(
       product.toJSON(),
       StatusCodes.CREATED,
-      "Product created successfully"
+      "Product created successfully",
     );
   } catch (error) {
     return handleApiError(error);

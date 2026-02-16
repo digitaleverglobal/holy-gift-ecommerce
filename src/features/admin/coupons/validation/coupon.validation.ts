@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+const applicableTypeEnum = z.enum(["all", "products", "categories"], {
+  message: "Applicable type must be either 'all', 'products', or 'categories'",
+});
+
 export const createCouponSchema = z
   .object({
     coupon_code: z
@@ -19,6 +23,15 @@ export const createCouponSchema = z
       .number()
       .min(0.01, "Coupon amount must be greater than 0"),
     expiry_date: z.string().min(1, "Expiry date is required"),
+    // New applicability fields
+    applicable_type: applicableTypeEnum.default("all"),
+    applicable_products: z.array(z.string()).optional().default([]),
+    applicable_categories: z.array(z.string()).optional().default([]),
+    // Minimum purchase amount for coupon to be applicable
+    minimum_purchase: z.coerce
+      .number()
+      .min(0, "Minimum purchase cannot be negative")
+      .default(0),
   })
   .refine(
     (data) => {
@@ -30,6 +43,34 @@ export const createCouponSchema = z
     {
       message: "Percentage discount cannot exceed 100%",
       path: ["coupon_amount"],
+    }
+  )
+  .refine(
+    (data) => {
+      // If applicable_type is "products", applicable_products must not be empty
+      if (data.applicable_type === "products") {
+        return data.applicable_products && data.applicable_products.length > 0;
+      }
+      return true;
+    },
+    {
+      message: "At least one product must be selected when applicable type is 'products'",
+      path: ["applicable_products"],
+    }
+  )
+  .refine(
+    (data) => {
+      // If applicable_type is "categories", applicable_categories must not be empty
+      if (data.applicable_type === "categories") {
+        return (
+          data.applicable_categories && data.applicable_categories.length > 0
+        );
+      }
+      return true;
+    },
+    {
+      message: "At least one category must be selected when applicable type is 'categories'",
+      path: ["applicable_categories"],
     }
   );
 
@@ -56,6 +97,15 @@ export const updateCouponSchema = z
       .min(0.01, "Coupon amount must be greater than 0")
       .optional(),
     expiry_date: z.string().optional(),
+    // New applicability fields
+    applicable_type: applicableTypeEnum.optional(),
+    applicable_products: z.array(z.string()).optional(),
+    applicable_categories: z.array(z.string()).optional(),
+    // Minimum purchase amount for coupon to be applicable
+    minimum_purchase: z.coerce
+      .number()
+      .min(0, "Minimum purchase cannot be negative")
+      .optional(),
   })
   .refine(
     (data) => {
@@ -67,6 +117,36 @@ export const updateCouponSchema = z
     {
       message: "Percentage discount cannot exceed 100%",
       path: ["coupon_amount"],
+    }
+  )
+  .refine(
+    (data) => {
+      // If applicable_type is "products", applicable_products must not be empty
+      if (data.applicable_type === "products") {
+        return (
+          data.applicable_products && data.applicable_products.length > 0
+        );
+      }
+      return true;
+    },
+    {
+      message: "At least one product must be selected when applicable type is 'products'",
+      path: ["applicable_products"],
+    }
+  )
+  .refine(
+    (data) => {
+      // If applicable_type is "categories", applicable_categories must not be empty
+      if (data.applicable_type === "categories") {
+        return (
+          data.applicable_categories && data.applicable_categories.length > 0
+        );
+      }
+      return true;
+    },
+    {
+      message: "At least one category must be selected when applicable type is 'categories'",
+      path: ["applicable_categories"],
     }
   );
 
@@ -96,11 +176,19 @@ export const bulkCouponUpdateSchema = z.object({
   status: z.enum(["active", "inactive"]).optional(),
 });
 
-// Coupon code validation
+// Cart item for coupon validation
+export const cartItemSchema = z.object({
+  product_id: z.string().min(1, "Product ID is required"),
+  category_id: z.string().optional(),
+  category_ids: z.array(z.string()).optional(),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  price: z.number().min(0, "Price must be non-negative"),
+});
+
+// Coupon code validation with cart items
 export const validateCouponSchema = z.object({
   coupon_code: z.string().min(1, "Coupon code is required"),
-  order_amount: z.coerce
-    .number()
-    .min(0, "Order amount must be valid")
-    .optional(),
+  items: z.array(cartItemSchema).optional(),
+  // For backward compatibility
+  order_total: z.coerce.number().min(0, "Order total must be valid").optional(),
 });

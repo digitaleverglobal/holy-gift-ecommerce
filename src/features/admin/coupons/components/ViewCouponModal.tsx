@@ -23,6 +23,8 @@ import {
   Copy,
   Check,
   TrendingUp,
+  Package,
+  ShoppingBag,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -157,6 +159,93 @@ export function ViewCouponDialog({
               <p className="text-muted-foreground leading-relaxed">
                 {coupon.description}
               </p>
+            </CardContent>
+          </Card>
+
+          {/* Discount Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <ShoppingBag className="h-5 w-5" />
+                Applicability
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  {coupon.applicable_type === "all" ? (
+                    <>
+                      <Badge variant="outline" className="bg-gray-100">
+                        All Products
+                      </Badge>
+                      <span className="text-sm text-muted-foreground">
+                        This coupon applies to all products in the store
+                      </span>
+                    </>
+                  ) : coupon.applicable_type === "products" ? (
+                    <>
+                      <Package className="h-4 w-4 text-purple-600" />
+                      <span className="text-sm font-medium">
+                        {(coupon.applicable_products?.length || 0)} product{((coupon.applicable_products?.length || 0) !== 1) ? "s" : ""} selected
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag className="h-4 w-4 text-blue-600" />
+                      <span className="text-sm font-medium">
+                        {(coupon.applicable_categories?.length || 0)} categor{(coupon.applicable_categories?.length || 0) === 1 ? "y" : "ies"} selected
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {coupon.applicable_type === "products" && (coupon.applicable_products?.length || 0) > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {coupon.applicable_products.map((product: any) => (
+                      <Badge key={typeof product === "string" ? product : product._id} variant="secondary" className="bg-purple-100 text-purple-800">
+                        {typeof product === "string" ? product : product.title}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+
+                {coupon.applicable_type === "categories" && (coupon.applicable_categories?.length || 0) > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {coupon.applicable_categories.map((category: any) => (
+                      <Badge key={typeof category === "string" ? category : category._id} variant="secondary" className="bg-blue-100 text-blue-800">
+                        {typeof category === "string" ? category : category.title}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Discount Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Purchase Requirements</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {(coupon as any).minimum_purchase ? (
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-purple-600" />
+                  <span className="text-sm text-muted-foreground">
+                    Minimum purchase required:
+                  </span>
+                  <span className="text-lg font-bold text-purple-600">
+                    ${(coupon as any).minimum_purchase}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-600" />
+                  <span className="text-sm text-muted-foreground">
+                    No minimum purchase requirement
+                  </span>
+                </div>
+              )}
             </CardContent>
           </Card>
 

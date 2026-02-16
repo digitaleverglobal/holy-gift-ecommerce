@@ -1,12 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/database/db";
 import { CouponModel } from "@/features/admin/coupons/schema/coupon.schema";
+import { ensureModelsRegistered } from "@/database/models";
 import { z } from "zod";
+import mongoose from "mongoose";
+import type { ICoupon } from "@/features/admin/coupons/types/coupon.types";
 
+interface CartItem {
+  product_id: string;
+  category_id?: string;
+  category_ids?: string[];
+  quantity: number;
+  price: number;
+  product_name?: string;
+}
+
+// Validation schema for coupon validation
 const validateCouponSchema = z.object({
   coupon_code: z.string().min(1, "Coupon code is required"),
-  order_total: z.number().min(0, "Order total must be non-negative"),
+  // New: items array for product/category validation
+  items: z
+    .array(
+      z.object({
+        product_id: z.string().min(1, "Product ID is required"),
+        category_id: z.string().optional(),
+        category_ids: z.array(z.string()).optional(),
+        quantity: z.number().min(1),
+        price: z.number().min(0),
+      })
+    )
+    .optional(),
+  // For backward compatibility
+  order_total: z.number().min(0, "Order total must be non-negative").optional(),
 });
+
+// Helper function to get all category IDs including ancestors
+function getAllCategoryIds(
+  categoryId: string,
+  categoryMap: Map<string, { _id: string; parent_category?: string | null }>
+): string[] {
+  const ids: string[] = [categoryId];
+  let currentCategory = categoryMap.get(categoryId);
+
+  while (currentCategory?.parent_category) {
+    const parentId =
+      typeof currentCategory.parent_category === "string"
+        ? currentCategory.parent_category
+        : (currentCategory.parent_category as any)?.toString();
+
+    if (!parentId) break;
+
+    ids.push(parentId);
+    currentCategory = categoryMap.get(parentId);
+  }
+
+  return ids;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,21 +68,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
+          valid: false,
           error: {
             message: "Invalid input",
-            details: validation.error.format(),
+            details: validation.error.issues,
           },
         },
         { status: 400 }
       );
     }
 
-    const { coupon_code, order_total } = validation.data;
+    const { coupon_code, items, order_total } = validation.data;
 
-    // Find the coupon by code (case insensitive)
+    // Find the coupon by code (case insensitive) and populate references
     const coupon = await CouponModel.findOne({
       coupon_code: coupon_code.toUpperCase().trim(),
-    });
+    })
+      .populate("applicable_products", "title")
+      .populate("applicable_categories", "title parent_category")
+      .lean()
+      .exec();
 
     if (!coupon) {
       return NextResponse.json({
@@ -43,9 +97,16 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Type assertion for the coupon document
+    const couponData = coupon as unknown as ICoupon & {
+      applicable_products?: Array<{ _id: { toString(): string }; title: string }>;
+      applicable_categories?: Array<{ _id: { toString(): string }; title: string; parent_category?: { toString(): string } }>;
+      minimum_purchase?: number;
+    };
+
     // Check if coupon is expired
     const now = new Date();
-    if (coupon.expiry_date < now) {
+    if (couponData.expiry_date < now) {
       return NextResponse.json({
         success: false,
         valid: false,
@@ -54,7 +115,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if coupon usage limit is reached
-    if (coupon.used_count >= coupon.maximum_use) {
+    if (couponData.used_count >= couponData.maximum_use) {
       return NextResponse.json({
         success: false,
         valid: false,
@@ -63,7 +124,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check coupon status
-    if (coupon.status !== "active") {
+    if (couponData.status !== "active") {
       return NextResponse.json({
         success: false,
         valid: false,
@@ -71,16 +132,188 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const applicableType = couponData.applicable_type || "all";
+    const minimumPurchase = couponData.minimum_purchase || 0;
+
+    // If items are provided, validate and calculate discount per item
+    if (items && items.length > 0) {
+      const { ProductModel } = ensureModelsRegistered();
+
+      // Get product IDs from cart items
+      const productIds = items.map((item) => new mongoose.Types.ObjectId(item.product_id));
+
+      // Fetch products to get their category information
+      const products = await ProductModel.find({
+        _id: { $in: productIds },
+      })
+        .select("title category_id")
+        .lean()
+        .exec();
+
+      // Create a map for quick lookup
+      const productMap = new Map(
+        products.map((p: any) => [
+          p._id.toString(),
+          {
+            title: p.title,
+            category_id: p.category_id?.toString(),
+          },
+        ])
+      );
+
+      // If applicable_type is "categories", fetch all categories for hierarchy check
+      let categoryMap = new Map<string, { _id: string; parent_category?: string | null }>();
+      if (applicableType === "categories") {
+        const { default: CategoryModel } = await import(
+          "@/features/admin/categories/schema/categorySchema"
+        );
+        const categories = await CategoryModel.find({})
+          .select("_id title parent_category")
+          .lean()
+          .exec();
+        categoryMap = new Map(
+          categories.map((c: any) => [
+            c._id.toString(),
+            { _id: c._id.toString(), parent_category: c.parent_category?.toString() },
+          ])
+        );
+      }
+
+      // Convert applicable_products and applicable_categories to string arrays
+      const applicableProductIds = (couponData.applicable_products || []).map((p) =>
+        p._id.toString()
+      );
+      const applicableCategoryIds = (couponData.applicable_categories || []).map((c) =>
+        c._id.toString()
+      );
+
+      // Separate eligible and non-eligible items
+      const eligibleItems: CartItem[] = [];
+      const nonEligibleItems: CartItem[] = [];
+
+      for (const item of items) {
+        const product = productMap.get(item.product_id);
+        let isEligible = false;
+
+        if (applicableType === "all") {
+          isEligible = true;
+        } else if (applicableType === "products") {
+          isEligible = applicableProductIds.includes(item.product_id);
+        } else if (applicableType === "categories") {
+          // Check if product's category (including parent categories) matches
+          if (product?.category_id) {
+            const allCategoryIds = getAllCategoryIds(product.category_id, categoryMap);
+            isEligible = allCategoryIds.some((id) => applicableCategoryIds.includes(id));
+          }
+        }
+
+        const enrichedItem: CartItem = {
+          ...item,
+          product_name: product?.title,
+        };
+
+        if (isEligible) {
+          eligibleItems.push(enrichedItem);
+        } else {
+          nonEligibleItems.push(enrichedItem);
+        }
+      }
+
+      const eligibleSubtotal = eligibleItems.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      );
+      const nonEligibleSubtotal = nonEligibleItems.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      );
+
+      // Calculate total cart subtotal
+      const totalSubtotal = eligibleSubtotal + nonEligibleSubtotal;
+
+      // Check minimum purchase requirement (based on total cart subtotal)
+      if (minimumPurchase > 0 && totalSubtotal < minimumPurchase) {
+        return NextResponse.json({
+          success: false,
+          valid: false,
+          message: `This coupon requires a minimum purchase of ৳${minimumPurchase}. Your current subtotal is ৳${totalSubtotal.toFixed(2)}.`,
+        });
+      }
+
+      // Check if coupon has no eligible items
+      if (eligibleItems.length === 0) {
+        return NextResponse.json({
+          success: false,
+          valid: false,
+          message:
+            applicableType === "products"
+              ? "This coupon is only valid for specific products. None of the items in your cart are eligible."
+              : "This coupon is only valid for specific categories. None of the items in your cart are eligible.",
+        });
+      }
+
+      // Calculate discount amount based on eligible subtotal
+      let discountAmount = 0;
+      if (couponData.discount_type === "percentage") {
+        discountAmount = (eligibleSubtotal * couponData.coupon_amount) / 100;
+      } else if (couponData.discount_type === "amount") {
+        discountAmount = Math.min(couponData.coupon_amount, eligibleSubtotal);
+      }
+
+      // Ensure discount doesn't exceed eligible subtotal
+      discountAmount = Math.min(discountAmount, eligibleSubtotal);
+
+      // Round to 2 decimal places
+      discountAmount = Math.round(discountAmount * 100) / 100;
+
+      return NextResponse.json({
+        success: true,
+        valid: true,
+        message:
+          eligibleItems.length === items.length
+            ? "Coupon applied successfully to all items"
+            : `Coupon applied to ${eligibleItems.length} of ${items.length} items`,
+        coupon: {
+          _id: couponData._id.toString(),
+          coupon_code: couponData.coupon_code,
+          description: couponData.description,
+          discount_type: couponData.discount_type,
+          coupon_amount: couponData.coupon_amount,
+          discount_amount: discountAmount,
+          expiry_date: couponData.expiry_date,
+          remaining_uses: couponData.maximum_use - couponData.used_count,
+          applicable_type: applicableType,
+          minimum_purchase: minimumPurchase,
+        },
+        eligible_items: eligibleItems,
+        eligible_subtotal: eligibleSubtotal,
+        non_eligible_subtotal: nonEligibleSubtotal,
+        total_subtotal: eligibleSubtotal + nonEligibleSubtotal,
+      });
+    }
+
+    // Backward compatibility: if no items provided, use order_total
+    const total = order_total || 0;
+
+    // Check minimum purchase requirement
+    if (minimumPurchase > 0 && total < minimumPurchase) {
+      return NextResponse.json({
+        success: false,
+        valid: false,
+        message: `This coupon requires a minimum purchase of ৳${minimumPurchase}. Your current subtotal is ৳${total.toFixed(2)}.`,
+      });
+    }
+
     // Calculate discount amount
     let discount_amount = 0;
-    if (coupon.discount_type === "percentage") {
-      discount_amount = (order_total * coupon.coupon_amount) / 100;
-    } else if (coupon.discount_type === "amount") {
-      discount_amount = Math.min(coupon.coupon_amount, order_total);
+    if (couponData.discount_type === "percentage") {
+      discount_amount = (total * couponData.coupon_amount) / 100;
+    } else if (couponData.discount_type === "amount") {
+      discount_amount = Math.min(couponData.coupon_amount, total);
     }
 
     // Ensure discount doesn't exceed order total
-    discount_amount = Math.min(discount_amount, order_total);
+    discount_amount = Math.min(discount_amount, total);
 
     // Round to 2 decimal places
     discount_amount = Math.round(discount_amount * 100) / 100;
@@ -90,14 +323,16 @@ export async function POST(request: NextRequest) {
       valid: true,
       message: "Coupon applied successfully",
       coupon: {
-        _id: coupon._id,
-        coupon_code: coupon.coupon_code,
-        description: coupon.description,
-        discount_type: coupon.discount_type,
-        coupon_amount: coupon.coupon_amount,
+        _id: couponData._id.toString(),
+        coupon_code: couponData.coupon_code,
+        description: couponData.description,
+        discount_type: couponData.discount_type,
+        coupon_amount: couponData.coupon_amount,
         discount_amount: discount_amount,
-        expiry_date: coupon.expiry_date,
-        remaining_uses: coupon.maximum_use - coupon.used_count,
+        expiry_date: couponData.expiry_date,
+        remaining_uses: couponData.maximum_use - couponData.used_count,
+        applicable_type: applicableType,
+        minimum_purchase: minimumPurchase,
       },
     });
   } catch (error: any) {

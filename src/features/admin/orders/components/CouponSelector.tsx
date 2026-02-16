@@ -22,6 +22,8 @@ import {
   DollarSign,
   Calendar,
   AlertCircle,
+  Package,
+  ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getCoupons, Coupon } from "../../coupons/lib/api/couponServices";
@@ -92,11 +94,13 @@ export function CouponSelector({
   const isCouponApplicable = (coupon: Coupon) => {
     const now = new Date();
     const expiryDate = new Date(coupon.expiry_date);
+    const minimumPurchase = (coupon as any).minimum_purchase || 0;
 
     return (
       coupon.status === "active" &&
       expiryDate > now &&
-      coupon.used_count < coupon.maximum_use
+      coupon.used_count < coupon.maximum_use &&
+      subtotal >= minimumPurchase
     );
   };
 
@@ -301,6 +305,32 @@ export function CouponSelector({
                                   Uses: {coupon.used_count}/{coupon.maximum_use}
                                 </span>
                               </div>
+
+                              {/* Minimum Purchase Requirement */}
+                              {(coupon as any).minimum_purchase > 0 && (
+                                <div className="mt-2">
+                                  <Badge variant="outline" className="text-xs bg-amber-50 text-amber-700 border-amber-200">
+                                    Min purchase: ৳{(coupon as any).minimum_purchase}
+                                  </Badge>
+                                </div>
+                              )}
+
+                              {/* Applicability Badge */}
+                              {coupon.applicable_type && coupon.applicable_type !== "all" && (
+                                <div className="mt-2">
+                                  {coupon.applicable_type === "products" ? (
+                                    <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200">
+                                      <Package className="h-3 w-3 mr-1" />
+                                      {coupon.applicable_products?.length || 0} products
+                                    </Badge>
+                                  ) : (
+                                    <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                                      <ShoppingBag className="h-3 w-3 mr-1" />
+                                      {coupon.applicable_categories?.length || 0} categories
+                                    </Badge>
+                                  )}
+                                </div>
+                              )}
                             </div>
 
                             <div className="text-right">

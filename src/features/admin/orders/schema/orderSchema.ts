@@ -163,6 +163,10 @@ const OrderSchema = new Schema<IOrderDoc>(
     coupon_discount_type: { type: String, enum: ["percentage", "amount"] },
     coupon_discount_amount: { type: Number, default: 0, min: 0 },
     coupon_amount: { type: Number, default: 0, min: 0 },
+    // Original subtotal before any discounts (for displaying price breakdown)
+    original_subtotal: { type: Number, default: 0, min: 0 },
+    // Offer discount from offer_products (customer offers based on phone number)
+    offer_discount_amount: { type: Number, default: 0, min: 0 },
     created_by: { type: Schema.Types.ObjectId, ref: "Admins" },
 
     // Payment gateway data
@@ -224,6 +228,25 @@ const OrderSchema = new Schema<IOrderDoc>(
     // Last update tracking
     last_updated_by: { type: Schema.Types.ObjectId, ref: "Admins" },
     last_updated_at: { type: Date },
+
+    // Earned offers from this order (to show on success page)
+    earned_offers: [{
+      title: { type: String },
+      description: { type: String },
+      offer_type: { type: String, enum: ["percentage", "value"] },
+      value: { type: Number },
+      validity: { type: Number },
+      expires_at: { type: Date },
+      source_product_id: { type: Schema.Types.ObjectId },
+      products: [{
+        _id: { type: Schema.Types.ObjectId },
+        title: { type: String },
+        slug: { type: String },
+        images: [String],
+        regular_price: { type: Number },
+        special_price: { type: Number },
+      }],
+    }],
   },
   {
     timestamps: true,

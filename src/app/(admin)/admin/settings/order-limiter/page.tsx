@@ -1,17 +1,20 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs/breadcrumbs";
 import { getServerAuthSession } from "@/lib/authOptions";
 import { OrderLimiterSettingsForm } from "@/features/admin/order-limit/components/OrderLimiterSettingsForm";
+import { OrderFormSettingsForm } from "@/features/admin/order-form-settings/components/OrderFormSettingsForm";
 import { getOrderLimiterSettings } from "@/features/admin/order-limit/lib/orderLimiterApiServer";
+import { getOrderFormSettings } from "@/features/admin/order-form-settings/lib/orderFormSettingsApiServer";
 import React from "react";
 import { StrictUserPermissionsWrapper } from "@/components/UserPermissionsWrapper";
 import { PERMISSIONS } from "@/features/admin/permission/lib/constants";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const page = async () => {
   const breadcrumbsItems = [
     { label: "Dashboard", href: "/admin/dashboard" },
     { label: "Settings", href: "/admin/settings" },
     {
-      label: "Order Limiter Settings",
+      label: "Order Settings",
       href: "/admin/settings/order-limiter",
     },
   ];
@@ -21,18 +24,20 @@ const page = async () => {
     return <div className="p-4">Unauthorized</div>;
   }
 
-  let initialData = null;
+  let orderLimiterData = null;
+  let orderFormData = null;
 
+  // Fetch Order Limiter Settings
   try {
     const response = await getOrderLimiterSettings();
 
     if (response.success && response.data) {
-      initialData = response;
+      orderLimiterData = response;
     }
   } catch (error) {
     console.error("Error fetching order limiter settings:", error);
     // Initialize with default data structure if server fetch fails
-    initialData = {
+    orderLimiterData = {
       success: false,
       data: {
         enable_order_limiter: false,
@@ -52,14 +57,48 @@ const page = async () => {
     };
   }
 
+  // Fetch Order Form Settings
+  try {
+    const response = await getOrderFormSettings();
+
+    if (response.success && response.data) {
+      orderFormData = response;
+    }
+  } catch (error) {
+    console.error("Error fetching order form settings:", error);
+    orderFormData = {
+      success: false,
+      data: {
+        show_district: true,
+        district_required: true,
+        show_thana: true,
+        thana_required: true,
+        show_email: false,
+        email_required: false,
+      },
+      message: "Failed to fetch settings, using defaults",
+    };
+  }
+
   return (
     <>
       <StrictUserPermissionsWrapper
         permission={PERMISSIONS.SETTINGS.ORDER_LIMITER}
       >
         <Breadcrumbs items={breadcrumbsItems} />
-        <div className=" mx-auto ">
-          <OrderLimiterSettingsForm initialData={initialData} />
+        <div className="mx-auto  ">
+          <Tabs defaultValue="limiter" className="w-full">
+            <TabsList className="grid w-full max-w-md grid-cols-2">
+              <TabsTrigger value="limiter">Order Limiter</TabsTrigger>
+              <TabsTrigger value="form">Order Form</TabsTrigger>
+            </TabsList>
+            <TabsContent value="limiter" className="mt-2">
+              <OrderLimiterSettingsForm initialData={orderLimiterData} />
+            </TabsContent>
+            <TabsContent value="form" className="mt-2">
+              <OrderFormSettingsForm initialData={orderFormData} />
+            </TabsContent>
+          </Tabs>
         </div>
       </StrictUserPermissionsWrapper>
     </>

@@ -106,27 +106,50 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Build update data from remaining fields
     const updateData: any = {};
     formData.forEach((value, key) => {
-      if (
-        value !== undefined &&
-        value !== null &&
-        value !== "" &&
-        key !== "images"
-      ) {
-        if (
-          key === "regular_price" ||
-          key === "special_price" ||
-          key === "shipping_weight"
-        ) {
-          updateData[key] = value ? parseFloat(value as string) : undefined;
-        } else if (key === "combo_items") {
-          try {
-            updateData[key] = JSON.parse(value as string);
-          } catch {
-            updateData[key] = [];
+      // Skip images field
+      if (key === "images") return;
+
+      // Handle offer_products separately to allow null/undefined
+      if (key === "offer_products") {
+        try {
+          const parsed = JSON.parse(value as string);
+          // Check if it's null (user cleared the offer) or has required fields
+          if (parsed === null) {
+            updateData[key] = undefined; // Remove offer_products
+          } else if (
+            parsed &&
+            parsed.title &&
+            parsed.offer_type &&
+            parsed.value &&
+            parsed.products
+          ) {
+            updateData[key] = parsed;
           }
-        } else {
-          updateData[key] = value;
+        } catch {
+          // If parsing fails, don't update offer_products
         }
+        return;
+      }
+
+      // Skip empty values except for specific fields
+      if (value === undefined || value === null || value === "") return;
+
+      if (
+        key === "regular_price" ||
+        key === "special_price" ||
+        key === "shipping_weight"
+      ) {
+        updateData[key] = parseFloat(value as string);
+      } else if (key === "combo_items") {
+        try {
+          updateData[key] = JSON.parse(value as string);
+        } catch {
+          updateData[key] = [];
+        }
+      } else if (key === "is_add_to_cart") {
+        updateData[key] = value === "true";
+      } else {
+        updateData[key] = value;
       }
     });
 
@@ -163,7 +186,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     // Delete images that are not in keepExistingImages
     const oldImages = (existingProduct.images as string[]) || [];
     const imagesToDelete = oldImages.filter(
-      (img: string) => !keepExistingImages.includes(img)
+      (img: string) => !keepExistingImages.includes(img),
     );
     for (const imageUrl of imagesToDelete) {
       try {
@@ -178,14 +201,14 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (imageFiles.length > 0) {
       const uploadResults = await uploadMultipleToSpaces(
         imageFiles,
-        "products"
+        "products",
       );
 
       // Check if any upload failed
       const failedUpload = uploadResults.find((result) => !result.success);
       if (failedUpload) {
         throw new BadRequestError(
-          `Failed to upload images: ${failedUpload.error}`
+          `Failed to upload images: ${failedUpload.error}`,
         );
       }
 
@@ -216,7 +239,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       await ProductVariantModel.findOneAndUpdate(
         { product_id: id, variant_type: "base" },
         { image_url: updateData.images },
-        { new: true }
+        { new: true },
       );
     }
 
@@ -254,7 +277,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     // Prevent deletion if product is part of a campaign
     if (productToDelete.is_campaigned_product) {
       throw new BadRequestError(
-        "Cannot delete this product because it is currently part of a campaign"
+        "Cannot delete this product because it is currently part of a campaign",
       );
     }
 
@@ -308,9 +331,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
         }).session(session_db);
 
         // Finally, delete the product
-        const product = await ProductModel.findByIdAndDelete(id).session(
-          session_db
-        );
+        const product =
+          await ProductModel.findByIdAndDelete(id).session(session_db);
 
         if (!product) {
           throw new NotFoundError("Product not found");

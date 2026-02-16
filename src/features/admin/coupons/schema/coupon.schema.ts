@@ -59,6 +59,28 @@ const couponSchema = new Schema<ICoupon>(
       },
       default: "active",
     },
+    // Coupon applicability fields
+    applicable_type: {
+      type: String,
+      enum: {
+        values: ["all", "products", "categories"],
+        message: "Applicable type must be either 'all', 'products', or 'categories'",
+      },
+      default: "all",
+    },
+    applicable_products: [{
+      type: Schema.Types.ObjectId,
+      ref: "Product",
+    }],
+    applicable_categories: [{
+      type: Schema.Types.ObjectId,
+      ref: "Category",
+    }],
+    minimum_purchase: {
+      type: Number,
+      min: [0, "Minimum purchase cannot be negative"],
+      default: 0,
+    },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },

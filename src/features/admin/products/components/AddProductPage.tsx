@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
@@ -35,14 +36,17 @@ import {
   X,
   RefreshCw,
   BarChart3,
+  ShoppingCart,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RichTextEditor } from "../../categories/components/RichTextEditor";
 import ProductVariantsManager from "./ProductVariantsManager";
 import ProductSelector from "./ProductSelector";
+import OfferProductsSelector from "./OfferProductsSelector";
 import { createProduct, createComboProduct } from "../lib/api/productService";
-import { CreateProductData } from "../types/products.types";
+import { CreateProductData, ProductOffer } from "../types/products.types";
 import { getCategories } from "../../categories/lib/api/categoryService";
 import { getBrands } from "../../brands/lib/api/brandService";
 import { Category } from "../../categories/lib/api/categoryService";
@@ -74,6 +78,9 @@ export default function AddProductPage({
   const [files, setFiles] = useState<File[]>([]);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
+  const [offerProducts, setOfferProducts] = useState<ProductOffer | undefined>(
+    undefined,
+  );
   const barcodeCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const form = useForm<ProductInput>({
@@ -94,6 +101,9 @@ export default function AddProductPage({
       barcode: "",
       shipping_weight: "",
       type: "single",
+      payment_option: "no-payment",
+      partial_payment_amount: "",
+      is_add_to_cart: false,
       combo_items: [],
     },
   });
@@ -250,6 +260,22 @@ export default function AddProductPage({
         }
       });
 
+      // Explicitly ensure payment_option is included
+      if (data.payment_option) {
+        formData.set("payment_option", data.payment_option);
+      }
+
+      // Add partial_payment_amount only if payment option is partial-payment
+      if (
+        data.payment_option === "partial-payment" &&
+        data.partial_payment_amount
+      ) {
+        formData.set(
+          "partial_payment_amount",
+          data.partial_payment_amount.toString(),
+        );
+      }
+
       // Add combo items if present
       if (data.type === "combo") {
         if (!data.combo_items || data.combo_items.length === 0) {
@@ -257,6 +283,11 @@ export default function AddProductPage({
           return;
         }
         formData.append("combo_items", JSON.stringify(data.combo_items));
+      }
+
+      // Add offer products if present
+      if (offerProducts) {
+        formData.append("offer_products", JSON.stringify(offerProducts));
       }
 
       // Add image files
@@ -297,6 +328,7 @@ export default function AddProductPage({
       // Reset form and files
       form.reset();
       setFiles([]);
+      setOfferProducts(undefined);
       setStep("variants");
     } catch (error: any) {
       console.error("Error creating product:", error?.response?.data);
@@ -555,6 +587,13 @@ export default function AddProductPage({
                 </Card>
               )}
 
+              {/* Offer Products Section - Optional */}
+              <OfferProductsSelector
+                value={offerProducts}
+                onChange={setOfferProducts}
+                excludeId={createdProductId || undefined}
+              />
+
               <Card>
                 <CardContent className="pt-4">
                   <div className="space-y-4 grid sm:grid-cols-2 gap-4">
@@ -739,6 +778,31 @@ export default function AddProductPage({
                       </FormItem>
                     )}
                   />
+
+                  <FormField
+                    control={form.control}
+                    name="is_add_to_cart"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="flex items-center gap-2">
+                            <ShoppingCart className="h-4 w-4" />
+                            Enable Add to Cart
+                          </FormLabel>
+                          <FormDescription>
+                            Show &quot;Add to Cart&quot; button on product cards
+                            for this product
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
               </Card>
 
@@ -794,7 +858,77 @@ export default function AddProductPage({
                       )}
                     />
                   </div>
-
+                  <FormField
+                    control={form.control}
+                    name="payment_option"
+                    render={({ field }) => (
+                      <FormItem className="space-y-3">
+                        <FormLabel>Payment Option</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex flex-col space-y-2"
+                          >
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="no-payment" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">
+                                No Payment - COD only, customer pays on delivery
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="full-payment" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">
+                                Full Payment - Customer pays full amount
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="partial-payment" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">
+                                Partial Payment - Customer can pay partial
+                                amount
+                              </FormLabel>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormDescription>
+                          Select the payment method for this product
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {form.watch("payment_option") === "partial-payment" && (
+                    <FormField
+                      control={form.control}
+                      name="partial_payment_amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Partial Payment Amount * (৳)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Enter partial payment amount"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            The amount customer needs to pay as advance/partial
+                            payment
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                   <div className="grid gap-4 ">
                     <FormField
                       control={form.control}
