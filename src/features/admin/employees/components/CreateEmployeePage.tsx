@@ -37,6 +37,7 @@ import {
   Camera,
   X,
   CheckCircle,
+  Banknote,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -58,20 +59,21 @@ const createAdminSchema = z
       .min(10, "Phone number must be at least 10 digits")
       .regex(
         /^[\+]?[1-9][\d]{9,15}$/,
-        "Please enter a valid phone number with country code (e.g., +8801234567890)"
+        "Please enter a valid phone number with country code (e.g., +8801234567890)",
       ),
     address: z
       .string()
       .min(10, "Address must be at least 10 characters")
       .max(200, "Address must be less than 200 characters"),
     admin_role: z.string().min(1, "Please select a role"),
+    basic_salary: z.number().min(0, "Salary must be 0 or greater").optional(),
     isActive: z.boolean(),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
       .regex(
         /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        "Password must contain at least one uppercase letter, one lowercase letter, and one number"
+        "Password must contain at least one uppercase letter, one lowercase letter, and one number",
       ),
     confirmPassword: z.string(),
   })
@@ -99,6 +101,7 @@ export default function CreateEmployeePage({
       phone: "",
       address: "",
       admin_role: "",
+      basic_salary: 0,
       isActive: true,
       password: "",
       confirmPassword: "",
@@ -106,7 +109,7 @@ export default function CreateEmployeePage({
   });
 
   const handleImageUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>
+    event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -183,16 +186,12 @@ export default function CreateEmployeePage({
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <Card className="border border-gray-200 rounded-lg shadow-sm">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <Card className="border border-gray-200 rounded-lg shadow-none pt-0  ">
               <CardHeader>
                 <CardTitle className="text-xl font-semibold text-gray-900">
-                  Admin Details
+                  {/* Admin Details */}
                 </CardTitle>
-                <p className="text-sm text-gray-600">
-                  Provide the necessary information to create a new admin
-                  account
-                </p>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -289,7 +288,7 @@ export default function CreateEmployeePage({
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                       <FormField
                         control={form.control}
                         name="phone"
@@ -348,10 +347,42 @@ export default function CreateEmployeePage({
                           </FormItem>
                         )}
                       />
-                    </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div></div> {/* Empty space for layout */}
+                      <FormField
+                        control={form.control}
+                        name="basic_salary"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-gray-700">
+                              Basic Salary (Agent Incentive)
+                            </FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <Banknote className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                <Input
+                                  type="number"
+                                  placeholder="Enter monthly salary"
+                                  className="pl-10 border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 rounded-md transition-colors"
+                                  {...field}
+                                  onChange={(e) =>
+                                    field.onChange(
+                                      e.target.value
+                                        ? parseFloat(e.target.value)
+                                        : 0,
+                                    )
+                                  }
+                                />
+                              </div>
+                            </FormControl>
+                            <p className="text-xs text-gray-600 mt-1">
+                              For agent incentive calculation, please put the
+                              salary of this agent
+                            </p>
+                            <FormMessage className="text-xs text-red-600" />
+                          </FormItem>
+                        )}
+                      />
+
                       <FormField
                         control={form.control}
                         name="isActive"
@@ -394,7 +425,6 @@ export default function CreateEmployeePage({
                         )}
                       />
                     </div>
-
                     <FormField
                       control={form.control}
                       name="address"

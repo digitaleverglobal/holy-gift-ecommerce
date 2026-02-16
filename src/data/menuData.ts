@@ -208,6 +208,25 @@ export const menuData: MenuItem[] = [
     ],
   },
   {
+    id: "agent-incentive",
+    label: "Agent Incentive",
+    icon: "Award",
+    children: [
+      {
+        id: "agent-reports",
+        label: "Reports",
+        href: "/admin/agent-incentive/reports",
+        permission: PERMISSIONS.AGENT_INCENTIVE.VIEW_REPORTS,
+      },
+      {
+        id: "agent-settings",
+        label: "Settings",
+        href: "/admin/agent-incentive/settings",
+        permission: PERMISSIONS.AGENT_INCENTIVE.VIEW_SETTINGS,
+      },
+    ],
+  },
+  {
     id: "reports",
     label: "Reports",
     icon: "BarChart",
