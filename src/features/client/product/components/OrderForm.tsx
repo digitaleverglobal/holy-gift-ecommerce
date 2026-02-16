@@ -247,10 +247,14 @@ export function OrderForm({
           0,
           Math.min(100, selectedGateway.percentage_value || 0),
         );
-        return Math.round((full * p) / 100);
+        // Calculate percentage on product subtotal only, then add delivery
+        const productSubtotal = Math.max(0, full - selectedDeliveryAmount);
+        return Math.round((productSubtotal * p) / 100) + selectedDeliveryAmount;
       }
       if (opt === "fixed_amount") {
-        return Math.min(full, Math.max(0, selectedGateway.fixed_amount || 0));
+        // Apply fixed amount to product subtotal only, then add delivery
+        const productSubtotal = Math.max(0, full - selectedDeliveryAmount);
+        return Math.min(productSubtotal, Math.max(0, selectedGateway.fixed_amount || 0)) + selectedDeliveryAmount;
       }
       return full;
     }
@@ -275,10 +279,14 @@ export function OrderForm({
         0,
         Math.min(100, selectedGateway.percentage_value || 0),
       );
-      return Math.round((full * p) / 100);
+      // Calculate percentage on product subtotal only, then add delivery
+      const productSubtotal = Math.max(0, full - selectedDeliveryAmount);
+      return Math.round((productSubtotal * p) / 100) + selectedDeliveryAmount;
     }
     if (opt === "fixed_amount") {
-      return Math.min(full, Math.max(0, selectedGateway.fixed_amount || 0));
+      // Apply fixed amount to product subtotal only, then add delivery
+      const productSubtotal = Math.max(0, full - selectedDeliveryAmount);
+      return Math.min(productSubtotal, Math.max(0, selectedGateway.fixed_amount || 0)) + selectedDeliveryAmount;
     }
     return full;
   }, [
@@ -289,6 +297,8 @@ export function OrderForm({
     productPartialPaymentAmount,
     isCheckoutMode,
     cartPaymentConfigs,
+    appliedCoupon,
+    offerDiscountAmount,
   ]);
 
   const dueOnDelivery = useMemo(() => {
@@ -931,66 +941,68 @@ export function OrderForm({
                     </span>
                   </div>
 
-                  {/* Coupon Section */}
-                  <div className="space-y-2 py-2 border-t border-gray-100">
-                    {appliedCoupon ? (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-sm">
-                          <div className="flex items-center space-x-2">
-                            <span className="text-green-600 font-medium">
-                              Coupon Applied:
+                  {/* Coupon Section - Hide input if offer is applied */}
+                  {!appliedOffer && (
+                    <div className="space-y-2 py-2 border-t border-gray-100">
+                      {appliedCoupon ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-sm">
+                            <div className="flex items-center space-x-2">
+                              <span className="text-green-600 font-medium">
+                                Coupon Applied:
+                              </span>
+                              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                                {appliedCoupon.coupon_code}
+                              </span>
+                            </div>
+                            <button
+                              onClick={onRemoveCoupon}
+                              className="text-red-500 hover:text-red-700 text-xs"
+                              type="button"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          {appliedCoupon.description && (
+                            <div className="text-xs text-gray-500">
+                              {appliedCoupon.description}
+                            </div>
+                          )}
+                          <div className="flex justify-between text-sm">
+                            <span className="text-green-600">Discount:</span>
+                            <span className="font-medium text-green-600">
+                              -{formatPrice(appliedCoupon.discount_amount)}
                             </span>
-                            <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                              {appliedCoupon.coupon_code}
-                            </span>
                           </div>
-                          <button
-                            onClick={onRemoveCoupon}
-                            className="text-red-500 hover:text-red-700 text-xs"
-                            type="button"
-                          >
-                            Remove
-                          </button>
                         </div>
-                        {appliedCoupon.description && (
-                          <div className="text-xs text-gray-500">
-                            {appliedCoupon.description}
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="flex space-x-2 flex-wrap gap-1">
+                            <input
+                              type="text"
+                              value={couponInput || ""}
+                              onChange={(e) => setCouponInput?.(e.target.value)}
+                              placeholder="Enter coupon code"
+                              className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent"
+                            />
+                            <button
+                              onClick={onValidateCoupon}
+                              disabled={couponLoading || !couponInput?.trim()}
+                              className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-md hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                              type="button"
+                            >
+                              {couponLoading ? "Applying..." : "Apply"}
+                            </button>
                           </div>
-                        )}
-                        <div className="flex justify-between text-sm">
-                          <span className="text-green-600">Discount:</span>
-                          <span className="font-medium text-green-600">
-                            -{formatPrice(appliedCoupon.discount_amount)}
-                          </span>
+                          {couponError && (
+                            <div className="text-xs text-red-600">
+                              {couponError}
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="flex space-x-2 flex-wrap gap-1">
-                          <input
-                            type="text"
-                            value={couponInput || ""}
-                            onChange={(e) => setCouponInput?.(e.target.value)}
-                            placeholder="Enter coupon code"
-                            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent"
-                          />
-                          <button
-                            onClick={onValidateCoupon}
-                            disabled={couponLoading || !couponInput?.trim()}
-                            className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-md hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                            type="button"
-                          >
-                            {couponLoading ? "Applying..." : "Apply"}
-                          </button>
-                        </div>
-                        {couponError && (
-                          <div className="text-xs text-red-600">
-                            {couponError}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Offer Section - Shows automatically applied offer */}
                   {appliedOffer && (

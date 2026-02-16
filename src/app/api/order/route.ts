@@ -242,6 +242,8 @@ const orderValidationSchema = z.object({
   coupon_discount_type: z.enum(["percentage", "amount"]).optional(),
   coupon_discount_amount: z.number().min(0).optional(),
   coupon_amount: z.number().min(0).optional(),
+  // Offer fields
+  offer_discount_amount: z.number().min(0).optional(),
 });
 
 export type IOrderType = z.infer<typeof orderValidationSchema>;
@@ -620,7 +622,8 @@ export async function POST(request: NextRequest) {
     const computedSubtotal = payload.items.reduce((total, item) => {
       return total + item.quantity * item.unit_price;
     }, 0);
-    const subtotal = Math.max(computedSubtotal, Number(payload.subtotal || 0)); // Use computed or provided
+    // Use the provided subtotal (which includes discounts) instead of computed subtotal
+    const subtotal = Number(payload.subtotal || computedSubtotal);
     const grand_total = Math.max(0, subtotal + shipping_charge);
 
     /**
@@ -732,12 +735,13 @@ export async function POST(request: NextRequest) {
             0,
             Math.min(100, Number(gateway.percentage_value || 0)),
           );
-          advance_payment = Math.round((grand_total * p) / 100);
+          // Calculate percentage on product subtotal only, then add delivery
+          const productSubtotal = Math.max(0, grand_total - shipping_charge);
+          advance_payment = Math.round((productSubtotal * p) / 100) + shipping_charge;
         } else if (opt === "fixed_amount") {
-          advance_payment = Math.max(
-            0,
-            Math.min(grand_total, Number(gateway.fixed_amount || 0)),
-          );
+          // Apply fixed amount to product subtotal only, then add delivery
+          const productSubtotal = Math.max(0, grand_total - shipping_charge);
+          advance_payment = Math.min(productSubtotal, Math.max(0, Number(gateway.fixed_amount || 0))) + shipping_charge;
         }
       }
     }
@@ -833,13 +837,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Calculate due amount: grand_total - discount_amount - coupon_discount_amount
-    const discount_amount = 0; // Currently no regular discount applied
-    const coupon_discount_amount = couponData?.coupon_discount_amount || 0;
-    const due_amount = Math.max(
-      0,
-      grand_total - discount_amount - coupon_discount_amount,
-    );
+    // Calculate due amount: grand_total - advance_payment
+    // Note: grand_total already includes discounts from subtotal, so we don't subtract them again
+    const due_amount = Math.max(0, grand_total - advance_payment);
 
     // Generate invoice ID
     const invoiceId = await generateInvoiceId();
@@ -871,6 +871,11 @@ export async function POST(request: NextRequest) {
       grand_total,
       advance_payment,
       due_amount,
+
+      // Store original subtotal before discounts (for displaying price breakdown)
+      original_subtotal: computedSubtotal,
+      // Offer discount from offer_products (customer offers)
+      offer_discount_amount: payload.offer_discount_amount || 0,
 
       // Coupon fields
       coupon_id: couponData?.coupon_id,
