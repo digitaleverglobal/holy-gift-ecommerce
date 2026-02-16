@@ -94,11 +94,13 @@ export function CouponSelector({
   const isCouponApplicable = (coupon: Coupon) => {
     const now = new Date();
     const expiryDate = new Date(coupon.expiry_date);
+    const minimumPurchase = (coupon as any).minimum_purchase || 0;
 
     return (
       coupon.status === "active" &&
       expiryDate > now &&
-      coupon.used_count < coupon.maximum_use
+      coupon.used_count < coupon.maximum_use &&
+      subtotal >= minimumPurchase
     );
   };
 
@@ -303,6 +305,15 @@ export function CouponSelector({
                                   Uses: {coupon.used_count}/{coupon.maximum_use}
                                 </span>
                               </div>
+
+                              {/* Minimum Purchase Requirement */}
+                              {(coupon as any).minimum_purchase > 0 && (
+                                <div className="mt-2">
+                                  <Badge variant="outline" className="text-xs bg-amber-50 text-amber-700 border-amber-200">
+                                    Min purchase: ৳{(coupon as any).minimum_purchase}
+                                  </Badge>
+                                </div>
+                              )}
 
                               {/* Applicability Badge */}
                               {coupon.applicable_type && coupon.applicable_type !== "all" && (

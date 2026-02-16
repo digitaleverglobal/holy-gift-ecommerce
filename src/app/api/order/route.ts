@@ -818,6 +818,16 @@ export async function POST(request: NextRequest) {
           );
         }
 
+        // Check minimum purchase requirement
+        const minimumPurchase = (coupon as any).minimum_purchase || 0;
+        if (minimumPurchase > 0 && subtotal < minimumPurchase) {
+          return createSuccessResponse(
+            null,
+            StatusCodes.BAD_REQUEST,
+            `This coupon requires a minimum purchase of ৳${minimumPurchase}. Your current subtotal is ৳${subtotal.toFixed(2)}.`,
+          );
+        }
+
         couponData = {
           coupon_id: coupon._id,
           coupon_code: coupon.coupon_code,
