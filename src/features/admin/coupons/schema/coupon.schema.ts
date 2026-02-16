@@ -76,6 +76,11 @@ const couponSchema = new Schema<ICoupon>(
       type: Schema.Types.ObjectId,
       ref: "Category",
     }],
+    minimum_purchase: {
+      type: Number,
+      min: [0, "Minimum purchase cannot be negative"],
+      default: 0,
+    },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },

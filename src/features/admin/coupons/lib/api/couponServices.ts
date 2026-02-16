@@ -51,6 +51,7 @@ export interface Coupon {
   applicable_type: ApplicableType;
   applicable_products: CouponProduct[] | string[];
   applicable_categories: CouponCategory[] | string[];
+  minimum_purchase?: number;
 }
 
 export interface CouponsResponse {
@@ -92,6 +93,7 @@ export interface CreateCouponData {
   applicable_type?: ApplicableType;
   applicable_products?: string[];
   applicable_categories?: string[];
+  minimum_purchase?: number;
 }
 
 export interface UpdateCouponData {
@@ -104,6 +106,7 @@ export interface UpdateCouponData {
   applicable_type?: ApplicableType;
   applicable_products?: string[];
   applicable_categories?: string[];
+  minimum_purchase?: number;
 }
 
 // ------------------------

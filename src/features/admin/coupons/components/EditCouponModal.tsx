@@ -97,6 +97,7 @@ const couponValidationSchema = z
     applicable_type: z.enum(["all", "products", "categories"] as const),
     applicable_products: z.array(z.string()).optional(),
     applicable_categories: z.array(z.string()).optional(),
+    minimum_purchase: z.number().optional(),
   })
   .refine(
     (data) => {
@@ -173,6 +174,7 @@ export function EditCouponDialog({
       applicable_type: "all",
       applicable_products: [],
       applicable_categories: [],
+      minimum_purchase: undefined,
     },
   });
 
@@ -260,6 +262,7 @@ export function EditCouponDialog({
         applicable_type: coupon.applicable_type || "all",
         applicable_products: productIds,
         applicable_categories: categoryIds,
+        minimum_purchase: (coupon as any).minimum_purchase || undefined,
       });
     }
   }, [coupon, form]);
@@ -513,6 +516,42 @@ export function EditCouponDialog({
                   </Popover>
                   <FormDescription>
                     Date when this coupon will expire
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="minimum_purchase"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Minimum Purchase Amount (Optional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      placeholder="e.g., 400"
+                      min="0"
+                      step="0.01"
+                      {...field}
+                      value={field.value || ""}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "") {
+                          field.onChange(undefined);
+                        } else {
+                          const numValue = Number.parseFloat(value);
+                          field.onChange(
+                            isNaN(numValue) ? undefined : numValue
+                          );
+                        }
+                      }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Minimum cart subtotal required to apply this coupon. Leave
+                    empty to apply on any amount.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

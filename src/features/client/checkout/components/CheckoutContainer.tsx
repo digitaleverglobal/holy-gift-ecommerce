@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useCartStore } from "@/store/cart-store";
 import { useCartWithDetails } from "@/hooks/useCartWithDetails";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { OrderForm } from "@/features/client/product/components/OrderForm";
-import { IOrderFormData } from "@/features/client/product/types/product";
+import {
+  IOrderFormData,
+  ICustomerOffer,
+} from "@/features/client/product/types/product";
+import { Loader2 } from "lucide-react";
 import LoadingComponent from "@/features/admin/pos/components/LoadingComponent";
 import { useSession } from "next-auth/react";
 import { useOrderFormSettings } from "@/features/admin/order-form-settings/hooks/useOrderFormSettings";
@@ -45,6 +49,13 @@ export function CheckoutContainer() {
   const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
+
+  // Offer state - extended type to track which product the offer applies to
+  const [appliedOffer, setAppliedOffer] = useState<
+    (ICustomerOffer & { forProductId?: string }) | null
+  >(null);
+  const [offerLoading, setOfferLoading] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
 
   // Handle mount state
   useEffect(() => {
@@ -92,10 +103,9 @@ export function CheckoutContainer() {
     return orderForm.courierOption === "outside_dhaka" ? 120 : 60;
   }, [orderForm.courierOption]);
 
-  // Calculate with coupon
+  // Note: couponDiscount and offerDiscountAmount are used in discountedSubtotal calculation
+  // offerDiscountAmount is defined later in the component as a useMemo, so we reference appliedOffer here
   const couponDiscount = appliedCoupon?.discount_amount || 0;
-  const discountedSubtotal = Math.max(0, totalPrice - couponDiscount);
-  const finalTotal = discountedSubtotal + courierFee;
 
   // Enhanced name for order summary - show all cart items
   const enhancedName = useMemo(() => {
@@ -153,33 +163,64 @@ export function CheckoutContainer() {
     setCouponError(null);
 
     try {
-      const response = await fetch("/api/coupon/validate", {
+      // Prepare cart items for product/category validation
+      // Note: category_id is not available in cart items, but it's optional in the API
+      const cartItems = items.map((item) => {
+        const price =
+          item.variant_special_price ||
+          item.variant_price ||
+          item.product_id.special_price ||
+          item.product_id.regular_price;
+
+        return {
+          product_id: item.product_id._id,
+          quantity: item.quantity,
+          price: price,
+        };
+      });
+
+      const response = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          coupon_code: couponInput,
-          cart_total: totalPrice,
+          coupon_code: couponInput.trim(),
+          items: cartItems,
+          // For backward compatibility
+          order_total: totalPrice,
         }),
       });
 
       const data = await response.json();
 
-      if (!data.success) {
-        setCouponError(data.error?.message || "Invalid coupon code");
-        return;
+      if (data.success && data.valid) {
+        setAppliedCoupon({
+          ...data.coupon,
+          eligible_items: data.eligible_items,
+          eligible_subtotal: data.eligible_subtotal,
+          non_eligible_subtotal: data.non_eligible_subtotal,
+        });
+        setOrderForm((prev) => ({
+          ...prev,
+          coupon_code: data.coupon.coupon_code,
+          coupon_discount_amount: data.coupon.discount_amount,
+          applied_coupon: data.coupon,
+        }));
+        setCouponInput("");
+        toast.success(
+          `Coupon applied! You saved ৳${data.coupon.discount_amount}`,
+        );
+      } else {
+        setCouponError(data.message || "Invalid coupon code");
+        setAppliedCoupon(null);
+        setOrderForm((prev) => ({
+          ...prev,
+          coupon_code: "",
+          coupon_discount_amount: 0,
+          applied_coupon: undefined,
+        }));
       }
-
-      const coupon = data.data;
-      setAppliedCoupon(coupon);
-      setOrderForm((prev) => ({
-        ...prev,
-        coupon_code: couponInput,
-        coupon_discount_amount: coupon.discount_amount,
-        applied_coupon: coupon,
-      }));
-      toast.success(`Coupon applied! You saved ৳${coupon.discount_amount}`);
     } catch (error) {
-      setCouponError("Failed to validate coupon");
+      setCouponError("Failed to validate coupon. Please try again.");
       console.error("Coupon validation error:", error);
     } finally {
       setCouponLoading(false);
@@ -198,6 +239,131 @@ export function CheckoutContainer() {
     }));
     toast.success("Coupon removed");
   };
+
+  // Fetch customer offers when phone number is complete (for multiple products)
+  const fetchCustomerOffers = async (phoneNumber: string) => {
+    if (items.length === 0) return;
+
+    setOfferLoading(true);
+    setOfferError(null);
+
+    // Get all product IDs from cart
+    const productIds = items.map((item) => item.product_id._id);
+
+    console.log("🔍 Fetching customer offers for checkout...", {
+      phoneNumber,
+      productIds,
+    });
+
+    try {
+      // Fetch offers for each product and combine results
+      const offerPromises = productIds.map(async (productId) => {
+        const res = await fetch(
+          `/api/customer/offers?phone=${phoneNumber}&product_id=${productId}`,
+        );
+        const json = await res.json();
+        const offers = json.data?.offers || json.offers || [];
+        return offers.map((offer: any) => ({
+          ...offer,
+          forProductId: productId,
+        }));
+      });
+
+      const allOffersArrays = await Promise.all(offerPromises);
+      const allOffers = allOffersArrays.flat();
+
+      console.log("📦 Customer offers response:", allOffers);
+
+      if (allOffers.length > 0) {
+        // Apply the first valid offer (you could also combine offers or let user choose)
+        const offer = allOffers[0];
+        console.log("✅ Applying offer:", offer);
+        setAppliedOffer(offer);
+        setOrderForm((prev) => ({
+          ...prev,
+          applied_offer: offer,
+        }));
+        toast.success(`Special offer applied: ${offer.title}`);
+      } else {
+        console.log("❌ No offers found");
+        setAppliedOffer(null);
+        setOrderForm((prev) => ({
+          ...prev,
+          applied_offer: undefined,
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching customer offers:", error);
+      setAppliedOffer(null);
+    } finally {
+      setOfferLoading(false);
+    }
+  };
+
+  const removeOffer = () => {
+    setAppliedOffer(null);
+    setOfferError(null);
+    setOrderForm((prev) => ({
+      ...prev,
+      applied_offer: undefined,
+    }));
+  };
+
+  // Memoize removeOffer to avoid dependency issues
+  const memoizedRemoveOffer = useRef(removeOffer);
+  memoizedRemoveOffer.current = removeOffer;
+
+  // Fetch customer offers when phone number changes (debounced)
+  useEffect(() => {
+    const phoneNumber = orderForm.phoneNumber;
+    if (phoneNumber.length === 11 && Number(phoneNumber)) {
+      // Use a timeout to debounce the offer fetch
+      const timer = setTimeout(() => {
+        fetchCustomerOffers(phoneNumber);
+      }, 800);
+      return () => clearTimeout(timer);
+    } else if (phoneNumber.length === 0) {
+      // Clear offer if phone number is cleared
+      memoizedRemoveOffer.current();
+    }
+  }, [orderForm.phoneNumber, items]);
+
+  // Calculate offer discount amount
+  const offerDiscountAmount = useMemo(() => {
+    if (!appliedOffer) return 0;
+
+    // Find the cart item that the offer applies to
+    const applicableItem = items.find(
+      (item) => item.product_id._id === appliedOffer.forProductId,
+    );
+
+    if (!applicableItem) {
+      // If no specific product, apply to total
+      if (appliedOffer.offer_type === "percentage") {
+        return Math.round((totalPrice * appliedOffer.value) / 100);
+      }
+      return Math.min(appliedOffer.value, totalPrice);
+    }
+
+    const itemPrice =
+      applicableItem.variant_special_price ||
+      applicableItem.variant_price ||
+      applicableItem.product_id.special_price ||
+      applicableItem.product_id.regular_price;
+    const itemTotal = itemPrice * applicableItem.quantity;
+
+    if (appliedOffer.offer_type === "percentage") {
+      return Math.round((itemTotal * appliedOffer.value) / 100);
+    }
+    return Math.min(appliedOffer.value, itemTotal);
+  }, [appliedOffer, items, totalPrice]);
+
+  // Calculate discounted subtotal (after coupon and offer discounts)
+  const discountedSubtotal = Math.max(
+    0,
+    totalPrice - couponDiscount - offerDiscountAmount,
+  );
+  const finalTotal = discountedSubtotal + courierFee;
 
   const handlePlaceOrder = async () => {
     // Validate required fields based on settings
@@ -267,8 +433,14 @@ export function CheckoutContainer() {
             ? "inside_dhaka"
             : "outside_dhaka",
         notes: orderForm.notes || undefined,
-        coupon_code: orderForm.coupon_code || undefined,
-        coupon_discount_amount: orderForm.coupon_discount_amount || 0,
+        // Coupon fields - include all required fields for backend validation
+        coupon_id: appliedCoupon?._id,
+        coupon_code: appliedCoupon?.coupon_code,
+        coupon_discount_type: appliedCoupon?.discount_type,
+        coupon_discount_amount: appliedCoupon?.discount_amount || 0,
+        coupon_amount: appliedCoupon?.coupon_amount,
+        // Offer fields
+        offer_discount_amount: offerDiscountAmount || 0,
       };
 
       // Get device fingerprint
@@ -377,6 +549,10 @@ export function CheckoutContainer() {
       couponError={couponError}
       discountedSubtotal={discountedSubtotal}
       finalTotal={finalTotal}
+      // Offer props
+      appliedOffer={appliedOffer}
+      onRemoveOffer={removeOffer}
+      offerDiscountAmount={offerDiscountAmount}
       // Checkout mode
       isCheckoutMode={true}
       cartItems={items}

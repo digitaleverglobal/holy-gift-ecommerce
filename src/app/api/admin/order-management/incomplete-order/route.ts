@@ -37,8 +37,10 @@ const orderValidationSchema = z.object({
   customer_tag: z.string().nullable().optional(),
   payment_method: z
     .string()
+    .optional()
+    .or(z.literal(""))
     .refine(
-      (val) => ["cod", "bkash", "sslcommerz"].includes(val),
+      (val) => !val || ["cod", "bkash", "sslcommerz"].includes(val),
       "Invalid payment method",
     ),
   delivery_location: z.enum(["inside_dhaka", "outside_dhaka"]),
