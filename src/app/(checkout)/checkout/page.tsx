@@ -1,5 +1,3 @@
-"use client";
-
 import { CheckoutContainer } from "@/features/client/checkout/components/CheckoutContainer";
 
 export default function CheckoutPage() {

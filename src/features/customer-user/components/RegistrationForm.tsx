@@ -142,18 +142,18 @@ export default function RegistrationForm() {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="w-full">
-        <div className="grid lg:grid-cols-3 min-h-screen">
+        <div className="grid lg:grid-cols-5 min-h-screen">
           {/* Left Side - Image (hidden on mobile) */}
-          <div className="hidden lg:flex lg:flex-col lg:justify-center lg:items-center relative overflow-hidden lg:col-span-2">
+          <div className="hidden lg:flex lg:flex-col lg:justify-center lg:items-center relative overflow-hidden lg:col-span-3">
             <div className="absolute inset-0 bg-[url('/loginpattern.jpg')] bg-cover bg-center"></div>
             {/* Black Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/50 to-black/20"></div>
+            {/* <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/50 to-black/20"></div> */}
 
             {/* Brand Content */}
-            <div className="relative z-10 text-white  px-12 max-w-2xl">
+            <div className="relative z-10 bg-white/70 backdrop-blur-md rounded-2xl shadow-2xl p-8 border border-white/30 ring-1 ring-black/5 before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-br before:from-white/20 before:to-transparent before:pointer-events-none  overflow-hidden">
               <div className="space-y-6">
                 {/* Logo and Brand Name */}
-                <div className="flex items-center space-x-3">
+                <div className="flex flex-col items-center space-x-3">
                   <div className="w-10 h-10 bg-white/10 rounded flex items-center justify-center backdrop-blur-sm">
                     <span className="text-2xl">🎁</span>
                   </div>
@@ -161,13 +161,13 @@ export default function RegistrationForm() {
                 </div>
 
                 {/* Customer Support */}
-                <div className="space-y-1">
-                  <p className="text-sm text-gray-300">Customer Supports:</p>
+                <div className="space-y-1 text-center">
+                  <p className="text-sm text-gray-800">Customer Supports:</p>
                   <p className="font-semibold text-lg">+8801700000000</p>
                 </div>
 
                 {/* Company Description */}
-                <div className="space-y-2 text-sm text-gray-300 leading-relaxed">
+                <div className="space-y-2 text-sm text-center text-gray-800 leading-relaxed">
                   <p>
                     Corporate and promotional gift item supplier in Bangladesh
                   </p>
@@ -182,7 +182,7 @@ export default function RegistrationForm() {
           </div>
 
           {/* Right Side - Form */}
-          <div className="bg-slate-50 overflow-y-auto lg:col-span-1">
+          <div className="bg-slate-50 overflow-y-auto lg:col-span-2">
             <div className="max-w-2xl mx-auto w-full py-8 px-4 sm:px-6 lg:px-8">
               {/* Header */}
               <div className="text-center mb-6">
@@ -213,7 +213,7 @@ export default function RegistrationForm() {
                       {...register("name")}
                       className={cn(
                         "pl-10 bg-white h-10",
-                        errors.name && "border-red-500 focus:ring-red-500"
+                        errors.name && "border-red-500 focus:ring-red-500",
                       )}
                       placeholder="Enter your full name"
                       disabled={isLoading}
@@ -244,7 +244,7 @@ export default function RegistrationForm() {
                         {...register("phone")}
                         className={cn(
                           "pl-10 bg-white h-10",
-                          errors.phone && "border-red-500 focus:ring-red-500"
+                          errors.phone && "border-red-500 focus:ring-red-500",
                         )}
                         placeholder="01XXXXXXXXX"
                         disabled={isLoading}
@@ -275,7 +275,7 @@ export default function RegistrationForm() {
                         {...register("email")}
                         className={cn(
                           "pl-10 bg-white h-10",
-                          errors.email && "border-red-500 focus:ring-red-500"
+                          errors.email && "border-red-500 focus:ring-red-500",
                         )}
                         placeholder="your.email@example.com"
                         disabled={isLoading}
@@ -307,7 +307,8 @@ export default function RegistrationForm() {
                         {...register("password")}
                         className={cn(
                           "pl-10 pr-10 bg-white h-10",
-                          errors.password && "border-red-500 focus:ring-red-500"
+                          errors.password &&
+                            "border-red-500 focus:ring-red-500",
                         )}
                         placeholder="At least 8 characters"
                         disabled={isLoading}
@@ -350,7 +351,7 @@ export default function RegistrationForm() {
                         className={cn(
                           "pl-10 pr-10 bg-white h-10",
                           errors.confirmPassword &&
-                            "border-red-500 focus:ring-red-500"
+                            "border-red-500 focus:ring-red-500",
                         )}
                         placeholder="Confirm your password"
                         disabled={isLoading}
@@ -395,7 +396,7 @@ export default function RegistrationForm() {
                       {...register("address")}
                       className={cn(
                         "pl-10 min-h-[80px] bg-white resize-none",
-                        errors.address && "border-red-500 focus:ring-red-500"
+                        errors.address && "border-red-500 focus:ring-red-500",
                       )}
                       placeholder="Enter your complete address"
                       disabled={isLoading}
@@ -422,13 +423,13 @@ export default function RegistrationForm() {
                           aria-expanded={districtOpen}
                           className={cn(
                             "w-full justify-between h-10 bg-white",
-                            errors.district && "border-red-500"
+                            errors.district && "border-red-500",
                           )}
                           disabled={isLoading}
                         >
                           {selectedDistrict
                             ? bangladeshCities.find(
-                                (city) => city === selectedDistrict
+                                (city) => city === selectedDistrict,
                               )
                             : "Select district..."}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -455,7 +456,7 @@ export default function RegistrationForm() {
                                     "mr-2 h-4 w-4",
                                     selectedDistrict === city
                                       ? "opacity-100"
-                                      : "opacity-0"
+                                      : "opacity-0",
                                   )}
                                 />
                                 {city}
@@ -494,16 +495,16 @@ export default function RegistrationForm() {
                           }
                           className={cn(
                             "w-full justify-between h-10 bg-white",
-                            errors.thana && "border-red-500"
+                            errors.thana && "border-red-500",
                           )}
                         >
                           {selectedThana
                             ? availableThanas.find(
-                                (thana) => thana === selectedThana
+                                (thana) => thana === selectedThana,
                               )
                             : selectedDistrict
-                            ? "Select thana..."
-                            : "Select district first"}
+                              ? "Select thana..."
+                              : "Select district first"}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
@@ -528,7 +529,7 @@ export default function RegistrationForm() {
                                     "mr-2 h-4 w-4",
                                     selectedThana === thana
                                       ? "opacity-100"
-                                      : "opacity-0"
+                                      : "opacity-0",
                                   )}
                                 />
                                 {thana}
@@ -564,7 +565,7 @@ export default function RegistrationForm() {
                       }
                       className={cn(
                         "mt-0.5",
-                        errors.agreeTerms && "border-red-500"
+                        errors.agreeTerms && "border-red-500",
                       )}
                       disabled={isLoading}
                     />

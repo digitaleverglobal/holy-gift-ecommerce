@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { useCartStore } from "@/store/cart-store";
+import { useSession } from "next-auth/react";
 import {
   ImageIcon,
   Loader2,
@@ -43,6 +44,7 @@ import ProductDetailsSkeleton from "./ProductDetailsSkeleton";
 import { getFullUrl } from "@/lib/uploadToCloud";
 import { trackProductView, trackPurchase } from "@/lib/gtm-events";
 import { storePendingPurchase } from "@/lib/gtm-purchase-storage";
+import { useOrderFormSettings } from "@/features/admin/order-form-settings/hooks/useOrderFormSettings";
 
 // Custom debounce hook
 function useDebounce(callback: (...args: any[]) => void, delay: number) {
@@ -122,6 +124,11 @@ export function ProductDetails({
   product: initialProduct,
   campaignData,
 }: ProductDetailsProps) {
+  const { data: session } = useSession();
+
+  // Fetch order form settings
+  const { settings: formSettings } = useOrderFormSettings();
+
   const [product, setProduct] = useState<AdminProduct>(initialProduct);
   const [selectedImage, setSelectedImage] = useState(0);
   const [variants, setVariants] = useState<VariantWithAttributes[]>([]);
@@ -143,6 +150,7 @@ export function ProductDetails({
   const [orderForm, setOrderForm] = useState<IOrderFormData>({
     userName: "",
     phoneNumber: "",
+    email: "",
     address: "",
     district: "",
     thana: "",
@@ -164,6 +172,21 @@ export function ProductDetails({
   const [appliedOffer, setAppliedOffer] = useState<any>(null);
   const [offerLoading, setOfferLoading] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
+
+  // Auto-fill form data if user is logged in
+  useEffect(() => {
+    if (session?.user && session.user.role === "customer") {
+      const user = session.user;
+      setOrderForm((prev) => ({
+        ...prev,
+        userName: user.name || prev.userName,
+        phoneNumber: user.phone || prev.phoneNumber,
+        address: user.address || prev.address,
+        district: user.district || prev.district,
+        thana: user.thana || prev.thana,
+      }));
+    }
+  }, [session]);
 
   // Initialize campaign product selection when campaign data is available
   useEffect(() => {
@@ -674,12 +697,20 @@ export function ProductDetails({
   };
 
   const handlePlaceOrder = async () => {
+    // Validate required fields based on settings
     if (
       !orderForm.userName ||
       !orderForm.phoneNumber ||
       !orderForm.address ||
-      !orderForm.district ||
-      !orderForm.thana ||
+      (formSettings?.show_district &&
+        formSettings?.district_required &&
+        !orderForm.district) ||
+      (formSettings?.show_thana &&
+        formSettings?.thana_required &&
+        !orderForm.thana) ||
+      (formSettings?.show_email &&
+        formSettings?.email_required &&
+        !orderForm.email) ||
       !orderForm.courierOption ||
       !orderForm.paymentMethod ||
       !orderForm.agreeToTerms
@@ -1320,7 +1351,7 @@ export function ProductDetails({
 
                       const { addItem, openCart } = useCartStore.getState();
 
-                      // Map attributes to the correct format
+                      // Map attributes to the correct format - only store IDs
                       const mappedAttributes = selectedVariant.attributes?.map(
                         (attr) => ({
                           attribute_id:
@@ -1331,36 +1362,14 @@ export function ProductDetails({
                             typeof attr.attribute_item_id === "string"
                               ? attr.attribute_item_id
                               : attr.attribute_item_id._id,
-                          attribute_name:
-                            typeof attr.attribute_id === "string"
-                              ? undefined
-                              : attr.attribute_id.attribute_name,
-                          item_name:
-                            typeof attr.attribute_item_id === "string"
-                              ? undefined
-                              : attr.attribute_item_id.item_name,
                         }),
                       );
 
                       addItem({
                         product_variant_id: selectedVariant._id,
-                        product_id: {
-                          _id: product._id,
-                          title: product.title,
-                          slug: product.slug,
-                          images: product.images || [],
-                          regular_price: product.regular_price,
-                          special_price: product.special_price,
-                          is_add_to_cart: product.is_add_to_cart,
-                          payment_option: product.payment_option,
-                          partial_payment_amount:
-                            product.partial_payment_amount,
-                        },
+                        product_id: product._id,
                         quantity: quantity,
                         selected_attributes: mappedAttributes,
-                        variant_price: selectedVariant.regular_price,
-                        variant_special_price: selectedVariant.special_price,
-                        variant_image: selectedVariant.image_url?.[0],
                       });
 
                       toast.success("Added to cart!");
