@@ -20,10 +20,10 @@ import {
 } from "@/components/ui/table";
 import { IOrderSelectorProps, OrderDetailsProps } from "../types";
 import { Button } from "@/components/ui/button";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useTableStore } from "../utils/tableStore";
 import { useOrderQueryStore } from "../utils/order-query-store";
-import { Copy, Minus, Plus, Truck, Check, Printer } from "lucide-react";
+import { Copy, Minus, Plus, Truck, Check, Printer, PhoneIncoming } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import TableNoteComponent from "./TableNoteComponent";
 import TableToolTip from "./TableToolTip";
@@ -97,6 +97,7 @@ export function OrderDetailsTable({
   const [selectedBulkAccountId, setSelectedBulkAccountId] =
     useState<string>("");
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
+  const [isSendingIVR, setIsSendingIVR] = useState(false);
 
   const {
     expandedRowId,
@@ -499,6 +500,43 @@ export function OrderDetailsTable({
       return;
     }
     setIsSMSDialogOpen(true);
+  };
+
+  // IVR Call Functionality
+  const handleIVRCall = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("No orders selected!");
+      return;
+    }
+
+    setIsSendingIVR(true);
+    try {
+      const response = await fetch("/api/admin/ivr/send-call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_ids: Array.from(selectedRows).map((row: any) => row._id || row.id),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        toast.success(
+          `IVR calls initiated: ${result.succeeded} succeeded, ${result.failed} failed`
+        );
+        if (result.succeeded > 0) {
+          setSelectedRows(new Set());
+        }
+      } else {
+        toast.error(result.error?.message || "Failed to send IVR calls");
+      }
+    } catch (error) {
+      console.error("Error sending IVR calls:", error);
+      toast.error("Failed to send IVR calls");
+    } finally {
+      setIsSendingIVR(false);
+    }
   };
 
   // Print Barcode Functionality
@@ -1767,6 +1805,21 @@ Due: ${row.original.due_amount}
                 Send SMS
               </Button>
             </StrictUserPermissionsWrapper>
+
+            {/* IVR Call Button */}
+            <StrictUserPermissionsWrapper
+              permission={PERMISSIONS.SETTINGS.GENERAL}
+            >
+              <Button
+                variant="outline"
+                className="border-purple-600 text-white bg-purple-500"
+                onClick={() => handleActionClick("ivrCall", handleIVRCall)}
+                disabled={isSendingIVR}
+              >
+                <PhoneIncoming className="h-4 w-4 mr-2" />
+                {isSendingIVR ? "Sending IVR..." : "IVR Call"}
+              </Button>
+            </StrictUserPermissionsWrapper>
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
@@ -1951,14 +2004,14 @@ Due: ${row.original.due_amount}
       <ExportDialog
         isOpen={isExportDialogOpen}
         onClose={() => setIsExportDialogOpen(false)}
-        selectedOrders={selectedRows}
+        selectedOrders={Array.from(selectedRows)}
       />
 
       {/* Send SMS Dialog */}
       <SendSMSDialog
         isOpen={isSMSDialogOpen}
         onClose={() => setIsSMSDialogOpen(false)}
-        selectedOrders={selectedRows}
+        selectedOrders={Array.from(selectedRows)}
       />
     </div>
   );
