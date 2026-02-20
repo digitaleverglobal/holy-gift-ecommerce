@@ -18,6 +18,9 @@ import {
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
+import { ISiteConfig } from "@/features/admin/content-management/types/navbar.types";
+import { getFullUrl } from "@/lib/uploadToCloud";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,6 +58,7 @@ export default function RegistrationForm() {
   const [availableThanas, setAvailableThanas] = useState<string[]>([]);
   const [districtOpen, setDistrictOpen] = useState(false);
   const [thanaOpen, setThanaOpen] = useState(false);
+  const [siteConfig, setSiteConfig] = useState<ISiteConfig | null>(null);
   const router = useRouter();
 
   const {
@@ -73,6 +77,27 @@ export default function RegistrationForm() {
 
   const selectedDistrict = watch("district");
   const selectedThana = watch("thana");
+
+  // Fetch site config on component mount
+  useEffect(() => {
+    const fetchSiteConfig = async () => {
+      try {
+        const response = await fetch(
+          "/api/admin/content-management/site-config",
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (data.status && data.data?.site_config) {
+            setSiteConfig(data.data.site_config);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching site config:", error);
+      }
+    };
+
+    fetchSiteConfig();
+  }, []);
 
   // Update available thanas when district changes
   useEffect(() => {
@@ -146,36 +171,56 @@ export default function RegistrationForm() {
           {/* Left Side - Image (hidden on mobile) */}
           <div className="hidden lg:flex lg:flex-col lg:justify-center lg:items-center relative overflow-hidden lg:col-span-3">
             <div className="absolute inset-0 bg-[url('/loginpattern.jpg')] bg-cover bg-center"></div>
-            {/* Black Gradient Overlay */}
-            {/* <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/50 to-black/20"></div> */}
 
             {/* Brand Content */}
             <div className="relative z-10 bg-white/70 backdrop-blur-md rounded-2xl shadow-2xl p-8 border border-white/30 ring-1 ring-black/5 before:absolute before:inset-0 before:rounded-2xl before:bg-gradient-to-br before:from-white/20 before:to-transparent before:pointer-events-none  overflow-hidden">
               <div className="space-y-6">
                 {/* Logo and Brand Name */}
                 <div className="flex flex-col items-center space-x-3">
-                  <div className="w-10 h-10 bg-white/10 rounded flex items-center justify-center backdrop-blur-sm">
-                    <span className="text-2xl">🎁</span>
+                  <div className="w-10 h-10 bg-white/10 rounded flex items-center justify-center backdrop-blur-sm overflow-hidden relative">
+                    {siteConfig?.logo ? (
+                      <Image
+                        src={getFullUrl(siteConfig.logo)}
+                        alt={`${siteConfig?.site_name || "HolyGift"} Logo`}
+                        fill
+                        className="object-contain"
+                      />
+                    ) : (
+                      <span className="text-2xl">🎁</span>
+                    )}
                   </div>
-                  <span className="font-bold text-2xl">HolyGift</span>
+                  <span className="font-bold text-2xl">
+                    {siteConfig?.site_name || "HolyGift"}
+                  </span>
                 </div>
 
                 {/* Customer Support */}
                 <div className="space-y-1 text-center">
                   <p className="text-sm text-gray-800">Customer Supports:</p>
-                  <p className="font-semibold text-lg">+8801700000000</p>
+                  <p className="font-semibold text-lg">
+                    {siteConfig?.customer_support_number || "+8801700000000"}
+                  </p>
                 </div>
 
                 {/* Company Description */}
                 <div className="space-y-2 text-sm text-center text-gray-800 leading-relaxed">
                   <p>
-                    Corporate and promotional gift item supplier in Bangladesh
+                    {siteConfig?.footer_sub_header ||
+                      "Corporate and promotional gift item supplier in Bangladesh"}
                   </p>
-                  <p>
-                    ট্রেড লাই: 500/C (ঢাকা দক্ষিণ সিটি কর্পোরেশন এলাকা), মিরপুর
-                    ঢাকা ১২১৬
-                  </p>
-                  <p>ট্রেড লাইসেন্স নং: TRAD/ DSCC/009284/2024</p>
+                  {siteConfig?.office_address ? (
+                    <div className="whitespace-pre-line">
+                      {siteConfig.office_address}
+                    </div>
+                  ) : (
+                    <>
+                      <p>
+                        ট্রেড লাই: 500/C (ঢাকা দক্ষিণ সিটি কর্পোরেশন এলাকা),
+                        মিরপুর ঢাকা ১২১৬
+                      </p>
+                      <p>ট্রেড লাইসেন্স নং: TRAD/ DSCC/009284/2024</p>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

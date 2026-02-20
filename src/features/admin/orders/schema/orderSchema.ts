@@ -5,6 +5,7 @@ import {
   IOrder,
   IOrderItem,
   PAYMENT_STATUSES,
+  SALE_TYPES,
 } from "../types/orderType";
 import { ICustomerDoc } from "../../customer/types/customerType";
 
@@ -49,7 +50,7 @@ const OrderItemSchema = new Schema<IOrderItemDoc>(
       default: "none",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // ----- ORDER SCHEMA -----
@@ -229,30 +230,51 @@ const OrderSchema = new Schema<IOrderDoc>(
     last_updated_by: { type: Schema.Types.ObjectId, ref: "Admins" },
     last_updated_at: { type: Date },
 
+    // Agent incentive tracking
+    sale_type: {
+      type: String,
+      enum: [...SALE_TYPES],
+      default: "normal",
+      index: true,
+    },
+    has_additional_products: {
+      type: Boolean,
+      default: false,
+    },
+    additional_products_amount: {
+      type: Number,
+      default: 0,
+      min: [0, "Additional products amount cannot be negative"],
+    },
+
     // Earned offers from this order (to show on success page)
-    earned_offers: [{
-      title: { type: String },
-      description: { type: String },
-      offer_type: { type: String, enum: ["percentage", "value"] },
-      value: { type: Number },
-      validity: { type: Number },
-      expires_at: { type: Date },
-      source_product_id: { type: Schema.Types.ObjectId },
-      products: [{
-        _id: { type: Schema.Types.ObjectId },
+    earned_offers: [
+      {
         title: { type: String },
-        slug: { type: String },
-        images: [String],
-        regular_price: { type: Number },
-        special_price: { type: Number },
-      }],
-    }],
+        description: { type: String },
+        offer_type: { type: String, enum: ["percentage", "value"] },
+        value: { type: Number },
+        validity: { type: Number },
+        expires_at: { type: Date },
+        source_product_id: { type: Schema.Types.ObjectId },
+        products: [
+          {
+            _id: { type: Schema.Types.ObjectId },
+            title: { type: String },
+            slug: { type: String },
+            images: [String],
+            regular_price: { type: Number },
+            special_price: { type: Number },
+          },
+        ],
+      },
+    ],
   },
   {
     timestamps: true,
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
-  }
+  },
 );
 
 // Virtual items
@@ -289,6 +311,10 @@ OrderSchema.index({ courier_submitted_at: -1 });
 OrderSchema.index({ steadfast_sent_at: -1 });
 OrderSchema.index({ delivered_at: -1 });
 OrderSchema.index({ follow_up_date: 1 }); // For hold follow-up queries
+
+// Agent incentive indexes
+OrderSchema.index({ sale_type: 1 });
+OrderSchema.index({ assigned_to: 1, sale_type: 1, createdAt: -1 }); // For agent reports
 
 export const OrderModel: Model<IOrderDoc> =
   mongoose.models.Order || mongoose.model<IOrderDoc>("Order", OrderSchema);

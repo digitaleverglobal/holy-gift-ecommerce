@@ -58,7 +58,7 @@ async function fetchCategoryStrict(slug: string) {
 
 async function fetchProductsForCategoryStrict(
   category: any,
-  searchParams: any
+  searchParams: any,
 ) {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!baseUrl) throw new Error("NEXT_PUBLIC_API_URL is not defined");
@@ -105,6 +105,7 @@ async function fetchProductsForCategoryStrict(
       ? { id: p.brand._id?.toString(), title: p.brand.title }
       : null,
     createdAt: p.created_at,
+    is_add_to_cart: p.is_add_to_cart ?? false,
   }));
   return { products, pagination: json.data.pagination };
 }
@@ -118,7 +119,7 @@ async function ProductsForCategory({
 }) {
   const { products, pagination } = await fetchProductsForCategoryStrict(
     category,
-    searchParams
+    searchParams,
   );
   return (
     <CategoryProductsPage
@@ -161,7 +162,7 @@ export async function generateMetadata({
     const json = await res.json();
     if (!json.success) return { title: "Category Not Found" };
     const category = json.data.categories.find(
-      (c: any) => c.slug === resolved.slug
+      (c: any) => c.slug === resolved.slug,
     );
     if (!category) return { title: "Category Not Found" };
     return {

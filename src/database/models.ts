@@ -39,6 +39,9 @@ import { TemplateSelectionModel } from "@/features/admin/theme/schema/templateSe
 import { CustomerTagModel } from "@/features/admin/generalSettings/customerTag/schema/customerTagModel";
 import { FollowUpModel } from "@/features/admin/followups/schema/followUpSchema";
 import { CartModel } from "@/features/client/cart/schema/cart.schema";
+import { AgentConfigModel } from "@/features/admin/agent-incentive/schema/agentConfig.schema";
+import { AgentRoleHistoryModel } from "@/features/admin/agent-incentive/schema/agentRoleHistory.schema";
+import { MonthlyIncentiveReportModel } from "@/features/admin/agent-incentive/schema/monthlyReport.schema";
 
 // Export all models for use in other files
 export {
@@ -75,6 +78,9 @@ export {
   CustomerTagModel,
   FollowUpModel,
   CartModel,
+  AgentConfigModel,
+  AgentRoleHistoryModel,
+  MonthlyIncentiveReportModel,
 };
 
 // This function ensures all models are registered
@@ -115,5 +121,8 @@ export function ensureModelsRegistered() {
     CustomerTagModel,
     FollowUpModel,
     CartModel,
+    AgentConfigModel,
+    AgentRoleHistoryModel,
+    MonthlyIncentiveReportModel,
   };
 }

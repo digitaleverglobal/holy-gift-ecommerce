@@ -28,6 +28,7 @@ interface Product {
     title: string;
   } | null;
   createdAt: string;
+  is_add_to_cart?: boolean;
 }
 
 interface Category {
@@ -88,7 +89,7 @@ export function CategoryProductsPage({
 
   const fetchProducts = async (
     page: number = 1,
-    clearFilters: boolean = false
+    clearFilters: boolean = false,
   ) => {
     setLoading(true);
     try {
@@ -113,7 +114,7 @@ export function CategoryProductsPage({
           // Transform products to match frontend expectations
           const transformedProducts = result.data.products
             .filter(
-              (p: any) => p.type !== "raw-material" && p.status === "active"
+              (p: any) => p.type !== "raw-material" && p.status === "active",
             ) // Skip raw-material products
             .map((product: any) => ({
               id: product._id.toString(),
@@ -147,6 +148,7 @@ export function CategoryProductsPage({
                   }
                 : null,
               createdAt: product.created_at,
+              is_add_to_cart: product.is_add_to_cart ?? false,
             }));
 
           setProducts(transformedProducts);
@@ -194,6 +196,7 @@ export function CategoryProductsPage({
     status: "active" as const,
     created_at: product.createdAt,
     is_campaigned_product: false,
+    is_add_to_cart: product.is_add_to_cart ?? false,
   });
 
   return (
@@ -322,9 +325,9 @@ export function CategoryProductsPage({
           ) : products.length > 0 ? (
             <>
               <div
-                className={`grid gap-6 px-4 md:px-0 ${
+                className={`grid gap-3 md:gap-6 px-4 md:px-0 ${
                   viewMode === "grid"
-                    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    ? "grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                     : "grid-cols-1 gap-4"
                 }`}
               >
@@ -344,7 +347,7 @@ export function CategoryProductsPage({
                   <div className="flex gap-2">
                     {Array.from(
                       { length: pagination.totalPages },
-                      (_, i) => i + 1
+                      (_, i) => i + 1,
                     ).map((page) => (
                       <Button
                         key={page}
