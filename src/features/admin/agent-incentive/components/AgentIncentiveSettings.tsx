@@ -31,30 +31,12 @@ import {
 } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2, Info } from "lucide-react";
 import { formatCurrency } from "../lib/utils";
 import Pagination from "@/components/Shared/Pagination";
 import { Skeleton } from "@/components/ui/skeleton";
-
-interface AgentConfig {
-  _id: string;
-  config_name: string;
-  agent_type: "CS" | "TS";
-  monthly_target: {
-    confirmed_orders: number;
-    sales_amount: number;
-  };
-  incentive: {
-    type: "percentage" | "flat";
-    value: number;
-  };
-  return_limit: {
-    max_percentage: number;
-    penalty_per_parcel: number;
-  };
-  shipping_deduction_per_order: number;
-  status: "active" | "inactive";
-}
+import CalculationGuideModal from "./CalculationGuideModal";
+import type { IAgentConfig } from "../types/agent.types";
 
 interface Admin {
   _id: string;
@@ -73,8 +55,8 @@ interface Admin {
 export default function AgentIncentiveSettings() {
   const [activeTab, setActiveTab] = useState("cs-config");
   const [loading, setLoading] = useState(false);
-  const [csConfigs, setCsConfigs] = useState<AgentConfig[]>([]);
-  const [tsConfigs, setTsConfigs] = useState<AgentConfig[]>([]);
+  const [csConfigs, setCsConfigs] = useState<IAgentConfig[]>([]);
+  const [tsConfigs, setTsConfigs] = useState<IAgentConfig[]>([]);
   const [agents, setAgents] = useState<Admin[]>([]);
 
   // Agent Roles table pagination
@@ -95,9 +77,12 @@ export default function AgentIncentiveSettings() {
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [selectedAgentId, setSelectedAgentId] = useState<string>("");
   const [selectedAgentType, setSelectedAgentType] = useState<"CS" | "TS">("CS");
-  const [availableConfigs, setAvailableConfigs] = useState<AgentConfig[]>([]);
+  const [availableConfigs, setAvailableConfigs] = useState<IAgentConfig[]>([]);
   const [selectedConfigId, setSelectedConfigId] = useState<string>("");
   const [loadingConfigs, setLoadingConfigs] = useState(false);
+
+  // Calculation guide modal state
+  const [isCalcGuideOpen, setIsCalcGuideOpen] = useState(false);
 
   // CS Form State
   const [csFormData, setCsFormData] = useState({
@@ -105,6 +90,7 @@ export default function AgentIncentiveSettings() {
     incentive_type: "percentage" as "percentage" | "flat",
     incentive_value: "",
     target_orders: "",
+    target_sales_amount: "",
     shipping_deduction: "",
     return_limit: "",
     penalty_per_parcel: "",
@@ -116,6 +102,7 @@ export default function AgentIncentiveSettings() {
     incentive_type: "percentage" as "percentage" | "flat",
     incentive_value: "",
     target_orders: "",
+    target_sales_amount: "",
     shipping_deduction: "",
     return_limit: "",
     penalty_per_parcel: "",
@@ -212,7 +199,7 @@ export default function AgentIncentiveSettings() {
           agent_type: "CS",
           monthly_target: {
             confirmed_orders: parseInt(csFormData.target_orders) || 0,
-            sales_amount: 0,
+            sales_amount: parseFloat(csFormData.target_sales_amount) || 0,
           },
           incentive: {
             type: csFormData.incentive_type,
@@ -236,6 +223,7 @@ export default function AgentIncentiveSettings() {
           incentive_type: "percentage",
           incentive_value: "",
           target_orders: "",
+          target_sales_amount: "",
           shipping_deduction: "",
           return_limit: "",
           penalty_per_parcel: "",
@@ -265,7 +253,7 @@ export default function AgentIncentiveSettings() {
           agent_type: "TS",
           monthly_target: {
             confirmed_orders: parseInt(tsFormData.target_orders) || 0,
-            sales_amount: 0,
+            sales_amount: parseFloat(tsFormData.target_sales_amount) || 0,
           },
           incentive: {
             type: tsFormData.incentive_type,
@@ -289,6 +277,7 @@ export default function AgentIncentiveSettings() {
           incentive_type: "percentage",
           incentive_value: "",
           target_orders: "",
+          target_sales_amount: "",
           shipping_deduction: "",
           return_limit: "",
           penalty_per_parcel: "",
@@ -354,7 +343,7 @@ export default function AgentIncentiveSettings() {
       const data = await res.json();
       if (data.success && Array.isArray(data.data)) {
         const activeConfigs = data.data.filter(
-          (config: AgentConfig) => config.status === "active",
+          (config: IAgentConfig) => config.status === "active",
         );
         setAvailableConfigs(activeConfigs);
 
@@ -472,8 +461,18 @@ export default function AgentIncentiveSettings() {
         {/* CS Configuration Tab */}
         <TabsContent value="cs-config" className="space-y-4">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <CardTitle>Create CS Configuration</CardTitle>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsCalcGuideOpen(true)}
+                className="gap-2"
+              >
+                <Info className="h-4 w-4" />
+                See Calculation Breakdown
+              </Button>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleCreateCSConfig} className="space-y-4">
@@ -508,6 +507,24 @@ export default function AgentIncentiveSettings() {
                         })
                       }
                       required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="cs-target-sales">
+                      Target Sales Amount (৳)
+                    </Label>
+                    <Input
+                      id="cs-target-sales"
+                      type="number"
+                      placeholder="e.g., 20000"
+                      value={csFormData.target_sales_amount}
+                      onChange={(e) =>
+                        setCsFormData({
+                          ...csFormData,
+                          target_sales_amount: e.target.value,
+                        })
+                      }
                     />
                   </div>
 
@@ -612,7 +629,9 @@ export default function AgentIncentiveSettings() {
 
                 <div className="flex justify-end">
                   <Button type="submit" disabled={loading}>
-                    {loading && <Skeleton className="h-4 w-4 rounded mr-2 shrink-0" />}
+                    {loading && (
+                      <Skeleton className="h-4 w-4 rounded mr-2 shrink-0" />
+                    )}
                     Create CS Configuration
                   </Button>
                 </div>
@@ -635,6 +654,7 @@ export default function AgentIncentiveSettings() {
                     <TableRow>
                       <TableHead>Config Name</TableHead>
                       <TableHead>Target Orders</TableHead>
+                      <TableHead>Target Sales (৳)</TableHead>
                       <TableHead>Incentive</TableHead>
                       <TableHead>Shipping Deduction</TableHead>
                       <TableHead>Return Limit</TableHead>
@@ -645,12 +665,15 @@ export default function AgentIncentiveSettings() {
                   </TableHeader>
                   <TableBody>
                     {csConfigs.map((config) => (
-                      <TableRow key={config._id}>
+                      <TableRow key={config._id.toString()}>
                         <TableCell className="font-medium">
                           {config.config_name}
                         </TableCell>
                         <TableCell>
                           {config.monthly_target.confirmed_orders}
+                        </TableCell>
+                        <TableCell>
+                          ৳{config.monthly_target.sales_amount.toLocaleString()}
                         </TableCell>
                         <TableCell>
                           {config.incentive.value}
@@ -680,7 +703,9 @@ export default function AgentIncentiveSettings() {
                           <Button
                             size="sm"
                             variant="destructive"
-                            onClick={() => handleDeleteConfig(config._id)}
+                            onClick={() =>
+                              handleDeleteConfig(config._id.toString())
+                            }
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -697,11 +722,23 @@ export default function AgentIncentiveSettings() {
         {/* TS Configuration Tab */}
         <TabsContent value="ts-config" className="space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle>Create TS Configuration</CardTitle>
-              <p className="text-sm text-gray-600">
-                Note: Basic salary is set per admin, not per configuration
-              </p>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <div>
+                <CardTitle>Create TS Configuration</CardTitle>
+                <p className="text-sm text-gray-600 mt-1">
+                  Note: Basic salary is set per admin, not per configuration
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsCalcGuideOpen(true)}
+                className="gap-2"
+              >
+                <Info className="h-4 w-4" />
+                See Calculation Breakdown
+              </Button>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleCreateTSConfig} className="space-y-4">
@@ -736,6 +773,24 @@ export default function AgentIncentiveSettings() {
                         })
                       }
                       required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="ts-target-sales">
+                      Target Sales Amount (৳)
+                    </Label>
+                    <Input
+                      id="ts-target-sales"
+                      type="number"
+                      placeholder="e.g., 50000"
+                      value={tsFormData.target_sales_amount}
+                      onChange={(e) =>
+                        setTsFormData({
+                          ...tsFormData,
+                          target_sales_amount: e.target.value,
+                        })
+                      }
                     />
                   </div>
 
@@ -839,7 +894,9 @@ export default function AgentIncentiveSettings() {
                 </div>
                 <div className="flex justify-end">
                   <Button type="submit" disabled={loading} className="">
-                    {loading && <Skeleton className="h-4 w-4 rounded mr-2 shrink-0" />}
+                    {loading && (
+                      <Skeleton className="h-4 w-4 rounded mr-2 shrink-0" />
+                    )}
                     Create TS Configuration
                   </Button>
                 </div>
@@ -862,6 +919,7 @@ export default function AgentIncentiveSettings() {
                     <TableRow>
                       <TableHead>Config Name</TableHead>
                       <TableHead>Target Orders</TableHead>
+                      <TableHead>Target Sales (৳)</TableHead>
                       <TableHead>Incentive</TableHead>
                       <TableHead>Shipping Deduction</TableHead>
                       <TableHead>Return Limit</TableHead>
@@ -872,12 +930,15 @@ export default function AgentIncentiveSettings() {
                   </TableHeader>
                   <TableBody>
                     {tsConfigs.map((config) => (
-                      <TableRow key={config._id}>
+                      <TableRow key={config._id.toString()}>
                         <TableCell className="font-medium">
                           {config.config_name}
                         </TableCell>
                         <TableCell>
                           {config.monthly_target.confirmed_orders}
+                        </TableCell>
+                        <TableCell>
+                          ৳{config.monthly_target.sales_amount.toLocaleString()}
                         </TableCell>
                         <TableCell>
                           {config.incentive.value}
@@ -907,7 +968,9 @@ export default function AgentIncentiveSettings() {
                           <Button
                             size="sm"
                             variant="destructive"
-                            onClick={() => handleDeleteConfig(config._id)}
+                            onClick={() =>
+                              handleDeleteConfig(config._id.toString())
+                            }
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -925,7 +988,18 @@ export default function AgentIncentiveSettings() {
         <TabsContent value="agent-roles" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Assign Agent Roles</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle>Assign Agent Roles</CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsCalcGuideOpen(true)}
+                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                >
+                  <Info className="h-4 w-4" />
+                  See how incentives are calculated
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {agents.length === 0 ? (
@@ -1143,22 +1217,22 @@ export default function AgentIncentiveSettings() {
               >
                 {availableConfigs.map((config) => (
                   <div
-                    key={config._id}
+                    key={config._id.toString()}
                     className={`flex items-start space-x-3 p-4 rounded-lg border-2 transition-all cursor-pointer ${
-                      selectedConfigId === config._id
+                      selectedConfigId === config._id.toString()
                         ? "border-emerald-500 bg-emerald-50"
                         : "border-gray-200 hover:border-emerald-300 hover:bg-gray-50"
                     }`}
-                    onClick={() => setSelectedConfigId(config._id)}
+                    onClick={() => setSelectedConfigId(config._id.toString())}
                   >
                     <RadioGroupItem
-                      value={config._id}
-                      id={config._id}
+                      value={config._id.toString()}
+                      id={config._id.toString()}
                       className="mt-1"
                     />
                     <div className="flex-1">
                       <Label
-                        htmlFor={config._id}
+                        htmlFor={config._id.toString()}
                         className="font-semibold text-base cursor-pointer"
                       >
                         {config.config_name}
@@ -1233,6 +1307,12 @@ export default function AgentIncentiveSettings() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Calculation Guide Modal */}
+      <CalculationGuideModal
+        open={isCalcGuideOpen}
+        onOpenChange={setIsCalcGuideOpen}
+      />
     </div>
   );
 }
