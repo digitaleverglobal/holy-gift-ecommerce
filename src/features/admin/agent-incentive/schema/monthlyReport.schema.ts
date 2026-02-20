@@ -36,9 +36,11 @@ const monthlyIncentiveReportSchema = new Schema<IMonthlyIncentiveReport>(
       total_returns: { type: Number, default: 0 },
       return_percentage: { type: Number, default: 0 },
       eligible_sales: { type: Number, default: 0 },
+      shipping_deduction: { type: Number, default: 0 },
       incentive_amount: { type: Number, default: 0 },
       penalty_amount: { type: Number, default: 0 },
       net_incentive: { type: Number, default: 0 },
+      breakdown: { type: Schema.Types.Mixed, default: [] },
       // Keep old fields for backward compatibility
       confirmed_orders: { type: Number, default: 0 },
       cross_sell_count: { type: Number, default: 0 },
@@ -58,6 +60,7 @@ const monthlyIncentiveReportSchema = new Schema<IMonthlyIncentiveReport>(
       shipping_deduction: { type: Number, default: 0 },
       penalty_amount: { type: Number, default: 0 },
       total_salary_with_incentive: { type: Number, default: 0 },
+      breakdown: { type: Schema.Types.Mixed, default: [] },
       // Keep old fields for backward compatibility
       confirmed_orders: { type: Number, default: 0 },
       upsell_count: { type: Number, default: 0 },

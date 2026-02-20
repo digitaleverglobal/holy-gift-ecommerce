@@ -44,51 +44,8 @@ import { toast } from "sonner";
 import { Eye, Printer, FileDown, ChevronsUpDown } from "lucide-react";
 import { formatCurrency, getMonthName } from "../lib/utils";
 import * as XLSX from "xlsx";
-import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-
-interface Admin {
-  _id: string;
-  name: string;
-  email: string;
-  agent_status?: string;
-  current_agent_type?: string;
-  basic_salary?: number;
-}
-
-interface MonthlyReport {
-  _id: string;
-  admin_id: { _id: string; name?: string; email?: string } | string;
-  month: number;
-  year: number;
-  cs_metrics: {
-    total_sales: number;
-    total_revenue: number;
-    total_returns: number;
-    return_percentage: number;
-    eligible_sales: number;
-    incentive_amount: number;
-    penalty_amount: number;
-    net_incentive: number;
-  };
-  ts_metrics: {
-    total_sales: number;
-    total_revenue: number;
-    total_returns: number;
-    return_percentage: number;
-    basic_salary: number;
-    incentive_amount: number;
-    shipping_deduction: number;
-    penalty_amount: number;
-    total_salary_with_incentive: number;
-  };
-  cs_days_worked: number;
-  ts_days_worked: number;
-  basic_salary: number;
-  total_incentive: number;
-  net_payable: number;
-  status: string;
-}
+import { Admin, MonthlyReport } from "../types/agent.types";
 
 const ALL_AGENTS_VALUE = "__all__";
 const REPORTS_PAGE_SIZE_OPTIONS = [10, 20, 50];
@@ -793,64 +750,223 @@ export default function AgentIncentiveReports() {
                   </div>
                   {viewReport.cs_days_worked > 0 && (
                     <div className="rounded-lg border p-3 bg-muted/30">
-                      <p className="font-medium mb-2">CS (Customer Service)</p>
-                      <div className="space-y-1 text-muted-foreground">
-                        <div className="flex justify-between">
-                          <span>Sales</span>
-                          <span>{viewReport.cs_metrics.total_sales}</span>
+                      <p className="font-medium mb-3">CS (Customer Service)</p>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Total Orders</span>
+                          <span className="font-medium text-foreground">
+                            {viewReport.cs_metrics.total_sales}
+                          </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span>Revenue</span>
-                          <span>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Total Revenue (excl. shipping)</span>
+                          <span className="font-medium text-foreground">
                             {formatCurrency(
                               viewReport.cs_metrics.total_revenue,
                             )}
                           </span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="border-t pt-2 mt-2">
+                          <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                            <span>💰 Incentive Earned</span>
+                            <span className="text-green-600 font-medium">
+                              +
+                              {formatCurrency(
+                                viewReport.cs_metrics.incentive_amount,
+                              )}
+                            </span>
+                          </div>
+                          {viewReport.cs_metrics.shipping_deduction > 0 && (
+                            <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                              <span>
+                                🚚 Shipping Deduction (
+                                {viewReport.cs_metrics.total_returns} returned
+                                orders)
+                              </span>
+                              <span className="text-red-600 font-medium">
+                                -
+                                {formatCurrency(
+                                  viewReport.cs_metrics.shipping_deduction,
+                                )}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                            <span>
+                              📦 Return Penalty (
+                              {viewReport.cs_metrics.total_returns} orders,{" "}
+                              {viewReport.cs_metrics.return_percentage?.toFixed(
+                                1,
+                              )}
+                              %)
+                            </span>
+                            {viewReport.cs_metrics.penalty_amount > 0 ? (
+                              <span className="text-red-600 font-medium">
+                                -
+                                {formatCurrency(
+                                  viewReport.cs_metrics.penalty_amount,
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-green-600 font-medium">
+                                ৳0
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="border-t pt-2 flex justify-between font-semibold">
                           <span>Net CS Incentive</span>
-                          <span className="font-medium text-foreground">
+                          <span className="text-green-600">
                             {formatCurrency(
                               viewReport.cs_metrics.net_incentive,
                             )}
                           </span>
                         </div>
+                        {viewReport.cs_metrics.breakdown &&
+                          viewReport.cs_metrics.breakdown.length > 0 && (
+                            <details className="border-t pt-2 mt-2">
+                              <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground mb-2">
+                                📊 View Calculation Breakdown
+                              </summary>
+                              <div className="space-y-1.5 pl-2 mt-2 text-xs">
+                                {viewReport.cs_metrics.breakdown.map(
+                                  (step, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="flex justify-between items-start gap-2 py-1 border-b border-dashed last:border-0"
+                                    >
+                                      <div className="flex-1">
+                                        <div className="font-medium text-foreground">
+                                          {step.step}. {step.description}
+                                        </div>
+                                        {step.calculation && (
+                                          <div className="text-muted-foreground/80 mt-0.5">
+                                            {step.calculation}
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="font-mono text-right whitespace-nowrap font-medium">
+                                        {typeof step.result === "number"
+                                          ? step.result
+                                          : step.result}
+                                      </div>
+                                    </div>
+                                  ),
+                                )}
+                              </div>
+                            </details>
+                          )}
                       </div>
                     </div>
                   )}
                   {viewReport.ts_days_worked > 0 && (
                     <div className="rounded-lg border p-3 bg-muted/30">
-                      <p className="font-medium mb-2">TS (Tele Sales)</p>
-                      <div className="space-y-1 text-muted-foreground">
-                        <div className="flex justify-between">
-                          <span>Sales</span>
-                          <span>{viewReport.ts_metrics.total_sales}</span>
+                      <p className="font-medium mb-3">TS (Tele Sales)</p>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Total Orders</span>
+                          <span className="font-medium text-foreground">
+                            {viewReport.ts_metrics.total_sales}
+                          </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span>Revenue</span>
-                          <span>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Total Revenue (excl. shipping)</span>
+                          <span className="font-medium text-foreground">
                             {formatCurrency(
                               viewReport.ts_metrics.total_revenue,
                             )}
                           </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span>Shipping Deduction</span>
-                          <span>
-                            -
-                            {formatCurrency(
-                              viewReport.ts_metrics.shipping_deduction,
+                        <div className="border-t pt-2 mt-2">
+                          <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                            <span>💰 Incentive Earned</span>
+                            <span className="text-green-600 font-medium">
+                              +
+                              {formatCurrency(
+                                viewReport.ts_metrics.incentive_amount,
+                              )}
+                            </span>
+                          </div>
+                          {viewReport.ts_metrics.shipping_deduction > 0 && (
+                            <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                              <span>
+                                🚚 Shipping Deduction (
+                                {viewReport.ts_metrics.total_returns} returned
+                                orders)
+                              </span>
+                              <span className="text-red-600 font-medium">
+                                -
+                                {formatCurrency(
+                                  viewReport.ts_metrics.shipping_deduction,
+                                )}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                            <span>
+                              📦 Return Penalty (
+                              {viewReport.ts_metrics.total_returns} orders,{" "}
+                              {viewReport.ts_metrics.return_percentage?.toFixed(
+                                1,
+                              )}
+                              %)
+                            </span>
+                            {viewReport.ts_metrics.penalty_amount > 0 ? (
+                              <span className="text-red-600 font-medium">
+                                -
+                                {formatCurrency(
+                                  viewReport.ts_metrics.penalty_amount,
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-green-600 font-medium">
+                                ৳0
+                              </span>
                             )}
-                          </span>
+                          </div>
                         </div>
-                        <div className="flex justify-between">
-                          <span>Total TS Salary</span>
-                          <span className="font-medium text-foreground">
+                        <div className="border-t pt-2 flex justify-between font-semibold">
+                          <span>Basic Salary + Net TS Incentive</span>
+                          <span className="text-green-600">
                             {formatCurrency(
                               viewReport.ts_metrics.total_salary_with_incentive,
                             )}
                           </span>
                         </div>
+                        {viewReport.ts_metrics.breakdown &&
+                          viewReport.ts_metrics.breakdown.length > 0 && (
+                            <details className="border-t pt-2 mt-2">
+                              <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground mb-2">
+                                📊 View Calculation Breakdown
+                              </summary>
+                              <div className="space-y-1.5 pl-2 mt-2 text-xs">
+                                {viewReport.ts_metrics.breakdown.map(
+                                  (step, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="flex justify-between items-start gap-2 py-1 border-b border-dashed last:border-0"
+                                    >
+                                      <div className="flex-1">
+                                        <div className="font-medium text-foreground">
+                                          {step.step}. {step.description}
+                                        </div>
+                                        {step.calculation && (
+                                          <div className="text-muted-foreground/80 mt-0.5">
+                                            {step.calculation}
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="font-mono text-right whitespace-nowrap font-medium">
+                                        {typeof step.result === "number"
+                                          ? step.result
+                                          : step.result}
+                                      </div>
+                                    </div>
+                                  ),
+                                )}
+                              </div>
+                            </details>
+                          )}
                       </div>
                     </div>
                   )}

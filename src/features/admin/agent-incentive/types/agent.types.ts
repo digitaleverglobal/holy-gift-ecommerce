@@ -6,9 +6,9 @@ export type AgentStatus = "active" | "inactive";
 export type IncentiveType = "percentage" | "flat";
 export type ReportStatus = "draft" | "finalized" | "paid";
 
-// Agent Configuration Interface
-export interface IAgentConfig extends Document {
-  _id: mongoose.Types.ObjectId;
+// Agent Configuration Interface (Frontend - with serialized IDs)
+export interface IAgentConfig {
+  _id: string;
   config_name: string;
   agent_type: AgentType;
   monthly_target: {
@@ -42,6 +42,14 @@ export interface IAgentRoleHistory extends Document {
   updatedAt: Date;
 }
 
+// Calculation Breakdown Interfaces
+export interface ICalculationBreakdown {
+  step: number;
+  description: string;
+  calculation?: string;
+  result: string | number;
+}
+
 // CS Metrics Interface
 export interface ICSMetrics {
   confirmed_orders: number;
@@ -49,9 +57,11 @@ export interface ICSMetrics {
   cross_sell_amount: number;
   return_count: number;
   return_percentage: number;
+  shipping_deduction: number;
   incentive_earned: number;
   penalty_deducted: number;
   net_cs_incentive: number;
+  breakdown?: ICalculationBreakdown[];
 }
 
 // TS Metrics Interface
@@ -65,6 +75,7 @@ export interface ITSMetrics {
   incentive_earned: number;
   penalty_deducted: number;
   net_ts_incentive: number;
+  breakdown?: ICalculationBreakdown[];
 }
 
 // Monthly Incentive Report Interface
@@ -123,4 +134,59 @@ export interface MonthlyReportResponse {
     report: IMonthlyIncentiveReport;
   };
   message?: string;
+}
+export interface Admin {
+  _id: string;
+  name: string;
+  email: string;
+  agent_status?: string;
+  current_agent_type?: string;
+  basic_salary?: number;
+}
+
+export interface MonthlyReport {
+  _id: string;
+  admin_id: { _id: string; name?: string; email?: string } | string;
+  month: number;
+  year: number;
+  cs_metrics: {
+    total_sales: number;
+    total_revenue: number;
+    total_returns: number;
+    return_percentage: number;
+    eligible_sales: number;
+    shipping_deduction: number;
+    incentive_amount: number;
+    penalty_amount: number;
+    net_incentive: number;
+    breakdown?: Array<{
+      step: number;
+      description: string;
+      calculation?: string;
+      result: string | number;
+    }>;
+  };
+  ts_metrics: {
+    total_sales: number;
+    total_revenue: number;
+    total_returns: number;
+    return_percentage: number;
+    basic_salary: number;
+    incentive_amount: number;
+    shipping_deduction: number;
+    penalty_amount: number;
+    total_salary_with_incentive: number;
+    breakdown?: Array<{
+      step: number;
+      description: string;
+      calculation?: string;
+      result: string | number;
+    }>;
+  };
+  cs_days_worked: number;
+  ts_days_worked: number;
+  basic_salary: number;
+  total_incentive: number;
+  net_payable: number;
+  status: string;
 }

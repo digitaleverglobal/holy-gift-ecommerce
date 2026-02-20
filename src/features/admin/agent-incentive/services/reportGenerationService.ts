@@ -16,8 +16,12 @@ import {
   ICSMetrics,
   ITSMetrics,
   IAgentConfig,
+  IAgentRoleHistory,
 } from "../types/agent.types";
-import { calculateDaysWorked } from "./roleHistoryService";
+import {
+  calculateDaysWorked,
+  getRoleHistoryForPeriod,
+} from "./roleHistoryService";
 import { getDefaultConfigByType } from "./agentConfigService";
 
 /**
@@ -94,52 +98,92 @@ export async function generateMonthlyReport(
     const startDate = new Date(year, month - 1, 1); // month is 1-indexed
     const endDate = new Date(year, month, 0, 23, 59, 59, 999); // Last day of month
 
-    // Fetch CS sales (orders where sale_type = "cs_sell" and assigned to this agent)
-    const csSales = await OrderModel.find({
+    // Fetch role history for this month
+    const roleHistory = await getRoleHistoryForPeriod(
+      adminId,
+      startDate,
+      endDate,
+    );
+
+    // Get CS and TS role periods
+    const csRoles = roleHistory.filter((role) => role.agent_type === "CS");
+    const tsRoles = roleHistory.filter((role) => role.agent_type === "TS");
+
+    // Fetch ALL orders for the month (we'll filter by role dates in-memory)
+    const allOrders = await OrderModel.find({
       assigned_to: adminObjectId,
-      sale_type: "cs_sell",
       createdAt: { $gte: startDate, $lte: endDate },
-      order_status: { $nin: ["cancelled", "returned"] }, // Exclude cancelled/returned initially
+      order_status: { $nin: ["cancelled"] }, // Exclude cancelled
     })
       .select(
-        "grand_total order_status createdAt sale_type has_additional_products additional_products_amount",
+        "grand_total order_status createdAt sale_type has_additional_products additional_products_amount shipping_charge",
       )
       .lean();
 
-    // Fetch TS sales (orders where sale_type = "ts_sell" and assigned to this agent)
-    const tsSales = await OrderModel.find({
-      assigned_to: adminObjectId,
-      sale_type: "ts_sell",
-      createdAt: { $gte: startDate, $lte: endDate },
-      order_status: { $nin: ["cancelled", "returned"] },
-    })
-      .select("grand_total order_status createdAt sale_type shipping_charge")
-      .lean();
+    // Helper function to check if order date falls within role periods
+    const isOrderInRolePeriod = (
+      orderDate: Date,
+      roles: IAgentRoleHistory[],
+    ): boolean => {
+      return roles.some((role) => {
+        const roleStart = role.start_date;
+        const roleEnd = role.end_date || endDate; // Use month end if role is still active
+        return orderDate >= roleStart && orderDate <= roleEnd;
+      });
+    };
 
-    // Fetch CS returns
-    const csReturns = await OrderModel.countDocuments({
-      assigned_to: adminObjectId,
-      sale_type: "cs_sell",
-      createdAt: { $gte: startDate, $lte: endDate },
-      order_status: "returned",
-    });
+    // Filter CS sales (sale_type = "cs_sell" and within CS role period)
+    const csSales = allOrders.filter(
+      (order: any) =>
+        order.sale_type === "cs_sell" &&
+        order.order_status !== "returned" &&
+        isOrderInRolePeriod(new Date(order.createdAt), csRoles),
+    );
 
-    // Fetch TS returns
-    const tsReturns = await OrderModel.countDocuments({
-      assigned_to: adminObjectId,
-      sale_type: "ts_sell",
-      createdAt: { $gte: startDate, $lte: endDate },
-      order_status: "returned",
-    });
+    // Filter TS sales (sale_type = "ts_sell" and within TS role period)
+    const tsSales = allOrders.filter(
+      (order: any) =>
+        order.sale_type === "ts_sell" &&
+        order.order_status !== "returned" &&
+        isOrderInRolePeriod(new Date(order.createdAt), tsRoles),
+    );
 
-    // Calculate CS cross-sell amount
+    // Count CS returns (within CS role period)
+    const csReturns = allOrders.filter(
+      (order: any) =>
+        order.sale_type === "cs_sell" &&
+        order.order_status === "returned" &&
+        isOrderInRolePeriod(new Date(order.createdAt), csRoles),
+    ).length;
+
+    // Count TS returns (within TS role period)
+    const tsReturns = allOrders.filter(
+      (order: any) =>
+        order.sale_type === "ts_sell" &&
+        order.order_status === "returned" &&
+        isOrderInRolePeriod(new Date(order.createdAt), tsRoles),
+    ).length;
+
+    // Calculate CS cross-sell amount (excluding shipping charge)
     // If has_additional_products = true, use additional_products_amount
-    // Otherwise, use grand_total (for pure CS sells)
+    // Otherwise, use grand_total - shipping_charge (for pure CS sells)
     const csCrossSellAmount = csSales.reduce((sum, order: any) => {
       if (order.has_additional_products && order.additional_products_amount) {
+        // Additional products amount already excludes shipping
         return sum + order.additional_products_amount;
       }
-      return sum + (order.grand_total || 0);
+      // For pure CS sells, subtract shipping charge from grand_total
+      const orderValue =
+        (order.grand_total || 0) - (order.shipping_charge || 0);
+      return sum + Math.max(0, orderValue); // Ensure non-negative
+    }, 0);
+
+    // Calculate TS sales amount (excluding shipping charge)
+    // Order value = grand_total - shipping_charge
+    const tsSalesAmount = tsSales.reduce((sum, order: any) => {
+      const orderValue =
+        (order.grand_total || 0) - (order.shipping_charge || 0);
+      return sum + Math.max(0, orderValue); // Ensure non-negative
     }, 0);
 
     // Calculate CS metrics
@@ -160,6 +204,7 @@ export async function generateMonthlyReport(
           incentive_earned: 0,
           penalty_deducted: 0,
           net_cs_incentive: 0,
+          breakdown: [],
         };
 
     // Calculate TS metrics
@@ -168,10 +213,7 @@ export async function generateMonthlyReport(
           tsConfig,
           tsSales.length,
           tsSales.length,
-          tsSales.reduce(
-            (sum, order: any) => sum + (order.grand_total || 0),
-            0,
-          ),
+          tsSalesAmount, // Use calculated amount without shipping
           tsReturns,
         )
       : {
@@ -184,6 +226,7 @@ export async function generateMonthlyReport(
           incentive_earned: 0,
           penalty_deducted: 0,
           net_ts_incentive: 0,
+          breakdown: [],
         };
 
     // Create or update the monthly report
@@ -204,9 +247,11 @@ export async function generateMonthlyReport(
           total_returns: csMetrics.return_count,
           return_percentage: csMetrics.return_percentage,
           eligible_sales: csMetrics.confirmed_orders - csMetrics.return_count,
+          shipping_deduction: csMetrics.shipping_deduction,
           incentive_amount: csMetrics.incentive_earned,
           penalty_amount: csMetrics.penalty_deducted,
           net_incentive: csMetrics.net_cs_incentive,
+          breakdown: csMetrics.breakdown || [],
         },
         ts_metrics: {
           // Map to frontend expected field names
@@ -220,6 +265,7 @@ export async function generateMonthlyReport(
           penalty_amount: tsMetrics.penalty_deducted,
           total_salary_with_incentive:
             (admin.basic_salary || 0) + tsMetrics.net_ts_incentive,
+          breakdown: tsMetrics.breakdown || [],
         },
         cs_days_worked: csDays,
         ts_days_worked: tsDays,
@@ -227,7 +273,8 @@ export async function generateMonthlyReport(
         total_incentive:
           csMetrics.net_cs_incentive + tsMetrics.net_ts_incentive,
         total_penalty: csMetrics.penalty_deducted + tsMetrics.penalty_deducted,
-        total_shipping_deduction: tsMetrics.shipping_deduction,
+        total_shipping_deduction:
+          csMetrics.shipping_deduction + tsMetrics.shipping_deduction,
         net_payable:
           (admin.basic_salary || 0) +
           csMetrics.net_cs_incentive +
