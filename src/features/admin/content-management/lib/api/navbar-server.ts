@@ -1,4 +1,9 @@
-import { NavbarResponse, SiteConfigResponse, INavbarItem, ISiteConfig } from "../../types/navbar.types";
+import {
+  NavbarResponse,
+  SiteConfigResponse,
+  INavbarItem,
+  ISiteConfig,
+} from "../../types/navbar.types";
 import { connectToDatabase } from "@/database/db";
 import { NavbarItemModel, SiteConfigModel } from "@/database/models";
 
@@ -45,9 +50,9 @@ export async function getCachedNavbarItems(): Promise<NavbarResponse> {
 export async function getCachedSiteConfig(): Promise<SiteConfigResponse> {
   try {
     await connectToDatabase();
-    const siteConfig = await SiteConfigModel.findOne()
+    const siteConfig = (await SiteConfigModel.findOne()
       .sort({ updatedAt: -1 })
-      .lean() as unknown as ISiteConfig | null;
+      .lean()) as unknown as ISiteConfig | null;
 
     return {
       status: true,

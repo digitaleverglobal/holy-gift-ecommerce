@@ -109,7 +109,7 @@ export const authOptions: NextAuthOptions = {
               headers: {
                 "Content-Type": "application/json",
               },
-            }
+            },
           );
           const data = await res.json();
 
@@ -122,7 +122,7 @@ export const authOptions: NextAuthOptions = {
             };
           } else {
             throw new Error(
-              data.message || data.error?.message || "Invalid credentials"
+              data.message || data.error?.message || "Invalid credentials",
             );
           }
         } catch (error) {
@@ -173,7 +173,7 @@ export const authOptions: NextAuthOptions = {
                 image: user.image,
                 googleId: account.providerAccountId,
               }),
-            }
+            },
           );
 
           const data = await response.json();

@@ -41,7 +41,7 @@ const LoginForm = () => {
     const fetchSiteConfig = async () => {
       try {
         const response = await fetch(
-          "/api/admin/content-management/site-config"
+          "/api/admin/content-management/site-config",
         );
         if (response.ok) {
           const data = await response.json();
@@ -192,7 +192,7 @@ const LoginForm = () => {
                       "h-5 w-5 transition-colors duration-200",
                       errors.email
                         ? "text-red-500"
-                        : "text-gray-400 group-focus-within:text-emerald-600"
+                        : "text-gray-400 group-focus-within:text-emerald-600",
                     )}
                   />
                 </div>
@@ -204,7 +204,7 @@ const LoginForm = () => {
                     "w-full pl-12 pr-4 py-3 border rounded-lg text-gray-900 placeholder-gray-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-0",
                     errors.email
                       ? "border-red-300 focus:border-red-500 focus:ring-red-500/20 bg-red-50/50"
-                      : "border-gray-300 focus:border-emerald-500 focus:ring-emerald-500/20 hover:border-gray-400"
+                      : "border-gray-300 focus:border-emerald-500 focus:ring-emerald-500/20 hover:border-gray-400",
                   )}
                   placeholder="admin@company.com"
                   disabled={isLoading}
@@ -233,7 +233,7 @@ const LoginForm = () => {
                       "h-5 w-5 transition-colors duration-200",
                       errors.password
                         ? "text-red-500"
-                        : "text-gray-400 group-focus-within:text-emerald-600"
+                        : "text-gray-400 group-focus-within:text-emerald-600",
                     )}
                   />
                 </div>
@@ -245,7 +245,7 @@ const LoginForm = () => {
                     "w-full pl-12 pr-12 py-3 border rounded-lg text-gray-900 placeholder-gray-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-0",
                     errors.password
                       ? "border-red-300 focus:border-red-500 focus:ring-red-500/20 bg-red-50/50"
-                      : "border-gray-300 focus:border-emerald-500 focus:ring-emerald-500/20 hover:border-gray-400"
+                      : "border-gray-300 focus:border-emerald-500 focus:ring-emerald-500/20 hover:border-gray-400",
                   )}
                   placeholder="Enter your password"
                   disabled={isLoading}
