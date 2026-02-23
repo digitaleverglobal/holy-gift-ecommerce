@@ -9,9 +9,14 @@ export const getUserPermissions = async (
   const user = await AdminModel.findOne({ email })
     .populate({
       path: "admin_role",
-      populate: { path: "permissions", model: "Permission" },
+      populate: {
+        path: "permissions",
+        model: "Permission",
+        select: "permission_code name",
+      },
     })
+    .lean()
     .exec();
 
-  return user?.admin_role?.permissions ?? [];
+  return (user as any)?.admin_role?.permissions ?? [];
 };

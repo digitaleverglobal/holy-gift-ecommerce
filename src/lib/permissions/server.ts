@@ -26,12 +26,13 @@ export async function hasPermission(
     const role = await RoleModel.findById(admin.admin_role).populate({
       path: "permissions",
       model: PermissionModel,
-    });
+      select: "permission_code",
+    }).lean() as any;
     if (!role) {
       throw new Error("Role not found");
     }
 
-    const userPermissions = role.permissions.map(
+    const userPermissions = (role.permissions || []).map(
       (perm: any) => perm.permission_code
     );
 

@@ -3,6 +3,10 @@ import { sendSMS } from "@/features/admin/sms/utils/smsService";
 import { getServerSession, NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
+import {
+  validateAdminLogin,
+  LoginError,
+} from "@/lib/services/admin-login.service";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -31,59 +35,53 @@ export const authOptions: NextAuthOptions = {
 
         const userAgent = req?.headers?.["user-agent"]?.toString() || "unknown";
 
+        // Detect mobile from user agent
+        const mobileRegex =
+          /android|iphone|ipad|ipod|blackberry|windows phone|opera mini|iemobile|mobile/i;
+        const isMobile = mobileRegex.test(userAgent);
+
         try {
-          const res = await fetch(
-            `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/auth/login`,
-            {
-              method: "POST",
-              body: JSON.stringify({ email, password, ip, userAgent }),
-              headers: {
-                "Content-Type": "application/json",
-                "x-forwarded-for": ip,
-              },
-            }
-          );
-          const data = await res.json();
-          // Return a user object
-          if (res.ok && data.success) {
-            // Return user object with your JWT – NextAuth will handle session
-            const user = data.data.user;
+          // Call the shared login service directly (no HTTP round-trip)
+          const result = await validateAdminLogin({
+            email,
+            password,
+            ip,
+            userAgent,
+            isMobile,
+          });
 
-            const agentName = `${user.name || ""}`.trim() || email;
-            const dateTime = new Date().toLocaleString("en-US", {
-              timeZone: "Asia/Dhaka",
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: true,
-            });
+          const user = result.user;
 
-            await sendSMS({
-              templateKey: "user_login",
-              variables: {
-                agent_name: agentName,
-                email: email,
-                date_and_time: dateTime,
-              },
-            });
+          const agentName = `${user.name || ""}`.trim() || email;
+          const dateTime = new Date().toLocaleString("en-US", {
+            timeZone: "Asia/Dhaka",
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          });
 
-            // Return user with role field for admin
-            return {
-              ...data.data.user,
-              token: data.data.token,
-              role: user.role || "admin", // admin or superadmin
-            };
-          } else {
-            // Throw the specific error message from the API response
-            throw new Error(
-              data.message || data.error?.message || "Invalid email or password"
-            );
-          }
-        } catch (error) {
+          // Fire-and-forget SMS - don't block login on SMS delivery
+          sendSMS({
+            templateKey: "user_login",
+            variables: {
+              agent_name: agentName,
+              email: email,
+              date_and_time: dateTime,
+            },
+          }).catch((err) => console.error("Failed to send login SMS:", err));
+
+          // Return user with role field for admin
+          return {
+            ...user,
+            role: user.role || "admin",
+          };
+        } catch (error: any) {
           console.error("Error during admin login", error);
-          return null;
+          // Re-throw with the error message so NextAuth passes it back to the client
+          throw new Error(error?.message || "Login failed. Please try again.");
         }
       },
     }),

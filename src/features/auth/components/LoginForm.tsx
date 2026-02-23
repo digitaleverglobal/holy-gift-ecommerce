@@ -68,39 +68,20 @@ const LoginForm = () => {
   const onSubmit = async (data: FormData) => {
     setIsLoading(true);
     try {
-      // First, try direct API call to get proper error messages
-      const loginResponse = await fetch("/api/admin/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: data.email,
-          password: data.password,
-        }),
+      // Use NextAuth signIn directly - it calls the login API internally
+      const res = await signIn("admin-login", {
+        redirect: false,
+        email: data.email,
+        password: data.password,
       });
 
-      const loginData = await loginResponse.json();
-
-      if (loginResponse.ok && loginData.success) {
-        // If direct API call succeeds, use NextAuth signIn for session management
-        const res = await signIn("admin-login", {
-          redirect: false,
-          email: data.email,
-          password: data.password,
-        });
-
-        if (res?.ok) {
-          toast.success("Admin login successfully");
-          router.push(redirectPath);
-          router.refresh();
-        } else {
-          toast.error("Session creation failed. Please try again.");
-        }
+      if (res?.ok) {
+        toast.success("Admin login successfully");
+        router.push(redirectPath);
+        router.refresh();
       } else {
-        // Show the specific error message from the API
-        const errorMessage =
-          loginData.message || loginData.error?.message || "Login failed";
+        // NextAuth returns the error message from the authorize callback
+        const errorMessage = res?.error || "Invalid email or password";
         toast.error(errorMessage);
       }
     } catch (error: any) {

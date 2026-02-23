@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch user permissions from database
-    const rolePermissions = await getUserRolePermissions(user.email, user.role);
+    const rolePermissions = await getUserRolePermissions(user.email!, user.role!);
 
     return NextResponse.json({
       success: true,
@@ -85,8 +85,9 @@ async function getUserRolePermissions(
       populate: {
         path: "permissions",
         model: "Permission",
+        select: "permission_code",
       },
-    });
+    }).lean() as any;
 
     if (!adminUser || !adminUser.admin_role) {
       console.log(`No admin role found for user: ${userEmail}`);

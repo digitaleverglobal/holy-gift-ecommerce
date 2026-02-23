@@ -59,6 +59,14 @@ export const usePermissionStore = create<UserPermissions>()(
             );
           }
 
+          // Guard against non-JSON responses (e.g. HTML error pages from reverse proxy)
+          const contentType = response.headers.get("content-type") || "";
+          if (!contentType.includes("application/json")) {
+            throw new Error(
+              `Unexpected response format (${contentType || "unknown"})`
+            );
+          }
+
           const result = await response.json();
 
           console.log("working with permissions", result.data);

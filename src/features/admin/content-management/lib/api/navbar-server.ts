@@ -1,27 +1,37 @@
-import { cookies } from "next/headers";
-import { NavbarResponse, SiteConfigResponse } from "../../types/navbar.types";
+import { NavbarResponse, SiteConfigResponse, INavbarItem, ISiteConfig } from "../../types/navbar.types";
+import { connectToDatabase } from "@/database/db";
+import { NavbarItemModel, SiteConfigModel } from "@/database/models";
 
 export async function getCachedNavbarItems(): Promise<NavbarResponse> {
   try {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/navbar?limit=100&is_active=true`,
-      {
-        headers: {
-          Cookie: cookieHeader,
-        },
-      }
-    );
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
+    await connectToDatabase();
+    const rawItems = await NavbarItemModel.find({ is_active: true })
+      .sort({ priority: 1 })
+      .limit(100)
+      .lean();
 
-    const data = await response.json();
-    return data;
+    // Transform _id → id to match the INavbarItem interface
+    const navbarItems: INavbarItem[] = (rawItems || []).map((item: any) => ({
+      id: item._id?.toString() || item.id,
+      title: item.title,
+      slug: item.slug,
+      is_active: item.is_active,
+      priority: item.priority,
+      createdBy: item.createdBy?.toString(),
+      updatedBy: item.updatedBy?.toString(),
+      createdAt: item.createdAt?.toISOString?.() || item.createdAt,
+      updatedAt: item.updatedAt?.toISOString?.() || item.updatedAt,
+    }));
+
+    return {
+      success: true,
+      message: "Navbar items fetched successfully",
+      data: {
+        navbar_items: navbarItems || [],
+      },
+    };
   } catch (error) {
     console.error("Error fetching navbar items:", error);
-    // Return empty response instead of throwing
     return {
       success: false,
       message: "Failed to fetch navbar items",
@@ -34,27 +44,22 @@ export async function getCachedNavbarItems(): Promise<NavbarResponse> {
 
 export async function getCachedSiteConfig(): Promise<SiteConfigResponse> {
   try {
-    const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_URL}/api/admin/content-management/site-config`,
-      {
-        headers: {
-          Cookie: cookieHeader,
-        },
-        cache: "no-store", // Disable caching to always get fresh data
-      }
-    );
+    await connectToDatabase();
+    const siteConfig = await SiteConfigModel.findOne()
+      .sort({ updatedAt: -1 })
+      .lean() as unknown as ISiteConfig | null;
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
+    return {
+      status: true,
+      message: siteConfig
+        ? "Site configuration fetched successfully"
+        : "No site configuration found",
+      data: {
+        site_config: siteConfig || ({} as ISiteConfig),
+      },
+    };
   } catch (error) {
     console.error("Error fetching site config:", error);
-    // Return empty response instead of throwing
     return {
       status: false,
       message: "Failed to fetch site config",
