@@ -7,7 +7,7 @@ import { AdminModel } from "@/features/admin/admins/schema/admin.schema";
 import { PermissionModel } from "@/features/admin/permission/schema/permission.schema";
 
 export async function hasPermission(
-  actionCodes: PermissionCode | PermissionCode[]
+  actionCodes: PermissionCode | PermissionCode[],
 ): Promise<boolean | Record<PermissionCode, boolean>> {
   try {
     const session = await getServerAuthSession();
@@ -23,16 +23,19 @@ export async function hasPermission(
     }
 
     // Assuming session.role is the slug or lowercase role_name
-    const role = await RoleModel.findById(admin.admin_role).populate({
-      path: "permissions",
-      model: PermissionModel,
-    });
+    const role = (await RoleModel.findById(admin.admin_role)
+      .populate({
+        path: "permissions",
+        model: PermissionModel,
+        select: "permission_code",
+      })
+      .lean()) as any;
     if (!role) {
       throw new Error("Role not found");
     }
 
-    const userPermissions = role.permissions.map(
-      (perm: any) => perm.permission_code
+    const userPermissions = (role.permissions || []).map(
+      (perm: any) => perm.permission_code,
     );
 
     if (Array.isArray(actionCodes)) {

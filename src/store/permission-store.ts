@@ -50,12 +50,20 @@ export const usePermissionStore = create<UserPermissions>()(
                 "Content-Type": "application/json",
                 Authorization: `Bearer ${token}`,
               },
-            }
+            },
           );
 
           if (!response.ok) {
             throw new Error(
-              `Failed to fetch permissions: ${response.statusText}`
+              `Failed to fetch permissions: ${response.statusText}`,
+            );
+          }
+
+          // Guard against non-JSON responses (e.g. HTML error pages from reverse proxy)
+          const contentType = response.headers.get("content-type") || "";
+          if (!contentType.includes("application/json")) {
+            throw new Error(
+              `Unexpected response format (${contentType || "unknown"})`,
             );
           }
 
@@ -128,6 +136,6 @@ export const usePermissionStore = create<UserPermissions>()(
         isInitialized: state.isInitialized,
         lastFetchTime: state.lastFetchTime,
       }),
-    }
-  )
+    },
+  ),
 );

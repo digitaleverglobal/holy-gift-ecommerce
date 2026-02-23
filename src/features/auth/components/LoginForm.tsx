@@ -41,7 +41,7 @@ const LoginForm = () => {
     const fetchSiteConfig = async () => {
       try {
         const response = await fetch(
-          "/api/admin/content-management/site-config"
+          "/api/admin/content-management/site-config",
         );
         if (response.ok) {
           const data = await response.json();
@@ -68,39 +68,20 @@ const LoginForm = () => {
   const onSubmit = async (data: FormData) => {
     setIsLoading(true);
     try {
-      // First, try direct API call to get proper error messages
-      const loginResponse = await fetch("/api/admin/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: data.email,
-          password: data.password,
-        }),
+      // Use NextAuth signIn directly - it calls the login API internally
+      const res = await signIn("admin-login", {
+        redirect: false,
+        email: data.email,
+        password: data.password,
       });
 
-      const loginData = await loginResponse.json();
-
-      if (loginResponse.ok && loginData.success) {
-        // If direct API call succeeds, use NextAuth signIn for session management
-        const res = await signIn("admin-login", {
-          redirect: false,
-          email: data.email,
-          password: data.password,
-        });
-
-        if (res?.ok) {
-          toast.success("Admin login successfully");
-          router.push(redirectPath);
-          router.refresh();
-        } else {
-          toast.error("Session creation failed. Please try again.");
-        }
+      if (res?.ok) {
+        toast.success("Admin login successfully");
+        router.push(redirectPath);
+        router.refresh();
       } else {
-        // Show the specific error message from the API
-        const errorMessage =
-          loginData.message || loginData.error?.message || "Login failed";
+        // NextAuth returns the error message from the authorize callback
+        const errorMessage = res?.error || "Invalid email or password";
         toast.error(errorMessage);
       }
     } catch (error: any) {
@@ -211,7 +192,7 @@ const LoginForm = () => {
                       "h-5 w-5 transition-colors duration-200",
                       errors.email
                         ? "text-red-500"
-                        : "text-gray-400 group-focus-within:text-emerald-600"
+                        : "text-gray-400 group-focus-within:text-emerald-600",
                     )}
                   />
                 </div>
@@ -223,7 +204,7 @@ const LoginForm = () => {
                     "w-full pl-12 pr-4 py-3 border rounded-lg text-gray-900 placeholder-gray-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-0",
                     errors.email
                       ? "border-red-300 focus:border-red-500 focus:ring-red-500/20 bg-red-50/50"
-                      : "border-gray-300 focus:border-emerald-500 focus:ring-emerald-500/20 hover:border-gray-400"
+                      : "border-gray-300 focus:border-emerald-500 focus:ring-emerald-500/20 hover:border-gray-400",
                   )}
                   placeholder="admin@company.com"
                   disabled={isLoading}
@@ -252,7 +233,7 @@ const LoginForm = () => {
                       "h-5 w-5 transition-colors duration-200",
                       errors.password
                         ? "text-red-500"
-                        : "text-gray-400 group-focus-within:text-emerald-600"
+                        : "text-gray-400 group-focus-within:text-emerald-600",
                     )}
                   />
                 </div>
@@ -264,7 +245,7 @@ const LoginForm = () => {
                     "w-full pl-12 pr-12 py-3 border rounded-lg text-gray-900 placeholder-gray-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-0",
                     errors.password
                       ? "border-red-300 focus:border-red-500 focus:ring-red-500/20 bg-red-50/50"
-                      : "border-gray-300 focus:border-emerald-500 focus:ring-emerald-500/20 hover:border-gray-400"
+                      : "border-gray-300 focus:border-emerald-500 focus:ring-emerald-500/20 hover:border-gray-400",
                   )}
                   placeholder="Enter your password"
                   disabled={isLoading}

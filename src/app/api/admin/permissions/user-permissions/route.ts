@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     if (!session?.user) {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -23,9 +23,8 @@ export async function GET(request: NextRequest) {
     // If user is superadmin, return all permissions
     if (user.role === "superadmin") {
       // Import all permissions dynamically to get the full list
-      const { PERMISSIONS } = await import(
-        "@/features/admin/permission/lib/constants"
-      );
+      const { PERMISSIONS } =
+        await import("@/features/admin/permission/lib/constants");
 
       const allPermissions: PermissionCode[] = [];
       Object.values(PERMISSIONS).forEach((featurePermissions) => {
@@ -53,7 +52,10 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch user permissions from database
-    const rolePermissions = await getUserRolePermissions(user.email, user.role);
+    const rolePermissions = await getUserRolePermissions(
+      user.email!,
+      user.role!,
+    );
 
     return NextResponse.json({
       success: true,
@@ -68,7 +70,7 @@ export async function GET(request: NextRequest) {
         message: "Internal server error",
         data: [],
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -76,17 +78,20 @@ export async function GET(request: NextRequest) {
 // Function to get role permissions from database
 async function getUserRolePermissions(
   userEmail: string,
-  userRole: string
+  userRole: string,
 ): Promise<PermissionCode[]> {
   try {
     // Find the admin user to get their admin_role reference
-    const adminUser = await AdminModel.findOne({ email: userEmail }).populate({
-      path: "admin_role",
-      populate: {
-        path: "permissions",
-        model: "Permission",
-      },
-    });
+    const adminUser = (await AdminModel.findOne({ email: userEmail })
+      .populate({
+        path: "admin_role",
+        populate: {
+          path: "permissions",
+          model: "Permission",
+          select: "permission_code",
+        },
+      })
+      .lean()) as any;
 
     if (!adminUser || !adminUser.admin_role) {
       console.log(`No admin role found for user: ${userEmail}`);
@@ -97,7 +102,7 @@ async function getUserRolePermissions(
     const adminRole = adminUser.admin_role as any;
     const permissions = adminRole.permissions || [];
     return permissions.map(
-      (permission: any) => permission.permission_code as PermissionCode
+      (permission: any) => permission.permission_code as PermissionCode,
     );
   } catch (error) {
     console.error("Error fetching role permissions from database:", error);
