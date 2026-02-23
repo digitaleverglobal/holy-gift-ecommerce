@@ -131,9 +131,6 @@ importers:
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
-      client-s3:
-        specifier: github:aws-sdk/client-s3
-        version: https://codeload.github.com/aws-sdk/client-s3/tar.gz/57b04dccc0a07bd56374cad5e724c0000312924b
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -2662,11 +2659,6 @@ packages:
 
   client-only@0.0.1:
     resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
-
-  client-s3@https://codeload.github.com/aws-sdk/client-s3/tar.gz/57b04dccc0a07bd56374cad5e724c0000312924b:
-    resolution: {tarball: https://codeload.github.com/aws-sdk/client-s3/tar.gz/57b04dccc0a07bd56374cad5e724c0000312924b}
-    version: 3.873.0
-    engines: {node: '>20.0.0', npm: '>10.0.0'}
 
   clone@2.1.2:
     resolution: {integrity: sha512-3Pe/CF1Nn94hyhIYpjtiLhdCoEoz0DqQ+988E9gmeEdQZlojxnOb74wctFyuwWQHzqyf9X7C7MG8juUpqBJT8w==}
@@ -8083,12 +8075,6 @@ snapshots:
       clsx: 2.1.1
 
   client-only@0.0.1: {}
-
-  client-s3@https://codeload.github.com/aws-sdk/client-s3/tar.gz/57b04dccc0a07bd56374cad5e724c0000312924b:
-    dependencies:
-      '@aws-sdk/client-s3': 3.940.0
-    transitivePeerDependencies:
-      - aws-crt
 
   clone@2.1.2: {}
 
