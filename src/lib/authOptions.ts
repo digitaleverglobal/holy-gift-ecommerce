@@ -41,7 +41,7 @@ export const authOptions: NextAuthOptions = {
                 "Content-Type": "application/json",
                 "x-forwarded-for": ip,
               },
-            }
+            },
           );
           const data = await res.json();
           // Return a user object
@@ -78,7 +78,9 @@ export const authOptions: NextAuthOptions = {
           } else {
             // Throw the specific error message from the API response
             throw new Error(
-              data.message || data.error?.message || "Invalid email or password"
+              data.message ||
+                data.error?.message ||
+                "Invalid email or password",
             );
           }
         } catch (error) {
@@ -111,7 +113,7 @@ export const authOptions: NextAuthOptions = {
               headers: {
                 "Content-Type": "application/json",
               },
-            }
+            },
           );
           const data = await res.json();
 
@@ -124,7 +126,7 @@ export const authOptions: NextAuthOptions = {
             };
           } else {
             throw new Error(
-              data.message || data.error?.message || "Invalid credentials"
+              data.message || data.error?.message || "Invalid credentials",
             );
           }
         } catch (error) {
@@ -175,7 +177,7 @@ export const authOptions: NextAuthOptions = {
                 image: user.image,
                 googleId: account.providerAccountId,
               }),
-            }
+            },
           );
 
           const data = await response.json();
@@ -199,6 +201,8 @@ export const authOptions: NextAuthOptions = {
     },
     async jwt({ token, user, account }) {
       if (user) {
+        // Store only essential fields to keep JWT token size small
+        // Avoid storing entire user object or permissions array to prevent Cloudflare 502 errors
         token._id = user._id;
         token.email = user.email;
         token.name = user.name;
@@ -217,14 +221,40 @@ export const authOptions: NextAuthOptions = {
         token.status = user.status;
         token.expiresIn = user.expiresIn;
         token.accessToken = user.token; // Ensure token is set
-        token.user = user;
+        token.image = user.image;
+        token.isActive = user.isActive;
+        // Store only admin_role ID, not the full object with permissions
+        if ((user as any).admin_role) {
+          token.admin_role =
+            typeof (user as any).admin_role === "object"
+              ? (user as any).admin_role._id || (user as any).admin_role
+              : (user as any).admin_role;
+        }
+        // DO NOT store the entire user object - it causes JWT bloat
+        // Permissions should be fetched separately from the frontend
       }
       return token;
     },
     async session({ session, token }) {
-      // Pass the complete user object and role to the session
-      session.user = token.user as typeof session.user;
-      session.user.role = token.role as string; // Ensure role is available
+      // Reconstruct user object from token fields (not storing full user object in JWT)
+      session.user = {
+        _id: token._id,
+        email: token.email,
+        name: token.name,
+        phone: token.phone,
+        role: token.role as string,
+        first_name: token.first_name,
+        last_name: token.last_name,
+        photo: token.photo,
+        address: token.address,
+        district: token.district,
+        thana: token.thana,
+        status: token.status,
+        image: token.image,
+        isActive: token.isActive,
+        admin_role: token.admin_role,
+      } as any;
+
       session.accessToken =
         typeof token.accessToken === "string" ? token.accessToken : "";
       return session;

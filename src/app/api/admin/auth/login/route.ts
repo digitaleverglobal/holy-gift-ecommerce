@@ -25,9 +25,14 @@ export async function POST(request: NextRequest) {
     const validatedData = await validateRequestBody(request, loginSchema);
     email = validatedData.email;
     const password = validatedData.password;
-    
-    console.log("[Login Attempt] Email:", email, "Timestamp:", new Date().toISOString());
-    
+
+    console.log(
+      "[Login Attempt] Email:",
+      email,
+      "Timestamp:",
+      new Date().toISOString(),
+    );
+
     await connectToDatabase();
 
     // Extract IP and User Agent using utility function
@@ -41,18 +46,28 @@ export async function POST(request: NextRequest) {
     try {
       systemSettings = await SystemSettingsModel.getCurrentSettings();
     } catch (settingsError) {
-      console.error("[Login Error] Failed to get system settings:", settingsError);
-      throw new AuthorizationError("System configuration error. Please contact administrator.");
+      console.error(
+        "[Login Error] Failed to get system settings:",
+        settingsError,
+      );
+      throw new AuthorizationError(
+        "System configuration error. Please contact administrator.",
+      );
     }
 
     // Find the admin first to get their role for role-based mobile login check
+    // DO NOT populate admin_role to avoid large payload (127 permissions)
     let admin;
     try {
-      admin = await AdminModel.findOne({ email })
-        .select("+password")
-        .populate("admin_role");
+      admin = await AdminModel.findOne({ email }).select("+password").populate({
+        path: "admin_role",
+        select: "_id role_name", // Only get ID and name, not all permissions
+      });
     } catch (populateError) {
-      console.error("[Login Error] Failed to populate admin role:", populateError);
+      console.error(
+        "[Login Error] Failed to populate admin role:",
+        populateError,
+      );
       // Try without populate if it fails
       admin = await AdminModel.findOne({ email }).select("+password");
     }
@@ -93,7 +108,10 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (roleError) {
-      console.error("[Login Error] Failed to extract admin role ID:", roleError);
+      console.error(
+        "[Login Error] Failed to extract admin role ID:",
+        roleError,
+      );
     }
     const legacyRole = admin.role; // "admin" or "superadmin"
 
@@ -187,7 +205,10 @@ export async function POST(request: NextRequest) {
                 mobileLoginRoleName = (roleDoc as any).role_name;
               }
             } catch (e) {
-              console.error("[Mobile Login] Error fetching role name for error:", e);
+              console.error(
+                "[Mobile Login] Error fetching role name for error:",
+                e,
+              );
             }
           }
           if (!mobileLoginRoleName && legacyRole) {
@@ -201,7 +222,10 @@ export async function POST(request: NextRequest) {
           mobileLoginRoleName,
         });
       } catch (roleCheckError) {
-        console.error("[Mobile Login] Error in role check logic:", roleCheckError);
+        console.error(
+          "[Mobile Login] Error in role check logic:",
+          roleCheckError,
+        );
         // If role check fails, fall back to basic mobile login setting
         canLoginFromMobile = systemSettings.mobile_login_enabled;
       }
@@ -276,11 +300,31 @@ export async function POST(request: NextRequest) {
       },
     }).catch((err) => console.error("Failed to log user activity:", err));
 
+    // Create minimal user object to reduce payload size and avoid Cloudflare 502 errors
+    // Permissions should be fetched separately via dedicated endpoints
+    const userResponse = {
+      _id: admin._id,
+      email: admin.email,
+      name: admin.name,
+      phone: admin.phone,
+      address: admin.address,
+      image: admin.image,
+      role: admin.role,
+      admin_role: admin.admin_role
+        ? {
+            _id: (admin as any).admin_role._id,
+            role_name: (admin as any).admin_role.role_name,
+          }
+        : undefined,
+      isActive: admin.isActive,
+      lastLogin: admin.lastLogin,
+    };
+
     const response = NextResponse.json(
       {
         success: true,
         data: {
-          user: admin.toJSON(),
+          user: userResponse,
         },
         timestamp: new Date().toISOString(),
       },
@@ -289,7 +333,12 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("[Login Error] Unhandled error for email:", email, "Error:", error);
+    console.error(
+      "[Login Error] Unhandled error for email:",
+      email,
+      "Error:",
+      error,
+    );
     return handleApiError(error);
   }
 }
